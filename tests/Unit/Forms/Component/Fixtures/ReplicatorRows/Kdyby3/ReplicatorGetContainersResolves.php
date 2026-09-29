@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\ReplicatorRows\Kdyby3;
 
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
@@ -22,7 +22,7 @@ final class ReplicatorGetContainersResolves extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']['rep']->getContainers()); // => Iterator<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+		dumpType($this['form']['rep']->getContainers()); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 	}
 
 }
