@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Doubles\Forms\Form;
 
+use Closure;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Control\ReCaptchaField;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
@@ -62,9 +63,14 @@ trait ContainerSharedHelpers
 		return $this[$name] = $control;
 	}
 
-	public function addSubmit(string $name, $caption = null): CustomSendButton
+	public function addSubmit(string $name, $caption = null, ?Closure $onSubmit = null): CustomSendButton
 	{
-		return $this[$name] = new CustomSendButton($caption);
+		$control = $this[$name] = new CustomSendButton($caption);
+		if ($onSubmit !== null) {
+			$control->onClick[] = $onSubmit;
+		}
+
+		return $control;
 	}
 
 	/**
