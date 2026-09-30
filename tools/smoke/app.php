@@ -46,15 +46,15 @@ FileSystem::write($scratch . '/phpstan.neon', Neon::encode([
 		'paths' => [$app . '/src'],
 		'tmpDir' => $scratch . '/tmp',
 		'fileExtensions' => ['php', 'latte'],
-		'orisaiNette' => [
+		'orisai' => ['nette' => [
 			'latte' => [
 				'enabled' => true,
 				'engineLoader' => $engineLoader,
 			],
-		],
+		]],
 	],
 	'services' => [
-		'orisaiNette.installedVersions' => [
+		'orisai.nette.installedVersions' => [
 			'factory' => new Entity(
 				ProjectInstalledVersions::class . '::fromRawData',
 				[[['root' => [], 'versions' => $versions]]],
