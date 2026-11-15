@@ -1332,7 +1332,7 @@ final class DeclarationInjector
 						new Assign(new Variable($varName), new StaticPropertyFetch(new Name('self'), $propName)),
 					),
 				];
-				array_splice($method->stmts, $i, 1, $replacement);
+				array_splice($method->stmts, $i, 1, self::onLinesOf($stmt, $replacement));
 				$i += count($replacement);
 
 				continue;
@@ -1357,7 +1357,7 @@ final class DeclarationInjector
 					}
 				}
 
-				array_splice($method->stmts, $i, 1, $replacement);
+				array_splice($method->stmts, $i, 1, self::onLinesOf($stmt, $replacement));
 				$i += count($replacement);
 
 				continue;
@@ -1365,6 +1365,26 @@ final class DeclarationInjector
 
 			$i++;
 		}
+	}
+
+	// Statements written in place of one the template compiled to report on its line.
+
+	/**
+	 * @param list<Stmt> $replacement
+	 * @return list<Stmt>
+	 */
+	private static function onLinesOf(Stmt $original, array $replacement): array
+	{
+		$lines = ['startLine' => $original->getStartLine(), 'endLine' => $original->getEndLine()];
+		foreach ((new NodeFinder())->find($replacement, static fn (Node $node): bool => true) as $node) {
+			if ($node->getStartLine() < 0) {
+				foreach ($lines as $name => $line) {
+					$node->setAttribute($name, $line);
+				}
+			}
+		}
+
+		return $replacement;
 	}
 
 	private function matchVarAssign(Stmt $stmt): ?Assign

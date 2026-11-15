@@ -739,6 +739,43 @@ PHP);
 		return $kept;
 	}
 
+	// A {default} rewritten for typing reports on its own line; a renderer assigning the variable makes it no longer
+	// never defined.
+	public function testDefaultReportsOnItsOwnLine(): void
+	{
+		$this->project->write('src/DefaultControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class DefaultControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->template->given = 1;
+		$this->template->render(__DIR__ . '/default.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/default.latte',
+			"x\n{default \$alone = 1}\n{default int \$typed = 1}\n{default \$given = 2}\n{\$alone}{\$typed}{\$given}\n",
+		);
+
+		self::assertSame(
+			[
+				'default.latte:2 nullCoalesce.variable Variable $alone on left side of ??= is never defined.',
+				'default.latte:3 nullCoalesce.variable Variable $typed on left side of ??= is never defined.',
+				'default.latte:4 nullCoalesce.variable Variable $given on left side of ??= always exists and is not nullable.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	private static function presenter(string $class, string $body): string
 	{
 		return <<<PHP
