@@ -2429,6 +2429,19 @@ so that a change to the walk that silently shrinks or grows it is noticed.
 
 ## Known limitations
 
+- **A view built from parts (`setView($view . '-' . $lang)`) opens the view set; it does not become a pattern.**
+  Path patterns cover file arguments (`setFile()`, engine renders); a computed view name links no template, so the
+  templates such a presenter really renders keep their `Undefined variable` findings.
+- **Templates rendered by name through a library are not traced.** A mail library resolving
+  `<configured directory>/<name argument>.latte` with an `is_file()` check, keeping the template object in another
+  object and rendering it later, crosses a vendor boundary at a configured directory and a cross-object receiver;
+  neither is followed. Such templates are untraced entries: declare their variables in the template.
+- **Event and callback renders are not entries.** Handlers registered on `onAnchor[]`/`onRender[]` and other
+  callables writing the template are not followed; a template property written in one object and rendered by
+  another is not linked.
+- **A block-existence guard does not shield an include.** `{include #name}` inside `{ifset #name}` still reports
+  the block as unknown when no linked template defines it.
+
 - **Latte 2's `$iterations` counters are kept function-wide.** A counter's increment reads the counter, so liveness
   cannot tell a counter feeding only itself from one the template reads; `ImplicitBindingPruner` keeps every counter
   of a method or closure which reads `$iterations` anywhere and drops them all otherwise. A template reading the
