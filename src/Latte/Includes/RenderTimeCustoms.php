@@ -5,11 +5,11 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use LogicException;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
-use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use PhpParser\Node\Name\FullyQualified;
 use PHPStan\DependencyInjection\Container;
@@ -182,8 +182,8 @@ final class RenderTimeCustoms
 		return $resolved;
 	}
 
-	// The renders of a renderer that may render the record's template: those of the record's view, rendering its
-	// file or a file the walk cannot name - all of them when none qualifies, as the walk may not see that path.
+	// The renders of a renderer reaching the record's template; when the renderer renders but no path of it renders
+	// this template, what it registers anywhere, each as maybe.
 
 	/**
 	 * @param array{class: string, kind: string, view: string|null, template: string} $record
@@ -191,42 +191,36 @@ final class RenderTimeCustoms
 	 */
 	private static function contextsReaching(string $className, PhpRenderFacts $facts, array $record): array
 	{
-		$contexts = $facts->getRenderContexts();
-		if ($contexts === []) {
-			return [self::classContext($className, $facts)];
+		if ($facts->getRenderContexts() === []) {
+			return [self::classContext($className, $facts, null)];
 		}
 
-		$reaching = [];
-		foreach ($contexts as $context) {
-			$view = $context->getView();
-			if ($record['view'] !== null && $view !== null && $view !== $record['view']) {
-				continue;
-			}
-
-			$file = $context->getFile();
-			$fileMatches = $record['kind'] === CandidatePath::KIND_LAYOUT
-				|| $file === $record['template']
-				|| ($file === null && (!$context->isConventional() || $record['kind'] === CandidatePath::KIND_FORMULA));
-			if ($fileMatches) {
-				$reaching[] = $context;
-			}
+		if (RenderContextSelection::isUnrendered($facts, $record['kind'], $record['view'], $record['template'])) {
+			return [self::classContext($className, $facts, RenderContextSelection::unrenderedReason($className))];
 		}
 
-		return $reaching === [] ? $contexts : $reaching;
+		$reaching = RenderContextSelection::reaching($facts, $record['kind'], $record['view'], $record['template']);
+
+		return $reaching === [] ? $facts->getRenderContexts() : $reaching;
 	}
 
-	// A renderer without a render the walk sees: its registrations anywhere, a conditional one as maybe.
-	private static function classContext(string $className, PhpRenderFacts $facts): RenderContextFact
+	// A renderer without a render the walk sees: its registrations anywhere, a conditional one as maybe - every one
+	// when no path of it renders the template.
+	private static function classContext(
+		string $className,
+		PhpRenderFacts $facts,
+		?string $unrendered
+	): RenderContextFact
 	{
 		$registrations = [];
 		foreach (['filter' => $facts->getFilters(), 'function' => $facts->getFunctions()] as $type => $callables) {
 			$registrations[$type] = [];
 			foreach ($callables as $name => $fact) {
-				$always = $fact->getCertainty() === Certainty::HAPPENS;
+				$always = $unrendered === null && $fact->getCertainty() === Certainty::HAPPENS;
 				$registrations[$type][$name] = [
 					'always' => $always,
 					'fact' => $fact,
-					'reason' => $always ? null : 'conditionally',
+					'reason' => $always ? null : $unrendered ?? 'conditionally',
 				];
 			}
 		}

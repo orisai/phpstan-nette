@@ -20,6 +20,11 @@ use function strtolower;
 final class LatteTraceHooks implements TraceHooks
 {
 
+	// The file setFile() gave the renderer's own template on this path: paths setting different files stay apart.
+	public const VAR_FILE = 'file';
+
+	public const FILE_OPAQUE = "\0opaque";
+
 	private TemplateEffects $effects;
 
 	private NetteModel $nette;
@@ -61,10 +66,40 @@ final class LatteTraceHooks implements TraceHooks
 		$domain = $state->getDomain();
 		assert($domain instanceof TemplateTraceState);
 		foreach ($effects as $effect) {
+			if ($effect['kind'] === 'setFile' && $effect['identity'] === TemplateTraceState::OWN) {
+				$path = $effect['path'];
+				assert(is_string($path) || $path === null);
+				$state = $state->withVar(self::VAR_FILE, $path ?? self::FILE_OPAQUE);
+
+				continue;
+			}
+
 			$domain = $this->apply($domain, $effect, $frame, $state);
 		}
 
 		return $state->withDomain($domain);
+	}
+
+	// The own template's file as a path variable: null for the convention template, an opaque marker for a file
+	// no literal names.
+	public static function initialFile(TemplateRegistry $creation): ?string
+	{
+		$file = $creation->getFile();
+		if ($file === TemplateRegistry::FILE_OPAQUE) {
+			return self::FILE_OPAQUE;
+		}
+
+		return $file;
+	}
+
+	/**
+	 * @return string|false|null
+	 */
+	private static function ownFile(PathState $state)
+	{
+		$file = $state->getVar(self::VAR_FILE);
+
+		return $file === self::FILE_OPAQUE ? TemplateRegistry::FILE_OPAQUE : $file;
 	}
 
 	/**
@@ -117,7 +152,9 @@ final class LatteTraceHooks implements TraceHooks
 			default:
 				$path = $effect['path'];
 				assert(is_string($path) || $path === null);
-				$file = $effect['hasFile'] === true ? $path : $registry->getFile();
+				$file = $effect['hasFile'] === true
+					? $path
+					: ($identity === TemplateTraceState::OWN ? self::ownFile($state) : $registry->getFile());
 
 				return $this->observed($domain, $identity, $state, is_string($file) ? $file : null, false);
 		}
@@ -128,7 +165,7 @@ final class LatteTraceHooks implements TraceHooks
 	{
 		$domain = $state->getDomain();
 		assert($domain instanceof TemplateTraceState);
-		$file = $domain->registry(TemplateTraceState::OWN)->getFile();
+		$file = self::ownFile($state);
 
 		return $state->withDomain(
 			$this->observed($domain, TemplateTraceState::OWN, $state, is_string($file) ? $file : null, $file === null),

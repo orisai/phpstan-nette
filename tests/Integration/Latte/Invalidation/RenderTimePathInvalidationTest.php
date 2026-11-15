@@ -6,7 +6,8 @@ use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function str_replace;
 
-// Whether a registration reaches a template depends on the paths rendering it: a view change in another action,
+// Whether a registration reaches a template depends on the paths rendering it: a view change in another action
+// (which leaves the action's own template rendered by no path),
 // a registration moved across the render call, a terminator in front of the registration and a line shift each
 // settle a warm run on what a cold one reports, re-analysing the renderer and the templates it renders.
 final class RenderTimePathInvalidationTest extends LatteInvalidationMatrixCase
@@ -32,8 +33,8 @@ final class RenderTimePathInvalidationTest extends LatteInvalidationMatrixCase
 							. " not exist - it is registered when action 'a' of ScratchOrderPresenter renders this template, but"
 							. " not when action 'b' of ScratchOrderPresenter (view 'a') does.",
 						"templates/ScratchOrder/b.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'foo' might"
-							. " not exist - it is registered when action 'a' of ScratchOrderPresenter renders this template, but"
-							. " not when action 'b' of ScratchOrderPresenter (view 'a') does.",
+							. ' not exist - ScratchOrderPresenter registers it only elsewhere, as no lifecycle path of'
+							. ' ScratchOrderPresenter renders this template.',
 					],
 					'reanalysed' => [
 						'ScratchOrderPresenter.php',

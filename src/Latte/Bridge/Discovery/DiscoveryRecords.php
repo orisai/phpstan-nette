@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use function strncmp;
 use const DIRECTORY_SEPARATOR;
 
@@ -64,6 +65,12 @@ final class DiscoveryRecords
 		}
 
 		foreach ($recordsByTemplate as $relPath => $records) {
+			foreach ($records as $i => $record) {
+				if (RenderContextSelection::isUnrendered($facts, $record['kind'], $record['view'], $relPath)) {
+					$records[$i]['certainty'] = Certainty::NEVER;
+				}
+			}
+
 			$recordsByTemplate[$relPath] = self::deduplicate($records);
 		}
 
