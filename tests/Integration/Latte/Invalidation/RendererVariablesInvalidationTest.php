@@ -52,7 +52,7 @@ final class RendererVariablesInvalidationTest extends LatteInvalidationMatrixCas
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
 						self::PRESENTER . '.php',
 						str_replace(
-							"\$this->template->title = \$article->getTitle();",
+							'$this->template->title = $article->getTitle();',
 							"\$title = \$article->getTitle();\n\t\tif (\$this->getParameter('short') !== null) {\n\t\t\t\$title = 'x';\n\t\t}\n\n\t\t\$this->template->title = \$title;",
 							self::presenterSource(),
 						),

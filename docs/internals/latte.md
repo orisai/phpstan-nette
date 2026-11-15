@@ -2227,8 +2227,9 @@ rendered assigns it, so the renderers are those of every way reaching it: its ow
 every include, embed, import and layout edge, the records of every template above it — the template the engine renders
 it for passes it its variables. A way that hands the template none of the includer's variables (a `{sandbox}`, an
 include under `includeIsolation`) counts as a render assigning nothing, so what the others assign is possibly
-undefined there, never certain; a template above it no known renderer renders is no way the trace knows of (as for
-the render-time filters) and adds nothing. Two renders under the same label (two render calls of one method, or one
+undefined there, never certain; a template above it no known renderer renders is no way the trace knows of (as for the
+render-time filters) and adds nothing, and a template above it no path of its renderer renders counts only when no
+other way reaches this one (then, as for that template, what its renderer assigns anywhere might be defined). Two renders under the same label (two render calls of one method, or one
 render reaching the template through two templates above it) differing is said once: `X::render() assigns it on some
 of its renders reaching this template only`. Per record the same
 render contexts are selected as for the filters (`RenderContextSelection`, *Which paths render a candidate*): a view
