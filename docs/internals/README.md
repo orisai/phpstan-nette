@@ -106,6 +106,60 @@ scope types means in other files (`ExpressionDependencies`, below in [forms.md](
 Deleting `resultCache.php` alone does not show a stale persisted answer, so an invalidation test states the settled
 error set and does not rely on cold == warm.
 
+### Edit and invalidation matrix
+
+Every row is a kind of input a finding depends on, every column an edit of it; a cell names the test pinning that a
+warm run after the edit settles on the stated findings and on what a cold run reports (the matrix harnesses
+`LatteInvalidationMatrixCase`, `FormsInvalidationMatrixCase`, `DicInvalidationMatrixCase`, most steps also stating the
+re-analysed files). Latte tests are in `tests/Integration/Latte/Invalidation/` unless prefixed, Forms tests in
+`tests/Integration/Forms/Invalidation/` (`Forms/`), DI tests in `tests/Integration/Dic/Invalidation/` (`Dic/`),
+`Integration/` is `tests/Integration/Latte/Integration/`. *latte2*: the test runs on the Latte 2 profiles only.
+
+| Kind | Side | Added | Removed | Changed |
+|---|---|---|---|---|
+| `{templateType}` | latte | – | `DeclarationInvalidationTest::testTemplateTypeChangedRemovedAndRestored` | same; `SignatureLevelInvalidationTest::testTemplateTypeDeclarationMovedToAnotherLine` (latte2) |
+| `{varType}`, `{var}` | latte | `Integration/ResultCacheInvalidationTest` (latte2, no cold run) | `DeclarationInvalidationTest::testVarAndVarTypeEditedRemovedInTheTemplate` | same |
+| `{parameters}` of an include target | latte | `DeclarationInvalidationTest::testIncludeTargetParametersRetypedRemovedAndRestored` | same | same |
+| `{default}` | latte | not covered: an undeclared `$y` reports `nullCoalesce.variable` at line -1 | | |
+| template class property | php | `SignatureLevelInvalidationTest::testPropertyRemovedAndAddedBack` (latte2) | same | `::testDocblockTypeAnnotationChanged` (latte2) |
+| template class pairing (`formatTemplateClass()`) | php | `SignatureLevelInvalidationTest::testMethodAdded` (latte2) | `::testMethodRemoved` (latte2) | `BodyLevelInvalidationTest` (latte2), `AbsentClassInvalidationTest` |
+| renderer assignment `$template->x = …` | php | `RendererEditInvalidationTest::testRenderFilePathChangedAndAnAssignmentAdded` (re-analyses the renderer's templates; assignments do not type templates) | – | – |
+| `render($file, $params)` arguments | php | not modelled: the parameters do not type the template | | |
+| render-time filter | php | `RenderTimeFilterInvalidationTest::testRegistrationAddedAndRemoved` | same | `::testClosureSignatureEditedInTheRegisteringFile`, `::testStaticMethodSignatureEditedInItsDeclaringFile` |
+| render-time function | php | `RendererEditInvalidationTest::testRenderTimeFunctionAddedRetypedAndRemoved` | same | same |
+| engine filter, function | php (loader) | `EngineInvalidationTest::testEngineFilterAndFunctionRetypedRemovedAndRestored` | same | same; declaring file: `EngineInvalidationTest::testDeclaringFileOfAnEngineFilterEditedReanalysesOnlyItsTemplates` |
+| filter loader answer | php (loader) | `LoaderFilterInvalidationTest::testLoaderThatStartsAnsweringClearsTheFinding` | `::testLoaderThatStopsAnsweringReportsTheFilter` | – |
+| Latte 2 macro set | php (loader) | `EngineInvalidationTest::testLatte2MacroRemovedFromTheEngineMacroSetAndAddedBack` (latte2) | same | – |
+| Latte 3 extension | php (loader) | – | – | `Latte3/HarvestInvalidationTest` (tag factory, node file, edit outside the extension) |
+| `setFile()` path | php | `BodyLevelInvalidationTest::testStatementAddedInsideAMethodBody` (latte2) | `::testStatementRemovedFromAMethodBody` (latte2) | `::testStaticConventionReturnEditedInATrait` (latte2), `LatteForms/LatteFormsBridgeInvalidationTest::testRepointingARendererLinkReachesTheTemplateWarmWithTheCacheRestored` |
+| `render($file)` path | php | – | – | `RendererEditInvalidationTest::testRenderFilePathChangedAndAnAssignmentAdded` |
+| convention template file (presenter view) | latte | `RendererEditInvalidationTest::testRenderMethodAddedItsTemplateCreatedRenamedAndTheMethodRemoved` | same (renamed) | – |
+| auto-layout | latte | `RendererEditInvalidationTest::testAutoLayoutCreatedItsBlocksEditedAndDeleted` | same; `Integration/DiscoveryLayoutLinkInvalidationTest` (latte2, view deleted) | same (blocks) |
+| trait registering a filter | php | – | – | `RenderTimeFilterInvalidationTest::testPrivateMethodSignatureEditedInTheTraitDeclaringIt` |
+| trait supplying the pairing | php | `RendererEditInvalidationTest::testTraitSupplyingTheConventionHookAddedAndRemoved` | same | `BodyLevelInvalidationTest::testBodyEditInATraitTheRendererUsesReachesTheTemplate` (latte2) |
+| `{include}` edge | latte | `IncludeTopologyInvalidationTest::testANewIncludeOfAnUneditedTemplateReanalysesItsComponentOnly` | same | retargeted: `DeclarationInvalidationTest::testIncludeRetargetedToAnotherTemplate`; arguments: `IncludeArgumentInvalidationTest` |
+| `{extends}`/`{layout}` edge | latte | – | – | `DeclarationInvalidationTest::testExtendsRetargetedAndBack` |
+| `{embed}` | latte | – | – | arguments and target declaration: `DeclarationInvalidationTest::testEmbedArgumentAndEmbeddedDeclarationChanged` |
+| `{import}`, block | latte | – | import dropped, block removed: `DeclarationInvalidationTest::testImportedBlockRenamedRestoredRemovedAndImportDropped` | block renamed: same |
+| included file | latte | `DeclarationInvalidationTest::testIncludedFileDeletedAndCreatedAgain` | same | – |
+| PHP file | php | `FileLevelInvalidationTest::testClassFileAdded` (latte2), `Forms/FileLevelInvalidationTest::testFormBearingFileAdded` | `::testClassFileRemoved` (latte2), `Forms/…::testFormBearingFileRemoved` | renamed: `::testClassFileRenamed` (latte2), `Forms/…::testFormBearingFileRenamed`; class moved: `::testClassMovedBetweenExistingFiles` (latte2) |
+| `.latte` file | latte | `FileLevelInvalidationTest::testTemplateFileAdded` (latte2), `RendererEditInvalidationTest::testRenderMethodAddedItsTemplateCreatedRenamedAndTheMethodRemoved` | `::testTemplateFileRemoved` (latte2) | renamed: `RendererEditInvalidationTest::testRenderMethodAddedItsTemplateCreatedRenamedAndTheMethodRemoved` |
+| component factory `createComponent*()` | php | `Forms/SignatureLevelInvalidationTest::testFactoryMethodAdded` | `::testFactoryMethodRemoved` | return type: `::testFactoryReturnTypeRetypedRemovedAndMovedToTheDocblock`; renamed: `LatteForms/LatteFormsBridgeInvalidationTest::testRenamingAFormComponentMovesTheUnknownFormFindingWarm` |
+| form field in the factory / base class | php | `Forms/BodyLevelInvalidationTest::testFieldAddedToAFormSubclassConstructorBody` | `::testFieldRemovedFromAFormSubclassConstructorBodyAndPutBack`, `LatteForms/…::testControlRemovedFromAnInheritedBuilderBodyReachesTheTemplateWarm` | `::testFieldRetypedInAFormSubclassConstructorBody`, `::testBodyEditTwoClassesUpTheHierarchy` |
+| form field in a subclass override hook | php | – | – | `Forms/HookOverrideInvalidationTest::testBodyEditInTheOverrideOfAnAbstractHook` |
+| form field from an external mutating class | php | – | `Forms/ExternalMutationInvalidationTest::testBodyEditInTheClassMutatingTheForm` | same |
+| presenter render/action method | php | `RendererEditInvalidationTest::testRenderMethodAddedItsTemplateCreatedRenamedAndTheMethodRemoved` | same | – |
+| renderer class hierarchy (parent swapped) | php | – | – | `RendererEditInvalidationTest::testPresenterParentSwappedAndBack`; `BodyLevelInvalidationTest::testBodyEditInAParentClass` (latte2) |
+| `{link}`/`{control}` target | php | not covered: no finding checks a link or component name in templates (forms: the bridge's `unknownForm`, above) | | |
+| extension option (neon) | neon | – | – | `InvalidationControlsTest::testLatteParameterChangeReachesTheConsumer` (latte2), `Forms/InvalidationControlsTest::testFormsParameterChangeReachesTheConsumers`, `FirstPartyPathsInvalidationTest` (latte2, no cold run) |
+| DI container content | neon (DI) | `Dic/ContainerContentInvalidationTest::testServiceAddedToEveryContainer` | `::testSetupCallRemovedFromEveryContainer` | `::testParameterRetypedInEveryContainer`; profiles: `Dic/ProfileIdentityInvalidationTest` |
+| Latte, library version | vendor | not covered by a spawn (the vendor set is fixed per run): `LatteAnalysisCacheTest::testCombineChangesWhenAnyTrackedPackageVersionInputChanges`, `ExtensionSourceSaltTest::testInstalledPackageIsSaltedByItsVersion` | | |
+
+Known over-invalidation, pinned as bounds: creating a `.latte` file re-analyses the other templates whose discovery
+store files are rewritten (`DeclarationInvalidationTest::testIncludedFileDeletedAndCreatedAgain`, `RendererEditInvalidationTest::testAutoLayoutCreatedItsBlocksEditedAndDeleted`),
+creating or deleting an auto-layout re-analyses every presenter class of the hierarchy, and a renderer assignment
+re-analyses the renderer's templates although it types none of them.
+
 ### Test layout
 
 - `tests/Unit/<Area>/` and `tests/Integration/<Area>/`, where an area is `Component`, `Configuration`, `Dic`, `Forms`,
