@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Version\Latte3;
 
+use Latte\Engine;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Compile\CompileResult;
@@ -16,10 +17,12 @@ use OriPhpstan\Nette\Latte\Version\DefaultCallables;
 use OriPhpstan\Nette\Latte\Version\ExtractedFacts;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapter;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use function array_keys;
 use function gc_collect_cycles;
 use function implode;
 use function memory_get_usage;
 use function sha1;
+use function strtolower;
 
 // Holds no Latte 3 object itself: LatteVersionAdapterFactory may class_exists() and construct it
 // where Latte 3 is not installed, so everything Latte-typed lives in the compiler's parse results.
@@ -126,6 +129,33 @@ final class Latte3Adapter implements LatteVersionAdapter
 	public function family(): ShapeFamily
 	{
 		return $this->family;
+	}
+
+	/**
+	 * @return array{filter: array<string, true>, function: array<string, true>}
+	 */
+	public function bareEngineCallables(): array
+	{
+		$engine = new Engine();
+
+		return [
+			'filter' => self::lowered(array_keys($engine->getFilters())),
+			'function' => self::lowered(array_keys($engine->getFunctions())),
+		];
+	}
+
+	/**
+	 * @param array<int|string> $names
+	 * @return array<string, true>
+	 */
+	private static function lowered(array $names): array
+	{
+		$lowered = [];
+		foreach ($names as $name) {
+			$lowered[strtolower((string) $name)] = true;
+		}
+
+		return $lowered;
 	}
 
 	public function defaultCallables(): DefaultCallables

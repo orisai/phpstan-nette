@@ -7,13 +7,13 @@ use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
-// What one template object has registered on one path: each filter and function with whether every joined path
+// What one template object has registered on one path: each filter, function and tag with whether every joined path
 // registers it (and, when not, why a path lacks it), each variable assigned with the union of its assigned types, the
 // registrations opening a set, and its file.
 /**
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
  * @phpstan-type Assignment array{always: bool, type: Type, reason: string|null}
- * @phpstan-type Opening array{type: self::FILTER|self::FUNCTION|self::VARIABLE, reason: CallableFact::OPEN_*, method: string}
+ * @phpstan-type Opening array{type: self::FILTER|self::FUNCTION|self::TAG|self::VARIABLE, reason: CallableFact::OPEN_*, method: string}
  */
 final class TemplateRegistry
 {
@@ -22,11 +22,13 @@ final class TemplateRegistry
 
 	public const FUNCTION = 'function';
 
+	public const TAG = 'tag';
+
 	public const VARIABLE = 'variable';
 
 	public const FILE_OPAQUE = false;
 
-	/** @var array<self::FILTER|self::FUNCTION, array<string, Registration>> */
+	/** @var array<self::FILTER|self::FUNCTION|self::TAG, array<string, Registration>> */
 	private array $callables;
 
 	/** @var array<string, Assignment> */
@@ -39,7 +41,7 @@ final class TemplateRegistry
 	private $file;
 
 	/**
-	 * @param array<self::FILTER|self::FUNCTION, array<string, Registration>> $callables
+	 * @param array<self::FILTER|self::FUNCTION|self::TAG, array<string, Registration>> $callables
 	 * @param array<string, Assignment> $variables
 	 * @param array<string, Opening> $openings
 	 * @param string|false|null $file
@@ -54,11 +56,11 @@ final class TemplateRegistry
 
 	public static function empty(): self
 	{
-		return new self([self::FILTER => [], self::FUNCTION => []], [], [], null);
+		return new self([self::FILTER => [], self::FUNCTION => [], self::TAG => []], [], [], null);
 	}
 
 	/**
-	 * @param self::FILTER|self::FUNCTION $type
+	 * @param self::FILTER|self::FUNCTION|self::TAG $type
 	 * @return array<string, Registration>
 	 */
 	public function getCallables(string $type): array
@@ -91,7 +93,7 @@ final class TemplateRegistry
 	}
 
 	/**
-	 * @param self::FILTER|self::FUNCTION $type
+	 * @param self::FILTER|self::FUNCTION|self::TAG $type
 	 */
 	public function withCallable(string $type, string $name, CallableFact $fact): self
 	{
@@ -102,7 +104,7 @@ final class TemplateRegistry
 	}
 
 	/**
-	 * @param self::FILTER|self::FUNCTION $type
+	 * @param self::FILTER|self::FUNCTION|self::TAG $type
 	 * @param Registration $registration
 	 */
 	public function withRegistration(string $type, string $name, array $registration): self
@@ -134,7 +136,7 @@ final class TemplateRegistry
 	}
 
 	/**
-	 * @param self::FILTER|self::FUNCTION|self::VARIABLE $type
+	 * @param self::FILTER|self::FUNCTION|self::TAG|self::VARIABLE $type
 	 * @param CallableFact::OPEN_* $reason
 	 */
 	public function withOpening(string $type, string $reason, string $method): self
@@ -167,7 +169,7 @@ final class TemplateRegistry
 		}
 
 		$callables = [];
-		foreach ([self::FILTER, self::FUNCTION] as $type) {
+		foreach ([self::FILTER, self::FUNCTION, self::TAG] as $type) {
 			$callables[$type] = self::joinedCallables($this->callables[$type], $other->callables[$type], $reason);
 		}
 

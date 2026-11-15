@@ -126,7 +126,7 @@ final class LatteTraceHooks implements TraceHooks
 					$effect['fromCreate'] === true ? $domain->getCreation() : TemplateRegistry::empty(),
 				);
 			case 'callable':
-				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION $type */
+				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG $type */
 				$type = $effect['type'];
 				$name = $effect['name'];
 				assert(is_string($name));
@@ -158,7 +158,7 @@ final class LatteTraceHooks implements TraceHooks
 					),
 				);
 			case 'open':
-				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE $type */
+				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE $type */
 				$type = $effect['type'];
 				/** @var CallableFact::OPEN_* $reason */
 				$reason = $effect['reason'];

@@ -479,6 +479,11 @@ final class FilterRewriter extends NodeVisitorAbstract
 				"Latte $kind '$name' might not exist - $witness.",
 				$line,
 			);
+		} else {
+			$engineWay = $this->engineWayDiagnostic($name, $kind, $line);
+			if ($engineWay !== null) {
+				$this->diagnostics[] = $engineWay;
+			}
 		}
 
 		[$class, $method, $isContentAware, , $isStatic] = $resolved;
@@ -513,6 +518,36 @@ final class FilterRewriter extends NodeVisitorAbstract
 		}
 
 		return $call;
+	}
+
+	// A filter or function of the configured engine, not of Latte itself, on a way rendering through a Latte\Engine of
+	// its own that does not register it.
+	private function engineWayDiagnostic(string $name, string $kind, int $line): ?Diagnostic
+	{
+		$table = $kind === 'filter' ? $this->filterTable : $this->functionTable;
+		$renderTime = $kind === 'filter' ? $this->renderTimeFilters : $this->renderTimeFunctions;
+		if ($table === null || $renderTime === null) {
+			return null;
+		}
+
+		$availability = $renderTime->configuredAvailability($name);
+		if ($availability === null) {
+			return null;
+		}
+
+		$reason = $availability['reason'] ?? 'no way rendering this template registers it';
+
+		return $availability['certain']
+			? new Diagnostic(
+				'orisai.nette.latte.unknownFilter',
+				sprintf("Unknown Latte %s '%s' - %s.", $kind, $name, $reason),
+				$line,
+			)
+			: new Diagnostic(
+				$kind === 'filter' ? self::POSSIBLY_UNKNOWN_FILTER : self::POSSIBLY_UNKNOWN_FUNCTION,
+				sprintf("Latte %s '%s' might not exist - %s.", $kind, $name, $reason),
+				$line,
+			);
 	}
 
 	// Registered by some renders reaching the template only, and known from nothing else.
@@ -609,9 +644,13 @@ final class FilterRewriter extends NodeVisitorAbstract
 		array $openSite
 	): Diagnostic
 	{
-		$registration = $openSite['reason'] === CallableFact::OPEN_LOADER
-			? 'adds a filter loader'
-			: "registers {$kind}s with a dynamic name";
+		if ($openSite['reason'] === CallableFact::OPEN_LOADER) {
+			$registration = 'adds a filter loader';
+		} elseif ($openSite['reason'] === CallableFact::OPEN_UNREADABLE) {
+			$registration = 'adds an extension it cannot read';
+		} else {
+			$registration = "registers {$kind}s with a dynamic name";
+		}
 
 		return new Diagnostic(
 			$kind === 'filter' ? self::POSSIBLY_UNKNOWN_FILTER : self::POSSIBLY_UNKNOWN_FUNCTION,

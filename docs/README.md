@@ -1224,6 +1224,8 @@ PHPDoc of anonymous classes from a later full run.
 | Unknown filter, or engine function with no declaration to check          | `orisai.nette.latte.unknownFilter`               |                                                    |
 | Filter or function a dynamically named registration may define           | `orisai.nette.latte.possiblyUnknownFilter`, `orisai.nette.latte.possiblyUnknownFunction` | names the registration; needs discovery |
 | Filter or function registered on some paths rendering the template only  | `orisai.nette.latte.possiblyUnknownFilter`, `orisai.nette.latte.possiblyUnknownFunction` | names a path lacking it; needs discovery |
+| Tag or `n:` attribute registered on the engine of some paths rendering the template only, or by a registration the analysis cannot read | `orisai.nette.latte.possiblyUnknownMacro` | names a path lacking it; needs discovery |
+| Tag, filter, function or provider of the configured engine on a path rendering through a `Latte\Engine` of its own that does not register it | `orisai.nette.latte.possiblyUnknownMacro`, `possiblyUnknownFilter`, `providerPossiblyUnavailable` (certain variants when no path has it) | needs discovery |
 | Template variable assigned in PHP on some paths rendering the template only, or where variables are assigned with a dynamic name | `orisai.nette.latte.possiblyUndefinedVariable` | names a path lacking it; needs discovery |
 | Unknown class in `{templateType}` or `{varType}`                         | `orisai.nette.latte.unknownType`                 |                                                    |
 | Include target not statically known                                      | `orisai.nette.latte.dynamicInclude`              |                                                    |

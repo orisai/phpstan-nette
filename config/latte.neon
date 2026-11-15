@@ -261,6 +261,14 @@ services:
 			providerAvailabilityChecker: @latteProviderAvailabilityChecker
 			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
 			harvestProblemReporter: @latteHarvestProblemReporter
+			tagAvailabilityChecker: @latteTagAvailabilityChecker
+		autowired: false
+
+	# Tags on the tracing of render-time registrations: per way, what its engine installs (latteRenderTimeCustoms).
+	latteTagAvailabilityChecker:
+		class: OriPhpstan\Nette\Latte\Includes\TagAvailabilityChecker
+		arguments:
+			renderTimeCustoms: @latteRenderTimeCustoms
 		autowired: false
 
 	latteHarvestProblemReporter:
@@ -701,6 +709,7 @@ services:
 			store: @latteDiscoveryStore
 			index: @latteTemplateEdgeIndex
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
+			renderTimeCustoms: @latteRenderTimeCustoms
 		autowired: false
 
 	# Template variables PHP code assigns before rendering, read off the render contexts of the template's own

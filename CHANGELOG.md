@@ -94,6 +94,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: `orisai.nette.latte.followVendor` lists vendor methods (`'Ublaboo\DataGrid\DataGrid::render'`) whose
   bodies are read for your subclasses — the template file, the variables and filters — calls inside them resolving
   on the subclass; nothing inside vendor is reported
+- Latte: tags registered at render time — Latte 2 `onCompile[]` handlers installing macro sets or adding macros,
+  `addMacro()`, Latte 3 `addExtension(new X)` with its tags, filters, functions and providers — follow the render paths
+  like filters; a tag only some paths register is `orisai.nette.latte.possiblyUnknownMacro`
+- Latte: a way rendering through a `Latte\Engine` of its own has only the tags, filters, functions and providers it
+  registers; the configured engine's ones are possibly unknown or unknown there
 - Latte: a template rendered through a `Latte\Engine` of its own gets none of the template factory's variables on
   that way; a factory variable is certain only when every way provides it, and joins the types the engine ways pass
 - Latte: render parameters a method receives are read from what each first-party call passes for them; every call

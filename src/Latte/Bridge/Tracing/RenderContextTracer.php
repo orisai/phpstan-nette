@@ -295,6 +295,8 @@ final class RenderContextTracer
 				$observation->getLate(TemplateRegistry::VARIABLE),
 				$alternatives,
 				TemplateEffects::isEngine($observation->getIdentity()),
+				$registry->getCallables(TemplateRegistry::TAG),
+				$observation->getLate(TemplateRegistry::TAG),
 			);
 			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
 		}
@@ -613,7 +615,7 @@ final class RenderContextTracer
 		string $reason
 	): TemplateRegistry
 	{
-		foreach ([TemplateRegistry::FILTER, TemplateRegistry::FUNCTION] as $type) {
+		foreach ([TemplateRegistry::FILTER, TemplateRegistry::FUNCTION, TemplateRegistry::TAG] as $type) {
 			$created = $creation->getCallables($type);
 			foreach ($registry->getCallables($type) as $name => $registration) {
 				if (isset($created[$name]) || isset($into->getCallables($type)[$name])) {
@@ -653,7 +655,7 @@ final class RenderContextTracer
 	// What an outside caller may have registered before the render, unless the path itself always did.
 	private static function withMaybe(TemplateRegistry $registry, TemplateRegistry $external): TemplateRegistry
 	{
-		foreach ([TemplateRegistry::FILTER, TemplateRegistry::FUNCTION] as $type) {
+		foreach ([TemplateRegistry::FILTER, TemplateRegistry::FUNCTION, TemplateRegistry::TAG] as $type) {
 			$own = $registry->getCallables($type);
 			foreach ($external->getCallables($type) as $name => $registration) {
 				if (isset($own[$name])) {

@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
 use Nette\Utils\FileSystem;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
 // Edits on the PHP side of a renderer: render-time functions, a trait supplying the convention hook,
@@ -48,6 +49,50 @@ final class RendererEditInvalidationTest extends LatteInvalidationMatrixCase
 			],
 			fn (InvalidationScenario $scenario) => $this->seedRenderer($scenario, "{=money(1)}\n"),
 			[self::moneyNotFound()],
+		);
+	}
+
+	public function testRenderTimeTagAddedMovedAfterTheRenderAndRemoved(): void
+	{
+		$register = InstalledVersionsGuard::satisfies('latte/latte', '>=3.0')
+			? "\t\t\$template->getLatte()->addExtension(new \\ScratchNoteExtension());\n"
+			: "\t\t\$template->getLatte()->addMacro('note', new \\Latte\\Macros\\MacroSet(\$template->getLatte()->getCompiler()));\n";
+		$render = self::setFile('shared.latte') . "\t\t\$template->render();\n";
+		$unknown = "shared.latte:2 :: orisai.nette.latte.unknownMacro :: Unknown Latte macro or attribute 'note'";
+		$this->assertScenario(
+			'renderer-tag',
+			[
+				[
+					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+						self::CONTROL . '.php',
+						$this->rendererSource($register . $render),
+					),
+					'expect' => [],
+					'reanalysed' => ['ScratchControl.php', 'shared.latte'],
+				],
+				[
+					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+						self::CONTROL . '.php',
+						$this->rendererSource($render . $register),
+					),
+					'expect' => [$unknown . ' - ScratchControl::render() registers it only after rendering the template.'],
+					'reanalysed' => ['ScratchControl.php', 'shared.latte'],
+				],
+				[
+					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+						self::CONTROL . '.php',
+						$this->rendererSource($render),
+					),
+					'expect' => [$unknown . '.'],
+					'reanalysed' => ['ScratchControl.php', 'shared.latte'],
+				],
+			],
+			function (InvalidationScenario $scenario) use ($render): void {
+				$scenario->write('ScratchNoteExtension.php', self::noteExtensionSource());
+				$scenario->write(self::CONTROL . '.php', $this->rendererSource($render));
+				$scenario->write('shared.latte', $this->templateFileSource(self::BASE_TEMPLATE, "{note}\n"));
+			},
+			["shared.latte:2 :: orisai.nette.latte.unknownMacro :: Unknown Latte macro or attribute 'note'."],
 		);
 	}
 
@@ -385,6 +430,33 @@ final class $presenter extends $parent
 	}
 
 $members}
+
+PHP;
+	}
+
+	private static function noteExtensionSource(): string
+	{
+		if (!InstalledVersionsGuard::satisfies('latte/latte', '>=3.0')) {
+			return "<?php declare(strict_types = 1);\n\nfinal class ScratchNoteExtension\n{\n\n}\n";
+		}
+
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchNoteExtension extends \Latte\Extension
+{
+
+	public function getTags(): array
+	{
+		return ['note' => [self::class, 'create']];
+	}
+
+	public static function create(\Latte\Compiler\Tag $tag): \Latte\Compiler\Node
+	{
+		return new \Latte\Compiler\Nodes\NopNode();
+	}
+
+}
 
 PHP;
 	}

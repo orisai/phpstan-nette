@@ -18,6 +18,7 @@ use OriPhpstan\Nette\Latte\Includes\IncludeContractChecker;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\ProviderAvailabilityChecker;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
+use OriPhpstan\Nette\Latte\Includes\TagAvailabilityChecker;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Includes\VarTypePlacementChecker;
 use OriPhpstan\Nette\Latte\Postprocess\AnalysisPipeline;
@@ -70,6 +71,8 @@ final class LatteRoutingParser implements Parser
 	private ?FactoryProvidedVars $factoryProvidedVars;
 
 	private ?ProviderAvailabilityChecker $providerAvailabilityChecker;
+
+	private ?TagAvailabilityChecker $tagAvailabilityChecker;
 
 	private ?BootstrapFilesLoader $bootstrapFilesLoader;
 
@@ -128,9 +131,11 @@ final class LatteRoutingParser implements Parser
 		?FactoryProvidedVars $factoryProvidedVars = null,
 		?ProviderAvailabilityChecker $providerAvailabilityChecker = null,
 		?BootstrapFilesLoader $bootstrapFilesLoader = null,
-		?HarvestProblemReporter $harvestProblemReporter = null
+		?HarvestProblemReporter $harvestProblemReporter = null,
+		?TagAvailabilityChecker $tagAvailabilityChecker = null
 	)
 	{
+		$this->tagAvailabilityChecker = $tagAvailabilityChecker;
 		$this->delegate = $delegate;
 		$this->adapterAccessor = $adapterAccessor;
 		$this->pipeline = $pipeline;
@@ -245,6 +250,9 @@ final class LatteRoutingParser implements Parser
 			$placementDiagnostics,
 			$harvestDiagnostics,
 		);
+		if ($this->tagAvailabilityChecker !== null) {
+			$diagnostics = $this->tagAvailabilityChecker->adjust($relativePath, $diagnostics, $compiled->getTagUses());
+		}
 
 		$materialized = (new DiagnosticMaterializer())->materialize($stmts, $diagnostics, $className);
 

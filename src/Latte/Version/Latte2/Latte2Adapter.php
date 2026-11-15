@@ -14,6 +14,8 @@ use OriPhpstan\Nette\Latte\Version\DefaultCallables;
 use OriPhpstan\Nette\Latte\Version\ExtractedFacts;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapter;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use function array_keys;
+use function strtolower;
 
 final class Latte2Adapter implements LatteVersionAdapter
 {
@@ -74,6 +76,34 @@ final class Latte2Adapter implements LatteVersionAdapter
 	// (mbstring, nette/utils) is missing; both are hard dependencies of this project so those
 	// branches never execute here, but they are mapped by hand so resolution never depends on which
 	// branch PHP happened to take.
+
+	/**
+	 * @return array{filter: array<string, true>, function: array<string, true>}
+	 */
+	public function bareEngineCallables(): array
+	{
+		$defaults = new Defaults();
+
+		return [
+			'filter' => self::lowered(array_keys($defaults->getFilters())),
+			'function' => self::lowered(array_keys($defaults->getFunctions())),
+		];
+	}
+
+	/**
+	 * @param array<int|string> $names
+	 * @return array<string, true>
+	 */
+	private static function lowered(array $names): array
+	{
+		$lowered = [];
+		foreach ($names as $name) {
+			$lowered[strtolower((string) $name)] = true;
+		}
+
+		return $lowered;
+	}
+
 	public function defaultCallables(): DefaultCallables
 	{
 		$defaults = new Defaults();

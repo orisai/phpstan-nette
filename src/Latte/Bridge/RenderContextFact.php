@@ -9,15 +9,15 @@ use function sort;
 use const SORT_STRING;
 
 // One render of a template by a renderer on one path: the path in words, the view and file it renders (when
-// known), and what is registered on the template at that moment - each filter and function with whether every
+// known), and what is registered on the template at that moment - each filter, function and tag with whether every
 // way along the path registers it and, when not, why - plus what the path registers only after the render.
 /**
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
  * @phpstan-type Assignment array{always: bool, type: string, reason: string|null}
  * @phpstan-type FileAlternative array{kind: 'literal'|'pattern'|'unknown', path: string}
- * @phpstan-type Opening array{type: 'filter'|'function'|'variable', reason: CallableFact::OPEN_*, method: string}
+ * @phpstan-type Opening array{type: 'filter'|'function'|'tag'|'variable', reason: CallableFact::OPEN_*, method: string}
  * @phpstan-type RegistrationShape array{always: bool, fact: array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}, reason: string|null}
- * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool}
+ * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool, tags: array<string, RegistrationShape>, lateTags: list<string>}
  */
 final class RenderContextFact
 {
@@ -56,6 +56,12 @@ final class RenderContextFact
 
 	private bool $engine;
 
+	/** @var array<string, Registration> */
+	private array $tags;
+
+	/** @var list<string> */
+	private array $lateTags;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
@@ -65,6 +71,8 @@ final class RenderContextFact
 	 * @param array<string, Assignment> $variables
 	 * @param list<string> $lateVariables
 	 * @param list<FileAlternative> $alternatives
+	 * @param array<string, Registration> $tags
+	 * @param list<string> $lateTags
 	 */
 	public function __construct(
 		string $label,
@@ -79,9 +87,15 @@ final class RenderContextFact
 		array $variables = [],
 		array $lateVariables = [],
 		array $alternatives = [],
-		bool $engine = false
+		bool $engine = false,
+		array $tags = [],
+		array $lateTags = []
 	)
 	{
+		ksort($tags, SORT_STRING);
+		sort($lateTags, SORT_STRING);
+		$this->tags = $tags;
+		$this->lateTags = $lateTags;
 		$this->alternatives = $alternatives;
 		$this->engine = $engine;
 		ksort($variables, SORT_STRING);
@@ -122,6 +136,8 @@ final class RenderContextFact
 			$data['lateVariables'],
 			$data['alternatives'],
 			$data['engine'],
+			self::registrationsFromArray($data['tags']),
+			$data['lateTags'],
 		);
 	}
 
@@ -146,11 +162,15 @@ final class RenderContextFact
 	}
 
 	/**
-	 * @param 'filter'|'function' $type
+	 * @param 'filter'|'function'|'tag' $type
 	 * @return array<string, Registration>
 	 */
 	public function getRegistrations(string $type): array
 	{
+		if ($type === 'tag') {
+			return $this->tags;
+		}
+
 		return $type === 'filter' ? $this->filters : $this->functions;
 	}
 
@@ -163,11 +183,15 @@ final class RenderContextFact
 	}
 
 	/**
-	 * @param 'filter'|'function' $type
+	 * @param 'filter'|'function'|'tag' $type
 	 * @return list<string>
 	 */
 	public function getLate(string $type): array
 	{
+		if ($type === 'tag') {
+			return $this->lateTags;
+		}
+
 		return $type === 'filter' ? $this->lateFilters : $this->lateFunctions;
 	}
 
@@ -224,6 +248,8 @@ final class RenderContextFact
 			'lateVariables' => $this->lateVariables,
 			'alternatives' => $this->alternatives,
 			'engine' => $this->engine,
+			'tags' => self::registrationsToArray($this->tags),
+			'lateTags' => $this->lateTags,
 		];
 	}
 

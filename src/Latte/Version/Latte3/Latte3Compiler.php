@@ -33,12 +33,17 @@ use function class_exists;
 use function get_class;
 use function get_object_vars;
 use function is_a;
+use function ksort;
 use function preg_match;
 use function preg_quote;
+use function sort;
 use function str_replace;
+use function strncmp;
 use function strpos;
+use function substr;
 use const E_USER_DEPRECATED;
 use const E_USER_WARNING;
+use const SORT_STRING;
 
 // Engine::parse() -> applyPasses() -> generate(), the same three steps Engine::compile() runs, over
 // the harvested engine's extensions and features (or, with nothing harvested, a fixed extension
@@ -255,7 +260,62 @@ final class Latte3Compiler
 			str_replace($hashedClass, $className, $code),
 			$className,
 			array_merge($parsed->getDiagnostics(), $deprecations),
+			self::tagUses($engine, $parsed->getRecorder()),
 		);
+	}
+
+	// The tags and n:attributes the template uses that the configured engine's extensions add to those every engine
+	// constructs with, by bare name.
+
+	/**
+	 * @return array<string, list<int>>
+	 */
+	private static function tagUses(Engine $engine, ?TagRecorder $recorder): array
+	{
+		if ($recorder === null) {
+			return [];
+		}
+
+		$core = [];
+		foreach ((new Engine())->getExtensions() as $extension) {
+			foreach ($extension->getTags() as $name => $_) {
+				$core[self::bareTagName($name)] = true;
+			}
+		}
+
+		$configured = [];
+		foreach ($engine->getExtensions() as $extension) {
+			if ($extension instanceof AnalysisExtension) {
+				continue;
+			}
+
+			foreach ($extension->getTags() as $name => $_) {
+				$configured[self::bareTagName($name)] = true;
+			}
+		}
+
+		$uses = [];
+		foreach ($recorder->getUsed() as [$name, $line]) {
+			if (isset($core[$name]) || !isset($configured[$name])) {
+				continue;
+			}
+
+			$uses[$name][$line] = $line;
+		}
+
+		ksort($uses, SORT_STRING);
+		$sorted = [];
+		foreach ($uses as $name => $lines) {
+			sort($lines);
+			$sorted[$name] = $lines;
+		}
+
+		return $sorted;
+	}
+
+	private static function bareTagName(string $name): string
+	{
+		return strncmp($name, 'n:', 2) === 0 ? substr($name, 2) : $name;
 	}
 
 	// The stock filters and functions of the fixed set, so the table the rewriter resolves against

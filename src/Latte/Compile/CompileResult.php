@@ -12,11 +12,16 @@ final class CompileResult
 	/** @var array<Diagnostic> */
 	private array $diagnostics;
 
+	/** @var array<string, list<int>> */
+	private array $tagUses;
+
 	/**
 	 * @param array<Diagnostic> $diagnostics
+	 * @param array<string, list<int>> $tagUses
 	 */
-	private function __construct(?string $phpSource, string $className, array $diagnostics)
+	private function __construct(?string $phpSource, string $className, array $diagnostics, array $tagUses = [])
 	{
+		$this->tagUses = $tagUses;
 		$this->phpSource = $phpSource;
 		$this->className = $className;
 		$this->diagnostics = $diagnostics;
@@ -24,10 +29,11 @@ final class CompileResult
 
 	/**
 	 * @param array<Diagnostic> $diagnostics
+	 * @param array<string, list<int>> $tagUses
 	 */
-	public static function success(string $phpSource, string $className, array $diagnostics): self
+	public static function success(string $phpSource, string $className, array $diagnostics, array $tagUses = []): self
 	{
-		return new self($phpSource, $className, $diagnostics);
+		return new self($phpSource, $className, $diagnostics, $tagUses);
 	}
 
 	public static function failure(string $className, Diagnostic $parseError): self
@@ -51,6 +57,17 @@ final class CompileResult
 	public function getDiagnostics(): array
 	{
 		return $this->diagnostics;
+	}
+
+	// The tags the template uses that the configured engine adds to the core ones, by bare name (an n:attribute
+	// without its prefix), with the lines using them.
+
+	/**
+	 * @return array<string, list<int>>
+	 */
+	public function getTagUses(): array
+	{
+		return $this->tagUses;
 	}
 
 }
