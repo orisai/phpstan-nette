@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Includes;
 
 use LogicException;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
+use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
@@ -179,9 +180,9 @@ final class RendererVariables
 		return self::aggregate($contexts);
 	}
 
-	// Nette's DefaultTemplate takes any variable and the bare Template floor names no class, so what PHP assigns is
-	// what the template gets; any other template class declares the template's variables, and nothing is traced
-	// through it.
+	// Nette's DefaultTemplate and the bridge's Template it extends take any variable, and the bare Template floor names
+	// no class, so what PHP assigns is what the template gets; any other template class declares the template's
+	// variables, and nothing is traced through it.
 	private function tracesVariables(PhpRenderFacts $facts): bool
 	{
 		$verdict = $this->judge()->judge($facts);
@@ -189,7 +190,7 @@ final class RendererVariables
 		return $verdict->getOpaques() !== []
 			|| $verdict->getPrimaryChannel() === TemplateClassFact::CHANNEL_TEMPLATE_FLOOR
 			|| $verdict->getPrimaryClass() === TemplateClassFact::DYNAMIC_CLASS_NAME
-			|| $verdict->getPrimaryClass() === DefaultTemplate::class;
+			|| in_array($verdict->getPrimaryClass(), [DefaultTemplate::class, BridgeTemplate::class], true);
 	}
 
 	/**

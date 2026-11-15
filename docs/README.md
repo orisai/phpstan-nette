@@ -938,7 +938,7 @@ public function actionDetail(int $id): void
 - Types are read from the code alone: values, `new`, properties and methods of `$this` and of what they return,
   functions, parameters, and a local assigned once in the method; anything else is `mixed`.
 - A template declaring `{templateType}` or `{parameters}` keeps its declared variables only, and a renderer whose
-  template class is your own class (not Nette's `DefaultTemplate`) declares its variables there: what it assigns is not
+  template class is your own class (not Nette's `DefaultTemplate` or `Template`) declares its variables there: what it assigns is not
   traced.
 - A template rendered in several ways — a layout every view extends, a partial some templates include and a control
   renders — has a variable defined only when every one of those ways assigns it; otherwise it might not be defined,

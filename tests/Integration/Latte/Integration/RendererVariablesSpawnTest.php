@@ -206,9 +206,29 @@ PHP);
 			'src/open.latte',
 			"{\$known}\n{\$unknown}\n{ifset \$unknown}x{/ifset}\n{\$other ?? 'x'}\n",
 		);
+		$this->project->write('src/BagControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\Template $template
+ */
+final class BagControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->template->bagged = 1;
+		$this->template->render(__DIR__ . '/bag.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/bag.latte', "{\$bagged->x}\n");
 
 		self::assertSame(
 			[
+				'bag.latte:1 property.nonObject Cannot access property $x on int.',
 				'box.latte:4 orisai.nette.latte.possiblyUndefinedVariable Variable $wide might not be defined - BoxControl::render()'
 					. ' assigns it only conditionally.',
 				'box.latte:5 variable.undefined Undefined variable: $afterwards - BoxControl::render() assigns it only after'
@@ -369,10 +389,13 @@ PHP);
 abstract class BaseAppPresenter extends Nette\Application\UI\Presenter
 {
 
+	private int $level = 1;
+
 	protected function beforeRender(): void
 	{
 		parent::beforeRender();
 		$this->template->hideMenu = true;
+		$this->template->level = $this->level;
 	}
 
 }
@@ -398,7 +421,7 @@ PHP);
 		);
 		$this->project->write(
 			'src/templates/@layout.latte',
-			"{ifset \$hideMenu}x{/ifset}\n{\$hideMenu ? 1 : 0}\n{include content}\n",
+			"{ifset \$hideMenu}x{/ifset}\n{\$hideMenu ? 1 : 0}\n{ifset \$level}{\$level->x}{/ifset}\n{include content}\n",
 		);
 		$this->project->write('src/templates/part.latte', "{ifset \$hideMenu}x{/ifset}\n{\$hideMenu ? 1 : 0}\n");
 		$this->project->write('src/PartControl.php', <<<'PHP'
@@ -425,6 +448,7 @@ PHP);
 			[
 				'templates/@layout.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined - '
 					. $witness,
+				'templates/@layout.latte:3 property.nonObject Cannot access property $x on int.',
 				'templates/part.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined - it'
 					. " is assigned when action 'default' of AppPresenter renders this template, but not when"
 					. ' PartControl::render() does.',

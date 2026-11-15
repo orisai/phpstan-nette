@@ -2225,7 +2225,7 @@ include under `includeIsolation`) and a template above it that no known renderer
 nothing, so what the others assign is possibly undefined there, never certain. Per record the same
 render contexts are selected as for the filters (`RenderContextSelection`, *Which paths render a candidate*): a view
 no path renders counts with the class-wide assignments, each `maybe` because the template is only rendered elsewhere.
-A renderer whose resolved template class is neither Nette's `DefaultTemplate` nor the bare `Template` floor (nor
+A renderer whose resolved template class is neither Nette's `DefaultTemplate`, the bridge's `Template` it extends nor the bare `Template` floor (nor
 unresolvable) declares the template's variables in that class: the class is the interface and nothing it assigns is
 traced — that renderer counts as a render assigning nothing. Over the selected contexts a variable assigned `always`
 by every one is defined with the union of the type strings; assigned by some only, or `maybe` in one, it is
@@ -2309,7 +2309,7 @@ process against spawned workers.
 - Joining over every way reaching a template loses per-way precision: a variable one extending view's presenter always
   assigns is possibly undefined in the shared layout as soon as another extender's presenter does not
   (`RendererVariablesSpawnTest::testEveryWayReachingATemplateDecidesItsDefinedness`).
-- A renderer whose template class declares the variables (anything but `DefaultTemplate` and the floor) assigns
+- A renderer whose template class declares the variables (anything but `DefaultTemplate`, the bridge's `Template` and the floor) assigns
   nothing the trace follows; a template shared with a `DefaultTemplate` renderer then reports that renderer's
   variables as possibly undefined, naming the other renderer `(whose template class declares its variables)`.
 
