@@ -21,6 +21,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\FunctionContro
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\LoaderFilterControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\OpenFilterControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\RenderFileControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\TryFilterControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\UnrelatedFilterControl;
 use function array_keys;
 use function basename;
@@ -157,6 +158,18 @@ final class PhpRenderWalkFilterTest extends PHPStanTestCase
 				FunctionControl::class,
 			), 'line' => 19, 'method' => FunctionControl::class . '::render()', 'reason' => CallableFact::OPEN_DYNAMIC_NAME]],
 			$facts->getOpenFunctionSites(),
+		);
+	}
+
+	public function testRegistrationsInTryCatchAndFinallyAreRecorded(): void
+	{
+		self::assertSame(
+			[
+				'inCatch' => ['function', 'strtolower', false, Certainty::MAYBE],
+				'inFinally' => ['function', 'trim', false, Certainty::HAPPENS],
+				'inTry' => ['function', 'strtoupper', false, Certainty::HAPPENS],
+			],
+			self::describe($this->walk()->factsFor(TryFilterControl::class)),
 		);
 	}
 

@@ -61,6 +61,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   renderer like one passed to `setFile()`; the literal keys of the params array are its template variables
 - Latte: methods a presenter or control gets from its first-party traits are read for template variables, template
   files, filters and functions like its own
+- Latte: template variables, files, filters and functions a presenter or control sets inside a `try`, `catch` or
+  `finally` block are read (in a `catch`, as conditional)
 
 ### Changed
 

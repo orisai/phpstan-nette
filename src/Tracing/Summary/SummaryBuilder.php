@@ -1,0 +1,401 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Tracing\Summary;
+
+use OriPhpstan\Nette\Tracing\Ir\Arm;
+use OriPhpstan\Nette\Tracing\Ir\Branch;
+use OriPhpstan\Nette\Tracing\Ir\CallSite;
+use OriPhpstan\Nette\Tracing\Ir\Jump;
+use OriPhpstan\Nette\Tracing\Ir\Leaf;
+use OriPhpstan\Nette\Tracing\Ir\Loop;
+use OriPhpstan\Nette\Tracing\Ir\Node;
+use OriPhpstan\Nette\Tracing\Ir\TryNode;
+use PhpParser\Node as AstNode;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\AssignOp\Coalesce as AssignCoalesce;
+use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
+use PhpParser\Node\Expr\BinaryOp\BooleanOr;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
+use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
+use PhpParser\Node\Expr\BinaryOp\LogicalOr;
+use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\Exit_;
+use PhpParser\Node\Expr\Match_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\Throw_;
+use PhpParser\Node\Scalar\Int_;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Block;
+use PhpParser\Node\Stmt\Break_;
+use PhpParser\Node\Stmt\ClassLike;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Continue_;
+use PhpParser\Node\Stmt\Declare_;
+use PhpParser\Node\Stmt\Do_;
+use PhpParser\Node\Stmt\Echo_;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\For_;
+use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\If_;
+use PhpParser\Node\Stmt\InlineHTML;
+use PhpParser\Node\Stmt\Nop;
+use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\Static_;
+use PhpParser\Node\Stmt\Switch_;
+use PhpParser\Node\Stmt\TryCatch;
+use PhpParser\Node\Stmt\Unset_;
+use PhpParser\Node\Stmt\While_;
+use PhpParser\NodeFinder;
+use function array_merge;
+use function count;
+use function is_array;
+
+final class SummaryBuilder
+{
+
+	/**
+	 * @param ClassMethod|Closure|ArrowFunction $node
+	 */
+	public static function build($node): MethodSummary
+	{
+		$stmts = $node instanceof ArrowFunction
+			? [new Expression($node->expr, $node->expr->getAttributes())]
+			: ($node->stmts ?? []);
+
+		$closures = [];
+		$program = self::statements($stmts, $closures);
+
+		/** @var list<MethodCall|StaticCall> $calls */
+		$calls = (new NodeFinder())->find(
+			$stmts,
+			static fn (AstNode $candidate): bool => $candidate instanceof MethodCall || $candidate instanceof StaticCall,
+		);
+
+		return new MethodSummary($program, $closures, $calls);
+	}
+
+	/**
+	 * @param array<Stmt> $stmts
+	 * @param list<Closure|ArrowFunction> $closures
+	 * @return list<Node>
+	 */
+	private static function statements(array $stmts, array &$closures): array
+	{
+		$program = [];
+		foreach ($stmts as $stmt) {
+			foreach (self::statement($stmt, $closures) as $node) {
+				$program[] = $node;
+			}
+		}
+
+		return $program;
+	}
+
+	/**
+	 * @param list<Closure|ArrowFunction> $closures
+	 * @return list<Node>
+	 */
+	private static function statement(Stmt $stmt, array &$closures): array
+	{
+		if ($stmt instanceof If_) {
+			$program = self::calls($stmt->cond, $closures);
+			$arms = [new Arm($stmt->cond, self::statements($stmt->stmts, $closures))];
+			foreach ($stmt->elseifs as $elseif) {
+				$program = array_merge($program, self::calls($elseif->cond, $closures));
+				$arms[] = new Arm($elseif->cond, self::statements($elseif->stmts, $closures));
+			}
+
+			$arms[] = new Arm(null, $stmt->else === null ? [] : self::statements($stmt->else->stmts, $closures));
+			$program[] = new Branch(Branch::KIND_IF, $arms);
+
+			return $program;
+		}
+
+		if ($stmt instanceof Switch_) {
+			$program = self::calls($stmt->cond, $closures);
+			$arms = [];
+			$default = null;
+			$caseCount = count($stmt->cases);
+			foreach ($stmt->cases as $index => $case) {
+				$body = self::statements($case->stmts, $closures);
+				$fallsThrough = $index < $caseCount - 1 && !self::endsArm($case->stmts);
+				if ($case->cond === null) {
+					$default = new Arm(null, $body, $fallsThrough);
+
+					continue;
+				}
+
+				$program = array_merge($program, self::calls($case->cond, $closures));
+				$arms[] = new Arm(
+					new Equal($stmt->cond, $case->cond, $case->getAttributes()),
+					$body,
+					$fallsThrough,
+				);
+			}
+
+			$arms[] = $default ?? new Arm(null, []);
+			$program[] = new Branch(Branch::KIND_SWITCH, $arms);
+
+			return $program;
+		}
+
+		if ($stmt instanceof For_) {
+			$program = [];
+			foreach (array_merge($stmt->init, $stmt->cond) as $expr) {
+				$program = array_merge($program, self::calls($expr, $closures));
+			}
+
+			$body = self::statements($stmt->stmts, $closures);
+			foreach ($stmt->loop as $expr) {
+				$body = array_merge($body, self::calls($expr, $closures));
+			}
+
+			$program[] = new Loop($body, false);
+
+			return $program;
+		}
+
+		if ($stmt instanceof Foreach_) {
+			$program = self::calls($stmt->expr, $closures);
+			$program[] = new Loop(self::statements($stmt->stmts, $closures), false);
+
+			return $program;
+		}
+
+		if ($stmt instanceof While_) {
+			$program = self::calls($stmt->cond, $closures);
+			$program[] = new Loop(self::statements($stmt->stmts, $closures), false);
+
+			return $program;
+		}
+
+		if ($stmt instanceof Do_) {
+			$body = array_merge(self::statements($stmt->stmts, $closures), self::calls($stmt->cond, $closures));
+
+			return [new Loop($body, true)];
+		}
+
+		if ($stmt instanceof TryCatch) {
+			$catches = [];
+			foreach ($stmt->catches as $catch) {
+				$catches[] = self::statements($catch->stmts, $closures);
+			}
+
+			return [
+				new TryNode(
+					self::statements($stmt->stmts, $closures),
+					$catches,
+					$stmt->finally === null ? null : self::statements($stmt->finally->stmts, $closures),
+				),
+			];
+		}
+
+		if ($stmt instanceof Block) {
+			return self::statements($stmt->stmts, $closures);
+		}
+
+		if ($stmt instanceof Declare_) {
+			return self::statements($stmt->stmts ?? [], $closures);
+		}
+
+		if ($stmt instanceof Break_ || $stmt instanceof Continue_) {
+			$levels = $stmt->num instanceof Int_ ? $stmt->num->value : 1;
+
+			return [new Jump($stmt instanceof Break_ ? Jump::BREAK : Jump::CONTINUE, $levels)];
+		}
+
+		if (
+			$stmt instanceof Function_
+			|| $stmt instanceof ClassLike
+			|| $stmt instanceof Nop
+			|| $stmt instanceof InlineHTML
+		) {
+			return [];
+		}
+
+		$program = [];
+		foreach (self::expressionsOf($stmt) as $expr) {
+			$program = array_merge($program, self::calls($expr, $closures));
+		}
+
+		$program[] = new Leaf($stmt);
+
+		if ($stmt instanceof Return_) {
+			$program[] = new Jump(Jump::RETURN);
+		} elseif ($stmt instanceof Expression && $stmt->expr instanceof Throw_) {
+			$program[] = new Jump(Jump::THROW);
+		} elseif ($stmt instanceof Expression && $stmt->expr instanceof Exit_) {
+			$program[] = new Jump(Jump::EXIT);
+		}
+
+		return $program;
+	}
+
+	/**
+	 * @param array<Stmt> $stmts
+	 */
+	private static function endsArm(array $stmts): bool
+	{
+		$last = $stmts[count($stmts) - 1] ?? null;
+
+		return $last instanceof Break_
+			|| $last instanceof Continue_
+			|| $last instanceof Return_
+			|| ($last instanceof Expression && ($last->expr instanceof Throw_ || $last->expr instanceof Exit_));
+	}
+
+	/**
+	 * @return array<Expr>
+	 */
+	private static function expressionsOf(Stmt $stmt): array
+	{
+		if ($stmt instanceof Expression) {
+			return [$stmt->expr];
+		}
+
+		if ($stmt instanceof Return_) {
+			return $stmt->expr === null ? [] : [$stmt->expr];
+		}
+
+		if ($stmt instanceof Echo_) {
+			return $stmt->exprs;
+		}
+
+		if ($stmt instanceof Unset_) {
+			return $stmt->vars;
+		}
+
+		if ($stmt instanceof Static_) {
+			$exprs = [];
+			foreach ($stmt->vars as $var) {
+				if ($var->default !== null) {
+					$exprs[] = $var->default;
+				}
+			}
+
+			return $exprs;
+		}
+
+		return [];
+	}
+
+	/**
+	 * The calls of an expression in evaluation order; an operand that may not be evaluated is a branch of its own.
+	 *
+	 * @param list<Closure|ArrowFunction> $closures
+	 * @return list<Node>
+	 */
+	private static function calls(?AstNode $expr, array &$closures): array
+	{
+		if ($expr === null) {
+			return [];
+		}
+
+		if ($expr instanceof Closure || $expr instanceof ArrowFunction) {
+			$closures[] = $expr;
+
+			return [];
+		}
+
+		if ($expr instanceof New_ && $expr->class instanceof ClassLike) {
+			return self::callsOfList($expr->args, $closures);
+		}
+
+		if ($expr instanceof Ternary) {
+			$program = self::calls($expr->cond, $closures);
+			$program[] = self::maybe(
+				$expr->if === null ? [] : self::calls($expr->if, $closures),
+				self::calls($expr->else, $closures),
+			);
+
+			return $program;
+		}
+
+		if (
+			$expr instanceof Coalesce
+			|| $expr instanceof BooleanAnd
+			|| $expr instanceof BooleanOr
+			|| $expr instanceof LogicalAnd
+			|| $expr instanceof LogicalOr
+		) {
+			$program = self::calls($expr->left, $closures);
+			$program[] = self::maybe(self::calls($expr->right, $closures), []);
+
+			return $program;
+		}
+
+		if ($expr instanceof AssignCoalesce) {
+			$program = self::calls($expr->var, $closures);
+			$program[] = self::maybe(self::calls($expr->expr, $closures), []);
+
+			return $program;
+		}
+
+		if ($expr instanceof Match_) {
+			$program = self::calls($expr->cond, $closures);
+			$arms = [];
+			foreach ($expr->arms as $arm) {
+				foreach ($arm->conds ?? [] as $cond) {
+					$program = array_merge($program, self::calls($cond, $closures));
+				}
+
+				$arms[] = new Arm(null, self::calls($arm->body, $closures));
+			}
+
+			$arms[] = new Arm(null, []);
+			$program[] = new Branch(Branch::KIND_EXPRESSION, $arms);
+
+			return $program;
+		}
+
+		$program = [];
+		foreach ($expr->getSubNodeNames() as $name) {
+			// @phpstan-ignore property.dynamicName
+			$sub = $expr->$name;
+			if ($sub instanceof AstNode) {
+				$program = array_merge($program, self::calls($sub, $closures));
+			} elseif (is_array($sub)) {
+				$program = array_merge($program, self::callsOfList($sub, $closures));
+			}
+		}
+
+		if ($expr instanceof MethodCall || $expr instanceof StaticCall) {
+			$program[] = new CallSite($expr);
+		}
+
+		return $program;
+	}
+
+	/**
+	 * @param array<mixed> $items
+	 * @param list<Closure|ArrowFunction> $closures
+	 * @return list<Node>
+	 */
+	private static function callsOfList(array $items, array &$closures): array
+	{
+		$program = [];
+		foreach ($items as $item) {
+			if ($item instanceof AstNode) {
+				$program = array_merge($program, self::calls($item, $closures));
+			}
+		}
+
+		return $program;
+	}
+
+	/**
+	 * @param list<Node> $taken
+	 * @param list<Node> $skipped
+	 */
+	private static function maybe(array $taken, array $skipped): Branch
+	{
+		return new Branch(Branch::KIND_EXPRESSION, [new Arm(null, $taken), new Arm(null, $skipped)]);
+	}
+
+}

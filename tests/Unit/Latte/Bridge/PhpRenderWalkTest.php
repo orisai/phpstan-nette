@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge;
 
+use Closure;
 use Nette\Application\UI\Template as UiTemplate;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
@@ -13,6 +14,11 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
+use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
+use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
@@ -24,7 +30,6 @@ use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
-use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryChildPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryMiddleFixture;
@@ -134,6 +139,21 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 	private const FactoryDefaultContainerLoaderFile = __DIR__ . '/Fixtures/factory-default-container-loader.php';
 
 	private const FactoryDefaultContainerLoaderNoFactoryFile = __DIR__ . '/Fixtures/factory-default-container-loader-no-factory.php';
+
+	private function recognizer(): TemplateRecognizer
+	{
+		$appRoot = realpath(__DIR__ . '/Fixtures/App');
+		self::assertNotFalse($appRoot);
+		$firstParty = new FirstPartyPaths([$appRoot]);
+
+		return new TemplateRecognizer(
+			self::createReflectionProvider(),
+			new MethodSummaries(self::getRichParser()),
+			new VendorBoundary(Closure::fromCallable([$firstParty, 'contains'])),
+			new CallResolver(),
+			null,
+		);
+	}
 
 	private function walk(?string $containerLoaderFile = null): PhpRenderWalk
 	{
@@ -489,13 +509,10 @@ PHP;
 		$methods = (new NodeFinder())->findInstanceOf($stmts, ClassMethod::class);
 		self::assertCount(1, $methods);
 
-		$method = new ReflectionMethod(PhpRenderWalk::class, 'templateProvenancedLocals');
-		$method->setAccessible(true);
-
 		$stub = self::createReflectionProvider()->getClass(SamplePresenter::class);
 
 		/** @var array<string, true> $locals */
-		$locals = $method->invoke($this->walk(), $methods[0], $stub, $stub);
+		$locals = $this->recognizer()->templateProvenancedLocals($methods[0], $stub, $stub);
 
 		self::assertTrue(array_key_exists('tpl', $locals));
 		self::assertFalse(array_key_exists('unrelated', $locals));
@@ -519,13 +536,10 @@ PHP;
 		$methods = (new NodeFinder())->findInstanceOf($stmts, ClassMethod::class);
 		self::assertCount(1, $methods);
 
-		$method = new ReflectionMethod(PhpRenderWalk::class, 'templateProvenancedLocals');
-		$method->setAccessible(true);
-
 		$stub = self::createReflectionProvider()->getClass(SamplePresenter::class);
 
 		/** @var array<string, true> $locals */
-		$locals = $method->invoke($this->walk(), $methods[0], $stub, $stub);
+		$locals = $this->recognizer()->templateProvenancedLocals($methods[0], $stub, $stub);
 
 		self::assertTrue(array_key_exists('tpl', $locals));
 	}
@@ -1459,12 +1473,8 @@ PHP;
 	{
 		$reflectionProvider = self::createReflectionProvider();
 
-		$method = new ReflectionMethod(PhpRenderWalk::class, 'isTrustedCreateTemplateCall');
-		$method->setAccessible(true);
-
 		/** @var bool $result */
-		$result = $method->invoke(
-			$this->walk(),
+		$result = $this->recognizer()->isTrustedCreateTemplateCall(
 			$call,
 			$reflectionProvider->getClass($entryClassName),
 			$reflectionProvider->getClass($declaringClassName),
@@ -1485,12 +1495,8 @@ PHP;
 	{
 		$reflectionProvider = self::createReflectionProvider();
 
-		$method = new ReflectionMethod(PhpRenderWalk::class, 'isTemplateOrigin');
-		$method->setAccessible(true);
-
 		/** @var bool $result */
-		$result = $method->invoke(
-			$this->walk(),
+		$result = $this->recognizer()->isTemplateOrigin(
 			$call,
 			$reflectionProvider->getClass($entryClassName),
 			$reflectionProvider->getClass($declaringClassName),
@@ -1512,12 +1518,8 @@ PHP;
 	{
 		$reflectionProvider = self::createReflectionProvider();
 
-		$method = new ReflectionMethod(PhpRenderWalk::class, 'resolveCallReceiverClass');
-		$method->setAccessible(true);
-
 		/** @var ClassReflection|null $result */
-		$result = $method->invoke(
-			$this->walk(),
+		$result = (new CallResolver())->receiverClass(
 			$call,
 			$reflectionProvider->getClass($entryClassName),
 			$reflectionProvider->getClass($declaringClassName),

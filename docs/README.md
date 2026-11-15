@@ -1187,8 +1187,8 @@ PHPDoc of anonymous classes from a later full run.
 - The `slice` filter keeps value types, but keys widen to `int|string`.
 - `{default $x = …}` is analysed as `$x ??= …`; at runtime an existing `null` variable keeps `null`.
 - [Render-time filters and functions](#latte-render-time-filters-and-functions) need discovery. A registration is not
-  seen on an engine not obtained from the template (a `Latte\Engine` your code creates), inside a closure or a `try`
-  block, or for a file the engine renders itself (`$latte->render($file)`).
+  seen on an engine not obtained from the template (a `Latte\Engine` your code creates), inside a closure, or for a
+  file the engine renders itself (`$latte->render($file)`).
 - Registration order is not checked: a filter or function a renderer registers anywhere counts in every template that
   renderer reaches, also on a path where the registration has not run — registered after the render call, or in
   another action, signal or branch than the one rendering — and also where another renderer of the same template
