@@ -60,6 +60,9 @@ final class Composer
 	private array $entered = [];
 
 	/** @var array<string, true> */
+	private array $called = [];
+
+	/** @var array<string, true> */
 	private array $readFiles = [];
 
 	/** @var array<string, bool> */
@@ -95,6 +98,16 @@ final class Composer
 	public function getEntered(): array
 	{
 		return $this->entered;
+	}
+
+	// The bodies entered so far through a call of another body, by the same key.
+
+	/**
+	 * @return array<string, true>
+	 */
+	public function getCalled(): array
+	{
+		return $this->called;
 	}
 
 	/**
@@ -287,6 +300,10 @@ final class Composer
 			: $this->entryClass;
 
 		$this->entered[self::methodKey($declaringName, $target->getName())] = true;
+		if ($caller !== null && $call !== null && $caller->getKey() !== $key) {
+			$this->called[self::methodKey($declaringName, $target->getName())] = true;
+		}
+
 		$this->readFiles[$file] = true;
 
 		$frame = new Frame($this->entryClass, $lexical, $target->getName(), $file, $key, $node, $caller, $call);
