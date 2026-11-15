@@ -1,0 +1,178 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
+
+use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Compose\PathState;
+use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
+use OriPhpstan\Nette\Tracing\Nette\NetteModel;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Stmt;
+use ReflectionMethod;
+use function assert;
+use function is_string;
+use function spl_object_id;
+use function strtolower;
+
+// The Latte domain on top of the Nette model: statements register filters and functions on template objects and
+// render them; calls change the action and view or end the request.
+final class LatteTraceHooks implements TraceHooks
+{
+
+	private TemplateEffects $effects;
+
+	private NetteModel $nette;
+
+	private ?ReflectionMethod $createTemplate;
+
+	/** @var list<string> */
+	private array $readSet = [];
+
+	/** @var array<string, list<array<string, mixed>>> */
+	private array $memo = [];
+
+	private int $nextObservation = 0;
+
+	public function __construct(TemplateEffects $effects, NetteModel $nette, ?ReflectionMethod $createTemplate)
+	{
+		$this->effects = $effects;
+		$this->nette = $nette;
+		$this->createTemplate = $createTemplate;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getReadSet(): array
+	{
+		return $this->readSet;
+	}
+
+	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
+	{
+		$memoKey = spl_object_id($stmt) . "\0" . $frame->getKey();
+		/** @phpstan-var list<array<string, mixed>> $effects */
+		$effects = $this->memo[$memoKey] ??= $this->effects->of($stmt, $frame, $frame->getNode(), $this->readSet);
+		if ($effects === []) {
+			return $state;
+		}
+
+		$domain = $state->getDomain();
+		assert($domain instanceof TemplateTraceState);
+		foreach ($effects as $effect) {
+			$domain = $this->apply($domain, $effect, $frame, $state);
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	/**
+	 * @param array<string, mixed> $effect
+	 */
+	private function apply(
+		TemplateTraceState $domain,
+		array $effect,
+		Frame $frame,
+		PathState $state
+	): TemplateTraceState
+	{
+		$identity = $effect['identity'];
+		assert(is_string($identity));
+		$registry = $domain->registry($identity);
+
+		switch ($effect['kind']) {
+			case 'init':
+				return $domain->withRegistry(
+					$identity,
+					$effect['fromCreate'] === true ? $domain->getCreation() : TemplateRegistry::empty(),
+				);
+			case 'callable':
+				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION $type */
+				$type = $effect['type'];
+				$name = $effect['name'];
+				assert(is_string($name));
+				foreach ($domain->getObservations() as $observation) {
+					if ($observation->getIdentity() === $identity) {
+						$observation->registeredAfterwards($type, $name);
+					}
+				}
+
+				$fact = $effect['fact'];
+				assert($fact instanceof CallableFact);
+
+				return $domain->withRegistry($identity, $registry->withCallable($type, $name, $fact));
+			case 'open':
+				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION $type */
+				$type = $effect['type'];
+				/** @var CallableFact::OPEN_* $reason */
+				$reason = $effect['reason'];
+
+				return $domain->withRegistry($identity, $registry->withOpening($type, $reason, $frame->label()));
+			case 'setFile':
+				$path = $effect['path'];
+				assert(is_string($path) || $path === null);
+
+				return $domain->withRegistry($identity, $registry->withFile($path ?? TemplateRegistry::FILE_OPAQUE));
+			default:
+				$path = $effect['path'];
+				assert(is_string($path) || $path === null);
+				$file = $effect['hasFile'] === true ? $path : $registry->getFile();
+
+				return $this->observed($domain, $identity, $state, is_string($file) ? $file : null, false);
+		}
+	}
+
+	// The renderer's own template rendered once the request ends: the response of a presenter's sendTemplate().
+	public function sendTemplate(PathState $state): PathState
+	{
+		$domain = $state->getDomain();
+		assert($domain instanceof TemplateTraceState);
+		$file = $domain->registry(TemplateTraceState::OWN)->getFile();
+
+		return $state->withDomain(
+			$this->observed($domain, TemplateTraceState::OWN, $state, is_string($file) ? $file : null, $file === null),
+		);
+	}
+
+	private function observed(
+		TemplateTraceState $domain,
+		string $identity,
+		PathState $state,
+		?string $file,
+		bool $conventional
+	): TemplateTraceState
+	{
+		$view = $state->hasVar(NetteModel::VAR_SENT) && $state->getVar(NetteModel::VAR_SENT) !== null
+			? $state->getVar(NetteModel::VAR_SENT)
+			: $state->getVar(NetteModel::VAR_VIEW);
+
+		return $domain->withObservation(new TemplateObservation(
+			$this->nextObservation++,
+			$identity,
+			$state->getVar(NetteModel::VAR_ENTRY),
+			$view === '' ? null : $view,
+			$file,
+			$conventional,
+			$domain->registry($identity),
+		));
+	}
+
+	public function skipsCall(ReflectionMethod $target, Frame $frame): bool
+	{
+		return $this->createTemplate !== null
+			&& strtolower($target->getName()) === 'createtemplate'
+			&& $target->getDeclaringClass()->getName() === $this->createTemplate->getDeclaringClass()->getName();
+	}
+
+	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
+	{
+		return $this->nette->boundaryCall($target, $call, $state);
+	}
+
+	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool
+	{
+		return $this->nette->condition($condition, $state);
+	}
+
+}

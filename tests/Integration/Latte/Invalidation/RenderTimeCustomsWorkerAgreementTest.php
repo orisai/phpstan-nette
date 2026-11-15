@@ -23,6 +23,10 @@ final class RenderTimeCustomsWorkerAgreementTest extends BaseTestCase
 		"catalog.latte:4 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'unseen' might not exist - its renderer"
 			. ' ScratchCatalogControl registers filters with a dynamic name in ScratchCatalogControl::render(), so the filters of'
 			. ' this template are not known completely.',
+		"late.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'sometimes' might not exist - ScratchLateControl::render()"
+			. ' registers it only conditionally in ScratchLateControl::render().',
+		"late.latte:2 :: orisai.nette.latte.unknownFilter :: Unknown Latte filter 'afterwards' - ScratchLateControl::render()"
+			. ' registers it only after rendering the template.',
 		'row.latte:1 :: argument.type :: Parameter #1 $cents of static method ScratchPrices::format() expects int, string given.',
 		'row.latte:2 :: argument.type :: Parameter #1 $value of closure expects int, string given.',
 	];
@@ -115,6 +119,29 @@ final class ScratchCatalogControl extends Nette\Application\UI\Control
 }
 
 PHP);
+		$scenario->write('ScratchLateControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class ScratchLateControl extends Nette\Application\UI\Control
+{
+
+	public function render(bool $sometimes): void
+	{
+		if ($sometimes) {
+			$this->template->addFilter('sometimes', 'strtoupper');
+		}
+
+		$this->template->render(__DIR__ . '/late.latte');
+		$this->template->addFilter('afterwards', 'strtoupper');
+	}
+
+}
+
+PHP);
+		$scenario->write('late.latte', "{='x'|sometimes}\n{='x'|afterwards}\n");
 		$scenario->write(
 			'catalog.latte',
 			"{=100|price}\n{='x'|price}\n{=discount('x')}\n{='x'|unseen}\n{include 'row.latte'}\n",
@@ -123,7 +150,11 @@ PHP);
 
 		DiscoveryStore::bootstrap(
 			$scenario->getSourceDir() . '/discovery',
-			[$scenario->projectRelative('catalog.latte'), $scenario->projectRelative('row.latte')],
+			[
+				$scenario->projectRelative('catalog.latte'),
+				$scenario->projectRelative('late.latte'),
+				$scenario->projectRelative('row.latte'),
+			],
 		);
 	}
 

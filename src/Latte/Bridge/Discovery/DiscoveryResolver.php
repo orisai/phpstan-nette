@@ -1008,6 +1008,12 @@ final class DiscoveryResolver
 		return $property->getValue($factory);
 	}
 
+	// A path as the discovery store names templates: relative to the project root, absolute outside it.
+	public function relativize(string $path): string
+	{
+		return self::relativized($path, $this->projectRootPath);
+	}
+
 	private static function relativized(string $path, string $projectRootPath): string
 	{
 		$prefix = $projectRootPath . DIRECTORY_SEPARATOR;

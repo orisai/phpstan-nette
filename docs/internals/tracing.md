@@ -2,9 +2,10 @@ Maintainer documentation; the user-facing guide is ../README.md.
 
 # Path tracing
 
-`src/Tracing/` reads what first-party PHP code does to an object across methods and files, in the order it runs. It
-knows control flow and calls, nothing of Nette or Latte; a domain (the Latte render facts, `src/Latte/Bridge/Tracing/`)
-says which statements are effects on its objects.
+`src/Tracing/` reads what first-party PHP code does to an object across methods and files, in the order it runs. The
+core (`Ir`, `Summary`, `Dispatch`, `Compose`, `VendorBoundary`) knows control flow and calls, nothing of Nette or
+Latte; `src/Tracing/Nette/` adds the nette/application lifecycle and the vendor calls it models, and a domain (the
+Latte render contexts, `src/Latte/Bridge/Tracing/`) says which statements are effects on its objects.
 
 ## Method summaries
 
@@ -38,10 +39,86 @@ receiver, an explicit class name and a dynamic name are not followed.
 ## Vendor boundary
 
 `VendorBoundary` is where tracing stops: a body whose file is outside the first-party paths
-(`orisai.nette.latte.firstPartyPaths` for the Latte domain) is not entered.
+(`orisai.nette.latte.firstPartyPaths` for the Latte domain) is not entered. The follow table names vendor methods
+whose bodies are entered after all — a vendor base class whose `render()` decides what an application subclass
+renders, the shape of a data grid control — read for what they build on the traced object; the composer reports
+nothing, so nothing inside vendor is ever a finding, and a context it observes there is labelled with the vendor
+method. The table is the library's own (a constructor argument of `PhpRenderWalk`, not a configuration option) and
+empty until a vendor class is verified against it; `RenderContextTracerTest` pins the mechanism with a fixture
+outside the first-party paths. Every other vendor call is left to the hooks (below).
 
-## Consumers
+## Composing paths
+
+`Composer` runs programs for one class (the class a trace is for) over a set of `PathState`s: the lifecycle's
+variables (an action, a view), which keep paths apart, and a `DomainState`, which joins. Every node maps a set of
+paths to a `Flow` — the paths leaving it by running on, `return`, `throw`, `exit`, `break n`, `continue n` or a
+domain's terminating call (`abort:<kind>`):
+
+- a `Leaf` goes to the hooks; a `CallSite` resolving to a first-party method (or one the follow table names) is
+  entered — its returns run on in the caller, a `never` return type makes its exit a throw — while any other call is
+  the hooks' (`boundaryCall()`); a call already on the stack, and depth 64, are not entered;
+- a `Branch` runs each arm a path can take: the hooks decide an arm's condition per path (`condition()`: true,
+  false, or undecided), a decided-true arm closes the later ones, a switch arm falling through feeds the next;
+- a `Loop` joins the paths skipping it with those running the body once (a `do` loop runs it), a `break` or
+  `continue` leaves it, a deeper one counts down;
+- a `TryNode` runs the body, then each `catch` from the paths entering the `try` and those thrown in it, then the
+  `finally` on the paths running on;
+- paths leaving the same way with the same lifecycle variables join: what one of them lacks becomes maybe, with the
+  reason `conditionally in Class::method()` of the body holding the construct.
+
+`getEntered()` lists the bodies entered, `getReadFiles()` their files (added to the facts' read set).
+
+## The Nette lifecycle
+
+`NetteModel` (verified against nette/application 3.1, 3.2 and 3.3 — `Presenter::run()`, `Component`, `Presenter`)
+models the vendor calls a body does not enter: `setView()` and `changeAction()` set the view (and the action) of the
+path, a dynamic argument an unknown one; `switch()` (3.2+) aborts to a re-dispatch; `sendTemplate()` aborts with the
+template sent (with an explicit template, with another response); `redirect()`, `redirectPermanent()`,
+`redirectUrl()`, `forward()`, `sendResponse()`, `sendJson()`, `sendPayload()` and `terminate()` abort with a response
+that renders nothing; `error()` and PHPStan's `earlyTerminatingMethodCalls` (of a vendor method) throw. It decides a
+condition on the presenter's own action or view — `$this->action`, `$this->view`, `getAction()` (without the
+fully-qualified flag), `getView()`, compared (`===`, `==`, `!==`, `!=`) with a literal, `in_array()` with a literal
+list, `!`, `&&`, `||` — and `true`/`false`; every other condition is undecided.
+
+`Lifecycle::presenter()` runs one path per action — every method-derived view, every literal view target and every
+view a template file gives (an action needs no method): the constructor, the public `inject*()` methods (name
+order), `checkRequirements()`, `startup()`, `action<Action>()` of the path's action (a `switch()` re-dispatches, up to
+five times), the signal — no signal, or one of the public `handle<Signal>()` methods and the form-event callbacks the
+class wires, each an arm whose registrations are maybe `in the signal handler …, which not every request runs` —
+`beforeRender()`, `render<View>()` of the path's view (a `switch()` sets the view and re-dispatches), `afterRender()`;
+a path aborted with a template, or running to the end, is sent with its view; `shutdown()` runs on every sent or
+responded path, and the sent template is rendered after it, as `TextResponse::send()` does after `run()` returns.
+`Lifecycle::control()` runs one path per public `render<Part>()` method: the constructor, the signal, the method; the
+template renders at its explicit render calls. `Lifecycle::external()` runs a method after the constructor only: for a
+class that is neither (every public method), and for every first-party method no path entered — called from outside
+at a time nothing proves.
+
+## The Latte domain
 
 The render walk (`PhpRenderWalk`, [latte.md](latte.md)) reads every reached method's leaves and calls through its
-summary; its recognizers (`TemplateRecognizer`: template and engine receivers, template writes, callables, `setFile()`
-and `render()` arguments, view mutations, signal wiring) read the statements.
+summary for the class-wide facts; its recognizers (`TemplateRecognizer`: template and engine receivers, template
+writes, callables, `setFile()` and `render()` arguments, view mutations, signal wiring) read the statements.
+`RenderContextTracer` composes the lifecycles over the same summaries for the render contexts:
+
+- `TemplateEffects` reads a statement's effects on template objects, named by origin: `own` (`$this->template`,
+  `$this->getTemplate()` and locals assigned from them), `created` (inside a `createTemplate()` body), a local assigned
+  from `createTemplate()` elsewhere (starting with what the override registers, or empty from a `TemplateFactory`),
+  and a template created in place; the engine (`getLatte()`, a local holding it) is its template's. Effects: a filter
+  or function registration, an opening (dynamic name, filter loader), `setFile()`, a render, a local's creation.
+- `TemplateTraceState` holds a `TemplateRegistry` per object and the `TemplateObservation`s made so far; a
+  registration on an object marks every earlier observation of it (shared by the paths continuing from it), which is
+  how a registration after the render is told apart.
+- The resolved `createTemplate()` override is composed first: what it registers on the template it builds is the
+  start of the own template and of every created local; a call to it elsewhere is not entered again.
+- A presenter path renders its own template at the end (`sendTemplate`), with the view it was sent with and the file
+  `setFile()` gave, or the view's convention template; a control renders at its explicit calls.
+- What a method no path entered registers on the own template is added as maybe — `in Class::method(), which no
+  lifecycle path of Class calls` — to every render of the own template that lacks it.
+
+## Cost
+
+Measured on the library's fixture corpus (`tests/Unit/Latte/Bridge/Fixtures/App`, 159 classes, and the generated
+`Fleet`, 70 classes): a fresh `PhpRenderWalk` computing every class's facts, PHP 8.4, no Xdebug, 10 passes, mean per
+pass. Before the render contexts: 112 ms and 45 ms; with them: 146 ms and 53 ms — parsing stays the largest share
+(about half of the walk). Facts are persisted per class (`PhpFactsCache`), so a warm run pays none of it for an
+unchanged class.

@@ -8,7 +8,10 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use function array_keys;
 use function array_pop;
+use function array_values;
+use function explode;
 use function implode;
+use function ksort;
 use function serialize;
 use function sha1;
 use function sort;
@@ -93,31 +96,40 @@ final class TemplateNeighbourhood
 		return $this->upward($relativePath)['ancestors'];
 	}
 
-	// The renderers whose engine renders this template: its own, and those of every template above it,
-	// since an included, embedded, imported or layout template is rendered by its includer's engine.
+	// The discovery records of the renderers whose engine renders this template: its own, and those of every
+	// template above it, since an included, embedded, imported or layout template is rendered by its includer's
+	// engine - each with the template carrying it, its kind and its view, so a reader can tell which of a
+	// renderer's paths render the template.
 
 	/**
-	 * @return list<string>
+	 * @return list<array{class: string, kind: string, view: string|null, template: string}>
 	 */
-	public function renderersReaching(string $relativePath): array
+	public function renderingRecordsReaching(string $relativePath): array
 	{
-		return $this->upward($relativePath)['renderers'];
+		return $this->upward($relativePath)['records'];
 	}
 
 	/**
-	 * @return array{ancestors: list<string>, renderers: list<string>}
+	 * @return array{ancestors: list<string>, records: list<array{class: string, kind: string, view: string|null, template: string}>}
 	 */
 	private function upward(string $relativePath): array
 	{
 		$ancestors = [];
-		$renderers = [];
+		$records = [];
 		$queue = [$relativePath];
 		while ($queue !== []) {
 			$current = array_pop($queue);
 			foreach ($this->edgeIndex->incomingEdges($current) as $edge) {
 				$includer = $edge['includer'];
 				if ($edge['site']->getKind() === IncludeTarget::KIND_DISCOVERY) {
-					$renderers[$includer] = true;
+					$marker = $edge['site']->getRawTarget();
+					$parts = explode(':', $marker, 2);
+					$records[$includer . "\0" . $marker . "\0" . $current] = [
+						'class' => $includer,
+						'kind' => $parts[0],
+						'view' => $parts[1] ?? null,
+						'template' => $current,
+					];
 
 					continue;
 				}
@@ -133,10 +145,9 @@ final class TemplateNeighbourhood
 
 		$ancestors = array_keys($ancestors);
 		sort($ancestors, SORT_STRING);
-		$renderers = array_keys($renderers);
-		sort($renderers, SORT_STRING);
+		ksort($records, SORT_STRING);
 
-		return ['ancestors' => $ancestors, 'renderers' => $renderers];
+		return ['ancestors' => $ancestors, 'records' => array_values($records)];
 	}
 
 	public function digest(string $relativePath): string

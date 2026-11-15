@@ -50,8 +50,9 @@ final class PhpFactsCache
 	// found absent - a version-12 envelope would keep serving facts computed before such a class appeared.
 	// Version 14: facts gained the filters registered on the template - a version-13 envelope lacks the
 	// keys fromArray() now requires. Version 15: the functions registered on it, and the sites opening
-	// either set. Version 16: an opening site names its registering method.
-	public const FORMAT_VERSION = 16;
+	// either set. Version 16: an opening site names its registering method. Version 17: the renders of the class's
+	// templates, path by path.
+	public const FORMAT_VERSION = 17;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 

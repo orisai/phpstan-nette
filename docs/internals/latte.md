@@ -660,6 +660,8 @@ open, unknown or opaque state used to decide:
 | Place | Before | Now |
 | --- | --- | --- |
 | Filter name, render-time set open (dynamic name, `addFilter(null, …)`, `addFilterLoader()`) | untyped, silent | `possiblyUnknownFilter`, naming the opener |
+| Filter or function a render-time registration defines on some paths reaching the template only (a branch, a signal handler, another action, another renderer of a shared template) | known | `possiblyUnknownFilter` / `possiblyUnknownFunction`, naming a path lacking it; still typed |
+| Filter registered only after the template's render on every path registering it | known | `unknownFilter`, naming the render |
 | Function name, render-time set open (`addFunction($name, …)`) | PHPStan's `function.notFound` | `possiblyUnknownFunction`, naming the opener; PHP functions untouched |
 | Engine-harvested callable with no referenceable declaration (Latte 2 instance-bound, invokable object, unreflectable) | `unknownFilter` / `function.notFound` for a registered name | known, untyped |
 | A callable a filter loader answers that cannot be referenced | `unknownFilter` for an answered name | known, untyped |
@@ -1011,7 +1013,7 @@ calls, overridden `createTemplate()` bodies, lifecycle hooks — and so are the 
 give each class of the chain (`declaredMethodNodes()`): a trait's `createTemplate()` override or
 lifecycle hook is called by the vendor, never by a walked method. The result is `PhpRenderFacts`'
 `filters` (one `CallableFact` per name) and `hasOpenFilterSet`, persisted with the facts
-(`PhpFactsCache::FORMAT_VERSION` 14).
+(`PhpFactsCache::FORMAT_VERSION` 17, with the render contexts below).
 
 **Callables** (`TemplateRecognizer::classifyFilterCallable()`), all resolved through PHPStan reflection, never runtime
 autoloading:
@@ -1049,10 +1051,17 @@ filters under their lowercase name (`RenderTimeCallableSet`), so two spellings d
 same way there; Latte 3 keeps them apart, and a spelling differing only in case reports
 `orisai.nette.latte.filterCaseMismatch` naming the registered one.
 
-**Conditional registration.** A registration inside `if`/`switch`/a loop is recorded `maybe` and still
-makes the name known: the engine-harvest precedent, which treats every registered filter as available,
-rather than a new finding class — templates have no matching precedent for possibly-missing variables
-either. The certainty shows in `dumpLatteRenderFacts()`.
+**Paths.** Which registrations reach a template depends on the path rendering it, so besides the class-wide
+`filters`/`functions` above the facts carry the renders of the class, path by path (`getRenderContexts()`,
+`RenderContextFact`, built by `RenderContextTracer` on the tracing core, [tracing.md](tracing.md)): each observed
+render of a template object — a presenter's own template sent at the end of an action's path, or an explicit
+`render()`/`renderToString()` — with a label naming the path (`action 'b' of App\FooPresenter (view 'a')`,
+`App\FooControl::render()`), the view and file it renders when known, every filter and function registered on that
+object at that moment (`always`, or `maybe` with the reason a joined way lacks it: a branch, a loop, a `catch`, a
+signal handler, a method no lifecycle path calls), the openings, and the names the path registers on it only after the
+render. This reverses the earlier rule that a conditional registration makes the name known: a registration on some
+paths only is a possibly-undefined name, reported with the weaker identifier, never silenced. Contexts carry no lines,
+so a line shift leaves the facts a template tracks unchanged.
 
 **Open sets.** A dynamic name (`addFilter($name, …)`, `addFunction($name, …)`, Latte 2's
 `addFilter(null, …)`) or an `addFilterLoader()` on such a receiver can register any name, so the facts
@@ -1068,13 +1077,23 @@ A name no template can write (not `[a-z_]\w*`) is ignored.
 
 **Per template** (`RenderTimeCustoms`). The renderers reaching a template are its own discovery
 records plus those of every template above it, transitively along the non-discovery incoming edges
-(`TemplateNeighbourhood::renderersReaching()`, the same upward walk as `ancestors()`): an included
-partial or a layout knows the filters of every renderer of every includer. Only qualifying facts
-count. `FilterTable::resolveForTemplate()` consults them after the `{templateType}` customs (which
+(`TemplateNeighbourhood::renderingRecordsReaching()`, the same upward walk as `ancestors()`, keeping each record's
+kind, view and carrying template): an included partial or a layout knows the registrations of every renderer of every
+includer. Only qualifying facts count. Per record, the renderer's contexts that may render the carrying template are
+selected: of the record's view (a context of an unknown view qualifies), rendering the carrying file, a file the walk
+cannot name, or — for a formula record — the view's convention template; a layout record takes every context of the
+view. When none qualifies, or the renderer has no context at all (a control that renders only in a vendor base class),
+every context counts, or the class-wide registrations (`maybe` for a conditional one). Over the selected contexts a
+name is known when every context registers it `always`; registered by some only, or `maybe` in one, it is known for
+typing (the callables merged) and carries a witness — `it is registered when A renders this template, but not when B
+does`, or `A registers it only <reason>` — which `FilterRewriter` reports as `possiblyUnknownFilter` /
+`possiblyUnknownFunction` unless the name resolves without the render-time set (`{templateType}` customs, the engine,
+a loader, a PHP function). A name no context registers before the render but one does after it is reported
+`unknownFilter` naming that render. Witnesses are picked from contexts sorted by renderer and label, never by walk
+order. `FilterTable::resolveForTemplate()` consults the render-time set after the `{templateType}` customs (which
 `processParams()` registers later, at render) and before the harvested engine and stock filters (a later
-`addFilter()` replaces an earlier one of the same name) and the filter loaders. The links come from
-the discovery store, so the channel needs `orisai.nette.latte.discovery.enabled`; with discovery off it is
-empty.
+`addFilter()` replaces an earlier one of the same name) and the filter loaders. The links come from the discovery
+store, so the channel needs `orisai.nette.latte.discovery.enabled`; with discovery off it is empty.
 
 **Invalidation.** A message never names a line of the renderer: the template tracks the facts without
 sites, so a line shift re-analyses only the renderer, and a line in the message would stay stale warm while a
@@ -1085,8 +1104,10 @@ renderers reaching it, so a changed registration, a changed closure signature or
 behind a stub re-analyses the component's templates; the facts' read set holds the registering file and
 the callable's declaring file. A public method or function referenced directly is a PHPStan dependency
 of the template file as well. `RenderTimeFilterInvalidationTest` pins each edit with cold == warm and the
-exact set of re-analysed files; `RenderTimeCustomsWorkerAgreementTest` pins a single-process run against
-spawned workers (identical findings, and a warm run re-analysing nothing).
+exact set of re-analysed files, `RenderTimePathInvalidationTest` the path-dependent ones (a view change in another
+action, a registration moved across the render, a terminator in front of a registration, a line shift);
+`RenderTimeCustomsWorkerAgreementTest` pins a single-process run against spawned workers (identical findings, and a
+warm run re-analysing nothing).
 
 ### Typed filters and functions
 
@@ -2326,17 +2347,21 @@ so that a change to the walk that silently shrinks or grows it is noticed.
 - **Render-time registration is modelled for filters and functions, and only where the walk sees it.**
   `$compiler->addFilter()`/`addMacro()` stay unknown names; a template-aware render-time function is
   checked without its template argument. A registration on an engine the walk cannot tie to a template
-  (a `Latte\Engine` from a factory, a template reached through a foreign object, a closure or `try` body,
+  (a `Latte\Engine` from a factory, a template reached through a foreign object, a closure body,
   a statement nested in an expression), or by a renderer discovery does not link to the template (an
   engine's own `render($file)` links nothing), is unknown there; a dynamic name opens the set instead
   (*Render-time filters and functions* above). Closure stubs read native types only, and a callable
   whose stub cannot be printed is untyped. On Latte 2 `CaseMismatchScanner` does not compare against
   render-time names.
-- **Registration order is not modelled.** The facts are per renderer class, not per render path: a filter
-  or function a renderer registers anywhere the walk reaches counts in every template that renderer
-  reaches, also on a path where the registration has not run — registered after the `render()` call, in
-  `afterRender()`/`shutdown()`, in another action, signal or branch than the one rendering — and also in a
-  template another renderer, registering nothing, renders too.
+- **Registration paths are modelled for the renderer's own template objects only.** The render contexts
+  (*Paths* above) follow `$this->` calls, lifecycle hooks, signal handlers and form-event callbacks; a callback
+  of another kind, a dynamic call (`$this->$method()`, reported as a method no lifecycle path calls, so its
+  registrations might exist), a template another object hands over and another object's template are not
+  followed. `shutdown()` counts as before the render (the full-page render follows it; an AJAX snippet renders
+  before it). A renderer with no render the walk sees falls back to its class-wide registrations. Discovery
+  still links a view's template by the class-wide view set, so a view no path ends at any more (its action
+  always changes the view) keeps its record and reads every context of the renderer. `templatePrepareFilters()`
+  (Latte 2 `onCompile`) is not read.
 - **The case-mismatch scanner does not see `n:attribute` expressions.** `CaseMismatchScanner` only
   tokenizes `Latte\Token::MACRO_TAG` text; a filter/function name written exclusively inside an
   `n:attribute` value (e.g. `n:if="$x|upper"`) never reaches it — accepted, documented gap.

@@ -472,6 +472,15 @@ final class FilterRewriter extends NodeVisitorAbstract
 			return $unknownCall;
 		}
 
+		$witness = $this->pathWitness($name, $kind);
+		if ($witness !== null) {
+			$this->diagnostics[] = new Diagnostic(
+				$kind === 'filter' ? self::POSSIBLY_UNKNOWN_FILTER : self::POSSIBLY_UNKNOWN_FUNCTION,
+				"Latte $kind '$name' might not exist - $witness.",
+				$line,
+			);
+		}
+
 		[$class, $method, $isContentAware, , $isStatic] = $resolved;
 
 		$finalArgs = $isContentAware
@@ -504,6 +513,23 @@ final class FilterRewriter extends NodeVisitorAbstract
 		}
 
 		return $call;
+	}
+
+	// Registered by some renders reaching the template only, and known from nothing else.
+	private function pathWitness(string $name, string $kind): ?string
+	{
+		$renderTime = $kind === 'filter' ? $this->renderTimeFilters : $this->renderTimeFunctions;
+		$witness = $renderTime !== null ? $renderTime->witness($name) : null;
+		if ($witness === null || ($kind === 'function' && $renderTime->hasFunction($name))) {
+			return null;
+		}
+
+		$table = $kind === 'filter' ? $this->filterTable : $this->functionTable;
+		$otherwise = $table !== null
+			? $table->resolveForTemplate(strtolower($name), $this->templateTypeClass, $this->templateTypeCustoms, $name)
+			: null;
+
+		return $otherwise === null ? $witness : null;
 	}
 
 	private function unresolvedDiagnostic(string $name, int $line, string $kind): Diagnostic
@@ -555,6 +581,17 @@ final class FilterRewriter extends NodeVisitorAbstract
 			);
 		}
 
+		$late = $kind === 'filter' && $this->renderTimeFilters !== null
+			? $this->renderTimeFilters->lateRegistration($name)
+			: null;
+		if ($late !== null) {
+			return new Diagnostic(
+				'orisai.nette.latte.unknownFilter',
+				"Unknown Latte filter '$name' - $late registers it only after rendering the template.",
+				$line,
+			);
+		}
+
 		return new Diagnostic(
 			'orisai.nette.latte.unknownFilter',
 			$kind === 'filter' ? "Unknown Latte filter '$name'." : "Unknown Latte function '$name'.",
@@ -563,7 +600,7 @@ final class FilterRewriter extends NodeVisitorAbstract
 	}
 
 	/**
-	 * @param array{class: string, file: string, line: int, method: string, reason: CallableFact::OPEN_*} $openSite
+	 * @param array{class: string, method: string, reason: CallableFact::OPEN_*} $openSite
 	 */
 	private static function possiblyUnknownDiagnostic(
 		string $kind,

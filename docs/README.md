@@ -867,7 +867,23 @@ calls and in its traits, on `$this->template`, `$this->getTemplate()`, a local h
 - A filter registered with a callable that cannot be read (a variable, a call result) is known, but neither its
   arguments nor its result are checked; the same holds for a name registered with different callables by different
   methods or renderers.
-- A registration inside a condition counts as registered.
+- The registration has to happen on the path that renders the template. A presenter renders the template of its
+  action's view — `actionEdit()` and `renderEdit()` reach `edit.latte`, and `actionAdd()` reaches it only by calling
+  `setView('edit')` or `changeAction('edit')`, `switch('edit')` or rendering that file itself; a view needs only its
+  template file, the action and render methods are optional. A control renders its template where its `render*()`
+  method calls `$template->render()`. A name registered on every path reaching a template is known; on some paths
+  only — inside a condition, only in a signal handler, only in some actions or in some renderers of a shared template
+  — it is reported as one which might not exist (`orisai.nette.latte.possiblyUnknownFilter`,
+  `orisai.nette.latte.possiblyUnknownFunction`), naming a path that lacks it, and still checked against the callable;
+  registered only after the render, a filter is unknown (`orisai.nette.latte.unknownFilter`, naming the method).
+- A condition on the presenter's own action or view (`$this->getAction() === 'list'`, `$this->action`,
+  `$this->getView()`, `in_array($this->getAction(), […])`) is decided on each path, so `if ($this->getAction() ===
+  'list') { $this->template->addFilter(…); }` in `beforeRender()` makes the filter known in the `list` view's templates
+  only. A redirect, a forward, `error()`, `terminate()`, `sendResponse()` and `throw` end a path, so a registration
+  after `if (!$allowed) { $this->redirect(…); }` counts as made. Conditions in the template itself
+  (`{if $presenter->getAction() === 'add'}`) are not related to the paths.
+- A method no lifecycle path of the renderer calls (a public helper called by another class) may run before the
+  render: what it registers might exist.
 - A filter or function registered with a dynamic name (`addFilter($name, …)`, `addFunction($name, …)`) or a filter
   loader added on the template's engine (`addFilterLoader()`) can be any name. An otherwise unknown filter or function
   in the templates that renderer reaches is then reported as one which might not exist
@@ -1145,6 +1161,7 @@ PHPDoc of anonymous classes from a later full run.
 | Unknown macro or `n:` attribute                                          | `orisai.nette.latte.unknownMacro`                |                                                    |
 | Unknown filter, or engine function with no declaration to check          | `orisai.nette.latte.unknownFilter`               |                                                    |
 | Filter or function a dynamically named registration may define           | `orisai.nette.latte.possiblyUnknownFilter`, `orisai.nette.latte.possiblyUnknownFunction` | names the registration; needs discovery |
+| Filter or function registered on some paths rendering the template only  | `orisai.nette.latte.possiblyUnknownFilter`, `orisai.nette.latte.possiblyUnknownFunction` | names a path lacking it; needs discovery |
 | Unknown class in `{templateType}` or `{varType}`                         | `orisai.nette.latte.unknownType`                 |                                                    |
 | Include target not statically known                                      | `orisai.nette.latte.dynamicInclude`              |                                                    |
 | Extends or layout target not statically known                            | `orisai.nette.latte.dynamicExtends`              |                                                    |
@@ -1189,10 +1206,12 @@ PHPDoc of anonymous classes from a later full run.
 - [Render-time filters and functions](#latte-render-time-filters-and-functions) need discovery. A registration is not
   seen on an engine not obtained from the template (a `Latte\Engine` your code creates), inside a closure, or for a
   file the engine renders itself (`$latte->render($file)`).
-- Registration order is not checked: a filter or function a renderer registers anywhere counts in every template that
-  renderer reaches, also on a path where the registration has not run — registered after the render call, or in
-  another action, signal or branch than the one rendering — and also where another renderer of the same template
-  registers none.
+- A registration is read on the renderer's own template only: a template another object hands it, a callback that
+  is not a form event and a method called dynamically (`$this->$method()`) are not followed, and a template of
+  another object (`$this['grid']->template`) is not traced. A renderer whose render the analysis does not see (a
+  control rendering only in a vendor base class) counts its registrations anywhere, a conditional one as one which
+  might not exist. Registrations in `shutdown()` count for the full-page render, also for an AJAX snippet rendered
+  before it.
 - Render-time closures are typed by their native types only; their PHPDoc types are not read. A function whose first
   parameter takes the template (`Latte\Runtime\Template`, which Latte 3 passes in) is checked as if it did not.
 - A template property declared with a supertype of the factory's template class gets no factory variables.

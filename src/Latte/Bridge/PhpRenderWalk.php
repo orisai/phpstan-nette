@@ -10,9 +10,11 @@ use Nette\Application\UI\Template as UiTemplate;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\RenderContextTracer;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Nette\NetteModel;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
@@ -49,17 +51,21 @@ use function array_key_first;
 use function array_keys;
 use function array_merge;
 use function array_pop;
+use function array_unique;
+use function array_values;
 use function assert;
 use function count;
 use function in_array;
 use function lcfirst;
 use function ltrim;
 use function preg_match;
+use function sort;
 use function spl_object_id;
 use function strlen;
 use function strncmp;
 use function strtolower;
 use function substr;
+use const SORT_STRING;
 
 /**
  * @phpstan-type LifecycleState array{presenter: bool, methods: array<int, array{name: string, public: bool, static: bool}>, edges: array<int, list<int>>, mutations: list<array{kind: MutationFact::KIND_SET_VIEW|MutationFact::KIND_SET_ACTION|MutationFact::KIND_SWITCH, argument: string|null, line: int, conditional: bool, methodId: int, file: string}>, signalTargets: list<array{name: string, conditional: bool}>, signalTargetIds: list<array{id: int, conditional: bool}>, closures: list<array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection}>, closureIds: list<int>}
@@ -181,8 +187,12 @@ final class PhpRenderWalk
 
 	private TemplateRecognizer $recognizer;
 
+	private RenderContextTracer $tracer;
+
 	/**
 	 * @param list<string> $firstPartyPaths
+	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
+	 * @param list<array{string, string}> $vendorFollow
 	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -190,7 +200,9 @@ final class PhpRenderWalk
 		array $firstPartyPaths,
 		TemplateFactoryDefaultResolver $templateFactoryDefault,
 		DiscoveryResolver $discoveryResolver,
-		?AbsentClassLog $absentClassLog = null
+		?AbsentClassLog $absentClassLog = null,
+		array $earlyTerminatingMethodCalls = [],
+		array $vendorFollow = []
 	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
@@ -199,7 +211,10 @@ final class PhpRenderWalk
 		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
 		$this->vendorPaths = new VendorPaths($this->firstPartyPaths);
 		$this->summaries = new MethodSummaries($parser);
-		$this->boundary = new VendorBoundary(PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']));
+		$this->boundary = new VendorBoundary(
+			PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']),
+			$vendorFollow,
+		);
 		$this->calls = new CallResolver();
 		$this->recognizer = new TemplateRecognizer(
 			$reflectionProvider,
@@ -207,6 +222,14 @@ final class PhpRenderWalk
 			$this->boundary,
 			$this->calls,
 			$absentClassLog,
+		);
+		$this->tracer = new RenderContextTracer(
+			$reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$this->recognizer,
+			new NetteModel($earlyTerminatingMethodCalls),
 		);
 	}
 
@@ -404,6 +427,39 @@ final class PhpRenderWalk
 			$viewNames[] = (string) $view;
 		}
 
+		$discovery = $this->discoveryResolver->resolve(
+			$classReflection,
+			$lifecycle['presenter'],
+			$viewNames,
+			$discoveryEntries,
+		);
+		$actionNames = [];
+		if ($lifecycle['presenter']) {
+			$actionNames = $viewNames;
+			foreach (array_keys($discovery->getViewCandidates()) as $view) {
+				if ($view !== '') {
+					$actionNames[] = (string) $view;
+				}
+			}
+		}
+
+		$actionNames = array_values(array_unique($actionNames));
+		sort($actionNames, SORT_STRING);
+		$wiredTargets = [];
+		foreach ($lifecycle['signalTargets'] as $target) {
+			$wiredTargets[] = $target['name'];
+		}
+
+		$discoveryResolver = $this->discoveryResolver;
+		$renderContexts = $this->tracer->contextsFor(
+			$classReflection,
+			$actionNames,
+			$wiredTargets,
+			$lifecycle['closures'],
+			static fn (string $path): string => $discoveryResolver->relativize($path),
+			$readSet,
+		);
+
 		return new PhpRenderFacts(
 			$this->finalizeAssignments($assignmentBuilder),
 			$setFileFacts,
@@ -414,12 +470,13 @@ final class PhpRenderWalk
 			$views,
 			$finalized['mutations'],
 			$finalized['open'],
-			$this->discoveryResolver->resolve($classReflection, $lifecycle['presenter'], $viewNames, $discoveryEntries),
+			$discovery,
 			$this->finalizeCreateTemplateControl($classReflection, $controlShapes),
 			$filterBuilder['filters'],
 			$filterBuilder['openFilters'],
 			$filterBuilder['functions'],
 			$filterBuilder['openFunctions'],
+			$renderContexts,
 		);
 	}
 

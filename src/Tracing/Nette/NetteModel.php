@@ -1,0 +1,274 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Tracing\Nette;
+
+use Nette\Application\UI\Component;
+use Nette\Application\UI\Presenter;
+use OriPhpstan\Nette\Tracing\Compose\Flow;
+use OriPhpstan\Nette\Tracing\Compose\PathState;
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
+use PhpParser\Node\Expr\BinaryOp\BooleanOr;
+use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
+use PhpParser\Node\Expr\BinaryOp\LogicalOr;
+use PhpParser\Node\Expr\BinaryOp\NotEqual;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
+use ReflectionMethod;
+use function in_array;
+use function strtolower;
+
+// The library's model of the nette/application calls a traced body does not enter: what changes the action or
+// the view, what ends the request, and the conditions a presenter decides on its own action and view. Verified
+// against nette/application 3.1, 3.2 and 3.3 (Presenter::run(), Component, Presenter).
+final class NetteModel
+{
+
+	public const VAR_ENTRY = 'entry';
+
+	public const VAR_ACTION = 'action';
+
+	public const VAR_VIEW = 'view';
+
+	public const VAR_SWITCH = 'switch';
+
+	public const VAR_SENT = 'sent';
+
+	// sendTemplate(): the response is the template, rendered once the request has been shut down.
+	public const ABORT_TEMPLATE = Flow::ABORT_PREFIX . 'template';
+
+	// A redirect, a forward, another response or terminate(): shut down, nothing rendered.
+	public const ABORT_RESPONSE = Flow::ABORT_PREFIX . 'response';
+
+	// switch() (3.2+): the action or render method of another action runs instead.
+	public const ABORT_SWITCH = Flow::ABORT_PREFIX . 'switch';
+
+	private const RESPONSES = [
+		Component::class => ['redirect', 'redirectpermanent'],
+		Presenter::class => ['redirecturl', 'forward', 'sendresponse', 'sendjson', 'sendpayload', 'terminate'],
+	];
+
+	/** @var array<string, true> */
+	private array $earlyTerminating = [];
+
+	// PHPStan's earlyTerminatingMethodCalls: methods of a class (and of its descendants, as PHPStan reads them)
+	// that never return.
+
+	/**
+	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
+	 */
+	public function __construct(array $earlyTerminatingMethodCalls = [])
+	{
+		foreach ($earlyTerminatingMethodCalls as $class => $methods) {
+			foreach ($methods as $method) {
+				$this->earlyTerminating[strtolower($class) . '::' . strtolower($method)] = true;
+			}
+		}
+	}
+
+	/**
+	 * @param MethodCall|StaticCall $call
+	 * @return array{string, PathState}|null
+	 */
+	public function boundaryCall(ReflectionMethod $target, $call, PathState $state): ?array
+	{
+		$class = $target->getDeclaringClass()->getName();
+		$method = strtolower($target->getName());
+
+		if ($class === Presenter::class) {
+			if ($method === 'setview') {
+				return [Flow::NEXT, $state->withVar(self::VAR_VIEW, self::literalArgument($call))];
+			}
+
+			if ($method === 'changeaction') {
+				$action = self::literalArgument($call);
+
+				return [Flow::NEXT, $state->withVar(self::VAR_ACTION, $action)->withVar(self::VAR_VIEW, $action)];
+			}
+
+			if ($method === 'switch') {
+				return [self::ABORT_SWITCH, $state->withVar(self::VAR_SWITCH, self::literalArgument($call) ?? '')];
+			}
+
+			if ($method === 'sendtemplate') {
+				return $call->args === []
+					? [self::ABORT_TEMPLATE, $state]
+					: [self::ABORT_RESPONSE, $state];
+			}
+		}
+
+		if (in_array($method, self::RESPONSES[$class] ?? [], true)) {
+			return [self::ABORT_RESPONSE, $state];
+		}
+
+		if (
+			(
+				$class === Component::class
+				&& $method === 'error'
+			)
+			|| isset($this->earlyTerminating[strtolower(
+				$class,
+			) . '::' . $method])
+		) {
+			return [Flow::THROW, $state];
+		}
+
+		return null;
+	}
+
+	public function condition(Expr $condition, PathState $state): ?bool
+	{
+		if ($condition instanceof BooleanNot) {
+			$inner = $this->condition($condition->expr, $state);
+
+			return $inner === null ? null : !$inner;
+		}
+
+		if ($condition instanceof BooleanAnd || $condition instanceof LogicalAnd) {
+			$left = $this->condition($condition->left, $state);
+			$right = $this->condition($condition->right, $state);
+			if ($left === false || $right === false) {
+				return false;
+			}
+
+			return $left === true && $right === true ? true : null;
+		}
+
+		if ($condition instanceof BooleanOr || $condition instanceof LogicalOr) {
+			$left = $this->condition($condition->left, $state);
+			$right = $this->condition($condition->right, $state);
+			if ($left === true || $right === true) {
+				return true;
+			}
+
+			return $left === false && $right === false ? false : null;
+		}
+
+		if ($condition instanceof ConstFetch) {
+			$name = strtolower($condition->name->toString());
+
+			return $name === 'true' ? true : ($name === 'false' ? false : null);
+		}
+
+		if (
+			$condition instanceof Identical
+			|| $condition instanceof Equal
+			|| $condition instanceof NotIdentical
+			|| $condition instanceof NotEqual
+		) {
+			$equal = $this->comparison($condition->left, $condition->right, $state)
+				?? $this->comparison($condition->right, $condition->left, $state);
+			if ($equal === null) {
+				return null;
+			}
+
+			return $condition instanceof Identical || $condition instanceof Equal ? $equal : !$equal;
+		}
+
+		if (
+			$condition instanceof FuncCall
+			&& $condition->name instanceof Name
+			&& strtolower($condition->name->toString()) === 'in_array'
+		) {
+			return $this->membership($condition, $state);
+		}
+
+		return null;
+	}
+
+	private function comparison(Expr $subject, Expr $literal, PathState $state): ?bool
+	{
+		if (!$literal instanceof String_) {
+			return null;
+		}
+
+		$value = $this->lifecycleValue($subject, $state);
+
+		return $value === null ? null : $value === $literal->value;
+	}
+
+	private function membership(FuncCall $call, PathState $state): ?bool
+	{
+		$needle = $call->args[0] ?? null;
+		$haystack = $call->args[1] ?? null;
+		if (!$needle instanceof Arg || !$haystack instanceof Arg || !$haystack->value instanceof Array_) {
+			return null;
+		}
+
+		$value = $this->lifecycleValue($needle->value, $state);
+		if ($value === null) {
+			return null;
+		}
+
+		$found = false;
+		foreach ($haystack->value->items as $item) {
+			if (!$item->value instanceof String_ || $item->key !== null || $item->unpack) {
+				return null;
+			}
+
+			$found = $found || $item->value->value === $value;
+		}
+
+		return $found;
+	}
+
+	// The current action or view a presenter path is known to have; null for anything else.
+	private function lifecycleValue(Expr $expr, PathState $state): ?string
+	{
+		if (!$state->hasVar(self::VAR_ACTION)) {
+			return null;
+		}
+
+		$name = null;
+		if (
+			$expr instanceof PropertyFetch
+			&& $expr->var instanceof Variable
+			&& $expr->var->name === 'this'
+			&& $expr->name instanceof Identifier
+		) {
+			$name = $expr->name->toString();
+		} elseif (
+			$expr instanceof MethodCall
+			&& $expr->var instanceof Variable
+			&& $expr->var->name === 'this'
+			&& $expr->name instanceof Identifier
+			&& $expr->args === []
+		) {
+			$name = ['getaction' => 'action', 'getview' => 'view'][strtolower($expr->name->toString())] ?? null;
+		}
+
+		if ($name === 'action') {
+			return $state->getVar(self::VAR_ACTION);
+		}
+
+		if ($name === 'view') {
+			return $state->getVar(self::VAR_VIEW);
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param MethodCall|StaticCall $call
+	 */
+	private static function literalArgument($call): ?string
+	{
+		$first = $call->args[0] ?? null;
+
+		return $first instanceof Arg && $first->value instanceof String_ ? $first->value->value : null;
+	}
+
+}

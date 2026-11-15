@@ -1,0 +1,106 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
+
+// A render of a template object on a path: what was registered on it at that moment, and - shared by every path
+// continuing from it - what got registered on it only afterwards.
+final class TemplateObservation
+{
+
+	private int $id;
+
+	private string $identity;
+
+	private ?string $entry;
+
+	private ?string $view;
+
+	private ?string $file;
+
+	private bool $conventional;
+
+	private TemplateRegistry $registry;
+
+	/** @var array<TemplateRegistry::FILTER|TemplateRegistry::FUNCTION, array<string, true>> */
+	private array $late = [TemplateRegistry::FILTER => [], TemplateRegistry::FUNCTION => []];
+
+	public function __construct(
+		int $id,
+		string $identity,
+		?string $entry,
+		?string $view,
+		?string $file,
+		bool $conventional,
+		TemplateRegistry $registry
+	)
+	{
+		$this->conventional = $conventional;
+		$this->id = $id;
+		$this->identity = $identity;
+		$this->entry = $entry;
+		$this->view = $view;
+		$this->file = $file;
+		$this->registry = $registry;
+	}
+
+	public function getId(): int
+	{
+		return $this->id;
+	}
+
+	public function getIdentity(): string
+	{
+		return $this->identity;
+	}
+
+	public function getEntry(): ?string
+	{
+		return $this->entry;
+	}
+
+	public function getView(): ?string
+	{
+		return $this->view;
+	}
+
+	public function getFile(): ?string
+	{
+		return $this->file;
+	}
+
+	// A presenter's own template sent without a file: the convention template of its view.
+	public function isConventional(): bool
+	{
+		return $this->conventional;
+	}
+
+	public function getRegistry(): TemplateRegistry
+	{
+		return $this->registry;
+	}
+
+	/**
+	 * @param TemplateRegistry::FILTER|TemplateRegistry::FUNCTION $type
+	 */
+	public function registeredAfterwards(string $type, string $name): void
+	{
+		if (!isset($this->registry->getCallables($type)[$name])) {
+			$this->late[$type][$name] = true;
+		}
+	}
+
+	/**
+	 * @param TemplateRegistry::FILTER|TemplateRegistry::FUNCTION $type
+	 * @return list<string>
+	 */
+	public function getLate(string $type): array
+	{
+		$names = [];
+		foreach ($this->late[$type] as $name => $_) {
+			$names[] = $name;
+		}
+
+		return $names;
+	}
+
+}

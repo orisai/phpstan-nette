@@ -4,8 +4,8 @@ namespace OriPhpstan\Nette\Tracing\Ir;
 
 use PhpParser\Node\Expr;
 
-// One arm of a branch: taken when every earlier arm's condition is false and its own is true (none: always).
-// A switch case without a break falls through into the next arm.
+// One arm of a branch: taken when every earlier arm's condition is false and its own is true (none: always - in an
+// expression branch, maybe). A switch case without a break falls through into the next arm.
 final class Arm
 {
 

@@ -1,0 +1,214 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Bridge;
+
+use OriPhpstan\Nette\Forms\Shape\Certainty;
+use function array_map;
+use function ksort;
+use function sort;
+use const SORT_STRING;
+
+// One render of a template by a renderer on one path: the path in words, the view and file it renders (when
+// known), and what is registered on the template at that moment - each filter and function with whether every
+// way along the path registers it and, when not, why - plus what the path registers only after the render.
+/**
+ * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
+ * @phpstan-type Opening array{type: 'filter'|'function', reason: CallableFact::OPEN_*, method: string}
+ * @phpstan-type RegistrationShape array{always: bool, fact: array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}, reason: string|null}
+ * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>}
+ */
+final class RenderContextFact
+{
+
+	private string $label;
+
+	private ?string $view;
+
+	private ?string $file;
+
+	private bool $conventional;
+
+	/** @var array<string, Registration> */
+	private array $filters;
+
+	/** @var array<string, Registration> */
+	private array $functions;
+
+	/** @var list<Opening> */
+	private array $openings;
+
+	/** @var list<string> */
+	private array $lateFilters;
+
+	/** @var list<string> */
+	private array $lateFunctions;
+
+	/**
+	 * @param array<string, Registration> $filters
+	 * @param array<string, Registration> $functions
+	 * @param list<Opening> $openings
+	 * @param list<string> $lateFilters
+	 * @param list<string> $lateFunctions
+	 */
+	public function __construct(
+		string $label,
+		?string $view,
+		?string $file,
+		bool $conventional,
+		array $filters,
+		array $functions,
+		array $openings,
+		array $lateFilters,
+		array $lateFunctions
+	)
+	{
+		ksort($filters, SORT_STRING);
+		ksort($functions, SORT_STRING);
+		sort($lateFilters, SORT_STRING);
+		sort($lateFunctions, SORT_STRING);
+		$this->label = $label;
+		$this->view = $view;
+		$this->file = $file;
+		$this->conventional = $conventional;
+		$this->filters = $filters;
+		$this->functions = $functions;
+		$this->openings = self::sortedOpenings($openings);
+		$this->lateFilters = $lateFilters;
+		$this->lateFunctions = $lateFunctions;
+	}
+
+	/**
+	 * @param ContextShape $data
+	 */
+	public static function fromArray(array $data): self
+	{
+		return new self(
+			$data['label'],
+			$data['view'],
+			$data['file'],
+			$data['conventional'],
+			self::registrationsFromArray($data['filters']),
+			self::registrationsFromArray($data['functions']),
+			$data['openings'],
+			$data['lateFilters'],
+			$data['lateFunctions'],
+		);
+	}
+
+	public function getLabel(): string
+	{
+		return $this->label;
+	}
+
+	public function getView(): ?string
+	{
+		return $this->view;
+	}
+
+	public function getFile(): ?string
+	{
+		return $this->file;
+	}
+
+	public function isConventional(): bool
+	{
+		return $this->conventional;
+	}
+
+	/**
+	 * @param 'filter'|'function' $type
+	 * @return array<string, Registration>
+	 */
+	public function getRegistrations(string $type): array
+	{
+		return $type === 'filter' ? $this->filters : $this->functions;
+	}
+
+	/**
+	 * @return list<Opening>
+	 */
+	public function getOpenings(): array
+	{
+		return $this->openings;
+	}
+
+	/**
+	 * @param 'filter'|'function' $type
+	 * @return list<string>
+	 */
+	public function getLate(string $type): array
+	{
+		return $type === 'filter' ? $this->lateFilters : $this->lateFunctions;
+	}
+
+	/**
+	 * @return ContextShape
+	 */
+	public function toArray(): array
+	{
+		return [
+			'label' => $this->label,
+			'view' => $this->view,
+			'file' => $this->file,
+			'conventional' => $this->conventional,
+			'filters' => self::registrationsToArray($this->filters),
+			'functions' => self::registrationsToArray($this->functions),
+			'openings' => $this->openings,
+			'lateFilters' => $this->lateFilters,
+			'lateFunctions' => $this->lateFunctions,
+		];
+	}
+
+	/**
+	 * @param array<string, Registration> $registrations
+	 * @return array<string, RegistrationShape>
+	 */
+	private static function registrationsToArray(array $registrations): array
+	{
+		return array_map(
+			static fn (array $registration): array => [
+				'always' => $registration['always'],
+				'fact' => $registration['fact']->toArray(),
+				'reason' => $registration['reason'],
+			],
+			$registrations,
+		);
+	}
+
+	/**
+	 * @param array<string, RegistrationShape> $registrations
+	 * @return array<string, Registration>
+	 */
+	private static function registrationsFromArray(array $registrations): array
+	{
+		return array_map(
+			static fn (array $registration): array => [
+				'always' => $registration['always'],
+				'fact' => CallableFact::fromArray($registration['fact']),
+				'reason' => $registration['reason'],
+			],
+			$registrations,
+		);
+	}
+
+	/**
+	 * @param list<Opening> $openings
+	 * @return list<Opening>
+	 */
+	private static function sortedOpenings(array $openings): array
+	{
+		$byKey = [];
+		foreach ($openings as $opening) {
+			$byKey[$opening['type'] . "\0" . $opening['method'] . "\0" . $opening['reason']] = $opening;
+		}
+
+		ksort($byKey, SORT_STRING);
+		$sorted = [];
+		foreach ($byKey as $opening) {
+			$sorted[] = $opening;
+		}
+
+		return $sorted;
+	}
+
+}
