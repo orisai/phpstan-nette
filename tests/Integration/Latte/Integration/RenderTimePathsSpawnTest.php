@@ -6,6 +6,7 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function in_array;
 use function sort;
 use function str_replace;
 
@@ -390,6 +391,83 @@ PHP);
 		);
 	}
 
+	public function testTemplateFilesFollowThePaths(): void
+	{
+		$this->project->write('src/FilePresenter.php', self::presenter('FilePresenter', <<<'PHP'
+	public function actionA(): void
+	{
+		if ($this->getParameter('special') !== null) {
+			$this->template->setFile(__DIR__ . '/files/special.latte');
+			$this->template->addFilter('special', 'strtoupper');
+		}
+
+		$this->template->addFilter('common', 'strtoupper');
+	}
+
+	public function actionB(): void
+	{
+		$this->redirect('this');
+		$this->template->setFile(__DIR__ . '/files/never.latte');
+	}
+PHP));
+		$this->project->write('src/templates/File/a.latte', "{='x'|common}\n{='x'|special}\n");
+		$this->project->write('src/files/special.latte', "{='x'|common}\n{='x'|special}\n");
+		$this->project->write('src/files/never.latte', "{='x'|common}\n");
+
+		$this->project->write('src/OutsidePresenter.php', self::presenter('OutsidePresenter', <<<'PHP'
+	public function actionA(): void
+	{
+		$this->template->addFilter('own', 'strtoupper');
+	}
+
+	public function useAlternative(): void
+	{
+		$this->template->setFile(__DIR__ . '/files/alternative.latte');
+	}
+PHP));
+		$this->project->write('src/templates/Outside/a.latte', "{='x'|own}\n");
+		$this->project->write('src/files/alternative.latte', "{='x'|own}\n");
+
+		$this->project->write('src/DeadControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class DeadControl extends Nette\Application\UI\Control
+{
+
+	public function render(bool $ready): void
+	{
+		$this->template->addFilter('ok', 'strtoupper');
+		if ($ready) {
+			$this->template->render(__DIR__ . '/live.latte');
+
+			return;
+		}
+
+		throw new LogicException();
+		$this->template->render(__DIR__ . '/dead.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/live.latte', "{='x'|ok}\n");
+		$this->project->write('src/dead.latte', "{='x'|ok}\n");
+
+		self::assertSame(
+			[
+				"dead.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'ok' might not exist - DeadControl registers it"
+					. ' only elsewhere, as no lifecycle path of DeadControl renders this template.',
+				"files/never.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'common' might not exist -"
+					. ' FilePresenter registers it only elsewhere, as no lifecycle path of FilePresenter renders this template.',
+				"templates/File/a.latte:2 orisai.nette.latte.unknownFilter Unknown Latte filter 'special'.",
+			],
+			$this->analyse(),
+		);
+	}
+
 	private static function presenter(string $class, string $body): string
 	{
 		return <<<PHP
@@ -436,7 +514,11 @@ PHP;
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			if ($message['identifier'] === 'method.dynamicName') {
+			if (in_array(
+				$message['identifier'],
+				['method.dynamicName', 'deadCode.unreachable', 'shipmonk.deadMethod'],
+				true,
+			)) {
 				continue;
 			}
 

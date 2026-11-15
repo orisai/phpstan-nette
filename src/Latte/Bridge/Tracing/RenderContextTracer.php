@@ -51,6 +51,12 @@ final class RenderContextTracer
 
 	private NetteModel $nette;
 
+	/** @var list<string> */
+	private array $renderTargetOpeners = [];
+
+	/** @var list<string> */
+	private array $openedFiles = [];
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
@@ -85,6 +91,8 @@ final class RenderContextTracer
 		array &$readSet
 	): array
 	{
+		$this->renderTargetOpeners = [];
+		$this->openedFiles = [];
 		$native = $class->getNativeReflection();
 		$methods = $native->getMethods();
 		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
@@ -128,7 +136,11 @@ final class RenderContextTracer
 			$creation = $joined ?? $creation;
 		}
 
-		$initial = new PathState([], new TemplateTraceState([TemplateTraceState::OWN => $creation], $creation));
+		$initialFile = LatteTraceHooks::initialFile($creation);
+		$initial = new PathState(
+			[LatteTraceHooks::VAR_FILE => $initialFile],
+			new TemplateTraceState([TemplateTraceState::OWN => $creation], $creation),
+		);
 		$signals = $this->signalArms($composer, $methods, $wiredTargets, $wiredClosures);
 		$presenter = $class->is(UiPresenter::class);
 
@@ -166,6 +178,16 @@ final class RenderContextTracer
 				$class->getName(),
 			);
 			$states = Lifecycle::external($composer, $initial->withVar(NetteModel::VAR_SENT, null), $method);
+			if (self::changesRenderTarget($states, $initialFile)) {
+				$this->renderTargetOpeners[] = $method->getDeclaringClass()->getName() . '::' . $method->getName() . '()';
+				foreach ($states as $state) {
+					$file = $state->getVar(LatteTraceHooks::VAR_FILE);
+					if ($file !== null && $file !== $initialFile && $file !== LatteTraceHooks::FILE_OPAQUE) {
+						$this->openedFiles[] = $relativize($file);
+					}
+				}
+			}
+
 			foreach (self::observations($states) as $observation) {
 				$contexts[] = [$observation, $method->getDeclaringClass()->getName() . '::' . $method->getName() . '()'];
 			}
@@ -216,6 +238,40 @@ final class RenderContextTracer
 		ksort($facts, SORT_STRING);
 
 		return array_values($facts);
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private static function changesRenderTarget(array $states, ?string $initialFile): bool
+	{
+		foreach ($states as $state) {
+			if ($state->hasVar(NetteModel::VAR_VIEW) || $state->getVar(LatteTraceHooks::VAR_FILE) !== $initialFile) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// The methods of the last traced class no path calls that change the view or the own template's file.
+
+	/**
+	 * @return list<string>
+	 */
+	public function getRenderTargetOpeners(): array
+	{
+		return $this->renderTargetOpeners;
+	}
+
+	// The files those methods set on the own template.
+
+	/**
+	 * @return list<string>
+	 */
+	public function getOpenedFiles(): array
+	{
+		return $this->openedFiles;
 	}
 
 	// Ordered by what does not move with a line shift, so the facts a template tracks without sites stay the same.

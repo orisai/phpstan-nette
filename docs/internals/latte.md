@@ -1013,7 +1013,7 @@ calls, overridden `createTemplate()` bodies, lifecycle hooks — and so are the 
 give each class of the chain (`declaredMethodNodes()`): a trait's `createTemplate()` override or
 lifecycle hook is called by the vendor, never by a walked method. The result is `PhpRenderFacts`'
 `filters` (one `CallableFact` per name) and `hasOpenFilterSet`, persisted with the facts
-(`PhpFactsCache::FORMAT_VERSION` 17, with the render contexts below).
+(`PhpFactsCache::FORMAT_VERSION` 18, with the render contexts below).
 
 **Callables** (`TemplateRecognizer::classifyFilterCallable()`), all resolved through PHPStan reflection, never runtime
 autoloading:
@@ -1080,10 +1080,16 @@ records plus those of every template above it, transitively along the non-discov
 (`TemplateNeighbourhood::renderingRecordsReaching()`, the same upward walk as `ancestors()`, keeping each record's
 kind, view and carrying template): an included partial or a layout knows the registrations of every renderer of every
 includer. Only qualifying facts count. Per record, the renderer's contexts that may render the carrying template are
-selected: of the record's view (a context of an unknown view qualifies), rendering the carrying file, a file the walk
-cannot name, or — for a formula record — the view's convention template; a layout record takes every context of the
-view. When none qualifies, or the renderer has no context at all (a control that renders only in a vendor base class),
-every context counts, or the class-wide registrations (`maybe` for a conditional one). Over the selected contexts a
+selected (`RenderContextSelection`): of the record's view (a context of an unknown view qualifies), rendering the
+carrying file, a file the walk cannot name, or — for a formula record — the view's convention template; a layout
+record takes every context of the view. When none qualifies, no path of the renderer renders the template: it exists
+by convention (a view whose action changes the view, a `setFile()` after a redirect) and only a caller outside the
+lifecycle may render it, so the renderer counts with its class-wide registrations, each `maybe` with the reason
+`elsewhere, as no lifecycle path of X renders this template` — possibly unknown, never certainly, the level of the
+other templates no known renderer reaches. A renderer whose methods no path calls change the view or the own
+template's file (`getRenderTargetOpeners()`) may make any path render what they set, so there every context counts;
+a renderer without any context (a control that renders only in a vendor base class) counts with the class-wide
+registrations (`maybe` for a conditional one). Over the selected contexts a
 name is known when every context registers it `always`; registered by some only, or `maybe` in one, it is known for
 typing (the callables merged) and carries a witness — `it is registered when A renders this template, but not when B
 does`, or `A registers it only <reason>` — which `FilterRewriter` reports as `possiblyUnknownFilter` /
@@ -1691,6 +1697,25 @@ partials and dotted leftovers out.
 A **dynamic** `setView($x)` argument *opens* the view set: the real set is unknown, not empty, so
 every per-view check (`orisai.nette.latte.templateMissing` above all) skips that class entirely rather than
 answer from a set it knows to be incomplete.
+
+### Which paths render a candidate
+
+The candidates above are the class-wide answer; the render contexts ([tracing.md](tracing.md)) say which lifecycle
+path renders which file, and the discovery fact is reconciled with them after the trace:
+
+- a `setFile()` or render-file candidate some path renders is **chosen** for the view it is rendered with, however
+  conditional the write (`DiscoveryFact::withRenderedCandidates()`): `if ($x) $this->template->setFile(A)` links A to
+  the action's view, and the paths taking the branch and those skipping it stay apart (the own template's file is a
+  path variable), so A is rendered with what the taking path registered and the convention template with what the
+  skipping one did;
+- a chosen record no path renders keeps its link — the template is still includable and renderable from outside
+  the lifecycle, so it is neither orphaned nor unlinked — and is recorded with certainty `never`
+  (`DiscoveryRecords`): the view of an action that changes the view, a file set after a redirect or a `throw`. The
+  render-time consumers treat such a renderer as one rendering the template only elsewhere (*Render-time filters and
+  functions*);
+- a first-party method no lifecycle path calls that sets the view or the own template's file opens the answer
+  (`PhpRenderFacts::getRenderTargetOpeners()`, shown by `dumpLatteRenderFacts()`): its files are chosen, and no record of
+  the class is `never`.
 
 ### The derived discovery store
 

@@ -460,6 +460,27 @@ final class PhpRenderWalk
 			$readSet,
 		);
 
+		$openedFiles = $this->tracer->getOpenedFiles();
+		$discovery = $discovery->withRenderedCandidates(
+			static function (string $view, string $path) use ($renderContexts, $openedFiles): bool {
+				if (in_array($path, $openedFiles, true)) {
+					return true;
+				}
+
+				foreach ($renderContexts as $context) {
+					$contextView = $context->getView();
+					if (
+						$context->getFile() === $path
+						&& ($view === '' || $contextView === null || $contextView === $view)
+					) {
+						return true;
+					}
+				}
+
+				return false;
+			},
+		);
+
 		return new PhpRenderFacts(
 			$this->finalizeAssignments($assignmentBuilder),
 			$setFileFacts,
@@ -477,6 +498,7 @@ final class PhpRenderWalk
 			$filterBuilder['functions'],
 			$filterBuilder['openFunctions'],
 			$renderContexts,
+			$this->tracer->getRenderTargetOpeners(),
 		);
 	}
 

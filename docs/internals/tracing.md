@@ -111,7 +111,11 @@ writes, callables, `setFile()` and `render()` arguments, view mutations, signal 
 - The resolved `createTemplate()` override is composed first: what it registers on the template it builds is the
   start of the own template and of every created local; a call to it elsewhere is not entered again.
 - A presenter path renders its own template at the end (`sendTemplate`), with the view it was sent with and the file
-  `setFile()` gave, or the view's convention template; a control renders at its explicit calls.
+  `setFile()` gave, or the view's convention template; a control renders at its explicit calls. The own template's
+  file is a path variable (`LatteTraceHooks::VAR_FILE`), so a conditional `setFile()` forks the path instead of
+  joining two files into an unknown one; a non-literal argument is the opaque file.
+- A method no path entered that sets the view or the own template's file is a render-target opener: a caller outside
+  may make any path render what it sets ([latte.md](latte.md#which-paths-render-a-candidate)).
 - What a method no path entered registers on the own template is added as maybe — `in Class::method(), which no
   lifecycle path of Class calls` — to every render of the own template that lacks it.
 

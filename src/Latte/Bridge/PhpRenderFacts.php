@@ -18,7 +18,7 @@ use const SORT_STRING;
 
 /**
  * @phpstan-type MutationArrayShape array{kind: MutationFact::KIND_*, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*, line: int, argument: string|null}
- * @phpstan-type FactsArrayShape array{assignments: array<string, array{typeString: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, setFileTargets: list<array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, site: array{file: string, line: int}, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*}>, templateClass: array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}|null, renderSites: list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}>, readSet: list<string>, templateClassCandidates: list<array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}>, views: array<string, array{name: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>, sources: list<MutationArrayShape|string>}>, mutations: list<MutationArrayShape>, hasOpenViewSet: bool, discovery: DiscoveryShape|null, createTemplateControl: self::CONTROL_*|null, filters: array<string, array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, openFilterSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, functions: array<string, array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, openFunctionSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, renderContexts: list<ContextShape>}
+ * @phpstan-type FactsArrayShape array{assignments: array<string, array{typeString: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, setFileTargets: list<array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, site: array{file: string, line: int}, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*}>, templateClass: array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}|null, renderSites: list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}>, readSet: list<string>, templateClassCandidates: list<array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}>, views: array<string, array{name: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>, sources: list<MutationArrayShape|string>}>, mutations: list<MutationArrayShape>, hasOpenViewSet: bool, discovery: DiscoveryShape|null, createTemplateControl: self::CONTROL_*|null, filters: array<string, array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, openFilterSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, functions: array<string, array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, openFunctionSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, renderContexts: list<ContextShape>, renderTargetOpeners: list<string>}
  * @phpstan-import-type DiscoveryShape from DiscoveryFact
  * @phpstan-import-type ContextShape from RenderContextFact
  */
@@ -87,6 +87,9 @@ final class PhpRenderFacts
 	/** @var list<RenderContextFact> */
 	private array $renderContexts;
 
+	/** @var list<string> */
+	private array $renderTargetOpeners;
+
 	/**
 	 * @param array<string, AssignmentFact> $assignments
 	 * @param list<SetFileFact> $setFileTargets
@@ -101,6 +104,7 @@ final class PhpRenderFacts
 	 * @param array<string, CallableFact> $functions
 	 * @param list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}> $openFunctionSites
 	 * @param list<RenderContextFact> $renderContexts
+	 * @param list<string> $renderTargetOpeners
 	 */
 	public function __construct(
 		array $assignments,
@@ -118,7 +122,8 @@ final class PhpRenderFacts
 		array $openFilterSites = [],
 		array $functions = [],
 		array $openFunctionSites = [],
-		array $renderContexts = []
+		array $renderContexts = [],
+		array $renderTargetOpeners = []
 	)
 	{
 		ksort($assignments, SORT_STRING);
@@ -153,6 +158,9 @@ final class PhpRenderFacts
 		$this->functions = $functions;
 		$this->openFunctionSites = $openFunctionSites;
 		$this->renderContexts = $renderContexts;
+		$renderTargetOpeners = array_values(array_unique($renderTargetOpeners));
+		sort($renderTargetOpeners, SORT_STRING);
+		$this->renderTargetOpeners = $renderTargetOpeners;
 	}
 
 	public static function empty(): self
@@ -227,6 +235,7 @@ final class PhpRenderFacts
 				static fn (array $context): RenderContextFact => RenderContextFact::fromArray($context),
 				$data['renderContexts'],
 			),
+			$data['renderTargetOpeners'],
 		);
 	}
 
@@ -356,6 +365,17 @@ final class PhpRenderFacts
 		return $this->renderContexts;
 	}
 
+	// The methods no lifecycle path calls that change the view or the own template's file: a caller outside may
+	// make any path render what they set.
+
+	/**
+	 * @return list<string>
+	 */
+	public function getRenderTargetOpeners(): array
+	{
+		return $this->renderTargetOpeners;
+	}
+
 	public function getCanonicalHash(): string
 	{
 		return sha1(serialize($this->toArray()));
@@ -402,6 +422,7 @@ final class PhpRenderFacts
 				static fn (RenderContextFact $context): array => $context->toArray(),
 				$this->renderContexts,
 			),
+			'renderTargetOpeners' => $this->renderTargetOpeners,
 		];
 	}
 

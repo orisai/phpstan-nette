@@ -70,6 +70,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   is reported as `orisai.nette.latte.possiblyUnknownFilter` / `possiblyUnknownFunction` naming a path lacking it,
   registered only after the render as `orisai.nette.latte.unknownFilter`; a condition on the presenter's own action
   or view is decided per path, and a redirect, forward, `error()`, `terminate()` or `throw` ends a path
+- Latte: `setFile()`, `render($file)` and `renderToString($file)` follow the same paths — a file set conditionally is
+  rendered with what the paths setting it registered and linked to its renderer, a file set after a redirect or a
+  `throw` is not rendered; a template that exists by convention but that no path of its renderer renders (an action
+  changing the view, a file set only after a terminator) stays linked, its record certainty is `never`, and what the
+  renderer registers anywhere might exist there (`possiblyUnknownFilter` / `possiblyUnknownFunction` saying no path
+  renders it) instead of every path's registrations being compared
 
 ### Changed
 

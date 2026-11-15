@@ -58,6 +58,9 @@ final class DiscoveryFact
 		$this->existenceSet = $existenceSet;
 	}
 
+	// A setFile() or render() file some traced path renders is chosen for the view it is rendered with, however
+	// conditional its write.
+
 	/**
 	 * @param DiscoveryShape $data
 	 */
@@ -80,6 +83,33 @@ final class DiscoveryFact
 			$data['opaques'],
 			$data['existenceSet'],
 		);
+	}
+
+	/**
+	 * @param callable(string, string): bool $rendered view bucket, candidate path
+	 */
+	public function withRenderedCandidates(callable $rendered): self
+	{
+		$viewCandidates = [];
+		foreach ($this->viewCandidates as $view => $candidates) {
+			$list = [];
+			foreach ($candidates as $candidate) {
+				if (
+					!$candidate->isChosen()
+					&& $candidate->exists()
+					&& $candidate->getKind() !== CandidatePath::KIND_FORMULA
+					&& $rendered((string) $view, $candidate->getPath())
+				) {
+					$candidate = new CandidatePath($candidate->getPath(), true, true, $candidate->getKind());
+				}
+
+				$list[] = $candidate;
+			}
+
+			$viewCandidates[$view] = $list;
+		}
+
+		return new self($viewCandidates, $this->layoutCandidates, $this->opaques, $this->existenceSet);
 	}
 
 	/**

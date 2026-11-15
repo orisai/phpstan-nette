@@ -884,6 +884,11 @@ calls and in its traits, on `$this->template`, `$this->getTemplate()`, a local h
   (`{if $presenter->getAction() === 'add'}`) are not related to the paths.
 - A method no lifecycle path of the renderer calls (a public helper called by another class) may run before the
   render: what it registers might exist.
+- `setFile()`, `render($file)` and `renderToString($file)` follow the paths too: a file set conditionally is rendered
+  on the paths setting it, with what those paths registered, and the convention template on the others; a file set
+  after a redirect or a `throw` is not rendered at all. A template that exists by convention but that no path of its
+  renderer renders any more (an action whose method changes the view, a file set only after a redirect) is still
+  analysed and may be included or rendered from elsewhere: what the renderer registers anywhere might exist there.
 - A filter or function registered with a dynamic name (`addFilter($name, …)`, `addFunction($name, …)`) or a filter
   loader added on the template's engine (`addFilterLoader()`) can be any name. An otherwise unknown filter or function
   in the templates that renderer reaches is then reported as one which might not exist
