@@ -469,11 +469,15 @@ final class AssignedValueTyper
 	private function propertyType(ClassReflection $owner, string $property, array &$readSet): ?Type
 	{
 		$this->read($owner, $readSet);
-		if (!$owner->hasNativeProperty($property)) {
-			return null;
+		$declaring = $owner;
+		while (!$declaring->hasNativeProperty($property)) {
+			$declaring = $declaring->getParentClass();
+			if ($declaring === null) {
+				return null;
+			}
 		}
 
-		$reflection = $owner->getNativeProperty($property);
+		$reflection = $declaring->getNativeProperty($property);
 		$this->read($reflection->getDeclaringClass(), $readSet);
 
 		return $reflection->getReadableType();
@@ -485,11 +489,15 @@ final class AssignedValueTyper
 	private function methodReturnType(ClassReflection $owner, string $method, array &$readSet): ?Type
 	{
 		$this->read($owner, $readSet);
-		if (!$owner->hasNativeMethod($method)) {
-			return null;
+		$declaring = $owner;
+		while (!$declaring->hasNativeMethod($method)) {
+			$declaring = $declaring->getParentClass();
+			if ($declaring === null) {
+				return null;
+			}
 		}
 
-		$reflection = $owner->getNativeMethod($method);
+		$reflection = $declaring->getNativeMethod($method);
 		$this->read($reflection->getDeclaringClass(), $readSet);
 
 		return $reflection->getVariants()[0]->getReturnType();
