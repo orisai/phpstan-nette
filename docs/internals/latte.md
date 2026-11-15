@@ -2215,7 +2215,8 @@ keeps what `x` held), `setParameters(['x' => …])`, `add('x', …)` and `render
 `renderToString($file, ['x' => …])` — whose parameters stay on the template object for later renders, as
 `Template::render()` copies them there. The parameters may be an array literal, a `+` of them, a local the method
 builds an array in (one literal, then element writes `$data['x'] = …` — each maybe unless written by a statement of the
-method body itself), or an object, whose public properties are the parameters. A dynamic name (`$template->$name = …`, `add($name, …)`) or an array whose keys
+method body itself), an array a method of the traced object returns (a key some return lacks is maybe), or an object,
+whose public properties are the parameters. A parameter of the method itself, filled by its callers, opens the set. A dynamic name (`$template->$name = …`, `add($name, …)`) or an array whose keys
 are not literal (`setParameters($values)`, `render($file, $values)`) opens the variable set of that object
 (`CallableFact::OPEN_DYNAMIC_NAME`, `OPEN_PARAMETERS`). An assignment after the render is `late` for it, like a
 filter.

@@ -7,6 +7,8 @@ use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -34,7 +36,9 @@ use PHPStan\Type\ArrayType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use ReflectionProperty;
+use function array_values;
 use function count;
 use function in_array;
 use function is_string;
@@ -67,14 +71,26 @@ final class TemplateEffects
 
 	private TemplatePathResolver $paths;
 
+	private CallResolver $calls;
+
+	private MethodSummaries $summaries;
+
 	/** @var array<string, array{templates: array<string, string>, engines: array<string, string>}> */
 	private array $origins = [];
 
-	public function __construct(TemplateRecognizer $recognizer, AssignedValueTyper $typer, TemplatePathResolver $paths)
+	public function __construct(
+		TemplateRecognizer $recognizer,
+		AssignedValueTyper $typer,
+		TemplatePathResolver $paths,
+		CallResolver $calls,
+		MethodSummaries $summaries
+	)
 	{
 		$this->recognizer = $recognizer;
 		$this->typer = $typer;
 		$this->paths = $paths;
+		$this->calls = $calls;
+		$this->summaries = $summaries;
 	}
 
 	/**
@@ -350,6 +366,13 @@ final class TemplateEffects
 			return $this->arrayVariable($array->name, $frame, $readSet, $depth);
 		}
 
+		if (($array instanceof MethodCall || $array instanceof StaticCall) && $depth < 4) {
+			$returned = $this->returnedParameters($array, $frame, $readSet, $depth);
+			if ($returned !== null) {
+				return $returned;
+			}
+		}
+
 		return $array === null ? null : $this->objectParameters($array, $frame, $readSet);
 	}
 
@@ -419,6 +442,85 @@ final class TemplateEffects
 		}
 
 		return $params;
+	}
+
+	// A method of the traced object building the array it returns - every return the same keys; a key some return
+	// lacks is maybe.
+
+	/**
+	 * @param MethodCall|StaticCall $call
+	 * @param list<string> $readSet
+	 * @return list<array{string, Type, bool}>|null
+	 */
+	private function returnedParameters($call, Frame $frame, array &$readSet, int $depth): ?array
+	{
+		$target = $this->calls->resolve($call, $frame->getEntryClass(), $frame->getLexicalClass());
+		if ($target === null) {
+			return null;
+		}
+
+		$file = $target->getFileName();
+		$startLine = $target->getStartLine();
+		if ($file === false || $startLine === false) {
+			return null;
+		}
+
+		$method = $this->summaries->methodNodesByLine($file)[$startLine] ?? null;
+		if ($method === null || $method->stmts === null) {
+			return null;
+		}
+
+		$declaring = $target->getDeclaringClass()->getName();
+		$lexical = $this->recognizer->hasClass($declaring)
+			? $this->recognizer->classReflectionOfType(new ObjectType($declaring))
+			: null;
+		$callee = new Frame(
+			$frame->getEntryClass(),
+			$lexical ?? $frame->getLexicalClass(),
+			$target->getName(),
+			$file,
+			$file . ':' . $startLine,
+			$method,
+		);
+		$readSet[] = $file;
+
+		$byReturn = [];
+		foreach ((new NodeFinder())->findInstanceOf($method->stmts, Return_::class) as $return) {
+			$params = $return->expr === null ? null : $this->parameters($return->expr, $callee, $readSet, $depth + 1);
+			if ($params === null) {
+				return null;
+			}
+
+			$byReturn[] = $params;
+		}
+
+		if ($byReturn === []) {
+			return null;
+		}
+
+		$merged = [];
+		foreach ($byReturn as $params) {
+			foreach ($params as [$name, $type, $maybe]) {
+				$merged[$name] = isset($merged[$name])
+					? [$name, TypeCombinator::union($merged[$name][1], $type), $merged[$name][2] || $maybe]
+					: [$name, $type, $maybe];
+			}
+		}
+
+		foreach ($merged as $name => $param) {
+			foreach ($byReturn as $params) {
+				$present = false;
+				foreach ($params as [$paramName]) {
+					$present = $present || $paramName === $name;
+				}
+
+				if (!$present) {
+					$merged[$name][2] = true;
+				}
+			}
+		}
+
+		return array_values($merged);
 	}
 
 	// An object of a class with public properties - the template's parameters, as Latte reads them.
