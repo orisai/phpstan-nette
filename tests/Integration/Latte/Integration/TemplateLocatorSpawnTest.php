@@ -108,7 +108,7 @@ final class Notifier
 }
 
 PHP);
-		$this->project->write('src/mail/welcome.latte', "{\$name->x}{\$brand}\n");
+		$this->project->write('src/mail/welcome.latte', "{\$name->x}{\$brand}{\$baseUrl}\n");
 		$this->project->write('src/mail/reset.latte', "{\$token->x}{\$name}\n");
 
 		self::assertSame(
@@ -144,6 +144,7 @@ PHP);
 								'storePath' => $this->project->path('discovery'),
 							],
 							'firstPartyPaths' => [$this->project->path('src')],
+							'templateFactoryContainerLoader' => __DIR__ . '/Fixtures/Locator/default-template-container-loader.php',
 						],
 					],
 				],
