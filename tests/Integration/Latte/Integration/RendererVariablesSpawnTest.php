@@ -598,7 +598,15 @@ final class PdfRenderer
 
 	public function renderContract(string $language): string
 	{
-		return $this->latte->renderToString($this->contractFile($language), ['language' => $language]);
+		return $this->latte->renderToString($this->contractFile($language), $this->contractData($language));
+	}
+
+	/**
+	 * @return array{language: string}
+	 */
+	private function contractData(string $language): array
+	{
+		return ['language' => $language];
 	}
 
 	private function contractFile(string $language): string

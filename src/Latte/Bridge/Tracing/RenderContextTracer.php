@@ -115,6 +115,8 @@ final class RenderContextTracer
 				$this->recognizer,
 				$this->typer,
 				new TemplatePathResolver($this->reflectionProvider, $this->summaries, $this->calls),
+				$this->calls,
+				$this->summaries,
 			),
 			$this->nette,
 			$createTemplate,
