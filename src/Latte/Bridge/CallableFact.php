@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Bridge;
 
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use function array_merge;
+use function array_values;
 use function strcmp;
 use function usort;
 
@@ -58,6 +59,12 @@ final class CallableFact
 		$this->target = $target;
 		$this->contentAware = $contentAware;
 		$this->certainty = $certainty;
+		$unique = [];
+		foreach ($sites as $site) {
+			$unique[$site['file'] . "\0" . $site['line']] = $site;
+		}
+
+		$sites = array_values($unique);
 		usort($sites, static function (array $a, array $b): int {
 			$byFile = strcmp($a['file'], $b['file']);
 
