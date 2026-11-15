@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
+use Closure;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
@@ -45,20 +46,21 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 	private array $extraParameters = [];
 
 	/**
-	 * @param list<array{mutate: callable(InvalidationScenario): mixed, expect: list<string>, maxReanalysed?: int, reanalysed?: list<string>}> $steps
+	 * @param list<array{mutate: callable(InvalidationScenario): mixed, expect: list<string>|(Closure(InvalidationScenario): list<string>), maxReanalysed?: int, reanalysed?: list<string>}> $steps
 	 * each step's `expect` is the FULL error set the analysis must settle on after its mutation;
 	 * `maxReanalysed` bounds the FIRST post-mutation warm run's reanalysed-file count - the inverse
 	 * controls' half of the matrix, because a fix that bought cold == warm by invalidating coarsely
 	 * blows that bound (or discards the cache outright) while every error-set assertion still passes;
 	 * `reanalysed` names the exact, sorted set of files that first warm run must analyse
 	 * @param (callable(InvalidationScenario): mixed)|null $extraSeed applied after the standard corpus
-	 * @param list<string> $expectedSeedErrors the seeded corpus's own settled error set
+	 * @param list<string>|(Closure(InvalidationScenario): list<string>) $expectedSeedErrors the seeded corpus's own
+	 * settled error set; a callable for messages naming a scenario path (InvalidationScenario::projectRelative())
 	 */
 	protected function assertScenario(
 		string $name,
 		array $steps,
 		?callable $extraSeed = null,
-		array $expectedSeedErrors = []
+		$expectedSeedErrors = []
 	): void
 	{
 		$scenario = $this->newScenario($name);
@@ -72,7 +74,9 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 
 			$seeded = $scenario->settle();
 			self::assertSame(
-				self::errorText($expectedSeedErrors),
+				self::errorText(
+					$expectedSeedErrors instanceof Closure ? $expectedSeedErrors($scenario) : $expectedSeedErrors,
+				),
 				$seeded->getErrorText(),
 				'the seeded corpus must reach its stated state before any mutation',
 			);
@@ -113,7 +117,7 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 
 				self::assertSame($warm->getErrorText(), $cold->getErrorText(), "step $index: cold == warm");
 				self::assertSame(
-					self::errorText($step['expect']),
+					self::errorText($step['expect'] instanceof Closure ? $step['expect']($scenario) : $step['expect']),
 					$warm->getErrorText(),
 					"step $index: the settled state must be the stated one",
 				);
@@ -144,6 +148,14 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 		$this->extraParameters[$name] = $value;
 	}
 
+	/**
+	 * @return array<string, bool|int|string|list<string>>
+	 */
+	protected function scratchParameters(string $scratchDir): array
+	{
+		return [];
+	}
+
 	protected function newScenario(string $name): InvalidationScenario
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -159,7 +171,7 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 					'orisai.nette.latte.discovery.enabled' => true,
 					'orisai.nette.latte.discovery.storePath' => $paths[0] . '/discovery',
 					'orisai.nette.latte.firstPartyPaths' => [$paths[0]],
-				] + $this->extraParameters,
+				] + $this->scratchParameters(dirname($paths[0])) + $this->extraParameters,
 				[dirname($paths[0]) . '/corpus-autoload.php'],
 			)->getConfigPath(),
 		);

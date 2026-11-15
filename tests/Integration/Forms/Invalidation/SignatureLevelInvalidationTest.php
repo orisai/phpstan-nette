@@ -52,6 +52,44 @@ final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 		]);
 	}
 
+	// The shape is read from the factory body, so retyping its return leaves the dumps as they were:
+	// what the edit must move is the factory's own finding, and only it and its consumer re-analyse.
+	public function testFactoryReturnTypeRetypedRemovedAndMovedToTheDocblock(): void
+	{
+		$body = "\t\t\$form->addText('sharedField');\n";
+		$reanalysed = ['ScratchChildControl.php', 'ScratchParentControl.php'];
+
+		$this->assertScenario('b3-factory-return-type', [
+			[
+				'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+					'ScratchParentControl.php',
+					$this->parentSource($body, '', ': \Nette\Application\UI\Form'),
+				),
+				'expect' => $this->seedErrors(),
+				'reanalysed' => $reanalysed,
+			],
+			[
+				'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+					'ScratchParentControl.php',
+					$this->parentSource($body, '', ''),
+				),
+				'expect' => array_merge($this->seedErrors(), [
+					'ScratchParentControl.php:6 :: missingType.return :: Method ScratchParentControl::createComponentShared()'
+					. ' has no return type specified.',
+				]),
+				'reanalysed' => $reanalysed,
+			],
+			[
+				'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+					'ScratchParentControl.php',
+					$this->parentSource($body, '', '', "\n\t/** @return ScratchForm */"),
+				),
+				'expect' => $this->seedErrors(),
+				'reanalysed' => $reanalysed,
+			],
+		]);
+	}
+
 	public function testPropertyAddedAndRemoved(): void
 	{
 		$this->assertScenario('b3-property', [
