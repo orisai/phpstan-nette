@@ -43,6 +43,7 @@ use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use ReflectionProperty;
 use Throwable;
+use function array_flip;
 use function array_values;
 use function count;
 use function get_class;
@@ -326,6 +327,22 @@ final class TemplateEffects
 			if ($parameters !== null) {
 				$argument = $call->getArgs()[$parameters] ?? null;
 				$params = $argument === null ? [] : $this->parameters($argument->value, $frame, $readSet);
+			}
+
+			if ($params !== null && $answer->getAddedVariables() !== []) {
+				$added = array_flip($answer->getAddedVariables());
+				$kept = [];
+				foreach ($params as $param) {
+					if (!isset($added[$param[0]])) {
+						$kept[] = $param;
+					}
+				}
+
+				foreach ($answer->getAddedVariables() as $name) {
+					$kept[] = [$name, new MixedType(), false];
+				}
+
+				$params = $kept;
 			}
 
 			$path = TemplateFiles::encode($targets);

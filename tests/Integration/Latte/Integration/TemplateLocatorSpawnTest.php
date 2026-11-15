@@ -108,7 +108,7 @@ final class Notifier
 }
 
 PHP);
-		$this->project->write('src/mail/welcome.latte', "{\$name->x}\n");
+		$this->project->write('src/mail/welcome.latte', "{\$name->x}{\$brand}\n");
 		$this->project->write('src/mail/reset.latte', "{\$token->x}{\$name}\n");
 
 		self::assertSame(

@@ -4,7 +4,8 @@ namespace OriPhpstan\Nette\Latte\Locator;
 
 // The templates one call renders: absolute paths, `*` in a file name standing for any part of it (every existing
 // match is a template the call possibly renders); the argument carrying the template parameters; whether the
-// template factory sets the template up (its variables, providers and filters) or a bare engine renders it.
+// template factory sets the template up (its variables, providers and filters) or a bare engine renders it; the
+// variables the library adds to every render itself.
 final class LocatedTemplates
 {
 
@@ -15,11 +16,21 @@ final class LocatedTemplates
 
 	private bool $factoryDefaults;
 
+	/** @var list<string> */
+	private array $addedVariables;
+
 	/**
 	 * @param list<string> $files
+	 * @param list<string> $addedVariables variables the library itself adds to every render, of any value
 	 */
-	public function __construct(array $files, ?int $parametersArgument, bool $factoryDefaults)
+	public function __construct(
+		array $files,
+		?int $parametersArgument,
+		bool $factoryDefaults,
+		array $addedVariables = []
+	)
 	{
+		$this->addedVariables = $addedVariables;
 		$this->files = $files;
 		$this->parametersArgument = $parametersArgument;
 		$this->factoryDefaults = $factoryDefaults;
@@ -37,6 +48,14 @@ final class LocatedTemplates
 	public function getParametersArgument(): ?int
 	{
 		return $this->parametersArgument;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getAddedVariables(): array
+	{
+		return $this->addedVariables;
 	}
 
 	public function hasFactoryDefaults(): bool
