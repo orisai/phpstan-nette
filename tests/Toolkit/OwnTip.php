@@ -29,6 +29,7 @@ final class OwnTip
 		'orisai.nette.latte.functionCaseMismatch',
 		'orisai.nette.latte.duplicateDeclaration',
 		'orisai.nette.latte.customsHarvest',
+		'orisai.nette.latte.templateMissing',
 	];
 
 	/**

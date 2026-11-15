@@ -6,6 +6,8 @@ use Latte\Engine as LatteEngine;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Locator\LocatorCall;
+use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
@@ -38,15 +40,19 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use ReflectionMethod;
 use ReflectionProperty;
+use Throwable;
 use function array_values;
 use function count;
+use function get_class;
 use function in_array;
 use function is_string;
 use function preg_match;
 use function spl_object_id;
 use function strlen;
 use function strncmp;
+use function strpos;
 use function strtolower;
 use function substr;
 
@@ -83,14 +89,21 @@ final class TemplateEffects
 	/** @var array<string, array{templates: array<string, string>, engines: array<string, string>}> */
 	private array $origins = [];
 
+	private ?TemplateLocators $locators;
+
+	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>}> */
+	private array $located = [];
+
 	public function __construct(
 		TemplateRecognizer $recognizer,
 		AssignedValueTyper $typer,
 		TemplatePathResolver $paths,
 		CallResolver $calls,
-		MethodSummaries $summaries
+		MethodSummaries $summaries,
+		?TemplateLocators $locators = null
 	)
 	{
+		$this->locators = $locators;
 		$this->recognizer = $recognizer;
 		$this->typer = $typer;
 		$this->paths = $paths;
@@ -122,6 +135,11 @@ final class TemplateEffects
 		$render = $this->render($expr, $frame, $origins, $readSet);
 		if ($render !== null) {
 			return [$render];
+		}
+
+		$located = $this->locatedRenders($expr, $frame, $readSet);
+		if ($located !== []) {
+			return $located;
 		}
 
 		$tags = $this->tagRegistrations($stmt, $expr, $frame, $origins, $readSet);
@@ -213,6 +231,154 @@ final class TemplateEffects
 				[['file' => $frame->getFile(), 'line' => $call->getStartLine()]],
 			),
 		]];
+	}
+
+	// The calls an application's template locator knows the templates of, each a render of a template of its own: one
+	// the template factory set up, or a bare engine's.
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<Effect>
+	 */
+	private function locatedRenders(Expr $expr, Frame $frame, array &$readSet): array
+	{
+		if ($this->locators === null) {
+			return [];
+		}
+
+		$locators = $this->locators;
+		$effects = [];
+		foreach ((new NodeFinder())->find(
+			[$expr],
+			static fn (Node $node): bool => ($node instanceof MethodCall || $node instanceof StaticCall)
+				&& $node->name instanceof Identifier
+				&& $locators->locates($node->name->toString()),
+		) as $call) {
+			if (!$call instanceof MethodCall && !$call instanceof StaticCall) {
+				continue;
+			}
+
+			$target = $this->calledMethod($call, $frame, $readSet);
+			$match = $target === null ? null : $locators->forMethod($target);
+			if ($match === null) {
+				continue;
+			}
+
+			[$locator, $method] = $match;
+			$locatorFile = $locators->getFiles()[get_class($locator)] ?? '';
+			if ($locatorFile !== '') {
+				$readSet[] = $locatorFile;
+			}
+
+			$arguments = [];
+			$strings = [];
+			foreach ($call->getArgs() as $argument) {
+				$arguments[] = $argument;
+				if ($argument->value instanceof String_) {
+					$strings[] = $argument->value->value;
+
+					continue;
+				}
+
+				$constants = $this->typer->typeOf($argument->value, $frame, $readSet)->getConstantStrings();
+				$strings[] = count($constants) === 1 ? $constants[0]->getValue() : null;
+			}
+
+			$question = new LocatorCall($method, $frame->getFile(), $arguments, $strings);
+			try {
+				$answer = $locator->locate($question);
+			} catch (Throwable $e) {
+				$answer = null;
+			}
+
+			foreach ($question->getFileInputs() as $input) {
+				$readSet[] = $input;
+			}
+
+			$targets = null;
+			if ($answer !== null) {
+				$targets = [];
+				foreach ($answer->getFiles() as $file) {
+					$targets[] = [
+						'kind' => strpos(
+							$file,
+							'*',
+						) === false ? TemplatePathResolver::LITERAL : TemplatePathResolver::PATTERN,
+						'path' => $file,
+					];
+				}
+			}
+
+			$this->located[$frame->getFile() . ':' . $call->getStartLine() . ':' . spl_object_id($call)] = [
+				'file' => $frame->getFile(),
+				'line' => $call->getStartLine(),
+				'locator' => get_class($locator),
+				'call' => $method,
+				'targets' => $targets,
+				'listings' => $question->getListingInputs(),
+			];
+			if ($answer === null || $targets === []) {
+				continue;
+			}
+
+			$parameters = $answer->getParametersArgument();
+			$params = [];
+			if ($parameters !== null) {
+				$argument = $call->getArgs()[$parameters] ?? null;
+				$params = $argument === null ? [] : $this->parameters($argument->value, $frame, $readSet);
+			}
+
+			$path = TemplateFiles::encode($targets);
+			if (!is_string($path)) {
+				continue;
+			}
+
+			$identity = 'located:' . $frame->getKey() . ':' . spl_object_id($call);
+			$effects[] = [
+				'kind' => 'render',
+				'identity' => $answer->hasFactoryDefaults() ? 'fresh:' . $identity : self::ENGINE_PREFIX . $identity,
+				'hasFile' => true,
+				'path' => $path,
+				'params' => $params,
+			];
+		}
+
+		return $effects;
+	}
+
+	// The method a call reaches: on `$this`, `self`, `parent` or a named class as the trace resolves it, on any other
+	// receiver by its type.
+
+	/**
+	 * @param MethodCall|StaticCall $call
+	 * @param list<string> $readSet
+	 */
+	private function calledMethod($call, Frame $frame, array &$readSet): ?ReflectionMethod
+	{
+		$target = $this->calls->resolve($call, $frame->getEntryClass(), $frame->getLexicalClass());
+		if ($target !== null || !$call instanceof MethodCall || !$call->name instanceof Identifier) {
+			return $target;
+		}
+
+		$classNames = $this->typer->typeOf($call->var, $frame, $readSet)->getObjectClassNames();
+		if (count($classNames) !== 1 || !$this->recognizer->hasClass($classNames[0])) {
+			return null;
+		}
+
+		$class = $this->recognizer->classReflectionOfType(new ObjectType($classNames[0]));
+		$native = $class === null ? null : $class->getNativeReflection();
+
+		return $native !== null && $native->hasMethod($call->name->toString())
+			? $native->getMethod($call->name->toString())
+			: null;
+	}
+
+	/**
+	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>}>
+	 */
+	public function getLocated(): array
+	{
+		return array_values($this->located);
 	}
 
 	// Tags and extensions an engine compiles the template with: an `onCompile[]` handler installing macro sets or adding

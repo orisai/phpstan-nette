@@ -11,7 +11,7 @@ use const SORT_STRING;
 
 /**
  * @phpstan-type ProbeShape array{path: string, kind: self::PROBE_*, result: bool|string}
- * @phpstan-type DiscoveryShape array{viewCandidates: array<array-key, list<CandidateShape>>, layoutCandidates: list<CandidateShape>, opaques: list<array{reason: string, line: int|null}>, existenceSet: list<ProbeShape>}
+ * @phpstan-type DiscoveryShape array{viewCandidates: array<array-key, list<CandidateShape>>, layoutCandidates: list<CandidateShape>, opaques: list<array{reason: string, line: int|null}>, existenceSet: list<ProbeShape>, missing: list<array{path: string, file: string, line: int, reason: string}>}
  * @phpstan-import-type CandidateShape from CandidatePath
  */
 final class DiscoveryFact
@@ -41,14 +41,25 @@ final class DiscoveryFact
 	/** @var list<ProbeShape> */
 	private array $existenceSet;
 
+	/** @var list<array{path: string, file: string, line: int, reason: string}> */
+	private array $missing;
+
 	/**
 	 * @param array<array-key, list<CandidatePath>> $viewCandidates
 	 * @param list<CandidatePath> $layoutCandidates
 	 * @param list<array{reason: string, line: int|null}> $opaques
 	 * @param list<ProbeShape> $existenceSet
+	 * @param list<array{path: string, file: string, line: int, reason: string}> $missing
 	 */
-	public function __construct(array $viewCandidates, array $layoutCandidates, array $opaques, array $existenceSet)
+	public function __construct(
+		array $viewCandidates,
+		array $layoutCandidates,
+		array $opaques,
+		array $existenceSet,
+		array $missing = []
+	)
 	{
+		$this->missing = $missing;
 		ksort($viewCandidates, SORT_STRING);
 		$this->viewCandidates = $viewCandidates;
 		$this->layoutCandidates = $layoutCandidates;
@@ -87,6 +98,7 @@ final class DiscoveryFact
 			),
 			$data['opaques'],
 			$data['existenceSet'],
+			$data['missing'],
 		);
 	}
 
@@ -116,7 +128,13 @@ final class DiscoveryFact
 			$existence[$probe['path'] . "\0" . $probe['kind']] = $probe;
 		}
 
-		return new self($viewCandidates, $this->layoutCandidates, $this->opaques, array_values($existence));
+		return new self(
+			$viewCandidates,
+			$this->layoutCandidates,
+			$this->opaques,
+			array_values($existence),
+			$this->missing,
+		);
 	}
 
 	/**
@@ -143,7 +161,7 @@ final class DiscoveryFact
 			$viewCandidates[$view] = $list;
 		}
 
-		return new self($viewCandidates, $this->layoutCandidates, $this->opaques, $this->existenceSet);
+		return new self($viewCandidates, $this->layoutCandidates, $this->opaques, $this->existenceSet, $this->missing);
 	}
 
 	/**
@@ -168,6 +186,40 @@ final class DiscoveryFact
 	public function getOpaques(): array
 	{
 		return $this->opaques;
+	}
+
+	// Files a template locator names for a call that do not exist, with the call's line.
+
+	/**
+	 * @return list<array{path: string, file: string, line: int, reason: string}>
+	 */
+	public function getMissing(): array
+	{
+		return $this->missing;
+	}
+
+	// The calls of a template locator: the calls it could not locate as opaques, the files it names that do not
+	// exist, and the probes and its inputs.
+
+	/**
+	 * @param list<array{reason: string, line: int|null}> $opaques
+	 * @param list<array{path: string, file: string, line: int, reason: string}> $missing
+	 * @param list<ProbeShape> $probes
+	 */
+	public function withLocated(array $opaques, array $missing, array $probes): self
+	{
+		$existence = [];
+		foreach (array_merge($this->existenceSet, $probes) as $probe) {
+			$existence[$probe['path'] . "\0" . $probe['kind']] = $probe;
+		}
+
+		return new self(
+			$this->viewCandidates,
+			$this->layoutCandidates,
+			array_merge($this->opaques, $opaques),
+			array_values($existence),
+			array_merge($this->missing, $missing),
+		);
 	}
 
 	/**
@@ -198,6 +250,7 @@ final class DiscoveryFact
 				$this->layoutCandidates,
 			),
 			'opaques' => $this->opaques,
+			'missing' => $this->missing,
 			'existenceSet' => $this->existenceSet,
 		];
 	}

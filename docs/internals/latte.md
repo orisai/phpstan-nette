@@ -2244,6 +2244,17 @@ A renderer whose template class declares its variables keeps its engine renders 
 (`uiControl`, `uiPresenter`) and the configured engine's filters are not on a bare engine either; the analysis keeps
 them for every template, which misses an error there rather than inventing one.
 
+**Template locators.** A call a registered `TemplateLocator` lists (`TemplateLocators::forMethod()`, matched on the
+declaring class of the method the call reaches — on `$this` as the trace resolves it, on any other receiver by its
+type) is a render of a template object of its own (`TemplateEffects::locatedRenders()`): `fresh:located:…` when the
+locator says the factory sets it up, `engine:located:…` otherwise. Its files become the render's file alternatives
+(literals and patterns, the same `PhpRenderWalk::withRenderTargets()` linking), the argument it names the parameters.
+A class qualifies as a renderer when it calls such a method, or a method of that name on a receiver the walk cannot
+type. `PhpRenderWalk::withLocated()` records a call the locator could not locate as an opaque, a named file that does
+not exist as `DiscoveryFact::getMissing()` (reported by `LatteDiscoveryRule` as `templateMissing` at the call), and the
+listings the locator declared as existence probes; the locator's source and the files it declared join the read set,
+and the facts cache envelope carries the registered locator classes. A locator throwing is a call it could not locate.
+
 **Harvest.** `TemplateEffects` reads, on the same template receivers as the filters (never the engine):
 `$template->x = …`, `??=` and a compound assignment, a write into an element (`$template->x[] = …`, an array that
 keeps what `x` held), `setParameters(['x' => …])`, `add('x', …)` and `render($file, ['x' => …])` /

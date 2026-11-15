@@ -7,14 +7,18 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
+use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
+use function get_class;
 use function is_array;
 use function is_bool;
 use function is_dir;
 use function is_file;
 use function is_string;
 use function sha1_file;
+use function sort;
+use const SORT_STRING;
 
 /**
  * @phpstan-import-type FactsArrayShape from PhpRenderFacts
@@ -52,7 +56,7 @@ final class PhpFactsCache
 	// keys fromArray() now requires. Version 15: the functions registered on it, and the sites opening
 	// either set. Version 16: an opening site names its registering method. Version 17: the renders of the class's
 	// templates, path by path.
-	public const FORMAT_VERSION = 24;
+	public const FORMAT_VERSION = 25;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
@@ -83,6 +87,9 @@ final class PhpFactsCache
 	/** @var list<string> */
 	private array $followVendor;
 
+	/** @var list<string> */
+	private array $templateLocators;
+
 	/** @var array<string, PhpRenderFacts> */
 	private array $inProcessCache = [];
 
@@ -94,6 +101,7 @@ final class PhpFactsCache
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param list<string> $followVendor
+	 * @param list<TemplateLocator> $templateLocators
 	 */
 	public function __construct(
 		LatteAnalysisCache $cache,
@@ -102,10 +110,18 @@ final class PhpFactsCache
 		array $firstPartyPaths,
 		?ReflectionProvider $reflectionProvider = null,
 		?AbsentClassLog $absentClassLog = null,
-		array $followVendor = []
+		array $followVendor = [],
+		array $templateLocators = []
 	)
 	{
 		$this->followVendor = $followVendor;
+		$locators = [];
+		foreach ($templateLocators as $locator) {
+			$locators[] = get_class($locator);
+		}
+
+		sort($locators, SORT_STRING);
+		$this->templateLocators = $locators;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->absentClassLog = $absentClassLog;
 		$this->cache = $cache;
@@ -157,6 +173,7 @@ final class PhpFactsCache
 				'formulas' => $this->discoveryResolver->getFormulas(),
 				'firstPartyPaths' => $this->firstPartyPaths,
 				'followVendor' => $this->followVendor,
+				'templateLocators' => $this->templateLocators,
 				'existenceSet' => $discovery === null ? [] : $discovery->getExistenceSet(),
 				'absentClasses' => $absentClasses,
 			]);
@@ -198,6 +215,11 @@ final class PhpFactsCache
 
 		// The vendor bodies followed decide what a subclass renders - a config change reflects in no read-set file.
 		if (($stored['followVendor'] ?? null) !== $this->followVendor) {
+			return false;
+		}
+
+		// Which locators answer is configuration; what they answer is in the read set and the existence set.
+		if (($stored['templateLocators'] ?? null) !== $this->templateLocators) {
 			return false;
 		}
 
