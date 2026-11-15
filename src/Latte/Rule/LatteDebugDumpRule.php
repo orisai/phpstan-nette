@@ -400,9 +400,59 @@ final class LatteDebugDumpRule implements Rule
 			$lines,
 			$this->describeCallables('filters', $facts->getFilters(), $facts->getOpenFilterSites()),
 			$this->describeCallables('functions', $facts->getFunctions(), $facts->getOpenFunctionSites()),
+			self::describeRenderContexts($facts),
 		);
 
 		return $this->error(implode("\n", $lines), $node);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function describeRenderContexts(PhpRenderFacts $facts): array
+	{
+		$contexts = $facts->getRenderContexts();
+		$openers = $facts->getRenderTargetOpeners();
+		if ($contexts === [] && $openers === []) {
+			return [];
+		}
+
+		$lines = ['render contexts:' . ($openers === [] ? '' : ' (targets opened by ' . implode(', ', $openers) . ')')];
+		foreach ($contexts as $context) {
+			$file = $context->getFile();
+			$lines[] = sprintf(
+				'%s -> %s',
+				$context->getLabel(),
+				$file !== null
+					? "'" . $file . "'"
+					: ($context->isConventional() ? 'view ' . ($context->getView() ?? '*') : 'file unknown'),
+			);
+			foreach (['filter' => 'filters', 'function' => 'functions'] as $type => $heading) {
+				$names = [];
+				foreach ($context->getRegistrations($type) as $name => $registration) {
+					$names[] = $name . ($registration['always'] ? '' : ' (maybe: ' . ($registration['reason'] ?? '') . ')');
+				}
+
+				foreach ($context->getLate($type) as $name) {
+					$names[] = $name . ' (only after the render)';
+				}
+
+				if ($names !== []) {
+					$lines[] = '  ' . $heading . ': ' . implode(', ', $names);
+				}
+			}
+
+			$openings = [];
+			foreach ($context->getOpenings() as $opening) {
+				$openings[] = $opening['type'] . ' ' . $opening['reason'] . ' in ' . $opening['method'];
+			}
+
+			if ($openings !== []) {
+				$lines[] = '  open: ' . implode(', ', $openings);
+			}
+		}
+
+		return $lines;
 	}
 
 	/**

@@ -743,7 +743,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\nassignments: (none)"
 				. "\nsetFile targets: (none)"
 				. "\nrender sites:"
-				. "\n{$file}:16 (file: '{$literal}')",
+				. "\n{$file}:16 (file: '{$literal}')"
+				. "\nrender contexts:"
+				. "\n" . RenderSiteLiteralPresenter::class . "::render() -> 'foo.latte'",
 				$errors[0]->getMessage(),
 			);
 		} finally {
@@ -835,7 +837,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\nassignments: (none)"
 				. "\nsetFile targets: (none)"
 				. "\nrender sites:"
-				. "\n{$file}:16 (no file arg)",
+				. "\n{$file}:16 (no file arg)"
+				. "\nrender contexts:"
+				. "\n" . RenderSiteNoArgPresenter::class . '::render() -> file unknown',
 				$errors[0]->getMessage(),
 			);
 		} finally {
@@ -865,7 +869,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\nassignments: (none)"
 				. "\nsetFile targets: (none)"
 				. "\nrender sites:"
-				. "\n{$file}:16 (file arg, non-literal)",
+				. "\n{$file}:16 (file arg, non-literal)"
+				. "\nrender contexts:"
+				. "\n" . RenderSiteNonLiteralArgPresenter::class . '::render() -> file unknown',
 				$errors[0]->getMessage(),
 			);
 		} finally {
@@ -932,7 +938,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\n\$subtitle: string (maybe) @ {$file}:28"
 				. "\nsetFile targets: (none)"
 				. "\nrender sites:"
-				. "\n{$file}:31 (no file arg)",
+				. "\n{$file}:31 (no file arg)"
+				. "\nrender contexts:"
+				. "\n" . GetTemplateOnlySurfaceFixture::class . '::render() -> file unknown',
 				$errors[0]->getMessage(),
 			);
 		} finally {
@@ -962,7 +970,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\n" . TemplateClassChannelTargetThree::class . ' (factoryStatic, maybe) @ 16, 19'
 				. "\nassignments: (none)"
 				. "\nsetFile targets: (none)"
-				. "\nrender sites: (none)",
+				. "\nrender sites: (none)"
+				. "\nrender contexts:"
+				. "\naction 'default' of " . TemplateClassRepeatedObservationPresenter::class . ' -> view default',
 				$errors[0]->getMessage(),
 			);
 		} finally {

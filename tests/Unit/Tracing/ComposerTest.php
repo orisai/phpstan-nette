@@ -50,6 +50,12 @@ final class ComposerTest extends PHPStanTestCase
 		self::assertSame(['afterReturn' => 'always'], $this->marks('exits', Flow::THROW));
 	}
 
+	public function testAnEnteredCallTheHooksTerminateLeavesByThrowing(): void
+	{
+		self::assertSame(['afterDeny' => 'always'], $this->marks('denials'));
+		self::assertSame(['denied' => 'always'], $this->marks('denials', Flow::THROW));
+	}
+
 	public function testLoopsMayNotRunAndDoRunsOnce(): void
 	{
 		self::assertSame(['inDo' => 'always', 'inLoop' => 'maybe'], $this->marks('loops'));
@@ -118,6 +124,11 @@ final class ComposerTest extends PHPStanTestCase
 				public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 				{
 					return null;
+				}
+
+				public function terminates(ReflectionMethod $target, Frame $frame): bool
+				{
+					return $target->getName() === 'deny';
 				}
 
 				public function condition(Expr $condition, Frame $frame, PathState $state): ?bool

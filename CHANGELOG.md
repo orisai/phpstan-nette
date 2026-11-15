@@ -76,6 +76,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   changing the view, a file set only after a terminator) stays linked, its record certainty is `never`, and what the
   renderer registers anywhere might exist there (`possiblyUnknownFilter` / `possiblyUnknownFunction` saying no path
   renders it) instead of every path's registrations being compared
+- Latte: a first-party method listed in PHPStan's `earlyTerminatingMethodCalls` ends a path like a redirect; a
+  control's `inject*()` methods may or may not run before its render (the container calls them only for a service
+  with inject enabled), so what they register might exist; `dumpLatteRenderFacts()` lists the renders of each path
 
 ### Changed
 

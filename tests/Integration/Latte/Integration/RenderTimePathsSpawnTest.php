@@ -468,6 +468,59 @@ PHP);
 		);
 	}
 
+	public function testFirstPartyEarlyTerminatingCallsAndInjectMethodsOfControls(): void
+	{
+		$this->project->write('src/DenyPresenter.php', self::presenter('DenyPresenter', <<<'PHP'
+	public function actionEdit(): void
+	{
+		if ($this->getParameter('id') === null) {
+			$this->deny();
+		} else {
+			$this->template->addFilter('allowed', 'strtoupper');
+		}
+	}
+
+	protected function deny(): void
+	{
+		$this->flashMessage('Denied.');
+	}
+PHP));
+		$this->project->write('src/templates/Deny/edit.latte', "{='x'|allowed}\n");
+
+		$this->project->write('src/InjectedControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class InjectedControl extends Nette\Application\UI\Control
+{
+
+	public function injectFilters(): void
+	{
+		$this->template->addFilter('injected', 'strtoupper');
+	}
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/injected.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/injected.latte', "{='x'|injected}\n");
+
+		self::assertSame(
+			[
+				"injected.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'injected' might not exist -"
+					. ' InjectedControl::render() registers it only in InjectedControl::injectFilters(), which the container'
+					. ' calls only when it creates InjectedControl as a service with inject enabled.',
+			],
+			$this->analyse(['earlyTerminatingMethodCalls' => ['DenyPresenter' => ['deny']]]),
+		);
+	}
+
 	private static function presenter(string $class, string $body): string
 	{
 		return <<<PHP
@@ -487,12 +540,13 @@ PHP;
 	}
 
 	/**
+	 * @param array<string, mixed> $parameters
 	 * @return list<string>
 	 */
-	private function analyse(): array
+	private function analyse(array $parameters = []): array
 	{
 		$result = $this->project->analyse(
-			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+			$parameters + ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
 				'fileExtensions' => ['php', 'latte'],
 				'orisai' => [
 					'nette' => [
