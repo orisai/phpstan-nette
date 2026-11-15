@@ -919,6 +919,46 @@ final class Sheets
 }
 
 PHP);
+		$this->project->write('src/Job.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Job
+{
+
+	protected function execute(): string
+	{
+		return $this->html(['id' => 1]) . $this->listener(['id' => 1]);
+	}
+
+	/**
+	 * @return callable(array<string, mixed>): string
+	 */
+	protected function callback(): callable
+	{
+		return [$this, 'listener'];
+	}
+
+	/**
+	 * @param array<string, mixed> $data
+	 */
+	private function html(array $data): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/job.latte', $data);
+	}
+
+	/**
+	 * @param array<string, mixed> $data
+	 */
+	private function listener(array $data): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/listener.latte', $data);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/job.latte', "{\$id->x}\n");
+		$this->project->write('src/listener.latte', "{\$id->x}\n");
 		$this->project->write('src/sheet.latte', "{\$id->x}{\$name->x}\n");
 		$this->project->write('src/exposed.latte', "{\$id->x}\n");
 
@@ -926,6 +966,9 @@ PHP);
 			[
 				'exposed.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $id might not be defined - it is assigned when Sheets::exposedInside() renders this template, but not when Sheets::exposed() does.',
 				'exposed.latte:1 property.nonObject Cannot access property $x on int.',
+				'job.latte:1 property.nonObject Cannot access property $x on int.',
+				'listener.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $id might not be defined - it is assigned when Job::execute() renders this template, but not when Job::listener() does.',
+				'listener.latte:1 property.nonObject Cannot access property $x on int.',
 				'sheet.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $name might not be defined - it is assigned when Sheets::both() renders this template, but not when Sheets::nested() does.',
 				'sheet.latte:1 property.nonObject Cannot access property $x on int|string.',
 				'sheet.latte:1 property.nonObject Cannot access property $x on string.',

@@ -15,8 +15,15 @@ use OriPhpstan\Nette\Tracing\Nette\NetteModel;
 use OriPhpstan\Nette\Tracing\Nette\SignalArm;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
+use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
@@ -192,14 +199,26 @@ final class RenderContextTracer
 
 		$external = TemplateRegistry::empty();
 		$entered = $composer->getEntered();
+		$runs = [];
 		foreach ($this->unreachedMethods($methods, $entered, $createTemplate) as $method) {
+			$runs[] = [
+				$method,
+				Lifecycle::external($composer, $initial->withVar(NetteModel::VAR_SENT, null), $method),
+			];
+		}
+
+		$called = $composer->getCalled();
+		foreach ($runs as [$method, $states]) {
+			if ($this->runsOnlyThroughItsCalls($method, $called)) {
+				continue;
+			}
+
 			$reason = sprintf(
 				'in %s::%s(), which no lifecycle path of %s calls',
 				$method->getDeclaringClass()->getName(),
 				$method->getName(),
 				$class->getName(),
 			);
-			$states = Lifecycle::external($composer, $initial->withVar(NetteModel::VAR_SENT, null), $method);
 			if (self::changesRenderTarget($states, $initialFile)) {
 				$this->renderTargetOpeners[] = $method->getDeclaringClass()->getName() . '::' . $method->getName() . '()';
 				foreach ($states as $state) {
@@ -500,6 +519,43 @@ final class RenderContextTracer
 		usort($methods, static fn (ReflectionMethod $a, ReflectionMethod $b): int => $a->getName() <=> $b->getName());
 
 		return $methods;
+	}
+
+	// A method no outside code can call - not public, and named by no callable in its file - runs only where a traced
+	// call enters it, with the arguments that call binds.
+
+	/**
+	 * @param array<string, true> $called
+	 */
+	private function runsOnlyThroughItsCalls(ReflectionMethod $method, array $called): bool
+	{
+		$file = $method->getFileName();
+		if (
+			$method->isPublic()
+			|| $file === false
+			|| !isset($called[Composer::methodKey($method->getDeclaringClass()->getName(), $method->getName())])
+		) {
+			return false;
+		}
+
+		$name = strtolower($method->getName());
+		foreach ($this->summaries->methodNodesByLine($file) as $node) {
+			$referenced = (new NodeFinder())->findFirst(
+				$node->stmts ?? [],
+				static fn (Node $candidate): bool => ($candidate instanceof String_
+						&& strtolower($candidate->value) === $name)
+					|| ($candidate instanceof CallLike
+						&& $candidate->isFirstClassCallable()
+						&& ($candidate instanceof MethodCall || $candidate instanceof StaticCall)
+						&& $candidate->name instanceof Identifier
+						&& strtolower($candidate->name->toString()) === $name),
+			);
+			if ($referenced !== null) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	// The first-party methods of the class no path entered: called from outside at times nothing proves.

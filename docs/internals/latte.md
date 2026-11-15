@@ -2232,7 +2232,9 @@ whose public properties are the parameters. A parameter of the method itself tak
 and the call, so each call site is a way of its own and the join decides — a key one call lacks is maybe, an argument
 the trace cannot read opens that way. A body entered from outside (a public method as an entry, a method no path
 calls) has no call, so its parameter opens the set; a public method also called inside keeps the keys its inner
-callers pass, typed and possibly undefined. A dynamic name (`$template->$name = …`, `add($name, …)`) or an array whose keys
+callers pass, typed and possibly undefined. A method outside code cannot call — not public, and named by no callable string or
+first-class callable in its file — is not entered on its own when only traced calls reach it
+(`RenderContextTracer::runsOnlyThroughItsCalls()`): it runs with what those calls bind. A dynamic name (`$template->$name = …`, `add($name, …)`) or an array whose keys
 are not literal (`setParameters($values)`, `render($file, $values)`) opens the variable set of that object
 (`CallableFact::OPEN_DYNAMIC_NAME`, `OPEN_PARAMETERS`). An assignment after the render is `late` for it, like a
 filter.
