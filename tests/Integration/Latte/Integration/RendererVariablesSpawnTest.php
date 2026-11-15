@@ -322,6 +322,39 @@ PHP);
 		);
 	}
 
+	// A layout every presenter's view extends receives what all of them assign: the analysis stays within a small
+	// memory limit, the layout reads a handful of the variables only, and an extending view's own variables do not
+	// multiply the layout's contexts.
+	public function testASharedLayoutOfManyPresentersAssigningManyVariables(): void
+	{
+		$this->project->write(
+			'src/templates/@layout.latte',
+			"{\$title|upper}\n{\$p1v1}\n{\$p2v2 ?? 0}\n{include content}\n",
+		);
+		for ($presenter = 1; $presenter <= 60; $presenter++) {
+			$body = "\tpublic function actionDefault(): void\n\t{\n\t\t\$this->template->title = 'x';\n";
+			for ($variable = 1; $variable <= 40; $variable++) {
+				$body .= "\t\t\$this->template->p{$presenter}v{$variable} = {$variable};\n";
+			}
+
+			$body .= "\t}";
+			$this->project->write("src/P{$presenter}Presenter.php", self::presenter("P{$presenter}Presenter", $body));
+			$this->project->write(
+				"src/templates/P{$presenter}/default.latte",
+				"{layout '../@layout.latte'}\n{block content}{\$title}{\$p{$presenter}v1}{/block}\n",
+			);
+		}
+
+		self::assertSame(
+			[
+				'templates/@layout.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $p1v1 might not be defined - it'
+					. " is assigned when action 'default' of P1Presenter renders this template, but not when action 'default'"
+					. ' of P10Presenter does.',
+			],
+			$this->analyse([], ['--memory-limit=512M']),
+		);
+	}
+
 	private static function presenter(string $class, string $body): string
 	{
 		return <<<PHP
@@ -342,9 +375,10 @@ PHP;
 
 	/**
 	 * @param array<string, mixed> $parameters
+	 * @param list<string> $arguments
 	 * @return list<string>
 	 */
-	private function analyse(array $parameters = []): array
+	private function analyse(array $parameters = [], array $arguments = []): array
 	{
 		$result = $this->project->analyse(
 			$parameters + ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
@@ -364,6 +398,8 @@ PHP;
 				],
 			],
 			['src'],
+			[],
+			$arguments,
 		);
 		self::assertSame([], $result['errors'], $result['stderr']);
 

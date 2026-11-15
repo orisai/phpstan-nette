@@ -10,6 +10,7 @@ use Nette\Application\UI\Template as UiTemplate;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\AssignedValueTyper;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\RenderContextTracer;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
@@ -45,7 +46,6 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-use PHPStan\Type\VerbosityLevel;
 use function array_key_exists;
 use function array_key_first;
 use function array_keys;
@@ -1312,7 +1312,7 @@ final class PhpRenderWalk
 		$assignments = [];
 		foreach ($builder as $var => $found) {
 			$assignments[$var] = new AssignmentFact(
-				$found['type']->describe(VerbosityLevel::typeOnly()),
+				AssignedValueTyper::describe($found['type']),
 				$found['certainty'],
 				$found['sites'],
 			);

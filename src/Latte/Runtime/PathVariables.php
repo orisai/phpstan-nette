@@ -7,36 +7,29 @@ namespace OriPhpstan\Nette\Latte\Runtime;
 final class PathVariables
 {
 
-	public const MARKER = "\u{29F}_pathVars";
+	public const VALUES = "\u{29F}_pathValues";
 
-	public const MAYBE_PREFIX = 'm:';
+	// One local per reason, a constant string each: the prologue stays one statement per variable.
+	public const MAYBE_PREFIX = "\u{29F}_pathMaybe_";
 
-	public const LATE_PREFIX = 'l:';
+	public const LATE_PREFIX = "\u{29F}_pathLate_";
 
-	public const OPEN_KEY = 'o';
+	public const OPEN_KEY = "\u{29F}_pathOpen";
 
 	private function __construct()
 	{
 	}
 
-	/**
-	 * @param array<string, string> $reasons
-	 */
-	public static function mark(array $reasons): void
+	public static function mark(string ...$reasons): void
 	{
 	}
 
-	public static function possiblyAssigned(): bool
-	{
-		return true;
-	}
-
 	/**
-	 * @return mixed
+	 * @return array<string, mixed>
 	 */
-	public static function value()
+	public static function values(): array
 	{
-		return null;
+		return [];
 	}
 
 }

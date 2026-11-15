@@ -1381,7 +1381,8 @@ invalidation in either cache. Per-template customs use the separate direct depen
 described above, not this salt.
 
 `LatteCodeVersion` digests every `.php` file under the packages listed in
-`LatteCodeVersion::SALTED_PACKAGES` (`['Latte', 'LatteForms']`, i.e. `src/Latte/` and `src/LatteForms/`)
+`LatteCodeVersion::SALTED_PACKAGES` (`['Latte', 'LatteForms', 'Tracing']`, i.e. `src/Latte/`, `src/LatteForms/` and the
+tracing core `src/Tracing/`, which shapes the persisted render facts)
 plus the installed `phpstan/phpstan`, `latte/latte`, `nette/application`, `nette/forms` and `nette/caching`
 (`absent` when not installed; its bridge prints the Latte 3 `{cache}` code) versions.
 Every package that writes into `LatteAnalysisCache` must be listed — the bridge's `FormMacroCollector`
@@ -2230,7 +2231,16 @@ opening (sorted by renderer and label) is the reason the set is not known comple
 
 **Into the contexts** (`ContextResolver::overlayRendererVars()`). The weakest layer, after the factory's: an include
 argument, a declaration, an includer's variable and a factory variable win. A template declaring `{templateType}` or
-`{parameters}` states its whole variable set and gets nothing. `TemplateContext` carries the possibly-undefined
+`{parameters}` states its whole variable set and gets nothing. Only the names the template can read are added —
+`MentionedVariables`: every `$name` its source spells and the sources of the templates it includes, embeds, imports
+or extends, transitively (a variable variable, `${…}`, `get_defined_vars()`, `extract()` or `compact()` in a source
+means any name) — and an include edge drops what the includer's renderers assign (`renderer:php` provenance) unless
+the target can read it or the site passes it. Without both, a layout every view extends got the union of every
+presenter's variables in every one of its contexts, and one context per extending view, since each view carried its
+own presenter's variables: on a real application the layout's compiled class held tens of thousands of
+possibly-undefined variables and PHPStan ran out of 2 GB analysing it
+(`RendererVariablesSpawnTest::testASharedLayoutOfManyPresentersAssigningManyVariables`: sixty presenters assigning
+forty variables each, within a 512 MB limit). `TemplateContext` carries the possibly-undefined
 names with their reasons, the late names and the open reason — part of its canonical hash only when present, so
 every other context keeps its hash (the narrowing store is keyed by it). An include edge hands the target the
 includer's possibly-undefined names it inherits (not those the site passes or the target declares), and its late
@@ -2240,20 +2250,27 @@ names and open reason when the target sees the includer's scope (not `{sandbox}`
 
 **In the compiled template** (`DeclarationInjector::prependPathPrologue()`). A defined variable is a typed parameter
 as before. A possibly-undefined one is not a parameter: the method (each `latteMain_ctx` clone, and every block method
-for the names possibly undefined in any context) starts with
+for the names possibly undefined in any context — in a clone too, for a variable the renderers assign, so an existence
+check is not redundant in the renders assigning it) starts with
 
 ```php
-$ʟ_pathVars = ['m:x' => 'reason', 'l:y' => 'reason', 'o' => 'reason'];
-\OriPhpstan\Nette\Latte\Runtime\PathVariables::mark($ʟ_pathVars);
-if (\OriPhpstan\Nette\Latte\Runtime\PathVariables::possiblyAssigned()) {
-	/** @phpstan-var T $x */
-	$x = \OriPhpstan\Nette\Latte\Runtime\PathVariables::value();
-}
+$ʟ_pathMaybe_x = 'reason';
+$ʟ_pathLate_y = 'reason';
+$ʟ_pathOpen = 'reason';
+\OriPhpstan\Nette\Latte\Runtime\PathVariables::mark($ʟ_pathMaybe_x, $ʟ_pathLate_y, $ʟ_pathOpen);
+/** @phpstan-var array{x?: T} $ʟ_pathValues */
+$ʟ_pathValues = \OriPhpstan\Nette\Latte\Runtime\PathVariables::values();
+\extract($ʟ_pathValues);
 ```
 
 so PHPStan itself sees `$x` maybe defined and typed `T`: `isset($x)`, `$x ?? …` and `{ifset $x}` narrow it as any
-such local, and a read inside them is no read. The assignment is an implicit statement binding, pruned when the
-template never reads `$x`. `PathVariableRule` reports a read of a maybe-defined variable the marker names as
+such local, and a read inside them is no read. Only the variables the method names are written (none, when it names
+one dynamically). The shape is one statement per reason and one `extract()` of an optional-key shape for all the
+variables: PHPStan defines each as maybe without merging branches, so the cost grows with the variables read, not
+with their square (a branch per variable kept every earlier scope alive), and the reasons are constant strings of
+their own locals (a constant array of more than 256 entries would be generalised and lose them).
+`ImplicitBindingPruner` does not treat this `extract()` as one that poisons the method. `PathVariableRule` reports a read of a maybe-defined variable a marker names — once per read, not once per context
+clone — as
 `orisai.nette.latte.possiblyUndefinedVariable` (`Variable $x might not be defined - <reason>.`), a never-defined
 late one as `variable.undefined` naming the render, and a never-defined name in a method whose marker carries an
 opening as `possiblyUndefinedVariable` with the opening; `PathVariableIgnoreExtension` drops PHPStan's own
@@ -2280,6 +2297,10 @@ process against spawned workers.
   the read set.
 - Block methods take the union of the contexts, so a variable possibly undefined in one context is possibly undefined
   in every block.
+- Callables (`Closure`, `callable` without a signature) assigned to a template are `mixed`, so the template's own
+  declarations have no missing signature.
+- The compiled template grows with the variables read times the contexts: a layout reading hundreds of variables that
+  hundreds of distinct extenders provide stays costly (measured: 960 variables read over 25 contexts, about 11 s).
 - Like the factory's variables, the layer fills absent names in every context of a template it links — its include
   contexts too — so an include path may see a variable only the template's direct render assigns.
 - A renderer whose template class declares the variables (anything but `DefaultTemplate` and the floor) assigns

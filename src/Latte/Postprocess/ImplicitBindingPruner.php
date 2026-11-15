@@ -66,6 +66,9 @@ final class ImplicitBindingPruner
 
 	private const TEMP_PREFIX = "\u{29F}_";
 
+	// An extract() the analysis writes itself, binding only variables the function reads: no poison.
+	public const PATH_VARIABLES_ATTRIBUTE = 'latte.pathVariables';
+
 	// get_defined_vars() is no read: Latte passes it to blocks, whose reads arrive as edge manifests.
 	private const POISON_FUNCTIONS = ['compact', 'extract', 'parse_str'];
 
@@ -241,6 +244,7 @@ final class ImplicitBindingPruner
 					$node instanceof FuncCall
 					&& $node->name instanceof Name
 					&& in_array(strtolower($node->name->toString()), self::POISON_FUNCTIONS, true)
+					&& $node->getAttribute(self::PATH_VARIABLES_ATTRIBUTE) !== true
 				)
 			) {
 				$this->poisoned = true;
