@@ -109,6 +109,62 @@ final class RendererVariablesInvalidationTest extends LatteInvalidationMatrixCas
 		);
 	}
 
+	public function testTemplateMatchingAPathPatternCreatedAndDeleted(): void
+	{
+		$matching = 'pdf/agreement-sk.latte';
+		$unused = 'ScratchPdfRenderer.php:6 :: shipmonk.deadMethod :: Unused ScratchPdfRenderer::render';
+		$this->assertScenario(
+			'variables-path-pattern',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						$matching,
+						"{\$title->length}\n",
+					),
+					'expect' => [
+						$unused,
+						'pdf/agreement-cs.latte:1 :: property.nonObject :: Cannot access property $length on string.',
+						'pdf/agreement-sk.latte:1 :: property.nonObject :: Cannot access property $length on string.',
+					],
+					// The renderer, the templates it renders, the created one, and the known over-invalidation of
+					// creating a template: the base corpus's template and its store file, whose name holds the
+					// scratch path.
+					'maxReanalysed' => 5,
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete($matching),
+					'expect' => [
+						$unused,
+						'pdf/agreement-cs.latte:1 :: property.nonObject :: Cannot access property $length on string.',
+					],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				$scenario->write('ScratchPdfRenderer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchPdfRenderer
+{
+
+	public function render(string $language): string
+	{
+		$engine = new \Latte\Engine();
+
+		return $engine->renderToString(__DIR__ . '/pdf/agreement-' . $language . '.latte', ['title' => 'x']);
+	}
+
+}
+
+PHP);
+				$scenario->write('pdf/agreement-cs.latte', "{\$title->length}\n");
+			},
+			[
+				$unused,
+				'pdf/agreement-cs.latte:1 :: property.nonObject :: Cannot access property $length on string.',
+			],
+		);
+	}
+
 	protected function scratchParameters(string $scratchDir): array
 	{
 		$loader = $scratchDir . '/mapping-loader.php';

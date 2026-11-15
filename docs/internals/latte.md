@@ -1723,6 +1723,18 @@ path renders which file, and the discovery fact is reconciled with them after th
   (`DiscoveryRecords`): the view of an action that changes the view, a file set after a redirect or a `throw`. The
   render-time consumers treat such a renderer as one rendering the template only elsewhere (*Render-time filters and
   functions*);
+- a file argument that is not one literal is read for the files it may name (`TemplatePathResolver`): every
+  alternative of a `??`, a `?:` or a local assigned more than once, the return values of a method of the traced
+  object (late-bound, so a followed vendor body reaches the subclass's override), and a pattern where some parts are
+  not literal (`__DIR__ . '/pdf/agreement-' . $type . '.latte'`, `sprintf('%s/pdf/%s.latte', __DIR__, $name)`: `*`
+  for each unknown part of a `.latte` file name in a literal directory; an unknown directory part leaves the file
+  unknown). Every existing file a render names this way is a chosen candidate of the view rendering it
+  (`PhpRenderWalk::withRenderTargets()`); a pattern links the files its directory lists that match it, up to
+  `PhpRenderWalk::MAX_PATTERN_FILES` (64) — beyond, it names too little and links nothing. The probes (`is_file` of a
+  literal, the listing digest of a pattern's directory) join the facts' existence set, so creating or deleting a
+  matching template recomputes the facts (`RendererVariablesInvalidationTest::
+  testTemplateMatchingAPathPatternCreatedAndDeleted`). A render naming alternatives reaches the templates any of them
+  matches; one with an unknown alternative reaches every template of its renderer, as an opaque file did;
 - a first-party method no lifecycle path calls that sets the view or the own template's file opens the answer
   (`PhpRenderFacts::getRenderTargetOpeners()`, shown by `dumpLatteRenderFacts()`): its files are chosen, and no record of
   the class is `never`.
@@ -2190,11 +2202,20 @@ same trace as the render-time filters ([tracing.md](tracing.md), *Render-time fi
 render contexts carry, besides the filters and functions, every template variable assigned on the object at the
 moment of the render.
 
+**Entries outside presenters and controls.** A class rendering through a Latte engine of its own — one it creates
+(`new Latte\Engine()`, a local the typer types as one) or holds in a property — qualifies like one creating a template
+(`PhpRenderWalk::usesAnEngine()`), and every public method of a class that is neither a presenter nor a control is an
+entry of its own (`Lifecycle::external()`). The engine is a template object of its own (`engine:` identities): its
+`addFilter()`/`addFunction()` register on it, its `render($file, $params)` / `renderToString($file, $params)` render
+with them, the parameters assigned right before the render.
+
 **Harvest.** `TemplateEffects` reads, on the same template receivers as the filters (never the engine):
 `$template->x = …`, `??=` and a compound assignment, a write into an element (`$template->x[] = …`, an array that
 keeps what `x` held), `setParameters(['x' => …])`, `add('x', …)` and `render($file, ['x' => …])` /
 `renderToString($file, ['x' => …])` — whose parameters stay on the template object for later renders, as
-`Template::render()` copies them there. A dynamic name (`$template->$name = …`, `add($name, …)`) or an array whose keys
+`Template::render()` copies them there. The parameters may be an array literal, a `+` of them, a local the method
+builds an array in (one literal, then element writes `$data['x'] = …` — each maybe unless written by a statement of the
+method body itself), or an object, whose public properties are the parameters. A dynamic name (`$template->$name = …`, `add($name, …)`) or an array whose keys
 are not literal (`setParameters($values)`, `render($file, $values)`) opens the variable set of that object
 (`CallableFact::OPEN_DYNAMIC_NAME`, `OPEN_PARAMETERS`). An assignment after the render is `late` for it, like a
 filter.

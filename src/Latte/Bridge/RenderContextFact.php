@@ -14,9 +14,10 @@ use const SORT_STRING;
 /**
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
  * @phpstan-type Assignment array{always: bool, type: string, reason: string|null}
+ * @phpstan-type FileAlternative array{kind: 'literal'|'pattern'|'unknown', path: string}
  * @phpstan-type Opening array{type: 'filter'|'function'|'variable', reason: CallableFact::OPEN_*, method: string}
  * @phpstan-type RegistrationShape array{always: bool, fact: array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}, reason: string|null}
- * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>}
+ * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>}
  */
 final class RenderContextFact
 {
@@ -50,6 +51,9 @@ final class RenderContextFact
 	/** @var list<string> */
 	private array $lateVariables;
 
+	/** @var list<FileAlternative> */
+	private array $alternatives;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
@@ -58,6 +62,7 @@ final class RenderContextFact
 	 * @param list<string> $lateFunctions
 	 * @param array<string, Assignment> $variables
 	 * @param list<string> $lateVariables
+	 * @param list<FileAlternative> $alternatives
 	 */
 	public function __construct(
 		string $label,
@@ -70,9 +75,11 @@ final class RenderContextFact
 		array $lateFilters,
 		array $lateFunctions,
 		array $variables = [],
-		array $lateVariables = []
+		array $lateVariables = [],
+		array $alternatives = []
 	)
 	{
+		$this->alternatives = $alternatives;
 		ksort($variables, SORT_STRING);
 		sort($lateVariables, SORT_STRING);
 		$this->variables = $variables;
@@ -109,6 +116,7 @@ final class RenderContextFact
 			$data['lateFunctions'],
 			$data['variables'],
 			$data['lateVariables'],
+			$data['alternatives'],
 		);
 	}
 
@@ -166,6 +174,17 @@ final class RenderContextFact
 		return $this->variables;
 	}
 
+	// The files a render may name when no single literal does: literals, patterns (`*` for an unknown part of the
+	// file name) and an unknown file.
+
+	/**
+	 * @return list<FileAlternative>
+	 */
+	public function getAlternatives(): array
+	{
+		return $this->alternatives;
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -191,6 +210,7 @@ final class RenderContextFact
 			'lateFunctions' => $this->lateFunctions,
 			'variables' => $this->variables,
 			'lateVariables' => $this->lateVariables,
+			'alternatives' => $this->alternatives,
 		];
 	}
 

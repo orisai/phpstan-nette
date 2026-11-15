@@ -3,6 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Bridge;
 
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
+use function fnmatch;
+use const FNM_PATHNAME;
 
 // The renders of a renderer that may render a template its discovery record links to it: those of the record's
 // view, rendering its file, or rendering a file or view the trace cannot name. None, when the renderer has renders
@@ -30,13 +32,35 @@ final class RenderContextSelection
 			if (
 				$kind === CandidatePath::KIND_LAYOUT
 				|| $file === $template
-				|| ($file === null && (!$context->isConventional() || $kind === CandidatePath::KIND_FORMULA))
+				|| ($file === null && $context->isConventional() && $kind === CandidatePath::KIND_FORMULA)
+				|| ($file === null && !$context->isConventional() && self::alternativesMatch($context, $template))
 			) {
 				$reaching[] = $context;
 			}
 		}
 
 		return $reaching;
+	}
+
+	// No alternatives, or an unknown one, may be any file.
+	private static function alternativesMatch(RenderContextFact $context, string $template): bool
+	{
+		$alternatives = $context->getAlternatives();
+		if ($alternatives === []) {
+			return true;
+		}
+
+		foreach ($alternatives as $alternative) {
+			if (
+				$alternative['kind'] === 'unknown'
+				|| ($alternative['kind'] === 'literal' && $alternative['path'] === $template)
+				|| ($alternative['kind'] === 'pattern' && fnmatch($alternative['path'], $template, FNM_PATHNAME))
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public static function isUnrendered(PhpRenderFacts $facts, string $kind, ?string $view, string $template): bool

@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
+use Latte\Engine as LatteEngine;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
@@ -14,9 +15,11 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignOp\Coalesce;
+use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
@@ -29,18 +32,23 @@ use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
+use ReflectionProperty;
+use function count;
 use function in_array;
 use function is_string;
 use function preg_match;
 use function spl_object_id;
+use function strlen;
+use function strncmp;
 use function strtolower;
 
 // The effects of one statement on the template objects of the Latte domain, for the class a body is composed for.
 // A template object is named by where it comes from: the renderer's own template, the one createTemplate() builds
 // (inside an override), one a local holds, or one created in place.
 /**
- * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type}>|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool}
+ * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
  */
 final class TemplateEffects
 {
@@ -51,17 +59,22 @@ final class TemplateEffects
 
 	private const VARIABLE_METHODS = ['setparameters', 'add'];
 
+	private const ENGINE_PREFIX = 'engine:';
+
 	private TemplateRecognizer $recognizer;
 
 	private AssignedValueTyper $typer;
 
+	private TemplatePathResolver $paths;
+
 	/** @var array<string, array{templates: array<string, string>, engines: array<string, string>}> */
 	private array $origins = [];
 
-	public function __construct(TemplateRecognizer $recognizer, AssignedValueTyper $typer)
+	public function __construct(TemplateRecognizer $recognizer, AssignedValueTyper $typer, TemplatePathResolver $paths)
 	{
 		$this->recognizer = $recognizer;
 		$this->typer = $typer;
+		$this->paths = $paths;
 	}
 
 	/**
@@ -126,10 +139,7 @@ final class TemplateEffects
 			return [[
 				'kind' => 'setFile',
 				'identity' => $identity,
-				'path' => $argument === null ? null : $this->recognizer->resolveLiteralPath(
-					$argument,
-					$frame->getFile(),
-				),
+				'path' => $argument === null ? null : $this->filePath($argument, $frame),
 			]];
 		}
 
@@ -186,7 +196,7 @@ final class TemplateEffects
 	 * @param Assign|AssignOp $assign
 	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
 	 * @param list<string> $readSet
-	 * @return array{kind: 'open', identity: string, type: TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool}|null
+	 * @return array{kind: 'open', identity: string, type: TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}|null
 	 */
 	private function assignment(Expr $assign, Frame $frame, array $origins, array &$readSet): ?array
 	{
@@ -282,8 +292,15 @@ final class TemplateEffects
 		}
 
 		$effects = [];
-		foreach ($params as [$name, $type]) {
-			$effects[] = ['kind' => 'assign', 'identity' => $identity, 'name' => $name, 'type' => $type, 'part' => false];
+		foreach ($params as [$name, $type, $maybe]) {
+			$effects[] = [
+				'kind' => 'assign',
+				'identity' => $identity,
+				'name' => $name,
+				'type' => $type,
+				'part' => false,
+				'maybe' => $maybe,
+			];
 		}
 
 		return $effects;
@@ -291,21 +308,153 @@ final class TemplateEffects
 
 	/**
 	 * @param list<string> $readSet
-	 * @return list<array{string, Type}>|null
+	 * @return list<array{string, Type, bool}>|null
 	 */
-	private function parameters(?Expr $array, Frame $frame, array &$readSet): ?array
+	private function parameters(?Expr $array, Frame $frame, array &$readSet, int $depth = 0): ?array
 	{
-		if (!$array instanceof Array_) {
+		if ($array instanceof Array_) {
+			$params = [];
+			foreach ($array->items as $item) {
+				if ($item->unpack || !$item->key instanceof String_) {
+					return null;
+				}
+
+				$params[] = [$item->key->value, $this->typer->typeOf($item->value, $frame, $readSet), false];
+			}
+
+			return $params;
+		}
+
+		if ($array instanceof BinaryOp\Plus && $depth < 4) {
+			$left = $this->parameters($array->left, $frame, $readSet, $depth + 1);
+			$right = $this->parameters($array->right, $frame, $readSet, $depth + 1);
+			if ($left === null || $right === null) {
+				return null;
+			}
+
+			$names = [];
+			foreach ($left as [$name]) {
+				$names[$name] = true;
+			}
+
+			foreach ($right as $param) {
+				if (!isset($names[$param[0]])) {
+					$left[] = $param;
+				}
+			}
+
+			return $left;
+		}
+
+		if ($array instanceof Variable && is_string($array->name) && $depth < 4) {
+			return $this->arrayVariable($array->name, $frame, $readSet, $depth);
+		}
+
+		return $array === null ? null : $this->objectParameters($array, $frame, $readSet);
+	}
+
+	// A local the method builds an array in: one literal or `+` of literals, then element writes - each a parameter,
+	// maybe unless written by a statement of the method's own body. Anything else binding the local opens the set.
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<array{string, Type, bool}>|null
+	 */
+	private function arrayVariable(string $name, Frame $frame, array &$readSet, int $depth): ?array
+	{
+		$node = $frame->getNode();
+		$stmts = $node instanceof ArrowFunction ? [] : ($node->stmts ?? []);
+		$topLevel = [];
+		foreach ($stmts as $stmt) {
+			if ($stmt instanceof Expression) {
+				$topLevel[spl_object_id($stmt->expr)] = true;
+			}
+		}
+
+		$initial = null;
+		$writes = [];
+		foreach ((new NodeFinder())->find(
+			$stmts,
+			static fn (Node $candidate): bool => $candidate instanceof Expr,
+		) as $expr) {
+			if (!$expr instanceof Assign && !$expr instanceof AssignOp && !$expr instanceof Expr\AssignRef) {
+				continue;
+			}
+
+			$target = $expr->var;
+			if ($target instanceof Variable && $target->name === $name) {
+				if (!$expr instanceof Assign || $initial !== null) {
+					return null;
+				}
+
+				$initial = $expr->expr;
+
+				continue;
+			}
+
+			if (
+				$target instanceof ArrayDimFetch
+				&& $target->var instanceof Variable
+				&& $target->var->name === $name
+			) {
+				if (!$expr instanceof Assign || !$target->dim instanceof String_) {
+					return null;
+				}
+
+				$writes[] = [$target->dim->value, $expr->expr, !isset($topLevel[spl_object_id($expr)])];
+			}
+		}
+
+		if ($initial === null) {
+			return null;
+		}
+
+		$params = $this->parameters($initial, $frame, $readSet, $depth + 1);
+		if ($params === null) {
+			return null;
+		}
+
+		foreach ($writes as $write) {
+			$params[] = [$write[0], $this->typer->typeOf($write[1], $frame, $readSet), $write[2]];
+		}
+
+		return $params;
+	}
+
+	// An object of a class with public properties - the template's parameters, as Latte reads them.
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<array{string, Type, bool}>|null
+	 */
+	private function objectParameters(Expr $expr, Frame $frame, array &$readSet): ?array
+	{
+		$classNames = $this->typer->typeOf($expr, $frame, $readSet)->getObjectClassNames();
+		if (count($classNames) !== 1 || !$this->recognizer->hasClass($classNames[0])) {
+			return null;
+		}
+
+		$class = $this->recognizer->classReflectionOfType(new ObjectType($classNames[0]));
+		if ($class === null) {
 			return null;
 		}
 
 		$params = [];
-		foreach ($array->items as $item) {
-			if ($item->unpack || !$item->key instanceof String_) {
-				return null;
+		foreach ($class->getNativeReflection()->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+			if ($property->isStatic()) {
+				continue;
 			}
 
-			$params[] = [$item->key->value, $this->typer->typeOf($item->value, $frame, $readSet)];
+			$params[] = [
+				$property->getName(),
+				$class->getNativeProperty($property->getName())->getReadableType(),
+				false,
+			];
+		}
+
+		$file = $class->getFileName();
+		if ($file !== null) {
+			$readSet[] = $file;
 		}
 
 		return $params;
@@ -314,7 +463,7 @@ final class TemplateEffects
 	/**
 	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
 	 * @param list<string> $readSet
-	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type}>|null}|null
+	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null}|null
 	 */
 	private function render(Expr $expr, Frame $frame, array $origins, array &$readSet): ?array
 	{
@@ -327,11 +476,11 @@ final class TemplateEffects
 		}
 
 		$receiver = $this->receiver($expr->var, $frame, $origins);
-		if ($receiver === null || $receiver[1]) {
+		if ($receiver === null || ($receiver[1] && !self::isEngine($receiver[0]))) {
 			return null;
 		}
 
-		$argument = TemplateRecognizer::argValue($expr->args, 0, 'file');
+		$argument = TemplateRecognizer::argValue($expr->args, 0, $receiver[1] ? 'name' : 'file');
 		if ($argument instanceof ConstFetch && strtolower($argument->name->toString()) === 'null') {
 			$argument = null;
 		}
@@ -342,9 +491,23 @@ final class TemplateEffects
 			'kind' => 'render',
 			'identity' => $receiver[0],
 			'hasFile' => $argument !== null,
-			'path' => $argument === null ? null : $this->recognizer->resolveLiteralPath($argument, $frame->getFile()),
+			'path' => $argument === null ? null : $this->filePath($argument, $frame),
 			'params' => $params === null ? [] : $this->parameters($params, $frame, $readSet),
 		];
+	}
+
+	// The file argument as one value: a literal path, the encoded alternatives, or null when nothing names it.
+	private function filePath(Expr $argument, Frame $frame): ?string
+	{
+		$file = TemplateFiles::encode($this->paths->alternatives($argument, $frame));
+
+		return $file === TemplateRegistry::FILE_OPAQUE ? null : $file;
+	}
+
+	// An engine of its own - created in place, held in a property or a local - rather than a template's.
+	private static function isEngine(string $identity): bool
+	{
+		return strncmp($identity, self::ENGINE_PREFIX, strlen(self::ENGINE_PREFIX)) === 0;
 	}
 
 	/**
@@ -352,6 +515,19 @@ final class TemplateEffects
 	 */
 	private function init(Assign $assign, Frame $frame): ?array
 	{
+		if (
+			$assign->var instanceof Variable
+			&& is_string($assign->var->name)
+			&& isset($this->originsOf($frame, $frame->getNode())['engines'][$assign->var->name])
+			&& self::isEngine($this->originsOf($frame, $frame->getNode())['engines'][$assign->var->name])
+		) {
+			return [
+				'kind' => 'init',
+				'identity' => $this->originsOf($frame, $frame->getNode())['engines'][$assign->var->name],
+				'fromCreate' => false,
+			];
+		}
+
 		if (
 			!$assign->var instanceof Variable
 			|| !is_string($assign->var->name)
@@ -410,9 +586,40 @@ final class TemplateEffects
 			return $template === null || $template[1] ? null : [$template[0], true];
 		}
 
+		if (
+			$expr instanceof PropertyFetch
+			&& $expr->var instanceof Variable
+			&& $expr->var->name === 'this'
+			&& $expr->name instanceof Identifier
+			&& $this->isEngineValue($expr, $frame)
+		) {
+			return [self::ENGINE_PREFIX . 'property:' . $expr->name->toString(), true];
+		}
+
+		if ($expr instanceof New_ && $this->isEngineValue($expr, $frame)) {
+			return [self::ENGINE_PREFIX . 'new:' . spl_object_id($expr), true];
+		}
+
 		$identity = $this->originIdentity($expr, $frame);
 
 		return $identity === null ? null : [$identity, false];
+	}
+
+	private function isEngineValue(Expr $expr, Frame $frame): bool
+	{
+		if (
+			!$expr instanceof New_
+			&& !$expr instanceof PropertyFetch
+			&& !$expr instanceof MethodCall
+			&& !$expr instanceof StaticCall
+		) {
+			return false;
+		}
+
+		$readSet = [];
+		$type = $this->typer->typeOf($expr, $frame, $readSet);
+
+		return $type->getObjectClassNames() !== [] && (new ObjectType(LatteEngine::class))->isSuperTypeOf($type)->yes();
 	}
 
 	// A template origin's object: the renderer's own template, the one being created, or a fresh one; a template
@@ -498,6 +705,12 @@ final class TemplateEffects
 				if ($template !== null && !$template[1]) {
 					$engines[$assign->var->name] = $template[0];
 				}
+
+				continue;
+			}
+
+			if (!isset($templates[$assign->var->name]) && $this->isEngineValue($value, $frame)) {
+				$engines[$assign->var->name] = self::ENGINE_PREFIX . self::local($frame, $assign->var->name);
 			}
 		}
 

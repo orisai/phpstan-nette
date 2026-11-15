@@ -3,6 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
 use function array_map;
+use function array_merge;
+use function array_values;
 use function ksort;
 use function usort;
 use const SORT_STRING;
@@ -61,6 +63,9 @@ final class DiscoveryFact
 	// A setFile() or render() file some traced path renders is chosen for the view it is rendered with, however
 	// conditional its write.
 
+	// Templates a traced render names that no candidate holds yet - a literal file, a file a pattern matches -
+	// chosen for the view they are rendered with, with the probes that read them.
+
 	/**
 	 * @param DiscoveryShape $data
 	 */
@@ -83,6 +88,35 @@ final class DiscoveryFact
 			$data['opaques'],
 			$data['existenceSet'],
 		);
+	}
+
+	/**
+	 * @param array<array-key, list<CandidatePath>> $added view bucket => candidates
+	 * @param list<ProbeShape> $probes
+	 */
+	public function withAddedCandidates(array $added, array $probes): self
+	{
+		$viewCandidates = $this->viewCandidates;
+		foreach ($added as $view => $candidates) {
+			$present = [];
+			foreach ($viewCandidates[$view] ?? [] as $candidate) {
+				$present[$candidate->getPath()] = true;
+			}
+
+			foreach ($candidates as $candidate) {
+				if (!isset($present[$candidate->getPath()])) {
+					$viewCandidates[$view][] = $candidate;
+					$present[$candidate->getPath()] = true;
+				}
+			}
+		}
+
+		$existence = [];
+		foreach (array_merge($this->existenceSet, $probes) as $probe) {
+			$existence[$probe['path'] . "\0" . $probe['kind']] = $probe;
+		}
+
+		return new self($viewCandidates, $this->layoutCandidates, $this->opaques, array_values($existence));
 	}
 
 	/**

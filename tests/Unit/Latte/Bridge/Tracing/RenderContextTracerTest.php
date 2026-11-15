@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing;
 
+use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
@@ -10,13 +11,16 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\PatternRenderer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\StressPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\FollowedGridReplica;
 use function array_map;
+use function basename;
 use function dirname;
 use function hrtime;
 use function realpath;
 use function serialize;
+use function sort;
 use function sprintf;
 use function strlen;
 
@@ -79,6 +83,48 @@ final class RenderContextTracerTest extends PHPStanTestCase
 				self::assertCount(1, $registration['fact']->getSites());
 			}
 		}
+	}
+
+	// A pattern links the templates it matches, each a candidate of the render, up to a bound: beyond it the pattern
+	// names nothing.
+	public function testAPathPatternLinksTheTemplatesItMatchesUpToABound(): void
+	{
+		$directory = __DIR__ . '/../Fixtures/App/Paths/patterned';
+		FileSystem::createDir($directory);
+		try {
+			foreach (['page-a', 'page-b', 'other'] as $name) {
+				FileSystem::write($directory . '/' . $name . '.latte', '');
+			}
+
+			self::assertSame(['page-a.latte', 'page-b.latte'], $this->linked());
+
+			for ($i = 0; $i < PhpRenderWalk::MAX_PATTERN_FILES; $i++) {
+				FileSystem::write($directory . '/page-' . $i . '.latte', '');
+			}
+
+			self::assertSame([], $this->linked());
+		} finally {
+			FileSystem::delete($directory);
+		}
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function linked(): array
+	{
+		$discovery = $this->walk([])->factsFor(PatternRenderer::class)->getDiscovery();
+		self::assertNotNull($discovery);
+		$linked = [];
+		foreach ($discovery->getViewCandidates() as $candidates) {
+			foreach ($candidates as $candidate) {
+				$linked[] = basename($candidate->getPath());
+			}
+		}
+
+		sort($linked);
+
+		return $linked;
 	}
 
 	/**

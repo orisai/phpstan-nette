@@ -3,15 +3,20 @@
 namespace OriPhpstan\Nette\Latte\Bridge;
 
 use Closure as PhpClosure;
+use Latte\Engine as LatteEngine;
 use Latte\Runtime\Template as LatteRuntimeTemplate;
 use Nette\Application\UI\Control as UiControl;
 use Nette\Application\UI\Presenter as UiPresenter;
 use Nette\Application\UI\Template as UiTemplate;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\AssignedValueTyper;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\RenderContextTracer;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplatePathResolver;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
@@ -44,6 +49,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function array_key_exists;
@@ -54,8 +60,12 @@ use function array_pop;
 use function array_unique;
 use function array_values;
 use function assert;
+use function basename;
 use function count;
+use function dirname;
+use function fnmatch;
 use function in_array;
+use function is_file;
 use function lcfirst;
 use function ltrim;
 use function preg_match;
@@ -77,6 +87,9 @@ final class PhpRenderWalk
 {
 
 	private const CREATE_TEMPLATE_METHOD = 'createTemplate';
+
+	// The most files one pattern links: beyond it, the pattern says too little to name the templates rendered.
+	public const MAX_PATTERN_FILES = 64;
 
 	private const GET_TEMPLATE_METHOD = 'getTemplate';
 
@@ -481,6 +494,8 @@ final class PhpRenderWalk
 			},
 		);
 
+		$discovery = $this->withRenderTargets($discovery, $lifecycle['presenter']);
+
 		return new PhpRenderFacts(
 			$this->finalizeAssignments($assignmentBuilder),
 			$setFileFacts,
@@ -500,6 +515,68 @@ final class PhpRenderWalk
 			$renderContexts,
 			$this->tracer->getRenderTargetOpeners(),
 		);
+	}
+
+	// Every file the renders name - a literal one, each file a pattern matches in its directory, up to
+	// MAX_PATTERN_FILES - is a candidate of the view rendering it; the probes reading them are the facts' inputs,
+	// so creating or deleting a matching template recomputes them.
+	private function withRenderTargets(DiscoveryFact $discovery, bool $presenter): DiscoveryFact
+	{
+		$added = [];
+		$probes = [];
+		$buckets = $discovery->getViewCandidates();
+		foreach ($this->tracer->getRenderTargets() as $target) {
+			$view = $presenter && $target['view'] !== null && array_key_exists($target['view'], $buckets)
+				? $target['view']
+				: '';
+			if ($target['kind'] === TemplatePathResolver::LITERAL) {
+				$exists = is_file($target['path']);
+				$probes[] = ['path' => $target['path'], 'kind' => DiscoveryFact::PROBE_FILE, 'result' => $exists];
+				if ($exists) {
+					$added[$view][] = new CandidatePath(
+						$this->discoveryResolver->relativize($target['path']),
+						true,
+						true,
+						CandidatePath::KIND_SET_FILE,
+					);
+				}
+
+				continue;
+			}
+
+			if ($target['kind'] !== TemplatePathResolver::PATTERN) {
+				continue;
+			}
+
+			$directory = dirname($target['path']);
+			$names = TemplateDirectoryListing::names($directory);
+			$probes[] = [
+				'path' => $directory,
+				'kind' => DiscoveryFact::PROBE_LISTING,
+				'result' => TemplateDirectoryListing::digestOf($names),
+			];
+			$matched = [];
+			foreach ($names as $name) {
+				if (fnmatch(basename($target['path']), $name)) {
+					$matched[] = $directory . '/' . $name;
+				}
+			}
+
+			if (count($matched) > self::MAX_PATTERN_FILES) {
+				continue;
+			}
+
+			foreach ($matched as $path) {
+				$added[$view][] = new CandidatePath(
+					$this->discoveryResolver->relativize($path),
+					true,
+					true,
+					CandidatePath::KIND_SET_FILE,
+				);
+			}
+		}
+
+		return $added === [] && $probes === [] ? $discovery : $discovery->withAddedCandidates($added, $probes);
 	}
 
 	// The inherited rung, and the reason a walked call site alone is not the whole answer: a
@@ -599,7 +676,42 @@ final class PhpRenderWalk
 		}
 
 		return $this->hasTemplateSurface($classReflection)
-			|| $this->callsCreateTemplate($classReflection, $ownFile);
+			|| $this->callsCreateTemplate($classReflection, $ownFile)
+			|| $this->usesAnEngine($classReflection, $ownFile);
+	}
+
+	// A class rendering through a Latte engine of its own - created in place or held in a property.
+	private function usesAnEngine(ClassReflection $classReflection, string $file): bool
+	{
+		$engine = new ObjectType(LatteEngine::class);
+		foreach ($classReflection->getNativeReflection()->getProperties() as $property) {
+			if (!$classReflection->hasNativeProperty($property->getName())) {
+				continue;
+			}
+
+			$type = $classReflection->getNativeProperty($property->getName())->getReadableType();
+			if ($type->getObjectClassNames() !== [] && $engine->isSuperTypeOf($type)->yes()) {
+				return true;
+			}
+		}
+
+		foreach ($this->summaries->methodNodesByLine($file) as $method) {
+			foreach ((new NodeFinder())->findInstanceOf($method, New_::class) as $new) {
+				if (!$new->class instanceof Name) {
+					continue;
+				}
+
+				$className = ltrim($new->class->toString(), '\\');
+				if (
+					$this->recognizer->hasClass($className)
+					&& $this->reflectionProvider->getClass($className)->is(LatteEngine::class)
+				) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	private function hasTemplateSurface(ClassReflection $classReflection): bool
