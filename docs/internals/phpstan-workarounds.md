@@ -451,6 +451,34 @@ steps 3 to 6 above are the evidence that matters.
 - **Cost.** A port drifts from upstream silently.
 - **Gone when.** The helper is `@api`, or inlined statements let core's own rule see the declaration.
 
+### Expression typing reimplemented without a scope
+
+- **Does.** `AssignedValueTyper` types the values PHP code assigns to a template (`$template->x = …`, render
+  parameters, `setParameters()`) from the AST and reflection alone, for the render facts of the discovery walk
+  ([latte.md, *Types without a scope*](latte.md)). It reimplements, for that slice of PHP, what `NodeScopeResolver`
+  and `MutatingScope::getType()` do: literals, `new`, casts, operators, `?:`/`??`/`match`, class constants, property,
+  method and function return types (late-bound on the traced class), parameters by their declared type, locals by
+  every value the body binds them to (flow-insensitive: assignments, `??=`, `.=`, loops, destructuring, element writes)
+  and array literals up to 32 items.
+- **Because.** The facts are built before analysis, in the coordinator, outside any `Scope`, and must come out the same
+  in the coordinator, every worker, a cold and a warm run. Getting a scope there means running `NodeScopeResolver` per
+  renderer file, which is not covered by the backward-compatibility promise; measured on the reference application
+  (164 renderer files), a scope pass over them takes ~35 s serially and ~55 s in parallel — about a second cold run.
+  The public-API route, collectors in the normal analysis, needs the template variables check moved to a second phase
+  after collection, a redesign of how template scopes are built.
+- **Needs.** A supported way to type expressions of a file outside its own analysis (a scope factory usable before
+  analysis), or a post-collect analysis round in which template files are analysed with collected data
+  (wishlist #1 covers the round).
+- **Cost.** Precision only, never a wrong narrower type: whatever the typer cannot state is `mixed`. Measured fallback
+  classes on the reference application (508 → 503 "mixed given" after element writes, destructuring and array
+  literals): values of a vendor method declaring plain `array`, locals bound by reference, a nested list, `global`,
+  `static` or a by-value closure `use`, flow-sensitive narrowing (`instanceof`, `!== null` before the assignment),
+  generics PHPStan would infer from a call (`array_map`, collection methods without a declared return), and an array
+  literal over 32 items. `RendererVariablesSpawnTest::testAssignedValuesAreTypedFromTheCode` and
+  `::testLocalsBuiltByElementWritesAndDestructuring` pin the covered shapes.
+- **Gone when.** The facts can be computed with a `Scope` (the API above), or template variables are typed in a
+  post-collect round; then the typer is replaced by `Scope::getType()` on the same expressions.
+
 ## Type inference
 
 ### `isset()` on a component offset skips `offsetGet()` extensions
@@ -624,4 +652,5 @@ Ordered by value to this library.
 | 7 | A volatile marker for `CollectedDataNode` rules | `RerunValueExtension` |
 | 8 | Writable object-shape properties | `FormValuesWriteIgnoreExtension` and its unchecked write types |
 | 9 | Per-member stub merging | the reflection-read catalogs (in part) |
-| 10 | `@api` on `VarTagTypeRuleHelper`, `FileFinder`, `FileExcluder`, `BootstrapFilesRunner`, `ExtensionsCollection` | the remaining `phpstanApi.*` ignores |
+| 10 | A scope factory usable before analysis, or a post-collect round for template files | `AssignedValueTyper` |
+| 11 | `@api` on `VarTagTypeRuleHelper`, `FileFinder`, `FileExcluder`, `BootstrapFilesRunner`, `ExtensionsCollection` | the remaining `phpstanApi.*` ignores |
