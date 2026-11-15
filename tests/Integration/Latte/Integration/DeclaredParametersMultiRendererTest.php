@@ -83,7 +83,9 @@ final class DeclaredParametersMultiRendererTest extends BaseTestCase
 				. "\nsetFile targets:"
 				. "\nliteral '$relSrc/shared.latte' (happens) @ $relSrc/SpawnSilentControl.php:11"
 				. "\nrender sites:"
-				. "\n$relSrc/SpawnSilentControl.php:12 (no file arg)",
+				. "\n$relSrc/SpawnSilentControl.php:12 (no file arg)"
+				. "\nrender contexts:"
+				. "\nSpawnSilentControl::render() -> '$relSrc/shared.latte'",
 				$dumps[0]['message'],
 				'the silent renderer writes nothing, and the walk sees exactly that',
 			);
@@ -98,7 +100,10 @@ final class DeclaredParametersMultiRendererTest extends BaseTestCase
 				. "\nsetFile targets:"
 				. "\nliteral '$relSrc/shared.latte' (happens) @ $relSrc/SpawnWritingControl.php:12"
 				. "\nrender sites:"
-				. "\n$relSrc/SpawnWritingControl.php:13 (no file arg)",
+				. "\n$relSrc/SpawnWritingControl.php:13 (no file arg)"
+				. "\nrender contexts:"
+				. "\nSpawnWritingControl::render() -> '$relSrc/shared.latte'"
+				. "\n  variables: \$writtenByOneRenderer: int",
 				$dumps[1]['message'],
 				'the writing renderer writes exactly one of the two declared properties',
 			);

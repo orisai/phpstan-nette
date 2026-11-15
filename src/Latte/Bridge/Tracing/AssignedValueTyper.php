@@ -134,7 +134,11 @@ final class AssignedValueTyper
 		});
 
 		$description = $plain->describe(VerbosityLevel::typeOnly());
-		if (strpos($description, '*') !== false || PhpDocTypeQualifier::parse($description) === null) {
+		if (
+			strpos($description, '*') !== false
+			|| strpos($description, '@') !== false
+			|| PhpDocTypeQualifier::parse($description) === null
+		) {
 			return 'mixed';
 		}
 
