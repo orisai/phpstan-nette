@@ -108,6 +108,29 @@ final class PharServiceWiringTest extends PHPStanTestCase
 		);
 	}
 
+	public function testFileTypeMapperStillAsksTheRoutingParserByClass(): void
+	{
+		$source = FileSystem::read(self::pharRoot() . '/src/Type/FileTypeMapper.php');
+		$message = 'PHPStan\'s FileTypeMapper changed how it tells simplified-AST name-scope maps apart.'
+			. ' Re-check SimplifiedAstNameScopeCache and docs/internals/phpstan-workarounds.md#service-replacements.';
+
+		self::assertStringContainsString(
+			'$this->phpParser instanceof PathRoutingParser && $this->phpParser->returnsSimplifiedAst($fileName)',
+			$source,
+			$message,
+		);
+		self::assertStringContainsString(
+			"sprintf('ftm-%s%s', \$this->returnsSimplifiedAst(\$fileName) ? 'simplified-' : '', \$fileName)",
+			$source,
+			$message,
+		);
+		self::assertStringContainsString(
+			'$this->cache->save($cacheKey, $variableCacheKey, [$nameScopeMap, $filesWithHashes]);',
+			$source,
+			$message,
+		);
+	}
+
 	private static function pharRoot(): string
 	{
 		$fileName = (new ReflectionClass(PathRoutingParser::class))->getFileName();

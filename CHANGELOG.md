@@ -129,6 +129,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- PHPDoc cache: a PHP file's name scopes cached while it was only read (outside the analysed paths) are no longer
+  served once it is analysed, and the other way around, also with Latte off; a run of only some paths used to hide the
+  PHPDoc of anonymous classes in function bodies from the next full run
 - Latte: a fix aimed at a template from elsewhere – an error a `CollectedDataNode` rule reports in a `.latte` file, or
   a fixed node naming one – is dropped like the fixes of a rule analysing the template; it used to render compiled
   PHP against the template's text, warn, and let `--fix` overwrite the template with garbage
