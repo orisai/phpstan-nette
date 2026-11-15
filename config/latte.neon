@@ -707,6 +707,8 @@ services:
 		class: OriPhpstan\Nette\Latte\Includes\RendererVariables
 		arguments:
 			store: @latteDiscoveryStore
+			index: @latteTemplateEdgeIndex
+			includeIsolation: @orisai.nette.configuration::get(latte.includeIsolation)
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 		autowired: false
 

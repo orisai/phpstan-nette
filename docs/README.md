@@ -939,7 +939,10 @@ public function actionDetail(int $id): void
   functions, parameters, and a local assigned once in the method; anything else is `mixed`.
 - A template declaring `{templateType}` or `{parameters}` keeps its declared variables only, and a renderer whose
   template class is your own class (not Nette's `DefaultTemplate`) declares its variables there: what it assigns is not
-  traced. A variable passed to an `{include}` reaches the included template, possibly undefined as in the includer.
+  traced.
+- A template rendered in several ways — a layout every view extends, a partial some templates include and a control
+  renders — has a variable defined only when every one of those ways assigns it; otherwise it might not be defined,
+  naming a way lacking it.
 - Editing the assignment, or the declaration its type comes from, analyses the affected templates again.
 
 ### Latte template customs

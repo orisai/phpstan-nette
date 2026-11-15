@@ -46,6 +46,13 @@ final class RenderContextSelection
 			&& self::reaching($facts, $kind, $view, $template) === [];
 	}
 
+	// Why a render lacks a name, without repeating the render: a branch in the very method the render is named by is
+	// just conditional.
+	public static function reasonFor(string $label, string $reason): string
+	{
+		return $reason === 'conditionally in ' . $label ? 'conditionally' : $reason;
+	}
+
 	public static function unrenderedReason(string $className): string
 	{
 		return 'elsewhere, as no lifecycle path of ' . $className . ' renders this template';

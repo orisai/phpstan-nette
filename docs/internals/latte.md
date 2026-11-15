@@ -2217,8 +2217,12 @@ lifecycle path of Class calls`). Joins compare types by identity and `equals()` 
 join of equal facts is free and a fact never grows by being joined with itself (`RenderContextTracerTest::
 testManyActionsAndSequentialBranchesStaySmall` pins forty actions under a twenty-four-branch `beforeRender()`).
 
-**Per template** (`RendererVariables`). The renderers are the template's **own** discovery records — an included
-template gets its includer's variables through the include edge, as any other includer variable. Per record the same
+**Per template** (`RendererVariables`). A variable is certain in a template only when every way the template is
+rendered assigns it, so the renderers are those of every way reaching it: its own discovery records and, walking up
+every include, embed, import and layout edge, the records of every template above it — the template the engine renders
+it for passes it its variables. A way that hands the template none of the includer's variables (a `{sandbox}`, an
+include under `includeIsolation`) and a template above it that no known renderer renders count as renders assigning
+nothing, so what the others assign is possibly undefined there, never certain. Per record the same
 render contexts are selected as for the filters (`RenderContextSelection`, *Which paths render a candidate*): a view
 no path renders counts with the class-wide assignments, each `maybe` because the template is only rendered elsewhere.
 A renderer whose resolved template class is neither Nette's `DefaultTemplate` nor the bare `Template` floor (nor
@@ -2226,7 +2230,8 @@ unresolvable) declares the template's variables in that class: the class is the 
 traced — that renderer counts as a render assigning nothing. Over the selected contexts a variable assigned `always`
 by every one is defined with the union of the type strings; assigned by some only, or `maybe` in one, it is
 possibly undefined with a witness (`it is assigned when A renders this template, but not when B does` /
-`A assigns it only <reason>`); a name only some context assigns after the render, and none before, is late; the first
+`A assigns it only <reason>`, the reason shortened to `conditionally` when the branch is in the very method the render
+is named by); a name only some context assigns after the render, and none before, is late; the first
 opening (sorted by renderer and label) is the reason the set is not known completely.
 
 **Into the contexts** (`ContextResolver::overlayRendererVars()`). The weakest layer, after the factory's: an include
@@ -2235,16 +2240,15 @@ argument, a declaration, an includer's variable and a factory variable win. A te
 `MentionedVariables`: every `$name` its source spells and the sources of the templates it includes, embeds, imports
 or extends, transitively (a variable variable, `${…}`, `get_defined_vars()`, `extract()` or `compact()` in a source
 means any name) — and an include edge drops what the includer's renderers assign (`renderer:php` provenance) unless
-the target can read it or the site passes it. Without both, a layout every view extends got the union of every
-presenter's variables in every one of its contexts, and one context per extending view, since each view carried its
-own presenter's variables: on a real application the layout's compiled class held tens of thousands of
+the site passes it: the target joins those over every way reaching it instead, so its contexts carry the same layer and
+do not multiply per includer. Before, a layout every view extends got the union of every presenter's variables in
+every one of its contexts, and one context per extending view, since each view carried its own presenter's variables: on a real application the layout's compiled class held tens of thousands of
 possibly-undefined variables and PHPStan ran out of 2 GB analysing it
 (`RendererVariablesSpawnTest::testASharedLayoutOfManyPresentersAssigningManyVariables`: sixty presenters assigning
 forty variables each, within a 512 MB limit). `TemplateContext` carries the possibly-undefined
 names with their reasons, the late names and the open reason — part of its canonical hash only when present, so
 every other context keeps its hash (the narrowing store is keyed by it). An include edge hands the target the
-includer's possibly-undefined names it inherits (not those the site passes or the target declares), and its late
-names and open reason when the target sees the includer's scope (not `{sandbox}`, not an isolated include).
+includer's possibly-undefined names other than the renderers' (not those the site passes or the target declares).
 `IncludeContractChecker` reports a declared, defaultless target variable the includer has only possibly as
 `includePossiblyMissingVariable`, naming why.
 
@@ -2299,10 +2303,12 @@ process against spawned workers.
   in every block.
 - Callables (`Closure`, `callable` without a signature) assigned to a template are `mixed`, so the template's own
   declarations have no missing signature.
-- The compiled template grows with the variables read times the contexts: a layout reading hundreds of variables that
-  hundreds of distinct extenders provide stays costly (measured: 960 variables read over 25 contexts, about 11 s).
-- Like the factory's variables, the layer fills absent names in every context of a template it links — its include
-  contexts too — so an include path may see a variable only the template's direct render assigns.
+- The compiled template grows with the variables read times the contexts (measured before the join over the ways:
+  960 variables read over 25 contexts, about 11 s; the join keeps the contexts of a shared layout at their count without
+  the PHP layer).
+- Joining over every way reaching a template loses per-way precision: a variable one extending view's presenter always
+  assigns is possibly undefined in the shared layout as soon as another extender's presenter does not
+  (`RendererVariablesSpawnTest::testEveryWayReachingATemplateDecidesItsDefinedness`).
 - A renderer whose template class declares the variables (anything but `DefaultTemplate` and the floor) assigns
   nothing the trace follows; a template shared with a `DefaultTemplate` renderer then reports that renderer's
   variables as possibly undefined, naming the other renderer `(whose template class declares its variables)`.
