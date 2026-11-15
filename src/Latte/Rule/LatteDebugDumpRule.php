@@ -407,7 +407,7 @@ final class LatteDebugDumpRule implements Rule
 
 	/**
 	 * @param array<string, CallableFact> $callables
-	 * @param list<array{file: string, line: int, reason: CallableFact::OPEN_*}> $openSites
+	 * @param list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}> $openSites
 	 * @return list<string>
 	 */
 	private function describeCallables(string $heading, array $callables, array $openSites): array

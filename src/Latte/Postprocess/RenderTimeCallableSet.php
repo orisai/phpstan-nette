@@ -78,7 +78,8 @@ final class RenderTimeCallableSet
 		return $this->spellings[strtolower($writtenName)] ?? null;
 	}
 
-	// The first site opening the set, in a stable order, for the possibly-unknown finding to name.
+	// The first site opening the set, for the possibly-unknown finding to name: ordered by what the message
+	// names, so a line shift in the renderer never changes it.
 
 	/**
 	 * @return OpenSite|null
@@ -88,7 +89,7 @@ final class RenderTimeCallableSet
 		$sites = $this->openSites;
 		usort(
 			$sites,
-			static fn (array $a, array $b): int => [$a['class'], $a['file'], $a['line']] <=> [$b['class'], $b['file'], $b['line']],
+			static fn (array $a, array $b): int => [$a['class'], $a['method'], $a['reason']] <=> [$b['class'], $b['method'], $b['reason']],
 		);
 
 		return $sites[0] ?? null;

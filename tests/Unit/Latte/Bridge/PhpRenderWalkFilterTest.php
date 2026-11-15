@@ -155,7 +155,7 @@ final class PhpRenderWalkFilterTest extends PHPStanTestCase
 		self::assertSame(
 			[['file' => self::fileOf(
 				FunctionControl::class,
-			), 'line' => 19, 'reason' => CallableFact::OPEN_DYNAMIC_NAME]],
+			), 'line' => 19, 'method' => FunctionControl::class . '::render()', 'reason' => CallableFact::OPEN_DYNAMIC_NAME]],
 			$facts->getOpenFunctionSites(),
 		);
 	}

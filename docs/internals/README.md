@@ -125,7 +125,7 @@ re-analysed files). Latte tests are in `tests/Integration/Latte/Invalidation/` u
 | template class pairing (`formatTemplateClass()`) | php | `SignatureLevelInvalidationTest::testMethodAdded` (latte2) | `::testMethodRemoved` (latte2) | `BodyLevelInvalidationTest` (latte2), `AbsentClassInvalidationTest` |
 | renderer assignment `$template->x = …` | php | `RendererEditInvalidationTest::testRenderFilePathChangedAndAnAssignmentAdded` (re-analyses the renderer's templates; assignments do not type templates) | – | – |
 | `render($file, $params)` arguments | php | not modelled: the parameters do not type the template | | |
-| render-time filter | php | `RenderTimeFilterInvalidationTest::testRegistrationAddedAndRemoved` | same | `::testClosureSignatureEditedInTheRegisteringFile`, `::testStaticMethodSignatureEditedInItsDeclaringFile` |
+| render-time filter | php | `RenderTimeFilterInvalidationTest::testRegistrationAddedAndRemoved` | same | `::testClosureSignatureEditedInTheRegisteringFile`, `::testStaticMethodSignatureEditedInItsDeclaringFile`; line shift: `::testLineShiftAboveADynamicRegistrationKeepsTheMessage` |
 | render-time function | php | `RendererEditInvalidationTest::testRenderTimeFunctionAddedRetypedAndRemoved` | same | same |
 | engine filter, function | php (loader) | `EngineInvalidationTest::testEngineFilterAndFunctionRetypedRemovedAndRestored` | same | same; declaring file: `EngineInvalidationTest::testDeclaringFileOfAnEngineFilterEditedReanalysesOnlyItsTemplates` |
 | filter loader answer | php (loader) | `LoaderFilterInvalidationTest::testLoaderThatStartsAnsweringClearsTheFinding` | `::testLoaderThatStopsAnsweringReportsTheFilter` | – |

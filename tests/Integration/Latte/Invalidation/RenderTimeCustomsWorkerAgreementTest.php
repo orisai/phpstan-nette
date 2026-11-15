@@ -21,7 +21,7 @@ final class RenderTimeCustomsWorkerAgreementTest extends BaseTestCase
 		'catalog.latte:2 :: argument.type :: Parameter #1 $cents of static method ScratchPrices::format() expects int, string given.',
 		'catalog.latte:3 :: argument.type :: Parameter #1 $percent of closure expects int, string given.',
 		"catalog.latte:4 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'unseen' might not exist - its renderer"
-			. ' ScratchCatalogControl registers filters with a dynamic name (ScratchCatalogControl.php:14), so the filters of'
+			. ' ScratchCatalogControl registers filters with a dynamic name in ScratchCatalogControl::render(), so the filters of'
 			. ' this template are not known completely.',
 		'row.latte:1 :: argument.type :: Parameter #1 $cents of static method ScratchPrices::format() expects int, string given.',
 		'row.latte:2 :: argument.type :: Parameter #1 $value of closure expects int, string given.',

@@ -86,7 +86,7 @@ use function substr;
 /**
  * @phpstan-type LifecycleState array{presenter: bool, methods: array<int, array{name: string, public: bool, static: bool}>, edges: array<int, list<int>>, mutations: list<array{kind: MutationFact::KIND_SET_VIEW|MutationFact::KIND_SET_ACTION|MutationFact::KIND_SWITCH, argument: string|null, line: int, conditional: bool, methodId: int, file: string}>, signalTargets: list<array{name: string, conditional: bool}>, signalTargetIds: list<array{id: int, conditional: bool}>, closures: list<array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection}>, closureIds: list<int>}
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
- * @phpstan-type FilterBuilder array{filters: array<string, CallableFact>, functions: array<string, CallableFact>, openFilters: list<array{file: string, line: int, reason: CallableFact::OPEN_*}>, openFunctions: list<array{file: string, line: int, reason: CallableFact::OPEN_*}>}
+ * @phpstan-type FilterBuilder array{filters: array<string, CallableFact>, functions: array<string, CallableFact>, openFilters: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, openFunctions: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>}
  * @phpstan-type SetFileSeed array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, site: array{file: string, line: int}, methodId: int, conventionMethod: string|null, renderSite: bool}
  */
 final class PhpRenderWalk
@@ -1275,13 +1275,14 @@ final class PhpRenderWalk
 		}
 
 		$engineLocals = $this->engineProvenancedLocals($method, $entryClass, $declaringClass, $templateLocals);
+		$methodLabel = $declaringClass->getName() . '::' . $method->name->toString() . '()';
 
 		/** @var array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $perMethod */
 		$perMethod = [];
 		$this->walkConditionalStructure(
 			$stmts,
 			false,
-			function (Stmt $stmt, bool $conditional) use ($file, $entryClass, $declaringClass, $templateLocals, $engineLocals, &$perMethod, &$readSet, &$filterBuilder): void {
+			function (Stmt $stmt, bool $conditional) use ($file, $methodLabel, $entryClass, $declaringClass, $templateLocals, $engineLocals, &$perMethod, &$readSet, &$filterBuilder): void {
 				$render = $this->templateRenderCallOf($stmt, $entryClass, $declaringClass, $templateLocals);
 				if ($render !== null) {
 					$this->recordRenderParams($render, $conditional, $file, $entryClass, $declaringClass, $perMethod);
@@ -1312,6 +1313,7 @@ final class PhpRenderWalk
 						$stmt->expr,
 						$conditional,
 						$file,
+						$methodLabel,
 						$entryClass,
 						$declaringClass,
 						$templateLocals,
@@ -1470,6 +1472,7 @@ final class PhpRenderWalk
 		MethodCall $call,
 		bool $conditional,
 		string $file,
+		string $methodLabel,
 		ClassReflection $entryClass,
 		ClassReflection $declaringClass,
 		array $templateLocals,
@@ -1504,6 +1507,7 @@ final class PhpRenderWalk
 		$nameExpr = self::argValue($call->args, 0, 'name');
 		if ($methodName === self::ADD_FILTER_LOADER_METHOD || !$nameExpr instanceof String_) {
 			$builder[$function ? 'openFunctions' : 'openFilters'][] = $site + [
+				'method' => $methodLabel,
 				'reason' => $methodName === self::ADD_FILTER_LOADER_METHOD
 					? CallableFact::OPEN_LOADER
 					: CallableFact::OPEN_DYNAMIC_NAME,

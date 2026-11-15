@@ -279,10 +279,10 @@ PHP);
 				'api.latte:2 argument.type Parameter #1 $email of static method Functions::email() expects string, int given.',
 				"api.latte:3 orisai.nette.latte.unknownFilter Unknown Latte filter 'phoneNumber'.",
 				"dynamic.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'anything' might not exist - its renderer"
-					. ' DynamicControl registers filters with a dynamic name (DynamicControl.php:11), so the filters of this'
+					. ' DynamicControl registers filters with a dynamic name in DynamicControl::render(), so the filters of this'
 					. ' template are not known completely.',
 				"dynamic.latte:2 orisai.nette.latte.possiblyUnknownFunction Latte function 'anyFunction' might not exist - its"
-					. ' renderer DynamicControl registers functions with a dynamic name (DynamicControl.php:12), so the functions'
+					. ' renderer DynamicControl registers functions with a dynamic name in DynamicControl::render(), so the functions'
 					. ' of this template are not known completely.',
 				'guest.latte:1 argument.type Parameter #1 $' . (PHP_VERSION_ID >= 80000 ? 'string' : 'str')
 					. ' of function strtoupper expects string, int given.',
