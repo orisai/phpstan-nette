@@ -117,6 +117,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Changed
 
+- **Breaking for baselines:** findings carry only the claim in the message and the explanation in the tip — e.g.
+  `Variable $x might not be defined.` (was `… - it is assigned when …`), `Latte filter 'foo' might not exist.`,
+  `Unknown Latte filter 'late'.`, `Block 'x' might not exist.`, `… needs the uiControl provider, which might be
+  undefined here.`, `Template file discovery is opaque.`, `getForm() always throws Nette\InvalidStateException here.`,
+  `Form values cannot be mapped to X.`, `Form value 'x' may not exist.`; regenerate baselines once
 - Result cache: no change discards PHPStan's whole result cache any more. Each analysed file declares what it read
   through PHPStan 2.3's dependency tracking, so only the files depending on a change are analysed again: DI files by
   the answers they got from the compiled containers (a rebuild answering alike, nette/di 3.2's random class suffix

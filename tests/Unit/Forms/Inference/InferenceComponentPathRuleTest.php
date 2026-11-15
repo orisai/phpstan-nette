@@ -20,7 +20,7 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 
 	public function testComponentPathAccess(): void
 	{
-		$invalid = '; a component name must be a non-empty alphanumeric string.';
+		$invalid = 'A component name must be a non-empty alphanumeric string.';
 
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/ComponentPathAccess.php'],
@@ -31,16 +31,16 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 				["Form component 'outer-mid-nope' does not exist.", 85],
 				["Form component 'outer-nope-a' does not exist.", 96],
 				[
-					"Form value 'nope-x' may not exist; the form shape is open.",
+					"Form value 'nope-x' may not exist.",
 					118,
-					'Form shape opened by: dynamic_name',
+					'The form shape is open. Form shape opened by: dynamic_name',
 				],
-				["Form component path 'outer-' has an invalid segment ''" . $invalid, 130],
-				["Form component path '-a' has an invalid segment ''" . $invalid, 139],
-				["Form component path 'outer--a' has an invalid segment ''" . $invalid, 149],
-				["Form component path '-' has an invalid segment ''" . $invalid, 158],
-				["Form component path 'nope-' has an invalid segment ''" . $invalid, 169],
-				["Form component path 'nope-' has an invalid segment ''" . $invalid, 180],
+				["Form component path 'outer-' has an invalid segment ''.", 130, $invalid],
+				["Form component path '-a' has an invalid segment ''.", 139, $invalid],
+				["Form component path 'outer--a' has an invalid segment ''.", 149, $invalid],
+				["Form component path '-' has an invalid segment ''.", 158, $invalid],
+				["Form component path 'nope-' has an invalid segment ''.", 169, $invalid],
+				["Form component path 'nope-' has an invalid segment ''.", 180, $invalid],
 				["Form component 'a b' does not exist.", 190],
 				["Form component 'rows-nope' does not exist.", 219],
 				["Form component 'nope-x' does not exist.", 244],

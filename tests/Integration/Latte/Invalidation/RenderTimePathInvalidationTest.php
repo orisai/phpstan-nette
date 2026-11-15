@@ -29,12 +29,8 @@ final class RenderTimePathInvalidationTest extends LatteInvalidationMatrixCase
 						),
 					),
 					'expect' => [
-						"templates/ScratchOrder/a.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'foo' might"
-							. " not exist - it is registered when action 'a' of ScratchOrderPresenter renders this template, but"
-							. " not when action 'b' of ScratchOrderPresenter (view 'a') does.",
-						"templates/ScratchOrder/b.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'foo' might"
-							. ' not exist - ScratchOrderPresenter registers it only elsewhere, as no lifecycle path of'
-							. ' ScratchOrderPresenter renders this template.',
+						"templates/ScratchOrder/a.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'foo' might not exist. | It is registered when action 'a' of ScratchOrderPresenter renders this template, but not when action 'b' of ScratchOrderPresenter (view 'a') does.",
+						'templates/ScratchOrder/b.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter \'foo\' might not exist. | ScratchOrderPresenter registers it only elsewhere, as no lifecycle path of ScratchOrderPresenter renders this template.',
 					],
 					'reanalysed' => [
 						'ScratchOrderPresenter.php',
@@ -57,8 +53,7 @@ final class RenderTimePathInvalidationTest extends LatteInvalidationMatrixCase
 
 	public function testTerminatorInFrontOfARegistrationAndALineShift(): void
 	{
-		$guarded = static fn (string $exit): string => "\t\tif (\$this->getParameter('x') !== null) {\n\t\t\t$exit\n\t\t}\n\n"
-			. "\t\t\$this->template->addFilter('foo', 'strtoupper');\n";
+		$guarded = static fn (string $exit): string => "\t\tif (\$this->getParameter('x') !== null) {\n\t\t\t$exit\n\t\t}\n\n\t\t\$this->template->addFilter('foo', 'strtoupper');\n";
 		$this->assertScenario(
 			'path-terminator',
 			[
@@ -92,9 +87,7 @@ final class RenderTimePathInvalidationTest extends LatteInvalidationMatrixCase
 				$scenario->write(self::PRESENTER . '.php', self::presenterSource($guarded('return;'), ''));
 			},
 			[
-				"templates/ScratchOrder/a.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'foo' might not"
-					. " exist - action 'a' of ScratchOrderPresenter registers it only conditionally in"
-					. ' ScratchOrderPresenter::actionA().',
+				'templates/ScratchOrder/a.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter \'foo\' might not exist. | Action \'a\' of ScratchOrderPresenter registers it only conditionally in ScratchOrderPresenter::actionA().',
 				self::unknownInB(),
 			],
 		);
@@ -111,8 +104,7 @@ final class RenderTimePathInvalidationTest extends LatteInvalidationMatrixCase
 						$this->controlRendering(false),
 					),
 					'expect' => [
-						"shared.latte:2 :: orisai.nette.latte.unknownFilter :: Unknown Latte filter 'fmt' - ScratchControl::render()"
-							. ' registers it only after rendering the template.',
+						'shared.latte:2 :: orisai.nette.latte.unknownFilter :: Unknown Latte filter \'fmt\'. | ScratchControl::render() registers it only after rendering the template.',
 					],
 					'reanalysed' => ['ScratchControl.php', 'shared.latte'],
 				],

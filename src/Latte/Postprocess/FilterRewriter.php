@@ -43,6 +43,7 @@ use function count;
 use function in_array;
 use function sprintf;
 use function strtolower;
+use function ucfirst;
 
 final class FilterRewriter extends NodeVisitorAbstract
 {
@@ -476,8 +477,9 @@ final class FilterRewriter extends NodeVisitorAbstract
 		if ($witness !== null) {
 			$this->diagnostics[] = new Diagnostic(
 				$kind === 'filter' ? self::POSSIBLY_UNKNOWN_FILTER : self::POSSIBLY_UNKNOWN_FUNCTION,
-				"Latte $kind '$name' might not exist - $witness.",
+				"Latte $kind '$name' might not exist.",
 				$line,
+				ucfirst($witness) . '.',
 			);
 		} else {
 			$engineWay = $this->engineWayDiagnostic($name, $kind, $line);
@@ -540,13 +542,15 @@ final class FilterRewriter extends NodeVisitorAbstract
 		return $availability['certain']
 			? new Diagnostic(
 				'orisai.nette.latte.unknownFilter',
-				sprintf("Unknown Latte %s '%s' - %s.", $kind, $name, $reason),
+				sprintf("Unknown Latte %s '%s'.", $kind, $name),
 				$line,
+				ucfirst($reason) . '.',
 			)
 			: new Diagnostic(
 				$kind === 'filter' ? self::POSSIBLY_UNKNOWN_FILTER : self::POSSIBLY_UNKNOWN_FUNCTION,
-				sprintf("Latte %s '%s' might not exist - %s.", $kind, $name, $reason),
+				sprintf("Latte %s '%s' might not exist.", $kind, $name),
 				$line,
+				ucfirst($reason) . '.',
 			);
 	}
 
@@ -592,9 +596,9 @@ final class FilterRewriter extends NodeVisitorAbstract
 		if ($spelling !== null) {
 			return new Diagnostic(
 				$kind === 'filter' ? 'orisai.nette.latte.filterCaseMismatch' : 'orisai.nette.latte.functionCaseMismatch',
-				"Latte $kind '$name' differs in case from the registered '$spelling' - Latte 3 resolves $kind names "
-				. 'case-sensitively.',
+				"Latte $kind '$name' differs in case from the registered '$spelling'.",
 				$line,
+				"Latte 3 resolves $kind names case-sensitively.",
 			);
 		}
 
@@ -611,8 +615,9 @@ final class FilterRewriter extends NodeVisitorAbstract
 		if ($unaskedLoaders !== null) {
 			return new Diagnostic(
 				self::POSSIBLY_UNKNOWN_FILTER,
-				"Latte filter '$name' might not exist - the engine's filter loaders are not asked, as $unaskedLoaders.",
+				"Latte filter '$name' might not exist.",
 				$line,
+				"The engine's filter loaders are not asked, as $unaskedLoaders.",
 			);
 		}
 
@@ -622,8 +627,9 @@ final class FilterRewriter extends NodeVisitorAbstract
 		if ($late !== null) {
 			return new Diagnostic(
 				'orisai.nette.latte.unknownFilter',
-				"Unknown Latte filter '$name' - $late registers it only after rendering the template.",
+				"Unknown Latte filter '$name'.",
 				$line,
+				"$late registers it only after rendering the template.",
 			);
 		}
 
@@ -654,16 +660,15 @@ final class FilterRewriter extends NodeVisitorAbstract
 
 		return new Diagnostic(
 			$kind === 'filter' ? self::POSSIBLY_UNKNOWN_FILTER : self::POSSIBLY_UNKNOWN_FUNCTION,
+			sprintf("Latte %s '%s' might not exist.", $kind, $name),
+			$line,
 			sprintf(
-				"Latte %s '%s' might not exist - its renderer %s %s in %s, so the %ss of this template are not known completely.",
-				$kind,
-				$name,
+				'Its renderer %s %s in %s, so the %ss of this template are not known completely.',
 				$openSite['class'],
 				$registration,
 				$openSite['method'],
 				$kind,
 			),
-			$line,
 		);
 	}
 

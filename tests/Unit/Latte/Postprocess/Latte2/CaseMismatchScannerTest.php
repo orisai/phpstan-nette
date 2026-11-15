@@ -22,7 +22,7 @@ final class CaseMismatchScannerTest extends BaseTestCase
 		self::assertSame('orisai.nette.latte.filterCaseMismatch', $diagnostics[0]->getIdentifier());
 		self::assertStringContainsString("'Upper'", $diagnostics[0]->getMessage());
 		self::assertStringContainsString("'upper'", $diagnostics[0]->getMessage());
-		self::assertStringContainsString('Latte 3', $diagnostics[0]->getMessage());
+		self::assertStringContainsString('Latte 3', (string) $diagnostics[0]->getTip());
 		self::assertSame(1, $diagnostics[0]->getLatteLine());
 	}
 

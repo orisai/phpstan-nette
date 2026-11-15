@@ -14,10 +14,10 @@ tests/Integration/Latte/Integration/Fixtures/cross/layout.latte:9:Undefined vari
 tests/Integration/Latte/Integration/Fixtures/cross/page.latte:7:Variable $s provided as int does not match declared type string in 'tests/Integration/Latte/Integration/Fixtures/cross/bad.latte'.
 tests/Integration/Latte/Integration/Fixtures/cross/partial.latte:6:Parameter #1 (mixed) of echo cannot be converted to string.
 tests/Integration/Latte/Integration/Fixtures/cross/partial.latte:6:Undefined variable: $undeclaredFromContext
-tests/Integration/Latte/Integration/Fixtures/declaration-consistency/block-duplicate.latte:2:Variable $x in 'tests/Integration/Latte/Integration/Fixtures/declaration-consistency/block-duplicate.latte#item' is declared as string both natively and via {varType} - the {varType} is redundant.
+tests/Integration/Latte/Integration/Fixtures/declaration-consistency/block-duplicate.latte:2:Variable $x in 'tests/Integration/Latte/Integration/Fixtures/declaration-consistency/block-duplicate.latte#item' is declared as string both natively and via {varType}.
 tests/Integration/Latte/Integration/Fixtures/declaration-consistency/block-impossible.latte:2:Variable $x in 'tests/Integration/Latte/Integration/Fixtures/declaration-consistency/block-impossible.latte#item' is declared via {varType} as int, which is incompatible with its native type string.
 tests/Integration/Latte/Integration/Fixtures/declaration-consistency/block-narrowing.latte:2:Variable $x in 'tests/Integration/Latte/Integration/Fixtures/declaration-consistency/block-narrowing.latte#item' is narrowed via {varType} from its native type Throwable to Exception.
-tests/Integration/Latte/Integration/Fixtures/declaration-consistency/file-duplicate.latte:2:Variable $exact in 'tests/Integration/Latte/Integration/Fixtures/declaration-consistency/file-duplicate.latte' is declared as string both natively and via {varType} - the {varType} is redundant.
+tests/Integration/Latte/Integration/Fixtures/declaration-consistency/file-duplicate.latte:2:Variable $exact in 'tests/Integration/Latte/Integration/Fixtures/declaration-consistency/file-duplicate.latte' is declared as string both natively and via {varType}.
 tests/Integration/Latte/Integration/Fixtures/declaration-consistency/file-impossible.latte:2:Variable $unrelated in 'tests/Integration/Latte/Integration/Fixtures/declaration-consistency/file-impossible.latte' is declared via {varType} as int, which is incompatible with its native type string.
 tests/Integration/Latte/Integration/Fixtures/declaration-consistency/file-narrowing.latte:2:Variable $narrow in 'tests/Integration/Latte/Integration/Fixtures/declaration-consistency/file-narrowing.latte' is narrowed via {varType} from its native type Throwable to Exception.
 tests/Integration/Latte/Integration/Fixtures/declared-parameters.latte:7:Parameter #1 (mixed) of echo cannot be converted to string.
@@ -37,15 +37,15 @@ tests/Integration/Latte/Integration/Fixtures/errors.latte:8:Static property Latt
 tests/Integration/Latte/Integration/Fixtures/filter-slice.latte:4:Dumped type: (int|string)
 tests/Integration/Latte/Integration/Fixtures/internal-access.latte:13:Access to Latte runtime internal $this->getReferringTemplate() from template code.
 tests/Integration/Latte/Integration/Fixtures/internal-access.latte:17:Access to Latte runtime internal $this->global from template code.
-tests/Integration/Latte/Integration/Fixtures/internal-access.latte:7:{snippet}/{snippetArea} needs the snippetDriver provider, only available when createTemplate() receives a control, but no renderer of this template is known (no include, layout or renderer reaches the template) - snippetDriver may be undefined here, so this macro may fatal at runtime.
-tests/Integration/Latte/Integration/Fixtures/internal-access.latte:9:{snippet}/{snippetArea} needs the snippetDriver provider, only available when createTemplate() receives a control, but no renderer of this template is known (no include, layout or renderer reaches the template) - snippetDriver may be undefined here, so this macro may fatal at runtime.
+tests/Integration/Latte/Integration/Fixtures/internal-access.latte:7:{snippet}/{snippetArea} needs the snippetDriver provider, which might be undefined here.
+tests/Integration/Latte/Integration/Fixtures/internal-access.latte:9:{snippet}/{snippetArea} needs the snippetDriver provider, which might be undefined here.
 tests/Integration/Latte/Integration/Fixtures/malformed-define.latte:1:Unexpected end.
 tests/Integration/Latte/Integration/Fixtures/malformed-parameters.latte:1:Unexpected end.
 tests/Integration/Latte/Integration/Fixtures/typed.latte:5:Cannot access property $missing on int.
 tests/Integration/Latte/Integration/Fixtures/typed.latte:5:Parameter #1 (mixed) of echo cannot be converted to string.
 tests/Integration/Latte/Integration/Fixtures/unknown-type.latte:1:Unknown template type class Totally\Missing\ClassName.
-tests/Integration/Latte/Integration/Fixtures/valid.latte:34:{snippet}/{snippetArea} needs the snippetDriver provider, only available when createTemplate() receives a control, but no renderer of this template is known (no include, layout or renderer reaches the template) - snippetDriver may be undefined here, so this macro may fatal at runtime.
-tests/Integration/Latte/Integration/Fixtures/valid.latte:38:{form} needs the uiControl provider, only available when createTemplate() receives a control, but no renderer of this template is known (no include, layout or renderer reaches the template) - uiControl may be undefined here, so this macro may fatal at runtime.
+tests/Integration/Latte/Integration/Fixtures/valid.latte:34:{snippet}/{snippetArea} needs the snippetDriver provider, which might be undefined here.
+tests/Integration/Latte/Integration/Fixtures/valid.latte:38:{form} needs the uiControl provider, which might be undefined here.
 tests/Integration/Latte/Integration/Fixtures/vartype-expression.latte:2:{varType} for $bad with type string is not subtype of native type 1.
 tests/Integration/Latte/Integration/Fixtures/vartype-placement.latte:2:Mid-file {varType} for $stray must sit directly above an assignment to $stray, not above an output tag.
 tests/Integration/Latte/Integration/Fixtures/vartype-placement.latte:4:Variable $wrongName in {varType} does not match assigned variable $named.

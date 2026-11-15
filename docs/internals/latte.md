@@ -1907,10 +1907,9 @@ All of them need `orisai.nette.latte.enabled`; the four Latte-side ones addition
 `orisai.nette.latte.discovery.enabled` (no records, no linked templates, nothing to check).
 
 - **`orisai.nette.latte.fileDiscoveryOpaque`** (PHP side, on the class) — a channel discovery could not resolve:
-  `Template file discovery is opaque: formatTemplateFiles override declared by Acme\Control\FooBase
-  has no assigned discovery formula.`, `Template file discovery is opaque: setFile argument is not
-  statically resolvable.`, `Template file discovery is opaque: presenter name unresolved: no
-  mapping reverse-maps class Acme\Module\BarPresenter.`
+  `Template file discovery is opaque.`, with the channel in the tip: `formatTemplateFiles override declared by
+  Acme\Control\FooBase has no assigned discovery formula.`, `setFile argument is not statically resolvable.`,
+  `presenter name unresolved: no mapping reverse-maps class Acme\Module\BarPresenter.`
 - **`orisai.nette.latte.ineffectiveTemplateMutation`** (PHP side, at the call) — a write proven outside its
   window: `Call to setView() has no effect at this point of the presenter lifecycle.` Only
   provably-out-of-window calls report; the ambiguous state (`maybe`) is silent by construction.
@@ -1960,6 +1959,13 @@ and facts that carry no discovery fact at all (hand-built or restored from an ol
 report `facts carry no discovery fact` rather than an all-empty dump.
 
 ## Error surface
+
+A message is the claim alone, naming what it is about (`Variable $x might not be defined.`, `Latte filter 'foo' might
+not exist.`, `Unknown Latte filter 'late'.`); why — which way assigns or registers it and which does not, a
+registration only after the render, the registration opening a set, the channel discovery could not read — is the
+tip. Baselines match the message, so they stay stable when the explanation changes. A provenance tip
+(`LatteProvenanceTipRule`) is appended on a line of its own after the explanation; `PathVariableIgnoreExtension`
+tells PHPStan's own `variable.undefined` (no tip, or only a provenance one) from `PathVariableRule`'s by the tip.
 
 Latte-specific identifiers (all ordinary, ignorable, baselinable, reported on `.latte` lines):
 
@@ -2346,7 +2352,7 @@ with their square (a branch per variable kept every earlier scope alive), and th
 their own locals (a constant array of more than 256 entries would be generalised and lose them).
 `ImplicitBindingPruner` does not treat this `extract()` as one that poisons the method. `PathVariableRule` reports a read of a maybe-defined variable a marker names — once per read, not once per context
 clone — as
-`orisai.nette.latte.possiblyUndefinedVariable` (`Variable $x might not be defined - <reason>.`), a never-defined
+`orisai.nette.latte.possiblyUndefinedVariable` (`Variable $x might not be defined.`, the reason as the tip), a never-defined
 late one as `variable.undefined` naming the render, and a never-defined name in a method whose marker carries an
 opening as `possiblyUndefinedVariable` with the opening; `PathVariableIgnoreExtension` drops PHPStan's own
 `variable.undefined` message for exactly those reads, and for an open set PHPStan's `isset.variable`,

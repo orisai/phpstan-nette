@@ -87,8 +87,7 @@ final class RendererVariablesInvalidationTest extends LatteInvalidationMatrixCas
 						self::boxSource(false),
 					),
 					'expect' => [
-						'box.latte:1 :: variable.undefined :: Undefined variable: $value - ' . self::BOX . '::render() assigns it'
-							. ' only after rendering the template.',
+						'box.latte:1 :: variable.undefined :: Undefined variable: $value | ' . self::BOX . '::render() assigns it only after rendering the template.',
 					],
 					'reanalysed' => [self::BOX . '.php', 'box.latte'],
 				],
@@ -193,7 +192,7 @@ PHP);
 	private static function flagFinding(): string
 	{
 		return 'templates/ScratchArticle/default.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $flag'
-			. " might not be defined - action 'default' of " . self::PRESENTER . ' assigns it only conditionally in '
+			. " might not be defined. | Action 'default' of " . self::PRESENTER . ' assigns it only conditionally in '
 			. self::PRESENTER . '::actionDefault().';
 	}
 

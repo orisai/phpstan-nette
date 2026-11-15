@@ -281,9 +281,9 @@ final class FormShapeUnknownAccessRule implements Rule
 			}
 
 			return [
-				RuleErrorBuilder::message("Form value '" . $displayName . "' may not exist; the form shape is open.")
+				RuleErrorBuilder::message("Form value '" . $displayName . "' may not exist.")
 					->identifier('orisai.nette.forms.unknownAccess')
-					->tip('Form shape opened by: ' . $this->reasons($shape))
+					->tip('The form shape is open. Form shape opened by: ' . $this->reasons($shape))
 					->line($node->getStartLine())
 					->build(),
 			];
@@ -335,10 +335,10 @@ final class FormShapeUnknownAccessRule implements Rule
 		if ($walk->getOutcome() === ComponentPathWalk::OUTCOME_INVALID_NAME) {
 			return [
 				RuleErrorBuilder::message(
-					"Form component path '" . $displayName . "' has an invalid segment '"
-					. $walk->getSegment() . "'; a component name must be a non-empty alphanumeric string.",
+					"Form component path '" . $displayName . "' has an invalid segment '" . $walk->getSegment() . "'.",
 				)
 					->identifier('orisai.nette.forms.shapeInvalidComponentName')
+					->tip('A component name must be a non-empty alphanumeric string.')
 					->line($node->getStartLine())
 					->build(),
 			];

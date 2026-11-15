@@ -107,10 +107,8 @@ PHP);
 			self::assertSame("$relSrc/SpawnDynamicFilePresenter.php", $messages[0]['file']);
 			self::assertSame(11, $messages[0]['line']);
 			self::assertTrue($messages[0]['ignorable'], 'discovery opaques must stay baselineable');
-			self::assertSame(
-				'Template file discovery is opaque: setFile argument is not statically resolvable.',
-				$messages[0]['message'],
-			);
+			self::assertSame('Template file discovery is opaque.', $messages[0]['message']);
+			self::assertSame('setFile argument is not statically resolvable.', $messages[0]['tip'] ?? null);
 
 			self::assertSame(LatteDiscoveryRule::MUTATION_IDENTIFIER, $messages[1]['identifier']);
 			self::assertSame("$relSrc/SpawnLatePresenter.php", $messages[1]['file']);
@@ -127,7 +125,7 @@ PHP);
 
 	/**
 	 * @param array<string, bool|int|string|list<string>> $extraParameters
-	 * @return list<array{file: string, message: string, line: int, ignorable: bool, identifier: string}>
+	 * @return list<array{file: string, message: string, line: int, ignorable: bool, identifier: string, tip?: string}>
 	 */
 	private function discoveryMessages(
 		string $projectRoot,
@@ -154,7 +152,7 @@ PHP);
 			);
 			$process->run();
 
-			/** @var array{files: array<string, array{messages: list<array{message: string, line: int, ignorable: bool, identifier: string}>}>} $decoded */
+			/** @var array{files: array<string, array{messages: list<array{message: string, line: int, ignorable: bool, identifier: string, tip?: string}>}>} $decoded */
 			$decoded = Json::decode($process->getOutput(), Json::FORCE_ARRAY);
 
 			$messages = [];

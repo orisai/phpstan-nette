@@ -149,10 +149,10 @@ final class CaseMismatchScanner
 
 		$diagnostics[] = new Diagnostic(
 			$identifier,
-			"Latte $kind '$name' differs in case from the registered '$orig' - Latte 2.x resolves "
-			. "this case-insensitively, but Latte 3 makes $kind resolution case-sensitive and will "
-			. 'break on upgrade.',
+			"Latte $kind '$name' differs in case from the registered '$orig'.",
 			$line,
+			"Latte 2.x resolves this case-insensitively, but Latte 3 makes $kind resolution case-sensitive and will "
+			. 'break on upgrade.',
 		);
 	}
 

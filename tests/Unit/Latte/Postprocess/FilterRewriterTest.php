@@ -106,9 +106,8 @@ final class FilterRewriterTest extends BaseTestCase
 		self::assertCount(1, $diagnostics);
 		self::assertSame(FilterRewriter::POSSIBLY_UNKNOWN_FILTER, $diagnostics[0]->getIdentifier());
 		self::assertSame(
-			"Latte filter 'definitelyNotAFilter' might not exist - the engine's filter loaders are not asked, as the analysed"
-			. ' templates could not be scanned for filter names.',
-			$diagnostics[0]->getMessage(),
+			'Latte filter \'definitelyNotAFilter\' might not exist. | The engine\'s filter loaders are not asked, as the analysed templates could not be scanned for filter names.',
+			$diagnostics[0]->getMessage() . ' | ' . $diagnostics[0]->getTip(),
 		);
 		self::assertSame(3, $diagnostics[0]->getLatteLine());
 	}

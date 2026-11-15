@@ -19,16 +19,11 @@ final class RendererVariablesWorkerAgreementTest extends BaseTestCase
 
 	private const EXPECTED = [
 		'card.latte:1 :: property.nonObject :: Cannot access property $length on string.',
-		'card.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $badge might not be defined -'
-			. ' ScratchCardControl::render() assigns it only conditionally.',
-		'card.latte:3 :: variable.undefined :: Undefined variable: $footer - ScratchCardControl::render() assigns it only'
-			. ' after rendering the template.',
+		'card.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $badge might not be defined. | ScratchCardControl::render() assigns it only conditionally.',
+		'card.latte:3 :: variable.undefined :: Undefined variable: $footer | ScratchCardControl::render() assigns it only after rendering the template.',
 		'line.latte:1 :: property.nonObject :: Cannot access property $length on string.',
-		'line.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $badge might not be defined -'
-			. ' ScratchCardControl::render() assigns it only conditionally.',
-		'open.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $anything might not be defined - its'
-			. ' renderer ScratchOpenControl passes template variables in an array it does not spell out in'
-			. ' ScratchOpenControl::render(), so the variables of this template are not known completely.',
+		'line.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $badge might not be defined. | ScratchCardControl::render() assigns it only conditionally.',
+		'open.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $anything might not be defined. | Its renderer ScratchOpenControl passes template variables in an array it does not spell out in ScratchOpenControl::render(), so the variables of this template are not known completely.',
 	];
 
 	public function testSingleProcessAndSpawnedWorkersAgree(): void

@@ -247,8 +247,7 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 					),
 					'expect' => [
 						'ScratchControl.php:15 :: ' . LatteDiscoveryRule::OPAQUE_IDENTIFIER
-						. ' :: Template file discovery is opaque: convention method templateFile declared by '
-						. 'ScratchTemplateFileTrait has no assigned discovery formula.',
+						. ' :: Template file discovery is opaque. | convention method templateFile declared by ScratchTemplateFileTrait has no assigned discovery formula.',
 						$sharedOrphan,
 					],
 				],

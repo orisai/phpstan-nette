@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use function preg_match;
 use function reset;
 use function sprintf;
+use function ucfirst;
 
 // Tags on the same tracing as filters: a tag the configured engine lacks is known when every way rendering the
 // template registers it on its engine before the render, possibly unknown when only some do (or one registers tags
@@ -78,12 +79,9 @@ final class TagAvailabilityChecker
 		if (!$availability['certain']) {
 			return new Diagnostic(
 				self::POSSIBLY_IDENTIFIER,
-				sprintf(
-					"Latte macro or attribute '%s' might not exist - %s.",
-					$name,
-					$availability['reason'] ?? 'not every way rendering this template registers it',
-				),
+				sprintf("Latte macro or attribute '%s' might not exist.", $name),
 				$line,
+				ucfirst($availability['reason'] ?? 'not every way rendering this template registers it') . '.',
 			);
 		}
 
@@ -91,12 +89,9 @@ final class TagAvailabilityChecker
 		if ($late !== null) {
 			return new Diagnostic(
 				self::IDENTIFIER,
-				sprintf(
-					"Unknown Latte macro or attribute '%s' - %s registers it only after rendering the template.",
-					$name,
-					$late,
-				),
+				sprintf("Unknown Latte macro or attribute '%s'.", $name),
 				$line,
+				$late . ' registers it only after rendering the template.',
 			);
 		}
 
@@ -104,8 +99,9 @@ final class TagAvailabilityChecker
 			? null
 			: new Diagnostic(
 				self::IDENTIFIER,
-				sprintf("Unknown Latte macro or attribute '%s' - %s.", $name, $availability['reason']),
+				sprintf("Unknown Latte macro or attribute '%s'.", $name),
 				$line,
+				ucfirst($availability['reason']) . '.',
 			);
 	}
 

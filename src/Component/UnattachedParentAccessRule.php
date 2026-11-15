@@ -77,21 +77,19 @@ final class UnattachedParentAccessRule implements Rule
 			return [];
 		}
 
-		$error = RuleErrorBuilder::message(sprintf(
-			'Component is not attached to a parent here, so %s() always throws %s.',
-			$method,
-			InvalidStateException::class,
-		))
+		$error = RuleErrorBuilder::message(
+			sprintf('%s() always throws %s here.', $method, InvalidStateException::class),
+		)
 			->identifier('orisai.nette.component.unattachedParentAccess');
 
 		$noThrow = ParentAccessors::noThrowSpelling($method);
 		$error->addTip(
-			$noThrow === null
+			'The component is not attached to a parent here. ' . ($noThrow === null
 				? 'Attach the component first — $container[\'name\'] = $component — and ask afterwards.'
 				: sprintf(
 					'Attach the component first — $container[\'name\'] = $component — or use %s, which answers null instead of throwing.',
 					$noThrow,
-				),
+				)),
 		);
 
 		return [$error->build()];

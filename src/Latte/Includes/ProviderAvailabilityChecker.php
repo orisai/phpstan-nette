@@ -15,6 +15,7 @@ use function count;
 use function implode;
 use function sort;
 use function sprintf;
+use function ucfirst;
 use const SORT_STRING;
 
 // Nette\Bridges\ApplicationLatte\TemplateFactory::setupLatte2() (TemplateFactory.php, ~lines
@@ -110,28 +111,24 @@ final class ProviderAvailabilityChecker
 			$diagnostics[] = $all
 				? new Diagnostic(
 					self::IDENTIFIER,
-					sprintf(
-						'%s needs the %s provider, only available when createTemplate() receives a control, but '
-						. 'every renderer linked to this template creates it standalone (no control argument) - '
-						. '%s is undefined here, so this macro fatals at runtime.',
-						$site['macro'],
-						$site['provider'],
-						$site['provider'],
-					),
+					sprintf('%s needs the %s provider, which is undefined here.', $site['macro'], $site['provider']),
 					$site['line'],
+					'It is only available when createTemplate() receives a control, but every renderer linked to this '
+					. 'template creates it standalone (no control argument), so this macro fatals at runtime.',
 				)
 				: new Diagnostic(
 					self::POSSIBLY_IDENTIFIER,
 					sprintf(
-						'%s needs the %s provider, only available when createTemplate() receives a control, but '
-						. 'renderer %s creates this template standalone (no control argument) - %s may be undefined '
-						. 'here, so this macro may fatal at runtime.',
+						'%s needs the %s provider, which might be undefined here.',
 						$site['macro'],
-						$site['provider'],
-						$standalone[0],
 						$site['provider'],
 					),
 					$site['line'],
+					sprintf(
+						'It is only available when createTemplate() receives a control, but renderer %s creates this '
+						. 'template standalone (no control argument), so this macro may fatal at runtime.',
+						$standalone[0],
+					),
 				);
 		}
 
@@ -161,25 +158,21 @@ final class ProviderAvailabilityChecker
 			$diagnostics[] = $availability['certain']
 				? new Diagnostic(
 					self::IDENTIFIER,
-					sprintf(
-						'%s needs the %s provider, but %s - %s is undefined here, so this macro fatals at runtime.',
-						$site['macro'],
-						$site['provider'],
-						$availability['reason'] ?? 'no way rendering this template adds it',
-						$site['provider'],
-					),
+					sprintf('%s needs the %s provider, which is undefined here.', $site['macro'], $site['provider']),
 					$site['line'],
+					ucfirst($availability['reason'] ?? 'no way rendering this template adds it')
+						. ', so this macro fatals at runtime.',
 				)
 				: new Diagnostic(
 					self::POSSIBLY_IDENTIFIER,
 					sprintf(
-						'%s needs the %s provider, but %s - %s may be undefined here, so this macro may fatal at runtime.',
+						'%s needs the %s provider, which might be undefined here.',
 						$site['macro'],
-						$site['provider'],
-						$availability['reason'] ?? 'not every way rendering this template adds it',
 						$site['provider'],
 					),
 					$site['line'],
+					ucfirst($availability['reason'] ?? 'not every way rendering this template adds it')
+						. ', so this macro may fatal at runtime.',
 				);
 		}
 
@@ -212,16 +205,13 @@ final class ProviderAvailabilityChecker
 		foreach ($sites as $site) {
 			$diagnostics[] = new Diagnostic(
 				self::POSSIBLY_IDENTIFIER,
-				sprintf(
-					'%s needs the %s provider, only available when createTemplate() receives a control, but no '
-					. 'renderer of this template is known (%s) - %s may be undefined here, so this macro may '
-					. 'fatal at runtime.',
-					$site['macro'],
-					$site['provider'],
-					$reason,
-					$site['provider'],
-				),
+				sprintf('%s needs the %s provider, which might be undefined here.', $site['macro'], $site['provider']),
 				$site['line'],
+				sprintf(
+					'It is only available when createTemplate() receives a control, but no renderer of this template is '
+					. 'known (%s), so this macro may fatal at runtime.',
+					$reason,
+				),
 			);
 		}
 

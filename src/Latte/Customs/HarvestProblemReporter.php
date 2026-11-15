@@ -33,7 +33,12 @@ final class HarvestProblemReporter
 			return [];
 		}
 
-		return [new Diagnostic(self::IDENTIFIER, $message, 1)];
+		return [new Diagnostic(
+			self::IDENTIFIER,
+			$message,
+			1,
+			'Its files are left out of the harvest salt, so edits there do not invalidate the analysis.',
+		)];
 	}
 
 	// Moves only for the template that starts or stops hosting the report, e.g. when the first one
@@ -55,8 +60,7 @@ final class HarvestProblemReporter
 			return null;
 		}
 
-		return 'Latte customs harvest: ' . implode('; ', $problems)
-			. ' - its files are left out of the harvest salt, so edits there do not invalidate the analysis.';
+		return 'Latte customs harvest: ' . implode('; ', $problems) . '.';
 	}
 
 }

@@ -268,7 +268,7 @@ final class InvalidationScenario
 		}
 
 		/**
-		 * @var array<string, array{messages: list<array{message: string, line: int|null, identifier: string|null}>}> $files
+		 * @var array<string, array{messages: list<array{message: string, line: int|null, identifier: string|null, tip?: string}>}> $files
 		 */
 		$files = $decoded['files'];
 		/** @var list<string> $notFileSpecific */
@@ -279,7 +279,7 @@ final class InvalidationScenario
 			foreach ($fileMessages['messages'] as $message) {
 				$lines[] = $this->relativize($file) . ':' . ($message['line'] ?? 0)
 					. ' :: ' . ($message['identifier'] ?? '(none)')
-					. ' :: ' . $this->relativize($message['message']);
+					. ' :: ' . $this->relativize(OwnTip::appended($message));
 			}
 		}
 

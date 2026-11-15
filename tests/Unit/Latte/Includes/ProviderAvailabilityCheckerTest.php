@@ -62,9 +62,18 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 		self::assertCount(1, $diagnostics);
 		self::assertSame(ProviderAvailabilityChecker::IDENTIFIER, $diagnostics[0]->getIdentifier());
 		self::assertSame(3, $diagnostics[0]->getLatteLine());
-		self::assertStringContainsString('{control}', $diagnostics[0]->getMessage());
-		self::assertStringContainsString('uiControl', $diagnostics[0]->getMessage());
-		self::assertStringContainsString('standalone', $diagnostics[0]->getMessage());
+		self::assertStringContainsString(
+			'{control}',
+			$diagnostics[0]->getMessage() . ' | ' . $diagnostics[0]->getTip(),
+		);
+		self::assertStringContainsString(
+			'uiControl',
+			$diagnostics[0]->getMessage() . ' | ' . $diagnostics[0]->getTip(),
+		);
+		self::assertStringContainsString(
+			'standalone',
+			$diagnostics[0]->getMessage() . ' | ' . $diagnostics[0]->getTip(),
+		);
 	}
 
 	public function testPossiblyUnavailableWhenNoIncludeLayoutOrRendererReachesTheTemplate(): void
@@ -75,10 +84,8 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 		self::assertSame(ProviderAvailabilityChecker::POSSIBLY_IDENTIFIER, $diagnostics[0]->getIdentifier());
 		self::assertSame(3, $diagnostics[0]->getLatteLine());
 		self::assertSame(
-			'{control} needs the uiControl provider, only available when createTemplate() receives a control, but no'
-			. ' renderer of this template is known (no include, layout or renderer reaches the template) - uiControl'
-			. ' may be undefined here, so this macro may fatal at runtime.',
-			$diagnostics[0]->getMessage(),
+			'{control} needs the uiControl provider, which might be undefined here. | It is only available when createTemplate() receives a control, but no renderer of this template is known (no include, layout or renderer reaches the template), so this macro may fatal at runtime.',
+			$diagnostics[0]->getMessage() . ' | ' . $diagnostics[0]->getTip(),
 		);
 	}
 
@@ -99,7 +106,7 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 		self::assertStringContainsString(
 			'no renderer of this template is known (none of its renderers (' . FactoryVarsUserService::class
 			. ') could be analysed)',
-			$diagnostics[0]->getMessage(),
+			$diagnostics[0]->getMessage() . ' | ' . $diagnostics[0]->getTip(),
 		);
 	}
 
@@ -159,9 +166,12 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 		self::assertSame(3, $diagnostics[0]->getLatteLine());
 		self::assertStringContainsString(
 			'renderer ' . FactoryVarsStandaloneControl::class . ' creates',
-			$diagnostics[0]->getMessage(),
+			$diagnostics[0]->getMessage() . ' | ' . $diagnostics[0]->getTip(),
 		);
-		self::assertStringContainsString('may be undefined', $diagnostics[0]->getMessage());
+		self::assertStringContainsString(
+			'might be undefined',
+			$diagnostics[0]->getMessage() . ' | ' . $diagnostics[0]->getTip(),
+		);
 	}
 
 	// A template with no provider-requiring macro at all: silent regardless of how certainly every

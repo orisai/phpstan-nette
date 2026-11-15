@@ -101,8 +101,9 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			[self::FixtureDir . '/DiscoverySetFileOpaquePresenter.php'],
 			[
 				[
-					'Template file discovery is opaque: setFile argument is not statically resolvable.',
+					'Template file discovery is opaque.',
 					13,
+					'setFile argument is not statically resolvable.',
 				],
 			],
 		);
@@ -116,8 +117,9 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			[self::FixtureDir . '/DiscoveryInheritedOpaqueBase.php'],
 			[
 				[
-					'Template file discovery is opaque: setFile argument is not statically resolvable.',
+					'Template file discovery is opaque.',
 					13,
+					'setFile argument is not statically resolvable.',
 				],
 			],
 		);
@@ -132,8 +134,9 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			[self::FixtureDir . '/DiscoveryInheritedOpaqueControl.php'],
 			[
 				[
-					'Template file discovery is opaque: setFile argument is not statically resolvable.',
+					'Template file discovery is opaque.',
 					5,
+					'setFile argument is not statically resolvable.',
 				],
 			],
 		);
@@ -157,9 +160,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			[self::FixtureDir . '/DiscoveryDynamicReturnControl.php'],
 			[
 				[
-					'Template file discovery is opaque: convention method getFormTemplateFile declared by '
-					. DiscoveryDynamicReturnControl::class . ' has no assigned discovery formula.',
+					'Template file discovery is opaque.',
 					5,
+					'convention method getFormTemplateFile declared by '
+					. DiscoveryDynamicReturnControl::class . ' has no assigned discovery formula.',
 				],
 			],
 		);
@@ -171,9 +175,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			[self::FixtureDir . '/DiscoveryUnassignedPresenter.php'],
 			[
 				[
-					'Template file discovery is opaque: formatTemplateFiles override declared by '
-					. DiscoveryUnassignedPresenter::class . ' has no assigned discovery formula.',
+					'Template file discovery is opaque.',
 					7,
+					'formatTemplateFiles override declared by '
+					. DiscoveryUnassignedPresenter::class . ' has no assigned discovery formula.',
 				],
 			],
 		);
@@ -187,9 +192,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			[self::FixtureDir . '/DiscoveryUnmappedEndpoint.php'],
 			[
 				[
-					'Template file discovery is opaque: presenter name unresolved: no mapping reverse-maps class '
-					. DiscoveryUnmappedEndpoint::class . '.',
+					'Template file discovery is opaque.',
 					9,
+					'presenter name unresolved: no mapping reverse-maps class '
+					. DiscoveryUnmappedEndpoint::class . '.',
 				],
 			],
 		);
@@ -241,9 +247,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			[self::FixtureDir . '/DiscoveryUnmappedAbstractRenderer.php'],
 			[
 				[
-					'Template file discovery is opaque: presenter name unresolved: no mapping reverse-maps class '
-					. DiscoveryUnmappedAbstractRenderer::class . '.',
+					'Template file discovery is opaque.',
 					9,
+					'presenter name unresolved: no mapping reverse-maps class '
+					. DiscoveryUnmappedAbstractRenderer::class . '.',
 				],
 			],
 		);

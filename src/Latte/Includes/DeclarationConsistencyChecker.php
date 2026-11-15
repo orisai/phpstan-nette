@@ -172,12 +172,13 @@ final class DeclarationConsistencyChecker
 				new Diagnostic(
 					'orisai.nette.latte.duplicateDeclaration',
 					sprintf(
-						"Variable \$%s in '%s' is declared as %s both natively and via {varType} - the {varType} is redundant.",
+						"Variable \$%s in '%s' is declared as %s both natively and via {varType}.",
 						$name,
 						$targetLabel,
 						$overrideType,
 					),
 					$line,
+					'The {varType} is redundant.',
 				),
 			];
 		}
