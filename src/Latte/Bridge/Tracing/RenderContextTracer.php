@@ -6,6 +6,7 @@ use Closure as PhpClosure;
 use Nette\Application\UI\Control as UiControl;
 use Nette\Application\UI\Presenter as UiPresenter;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
+use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
@@ -69,15 +70,22 @@ final class RenderContextTracer
 	/** @var list<array{kind: string, path: string, view: string|null}> */
 	private array $renderTargets = [];
 
+	private ?TemplateLocators $locators;
+
+	/** @var list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>}> */
+	private array $located = [];
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
 		CallResolver $calls,
 		VendorBoundary $boundary,
 		TemplateRecognizer $recognizer,
-		NetteModel $nette
+		NetteModel $nette,
+		?TemplateLocators $locators = null
 	)
 	{
+		$this->locators = $locators;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
 		$this->calls = $calls;
@@ -117,17 +125,15 @@ final class RenderContextTracer
 		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			: null;
-		$hooks = new LatteTraceHooks(
-			new TemplateEffects(
-				$this->recognizer,
-				$this->typer,
-				new TemplatePathResolver($this->reflectionProvider, $this->summaries, $this->calls),
-				$this->calls,
-				$this->summaries,
-			),
-			$this->nette,
-			$createTemplate,
+		$effects = new TemplateEffects(
+			$this->recognizer,
+			$this->typer,
+			new TemplatePathResolver($this->reflectionProvider, $this->summaries, $this->calls),
+			$this->calls,
+			$this->summaries,
+			$this->locators,
 		);
+		$hooks = new LatteTraceHooks($effects, $this->nette, $createTemplate);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -254,6 +260,8 @@ final class RenderContextTracer
 			$readSet[] = $file;
 		}
 
+		$this->located = $effects->getLocated();
+
 		$facts = [];
 		foreach ($contexts as [$observation, $label]) {
 			$registry = $observation->getRegistry();
@@ -338,6 +346,16 @@ final class RenderContextTracer
 	public function getRenderTargets(): array
 	{
 		return $this->renderTargets;
+	}
+
+	// The calls of the last traced class a template locator was asked about, with what it answered.
+
+	/**
+	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>}>
+	 */
+	public function getLocated(): array
+	{
+		return $this->located;
 	}
 
 	// The files those methods set on the own template.

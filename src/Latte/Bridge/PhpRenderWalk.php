@@ -19,6 +19,8 @@ use OriPhpstan\Nette\Latte\Bridge\Tracing\RenderContextTracer;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplatePathResolver;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
+use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
+use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Nette\NetteModel;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
@@ -72,6 +74,7 @@ use function ltrim;
 use function preg_match;
 use function sort;
 use function spl_object_id;
+use function sprintf;
 use function strlen;
 use function strncmp;
 use function strpos;
@@ -204,11 +207,14 @@ final class PhpRenderWalk
 
 	private RenderContextTracer $tracer;
 
+	private TemplateLocators $locators;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
 	 * @param list<array{string, string}|string> $vendorFollow vendor methods whose bodies are followed, as pairs or
 	 * `Class::method`
+	 * @param list<TemplateLocator> $templateLocators
 	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -218,9 +224,11 @@ final class PhpRenderWalk
 		DiscoveryResolver $discoveryResolver,
 		?AbsentClassLog $absentClassLog = null,
 		array $earlyTerminatingMethodCalls = [],
-		array $vendorFollow = []
+		array $vendorFollow = [],
+		array $templateLocators = []
 	)
 	{
+		$this->locators = new TemplateLocators($templateLocators);
 		$this->reflectionProvider = $reflectionProvider;
 		$this->templateFactoryDefault = $templateFactoryDefault;
 		$this->discoveryResolver = $discoveryResolver;
@@ -246,6 +254,7 @@ final class PhpRenderWalk
 			$this->boundary,
 			$this->recognizer,
 			new NetteModel($earlyTerminatingMethodCalls),
+			$this->locators,
 		);
 	}
 
@@ -520,7 +529,7 @@ final class PhpRenderWalk
 			},
 		);
 
-		$discovery = $this->withRenderTargets($discovery, $lifecycle['presenter']);
+		$discovery = $this->withLocated($this->withRenderTargets($discovery, $lifecycle['presenter']));
 
 		return new PhpRenderFacts(
 			$this->finalizeAssignments($assignmentBuilder),
@@ -703,7 +712,88 @@ final class PhpRenderWalk
 
 		return $this->hasTemplateSurface($classReflection)
 			|| $this->callsCreateTemplate($classReflection, $ownFile)
-			|| $this->usesAnEngine($classReflection, $ownFile);
+			|| $this->usesAnEngine($classReflection, $ownFile)
+			|| $this->callsALocatedMethod($classReflection, $ownFile);
+	}
+
+	// A class calling a method a template locator knows the templates of - or one of that name on a receiver the walk
+	// cannot type here; the trace decides what it renders.
+	private function callsALocatedMethod(ClassReflection $classReflection, string $file): bool
+	{
+		$locators = $this->locators;
+		foreach ($this->summaries->methodNodesByLine($file) as $method) {
+			foreach ((new NodeFinder())->find(
+				$method,
+				static fn (Node $node): bool => ($node instanceof MethodCall || $node instanceof StaticCall)
+					&& $node->name instanceof Identifier
+					&& $locators->locates($node->name->toString()),
+			) as $call) {
+				if (!$call instanceof MethodCall && !$call instanceof StaticCall) {
+					continue;
+				}
+
+				$target = $this->calls->resolve($call, $classReflection, $classReflection);
+				if ($target === null && $call instanceof MethodCall && $call->name instanceof Identifier) {
+					$receiver = $this->recognizer->classOfReceiverExpr($call->var, $classReflection, $classReflection);
+					if ($receiver === null) {
+						return true;
+					}
+
+					$native = $receiver->getNativeReflection();
+					$target = $native->hasMethod($call->name->toString())
+						? $native->getMethod($call->name->toString())
+						: null;
+				}
+
+				if ($target !== null && $locators->forMethod($target) !== null) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	// What the template locators answered for the calls of the traced class: a call they could not locate is
+	// opaque, a file they name that does not exist missing; the probes and the listings they read are inputs.
+	private function withLocated(DiscoveryFact $discovery): DiscoveryFact
+	{
+		$opaques = [];
+		$missing = [];
+		$probes = [];
+		foreach ($this->tracer->getLocated() as $located) {
+			foreach ($located['listings'] as $directory) {
+				$probes[] = [
+					'path' => $directory,
+					'kind' => DiscoveryFact::PROBE_LISTING,
+					'result' => TemplateDirectoryListing::digestOf(TemplateDirectoryListing::names($directory)),
+				];
+			}
+
+			$by = sprintf('template locator %s for %s()', $located['locator'], $located['call']);
+			if ($located['targets'] === null) {
+				$opaques[] = ['reason' => $by . ' could not locate the template of the call', 'line' => $located['line']];
+
+				continue;
+			}
+
+			foreach ($located['targets'] as $target) {
+				if ($target['kind'] !== TemplatePathResolver::LITERAL || is_file($target['path'])) {
+					continue;
+				}
+
+				$missing[] = [
+					'path' => $this->discoveryResolver->relativize($target['path']),
+					'file' => $located['file'],
+					'line' => $located['line'],
+					'reason' => 'Located by ' . $by . '.',
+				];
+			}
+		}
+
+		return $opaques === [] && $missing === [] && $probes === []
+			? $discovery
+			: $discovery->withLocated($opaques, $missing, $probes);
 	}
 
 	// A class rendering through a Latte engine of its own - created in place or held in a property.

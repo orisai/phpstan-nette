@@ -156,6 +156,14 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 		return [];
 	}
 
+	/**
+	 * @return array<string, mixed>
+	 */
+	protected function scratchServices(): array
+	{
+		return [];
+	}
+
 	protected function newScenario(string $name): InvalidationScenario
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -173,6 +181,7 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 					'orisai.nette.latte.firstPartyPaths' => [$paths[0]],
 				] + $this->scratchParameters(dirname($paths[0])) + $this->extraParameters,
 				[dirname($paths[0]) . '/corpus-autoload.php'],
+				$this->scratchServices(),
 			)->getConfigPath(),
 		);
 	}

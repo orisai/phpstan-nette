@@ -407,6 +407,7 @@ services:
 			absentClassLog: @latteAbsentClassLog
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			vendorFollow: @orisai.nette.configuration::get(latte.followVendor)
+			templateLocators: tagged(orisai.nette.latte.templateLocator)
 		autowired: false
 
 	# The classes a render walk found absent, recorded into the envelope being computed.
@@ -428,6 +429,7 @@ services:
 			reflectionProvider: @reflectionProvider
 			absentClassLog: @latteAbsentClassLog
 			followVendor: @orisai.nette.configuration::get(latte.followVendor)
+			templateLocators: tagged(orisai.nette.latte.templateLocator)
 		autowired: false
 
 	# Per-run pure verdict component (see PairingJudge's own class doc); reflectionProvider is left

@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
+use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -101,6 +102,14 @@ final class LatteDiscoveryRule implements Rule
 			&& $discovery !== null
 			&& !self::nothingToDiscover($classReflection, $facts, $scope->getFile(), $ownSetFileLines)
 		) {
+			foreach ($discovery->getMissing() as $missing) {
+				$errors[] = RuleErrorBuilder::message(sprintf("Template file '%s' does not exist.", $missing['path']))
+					->identifier(TemplateTypeChecker::MISSING_IDENTIFIER)
+					->tip($missing['reason'])
+					->line($missing['file'] === $scope->getFile() ? $missing['line'] : $node->getStartLine())
+					->build();
+			}
+
 			foreach ($discovery->getOpaques() as $opaque) {
 				// With no mapping source configured every presenter reads as unmapped, which tells the user
 				// nothing; the fact keeps the opaque, so templateMissing still backs off from it.

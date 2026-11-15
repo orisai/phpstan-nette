@@ -955,6 +955,57 @@ public function actionDetail(int $id): void
   naming a way lacking it.
 - Editing the assignment, or the declaration its type comes from, analyses the affected templates again.
 
+### Latte template locators
+
+A library rendering templates by name — a mail manager's `createMessage('welcome', $params)`, a PDF builder's
+`render('contract')` — builds the path from its own configuration, which the analysis cannot read. Share the code your
+application uses instead: implement `OriPhpstan\Nette\Latte\Locator\TemplateLocator` and register it as a service
+tagged `orisai.nette.latte.templateLocator`.
+
+```php
+final class MailTemplateLocator implements TemplateLocator
+{
+
+	public function getCalls(): array
+	{
+		return ['h4kuna\MailManager\MailManager::createMessage'];
+	}
+
+	public function locate(LocatorCall $call): ?LocatedTemplates
+	{
+		$directory = MailConfig::TEMPLATE_DIR; // the value the application itself uses
+		$name = $call->getStringArgument(0);
+		if ($name === null) {
+			$call->dependsOnDirectoryListing($directory);
+
+			return new LocatedTemplates([$directory . '/*.latte'], 1, true);
+		}
+
+		return new LocatedTemplates([$directory . '/' . $name . '.latte'], 1, true);
+	}
+
+}
+```
+
+```neon
+services:
+	-
+		class: App\PHPStan\MailTemplateLocator
+		tags: [orisai.nette.latte.templateLocator]
+```
+
+- `getCalls()` lists the methods (`Class::method`, a call of the method declared by that class or a subclass).
+- `locate()` gets the call: `getStringArgument()` is the string an argument is known to be (a literal, a class
+  constant), `getArgument()` the expression. It answers with the template files (absolute, `*` in a file name for any
+  part of it), the position of the argument holding the template parameters, and whether the template factory sets the
+  template up (its variables, providers and filters) or a bare engine renders it. Null means it cannot tell.
+- The located template is rendered like any other: its parameters type it, and every call is a way of its own. A
+  located file that does not exist is `orisai.nette.latte.templateMissing` at the call; a call the locator cannot locate
+  is `orisai.nette.latte.fileDiscoveryOpaque`; a pattern links every existing match as possibly rendered.
+- An implementation must be pure: the same call and inputs, the same answer. Its own source is an input; declare every
+  other file it reads (`dependsOnFile()`) and every directory it lists (`dependsOnDirectoryListing()`), so editing one
+  re-analyses the callers. Nothing inside vendor is reported.
+
 ### Latte template customs
 
 A template declaring `{templateType}` gets that class's public methods tagged `@filter` or `@function` as its own

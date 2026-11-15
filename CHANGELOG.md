@@ -96,6 +96,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   on the subclass; nothing inside vendor is reported
 - Latte: a local built by element writes (`$rows[] = new Row()`), destructured from an array, or assigned an array
   literal types the template variables it is assigned to
+- Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services (tag `orisai.nette.latte.templateLocator`) tell the
+  tracer which templates a library call renders by name, with the application's own code; a located file that does
+  not exist is `orisai.nette.latte.templateMissing` at the call
 - Latte: tags registered at render time — Latte 2 `onCompile[]` handlers installing macro sets or adding macros,
   `addMacro()`, Latte 3 `addExtension(new X)` with its tags, filters, functions and providers — follow the render paths
   like filters; a tag only some paths register is `orisai.nette.latte.possiblyUnknownMacro`

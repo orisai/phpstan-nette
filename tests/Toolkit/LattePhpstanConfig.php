@@ -51,13 +51,15 @@ final class LattePhpstanConfig
 	 * {templateType} resolution is a runtime autoload, not a ReflectionProvider read) has no other
 	 * way in. Each such file must require the project autoloader itself: NEON list merging does not
 	 * guarantee it runs after the included config's own entry.
+	 * @param array<string, mixed> $services additional `services:`
 	 */
 	public static function create(
 		string $realConfigPath,
 		array $paths,
 		?string $tmpDir = null,
 		array $extraParameters = [],
-		array $extraBootstrapFiles = []
+		array $extraBootstrapFiles = [],
+		array $services = []
 	): self
 	{
 		$tmpDir ??= sys_get_temp_dir() . '/latte-phpstan-' . getmypid() . '-' . uniqid('', true);
@@ -100,7 +102,7 @@ final class LattePhpstanConfig
 				[
 					'includes' => [$realConfigPath],
 					'parameters' => array_merge($parameters, self::groupParameters($mergedParameters)),
-				],
+				] + ($services === [] ? [] : ['services' => $services]),
 				true,
 			),
 		);

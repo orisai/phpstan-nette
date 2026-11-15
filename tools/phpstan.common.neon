@@ -187,6 +187,16 @@ parameters:
 			identifier: phpstanApi.method
 			path: ../src/Forms/Index/RegistrationIndex.php
 
+		# The template locator API is called by applications' locators, not by the library.
+		-
+			identifier: shipmonk.deadMethod
+			path: ../src/Latte/Locator/LocatedTemplates.php
+			reportUnmatched: false
+		-
+			identifier: shipmonk.deadMethod
+			path: ../src/Latte/Locator/LocatorCall.php
+			reportUnmatched: false
+
 		# Catalogs are read by reflection only, never called.
 		-
 			identifier: shipmonk.deadMethod
