@@ -261,6 +261,10 @@ final class LatteDebugDumpRule implements Rule
 				$lines[] = 'loader filters: ' . $this->describeNames(array_keys($harvested->getLoaderFilters()));
 			}
 
+			if ($harvested->getUnaskedFilterLoaders() !== null) {
+				$lines[] = 'loader filters: not asked, as ' . $harvested->getUnaskedFilterLoaders();
+			}
+
 			$lines[] = 'global functions: ' . $this->describeHarvestEntries(
 				$harvested->getFunctions(),
 				$harvested->getFunctionOriginalNames(),

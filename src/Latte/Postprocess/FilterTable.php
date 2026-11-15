@@ -33,6 +33,8 @@ final class FilterTable
 
 	private ?FilterLoaderProbe $filterLoaders;
 
+	private ?string $unaskedFilterLoaders;
+
 	/** @var array<string, array{string, string, bool, bool}|null> */
 	private array $loaderEntries = [];
 
@@ -59,6 +61,7 @@ final class FilterTable
 
 		$harvested ??= HarvestedCustoms::empty();
 		$this->filterLoaders = $harvested->getFilterLoaders();
+		$this->unaskedFilterLoaders = $harvested->getUnaskedFilterLoaders();
 		foreach ($harvested->getFilters() as $name => $callable) {
 			$this->registerHarvested($name, $callable, $harvested->isExtensionHarvest());
 		}
@@ -120,6 +123,11 @@ final class FilterTable
 		$loaded = $this->resolveFromLoaders($writtenName ?? $lowerName);
 
 		return $loaded === null ? null : [$loaded[0], $loaded[1], $loaded[2], false, $loaded[3], null];
+	}
+
+	public function getUnaskedFilterLoaders(): ?string
+	{
+		return $this->unaskedFilterLoaders;
 	}
 
 	// The registered spelling a case-sensitive miss differs from only in case, if any.

@@ -12,7 +12,9 @@ use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\ProviderAvailabilityChecker;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Parser\LatteRoutingParser;
 use OriPhpstan\Nette\Latte\Runtime\Diag;
 use PhpParser\Node\Arg;
@@ -89,9 +91,11 @@ final class LatteRoutingParserProviderAvailabilityTest extends PHPStanTestCase
 			$root = $dir . '/templates';
 			FileSystem::write($root . '/' . self::TemplateRel, $latte);
 
+			$store = $this->store($dir, $rendererClasses);
 			$checker = new ProviderAvailabilityChecker(
 				new FixtureRecordSourceContainer($this->recordSource($dir)),
-				$this->store($dir, $rendererClasses),
+				$store,
+				new TemplateEdgeIndex(new LatteUniverse([$root], $root), TestAdapter::accessor(), null, $store, true),
 				true,
 			);
 

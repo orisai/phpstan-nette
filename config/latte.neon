@@ -685,6 +685,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Includes\ProviderAvailabilityChecker
 		arguments:
 			store: @latteDiscoveryStore
+			index: @latteTemplateEdgeIndex
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 		autowired: false
 

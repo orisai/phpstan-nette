@@ -75,6 +75,8 @@ final class HarvestedCustoms
 	/** @var array<string, callable(mixed...): mixed> */
 	private array $loaderFilters;
 
+	private ?string $unaskedFilterLoaders;
+
 	private string $saltHash;
 
 	/**
@@ -106,7 +108,8 @@ final class HarvestedCustoms
 		array $sourceNotes = [],
 		array $sourceProblems = [],
 		?FilterLoaderProbe $filterLoaders = null,
-		array $loaderFilters = []
+		array $loaderFilters = [],
+		?string $unaskedFilterLoaders = null
 	)
 	{
 		$this->filters = $filters;
@@ -123,6 +126,7 @@ final class HarvestedCustoms
 		$this->extensionSources = $extensionSources;
 		$this->filterLoaders = $filterLoaders;
 		$this->loaderFilters = $loaderFilters;
+		$this->unaskedFilterLoaders = $unaskedFilterLoaders;
 		$this->saltHash = self::computeSaltHash(
 			$filters,
 			$functions,
@@ -134,6 +138,7 @@ final class HarvestedCustoms
 			$providerTypes,
 			$extensionSources,
 			$loaderFilters,
+			$unaskedFilterLoaders,
 		);
 	}
 
@@ -218,6 +223,7 @@ final class HarvestedCustoms
 			$problems,
 			$this->filterLoaders,
 			$this->loaderFilters,
+			$this->unaskedFilterLoaders,
 		);
 	}
 
@@ -242,6 +248,7 @@ final class HarvestedCustoms
 			$this->sourceProblems,
 			$filterLoaders,
 			$this->loaderFilters,
+			$this->unaskedFilterLoaders,
 		);
 	}
 
@@ -289,14 +296,12 @@ final class HarvestedCustoms
 			$this->sourceProblems,
 			$filterLoaders,
 			$loaderFilters,
+			$this->unaskedFilterLoaders,
 		);
 	}
 
-	public function withoutFilterLoaders(string $note): self
+	public function withoutFilterLoaders(string $reason): self
 	{
-		$notes = $this->sourceNotes;
-		$notes[] = $note;
-
 		return new self(
 			$this->filters,
 			$this->functions,
@@ -308,9 +313,17 @@ final class HarvestedCustoms
 			$this->features,
 			$this->providerTypes,
 			$this->extensionSources,
-			$notes,
+			$this->sourceNotes,
 			$this->sourceProblems,
+			null,
+			[],
+			$reason,
 		);
+	}
+
+	public function getUnaskedFilterLoaders(): ?string
+	{
+		return $this->unaskedFilterLoaders;
 	}
 
 	public function getFilterLoaders(): ?FilterLoaderProbe
@@ -446,7 +459,8 @@ final class HarvestedCustoms
 		array $features,
 		array $providerTypes,
 		array $extensionSources,
-		array $loaderFilters
+		array $loaderFilters,
+		?string $unaskedFilterLoaders
 	): string
 	{
 		$lines = self::canonicalCallableLines('filter', $filters);
@@ -485,6 +499,10 @@ final class HarvestedCustoms
 		foreach ($loaderFilters as $name => $callable) {
 			$lines[] = "loaderFilter\x1f" . $name . "\x1f" . self::describeCallable($callable) . "\x1f"
 				. self::describeCallableSource($callable);
+		}
+
+		if ($unaskedFilterLoaders !== null) {
+			$lines[] = "unaskedFilterLoaders\x1f" . $unaskedFilterLoaders;
 		}
 
 		return sha1(implode("\n", $lines));

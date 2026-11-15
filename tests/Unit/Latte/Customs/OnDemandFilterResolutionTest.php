@@ -118,11 +118,24 @@ final class OnDemandFilterResolutionTest extends BaseTestCase
 
 		self::assertNull($harvested->getFilterLoaders());
 		self::assertSame([], $harvested->getLoaderFilters());
+		self::assertSame([], $harvested->getSourceNotes());
 		self::assertSame(
-			['filter loaders are not asked - the analysed templates could not be scanned for filter names'],
-			$harvested->getSourceNotes(),
+			'the analysed templates could not be scanned for filter names',
+			$harvested->getUnaskedFilterLoaders(),
 		);
-		self::assertNull($this->filterTable($harvested)->resolveForTemplate('dyn', null, null, 'dyn'));
+		self::assertNotSame(
+			HarvestedCustoms::empty()->getSaltHash(),
+			HarvestedCustoms::empty()->withoutFilterLoaders(
+				'the analysed templates could not be scanned for filter names',
+			)
+				->getSaltHash(),
+		);
+		$table = $this->filterTable($harvested);
+		self::assertNull($table->resolveForTemplate('dyn', null, null, 'dyn'));
+		self::assertSame(
+			'the analysed templates could not be scanned for filter names',
+			$table->getUnaskedFilterLoaders(),
+		);
 	}
 
 	public function testNoLoaderKeepsTheStaticHarvest(): void

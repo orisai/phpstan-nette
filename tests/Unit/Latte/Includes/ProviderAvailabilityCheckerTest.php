@@ -13,15 +13,19 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
+use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\ProviderAvailabilityChecker;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Postprocess\ProviderMacroScanner;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Discovery\Fixtures\FixtureRecordSourceContainer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsControlRenderer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsDisagreeingControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsStandaloneControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsUserService;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsVendorDefaultPresenter;
 use function array_map;
 use function getmypid;
@@ -61,14 +65,48 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 		self::assertStringContainsString('standalone', $diagnostics[0]->getMessage());
 	}
 
-	// SILENT CASE 1/4: no store records at all - OPEN, never false-close, matching
-	// FactoryProvidedVars::resolve()'s own "$classNames === [] -> $nothing" clause.
-	public function testSilentWhenNoStoreRecordsExist(): void
+	public function testPossiblyUnavailableWhenNoIncludeLayoutOrRendererReachesTheTemplate(): void
 	{
-		self::assertSame([], $this->check([], [self::CONTROL_SITE]));
+		$diagnostics = $this->check([], [self::CONTROL_SITE]);
+
+		self::assertCount(1, $diagnostics);
+		self::assertSame(ProviderAvailabilityChecker::POSSIBLY_IDENTIFIER, $diagnostics[0]->getIdentifier());
+		self::assertSame(3, $diagnostics[0]->getLatteLine());
+		self::assertSame(
+			'{control} needs the uiControl provider, only available when createTemplate() receives a control, but no'
+			. ' renderer of this template is known (no include, layout or renderer reaches the template) - uiControl'
+			. ' may be undefined here, so this macro may fatal at runtime.',
+			$diagnostics[0]->getMessage(),
+		);
 	}
 
-	// SILENT CASE 2/4: the linked renderer's OWN instance really does reach the factory
+	public function testSilentWhenOnlyAnIncludeReachesTheTemplate(): void
+	{
+		self::assertSame(
+			[],
+			$this->check([], [self::CONTROL_SITE], true, ['includer.latte' => "{include 'page.latte'}\n"]),
+		);
+	}
+
+	public function testPossiblyUnavailableWhenNoLinkedRendererQualifies(): void
+	{
+		$diagnostics = $this->check([FactoryVarsUserService::class], [self::CONTROL_SITE]);
+
+		self::assertCount(1, $diagnostics);
+		self::assertSame(ProviderAvailabilityChecker::POSSIBLY_IDENTIFIER, $diagnostics[0]->getIdentifier());
+		self::assertStringContainsString(
+			'no renderer of this template is known (none of its renderers (' . FactoryVarsUserService::class
+			. ') could be analysed)',
+			$diagnostics[0]->getMessage(),
+		);
+	}
+
+	public function testSilentWithoutProviderMacroSitesWhenNoRendererIsKnown(): void
+	{
+		self::assertSame([], $this->check([], []));
+	}
+
+	// SILENT CASE 1/3: the linked renderer's OWN instance really does reach the factory
 	// (FactoryVarsControlRenderer inherits the vendor Control::createTemplate() body, which passes
 	// $this) - CONTROL_SELF, never CONTROL_NONE, so nothing is claimed however plainly a uiControl
 	// macro appears in the template.
@@ -89,7 +127,7 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 		self::assertSame([], $this->check([FactoryVarsControlRenderer::class], [$plinkSite]));
 	}
 
-	// SILENT CASE 3/4: two creation paths on the same class (the inherited vendor body AND a
+	// SILENT CASE 2/3: two creation paths on the same class (the inherited vendor body AND a
 	// standalone factory call) - CONTROL_OTHER, which claims nothing rather than guessing which path
 	// a given template took.
 	public function testSilentWhenTheOnlyLinkedRendererProvesControlOther(): void
@@ -97,7 +135,7 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 		self::assertSame([], $this->check([FactoryVarsDisagreeingControl::class], [self::CONTROL_SITE]));
 	}
 
-	// SILENT CASE 4/4: the renderer qualifies (its own template surface resolves) but records NO
+	// SILENT CASE 3/3: the renderer qualifies (its own template surface resolves) but records NO
 	// createTemplate() call site at all - "no observation", deliberately kept distinguishable from
 	// CONTROL_OTHER (both deny the claim, but only OTHER says a call site was actually seen).
 	public function testSilentWhenTheOnlyLinkedRendererHasNoObservedCreateTemplateCall(): void
@@ -139,15 +177,32 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 	/**
 	 * @param list<string> $rendererClasses
 	 * @param list<array{macro: string, provider: string, line: int}> $sites
+	 * @param array<string, string> $otherTemplates
 	 * @return list<Diagnostic>
 	 */
-	private function check(array $rendererClasses, array $sites, bool $enabled = true): array
+	private function check(
+		array $rendererClasses,
+		array $sites,
+		bool $enabled = true,
+		array $otherTemplates = []
+	): array
 	{
 		$dir = $this->scratchDir();
 
 		try {
-			$container = new FixtureRecordSourceContainer($this->recordSource($dir));
-			$checker = new ProviderAvailabilityChecker($container, $this->store($dir, $rendererClasses), $enabled);
+			$root = $dir . '/templates';
+			FileSystem::write($root . '/' . self::TemplateRel, "{control foo}\n");
+			foreach ($otherTemplates as $relativePath => $source) {
+				FileSystem::write($root . '/' . $relativePath, $source);
+			}
+
+			$store = $this->store($dir, $rendererClasses);
+			$checker = new ProviderAvailabilityChecker(
+				new FixtureRecordSourceContainer($this->recordSource($dir)),
+				$store,
+				new TemplateEdgeIndex(new LatteUniverse([$root], $root), TestAdapter::accessor(), null, $store, true),
+				$enabled,
+			);
 
 			return $checker->check(self::TemplateRel, $sites);
 		} finally {
