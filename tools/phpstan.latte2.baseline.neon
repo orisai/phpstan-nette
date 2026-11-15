@@ -37,18 +37,6 @@ parameters:
 			path: ../src/Forms/Type/FormShapeType.php
 
 		-
-			rawMessage: 'Parameter #1 $args of method OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk::classConstArgClassName() expects array<PhpParser\Node\Arg|PhpParser\Node\VariadicPlaceholder>, array<PhpParser\Node\Arg|PhpParser\Node\ArgPlaceholder|PhpParser\Node\VariadicPlaceholder> given.'
-			identifier: argument.type
-			count: 1
-			path: ../src/Latte/Bridge/PhpRenderWalk.php
-
-		-
-			rawMessage: 'Parameter #1 $args of method OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk::firstArgValue() expects array<PhpParser\Node\Arg|PhpParser\Node\VariadicPlaceholder>, array<PhpParser\Node\Arg|PhpParser\Node\ArgPlaceholder|PhpParser\Node\VariadicPlaceholder> given.'
-			identifier: argument.type
-			count: 4
-			path: ../src/Latte/Bridge/PhpRenderWalk.php
-
-		-
 			rawMessage: 'Method OriPhpstan\Nette\Latte\Includes\FactoryProvidedVars::intersect() should return array<string, array{certainty: ''happens''|''maybe''|''never''|''unknown'', type: string, class: string}> but returns array<string, array{certainty: string, type: string, class: non-falsy-string}>.'
 			identifier: return.type
 			count: 1

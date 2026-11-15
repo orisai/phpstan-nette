@@ -1001,17 +1001,19 @@ it as a registered function. A function taking the template as its first paramet
 
 **Harvest — the variable walk.** `PhpRenderWalk::extractTemplateWritesFromMethod()` is one leaf pass
 for both template writes: a `$receiver->x = …` assignment and a `$receiver->addFilter(…)` statement are
-recorded when the receiver passes the same `isTemplateReceiver()` predicate (the trusted
+recorded when the receiver passes the same `TemplateRecognizer::isTemplateReceiver()` predicate (the trusted
 `isTemplateOrigin()` boundary or a template-provenanced local) that `setFile()` and `render()` sites
 use; filters also accept the engine (`isTemplateEngineOf()`: `getLatte()` on such a receiver, or a local
-assigned from one). Every method the walk reaches is walked — the class's ancestors, the helpers it
+assigned from one). The leaves are the statements of the method's summary ([tracing.md](tracing.md)), so a
+statement in a `try`, `catch` or `finally` block, or in a bare `{ … }` block, is read like any other: a
+`catch` lowers it to `maybe` like a branch does. Every method the walk reaches is walked — the class's ancestors, the helpers it
 calls, overridden `createTemplate()` bodies, lifecycle hooks — and so are the methods first-party traits
 give each class of the chain (`declaredMethodNodes()`): a trait's `createTemplate()` override or
 lifecycle hook is called by the vendor, never by a walked method. The result is `PhpRenderFacts`'
 `filters` (one `CallableFact` per name) and `hasOpenFilterSet`, persisted with the facts
 (`PhpFactsCache::FORMAT_VERSION` 14).
 
-**Callables** (`classifyFilterCallable()`), all resolved through PHPStan reflection, never runtime
+**Callables** (`TemplateRecognizer::classifyFilterCallable()`), all resolved through PHPStan reflection, never runtime
 autoloading:
 
 | shape | recorded as |
@@ -1646,7 +1648,7 @@ tripwires the same way the include-semantics probes are. The facts the model enc
   for that method. A presenter keeps one winner per view.
 - **A render with a file argument links like `setFile()`** — `$template->render($file, $params)` and
   `renderToString($file, $params)`, as a statement, an assigned or a returned value
-  (`PhpRenderWalk::templateRenderCallOf()`, on the receivers `setFile()` is read on), add the same
+  (`TemplateRecognizer::templateRenderCallOf()`, on the receivers `setFile()` is read on), add the same
   discovery entry a `setFile($file)` in that method adds, with the same argument classification
   (literal, convention, opaque). They are no `SetFileFact` and no mutation: the call renders the file
   without setting it, so the template's own file is unchanged. A literal-keyed `$params` array is

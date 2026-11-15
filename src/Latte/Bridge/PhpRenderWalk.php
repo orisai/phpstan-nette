@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge;
 
-use Latte\Runtime\FilterInfo;
+use Closure as PhpClosure;
 use Latte\Runtime\Template as LatteRuntimeTemplate;
 use Nette\Application\UI\Control as UiControl;
 use Nette\Application\UI\Presenter as UiPresenter;
@@ -10,19 +10,20 @@ use Nette\Application\UI\Template as UiTemplate;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
+use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
-use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
-use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
-use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
-use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -30,38 +31,19 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
-use PhpParser\Node\Name\FullyQualified;
-use PhpParser\Node\Scalar\Float_;
-use PhpParser\Node\Scalar\Int_;
-use PhpParser\Node\Scalar\MagicConst\Dir;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
-use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\Expression;
-use PhpParser\Node\Stmt\For_;
-use PhpParser\Node\Stmt\Foreach_;
-use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
-use PhpParser\Node\Stmt\Switch_;
-use PhpParser\Node\Stmt\While_;
-use PhpParser\Node\VariadicPlaceholder;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
-use PHPStan\Type\ArrayType;
-use PHPStan\Type\BooleanType;
-use PHPStan\Type\FloatType;
-use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
-use PHPStan\Type\NullType;
-use PHPStan\Type\ObjectType;
-use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
-use ReflectionMethod;
 use function array_key_exists;
 use function array_key_first;
 use function array_keys;
@@ -69,17 +51,13 @@ use function array_merge;
 use function array_pop;
 use function assert;
 use function count;
-use function dirname;
 use function in_array;
-use function is_string;
 use function lcfirst;
 use function ltrim;
 use function preg_match;
-use function realpath;
 use function spl_object_id;
 use function strlen;
 use function strncmp;
-use function strpos;
 use function strtolower;
 use function substr;
 
@@ -99,10 +77,6 @@ final class PhpRenderWalk
 	private const SET_FILE_METHOD = 'setFile';
 
 	private const RENDER_METHOD = 'render';
-
-	private const RENDER_METHODS = ['render', 'rendertostring'];
-
-	private const GET_LATTE_METHOD = 'getlatte';
 
 	private const ADD_FILTER_METHOD = 'addfilter';
 
@@ -125,21 +99,11 @@ final class PhpRenderWalk
 	// (whose body this walk reads anyway, so the delegating call must add nothing) or unreadable.
 	private const VENDOR_CONTROL_CREATE_TEMPLATE_CLASSES = [UiControl::class, UiPresenter::class];
 
-	private const SET_VIEW_METHOD = 'setView';
-
-	private const CHANGE_ACTION_METHOD = 'changeAction';
-
-	private const SWITCH_METHOD = 'switch';
-
 	private const ACTION_METHOD_PREFIX = 'action';
 
 	private const RENDER_METHOD_PREFIX = 'render';
 
 	private const SIGNAL_METHOD_PREFIX = 'handle';
-
-	// Nette form events firing inside the signal-processing window (between action and
-	// beforeRender), whichever method wires them.
-	private const SIGNAL_EVENT_PROPERTIES = ['onSuccess', 'onSubmit', 'onError', 'onValidate', 'onClick'];
 
 	private const CTX_STARTUP = 'startup';
 
@@ -201,8 +165,6 @@ final class PhpRenderWalk
 
 	private ReflectionProvider $reflectionProvider;
 
-	private Parser $parser;
-
 	private FirstPartyPaths $firstPartyPaths;
 
 	private VendorPaths $vendorPaths;
@@ -211,10 +173,13 @@ final class PhpRenderWalk
 
 	private DiscoveryResolver $discoveryResolver;
 
-	private ?AbsentClassLog $absentClassLog;
+	private MethodSummaries $summaries;
 
-	/** @var array<string, array<int, ClassMethod>> */
-	private array $methodNodesByFile = [];
+	private VendorBoundary $boundary;
+
+	private CallResolver $calls;
+
+	private TemplateRecognizer $recognizer;
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -228,34 +193,27 @@ final class PhpRenderWalk
 		?AbsentClassLog $absentClassLog = null
 	)
 	{
-		$this->absentClassLog = $absentClassLog;
 		$this->reflectionProvider = $reflectionProvider;
-		$this->parser = $parser;
 		$this->templateFactoryDefault = $templateFactoryDefault;
 		$this->discoveryResolver = $discoveryResolver;
 		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
 		$this->vendorPaths = new VendorPaths($this->firstPartyPaths);
-	}
-
-	// The facts bake in every answer that a class does not exist; a cached envelope is only as fresh
-	// as those answers.
-	private function hasClass(string $className): bool
-	{
-		if ($this->reflectionProvider->hasClass($className)) {
-			return true;
-		}
-
-		if ($this->absentClassLog !== null) {
-			$this->absentClassLog->record($className);
-		}
-
-		return false;
+		$this->summaries = new MethodSummaries($parser);
+		$this->boundary = new VendorBoundary(PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']));
+		$this->calls = new CallResolver();
+		$this->recognizer = new TemplateRecognizer(
+			$reflectionProvider,
+			$this->summaries,
+			$this->boundary,
+			$this->calls,
+			$absentClassLog,
+		);
 	}
 
 	public function factsFor(string $className): PhpRenderFacts
 	{
 		$className = ltrim($className, '\\');
-		if (!$this->hasClass($className)) {
+		if (!$this->recognizer->hasClass($className)) {
 			return PhpRenderFacts::empty();
 		}
 
@@ -507,7 +465,7 @@ final class PhpRenderWalk
 			return false;
 		}
 
-		$method = $this->nativeMethodOn($entryClass, self::CREATE_TEMPLATE_METHOD);
+		$method = $this->calls->nativeMethodOn($entryClass, self::CREATE_TEMPLATE_METHOD);
 
 		return $method !== null && self::isVendorControlCreateTemplate($method->getDeclaringClass()->getName());
 	}
@@ -567,88 +525,18 @@ final class PhpRenderWalk
 
 	private function hasTemplateSurface(ClassReflection $classReflection): bool
 	{
-		return $this->isTemplateIshType($this->templatePropertyType($classReflection))
-			|| $this->isTemplateIshType($this->methodReturnType($classReflection, self::CREATE_TEMPLATE_METHOD))
-			|| $this->isTemplateIshType($this->methodReturnType($classReflection, self::GET_TEMPLATE_METHOD));
-	}
-
-	private function templatePropertyType(ClassReflection $classReflection): ?Type
-	{
-		$surface = $this->templatePropertySurface($classReflection);
-
-		return $surface === null ? null : $surface['type'];
-	}
-
-	/**
-	 * @return array{type: Type, declaringClass: ClassReflection}|null
-	 */
-	private function templatePropertySurface(ClassReflection $classReflection): ?array
-	{
-		$class = $classReflection;
-		while ($class !== null) {
-			$resolvedPhpDoc = $class->getResolvedPhpDoc();
-			if ($resolvedPhpDoc !== null) {
-				$tag = $resolvedPhpDoc->getPropertyTags()[self::TEMPLATE_PROPERTY] ?? null;
-				if ($tag !== null) {
-					$type = $tag->getReadableType() ?? $tag->getWritableType();
-					if ($type !== null) {
-						return ['type' => $type, 'declaringClass' => $class];
-					}
-				}
-			}
-
-			if ($class->hasNativeProperty(self::TEMPLATE_PROPERTY)) {
-				$property = $class->getNativeProperty(self::TEMPLATE_PROPERTY);
-
-				return ['type' => $property->getReadableType(), 'declaringClass' => $property->getDeclaringClass()];
-			}
-
-			$class = $class->getParentClass();
-		}
-
-		return null;
-	}
-
-	/**
-	 * @return array{type: Type, declaringClass: ClassReflection}|null
-	 */
-	private function methodReturnSurface(ClassReflection $owner, string $method): ?array
-	{
-		if (!$owner->hasNativeMethod($method)) {
-			return null;
-		}
-
-		$reflection = $owner->getNativeMethod($method);
-
-		return [
-			'type' => $reflection->getVariants()[0]->getReturnType(),
-			'declaringClass' => $reflection->getDeclaringClass(),
-		];
-	}
-
-	private function isTemplateIshType(?Type $type): bool
-	{
-		if ($type === null) {
-			return false;
-		}
-
-		foreach ($type->getObjectClassNames() as $className) {
-			if (!$this->hasClass($className)) {
-				continue;
-			}
-
-			$class = $this->reflectionProvider->getClass($className);
-			if ($class->is(UiTemplate::class) || $class->is(LatteRuntimeTemplate::class)) {
-				return true;
-			}
-		}
-
-		return false;
+		return $this->recognizer->isTemplateIshType($this->recognizer->templatePropertyType($classReflection))
+			|| $this->recognizer->isTemplateIshType(
+				$this->recognizer->methodReturnType($classReflection, self::CREATE_TEMPLATE_METHOD),
+			)
+			|| $this->recognizer->isTemplateIshType(
+				$this->recognizer->methodReturnType($classReflection, self::GET_TEMPLATE_METHOD),
+			);
 	}
 
 	private function callsCreateTemplate(ClassReflection $classReflection, string $file): bool
 	{
-		foreach ($this->methodNodesByLine($file) as $method) {
+		foreach ($this->summaries->methodNodesByLine($file) as $method) {
 			$calls = (new NodeFinder())->find(
 				$method,
 				static fn (Node $candidate): bool => $candidate instanceof MethodCall || $candidate instanceof StaticCall,
@@ -656,7 +544,7 @@ final class PhpRenderWalk
 
 			foreach ($calls as $call) {
 				assert($call instanceof MethodCall || $call instanceof StaticCall);
-				if ($this->isTrustedCreateTemplateCall($call, $classReflection, $classReflection)) {
+				if ($this->recognizer->isTrustedCreateTemplateCall($call, $classReflection, $classReflection)) {
 					return true;
 				}
 			}
@@ -700,7 +588,7 @@ final class PhpRenderWalk
 	private function declaredMethodNodes(ClassReflection $class, string $ownFile): array
 	{
 		$nodes = [];
-		foreach ($this->methodNodesByLine($ownFile) as $node) {
+		foreach ($this->summaries->methodNodesByLine($ownFile) as $node) {
 			$nodes[] = [$ownFile, $node];
 		}
 
@@ -711,7 +599,7 @@ final class PhpRenderWalk
 				continue;
 			}
 
-			foreach ($this->methodNodesByLine($traitFile) as $line => $node) {
+			foreach ($this->summaries->methodNodesByLine($traitFile) as $line => $node) {
 				$name = $node->name->toString();
 				if (!$native->hasMethod($name)) {
 					continue;
@@ -797,7 +685,7 @@ final class PhpRenderWalk
 			return;
 		}
 
-		$templateLocals = $this->templateProvenancedLocals($node, $entryClass, $declaringClass);
+		$templateLocals = $this->recognizer->templateProvenancedLocals($node, $entryClass, $declaringClass);
 
 		$this->extractTemplateWritesFromMethod(
 			$node,
@@ -831,14 +719,7 @@ final class PhpRenderWalk
 		$this->extractTemplateClassCandidatesFromMethod($node, $entryClass, $declaringClass, $templateClassCandidates);
 		$this->extractLifecycleFromMethod($node, $key, $file, $declaringClass, $lifecycle);
 
-		$calls = (new NodeFinder())->find(
-			$stmts,
-			static fn (Node $candidate): bool => $candidate instanceof MethodCall || $candidate instanceof StaticCall,
-		);
-
-		foreach ($calls as $call) {
-			assert($call instanceof MethodCall || $call instanceof StaticCall);
-
+		foreach ($this->summaries->of($node)->getAllCalls() as $call) {
 			// Rides the call scan the followCall loop already needs rather than a scan of its own:
 			// a createTemplate() call is a MethodCall/StaticCall wherever it sits, so nesting it in
 			// an expression (`$this->createTemplate()->renderToString(...)`) hides it from the
@@ -882,14 +763,14 @@ final class PhpRenderWalk
 		ClassReflection $declaringClass
 	): ?string
 	{
-		if (!$this->isTrustedCreateTemplateCall($call, $entryClass, $declaringClass)) {
+		if (!$this->recognizer->isTrustedCreateTemplateCall($call, $entryClass, $declaringClass)) {
 			return null;
 		}
 
 		// The same receiver resolution the trust boundary itself used - never a second, looser one.
 		$receiver = $call instanceof MethodCall
-			? $this->classOfReceiverExpr($call->var, $entryClass, $declaringClass)
-			: $this->staticCallReceiverClass($call, $entryClass, $declaringClass);
+			? $this->recognizer->classOfReceiverExpr($call->var, $entryClass, $declaringClass)
+			: $this->recognizer->staticCallReceiverClass($call, $entryClass, $declaringClass);
 
 		if ($receiver === null) {
 			return PhpRenderFacts::CONTROL_OTHER;
@@ -902,21 +783,21 @@ final class PhpRenderWalk
 				return PhpRenderFacts::CONTROL_NONE;
 			}
 
-			$first = $this->firstArgValue($call->args);
+			$first = $this->recognizer->firstArgValue($call->args);
 			if ($first instanceof Variable && $first->name === 'this') {
 				return PhpRenderFacts::CONTROL_SELF;
 			}
 
 			// An explicit null is the parameter's own default spelled out - the same no-control
 			// call, which `createTemplate(null, SomeTemplate::class)` is the only way to write.
-			$literal = $first === null ? null : $this->literalType($first);
+			$literal = $first === null ? null : $this->recognizer->literalType($first);
 
 			return $literal !== null && $literal->isNull()->yes()
 				? PhpRenderFacts::CONTROL_NONE
 				: PhpRenderFacts::CONTROL_OTHER;
 		}
 
-		$target = $this->nativeMethodOn($receiver, self::CREATE_TEMPLATE_METHOD);
+		$target = $this->calls->nativeMethodOn($receiver, self::CREATE_TEMPLATE_METHOD);
 		if ($target === null) {
 			return PhpRenderFacts::CONTROL_OTHER;
 		}
@@ -981,7 +862,7 @@ final class PhpRenderWalk
 		array &$lifecycle
 	): void
 	{
-		$target = $this->resolveCallTarget($call, $entryClass, $declaringClass);
+		$target = $this->calls->resolve($call, $entryClass, $declaringClass);
 		if ($target === null) {
 			return;
 		}
@@ -1000,7 +881,7 @@ final class PhpRenderWalk
 			return;
 		}
 
-		$node = $this->methodNodesByLine($file)[$startLine] ?? null;
+		$node = $this->summaries->methodNodesByLine($file)[$startLine] ?? null;
 		if ($node === null) {
 			return;
 		}
@@ -1010,7 +891,7 @@ final class PhpRenderWalk
 		$lifecycle['edges'][$callerId][] = spl_object_id($node);
 
 		$declaringClassName = $target->getDeclaringClass()->getName();
-		$newDeclaringClass = $this->hasClass($declaringClassName)
+		$newDeclaringClass = $this->recognizer->hasClass($declaringClassName)
 			? $this->reflectionProvider->getClass($declaringClassName)
 			: $declaringClass;
 
@@ -1031,223 +912,18 @@ final class PhpRenderWalk
 		);
 	}
 
-	/**
-	 * @param MethodCall|StaticCall $call
-	 */
-	private function resolveCallTarget(
-		$call,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass
-	): ?ReflectionMethod
-	{
-		if (!$call->name instanceof Identifier) {
-			return null;
-		}
-
-		$receiver = $this->resolveCallReceiverClass($call, $entryClass, $declaringClass);
-		if ($receiver === null) {
-			return null;
-		}
-
-		return $this->nativeMethodOn($receiver, $call->name->toString());
-	}
+	// The statements of a summarised body, try bodies included; a branch, a loop or a catch lowers certainty.
 
 	/**
-	 * @param MethodCall|StaticCall $call
-	 */
-	private function resolveCallReceiverClass(
-		$call,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass
-	): ?ClassReflection
-	{
-		if ($call instanceof MethodCall) {
-			// $this-> dispatches dynamically on the most-derived (entry) class, never the class
-			// whose body the call textually appears in.
-			return $call->var instanceof Variable && $call->var->name === 'this' ? $entryClass : null;
-		}
-
-		if (!$call->class instanceof Name) {
-			// Explicit-FQCN static calls are out of the bounded intra-class traversal.
-			return null;
-		}
-
-		$className = $call->class->toString();
-
-		if ($className === 'static') {
-			// Late static binding: same fixed point as $this-> for a single-leaf-class walk.
-			return $entryClass;
-		}
-
-		if ($className === 'self') {
-			// Lexically scoped to the class whose source text contains the call, NOT the entry
-			// class - an overridden self::/parent:: target must resolve here, never to $entryClass.
-			return $declaringClass;
-		}
-
-		if ($className === 'parent') {
-			return $declaringClass->getParentClass();
-		}
-
-		return null;
-	}
-
-	private function nativeMethodOn(ClassReflection $class, string $methodName): ?ReflectionMethod
-	{
-		$native = $class->getNativeReflection();
-
-		return $native->hasMethod($methodName) ? $native->getMethod($methodName) : null;
-	}
-
-	private function isTemplateOrigin(Expr $expr, ClassReflection $entryClass, ClassReflection $declaringClass): bool
-	{
-		if (
-			$expr instanceof PropertyFetch
-			&& $expr->var instanceof Variable
-			&& $expr->var->name === 'this'
-			&& $expr->name instanceof Identifier
-			&& $expr->name->toString() === self::TEMPLATE_PROPERTY
-		) {
-			// Never trusted by name alone: a $template property on a class whose declared type is
-			// not Template-ish (a mailer service reusing the name) must not count as an origin.
-			return $this->isTemplateIshType($this->templatePropertyType($entryClass));
-		}
-
-		return $this->isTrustedCreateTemplateCall($expr, $entryClass, $declaringClass)
-			|| $this->isTrustedTemplateReturningCall($expr, self::GET_TEMPLATE_METHOD, $entryClass, $declaringClass);
-	}
-
-	private function isTrustedCreateTemplateCall(
-		Expr $expr,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass
-	): bool
-	{
-		return $this->isTrustedTemplateReturningCall($expr, self::CREATE_TEMPLATE_METHOD, $entryClass, $declaringClass);
-	}
-
-	// The one shared trust boundary every receiver-filtered domain (assignments, setFile, render)
-	// consumes as-is: a createTemplate()/getTemplate() call is trusted if and only if the receiver
-	// class's own method has a Template-ish return type - one uniform rule across ->, self::,
-	// parent::, static:: and explicit-FQCN forms, $this-> included (no name-only shortcut: an
-	// entry class whose own createTemplate()/getTemplate() returns a non-template is rejected the
-	// same as an unrelated service receiver would be). No caller may widen this - only
-	// isTemplateOrigin() itself may grow it.
-	private function isTrustedTemplateReturningCall(
-		Expr $expr,
-		string $methodName,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass
-	): bool
-	{
-		if (
-			(!$expr instanceof MethodCall && !$expr instanceof StaticCall)
-			|| !$expr->name instanceof Identifier
-			|| $expr->name->toString() !== $methodName
-		) {
-			return false;
-		}
-
-		$receiver = $expr instanceof MethodCall
-			? $this->classOfReceiverExpr($expr->var, $entryClass, $declaringClass)
-			: $this->staticCallReceiverClass($expr, $entryClass, $declaringClass);
-
-		return $receiver !== null
-			&& $this->isTemplateIshType($this->methodReturnType($receiver, $methodName));
-	}
-
-	private function staticCallReceiverClass(
-		StaticCall $call,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass
-	): ?ClassReflection
-	{
-		$receiver = $this->resolveCallReceiverClass($call, $entryClass, $declaringClass);
-		if ($receiver !== null) {
-			return $receiver;
-		}
-
-		if (!$call->class instanceof Name) {
-			return null;
-		}
-
-		$className = $call->class->toString();
-		if (in_array(strtolower($className), ['self', 'parent', 'static'], true)) {
-			return null;
-		}
-
-		$fqcn = ltrim($className, '\\');
-
-		return $this->hasClass($fqcn) ? $this->reflectionProvider->getClass($fqcn) : null;
-	}
-
-	/**
-	 * @return array<string, true>
-	 */
-	private function templateProvenancedLocals(
-		ClassMethod $method,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass
-	): array
-	{
-		$templateLocals = [];
-		if ($method->stmts === null) {
-			return $templateLocals;
-		}
-
-		foreach ((new NodeFinder())->findInstanceOf($method->stmts, Assign::class) as $assign) {
-			if (
-				$assign->var instanceof Variable
-				&& is_string($assign->var->name)
-				&& $this->isTemplateOrigin($assign->expr, $entryClass, $declaringClass)
-			) {
-				$templateLocals[$assign->var->name] = true;
-			}
-		}
-
-		return $templateLocals;
-	}
-
-	/**
-	 * @param array<int, Stmt> $stmts
 	 * @param callable(Stmt, bool): void $onLeaf
 	 */
-	private function walkConditionalStructure(array $stmts, bool $conditional, callable $onLeaf): void
+	private static function walkLeaves(MethodSummary $summary, bool $conditional, callable $onLeaf): void
 	{
-		// Only if/switch/loop lower certainty (the plan's set). try/catch/finally are not
-		// descended into at all, so a leaf inside one is silently absent, never mis-attributed;
-		// closures/arrow functions are likewise never descended into.
-		foreach ($stmts as $stmt) {
-			if ($stmt instanceof If_) {
-				$this->walkConditionalStructure($stmt->stmts, true, $onLeaf);
-				foreach ($stmt->elseifs as $elseif) {
-					$this->walkConditionalStructure($elseif->stmts, true, $onLeaf);
-				}
-
-				if ($stmt->else !== null) {
-					$this->walkConditionalStructure($stmt->else->stmts, true, $onLeaf);
-				}
-
-				continue;
-			}
-
-			if ($stmt instanceof Switch_) {
-				foreach ($stmt->cases as $case) {
-					$this->walkConditionalStructure($case->stmts, true, $onLeaf);
-				}
-
-				continue;
-			}
-
-			if ($stmt instanceof For_ || $stmt instanceof Foreach_ || $stmt instanceof While_ || $stmt instanceof Do_) {
-				$this->walkConditionalStructure($stmt->stmts, true, $onLeaf);
-
-				continue;
-			}
-
-			$onLeaf($stmt, $conditional);
+		foreach ($summary->getLeaves() as [$stmt, $nested]) {
+			$onLeaf($stmt, $conditional || $nested);
 		}
 	}
+
 
 	// Variables and filters reach a template through the same receivers: the template itself, a local
 	// holding it, and for filters also its engine (getLatte(), or a local holding that).
@@ -1274,16 +950,21 @@ final class PhpRenderWalk
 			return;
 		}
 
-		$engineLocals = $this->engineProvenancedLocals($method, $entryClass, $declaringClass, $templateLocals);
+		$engineLocals = $this->recognizer->engineProvenancedLocals(
+			$method,
+			$entryClass,
+			$declaringClass,
+			$templateLocals,
+		);
 		$methodLabel = $declaringClass->getName() . '::' . $method->name->toString() . '()';
 
 		/** @var array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $perMethod */
 		$perMethod = [];
-		$this->walkConditionalStructure(
-			$stmts,
+		self::walkLeaves(
+			$this->summaries->of($method),
 			false,
 			function (Stmt $stmt, bool $conditional) use ($file, $methodLabel, $entryClass, $declaringClass, $templateLocals, $engineLocals, &$perMethod, &$readSet, &$filterBuilder): void {
-				$render = $this->templateRenderCallOf($stmt, $entryClass, $declaringClass, $templateLocals);
+				$render = $this->recognizer->templateRenderCallOf($stmt, $entryClass, $declaringClass, $templateLocals);
 				if ($render !== null) {
 					$this->recordRenderParams($render, $conditional, $file, $entryClass, $declaringClass, $perMethod);
 
@@ -1349,11 +1030,11 @@ final class PhpRenderWalk
 			return;
 		}
 
-		if (!$this->isTemplateReceiver($var->var, $entryClass, $declaringClass, $templateLocals)) {
+		if (!$this->recognizer->isTemplateReceiver($var->var, $entryClass, $declaringClass, $templateLocals)) {
 			return;
 		}
 
-		$type = $this->typeOfExpr($assign->expr, $entryClass, $declaringClass) ?? new MixedType();
+		$type = $this->recognizer->typeOfExpr($assign->expr, $entryClass, $declaringClass) ?? new MixedType();
 		$site = ['file' => $file, 'line' => $assign->getStartLine()];
 		$name = $var->name->toString();
 
@@ -1374,7 +1055,7 @@ final class PhpRenderWalk
 		array &$builder
 	): void
 	{
-		$params = self::argValue($call->args, 1, 'params');
+		$params = TemplateRecognizer::argValue($call->args, 1, 'params');
 		if (!$params instanceof Array_) {
 			return;
 		}
@@ -1384,7 +1065,7 @@ final class PhpRenderWalk
 				continue;
 			}
 
-			$type = $this->typeOfExpr($item->value, $entryClass, $declaringClass) ?? new MixedType();
+			$type = $this->recognizer->typeOfExpr($item->value, $entryClass, $declaringClass) ?? new MixedType();
 			$name = $item->key->value;
 			$builder[$name] = self::mergeAssignmentEntry(
 				$builder[$name] ?? null,
@@ -1393,73 +1074,6 @@ final class PhpRenderWalk
 				['file' => $file, 'line' => $item->getStartLine()],
 			);
 		}
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 */
-	private function isTemplateReceiver(
-		Expr $expr,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals
-	): bool
-	{
-		return $this->isTemplateOrigin($expr, $entryClass, $declaringClass)
-			|| $this->isProvenancedLocal($expr, $templateLocals);
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 */
-	private function isProvenancedLocal(Expr $expr, array $templateLocals): bool
-	{
-		return $expr instanceof Variable && is_string($expr->name) && isset($templateLocals[$expr->name]);
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 * @return array<string, true>
-	 */
-	private function engineProvenancedLocals(
-		ClassMethod $method,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals
-	): array
-	{
-		$engineLocals = [];
-		if ($method->stmts === null) {
-			return $engineLocals;
-		}
-
-		foreach ((new NodeFinder())->findInstanceOf($method->stmts, Assign::class) as $assign) {
-			if (
-				$assign->var instanceof Variable
-				&& is_string($assign->var->name)
-				&& $this->isTemplateEngineOf($assign->expr, $entryClass, $declaringClass, $templateLocals)
-			) {
-				$engineLocals[$assign->var->name] = true;
-			}
-		}
-
-		return $engineLocals;
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 */
-	private function isTemplateEngineOf(
-		Expr $expr,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals
-	): bool
-	{
-		return $expr instanceof MethodCall
-			&& $expr->name instanceof Identifier
-			&& strtolower($expr->name->toString()) === self::GET_LATTE_METHOD
-			&& $this->isTemplateReceiver($expr->var, $entryClass, $declaringClass, $templateLocals);
 	}
 
 	/**
@@ -1495,16 +1109,16 @@ final class PhpRenderWalk
 		}
 
 		if (
-			!$this->isTemplateReceiver($call->var, $entryClass, $declaringClass, $templateLocals)
-			&& !$this->isTemplateEngineOf($call->var, $entryClass, $declaringClass, $templateLocals)
-			&& !$this->isProvenancedLocal($call->var, $engineLocals)
+			!$this->recognizer->isTemplateReceiver($call->var, $entryClass, $declaringClass, $templateLocals)
+			&& !$this->recognizer->isTemplateEngineOf($call->var, $entryClass, $declaringClass, $templateLocals)
+			&& !$this->recognizer->isProvenancedLocal($call->var, $engineLocals)
 		) {
 			return;
 		}
 
 		$function = $methodName === self::ADD_FUNCTION_METHOD;
 		$site = ['file' => $file, 'line' => $call->getStartLine()];
-		$nameExpr = self::argValue($call->args, 0, 'name');
+		$nameExpr = TemplateRecognizer::argValue($call->args, 0, 'name');
 		if ($methodName === self::ADD_FILTER_LOADER_METHOD || !$nameExpr instanceof String_) {
 			$builder[$function ? 'openFunctions' : 'openFilters'][] = $site + [
 				'method' => $methodLabel,
@@ -1521,8 +1135,8 @@ final class PhpRenderWalk
 			return;
 		}
 
-		[$kind, $target, $contentAware] = $this->classifyFilterCallable(
-			self::argValue($call->args, 1, 'callback'),
+		[$kind, $target, $contentAware] = $this->recognizer->classifyFilterCallable(
+			TemplateRecognizer::argValue($call->args, 1, 'callback'),
 			$entryClass,
 			$declaringClass,
 			$readSet,
@@ -1542,252 +1156,6 @@ final class PhpRenderWalk
 		$builder[$key][$name] = isset($builder[$key][$name])
 			? $builder[$key][$name]->mergedWith($fact)
 			: $fact;
-	}
-
-	/**
-	 * @param array<Node> $args
-	 */
-	private static function argValue(array $args, int $position, string $name): ?Expr
-	{
-		foreach ($args as $index => $arg) {
-			if (!$arg instanceof Arg || $arg->unpack) {
-				return null;
-			}
-
-			if ($arg->name !== null ? $arg->name->toString() === $name : $index === $position) {
-				return $arg->value;
-			}
-		}
-
-		return null;
-	}
-
-	/**
-	 * @param list<string> $readSet
-	 * @return array{CallableFact::KIND_*, string, bool}
-	 */
-	private function classifyFilterCallable(
-		?Expr $expr,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array &$readSet
-	): array
-	{
-		$untyped = [CallableFact::KIND_UNTYPED, '', false];
-
-		if ($expr instanceof Closure || $expr instanceof ArrowFunction) {
-			return self::stubTarget(FilterClosureStub::of($expr, $declaringClass, $this->reflectionProvider));
-		}
-
-		if ($expr instanceof Array_) {
-			$parts = self::callableArrayParts($expr);
-			if ($parts === null) {
-				return $untyped;
-			}
-
-			[$receiver, $method] = $parts;
-			if ($receiver instanceof ClassConstFetch || $receiver instanceof String_) {
-				$className = $this->callableClassName($receiver, $entryClass, $declaringClass);
-
-				return $className === null
-					? $untyped
-					: $this->methodFilterTarget($className, $method, true, $readSet);
-			}
-
-			$class = $this->classOfReceiverExpr($receiver, $entryClass, $declaringClass);
-
-			return $class === null ? $untyped : $this->methodFilterTarget($class->getName(), $method, false, $readSet);
-		}
-
-		if ($expr instanceof String_) {
-			$pos = strpos($expr->value, '::');
-
-			return $pos === false
-				? $this->functionFilterTarget($expr->value, $readSet)
-				: $this->methodFilterTarget(
-					ltrim(substr($expr->value, 0, $pos), '\\'),
-					substr($expr->value, $pos + 2),
-					true,
-					$readSet,
-				);
-		}
-
-		if ($expr instanceof FuncCall && $expr->isFirstClassCallable()) {
-			return $expr->name instanceof Name
-				? $this->functionFilterTarget(
-					$expr->name->toString(),
-					$readSet,
-				)
-				: $untyped;
-		}
-
-		if ($expr instanceof StaticCall && $expr->isFirstClassCallable()) {
-			$className = $expr->class instanceof Name
-				? $this->callableClassName(new ClassConstFetch($expr->class, 'class'), $entryClass, $declaringClass)
-				: null;
-
-			return $className === null || !$expr->name instanceof Identifier
-				? $untyped
-				: $this->methodFilterTarget($className, $expr->name->toString(), true, $readSet);
-		}
-
-		if ($expr instanceof MethodCall && $expr->isFirstClassCallable()) {
-			$class = $this->classOfReceiverExpr($expr->var, $entryClass, $declaringClass);
-
-			return $class === null || !$expr->name instanceof Identifier
-				? $untyped
-				: $this->methodFilterTarget($class->getName(), $expr->name->toString(), false, $readSet);
-		}
-
-		$invokable = $expr === null ? null : $this->classOfReceiverExpr($expr, $entryClass, $declaringClass);
-
-		return $invokable !== null && $invokable->hasNativeMethod('__invoke')
-			? $this->methodFilterTarget($invokable->getName(), '__invoke', false, $readSet)
-			: $untyped;
-	}
-
-	/**
-	 * @return array{Expr, string}|null
-	 */
-	private static function callableArrayParts(Array_ $array): ?array
-	{
-		$values = [];
-		foreach ($array->items as $item) {
-			if ($item->key !== null || $item->byRef || $item->unpack) {
-				return null;
-			}
-
-			$values[] = $item->value;
-		}
-
-		if (count($values) !== 2 || !$values[1] instanceof String_) {
-			return null;
-		}
-
-		return [$values[0], $values[1]->value];
-	}
-
-	/**
-	 * @param ClassConstFetch|String_ $expr
-	 */
-	private function callableClassName(
-		Expr $expr,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass
-	): ?string
-	{
-		if ($expr instanceof String_) {
-			$className = ltrim($expr->value, '\\');
-		} elseif (
-			$expr->class instanceof Name
-			&& $expr->name instanceof Identifier
-			&& strtolower($expr->name->toString()) === 'class'
-		) {
-			$name = $expr->class->toString();
-			$lower = strtolower($name);
-			if ($lower === 'static') {
-				$className = $entryClass->getName();
-			} elseif ($lower === 'self') {
-				$className = $declaringClass->getName();
-			} elseif ($lower === 'parent') {
-				$parent = $declaringClass->getParentClass();
-				$className = $parent === null ? null : $parent->getName();
-			} else {
-				$className = ltrim($name, '\\');
-			}
-		} else {
-			return null;
-		}
-
-		return $className !== null && $this->hasClass($className) ? $className : null;
-	}
-
-	/**
-	 * @param list<string> $readSet
-	 * @return array{CallableFact::KIND_*, string, bool}
-	 */
-	private function methodFilterTarget(string $className, string $methodName, bool $staticForm, array &$readSet): array
-	{
-		$untyped = [CallableFact::KIND_UNTYPED, '', false];
-		if (!$this->hasClass($className)) {
-			return $untyped;
-		}
-
-		$class = $this->reflectionProvider->getClass($className);
-		if (!$class->hasNativeMethod($methodName)) {
-			return $untyped;
-		}
-
-		$method = $class->getNativeMethod($methodName);
-		$native = $class->getNativeReflection()->getMethod($methodName);
-		$file = $native->getFileName();
-		if ($file !== false && !in_array($file, $readSet, true)) {
-			$readSet[] = $file;
-		}
-
-		if ($staticForm && !$method->isStatic()) {
-			return $untyped;
-		}
-
-		$parameters = $method->getVariants()[0]->getParameters();
-		$contentAware = $parameters !== []
-			&& $parameters[0]->getNativeType()->getObjectClassNames() === [FilterInfo::class];
-
-		if ($method->isPublic()) {
-			return [
-				$method->isStatic() ? CallableFact::KIND_STATIC : CallableFact::KIND_INSTANCE,
-				$class->getName() . '::' . $method->getName(),
-				$contentAware,
-			];
-		}
-
-		$line = $native->getStartLine();
-		$node = $file !== false && $line !== false && $this->isUnderAppRoot($file)
-			? $this->methodNodesByLine($file)[$line] ?? null
-			: null;
-		$declaringName = $method->getDeclaringClass()->getName();
-		$declaring = $this->hasClass($declaringName) ? $this->reflectionProvider->getClass($declaringName) : $class;
-
-		return $node === null
-			? $untyped
-			: self::stubTarget(
-				FilterClosureStub::of($node, $declaring, $this->reflectionProvider),
-			);
-	}
-
-	/**
-	 * @param list<string> $readSet
-	 * @return array{CallableFact::KIND_*, string, bool}
-	 */
-	private function functionFilterTarget(string $functionName, array &$readSet): array
-	{
-		$name = new FullyQualified(ltrim($functionName, '\\'));
-		if (!$this->reflectionProvider->hasFunction($name, null)) {
-			return [CallableFact::KIND_UNTYPED, '', false];
-		}
-
-		$function = $this->reflectionProvider->getFunction($name, null);
-		$file = $function->getFileName();
-		if ($file !== null && !in_array($file, $readSet, true)) {
-			$readSet[] = $file;
-		}
-
-		$parameters = $function->getVariants()[0]->getParameters();
-		$contentAware = $parameters !== []
-			&& $parameters[0]->getNativeType()->getObjectClassNames() === [FilterInfo::class];
-
-		return [CallableFact::KIND_FUNCTION, $function->getName(), $contentAware];
-	}
-
-	/**
-	 * @param array{string, bool}|null $stub
-	 * @return array{CallableFact::KIND_*, string, bool}
-	 */
-	private static function stubTarget(?array $stub): array
-	{
-		return $stub === null
-			? [CallableFact::KIND_UNTYPED, '', false]
-			: [CallableFact::KIND_STUB, $stub[0], $stub[1]];
 	}
 
 	/**
@@ -1893,8 +1261,8 @@ final class PhpRenderWalk
 			return;
 		}
 
-		$this->walkConditionalStructure(
-			$stmts,
+		self::walkLeaves(
+			$this->summaries->of($method),
 			false,
 			function (Stmt $stmt, bool $conditional) use ($methodId, $file, $entryClass, $declaringClass, $templateLocals, &$builder): void {
 				if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
@@ -1909,11 +1277,14 @@ final class PhpRenderWalk
 				// Receiver-type filter: a same-named setFile() on a non-template receiver must
 				// never be recorded. Only consumes isTemplateOrigin()'s trust boundary, never
 				// widens it.
-				if (!$this->isTemplateReceiver($call->var, $entryClass, $declaringClass, $templateLocals)) {
+				if (!$this->recognizer->isTemplateReceiver($call->var, $entryClass, $declaringClass, $templateLocals)) {
 					return;
 				}
 
-				$classified = $this->classifySetFileArg($this->firstArgValue($call->args), $file);
+				$classified = $this->recognizer->classifySetFileArg(
+					$this->recognizer->firstArgValue($call->args),
+					$file,
+				);
 
 				$builder[] = [
 					'kind' => $classified['kind'],
@@ -1926,37 +1297,6 @@ final class PhpRenderWalk
 				];
 			},
 		);
-	}
-
-	/**
-	 * @return array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}
-	 */
-	private function classifySetFileArg(?Expr $argExpr, string $file): array
-	{
-		if ($argExpr === null) {
-			return ['kind' => SetFileFact::KIND_OPAQUE, 'path' => null, 'conventionMethod' => null];
-		}
-
-		$literalPath = $this->resolveLiteralPath($argExpr, $file);
-		if ($literalPath !== null) {
-			return ['kind' => SetFileFact::KIND_LITERAL, 'path' => $literalPath, 'conventionMethod' => null];
-		}
-
-		// Convention-derivable: every known real convention-derivable site
-		// (getTemplateFilePath()) is a zero-external-input call on the class's own $this -
-		// a variable or a getter on any other receiver is opaque, since its value cannot be
-		// derived from this call site alone. Deliberately NOT isTemplateOrigin()/the receiver-type
-		// filter reused - this asks "is the ARGUMENT a self-derived call", not "is the RECEIVER a
-		// template", a different (narrower) question that happens to look structurally similar.
-		if ($argExpr instanceof MethodCall && $argExpr->var instanceof Variable && $argExpr->var->name === 'this') {
-			return [
-				'kind' => SetFileFact::KIND_CONVENTION,
-				'path' => null,
-				'conventionMethod' => $argExpr->name instanceof Identifier ? $argExpr->name->toString() : null,
-			];
-		}
-
-		return ['kind' => SetFileFact::KIND_OPAQUE, 'path' => null, 'conventionMethod' => null];
 	}
 
 	/**
@@ -1980,20 +1320,20 @@ final class PhpRenderWalk
 			return;
 		}
 
-		$this->walkConditionalStructure(
-			$stmts,
+		self::walkLeaves(
+			$this->summaries->of($method),
 			false,
 			function (Stmt $stmt, bool $conditional) use ($methodId, $file, $entryClass, $declaringClass, $templateLocals, &$builder, &$setFileBuilder): void {
-				$call = $this->templateRenderCallOf($stmt, $entryClass, $declaringClass, $templateLocals);
+				$call = $this->recognizer->templateRenderCallOf($stmt, $entryClass, $declaringClass, $templateLocals);
 				if ($call === null) {
 					return;
 				}
 
-				$argExpr = self::argValue($call->args, 0, 'file');
+				$argExpr = TemplateRecognizer::argValue($call->args, 0, 'file');
 
 				$builder[] = [
 					'fileArgPresent' => $argExpr !== null,
-					'literalPath' => $argExpr === null ? null : $this->resolveLiteralPath($argExpr, $file),
+					'literalPath' => $argExpr === null ? null : $this->recognizer->resolveLiteralPath($argExpr, $file),
 					'site' => ['file' => $file, 'line' => $stmt->getStartLine()],
 				];
 
@@ -2009,7 +1349,7 @@ final class PhpRenderWalk
 					return;
 				}
 
-				$classified = $this->classifySetFileArg($argExpr, $file);
+				$classified = $this->recognizer->classifySetFileArg($argExpr, $file);
 				$setFileBuilder[] = [
 					'kind' => $classified['kind'],
 					'path' => $classified['path'],
@@ -2021,39 +1361,6 @@ final class PhpRenderWalk
 				];
 			},
 		);
-	}
-
-	// $template->render(...) or ->renderToString(...) as a statement, an assigned value or a returned
-	// one, on the same receivers setFile() and the template's variables are read on.
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 */
-	private function templateRenderCallOf(
-		Stmt $stmt,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals
-	): ?MethodCall
-	{
-		if ($stmt instanceof Expression) {
-			$expr = $stmt->expr instanceof Assign ? $stmt->expr->expr : $stmt->expr;
-		} elseif ($stmt instanceof Return_) {
-			$expr = $stmt->expr;
-		} else {
-			return null;
-		}
-
-		if (
-			!$expr instanceof MethodCall
-			|| !$expr->name instanceof Identifier
-			|| !in_array(strtolower($expr->name->toString()), self::RENDER_METHODS, true)
-			|| !$this->isTemplateReceiver($expr->var, $entryClass, $declaringClass, $templateLocals)
-		) {
-			return null;
-		}
-
-		return $expr;
 	}
 
 	/**
@@ -2088,8 +1395,8 @@ final class PhpRenderWalk
 		$isCreateTemplateOverride = $this->isResolvedCreateTemplateOverride($method, $entryClass, $declaringClass);
 		$isConventionHook = $this->isResolvedConventionHook($method, $entryClass, $declaringClass);
 
-		$this->walkConditionalStructure(
-			$stmts,
+		self::walkLeaves(
+			$this->summaries->of($method),
 			false,
 			function (Stmt $stmt, bool $conditional) use ($entryClass, $declaringClass, $isCreateTemplateOverride, $isConventionHook, &$candidates): void {
 				$certainty = $conditional ? Certainty::MAYBE : Certainty::HAPPENS;
@@ -2098,7 +1405,7 @@ final class PhpRenderWalk
 				$methodCall = $this->methodCallExprOf($stmt);
 				if (
 					$methodCall !== null
-					&& $this->isTrustedCreateTemplateCall($methodCall, $entryClass, $declaringClass)
+					&& $this->recognizer->isTrustedCreateTemplateCall($methodCall, $entryClass, $declaringClass)
 				) {
 					$className = $this->classConstArgClassName($methodCall->args);
 					if ($className !== null) {
@@ -2142,7 +1449,7 @@ final class PhpRenderWalk
 					&& $stmt->expr->class instanceof Name
 				) {
 					$fqcn = ltrim($stmt->expr->class->toString(), '\\');
-					if ($this->hasClass($fqcn)) {
+					if ($this->recognizer->hasClass($fqcn)) {
 						self::recordTemplateClassCandidate(
 							$candidates,
 							TemplateClassFact::CHANNEL_NEW,
@@ -2217,7 +1524,7 @@ final class PhpRenderWalk
 		ClassReflection $declaringClass
 	): bool
 	{
-		$resolved = $this->nativeMethodOn($entryClass, $method->name->toString());
+		$resolved = $this->calls->nativeMethodOn($entryClass, $method->name->toString());
 
 		return $resolved !== null
 			&& $resolved->getDeclaringClass()->getName() === $declaringClass->getName()
@@ -2242,7 +1549,7 @@ final class PhpRenderWalk
 			&& $expr->class instanceof Name
 		) {
 			$fqcn = ltrim($expr->class->toString(), '\\');
-			if ($this->hasClass($fqcn)) {
+			if ($this->recognizer->hasClass($fqcn)) {
 				self::recordTemplateClassCandidate(
 					$candidates,
 					TemplateClassFact::CHANNEL_CONVENTION,
@@ -2278,7 +1585,7 @@ final class PhpRenderWalk
 	}
 
 	/**
-	 * @param array<Arg|VariadicPlaceholder> $args
+	 * @param array<Node> $args
 	 */
 	private function classConstArgClassName(array $args): ?string
 	{
@@ -2297,7 +1604,7 @@ final class PhpRenderWalk
 			}
 
 			$fqcn = ltrim($fetch->class->toString(), '\\');
-			if ($this->hasClass($fqcn)) {
+			if ($this->recognizer->hasClass($fqcn)) {
 				return $fqcn;
 			}
 		}
@@ -2322,17 +1629,7 @@ final class PhpRenderWalk
 
 		$fqcn = ltrim($className, '\\');
 
-		return $this->hasClass($fqcn) ? $fqcn : null;
-	}
-
-	/**
-	 * @param array<Arg|VariadicPlaceholder> $args
-	 */
-	private function firstArgValue(array $args): ?Expr
-	{
-		$first = $args[0] ?? null;
-
-		return $first instanceof Arg ? $first->value : null;
+		return $this->recognizer->hasClass($fqcn) ? $fqcn : null;
 	}
 
 	/**
@@ -2389,7 +1686,7 @@ final class PhpRenderWalk
 			return null;
 		}
 
-		$owner = $this->classReflectionOfType($type);
+		$owner = $this->recognizer->classReflectionOfType($type);
 
 		return $owner === null ? null : ['className' => $owner->getName(), 'certainty' => Certainty::HAPPENS];
 	}
@@ -2400,9 +1697,9 @@ final class PhpRenderWalk
 	private function resolvedSurfaceTemplateClassCandidate(ClassReflection $classReflection): ?array
 	{
 		$surfaces = [
-			$this->templatePropertySurface($classReflection),
-			$this->methodReturnSurface($classReflection, self::CREATE_TEMPLATE_METHOD),
-			$this->methodReturnSurface($classReflection, self::GET_TEMPLATE_METHOD),
+			$this->recognizer->templatePropertySurface($classReflection),
+			$this->recognizer->methodReturnSurface($classReflection, self::CREATE_TEMPLATE_METHOD),
+			$this->recognizer->methodReturnSurface($classReflection, self::GET_TEMPLATE_METHOD),
 		];
 
 		foreach ($surfaces as $surface) {
@@ -2430,7 +1727,7 @@ final class PhpRenderWalk
 
 	private function informativeTemplateClassOf(Type $type): ?ClassReflection
 	{
-		$owner = $this->classReflectionOfType($type);
+		$owner = $this->recognizer->classReflectionOfType($type);
 		if ($owner === null || $owner->getName() === UiTemplate::class) {
 			return null;
 		}
@@ -2532,8 +1829,8 @@ final class PhpRenderWalk
 			return;
 		}
 
-		$this->walkConditionalStructure(
-			$stmts,
+		self::walkLeaves(
+			$this->summaries->of($method),
 			false,
 			function (Stmt $stmt, bool $conditional) use ($methodId, $file, $declaringClass, &$lifecycle): void {
 				$this->recordLifecycleLeaf($stmt, $conditional, $methodId, $file, $declaringClass, $lifecycle);
@@ -2554,7 +1851,7 @@ final class PhpRenderWalk
 	): void
 	{
 		if ($lifecycle['presenter']) {
-			$mutation = $this->viewMutationOfStmt($stmt);
+			$mutation = $this->recognizer->viewMutationOfStmt($stmt);
 			if ($mutation !== null) {
 				$lifecycle['mutations'][] = [
 					'kind' => $mutation['kind'],
@@ -2569,7 +1866,7 @@ final class PhpRenderWalk
 			}
 		}
 
-		$wiring = self::signalWiringOfStmt($stmt);
+		$wiring = TemplateRecognizer::signalWiringOfStmt($stmt);
 		if ($wiring === null) {
 			return;
 		}
@@ -2588,86 +1885,6 @@ final class PhpRenderWalk
 				'declaringClass' => $declaringClass,
 			];
 		}
-	}
-
-	/**
-	 * @return array{kind: MutationFact::KIND_SET_VIEW|MutationFact::KIND_SET_ACTION|MutationFact::KIND_SWITCH, argument: string|null, line: int}|null
-	 */
-	private function viewMutationOfStmt(Stmt $stmt): ?array
-	{
-		if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
-			return null;
-		}
-
-		$call = $stmt->expr;
-		if (
-			!$call->var instanceof Variable
-			|| $call->var->name !== 'this'
-			|| !$call->name instanceof Identifier
-		) {
-			return null;
-		}
-
-		$name = $call->name->toString();
-		if ($name === self::SET_VIEW_METHOD) {
-			$kind = MutationFact::KIND_SET_VIEW;
-		} elseif ($name === self::CHANGE_ACTION_METHOD) {
-			$kind = MutationFact::KIND_SET_ACTION;
-		} elseif ($name === self::SWITCH_METHOD) {
-			$kind = MutationFact::KIND_SWITCH;
-		} else {
-			return null;
-		}
-
-		$argExpr = $this->firstArgValue($call->args);
-
-		return [
-			'kind' => $kind,
-			'argument' => $argExpr instanceof String_ ? $argExpr->value : null,
-			'line' => $stmt->getStartLine(),
-		];
-	}
-
-	/**
-	 * @return array{target: string|null, closure: Closure|ArrowFunction|null}|null
-	 */
-	private static function signalWiringOfStmt(Stmt $stmt): ?array
-	{
-		if (!$stmt instanceof Expression || !$stmt->expr instanceof Assign) {
-			return null;
-		}
-
-		$assign = $stmt->expr;
-		$target = $assign->var;
-		if (!$target instanceof ArrayDimFetch || $target->dim !== null) {
-			return null;
-		}
-
-		if (
-			!$target->var instanceof PropertyFetch
-			|| !$target->var->name instanceof Identifier
-			|| !in_array($target->var->name->toString(), self::SIGNAL_EVENT_PROPERTIES, true)
-		) {
-			return null;
-		}
-
-		$handler = $assign->expr;
-		if ($handler instanceof Closure || $handler instanceof ArrowFunction) {
-			return ['target' => null, 'closure' => $handler];
-		}
-
-		if ($handler instanceof Array_ && count($handler->items) === 2) {
-			[$object, $methodName] = $handler->items;
-			if (
-				$object->value instanceof Variable
-				&& $object->value->name === 'this'
-				&& $methodName->value instanceof String_
-			) {
-				return ['target' => $methodName->value->value, 'closure' => null];
-			}
-		}
-
-		return null;
 	}
 
 	/**
@@ -2701,7 +1918,7 @@ final class PhpRenderWalk
 			$target = $lifecycle['signalTargets'][$processedTargets];
 			$processedTargets++;
 
-			$method = $this->nativeMethodOn($entryClass, $target['name']);
+			$method = $this->calls->nativeMethodOn($entryClass, $target['name']);
 			if ($method === null) {
 				continue;
 			}
@@ -2716,7 +1933,7 @@ final class PhpRenderWalk
 				continue;
 			}
 
-			$node = $this->methodNodesByLine($file)[$startLine] ?? null;
+			$node = $this->summaries->methodNodesByLine($file)[$startLine] ?? null;
 			if ($node === null) {
 				continue;
 			}
@@ -2732,7 +1949,7 @@ final class PhpRenderWalk
 			}
 
 			$declaringClassName = $method->getDeclaringClass()->getName();
-			$declaringClass = $this->hasClass($declaringClassName)
+			$declaringClass = $this->recognizer->hasClass($declaringClassName)
 				? $this->reflectionProvider->getClass($declaringClassName)
 				: $entryClass;
 
@@ -2790,12 +2007,12 @@ final class PhpRenderWalk
 		$file = $job['file'];
 		$declaringClass = $job['declaringClass'];
 
-		$this->walkConditionalStructure(
-			$stmts,
+		self::walkLeaves(
+			$this->summaries->of($node),
 			$job['conditional'],
 			function (Stmt $stmt, bool $conditional) use ($closureId, $file, $entryClass, $declaringClass, &$setFileBuilder, &$lifecycle): void {
 				if ($lifecycle['presenter']) {
-					$mutation = $this->viewMutationOfStmt($stmt);
+					$mutation = $this->recognizer->viewMutationOfStmt($stmt);
 					if ($mutation !== null) {
 						$lifecycle['mutations'][] = [
 							'kind' => $mutation['kind'],
@@ -2820,12 +2037,15 @@ final class PhpRenderWalk
 					|| $call->name->toString() !== self::SET_FILE_METHOD
 					// use()-imported locals carry no provenance here; only direct template origins
 					// are recognized inside wired callbacks.
-					|| !$this->isTemplateOrigin($call->var, $entryClass, $declaringClass)
+					|| !$this->recognizer->isTemplateOrigin($call->var, $entryClass, $declaringClass)
 				) {
 					return;
 				}
 
-				$classified = $this->classifySetFileArg($this->firstArgValue($call->args), $file);
+				$classified = $this->recognizer->classifySetFileArg(
+					$this->recognizer->firstArgValue($call->args),
+					$file,
+				);
 
 				$setFileBuilder[] = [
 					'kind' => $classified['kind'],
@@ -2862,7 +2082,7 @@ final class PhpRenderWalk
 
 		foreach ($calls as $call) {
 			/** @var MethodCall|StaticCall $call */
-			$target = $this->resolveCallTarget($call, $entryClass, $declaringClass);
+			$target = $this->calls->resolve($call, $entryClass, $declaringClass);
 			if ($target === null) {
 				continue;
 			}
@@ -2877,7 +2097,7 @@ final class PhpRenderWalk
 				continue;
 			}
 
-			$node = $this->methodNodesByLine($file)[$startLine] ?? null;
+			$node = $this->summaries->methodNodesByLine($file)[$startLine] ?? null;
 			if ($node === null) {
 				continue;
 			}
@@ -3232,126 +2452,6 @@ final class PhpRenderWalk
 		];
 	}
 
-	// Reflection only, no Scope. Anything outside these shapes resolves to null, which the
-	// caller widens to `mixed` - the OPEN-discipline fallback for unwalkable shapes.
-	private function typeOfExpr(Expr $expr, ClassReflection $entryClass, ClassReflection $declaringClass): ?Type
-	{
-		$literal = $this->literalType($expr);
-		if ($literal !== null) {
-			return $literal;
-		}
-
-		if ($expr instanceof New_ && $expr->class instanceof Name) {
-			$fqcn = ltrim($expr->class->toString(), '\\');
-
-			return $this->hasClass($fqcn) ? new ObjectType($fqcn) : null;
-		}
-
-		if ($expr instanceof PropertyFetch && $expr->name instanceof Identifier) {
-			$owner = $this->classOfReceiverExpr($expr->var, $entryClass, $declaringClass);
-
-			return $owner === null ? null : $this->propertyType($owner, $expr->name->toString());
-		}
-
-		if ($expr instanceof StaticCall && $expr->name instanceof Identifier) {
-			$receiver = $this->resolveCallReceiverClass($expr, $entryClass, $declaringClass);
-
-			return $receiver === null ? null : $this->methodReturnType($receiver, $expr->name->toString());
-		}
-
-		if ($expr instanceof MethodCall && $expr->name instanceof Identifier) {
-			$receiver = $this->classOfReceiverExpr($expr->var, $entryClass, $declaringClass);
-
-			return $receiver === null ? null : $this->methodReturnType($receiver, $expr->name->toString());
-		}
-
-		return null;
-	}
-
-	private function literalType(Expr $expr): ?Type
-	{
-		if ($expr instanceof String_) {
-			return new StringType();
-		}
-
-		if ($expr instanceof Int_) {
-			return new IntegerType();
-		}
-
-		if ($expr instanceof Float_) {
-			return new FloatType();
-		}
-
-		if ($expr instanceof Array_) {
-			return new ArrayType(new MixedType(), new MixedType());
-		}
-
-		if ($expr instanceof ConstFetch) {
-			$name = strtolower(ltrim($expr->name->toString(), '\\'));
-			if ($name === 'true' || $name === 'false') {
-				return new BooleanType();
-			}
-
-			if ($name === 'null') {
-				return new NullType();
-			}
-		}
-
-		return null;
-	}
-
-	// General (non-call-following-bounded) receiver resolution for RHS type extraction - never
-	// drives call-following or read-set growth, only answers "what class does this belong to".
-	private function classOfReceiverExpr(
-		Expr $expr,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass
-	): ?ClassReflection
-	{
-		if ($expr instanceof Variable && $expr->name === 'this') {
-			return $entryClass;
-		}
-
-		$type = $this->typeOfExpr($expr, $entryClass, $declaringClass);
-
-		return $type === null ? null : $this->classReflectionOfType($type);
-	}
-
-	private function propertyType(ClassReflection $owner, string $property): ?Type
-	{
-		$class = $owner;
-		while ($class !== null) {
-			if ($class->hasNativeProperty($property)) {
-				return $class->getNativeProperty($property)->getReadableType();
-			}
-
-			$class = $class->getParentClass();
-		}
-
-		return null;
-	}
-
-	private function methodReturnType(ClassReflection $owner, string $method): ?Type
-	{
-		if (!$owner->hasNativeMethod($method)) {
-			return null;
-		}
-
-		return $owner->getNativeMethod($method)->getVariants()[0]->getReturnType();
-	}
-
-	private function classReflectionOfType(Type $type): ?ClassReflection
-	{
-		$classNames = $type->getObjectClassNames();
-		if (count($classNames) !== 1) {
-			return null;
-		}
-
-		return $this->hasClass($classNames[0])
-			? $this->reflectionProvider->getClass($classNames[0])
-			: null;
-	}
-
 	/**
 	 * @param list<string> $readSet
 	 */
@@ -3373,74 +2473,18 @@ final class PhpRenderWalk
 			$readSet[] = $file;
 		}
 
-		$node = $this->methodNodesByLine($file)[$line] ?? null;
+		$node = $this->summaries->methodNodesByLine($file)[$line] ?? null;
 		$return = $node !== null && $node->stmts !== null && count($node->stmts) === 1 ? $node->stmts[0] : null;
 		if (!$return instanceof Return_ || $return->expr === null) {
 			return null;
 		}
 
-		return $this->resolveLiteralPath($return->expr, $file);
-	}
-
-	// __DIR__ resolves lexically to the file the code is textually written in, which is $file
-	// here (the currently-walked ancestor/helper's own file) - never the entry class's file.
-	private function resolveLiteralPath(Expr $expr, string $file): ?string
-	{
-		$literal = $this->resolveLiteralStringPart($expr, $file);
-		if ($literal === null) {
-			return null;
-		}
-
-		$real = realpath($literal);
-
-		// A target .latte file need not exist for this to still be a genuine static absolute
-		// path - falls back to the concatenated (unresolved) value rather than null, so a
-		// moved/missing target is never mistaken for an unresolvable (opaque) argument.
-		return $real === false ? $literal : $real;
-	}
-
-	private function resolveLiteralStringPart(Expr $expr, string $file): ?string
-	{
-		if ($expr instanceof String_) {
-			return $expr->value;
-		}
-
-		if ($expr instanceof Dir) {
-			$real = realpath($file);
-
-			return $real === false ? null : dirname($real);
-		}
-
-		if ($expr instanceof Concat) {
-			$left = $this->resolveLiteralStringPart($expr->left, $file);
-			$right = $this->resolveLiteralStringPart($expr->right, $file);
-
-			return $left === null || $right === null ? null : $left . $right;
-		}
-
-		return null;
+		return $this->recognizer->resolveLiteralPath($return->expr, $file);
 	}
 
 	private function isUnderAppRoot(string $file): bool
 	{
-		return $this->firstPartyPaths->contains($file);
-	}
-
-	/**
-	 * @return array<int, ClassMethod>
-	 */
-	private function methodNodesByLine(string $file): array
-	{
-		if (array_key_exists($file, $this->methodNodesByFile)) {
-			return $this->methodNodesByFile[$file];
-		}
-
-		$index = [];
-		foreach ((new NodeFinder())->findInstanceOf($this->parser->parseFile($file), ClassMethod::class) as $method) {
-			$index[$method->getStartLine()] = $method;
-		}
-
-		return $this->methodNodesByFile[$file] = $index;
+		return $this->boundary->isFirstParty($file);
 	}
 
 }

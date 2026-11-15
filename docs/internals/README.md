@@ -10,6 +10,7 @@ Architecture, invariants, cache design, test layout and known limitations, for s
 - [component.md](component.md) – component attachment and the `orisai.nette.component.*` rules
 - [dic.md](dic.md) – DI container analysis: registry, receiver classes, rules, type inference, dead-code usage
 - [latte.md](latte.md) – Latte template analysis: compile pipeline, cross-file model, narrowing, customs, discovery
+- [tracing.md](tracing.md) – path tracing: method summaries, call resolution, the vendor boundary
 - [latte-versions.md](latte-versions.md) – Latte 2/3 version seam, shape families, the Latte 3 compile, the upstream
   template corpus
 - [latte-forms.md](latte-forms.md) – the bridge checking form control names in templates
