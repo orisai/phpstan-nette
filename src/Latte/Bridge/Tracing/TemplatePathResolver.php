@@ -46,7 +46,7 @@ use const PREG_SPLIT_DELIM_CAPTURE;
 
 // The files a template file argument may name, read from the AST alone: a literal path; a pattern where parts
 // are not literal (`__DIR__ . '/' . $view . '.latte'`, `sprintf('%s/%s.latte', __DIR__, $name)`), `*` standing
-// for each unknown part of a `.latte` file name in a literal directory; every alternative of a `??`, a `?:` or a local assigned more than
+// for each unknown part of a `.latte` file name in a literal directory, the name not wholly unknown; every alternative of a `??`, a `?:` or a local assigned more than
 // once; the return values of a method of the traced object - late-bound, so a vendor body followed for a subclass
 // reaches the subclass's override; or unknown.
 /**
@@ -71,6 +71,9 @@ final class TemplatePathResolver
 
 	private CallResolver $calls;
 
+	/** @var list<string> */
+	private array $readSet = [];
+
 	public function __construct(ReflectionProvider $reflectionProvider, MethodSummaries $summaries, CallResolver $calls)
 	{
 		$this->reflectionProvider = $reflectionProvider;
@@ -79,9 +82,10 @@ final class TemplatePathResolver
 	}
 
 	/**
+	 * @param list<string> $readSet
 	 * @return list<Alternative>
 	 */
-	public function alternatives(Expr $expr, Frame $frame): array
+	public function alternatives(Expr $expr, Frame $frame, array &$readSet): array
 	{
 		$parts = $this->parts(
 			$expr,
@@ -102,6 +106,11 @@ final class TemplatePathResolver
 			$alternatives,
 			static fn (array $a, array $b): int => [$a['kind'], $a['path']] <=> [$b['kind'], $b['path']],
 		);
+		foreach ($this->readSet as $file) {
+			$readSet[] = $file;
+		}
+
+		$this->readSet = [];
 
 		return $alternatives;
 	}
@@ -133,7 +142,7 @@ final class TemplatePathResolver
 		$realDirectory = realpath($directory);
 		$name = str_replace(self::WILDCARD, '*', substr($part, $slash + 1));
 		$name = (string) preg_replace('~\*+~', '*', $name);
-		if ($realDirectory === false || substr($name, -6) !== '.latte') {
+		if ($realDirectory === false || substr($name, -6) !== '.latte' || $name === '*.latte') {
 			return ['kind' => self::UNKNOWN, 'path' => ''];
 		}
 
@@ -355,6 +364,7 @@ final class TemplatePathResolver
 			return [null];
 		}
 
+		$this->readSet[] = $file;
 		$declaring = $target->getDeclaringClass()->getName();
 		$declaringClass = $this->reflectionProvider->hasClass($declaring)
 			? $this->reflectionProvider->getClass($declaring)

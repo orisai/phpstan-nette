@@ -65,6 +65,7 @@ use function count;
 use function dirname;
 use function fnmatch;
 use function in_array;
+use function is_array;
 use function is_file;
 use function lcfirst;
 use function ltrim;
@@ -73,6 +74,7 @@ use function sort;
 use function spl_object_id;
 use function strlen;
 use function strncmp;
+use function strpos;
 use function strtolower;
 use function substr;
 use const SORT_STRING;
@@ -205,7 +207,8 @@ final class PhpRenderWalk
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
-	 * @param list<array{string, string}> $vendorFollow
+	 * @param list<array{string, string}|string> $vendorFollow vendor methods whose bodies are followed, as pairs or
+	 * `Class::method`
 	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -226,7 +229,7 @@ final class PhpRenderWalk
 		$this->summaries = new MethodSummaries($parser);
 		$this->boundary = new VendorBoundary(
 			PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']),
-			$vendorFollow,
+			self::followPairs($vendorFollow),
 		);
 		$this->calls = new CallResolver();
 		$this->recognizer = new TemplateRecognizer(
@@ -244,6 +247,29 @@ final class PhpRenderWalk
 			$this->recognizer,
 			new NetteModel($earlyTerminatingMethodCalls),
 		);
+	}
+
+	/**
+	 * @param list<array{string, string}|string> $follow
+	 * @return list<array{string, string}>
+	 */
+	private static function followPairs(array $follow): array
+	{
+		$pairs = [];
+		foreach ($follow as $entry) {
+			if (is_array($entry)) {
+				$pairs[] = $entry;
+
+				continue;
+			}
+
+			$separator = strpos($entry, '::');
+			if ($separator !== false) {
+				$pairs[] = [ltrim(substr($entry, 0, $separator), '\\'), substr($entry, $separator + 2)];
+			}
+		}
+
+		return $pairs;
 	}
 
 	public function factsFor(string $className): PhpRenderFacts

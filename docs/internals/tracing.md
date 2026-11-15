@@ -43,9 +43,15 @@ receiver, an explicit class name and a dynamic name are not followed.
 whose bodies are entered after all — a vendor base class whose `render()` decides what an application subclass
 renders, the shape of a data grid control — read for what they build on the traced object; the composer reports
 nothing, so nothing inside vendor is ever a finding, and a context it observes there is labelled with the vendor
-method. The table is the library's own (a constructor argument of `PhpRenderWalk`, not a configuration option) and
-empty until a vendor class is verified against it; `RenderContextTracerTest` pins the mechanism with a fixture
-outside the first-party paths. Every other vendor call is left to the hooks (below).
+method. The table is the consumer's (`orisai.nette.latte.followVendor`, `Class::method` entries; the library ships
+none), part of the facts cache's envelope, and a followed body's file joins the facts' read set like any entered
+body, so a vendor update recomputes the facts. Calls inside a followed body are late-bound like any other: a
+`$this->getTemplateFile()` there resolves on the first-party subclass, and the file a vendor fallback computes
+(`$this->templateFile ?? $this->getOriginalTemplateFile()`) is read as its alternatives — the override's literal and an
+unknown file (`TemplatePathResolver`). `RenderContextTracerTest` and `RendererVariablesSpawnTest::
+testAFollowedVendorRenderOfAFirstPartySubclass` pin the mechanism with replicas outside the first-party paths. Every
+other vendor call is left to the hooks (below); declarations a typed expression reads in vendor (a return type) are
+not in the read set.
 
 ## Composing paths
 

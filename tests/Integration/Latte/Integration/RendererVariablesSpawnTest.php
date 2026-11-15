@@ -5,9 +5,11 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_replace_recursive;
 use function in_array;
 use function sort;
 use function str_replace;
+use function strpos;
 
 // Template variables PHP code assigns before rendering type the template along the lifecycle paths rendering it: a
 // variable every path assigns is defined, one some paths assign is possibly undefined and still typed, one assigned
@@ -636,6 +638,99 @@ PHP);
 		);
 	}
 
+	// A vendor render method the configuration follows is read for what it assigns, its template file resolved
+	// against the first-party subclass through the vendor fallback; nothing inside vendor is reported.
+	public function testAFollowedVendorRenderOfAFirstPartySubclass(): void
+	{
+		$this->project->write('vendorlike/ReplicaGrid.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+abstract class ReplicaGrid extends Nette\Application\UI\Control
+{
+
+	protected ?string $templateFile = null;
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->rows = [1, 2];
+		$template->columns = $this->getColumns();
+		$template->setFile($this->getTemplateFile());
+		$template->render();
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getColumns(): array
+	{
+		return [];
+	}
+
+	public function getTemplateFile(): string
+	{
+		return $this->templateFile ?? $this->getOriginalTemplateFile();
+	}
+
+	public function getOriginalTemplateFile(): string
+	{
+		return __DIR__ . '/grid.latte';
+	}
+
+}
+
+PHP);
+		$this->project->write('src/AppGrid.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class AppGrid extends ReplicaGrid
+{
+
+	public function getOriginalTemplateFile(): string
+	{
+		return __DIR__ . '/templates/grid.latte';
+	}
+
+}
+
+PHP);
+		$this->project->write('src/templates/grid.latte', "{\$columns->x}\n{\$missing}\n");
+
+		$parameters = ['scanDirectories' => [$this->project->path('vendorlike')]];
+		self::assertSame(
+			[
+				'templates/grid.latte:1 variable.undefined Undefined variable: $columns',
+				'templates/grid.latte:2 variable.undefined Undefined variable: $missing',
+			],
+			self::withoutOrphan($this->analyse($parameters)),
+		);
+
+		$parameters['orisai'] = ['nette' => ['latte' => ['followVendor' => ['ReplicaGrid::render']]]];
+		self::assertSame(
+			[
+				'templates/grid.latte:1 property.nonObject Cannot access property $x on list<string>.',
+				'templates/grid.latte:2 variable.undefined Undefined variable: $missing',
+			],
+			$this->analyse($parameters),
+		);
+	}
+
+	/**
+	 * @param list<string> $findings
+	 * @return list<string>
+	 */
+	private static function withoutOrphan(array $findings): array
+	{
+		$kept = [];
+		foreach ($findings as $finding) {
+			if (strpos($finding, 'orisai.nette.latte.orphanTemplate') === false) {
+				$kept[] = $finding;
+			}
+		}
+
+		return $kept;
+	}
+
 	private static function presenter(string $class, string $body): string
 	{
 		return <<<PHP
@@ -662,7 +757,7 @@ PHP;
 	private function analyse(array $parameters = [], array $arguments = []): array
 	{
 		$result = $this->project->analyse(
-			$parameters + ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+			array_replace_recursive(ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
 				'fileExtensions' => ['php', 'latte'],
 				'orisai' => [
 					'nette' => [
@@ -677,7 +772,7 @@ PHP;
 						],
 					],
 				],
-			],
+			], $parameters),
 			['src'],
 			[],
 			$arguments,
