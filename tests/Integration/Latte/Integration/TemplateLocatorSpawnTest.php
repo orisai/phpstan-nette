@@ -3,7 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
 
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
-use Tests\OriPhpstan\Nette\Integration\Latte\Integration\Fixtures\Locator\MailTemplateLocator;
+use Tests\OriPhpstan\Nette\Integration\Latte\Locator\MailTemplateLocator;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function in_array;
@@ -144,7 +144,7 @@ PHP);
 								'storePath' => $this->project->path('discovery'),
 							],
 							'firstPartyPaths' => [$this->project->path('src')],
-							'templateFactoryContainerLoader' => __DIR__ . '/Fixtures/Locator/default-template-container-loader.php',
+							'templateFactoryContainerLoader' => __DIR__ . '/../Locator/default-template-container-loader.php',
 						],
 					],
 				],
