@@ -25,6 +25,21 @@ final class EdgeScope
 		return in_array($tag, self::LAYOUT_TAGS, true);
 	}
 
+	// Whether the target sees the includer's variables at all (not a sandbox, not an isolated include).
+	public static function inheritsScope(IncludeTarget $site, bool $includeIsolation): bool
+	{
+		$tag = $site->getTag();
+		if ($tag === 'sandbox') {
+			return false;
+		}
+
+		return !(
+			$includeIsolation
+			&& in_array($tag, self::ISOLATING_TAGS, true)
+			&& $site->getKind() === IncludeTarget::KIND_STATIC_FILE
+		);
+	}
+
 	// Computes the per-tag scope an edge PROVIDES to its target, before any narrowing (see
 	// CapturedOverlay) or declared-target overlay is applied - the one piece of logic
 	// ContextResolver::buildEdgeContext and IncludeContractChecker::checkDeclaredVar must never

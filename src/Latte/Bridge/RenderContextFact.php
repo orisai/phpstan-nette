@@ -13,9 +13,10 @@ use const SORT_STRING;
 // way along the path registers it and, when not, why - plus what the path registers only after the render.
 /**
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
- * @phpstan-type Opening array{type: 'filter'|'function', reason: CallableFact::OPEN_*, method: string}
+ * @phpstan-type Assignment array{always: bool, type: string, reason: string|null}
+ * @phpstan-type Opening array{type: 'filter'|'function'|'variable', reason: CallableFact::OPEN_*, method: string}
  * @phpstan-type RegistrationShape array{always: bool, fact: array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}, reason: string|null}
- * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>}
+ * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>}
  */
 final class RenderContextFact
 {
@@ -43,12 +44,20 @@ final class RenderContextFact
 	/** @var list<string> */
 	private array $lateFunctions;
 
+	/** @var array<string, Assignment> */
+	private array $variables;
+
+	/** @var list<string> */
+	private array $lateVariables;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
 	 * @param list<Opening> $openings
 	 * @param list<string> $lateFilters
 	 * @param list<string> $lateFunctions
+	 * @param array<string, Assignment> $variables
+	 * @param list<string> $lateVariables
 	 */
 	public function __construct(
 		string $label,
@@ -59,9 +68,15 @@ final class RenderContextFact
 		array $functions,
 		array $openings,
 		array $lateFilters,
-		array $lateFunctions
+		array $lateFunctions,
+		array $variables = [],
+		array $lateVariables = []
 	)
 	{
+		ksort($variables, SORT_STRING);
+		sort($lateVariables, SORT_STRING);
+		$this->variables = $variables;
+		$this->lateVariables = $lateVariables;
 		ksort($filters, SORT_STRING);
 		ksort($functions, SORT_STRING);
 		sort($lateFilters, SORT_STRING);
@@ -92,6 +107,8 @@ final class RenderContextFact
 			$data['openings'],
 			$data['lateFilters'],
 			$data['lateFunctions'],
+			$data['variables'],
+			$data['lateVariables'],
 		);
 	}
 
@@ -142,6 +159,22 @@ final class RenderContextFact
 	}
 
 	/**
+	 * @return array<string, Assignment>
+	 */
+	public function getVariables(): array
+	{
+		return $this->variables;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getLateVariables(): array
+	{
+		return $this->lateVariables;
+	}
+
+	/**
 	 * @return ContextShape
 	 */
 	public function toArray(): array
@@ -156,6 +189,8 @@ final class RenderContextFact
 			'openings' => $this->openings,
 			'lateFilters' => $this->lateFilters,
 			'lateFunctions' => $this->lateFunctions,
+			'variables' => $this->variables,
+			'lateVariables' => $this->lateVariables,
 		];
 	}
 

@@ -901,6 +901,47 @@ calls and in its traits, on `$this->template`, `$this->getTemplate()`, a local h
   the template's `{templateType}` class replaces both.
 - Editing the registration, or the file declaring the callable, analyses the affected templates again.
 
+### Latte template variables assigned in PHP
+
+With [discovery](#latte-discovery-formulas) on, the variables a presenter or control assigns to its template before
+rendering it are the template's variables, typed by the assigned values — nothing to declare:
+
+```php
+public function actionDetail(int $id): void
+{
+	$this->template->article = $this->articles->get($id);
+	if ($this->getUser()->isAllowed('article', 'edit')) {
+		$this->template->editLink = $this->link('edit', $id);
+	}
+}
+```
+
+```latte
+{$article->getTitle()}
+{ifset $editLink}<a href="{$editLink}">edit</a>{/ifset}
+```
+
+- Read are `$template->x = …` (also `??=` and writes into an element), `setParameters([...])`, `add('x', …)` and the
+  parameters of `$template->render($file, [...])` / `renderToString($file, [...])`, on the same templates and along
+  the same paths as [render-time filters](#latte-render-time-filters-and-functions): a presenter's action renders its
+  view, a control renders at its `render*()` calls.
+- A variable assigned on every path reaching the template is defined, its type the union of the assigned types.
+  Assigned on some paths only — inside a condition, only in a signal handler, only in some actions, by some renderers
+  of a shared template — it is reported as one which might not be defined
+  (`orisai.nette.latte.possiblyUndefinedVariable`, naming a path lacking it) and still typed; check that it exists
+  (`{ifset $x}`, `isset($x)`, `$x ?? …`) and the report is gone. Assigned only after the render, it is undefined
+  (`variable.undefined`, naming the render). Conditions in the template itself (`{if $presenter->getAction() === 'add'}`)
+  are not related to the paths.
+- A variable assigned with a dynamic name (`$template->$name = …`) or in an array that is not spelled out
+  (`setParameters($values)`) can be any name: an otherwise undefined variable in that template is reported as one which
+  might not be defined, naming the assignment.
+- Types are read from the code alone: values, `new`, properties and methods of `$this` and of what they return,
+  functions, parameters, and a local assigned once in the method; anything else is `mixed`.
+- A template declaring `{templateType}` or `{parameters}` keeps its declared variables only, and a renderer whose
+  template class is your own class (not Nette's `DefaultTemplate`) declares its variables there: what it assigns is not
+  traced. A variable passed to an `{include}` reaches the included template, possibly undefined as in the includer.
+- Editing the assignment, or the declaration its type comes from, analyses the affected templates again.
+
 ### Latte template customs
 
 A template declaring `{templateType}` gets that class's public methods tagged `@filter` or `@function` as its own
@@ -1170,6 +1211,7 @@ PHPDoc of anonymous classes from a later full run.
 | Unknown filter, or engine function with no declaration to check          | `orisai.nette.latte.unknownFilter`               |                                                    |
 | Filter or function a dynamically named registration may define           | `orisai.nette.latte.possiblyUnknownFilter`, `orisai.nette.latte.possiblyUnknownFunction` | names the registration; needs discovery |
 | Filter or function registered on some paths rendering the template only  | `orisai.nette.latte.possiblyUnknownFilter`, `orisai.nette.latte.possiblyUnknownFunction` | names a path lacking it; needs discovery |
+| Template variable assigned in PHP on some paths rendering the template only, or where variables are assigned with a dynamic name | `orisai.nette.latte.possiblyUndefinedVariable` | names a path lacking it; needs discovery |
 | Unknown class in `{templateType}` or `{varType}`                         | `orisai.nette.latte.unknownType`                 |                                                    |
 | Include target not statically known                                      | `orisai.nette.latte.dynamicInclude`              |                                                    |
 | Extends or layout target not statically known                            | `orisai.nette.latte.dynamicExtends`              |                                                    |
@@ -1220,6 +1262,9 @@ PHPDoc of anonymous classes from a later full run.
   control rendering only in a vendor base class) counts its registrations anywhere, a conditional one as one which
   might not exist. Registrations in `shutdown()` count for the full-page render, also for an AJAX snippet rendered
   before it.
+- [Template variables assigned in PHP](#latte-template-variables-assigned-in-php) are read only from statements
+  assigning them (not from inside an expression), on the renderer's own template (not `$control->template->x = …` from
+  another class); a variable possibly undefined in one render is possibly undefined in every `{block}` of the template.
 - Render-time closures are typed by their native types only; their PHPDoc types are not read. A function whose first
   parameter takes the template (`Latte\Runtime\Template`, which Latte 3 passes in) is checked as if it did not.
 - A template property declared with a supertype of the factory's template class gets no factory variables.

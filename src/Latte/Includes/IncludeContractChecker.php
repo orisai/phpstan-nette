@@ -400,6 +400,7 @@ final class IncludeContractChecker
 		$includerAbsolute = $this->absoluteFor($projectRelativePath);
 
 		$providedTypes = [];
+		$possiblyProvided = null;
 		foreach ($contexts as $context) {
 			$scope = EdgeScope::resolve(
 				$site,
@@ -458,6 +459,9 @@ final class IncludeContractChecker
 
 			if (array_key_exists($name, $vars)) {
 				$providedTypes[] = $vars[$name];
+				if (isset($context->getMaybe()[$name]) && !array_key_exists($name, $namedKeys)) {
+					$possiblyProvided ??= $context->getMaybe()[$name];
+				}
 			}
 		}
 
@@ -496,6 +500,23 @@ final class IncludeContractChecker
 						$declaredType,
 						count($providedTypes),
 						count($contexts),
+					),
+					$site->getLatteLine(),
+				),
+			];
+		}
+
+		// Provided by every context, but on some paths the renderer does not assign it.
+		if ($possiblyProvided !== null && !in_array($name, $defaultNames, true)) {
+			return [
+				new Diagnostic(
+					'orisai.nette.latte.includePossiblyMissingVariable',
+					sprintf(
+						"Include target '%s' requires variable \$%s (%s) that this include passes only when it is defined - %s, and has no default.",
+						$targetPath,
+						$name,
+						$declaredType,
+						$possiblyProvided,
 					),
 					$site->getLatteLine(),
 				),

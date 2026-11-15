@@ -21,8 +21,8 @@ final class TemplateObservation
 
 	private TemplateRegistry $registry;
 
-	/** @var array<TemplateRegistry::FILTER|TemplateRegistry::FUNCTION, array<string, true>> */
-	private array $late = [TemplateRegistry::FILTER => [], TemplateRegistry::FUNCTION => []];
+	/** @var array<TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE, array<string, true>> */
+	private array $late = [TemplateRegistry::FILTER => [], TemplateRegistry::FUNCTION => [], TemplateRegistry::VARIABLE => []];
 
 	public function __construct(
 		int $id,
@@ -89,8 +89,15 @@ final class TemplateObservation
 		}
 	}
 
+	public function assignedAfterwards(string $name): void
+	{
+		if (!isset($this->registry->getVariables()[$name])) {
+			$this->late[TemplateRegistry::VARIABLE][$name] = true;
+		}
+	}
+
 	/**
-	 * @param TemplateRegistry::FILTER|TemplateRegistry::FUNCTION $type
+	 * @param TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE $type
 	 * @return list<string>
 	 */
 	public function getLate(string $type): array

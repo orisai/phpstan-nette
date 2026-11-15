@@ -1,0 +1,551 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
+
+use Closure as PhpClosure;
+use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
+use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\BinaryOp;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
+use PhpParser\Node\Expr\BinaryOp\Concat;
+use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\Cast;
+use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\Empty_;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Instanceof_;
+use PhpParser\Node\Expr\Isset_;
+use PhpParser\Node\Expr\List_;
+use PhpParser\Node\Expr\Match_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\Encapsed;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Static_;
+use PhpParser\NodeFinder;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\ArrayType;
+use PHPStan\Type\BooleanType;
+use PHPStan\Type\ErrorType;
+use PHPStan\Type\FloatType;
+use PHPStan\Type\Generic\TemplateType;
+use PHPStan\Type\IntegerType;
+use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\StaticType;
+use PHPStan\Type\StringType;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeTraverser;
+use PHPStan\Type\VerbosityLevel;
+use function array_key_exists;
+use function array_values;
+use function count;
+use function is_string;
+use function ltrim;
+use function spl_object_id;
+use function strpos;
+use function strtolower;
+
+// The type of a value PHP code assigns to a template variable, read from the AST and reflection alone - the same
+// whichever scope asks: literals, `new`, casts, operators, properties and methods of `$this` and of what their
+// declared types name, functions, and a local assigned once in the same body or a parameter of the method. The
+// declaring file of every property, method and function read joins the read set, so an edit of the type there
+// recomputes the facts. Anything else is mixed.
+final class AssignedValueTyper
+{
+
+	private const MAX_DEPTH = 6;
+
+	private ReflectionProvider $reflectionProvider;
+
+	private TemplateRecognizer $recognizer;
+
+	private CallResolver $calls;
+
+	/** @var PhpClosure(string): bool */
+	private PhpClosure $isFirstParty;
+
+	/** @var array<string, array<string, list<Expr>|null>> */
+	private array $locals = [];
+
+	/**
+	 * @param PhpClosure(string): bool $isFirstParty
+	 */
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		TemplateRecognizer $recognizer,
+		CallResolver $calls,
+		PhpClosure $isFirstParty
+	)
+	{
+		$this->reflectionProvider = $reflectionProvider;
+		$this->recognizer = $recognizer;
+		$this->calls = $calls;
+		$this->isFirstParty = $isFirstParty;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	public function typeOf(Expr $expr, Frame $frame, array &$readSet): Type
+	{
+		return $this->resolve($expr, $frame, $readSet, 0) ?? new MixedType();
+	}
+
+	// The type as a PHPDoc type of the template's global namespace: `static` and `$this` as their class, a template
+	// type as its bound, anything the description cannot spell back as mixed.
+	public static function describe(Type $type): string
+	{
+		$plain = TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
+			if ($type instanceof StaticType) {
+				return $type->getStaticObjectType();
+			}
+
+			if ($type instanceof TemplateType) {
+				return $traverse($type->getBound());
+			}
+
+			if ($type instanceof ErrorType || $type instanceof NeverType) {
+				return new MixedType();
+			}
+
+			return $traverse($type);
+		});
+
+		$description = $plain->describe(VerbosityLevel::typeOnly());
+		if (strpos($description, '*') !== false || PhpDocTypeQualifier::parse($description) === null) {
+			return 'mixed';
+		}
+
+		return $description;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function resolve(Expr $expr, Frame $frame, array &$readSet, int $depth): ?Type
+	{
+		if ($depth > self::MAX_DEPTH) {
+			return null;
+		}
+
+		$literal = $this->recognizer->literalType($expr);
+		if ($literal !== null) {
+			return $literal;
+		}
+
+		if ($expr instanceof Variable) {
+			return $this->variableType($expr, $frame, $readSet, $depth);
+		}
+
+		if ($expr instanceof New_) {
+			if (!$expr->class instanceof Name) {
+				return null;
+			}
+
+			$class = $this->namedClass($expr->class, $frame);
+
+			return $class === null ? null : new ObjectType($class->getName());
+		}
+
+		if ($expr instanceof Closure || $expr instanceof ArrowFunction) {
+			return new ObjectType(\Closure::class);
+		}
+
+		if ($expr instanceof Encapsed || $expr instanceof Concat) {
+			return new StringType();
+		}
+
+		if ($expr instanceof Cast) {
+			return self::castType($expr);
+		}
+
+		if (
+			$expr instanceof BooleanNot
+			|| $expr instanceof Isset_
+			|| $expr instanceof Empty_
+			|| $expr instanceof Instanceof_
+			|| $expr instanceof BinaryOp\BooleanAnd
+			|| $expr instanceof BinaryOp\BooleanOr
+			|| $expr instanceof BinaryOp\LogicalAnd
+			|| $expr instanceof BinaryOp\LogicalOr
+			|| $expr instanceof BinaryOp\LogicalXor
+			|| $expr instanceof BinaryOp\Equal
+			|| $expr instanceof BinaryOp\NotEqual
+			|| $expr instanceof BinaryOp\Identical
+			|| $expr instanceof BinaryOp\NotIdentical
+			|| $expr instanceof BinaryOp\Greater
+			|| $expr instanceof BinaryOp\GreaterOrEqual
+			|| $expr instanceof BinaryOp\Smaller
+			|| $expr instanceof BinaryOp\SmallerOrEqual
+		) {
+			return new BooleanType();
+		}
+
+		if ($expr instanceof Ternary) {
+			$then = $expr->if === null
+				? $this->resolve($expr->cond, $frame, $readSet, $depth + 1)
+				: $this->resolve($expr->if, $frame, $readSet, $depth + 1);
+			$else = $this->resolve($expr->else, $frame, $readSet, $depth + 1);
+
+			return $then === null || $else === null ? null : TypeCombinator::union($then, $else);
+		}
+
+		if ($expr instanceof Coalesce) {
+			$left = $this->resolve($expr->left, $frame, $readSet, $depth + 1);
+			$right = $this->resolve($expr->right, $frame, $readSet, $depth + 1);
+
+			return $left === null || $right === null
+				? null
+				: TypeCombinator::union(TypeCombinator::removeNull($left), $right);
+		}
+
+		if ($expr instanceof Match_) {
+			$types = [];
+			foreach ($expr->arms as $arm) {
+				$type = $this->resolve($arm->body, $frame, $readSet, $depth + 1);
+				if ($type === null) {
+					return null;
+				}
+
+				$types[] = $type;
+			}
+
+			return $types === [] ? null : TypeCombinator::union(...$types);
+		}
+
+		if (
+			$expr instanceof ClassConstFetch
+			&& $expr->name instanceof Identifier
+			&& strtolower(
+				$expr->name->toString(),
+			) === 'class'
+		) {
+			return new StringType();
+		}
+
+		if (
+			(
+				$expr instanceof PropertyFetch
+				|| $expr instanceof NullsafePropertyFetch
+			)
+			&& $expr->name instanceof Identifier
+		) {
+			$owner = $this->receiverClass($expr->var, $frame, $readSet, $depth);
+			if ($owner === null) {
+				return null;
+			}
+
+			$type = $this->propertyType($owner, $expr->name->toString(), $readSet);
+
+			return $type !== null && $expr instanceof NullsafePropertyFetch ? TypeCombinator::addNull($type) : $type;
+		}
+
+		if (($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall) && $expr->name instanceof Identifier) {
+			$owner = $this->receiverClass($expr->var, $frame, $readSet, $depth);
+			if ($owner === null) {
+				return null;
+			}
+
+			$type = $this->methodReturnType($owner, $expr->name->toString(), $readSet);
+
+			return $type !== null && $expr instanceof NullsafeMethodCall ? TypeCombinator::addNull($type) : $type;
+		}
+
+		if ($expr instanceof StaticCall && $expr->name instanceof Identifier) {
+			$owner = $this->calls->receiverClass($expr, $frame->getEntryClass(), $frame->getLexicalClass())
+				?? ($expr->class instanceof Name ? $this->namedClass($expr->class, $frame) : null);
+
+			return $owner === null ? null : $this->methodReturnType($owner, $expr->name->toString(), $readSet);
+		}
+
+		if ($expr instanceof FuncCall && $expr->name instanceof Name) {
+			return $this->functionReturnType($expr->name, $readSet);
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function receiverClass(Expr $expr, Frame $frame, array &$readSet, int $depth): ?ClassReflection
+	{
+		if ($expr instanceof Variable && $expr->name === 'this') {
+			return $frame->getEntryClass();
+		}
+
+		$type = $this->resolve($expr, $frame, $readSet, $depth + 1);
+		if ($type === null) {
+			return null;
+		}
+
+		$classNames = TypeCombinator::removeNull($type)->getObjectClassNames();
+		if (count($classNames) !== 1 || !$this->recognizer->hasClass($classNames[0])) {
+			return null;
+		}
+
+		return $this->reflectionProvider->getClass($classNames[0]);
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function variableType(Variable $variable, Frame $frame, array &$readSet, int $depth): ?Type
+	{
+		if (!is_string($variable->name)) {
+			return null;
+		}
+
+		if ($variable->name === 'this') {
+			return new ObjectType($frame->getEntryClass()->getName());
+		}
+
+		$node = $frame->getNode();
+		foreach ($node->params as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $variable->name) {
+				return $node instanceof ClassMethod ? $this->parameterType($frame, $variable->name, $readSet) : null;
+			}
+		}
+
+		$assigned = $this->assignmentsOf($frame)[$variable->name] ?? null;
+		if ($assigned === null || count($assigned) !== 1) {
+			return null;
+		}
+
+		return $this->resolve($assigned[0], $frame, $readSet, $depth + 1);
+	}
+
+	// The values a local is assigned in the body, null for a local bound any other way (by reference, by a loop,
+	// a list, a compound assignment, global or static); a closure's own locals are its own.
+
+	/**
+	 * @return array<string, list<Expr>|null>
+	 */
+	private function assignmentsOf(Frame $frame): array
+	{
+		$key = $frame->getKey() . "\0" . spl_object_id($frame->getNode());
+		if (isset($this->locals[$key])) {
+			return $this->locals[$key];
+		}
+
+		$node = $frame->getNode();
+		$stmts = $node instanceof ArrowFunction ? [$node->expr] : ($node->stmts ?? []);
+		$locals = [];
+		$nested = [];
+		foreach ((new NodeFinder())->findInstanceOf($stmts, Closure::class) as $closure) {
+			foreach ((new NodeFinder())->find($closure->stmts, static fn (Node $candidate): bool => true) as $inner) {
+				$nested[spl_object_id($inner)] = true;
+			}
+		}
+
+		$binders = (new NodeFinder())->find(
+			$stmts,
+			static fn (Node $candidate): bool => $candidate instanceof Assign
+				|| $candidate instanceof AssignRef
+				|| $candidate instanceof AssignOp
+				|| $candidate instanceof Foreach_
+				|| $candidate instanceof List_
+				|| $candidate instanceof Global_
+				|| $candidate instanceof Static_,
+		);
+		foreach ($binders as $binder) {
+			if (isset($nested[spl_object_id($binder)])) {
+				continue;
+			}
+
+			if ($binder instanceof Assign && $binder->var instanceof Variable && is_string($binder->var->name)) {
+				$name = $binder->var->name;
+				if (!array_key_exists($name, $locals)) {
+					$locals[$name] = [];
+				}
+
+				if ($locals[$name] !== null) {
+					$locals[$name][] = $binder->expr;
+				}
+
+				continue;
+			}
+
+			foreach ((new NodeFinder())->findInstanceOf(self::boundBy($binder), Variable::class) as $bound) {
+				if (is_string($bound->name)) {
+					$locals[$bound->name] = null;
+				}
+			}
+		}
+
+		return $this->locals[$key] = $locals;
+	}
+
+	/**
+	 * @return list<Node>
+	 */
+	private static function boundBy(Node $binder): array
+	{
+		if ($binder instanceof Assign || $binder instanceof AssignRef || $binder instanceof AssignOp) {
+			return [$binder->var];
+		}
+
+		if ($binder instanceof Foreach_) {
+			return $binder->keyVar === null ? [$binder->valueVar] : [$binder->keyVar, $binder->valueVar];
+		}
+
+		if ($binder instanceof List_) {
+			return [$binder];
+		}
+
+		if ($binder instanceof Global_) {
+			return array_values($binder->vars);
+		}
+
+		return $binder instanceof Static_ ? array_values($binder->vars) : [];
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function parameterType(Frame $frame, string $name, array &$readSet): ?Type
+	{
+		$class = $frame->getLexicalClass();
+		if (!$class->hasNativeMethod($frame->getMethodName())) {
+			return null;
+		}
+
+		$this->read($class, $readSet);
+		foreach ($class->getNativeMethod($frame->getMethodName())->getVariants()[0]->getParameters() as $parameter) {
+			if ($parameter->getName() === $name) {
+				return $parameter->getType();
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function propertyType(ClassReflection $owner, string $property, array &$readSet): ?Type
+	{
+		$this->read($owner, $readSet);
+		if (!$owner->hasNativeProperty($property)) {
+			return null;
+		}
+
+		$reflection = $owner->getNativeProperty($property);
+		$this->read($reflection->getDeclaringClass(), $readSet);
+
+		return $reflection->getReadableType();
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function methodReturnType(ClassReflection $owner, string $method, array &$readSet): ?Type
+	{
+		$this->read($owner, $readSet);
+		if (!$owner->hasNativeMethod($method)) {
+			return null;
+		}
+
+		$reflection = $owner->getNativeMethod($method);
+		$this->read($reflection->getDeclaringClass(), $readSet);
+
+		return $reflection->getVariants()[0]->getReturnType();
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function functionReturnType(Name $name, array &$readSet): ?Type
+	{
+		if (!$this->reflectionProvider->hasFunction($name, null)) {
+			return null;
+		}
+
+		$function = $this->reflectionProvider->getFunction($name, null);
+		$file = $function->getFileName();
+		if ($file !== null && ($this->isFirstParty)($file)) {
+			$readSet[] = $file;
+		}
+
+		return $function->getVariants()[0]->getReturnType();
+	}
+
+	private function namedClass(Name $name, Frame $frame): ?ClassReflection
+	{
+		$lower = strtolower($name->toString());
+		if ($lower === 'self') {
+			return $frame->getLexicalClass();
+		}
+
+		if ($lower === 'static') {
+			return $frame->getEntryClass();
+		}
+
+		if ($lower === 'parent') {
+			return $frame->getLexicalClass()->getParentClass();
+		}
+
+		$fqcn = ltrim($name->toString(), '\\');
+
+		return $this->recognizer->hasClass($fqcn) ? $this->reflectionProvider->getClass($fqcn) : null;
+	}
+
+	private static function castType(Cast $cast): ?Type
+	{
+		if ($cast instanceof Cast\String_) {
+			return new StringType();
+		}
+
+		if ($cast instanceof Cast\Int_) {
+			return new IntegerType();
+		}
+
+		if ($cast instanceof Cast\Double) {
+			return new FloatType();
+		}
+
+		if ($cast instanceof Cast\Bool_) {
+			return new BooleanType();
+		}
+
+		return $cast instanceof Cast\Array_ ? new ArrayType(new MixedType(), new MixedType()) : null;
+	}
+
+	// First-party declaring files only: a vendor declaration changes with the installed packages.
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function read(ClassReflection $class, array &$readSet): void
+	{
+		foreach ([$class, ...$class->getParents()] as $declaring) {
+			$file = $declaring->getFileName();
+			if ($file !== null && ($this->isFirstParty)($file)) {
+				$readSet[] = $file;
+			}
+		}
+	}
+
+}

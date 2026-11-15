@@ -10,10 +10,15 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\StressPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\FollowedGridReplica;
 use function array_map;
 use function dirname;
+use function hrtime;
 use function realpath;
+use function serialize;
+use function sprintf;
+use function strlen;
 
 final class RenderContextTracerTest extends PHPStanTestCase
 {
@@ -34,6 +39,46 @@ final class RenderContextTracerTest extends PHPStanTestCase
 			],
 			self::describe($this->walk([[FollowedGridReplica::class, 'render']])->factsFor(FollowedGridControl::class)),
 		);
+	}
+
+	// Joins at every branch of a deep beforeRender() shared by forty actions keep each fact once: the facts stay
+	// proportional to the names, and the walk does not grow with the branches.
+	public function testManyActionsAndSequentialBranchesStaySmall(): void
+	{
+		$start = hrtime(true);
+		$facts = $this->walk([])->factsFor(StressPresenter::class);
+		$elapsed = (hrtime(true) - $start) / 1e9;
+
+		$contexts = $facts->getRenderContexts();
+		self::assertCount(40, $contexts);
+		self::assertLessThan(10.0, $elapsed);
+		self::assertLessThan(1_000_000, strlen(serialize($facts->toArray())));
+
+		$beforeRender = 'conditionally in ' . StressPresenter::class . '::beforeRender()';
+		foreach ($contexts as $index => $context) {
+			$number = $index + 1;
+			$variables = $context->getVariables();
+			self::assertCount(28, $variables);
+			self::assertSame(['always' => true, 'type' => 'int', 'reason' => null], $variables['action' . $number]);
+			self::assertSame(
+				[
+					'always' => false,
+					'type' => 'string',
+					'reason' => 'conditionally in ' . StressPresenter::class . '::action' . sprintf(
+						'A%02d',
+						$number,
+					) . '()',
+				],
+				$variables['deep' . $number],
+			);
+			self::assertSame(['always' => false, 'type' => 'int', 'reason' => $beforeRender], $variables['shared']);
+			self::assertSame(['always' => false, 'type' => 'int', 'reason' => $beforeRender], $variables['shared24']);
+			self::assertSame(['always' => true, 'type' => 'bool', 'reason' => null], $variables['always']);
+			self::assertCount(25, $context->getRegistrations('filter'));
+			foreach ($context->getRegistrations('filter') as $registration) {
+				self::assertCount(1, $registration['fact']->getSites());
+			}
+		}
 	}
 
 	/**

@@ -442,6 +442,20 @@ final class LatteDebugDumpRule implements Rule
 				}
 			}
 
+			$variables = [];
+			foreach ($context->getVariables() as $name => $assignment) {
+				$variables[] = '$' . $name . ': ' . $assignment['type']
+					. ($assignment['always'] ? '' : ' (maybe: ' . ($assignment['reason'] ?? '') . ')');
+			}
+
+			foreach ($context->getLateVariables() as $name) {
+				$variables[] = '$' . $name . ' (only after the render)';
+			}
+
+			if ($variables !== []) {
+				$lines[] = '  variables: ' . implode(', ', $variables);
+			}
+
 			$openings = [];
 			foreach ($context->getOpenings() as $opening) {
 				$openings[] = $opening['type'] . ' ' . $opening['reason'] . ' in ' . $opening['method'];

@@ -296,6 +296,16 @@ services:
 			pathRoutingParser: @pathRoutingParser
 		autowired: false
 
+	# Template variables PHP assigns on some paths only (the prologue DeclarationInjector writes for them): their
+	# reads are reported with the reason instead of PHPStan's own message.
+	-
+		class: OriPhpstan\Nette\Latte\Rule\PathVariableRule
+		tags: [phpstan.rules.rule]
+
+	-
+		class: OriPhpstan\Nette\Latte\Rule\PathVariableIgnoreExtension
+		tags: [phpstan.ignoreErrorExtension]
+
 	latteDiagnosticRule:
 		class: OriPhpstan\Nette\Latte\Rule\LatteDiagnosticRule
 		arguments:
@@ -690,6 +700,16 @@ services:
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 		autowired: false
 
+	# Template variables PHP code assigns before rendering, read off the render contexts of the template's own
+	# renderers - the store's class->file links, so gated on the store flag like latteFactoryProvidedVars, with the
+	# record source and the pairing judge fetched lazily by name for the same DI-cycle reason.
+	latteRendererVariables:
+		class: OriPhpstan\Nette\Latte\Includes\RendererVariables
+		arguments:
+			store: @latteDiscoveryStore
+			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
+		autowired: false
+
 	latteContextResolver:
 		class: OriPhpstan\Nette\Latte\Includes\ContextResolver
 		arguments:
@@ -698,6 +718,7 @@ services:
 			capturedOverlay: @latteCapturedOverlay
 			includeIsolation: @orisai.nette.configuration::get(latte.includeIsolation)
 			factoryProvidedVars: @latteFactoryProvidedVars
+			rendererVariables: @latteRendererVariables
 		autowired: false
 
 	# typeStringResolver is deliberately not listed: PHPStan\PhpDoc\TypeStringResolver is a core

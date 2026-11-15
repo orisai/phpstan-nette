@@ -51,6 +51,8 @@ final class RenderContextTracer
 
 	private NetteModel $nette;
 
+	private AssignedValueTyper $typer;
+
 	/** @var list<string> */
 	private array $renderTargetOpeners = [];
 
@@ -72,6 +74,12 @@ final class RenderContextTracer
 		$this->boundary = $boundary;
 		$this->recognizer = $recognizer;
 		$this->nette = $nette;
+		$this->typer = new AssignedValueTyper(
+			$reflectionProvider,
+			$recognizer,
+			$calls,
+			static fn (string $file): bool => $boundary->isFirstParty($file),
+		);
 	}
 
 	/**
@@ -98,7 +106,11 @@ final class RenderContextTracer
 		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			: null;
-		$hooks = new LatteTraceHooks(new TemplateEffects($this->recognizer), $this->nette, $createTemplate);
+		$hooks = new LatteTraceHooks(
+			new TemplateEffects($this->recognizer, $this->typer),
+			$this->nette,
+			$createTemplate,
+		);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -231,6 +243,8 @@ final class RenderContextTracer
 				array_values($registry->getOpenings()),
 				$observation->getLate(TemplateRegistry::FILTER),
 				$observation->getLate(TemplateRegistry::FUNCTION),
+				self::describedVariables($registry),
+				$observation->getLate(TemplateRegistry::VARIABLE),
 			);
 			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
 		}
@@ -478,6 +492,23 @@ final class RenderContextTracer
 		return $methods;
 	}
 
+	/**
+	 * @return array<string, array{always: bool, type: string, reason: string|null}>
+	 */
+	private static function describedVariables(TemplateRegistry $registry): array
+	{
+		$variables = [];
+		foreach ($registry->getVariables() as $name => $assignment) {
+			$variables[$name] = [
+				'always' => $assignment['always'],
+				'type' => AssignedValueTyper::describe($assignment['type']),
+				'reason' => $assignment['reason'],
+			];
+		}
+
+		return $variables;
+	}
+
 	private static function withExternal(
 		TemplateRegistry $into,
 		TemplateRegistry $registry,
@@ -503,6 +534,18 @@ final class RenderContextTracer
 			}
 		}
 
+		$created = $creation->getVariables();
+		foreach ($registry->getVariables() as $name => $assignment) {
+			if (isset($created[$name]) || isset($into->getVariables()[$name])) {
+				continue;
+			}
+
+			$into = $into->withAssignment(
+				$name,
+				['always' => false, 'type' => $assignment['type'], 'reason' => $reason],
+			);
+		}
+
 		foreach ($registry->getOpenings() as $opening) {
 			$into = $into->withOpening($opening['type'], $opening['reason'], $opening['method']);
 		}
@@ -521,6 +564,13 @@ final class RenderContextTracer
 				}
 
 				$registry = $registry->withRegistration($type, $name, $registration);
+			}
+		}
+
+		$own = $registry->getVariables();
+		foreach ($external->getVariables() as $name => $assignment) {
+			if (!isset($own[$name])) {
+				$registry = $registry->withAssignment($name, $assignment);
 			}
 		}
 

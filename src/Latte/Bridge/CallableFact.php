@@ -25,6 +25,10 @@ final class CallableFact
 
 	public const OPEN_LOADER = 'filter loader';
 
+	// Template variables passed in an array whose keys the trace cannot read (setParameters($array), render($file,
+	// $array)).
+	public const OPEN_PARAMETERS = 'parameters array';
+
 	private string $name;
 
 	/** @var self::KIND_* */
