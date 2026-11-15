@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
@@ -20,6 +21,7 @@ use PhpParser\Node\Expr\Cast;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Empty_;
+use PhpParser\Node\Expr\ErrorSuppress;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\Isset_;
@@ -31,21 +33,27 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Encapsed;
+use PhpParser\Node\Scalar\Int_;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Static_;
+use PhpParser\Node\VarLikeIdentifier;
 use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\CallableType;
+use PHPStan\Type\Constant\ConstantIntegerType;
+use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\Generic\TemplateType;
@@ -79,6 +87,17 @@ final class AssignedValueTyper
 
 	private const MAX_DEPTH = 6;
 
+	private const SOURCE_EXPR = 'expr';
+
+	private const SOURCE_VALUE = 'value';
+
+	private const SOURCE_KEY = 'key';
+
+	private const SOURCE_STRING = 'string';
+
+	/** @var array<string, true> */
+	private array $resolving = [];
+
 	private ReflectionProvider $reflectionProvider;
 
 	private TemplateRecognizer $recognizer;
@@ -88,7 +107,7 @@ final class AssignedValueTyper
 	/** @var PhpClosure(string): bool */
 	private PhpClosure $isFirstParty;
 
-	/** @var array<string, array<string, list<Expr>|null>> */
+	/** @var array<string, array<string, list<array{self::SOURCE_*, Expr}>|null>> */
 	private array $locals = [];
 
 	/**
@@ -256,14 +275,70 @@ final class AssignedValueTyper
 			return $types === [] ? null : TypeCombinator::union(...$types);
 		}
 
+		if ($expr instanceof ClassConstFetch && $expr->name instanceof Identifier) {
+			if (strtolower($expr->name->toString()) === 'class') {
+				return new StringType();
+			}
+
+			$owner = $expr->class instanceof Name ? $this->namedClass($expr->class, $frame) : null;
+			if ($owner === null || !$owner->hasConstant($expr->name->toString())) {
+				return null;
+			}
+
+			$constant = $owner->getConstant($expr->name->toString());
+			$this->read($constant->getDeclaringClass(), $readSet);
+
+			return $constant->getValueType();
+		}
+
+		if ($expr instanceof Assign || $expr instanceof ErrorSuppress) {
+			return $this->resolve($expr->expr, $frame, $readSet, $depth + 1);
+		}
+
+		if ($expr instanceof ArrayDimFetch) {
+			$container = $this->resolve($expr->var, $frame, $readSet, $depth + 1);
+			if ($container === null) {
+				return null;
+			}
+
+			$offset = $expr->dim instanceof String_
+				? new ConstantStringType($expr->dim->value)
+				: ($expr->dim instanceof Int_ ? new ConstantIntegerType($expr->dim->value) : null);
+			if ($offset !== null && $container->hasOffsetValueType($offset)->yes()) {
+				return $container->getOffsetValueType($offset);
+			}
+
+			return $container->getIterableValueType();
+		}
+
 		if (
-			$expr instanceof ClassConstFetch
-			&& $expr->name instanceof Identifier
-			&& strtolower(
-				$expr->name->toString(),
-			) === 'class'
+			$expr instanceof BinaryOp\Plus
+			|| $expr instanceof BinaryOp\Minus
+			|| $expr instanceof BinaryOp\Mul
+			|| $expr instanceof BinaryOp\Div
+			|| $expr instanceof BinaryOp\Pow
 		) {
-			return new StringType();
+			$left = $this->resolve($expr->left, $frame, $readSet, $depth + 1);
+			$right = $this->resolve($expr->right, $frame, $readSet, $depth + 1);
+			$integers = $left !== null && $right !== null && $left->isInteger()->yes() && $right->isInteger()->yes();
+
+			return $integers && !$expr instanceof BinaryOp\Div
+				? new IntegerType()
+				: TypeCombinator::union(new IntegerType(), new FloatType());
+		}
+
+		if ($expr instanceof BinaryOp\Mod) {
+			return new IntegerType();
+		}
+
+		if (
+			$expr instanceof StaticPropertyFetch
+			&& $expr->name instanceof VarLikeIdentifier
+			&& $expr->class instanceof Name
+		) {
+			$owner = $this->namedClass($expr->class, $frame);
+
+			return $owner === null ? null : $this->propertyType($owner, $expr->name->toString(), $readSet);
 		}
 
 		if (
@@ -351,18 +426,52 @@ final class AssignedValueTyper
 		}
 
 		$assigned = $this->assignmentsOf($frame)[$variable->name] ?? null;
-		if ($assigned === null || count($assigned) !== 1) {
+		if ($assigned === null || $assigned === []) {
 			return null;
 		}
 
-		return $this->resolve($assigned[0], $frame, $readSet, $depth + 1);
+		$key = $frame->getKey() . "\0" . $variable->name;
+		if (isset($this->resolving[$key])) {
+			return null;
+		}
+
+		$this->resolving[$key] = true;
+		try {
+			$types = [];
+			foreach ($assigned as [$kind, $source]) {
+				if ($kind === self::SOURCE_STRING) {
+					$types[] = new StringType();
+
+					continue;
+				}
+
+				$type = $this->resolve($source, $frame, $readSet, $depth + 1);
+				if ($type === null) {
+					return null;
+				}
+
+				if ($kind === self::SOURCE_VALUE) {
+					$type = $type->getIterableValueType();
+				} elseif ($kind === self::SOURCE_KEY) {
+					$type = $type->getIterableKeyType();
+				}
+
+				$types[] = $type;
+			}
+		} finally {
+			unset($this->resolving[$key]);
+		}
+
+		return TypeCombinator::union(...$types);
 	}
 
-	// The values a local is assigned in the body, null for a local bound any other way (by reference, by a loop,
-	// a list, a compound assignment, global or static); a closure's own locals are its own.
+	// What a local is assigned anywhere in the body - flow-insensitive, so the type is the union of every value it
+	// may hold: an assigned value, the values or keys of a loop over an expression, a concatenation; null for a local
+	// bound any other way (by reference, a list, another compound assignment, global or static). A closure's own
+	// locals are its own.
 
 	/**
-	 * @return array<string, list<Expr>|null>
+	 * @return array<string, list<array{self::SOURCE_*, Expr}>|null>
 	 */
 	private function assignmentsOf(Frame $frame): array
 	{
@@ -396,14 +505,16 @@ final class AssignedValueTyper
 				continue;
 			}
 
-			if ($binder instanceof Assign && $binder->var instanceof Variable && is_string($binder->var->name)) {
-				$name = $binder->var->name;
-				if (!array_key_exists($name, $locals)) {
-					$locals[$name] = [];
-				}
+			$sources = self::sourcesOf($binder);
+			if ($sources !== null) {
+				foreach ($sources as [$name, $kind, $source]) {
+					if (!array_key_exists($name, $locals)) {
+						$locals[$name] = [];
+					}
 
-				if ($locals[$name] !== null) {
-					$locals[$name][] = $binder->expr;
+					if ($locals[$name] !== null) {
+						$locals[$name][] = [$kind, $source];
+					}
 				}
 
 				continue;
@@ -417,6 +528,45 @@ final class AssignedValueTyper
 		}
 
 		return $this->locals[$key] = $locals;
+	}
+
+	/**
+	 * @return list<array{string, self::SOURCE_*, Expr}>|null
+	 */
+	private static function sourcesOf(Node $binder): ?array
+	{
+		if ($binder instanceof Assign && $binder->var instanceof Variable && is_string($binder->var->name)) {
+			return [[$binder->var->name, self::SOURCE_EXPR, $binder->expr]];
+		}
+
+		if (
+			($binder instanceof AssignOp\Coalesce || $binder instanceof AssignOp\Concat)
+			&& $binder->var instanceof Variable
+			&& is_string($binder->var->name)
+		) {
+			return [[
+				$binder->var->name,
+				$binder instanceof AssignOp\Concat ? self::SOURCE_STRING : self::SOURCE_EXPR,
+				$binder->expr,
+			]];
+		}
+
+		if (
+			$binder instanceof Foreach_
+			&& !$binder->byRef
+			&& $binder->valueVar instanceof Variable
+			&& is_string($binder->valueVar->name)
+			&& ($binder->keyVar === null || ($binder->keyVar instanceof Variable && is_string($binder->keyVar->name)))
+		) {
+			$sources = [[$binder->valueVar->name, self::SOURCE_VALUE, $binder->expr]];
+			if ($binder->keyVar instanceof Variable) {
+				$sources[] = [$binder->keyVar->name, self::SOURCE_KEY, $binder->expr];
+			}
+
+			return $sources;
+		}
+
+		return null;
 	}
 
 	/**

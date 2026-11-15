@@ -8,7 +8,8 @@ use function str_replace;
 
 // A template variable PHP code assigns is typed from the assigned expression, read in whichever file declares it: an
 // edit of the type there, an assignment moved across the render call and a line shift above an assignment each settle
-// a warm run on what a cold one reports, re-analysing exactly the files depending on the edit.
+// a warm run on what a cold one reports, re-analysing exactly the files depending on the edit - as does a local's flow
+// changed in the assigning method.
 final class RendererVariablesInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -46,6 +47,21 @@ final class RendererVariablesInvalidationTest extends LatteInvalidationMatrixCas
 						self::flagFinding(),
 					],
 					'reanalysed' => ['ScratchArticlePresenter.php'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						self::PRESENTER . '.php',
+						str_replace(
+							"\$this->template->title = \$article->getTitle();",
+							"\$title = \$article->getTitle();\n\t\tif (\$this->getParameter('short') !== null) {\n\t\t\t\$title = 'x';\n\t\t}\n\n\t\t\$this->template->title = \$title;",
+							self::presenterSource(),
+						),
+					),
+					'expect' => [
+						'templates/ScratchArticle/default.latte:1 :: property.nonObject :: Cannot access property $length on int|string.',
+						self::flagFinding(),
+					],
+					'reanalysed' => ['ScratchArticlePresenter.php', 'templates/ScratchArticle/default.latte'],
 				],
 			],
 			static function (InvalidationScenario $scenario): void {
