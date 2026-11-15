@@ -39,7 +39,6 @@ use PhpParser\NodeVisitorAbstract;
 use function array_merge;
 use function array_slice;
 use function assert;
-use function basename;
 use function count;
 use function in_array;
 use function sprintf;
@@ -564,7 +563,7 @@ final class FilterRewriter extends NodeVisitorAbstract
 	}
 
 	/**
-	 * @param array{class: string, file: string, line: int, reason: CallableFact::OPEN_*} $openSite
+	 * @param array{class: string, file: string, line: int, method: string, reason: CallableFact::OPEN_*} $openSite
 	 */
 	private static function possiblyUnknownDiagnostic(
 		string $kind,
@@ -580,13 +579,12 @@ final class FilterRewriter extends NodeVisitorAbstract
 		return new Diagnostic(
 			$kind === 'filter' ? self::POSSIBLY_UNKNOWN_FILTER : self::POSSIBLY_UNKNOWN_FUNCTION,
 			sprintf(
-				"Latte %s '%s' might not exist - its renderer %s %s (%s:%d), so the %ss of this template are not known completely.",
+				"Latte %s '%s' might not exist - its renderer %s %s in %s, so the %ss of this template are not known completely.",
 				$kind,
 				$name,
 				$openSite['class'],
 				$registration,
-				basename($openSite['file']),
-				$openSite['line'],
+				$openSite['method'],
 				$kind,
 			),
 			$line,

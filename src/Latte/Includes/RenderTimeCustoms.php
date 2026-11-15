@@ -20,7 +20,7 @@ use const SORT_STRING;
 // template's discovery records link it to. The engine renders the template's includes, layouts and
 // imports too, so a template knows the registrations of every renderer reaching it through any includer.
 /**
- * @phpstan-type OpenSite array{class: string, file: string, line: int, reason: CallableFact::OPEN_*}
+ * @phpstan-type OpenSite array{class: string, file: string, line: int, method: string, reason: CallableFact::OPEN_*}
  * @phpstan-type Resolved array{filters: array<string, CallableFact>, functions: array<string, CallableFact>, openFilters: list<OpenSite>, openFunctions: list<OpenSite>}
  */
 final class RenderTimeCustoms

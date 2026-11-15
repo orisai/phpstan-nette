@@ -420,13 +420,17 @@ final class FilterTableTest extends BaseTestCase
 
 	public function testOpenRenderTimeSetLeavesUnknownNamesUnknown(): void
 	{
-		$site = ['class' => 'DynamicControl', 'file' => '/app/DynamicControl.php', 'line' => 12, 'reason' => CallableFact::OPEN_DYNAMIC_NAME];
-		$open = new RenderTimeCallableSet([], [$site, ['line' => 3] + $site, ['class' => 'A'] + $site], false);
+		$site = ['class' => 'DynamicControl', 'file' => '/app/DynamicControl.php', 'line' => 12, 'method' => 'DynamicControl::render()', 'reason' => CallableFact::OPEN_DYNAMIC_NAME];
+		$earlierLine = ['line' => 3, 'method' => 'DynamicControl::renderB()'] + $site;
+		$open = new RenderTimeCallableSet([], [$earlierLine, $site, ['class' => 'A'] + $site], false);
 
 		self::assertNull(
 			self::table()->resolveForTemplate('definitelynotafilter', null, null, 'definitelyNotAFilter', $open),
 		);
 		self::assertSame(['class' => 'A'] + $site, $open->firstOpenSite());
+
+		$sameClass = new RenderTimeCallableSet([], [$earlierLine, $site], false);
+		self::assertSame($site, $sameClass->firstOpenSite());
 		self::assertNull(RenderTimeCallableSet::none()->firstOpenSite());
 	}
 

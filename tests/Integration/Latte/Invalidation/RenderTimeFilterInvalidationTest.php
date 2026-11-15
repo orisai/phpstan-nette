@@ -123,6 +123,66 @@ final class RenderTimeFilterInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
+	// The message names the opener by class and method, never by line: the template tracks the renderer's
+	// facts without sites, so a line shift re-analyses only the renderer and must leave the message as is.
+	public function testLineShiftAboveADynamicRegistrationKeepsTheMessage(): void
+	{
+		$this->assertScenario(
+			'filter-open-line-shift',
+			[
+				[
+					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+						self::CONTROL . '.php',
+						$this->dynamicControlSource("\n\n\t\t// shifted\n"),
+					),
+					'expect' => [self::possiblyUnknownError()],
+					'reanalysed' => ['ScratchControl.php'],
+				],
+			],
+			function (InvalidationScenario $scenario): void {
+				$scenario->write(self::CONTROL . '.php', $this->dynamicControlSource(''));
+				$scenario->write('shared.latte', $this->templateFileSource(self::BASE_TEMPLATE, "{='x'|unseen}\n"));
+			},
+			[self::possiblyUnknownError()],
+		);
+	}
+
+	private function dynamicControlSource(string $shift): string
+	{
+		$baseTemplate = self::BASE_TEMPLATE;
+		$control = self::CONTROL;
+
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+class $control extends \Nette\Application\UI\Control
+{
+
+	public function formatTemplateClass(): ?string
+	{
+		return $baseTemplate::class;
+	}
+
+	public function render(string \$name): void
+	{
+		/** @var $baseTemplate \$template */
+		\$template = \$this->getTemplate();
+$shift		\$template->addFilter(\$name, 'strtoupper');
+		\$template->setFile(__DIR__ . '/shared.latte');
+	}
+
+}
+
+PHP;
+	}
+
+	private static function possiblyUnknownError(): string
+	{
+		return "shared.latte:2 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'unseen' might not exist - its"
+			. ' renderer ScratchControl registers filters with a dynamic name in ScratchControl::render(), so the filters'
+			. ' of this template are not known completely.';
+	}
+
 	private function seedFilterCorpus(InvalidationScenario $scenario, ?string $callable, ?string $helperType): void
 	{
 		if ($helperType !== null) {

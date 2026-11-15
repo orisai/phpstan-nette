@@ -18,7 +18,7 @@ use const SORT_STRING;
 
 /**
  * @phpstan-type MutationArrayShape array{kind: MutationFact::KIND_*, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*, line: int, argument: string|null}
- * @phpstan-type FactsArrayShape array{assignments: array<string, array{typeString: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, setFileTargets: list<array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, site: array{file: string, line: int}, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*}>, templateClass: array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}|null, renderSites: list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}>, readSet: list<string>, templateClassCandidates: list<array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}>, views: array<string, array{name: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>, sources: list<MutationArrayShape|string>}>, mutations: list<MutationArrayShape>, hasOpenViewSet: bool, discovery: DiscoveryShape|null, createTemplateControl: self::CONTROL_*|null, filters: array<string, array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, openFilterSites: list<array{file: string, line: int, reason: CallableFact::OPEN_*}>, functions: array<string, array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, openFunctionSites: list<array{file: string, line: int, reason: CallableFact::OPEN_*}>}
+ * @phpstan-type FactsArrayShape array{assignments: array<string, array{typeString: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, setFileTargets: list<array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, site: array{file: string, line: int}, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*}>, templateClass: array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}|null, renderSites: list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}>, readSet: list<string>, templateClassCandidates: list<array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}>, views: array<string, array{name: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>, sources: list<MutationArrayShape|string>}>, mutations: list<MutationArrayShape>, hasOpenViewSet: bool, discovery: DiscoveryShape|null, createTemplateControl: self::CONTROL_*|null, filters: array<string, array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, openFilterSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, functions: array<string, array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, openFunctionSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>}
  * @phpstan-import-type DiscoveryShape from DiscoveryFact
  */
 final class PhpRenderFacts
@@ -74,13 +74,13 @@ final class PhpRenderFacts
 	/** @var array<string, CallableFact> */
 	private array $filters;
 
-	/** @var list<array{file: string, line: int, reason: CallableFact::OPEN_*}> */
+	/** @var list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}> */
 	private array $openFilterSites;
 
 	/** @var array<string, CallableFact> */
 	private array $functions;
 
-	/** @var list<array{file: string, line: int, reason: CallableFact::OPEN_*}> */
+	/** @var list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}> */
 	private array $openFunctionSites;
 
 	/**
@@ -93,9 +93,9 @@ final class PhpRenderFacts
 	 * @param list<MutationFact> $mutations
 	 * @param self::CONTROL_*|null $createTemplateControl
 	 * @param array<string, CallableFact> $filters
-	 * @param list<array{file: string, line: int, reason: CallableFact::OPEN_*}> $openFilterSites
+	 * @param list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}> $openFilterSites
 	 * @param array<string, CallableFact> $functions
-	 * @param list<array{file: string, line: int, reason: CallableFact::OPEN_*}> $openFunctionSites
+	 * @param list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}> $openFunctionSites
 	 */
 	public function __construct(
 		array $assignments,
@@ -312,7 +312,7 @@ final class PhpRenderFacts
 	}
 
 	/**
-	 * @return list<array{file: string, line: int, reason: CallableFact::OPEN_*}>
+	 * @return list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>
 	 */
 	public function getOpenFilterSites(): array
 	{
@@ -328,7 +328,7 @@ final class PhpRenderFacts
 	}
 
 	/**
-	 * @return list<array{file: string, line: int, reason: CallableFact::OPEN_*}>
+	 * @return list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>
 	 */
 	public function getOpenFunctionSites(): array
 	{

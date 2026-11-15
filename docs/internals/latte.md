@@ -1058,7 +1058,8 @@ record the site opening the filter or function set (`getOpenFilterSites()`/`getO
 with the reason). An otherwise unknown name in a template the renderer reaches is then not certainly
 missing, and not known either: `FilterRewriter` reports `orisai.nette.latte.possiblyUnknownFilter` /
 `orisai.nette.latte.possiblyUnknownFunction` instead of `unknownFilter` / PHPStan's `function.notFound`,
-naming the first opener (sorted by renderer, file and line) — the call itself is typed through the
+naming the first opener by its renderer and registering method (sorted by renderer, method and reason) — the
+call itself is typed through the
 `Helpers::unknownFilter()` stand-in like an unknown one. A function call is only claimed when PHPStan
 knows no function of that name (`RenderTimeCustoms::functionExists()`), so `strlen()` stays PHP's.
 A name no template can write (not `[a-z_]\w*`) is ignored.
@@ -1073,7 +1074,10 @@ count. `FilterTable::resolveForTemplate()` consults them after the `{templateTyp
 the discovery store, so the channel needs `orisai.nette.latte.discovery.enabled`; with discovery off it is
 empty.
 
-**Invalidation.** A template already tracks the siteless render facts of every renderer in its include
+**Invalidation.** A message never names a line of the renderer: the template tracks the facts without
+sites, so a line shift re-analyses only the renderer, and a line in the message would stay stale warm while a
+cold run moved it (`RenderTimeFilterInvalidationTest::testLineShiftAboveADynamicRegistrationKeepsTheMessage`).
+A template already tracks the siteless render facts of every renderer in its include
 component (`LatteDependencyRule`, `LatteRenderFactsValueExtension::sitelessKey()`), a superset of the
 renderers reaching it, so a changed registration, a changed closure signature or a changed declaration
 behind a stub re-analyses the component's templates; the facts' read set holds the registering file and
