@@ -176,7 +176,6 @@ final class ContextResolver
 					$site,
 					$includerContext,
 					$targetAbsolute,
-					$rel,
 				);
 			}
 		}
@@ -335,8 +334,7 @@ final class ContextResolver
 		string $includerAbsolute,
 		IncludeTarget $site,
 		TemplateContext $context,
-		?string $targetAbsolute,
-		string $targetRel
+		?string $targetAbsolute
 	): TemplateContext
 	{
 		$scope = EdgeScope::resolve(
@@ -370,18 +368,15 @@ final class ContextResolver
 			}
 		}
 
-		// What the includer's renderers assign reaches the target only where the target, or a template it includes,
-		// reads it: the rest would only tell includers apart, one context per includer of a shared layout.
-		$mentioned = $this->mentioned->forTemplate($targetRel);
-		if ($mentioned !== null) {
-			foreach ($scope['vars'] as $name => $_) {
-				if (
-					($provenance[$name] ?? '') === self::RENDERER_PROVENANCE
-					&& !isset($mentioned[$name])
-					&& !array_key_exists($name, $scope['namedKeys'])
-				) {
-					unset($scope['vars'][$name], $provenance[$name]);
-				}
+		// What the includer's renderers assign is the target's too, but the target joins it with every other way it
+		// is rendered (RendererVariables walks up to every renderer reaching it): carried per includer it would make a
+		// variable look certain on one includer's way and tell the includers apart, one context each.
+		foreach ($scope['vars'] as $name => $_) {
+			if (
+				($provenance[$name] ?? '') === self::RENDERER_PROVENANCE
+				&& !array_key_exists($name, $scope['namedKeys'])
+			) {
+				unset($scope['vars'][$name], $provenance[$name]);
 			}
 		}
 
@@ -426,8 +421,8 @@ final class ContextResolver
 			}
 		}
 
-		// A variable the includer has only possibly reaches the target the same way, unless the site passes it or
-		// the target declares it; the includer's late and unknown variables reach a target inheriting its scope.
+		// A variable the includer has only possibly, other than one its renderers assign (the target joins those
+		// itself), reaches the target the same way unless the site passes it or the target declares it.
 		$maybe = [];
 		foreach ($context->getMaybe() as $name => $reason) {
 			if (
@@ -440,23 +435,11 @@ final class ContextResolver
 			}
 		}
 
-		$inherits = EdgeScope::inheritsScope($site, $this->includeIsolation);
-		$late = [];
-		if ($inherits) {
-			foreach ($context->getLate() as $name => $reason) {
-				if (!array_key_exists($name, $vars) && ($mentioned === null || isset($mentioned[$name]))) {
-					$late[$name] = $reason;
-				}
-			}
-		}
-
 		return new TemplateContext(
 			$vars,
 			array_merge($context->getChain(), [$includerRel]),
 			$provenance,
 			$maybe,
-			$late,
-			$inherits ? $context->getOpen() : null,
 		);
 	}
 

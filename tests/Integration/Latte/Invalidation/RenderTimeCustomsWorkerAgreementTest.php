@@ -24,7 +24,7 @@ final class RenderTimeCustomsWorkerAgreementTest extends BaseTestCase
 			. ' ScratchCatalogControl registers filters with a dynamic name in ScratchCatalogControl::render(), so the filters of'
 			. ' this template are not known completely.',
 		"late.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'sometimes' might not exist - ScratchLateControl::render()"
-			. ' registers it only conditionally in ScratchLateControl::render().',
+			. ' registers it only conditionally.',
 		"late.latte:2 :: orisai.nette.latte.unknownFilter :: Unknown Latte filter 'afterwards' - ScratchLateControl::render()"
 			. ' registers it only after rendering the template.',
 		'row.latte:1 :: argument.type :: Parameter #1 $cents of static method ScratchPrices::format() expects int, string given.',

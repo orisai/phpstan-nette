@@ -87,7 +87,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   dynamic name or an unreadable parameters array makes the template's other variables possibly undefined; a template
   declaring `{templateType}` or `{parameters}`, and a renderer whose template class is not Nette's `DefaultTemplate`,
   keep their declared variables only; an include target variable the includer has only possibly is
-  `orisai.nette.latte.includePossiblyMissingVariable`
+  `orisai.nette.latte.includePossiblyMissingVariable`; a layout or an included template has such a variable defined
+  only when every renderer reaching it, directly or through the templates extending or including it, assigns it
 
 ### Changed
 

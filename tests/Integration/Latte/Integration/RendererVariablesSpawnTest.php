@@ -210,7 +210,7 @@ PHP);
 		self::assertSame(
 			[
 				'box.latte:4 orisai.nette.latte.possiblyUndefinedVariable Variable $wide might not be defined - BoxControl::render()'
-					. ' assigns it only conditionally in BoxControl::render().',
+					. ' assigns it only conditionally.',
 				'box.latte:5 variable.undefined Undefined variable: $afterwards - BoxControl::render() assigns it only after'
 					. ' rendering the template.',
 				'box.latte:6 property.nonObject Cannot access property $x on string.',
@@ -312,9 +312,9 @@ PHP);
 				'card.latte:2 variable.undefined Undefined variable: $assigned',
 				"page.latte:2 orisai.nette.latte.includePossiblyMissingVariable Include target 'src/needs.latte' requires variable"
 					. ' $heading (string) that this include passes only when it is defined - PageControl::render() assigns it'
-					. ' only conditionally in PageControl::render(), and has no default.',
+					. ' only conditionally, and has no default.',
 				'part.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $heading might not be defined -'
-					. ' PageControl::render() assigns it only conditionally in PageControl::render().',
+					. ' PageControl::render() assigns it only conditionally.',
 				'templates/File/default.latte:2 variable.undefined Undefined variable: $special',
 				'typed.latte:3 variable.undefined Undefined variable: $body',
 			],
@@ -352,6 +352,84 @@ PHP);
 					. ' of P10Presenter does.',
 			],
 			$this->analyse([], ['--memory-limit=512M']),
+		);
+	}
+
+	// A variable is certain in a template only when every way it is rendered assigns it: a layout two presenters'
+	// views extend, one assigning the variable in a base class and one not, and a partial one renderer includes and
+	// another renders directly.
+	public function testEveryWayReachingATemplateDecidesItsDefinedness(): void
+	{
+		$this->project->write('src/BaseAppPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+abstract class BaseAppPresenter extends Nette\Application\UI\Presenter
+{
+
+	protected function beforeRender(): void
+	{
+		parent::beforeRender();
+		$this->template->hideMenu = true;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/AppPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class AppPresenter extends BaseAppPresenter
+{
+
+}
+
+PHP);
+		$this->project->write('src/DevPresenter.php', self::presenter('DevPresenter', ''));
+		$this->project->write(
+			'src/templates/App/default.latte',
+			"{layout '../@layout.latte'}\n{block content}{include '../part.latte'}{/block}\n",
+		);
+		$this->project->write(
+			'src/templates/Dev/default.latte',
+			"{layout '../@layout.latte'}\n{block content}x{/block}\n",
+		);
+		$this->project->write(
+			'src/templates/@layout.latte',
+			"{ifset \$hideMenu}x{/ifset}\n{\$hideMenu ? 1 : 0}\n{include content}\n",
+		);
+		$this->project->write('src/templates/part.latte', "{ifset \$hideMenu}x{/ifset}\n{\$hideMenu ? 1 : 0}\n");
+		$this->project->write('src/PartControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class PartControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/templates/part.latte');
+	}
+
+}
+
+PHP);
+
+		$witness = "it is assigned when action 'default' of AppPresenter renders this template, but not when action"
+			. " 'default' of DevPresenter does.";
+		self::assertSame(
+			[
+				'templates/@layout.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined - '
+					. $witness,
+				'templates/part.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined - it'
+					. " is assigned when action 'default' of AppPresenter renders this template, but not when"
+					. ' PartControl::render() does.',
+			],
+			$this->analyse(),
 		);
 	}
 

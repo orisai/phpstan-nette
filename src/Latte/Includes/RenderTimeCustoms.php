@@ -305,7 +305,7 @@ final class RenderTimeCustoms
 				$resolved['witness' . $type][$name] = sprintf(
 					'%s registers it only %s',
 					$maybe[0]->getLabel(),
-					$maybe[1],
+					RenderContextSelection::reasonFor($maybe[0]->getLabel(), $maybe[1]),
 				);
 			}
 		}

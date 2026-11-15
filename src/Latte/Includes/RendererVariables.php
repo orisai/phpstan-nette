@@ -18,6 +18,7 @@ use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use PHPStan\DependencyInjection\Container;
 use function array_key_exists;
 use function array_keys;
+use function array_pop;
 use function count;
 use function in_array;
 use function ksort;
@@ -29,7 +30,8 @@ use function usort;
 use const SORT_STRING;
 
 // The template variables PHP code assigns before rendering a template ($template->x = …, setParameters(), add(),
-// render($file, [...])), read off the renders of the renderers the template's own discovery records link it to: a
+// render($file, [...])), read off the renders of every renderer reaching the template - its own discovery records and
+// those of every template whose engine renders it through an include, embed, import or layout: a
 // variable every render assigns is defined with the union of the assigned types, one some renders assign only (on
 // some paths, conditionally, in a signal handler, by another renderer of a shared template) is possibly undefined
 // with a witness naming a render lacking it, one assigned only after the render is undefined with the render named,
@@ -52,6 +54,10 @@ final class RendererVariables
 
 	private DiscoveryStore $store;
 
+	private TemplateEdgeIndex $index;
+
+	private bool $includeIsolation;
+
 	private bool $enabled;
 
 	private ?DiscoveryRecordSource $recordSource = null;
@@ -61,10 +67,18 @@ final class RendererVariables
 	/** @var array<string, Resolved> */
 	private array $memo = [];
 
-	public function __construct(Container $container, DiscoveryStore $store, bool $enabled)
+	public function __construct(
+		Container $container,
+		DiscoveryStore $store,
+		TemplateEdgeIndex $index,
+		bool $includeIsolation,
+		bool $enabled
+	)
 	{
 		$this->container = $container;
 		$this->store = $store;
+		$this->index = $index;
+		$this->includeIsolation = $includeIsolation;
 		$this->enabled = $enabled;
 	}
 
@@ -93,22 +107,57 @@ final class RendererVariables
 		/** @var array<string, array{string, RenderContextFact}> $selected */
 		$selected = [];
 		$traced = false;
-		foreach ($this->store->recordsForTemplate($projectRelativePath) as $record) {
-			$className = $record['class'];
-			$facts = $this->recordSource()->factsFor($className);
-			if (!Qualification::qualifies($facts)) {
-				continue;
+		$visited = [$projectRelativePath => true];
+		$queue = [$projectRelativePath];
+		while ($queue !== []) {
+			$template = array_pop($queue);
+			$records = $this->store->recordsForTemplate($template);
+			$includers = 0;
+			foreach ($this->index->incomingEdges($template) as $edge) {
+				$site = $edge['site'];
+				if ($site->getKind() === IncludeTarget::KIND_DISCOVERY) {
+					continue;
+				}
+
+				$includer = $edge['includer'];
+				if (!EdgeScope::inheritsScope($site, $this->includeIsolation)) {
+					$context = self::lackingContext(sprintf('the {%s} in %s', $site->getTag(), $includer));
+					$selected["\x01" . $context->getLabel()] = ['', $context];
+
+					continue;
+				}
+
+				$includers++;
+				if (!isset($visited[$includer])) {
+					$visited[$includer] = true;
+					$queue[] = $includer;
+				}
 			}
 
-			$contexts = $this->tracesVariables($facts)
-				? self::contextsReaching($className, $facts, $record['kind'], $record['view'], $projectRelativePath)
-				: [self::interfaceContext($className)];
-			foreach ($contexts as $context) {
-				$traced = $traced || $context->getLabel() !== self::interfaceLabel($className);
-				$selected[$className . "\0" . $context->getLabel() . "\0" . sha1(serialize($context->toArray()))] = [
-					$className,
-					$context,
-				];
+			if ($records === [] && $includers === 0 && $template !== $projectRelativePath) {
+				$context = self::lackingContext($template . ', which no known renderer renders,');
+				$selected["\x01" . $context->getLabel()] = ['', $context];
+			}
+
+			foreach ($records as $record) {
+				$className = $record['class'];
+				$facts = $this->recordSource()->factsFor($className);
+				if (!Qualification::qualifies($facts)) {
+					continue;
+				}
+
+				$contexts = $this->tracesVariables($facts)
+					? self::contextsReaching($className, $facts, $record['kind'], $record['view'], $template)
+					: [self::interfaceContext($className)];
+				foreach ($contexts as $context) {
+					$traced = $traced || $context->getLabel() !== self::interfaceLabel($className);
+					$selected[$className . "\0" . $context->getLabel() . "\0" . sha1(
+						serialize($context->toArray()),
+					)] = [
+						$className,
+						$context,
+					];
+				}
 			}
 		}
 
@@ -186,6 +235,12 @@ final class RendererVariables
 		}
 
 		return new RenderContextFact($className, null, null, false, [], [], [], [], [], $variables, []);
+	}
+
+	// A way to the template no known render takes, or one that hands it none of the includer's variables.
+	private static function lackingContext(string $label): RenderContextFact
+	{
+		return new RenderContextFact($label, null, null, false, [], [], [], [], [], [], []);
 	}
 
 	// A renderer whose template class is the interface: the render assigns nothing the trace follows.
@@ -267,7 +322,11 @@ final class RendererVariables
 					$lacking->getLabel(),
 				);
 			} elseif ($maybe !== null) {
-				$resolved['maybe'][$name] = sprintf('%s assigns it only %s', $maybe[0]->getLabel(), $maybe[1]);
+				$resolved['maybe'][$name] = sprintf(
+					'%s assigns it only %s',
+					$maybe[0]->getLabel(),
+					RenderContextSelection::reasonFor($maybe[0]->getLabel(), $maybe[1]),
+				);
 			}
 		}
 
