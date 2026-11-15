@@ -79,6 +79,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: a first-party method listed in PHPStan's `earlyTerminatingMethodCalls` ends a path like a redirect; a
   control's `inject*()` methods may or may not run before its render (the container calls them only for a service
   with inject enabled), so what they register might exist; `dumpLatteRenderFacts()` lists the renders of each path
+- Latte: template variables a presenter or control assigns before rendering (`$template->x = …`, `setParameters()`,
+  `add()`, `render($file, [...])` parameters) are the template's variables, typed by the assigned values read without a
+  scope, on by default with discovery: assigned on every path rendering the template they are defined, on some paths
+  only they are reported as `orisai.nette.latte.possiblyUndefinedVariable` naming a path lacking them (an `isset()`,
+  `??` or `{ifset}` check silences it), assigned only after the render they are undefined with the render named, and a
+  dynamic name or an unreadable parameters array makes the template's other variables possibly undefined; a template
+  declaring `{templateType}` or `{parameters}`, and a renderer whose template class is not Nette's `DefaultTemplate`,
+  keep their declared variables only; an include target variable the includer has only possibly is
+  `orisai.nette.latte.includePossiblyMissingVariable`
 
 ### Changed
 

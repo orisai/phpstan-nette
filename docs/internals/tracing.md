@@ -122,11 +122,17 @@ writes, callables, `setFile()` and `render()` arguments, view mutations, signal 
   may make any path render what it sets ([latte.md](latte.md#which-paths-render-a-candidate)).
 - What a method no path entered registers on the own template is added as maybe — `in Class::method(), which no
   lifecycle path of Class calls` — to every render of the own template that lacks it.
+- Template variables ride the same registries: an assignment (`$template->x = …`, `setParameters()`, `add()`, a
+  render's parameters) sets the variable with the type `AssignedValueTyper` reads off the expression without a
+  scope; joins keep `always` where every path assigns it and union the types, an assignment after a render is late
+  for it, a dynamic name or an unreadable array opens the variable set ([latte.md](latte.md#template-variables-assigned-in-php)).
 
 ## Cost
 
 Measured on the library's fixture corpus (`tests/Unit/Latte/Bridge/Fixtures/App`, 159 classes, and the generated
 `Fleet`, 70 classes): a fresh `PhpRenderWalk` computing every class's facts, PHP 8.4, no Xdebug, 10 passes, mean per
 pass. Before the render contexts: 112 ms and 45 ms; with them: 146 ms and 53 ms — parsing stays the largest share
-(about half of the walk). Facts are persisted per class (`PhpFactsCache`), so a warm run pays none of it for an
+(about half of the walk). With the own template's file as a path variable and template variables in the contexts,
+interleaved against the step before them: 146 ms and 52 ms before, 149 ms and 52 ms after (the 159 classes, without
+`StressPresenter`, which alone adds about 80 ms per pass: forty paths through twenty-four branches). Facts are persisted per class (`PhpFactsCache`), so a warm run pays none of it for an
 unchanged class.

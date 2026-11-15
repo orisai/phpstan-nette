@@ -125,8 +125,9 @@ re-analysed files). Latte tests are in `tests/Integration/Latte/Invalidation/` u
 | `{default}` | latte | not covered: an undeclared `$y` reports `nullCoalesce.variable` at line -1 | | |
 | template class property | php | `SignatureLevelInvalidationTest::testPropertyRemovedAndAddedBack` (latte2) | same | `::testDocblockTypeAnnotationChanged` (latte2) |
 | template class pairing (`formatTemplateClass()`) | php | `SignatureLevelInvalidationTest::testMethodAdded` (latte2) | `::testMethodRemoved` (latte2) | `BodyLevelInvalidationTest` (latte2), `AbsentClassInvalidationTest` |
-| renderer assignment `$template->x = …` | php | `RendererEditInvalidationTest::testRenderFilePathChangedAndAnAssignmentAdded` (re-analyses the renderer's templates; assignments do not type templates) | – | – |
-| `render($file, $params)` arguments | php | not modelled: the parameters do not type the template | | |
+| renderer assignment `$template->x = …` | php | `RendererEditInvalidationTest::testRenderFilePathChangedAndAnAssignmentAdded` (re-analyses the renderer's templates) | – | moved across the render: `RendererVariablesInvalidationTest::testAssignmentMovedAcrossTheRenderCall`; line shift above it: `::testTypeEditedInAnotherFileAndALineShiftAboveTheAssignment` |
+| type of an assigned expression | php (other file) | – | – | return type edited in the declaring file: `RendererVariablesInvalidationTest::testTypeEditedInAnotherFileAndALineShiftAboveTheAssignment` |
+| `render($file, $params)` arguments | php | spawn-pinned only (`Integration/RendererVariablesSpawnTest`); edits ride the renderer-assignment row | | |
 | render-time filter | php | `RenderTimeFilterInvalidationTest::testRegistrationAddedAndRemoved` | same | `::testClosureSignatureEditedInTheRegisteringFile`, `::testStaticMethodSignatureEditedInItsDeclaringFile`; line shift: `::testLineShiftAboveADynamicRegistrationKeepsTheMessage` |
 | render-time filter on some paths only | php | view change in another action (the action's own template then rendered by no path): `RenderTimePathInvalidationTest::testViewChangeInAnotherActionReachesTheTemplate` | same | terminator in front of the registration, line shift: `::testTerminatorInFrontOfARegistrationAndALineShift`; moved across the render: `::testRegistrationMovedAcrossTheRenderCall` |
 | render-time function | php | `RendererEditInvalidationTest::testRenderTimeFunctionAddedRetypedAndRemoved` | same | same |
@@ -160,8 +161,7 @@ re-analysed files). Latte tests are in `tests/Integration/Latte/Invalidation/` u
 
 Known over-invalidation, pinned as bounds: creating a `.latte` file re-analyses the other templates whose discovery
 store files are rewritten (`DeclarationInvalidationTest::testIncludedFileDeletedAndCreatedAgain`, `RendererEditInvalidationTest::testAutoLayoutCreatedItsBlocksEditedAndDeleted`),
-creating or deleting an auto-layout re-analyses every presenter class of the hierarchy, and a renderer assignment
-re-analyses the renderer's templates although it types none of them.
+and creating or deleting an auto-layout re-analyses every presenter class of the hierarchy.
 
 ### Test layout
 

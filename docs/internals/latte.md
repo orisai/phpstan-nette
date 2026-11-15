@@ -215,8 +215,9 @@ Everything not eliminated is native PHP as far as PHPStan is concerned: `variabl
 ## Typing templates
 
 Latte 2.11 erases all type declarations at compile time, so the analysis reads them straight from
-`.latte` source instead. A template with none of these declared analyses every variable as
-undefined — that is the intended, fully-strict default, not a bug.
+`.latte` source instead. A template with none of these declared gets the variables its renderers assign
+in PHP (*Template variables assigned in PHP* below) and the factory's (*TemplateFactory-provided
+variables*); every other variable is undefined — the intended, fully-strict default, not a bug.
 
 - **`{templateType C}`** (head-only) — the declared parameter set becomes `C`'s public properties,
   inherited ones included. Unknown class → `orisai.nette.latte.unknownType`. A property's type comes from its
@@ -677,6 +678,10 @@ open, unknown or opaque state used to decide:
 | Provider when the renderers prove `self`, `other` or nothing (unobserved), or only includes reach the template | silent | unchanged: nothing proves a path without the provider |
 | Template variable no context defines | PHPStan's `variable.undefined` | unchanged |
 | Template variable some branch defines | PHPStan's "might not be defined" | unchanged |
+| Template variable a renderer assigns in PHP on some paths reaching the template only (a branch, a signal handler, another action, another renderer, a method no path calls) | `variable.undefined` | `possiblyUndefinedVariable`, naming a path lacking it; still typed |
+| Template variable a renderer assigns only after the render | `variable.undefined` | unchanged, the message naming the render |
+| Template variable no renderer assigns while one assigns variables the trace cannot name (`$template->$name = …`, `setParameters($array)`, `render($file, $array)`) | `variable.undefined` | `possiblyUndefinedVariable`, naming the assignment; an `isset()`/`??`/`{ifset}` of it is not reported |
+| Include target variable the includer has only possibly | silent | `includePossiblyMissingVariable`, naming why |
 | Factory variable whose dependency may be unwired | present as nullable | unchanged: the runtime defines it as `null` |
 | Open include edge (`(expand)` arguments) | target's declared variables `mixed` | unchanged: the target declares them; only their type is unknown |
 | Unknown tag or `n:` attribute | `unknownMacro` | unchanged |
@@ -1531,8 +1536,8 @@ class→file links publish through a derived store and become real incoming edge
 cross-file model, which is what lifts the convention-wiring blind spot for every linked template.
 
 The links are **markers only** — a discovery edge carries a `{renderer class, view, kind}` triple
-and *no variable payload*. Providing root contexts across the PHP↔Latte boundary (what a presenter
-actually assigns to `$template->x`) is deliberately out of scope here.
+and *no variable payload*: what a renderer assigns to `$template->x` is read off its render facts by the
+consumer (*Template variables assigned in PHP*), never carried on the edge.
 
 ### Discovery formulas (`orisai.nette.latte.discovery.formulas`)
 
@@ -1929,6 +1934,7 @@ Latte-specific identifiers (all ordinary, ignorable, baselinable, reported on `.
 | `orisai.nette.latte.unknownMacro` | tag / n:attribute not in the registered set | tag site |
 | `orisai.nette.latte.unknownFilter` | filter name not in the known set | filter site |
 | `orisai.nette.latte.possiblyUnknownFilter` / `orisai.nette.latte.possiblyUnknownFunction` | name in no known set, while a renderer reaching the template registers filters/functions with a dynamic name or a filter loader, or (filters) the engine's filter loaders are not asked because the template scan failed | call site |
+| `orisai.nette.latte.possiblyUndefinedVariable` | a variable the renderers assign in PHP on some paths rendering the template only, or an otherwise undefined one while a renderer assigns variables with a dynamic name (see *Template variables assigned in PHP*) | read site |
 | `orisai.nette.latte.unknownType` | `{templateType}`/`{varType}` references an unknown class | declaration site |
 | `orisai.nette.latte.dynamicInclude` | include target not statically determinable | include site |
 | `orisai.nette.latte.dynamicExtends` | extends/layout target not statically determinable | tag site |
@@ -2174,6 +2180,111 @@ off the exact class it is given, native-reflection-anchored (never virtual dispa
 widened common ancestor itself declares the factory and a subclass renderer OVERRIDES it, a component
 reached through `$control['form']` on that template is classified against the ancestor's shape, not
 the overriding subclass's — the object type stays sound, only the shape derivation is optimistic.
+
+## Template variables assigned in PHP
+
+What a presenter or control assigns to its template before rendering it types the template — on by default
+whenever discovery is on (`orisai.nette.latte.discovery.enabled`), since the links come from the store. It is the
+same trace as the render-time filters ([tracing.md](tracing.md), *Render-time filters and functions* above): the
+render contexts carry, besides the filters and functions, every template variable assigned on the object at the
+moment of the render.
+
+**Harvest.** `TemplateEffects` reads, on the same template receivers as the filters (never the engine):
+`$template->x = …`, `??=` and a compound assignment, a write into an element (`$template->x[] = …`, an array that
+keeps what `x` held), `setParameters(['x' => …])`, `add('x', …)` and `render($file, ['x' => …])` /
+`renderToString($file, ['x' => …])` — whose parameters stay on the template object for later renders, as
+`Template::render()` copies them there. A dynamic name (`$template->$name = …`, `add($name, …)`) or an array whose keys
+are not literal (`setParameters($values)`, `render($file, $values)`) opens the variable set of that object
+(`CallableFact::OPEN_DYNAMIC_NAME`, `OPEN_PARAMETERS`). An assignment after the render is `late` for it, like a
+filter.
+
+**Types without a scope.** `AssignedValueTyper` types the assigned expression from the AST and reflection alone, so
+the coordinator, every worker, a cold and a warm run compute the same string: literals, `new`, casts, string
+operators, comparisons and logical operators, `?:`, `??`, `match`, closures, `X::class`, properties and methods of
+`$this` (late-bound on the traced class), of `self`/`static`/`parent`, of a named class, and of whatever an earlier
+part of the chain is typed as (`$this->repository->find($id)->getTitle()`), functions, a parameter of the method by
+its declared type, and a local the body assigns exactly once (bound no other way — by reference, a loop, a list,
+`global`, `static`, a compound assignment). `static`/`$this` types become their class and a template type its bound;
+anything else — and a description the template's PHPDoc cannot parse back — is `mixed`, never absent. The declaring
+file of every first-party class, property, method and function the typer reads joins the facts' read set, so an edit
+of the type there recomputes the facts and re-analyses the templates tracking them; vendor declarations change with
+the installed packages, which the facts cache does not track per file.
+
+**Joins.** A variable assigned on every joined path keeps `always` and the union of the assigned types; on some only,
+it is `maybe` with the first reason (`conditionally in Class::method()`, `in the signal handler …`, `in …, which no
+lifecycle path of Class calls`). Joins compare types by identity and `equals()` before `TypeCombinator::union()`, so a
+join of equal facts is free and a fact never grows by being joined with itself (`RenderContextTracerTest::
+testManyActionsAndSequentialBranchesStaySmall` pins forty actions under a twenty-four-branch `beforeRender()`).
+
+**Per template** (`RendererVariables`). The renderers are the template's **own** discovery records — an included
+template gets its includer's variables through the include edge, as any other includer variable. Per record the same
+render contexts are selected as for the filters (`RenderContextSelection`, *Which paths render a candidate*): a view
+no path renders counts with the class-wide assignments, each `maybe` because the template is only rendered elsewhere.
+A renderer whose resolved template class is neither Nette's `DefaultTemplate` nor the bare `Template` floor (nor
+unresolvable) declares the template's variables in that class: the class is the interface and nothing it assigns is
+traced — that renderer counts as a render assigning nothing. Over the selected contexts a variable assigned `always`
+by every one is defined with the union of the type strings; assigned by some only, or `maybe` in one, it is
+possibly undefined with a witness (`it is assigned when A renders this template, but not when B does` /
+`A assigns it only <reason>`); a name only some context assigns after the render, and none before, is late; the first
+opening (sorted by renderer and label) is the reason the set is not known completely.
+
+**Into the contexts** (`ContextResolver::overlayRendererVars()`). The weakest layer, after the factory's: an include
+argument, a declaration, an includer's variable and a factory variable win. A template declaring `{templateType}` or
+`{parameters}` states its whole variable set and gets nothing. `TemplateContext` carries the possibly-undefined
+names with their reasons, the late names and the open reason — part of its canonical hash only when present, so
+every other context keeps its hash (the narrowing store is keyed by it). An include edge hands the target the
+includer's possibly-undefined names it inherits (not those the site passes or the target declares), and its late
+names and open reason when the target sees the includer's scope (not `{sandbox}`, not an isolated include).
+`IncludeContractChecker` reports a declared, defaultless target variable the includer has only possibly as
+`includePossiblyMissingVariable`, naming why.
+
+**In the compiled template** (`DeclarationInjector::prependPathPrologue()`). A defined variable is a typed parameter
+as before. A possibly-undefined one is not a parameter: the method (each `latteMain_ctx` clone, and every block method
+for the names possibly undefined in any context) starts with
+
+```php
+$ʟ_pathVars = ['m:x' => 'reason', 'l:y' => 'reason', 'o' => 'reason'];
+\OriPhpstan\Nette\Latte\Runtime\PathVariables::mark($ʟ_pathVars);
+if (\OriPhpstan\Nette\Latte\Runtime\PathVariables::possiblyAssigned()) {
+	/** @phpstan-var T $x */
+	$x = \OriPhpstan\Nette\Latte\Runtime\PathVariables::value();
+}
+```
+
+so PHPStan itself sees `$x` maybe defined and typed `T`: `isset($x)`, `$x ?? …` and `{ifset $x}` narrow it as any
+such local, and a read inside them is no read. The assignment is an implicit statement binding, pruned when the
+template never reads `$x`. `PathVariableRule` reports a read of a maybe-defined variable the marker names as
+`orisai.nette.latte.possiblyUndefinedVariable` (`Variable $x might not be defined - <reason>.`), a never-defined
+late one as `variable.undefined` naming the render, and a never-defined name in a method whose marker carries an
+opening as `possiblyUndefinedVariable` with the opening; `PathVariableIgnoreExtension` drops PHPStan's own
+`variable.undefined` message for exactly those reads, and for an open set PHPStan's `isset.variable`,
+`empty.variable` and `nullCoalesce.variable` "is never defined". Template-side guards are not related to the paths:
+`{if $presenter->getAction() === 'add'}{$forcedUser}{/if}` still reports `$forcedUser` possibly undefined when another
+action renders the template without it — the fix is an existence check.
+
+**Invalidation.** Messages name classes and methods, never lines, and the template tracks the facts without sites,
+so a line shift re-analyses only the renderer; the type strings and reasons are part of the siteless facts, so a
+changed assignment, a changed path and a changed type source re-analyse the template.
+`RendererVariablesInvalidationTest` pins an edit of the assigned expression's return type in another file, a line
+shift above an assignment and an assignment moved across the render; `RendererVariablesWorkerAgreementTest` a single
+process against spawned workers.
+
+**Limitations.**
+
+- Only statement-level writes are read: an assignment inside an expression (`$a = $template->x = …`, a condition) is
+  not, and `unset($template->x)` is not modelled.
+- A template of another object (`$control->template->x = …` in a `createComponent*()` factory, a template handed to
+  a service) is not traced; neither is a method called dynamically (`$this->$method()`).
+- The typer reads no flow: a local assigned twice, a loop variable or a reference is `mixed`, a literal array is
+  `array` without its shape, arithmetic is `mixed`, and a closure's PHPDoc is not read. Vendor declarations are not in
+  the read set.
+- Block methods take the union of the contexts, so a variable possibly undefined in one context is possibly undefined
+  in every block.
+- Like the factory's variables, the layer fills absent names in every context of a template it links — its include
+  contexts too — so an include path may see a variable only the template's direct render assigns.
+- A renderer whose template class declares the variables (anything but `DefaultTemplate` and the floor) assigns
+  nothing the trace follows; a template shared with a `DefaultTemplate` renderer then reports that renderer's
+  variables as possibly undefined, naming the other renderer `(whose template class declares its variables)`.
 
 ## Provider-availability guard (`orisai.nette.latte.providerUnavailable`)
 
@@ -2666,9 +2777,9 @@ And the implementation-ledgered additions:
   Three slices are shipped: per-class render-fact extraction (*`dumpLatteRenderFacts()`* above),
   template-class pairing (*Template-class pairing* above) and template-file discovery
   (*Template-file discovery* above — convention edges now exist for every linked template, which
-  is what lifted the `orisai.nette.latte.unknownBlock` suppression there). What remains is the variable payload:
-  root contexts carrying what a renderer actually assigns to `$template->x` across the boundary,
-  plus the component-tree contexts that would make those contexts per-render-site.
+  is what lifted the `orisai.nette.latte.unknownBlock` suppression there). The variable payload is shipped too
+  (*Template variables assigned in PHP* above); what remains is the component-tree contexts that would make those
+  contexts per-render-site, and writes on another object's template (`$control->template->x = …`).
 
 ## Bootstrap files and the parse-time `{templateType}` lookup
 

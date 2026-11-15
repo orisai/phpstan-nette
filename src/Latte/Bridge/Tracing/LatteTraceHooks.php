@@ -9,8 +9,11 @@ use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Nette\NetteModel;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Stmt;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use function assert;
+use function is_array;
 use function is_string;
 use function spl_object_id;
 use function strtolower;
@@ -137,8 +140,17 @@ final class LatteTraceHooks implements TraceHooks
 				assert($fact instanceof CallableFact);
 
 				return $domain->withRegistry($identity, $registry->withCallable($type, $name, $fact));
+			case 'assign':
+				$name = $effect['name'];
+				$type = $effect['type'];
+				assert(is_string($name) && $type instanceof Type);
+
+				return $domain->withRegistry(
+					$identity,
+					self::assigned($domain, $identity, $registry, $name, $type, $effect['part'] === true),
+				);
 			case 'open':
-				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION $type */
+				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE $type */
 				$type = $effect['type'];
 				/** @var CallableFact::OPEN_* $reason */
 				$reason = $effect['reason'];
@@ -155,9 +167,48 @@ final class LatteTraceHooks implements TraceHooks
 				$file = $effect['hasFile'] === true
 					? $path
 					: ($identity === TemplateTraceState::OWN ? self::ownFile($state) : $registry->getFile());
+				$params = $effect['params'];
+				if ($params === null) {
+					$registry = $registry->withOpening(
+						TemplateRegistry::VARIABLE,
+						CallableFact::OPEN_PARAMETERS,
+						$frame->label(),
+					);
+				} else {
+					assert(is_array($params));
+					foreach ($params as [$name, $type]) {
+						$registry = self::assigned($domain, $identity, $registry, $name, $type, false);
+					}
+				}
+
+				$domain = $domain->withRegistry($identity, $registry);
 
 				return $this->observed($domain, $identity, $state, is_string($file) ? $file : null, false);
 		}
+	}
+
+	// A write into an element of the variable, or `??=`, keeps what the variable held and defines it.
+	private static function assigned(
+		TemplateTraceState $domain,
+		string $identity,
+		TemplateRegistry $registry,
+		string $name,
+		Type $type,
+		bool $part
+	): TemplateRegistry
+	{
+		foreach ($domain->getObservations() as $observation) {
+			if ($observation->getIdentity() === $identity) {
+				$observation->assignedAfterwards($name);
+			}
+		}
+
+		$existing = $registry->getVariables()[$name] ?? null;
+		if (!$part || $existing === null) {
+			return $registry->withVariable($name, $type);
+		}
+
+		return $registry->withVariable($name, TypeCombinator::union($existing['type'], $type));
 	}
 
 	// The renderer's own template rendered once the request ends: the response of a presenter's sendTemplate().

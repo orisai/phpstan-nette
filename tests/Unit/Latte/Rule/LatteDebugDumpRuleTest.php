@@ -940,7 +940,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\nrender sites:"
 				. "\n{$file}:31 (no file arg)"
 				. "\nrender contexts:"
-				. "\n" . GetTemplateOnlySurfaceFixture::class . '::render() -> file unknown',
+				. "\n" . GetTemplateOnlySurfaceFixture::class . '::render() -> file unknown'
+				. "\n  variables: \$heading: string, \$subtitle: string (maybe: conditionally in "
+				. GetTemplateOnlySurfaceFixture::class . '::render())',
 				$errors[0]->getMessage(),
 			);
 		} finally {

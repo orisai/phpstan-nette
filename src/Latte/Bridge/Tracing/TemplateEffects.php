@@ -8,8 +8,12 @@ use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignOp\Coalesce;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
@@ -23,6 +27,9 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
+use PHPStan\Type\ArrayType;
+use PHPStan\Type\MixedType;
+use PHPStan\Type\Type;
 use function in_array;
 use function is_string;
 use function preg_match;
@@ -33,7 +40,7 @@ use function strtolower;
 // A template object is named by where it comes from: the renderer's own template, the one createTemplate() builds
 // (inside an override), one a local holds, or one created in place.
 /**
- * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null}
+ * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type}>|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool}
  */
 final class TemplateEffects
 {
@@ -42,14 +49,19 @@ final class TemplateEffects
 
 	private const RENDER_METHODS = ['render', 'rendertostring'];
 
+	private const VARIABLE_METHODS = ['setparameters', 'add'];
+
 	private TemplateRecognizer $recognizer;
+
+	private AssignedValueTyper $typer;
 
 	/** @var array<string, array{templates: array<string, string>, engines: array<string, string>}> */
 	private array $origins = [];
 
-	public function __construct(TemplateRecognizer $recognizer)
+	public function __construct(TemplateRecognizer $recognizer, AssignedValueTyper $typer)
 	{
 		$this->recognizer = $recognizer;
+		$this->typer = $typer;
 	}
 
 	/**
@@ -73,9 +85,16 @@ final class TemplateEffects
 			return [];
 		}
 
-		$render = $this->render($expr, $frame, $origins);
+		$render = $this->render($expr, $frame, $origins, $readSet);
 		if ($render !== null) {
 			return [$render];
+		}
+
+		if ($stmt instanceof Expression && ($stmt->expr instanceof Assign || $stmt->expr instanceof AssignOp)) {
+			$assignment = $this->assignment($stmt->expr, $frame, $origins, $readSet);
+			if ($assignment !== null) {
+				return [$assignment];
+			}
 		}
 
 		if ($stmt instanceof Expression && $stmt->expr instanceof Assign) {
@@ -112,6 +131,10 @@ final class TemplateEffects
 					$frame->getFile(),
 				),
 			]];
+		}
+
+		if (in_array($method, self::VARIABLE_METHODS, true)) {
+			return $engine ? [] : $this->parameterEffects($method, $call, $identity, $frame, $readSet);
 		}
 
 		if ($method !== 'addfilter' && $method !== 'addfilterloader' && $method !== 'addfunction') {
@@ -156,11 +179,144 @@ final class TemplateEffects
 		]];
 	}
 
+	// `$template->x = …` (and `??=`, a compound assignment, a write into an element of x), `$template->$name = …` opening
+	// the variable set.
+
+	/**
+	 * @param Assign|AssignOp $assign
+	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
+	 * @param list<string> $readSet
+	 * @return array{kind: 'open', identity: string, type: TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool}|null
+	 */
+	private function assignment(Expr $assign, Frame $frame, array $origins, array &$readSet): ?array
+	{
+		$target = $assign->var;
+		$part = false;
+		while ($target instanceof ArrayDimFetch) {
+			$target = $target->var;
+			$part = true;
+		}
+
+		if (!$target instanceof PropertyFetch) {
+			return null;
+		}
+
+		$receiver = $this->receiver($target->var, $frame, $origins);
+		if ($receiver === null || $receiver[1]) {
+			return null;
+		}
+
+		if (!$target->name instanceof Identifier) {
+			return [
+				'kind' => 'open',
+				'identity' => $receiver[0],
+				'type' => TemplateRegistry::VARIABLE,
+				'reason' => CallableFact::OPEN_DYNAMIC_NAME,
+			];
+		}
+
+		if ($part) {
+			$type = new ArrayType(new MixedType(), new MixedType());
+		} elseif ($assign instanceof Assign) {
+			$type = $this->typer->typeOf($assign->expr, $frame, $readSet);
+		} elseif ($assign instanceof Coalesce) {
+			$type = $this->typer->typeOf($assign->expr, $frame, $readSet);
+			$part = true;
+		} else {
+			$type = new MixedType();
+		}
+
+		return [
+			'kind' => 'assign',
+			'identity' => $receiver[0],
+			'name' => $target->name->toString(),
+			'type' => $type,
+			'part' => $part,
+		];
+	}
+
+	// setParameters([...]) and add('x', …) assign each named variable; an array or a name the trace cannot read opens
+	// the variable set.
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<Effect>
+	 */
+	private function parameterEffects(
+		string $method,
+		MethodCall $call,
+		string $identity,
+		Frame $frame,
+		array &$readSet
+	): array
+	{
+		if ($method === 'add') {
+			$name = TemplateRecognizer::argValue($call->args, 0, 'name');
+			$value = TemplateRecognizer::argValue($call->args, 1, 'value');
+			if (!$name instanceof String_ || $value === null) {
+				return [[
+					'kind' => 'open',
+					'identity' => $identity,
+					'type' => TemplateRegistry::VARIABLE,
+					'reason' => CallableFact::OPEN_DYNAMIC_NAME,
+				]];
+			}
+
+			return [[
+				'kind' => 'assign',
+				'identity' => $identity,
+				'name' => $name->value,
+				'type' => $this->typer->typeOf($value, $frame, $readSet),
+				'part' => false,
+			]];
+		}
+
+		$params = $this->parameters(TemplateRecognizer::argValue($call->args, 0, 'params'), $frame, $readSet);
+		if ($params === null) {
+			return [[
+				'kind' => 'open',
+				'identity' => $identity,
+				'type' => TemplateRegistry::VARIABLE,
+				'reason' => CallableFact::OPEN_PARAMETERS,
+			]];
+		}
+
+		$effects = [];
+		foreach ($params as [$name, $type]) {
+			$effects[] = ['kind' => 'assign', 'identity' => $identity, 'name' => $name, 'type' => $type, 'part' => false];
+		}
+
+		return $effects;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<array{string, Type}>|null
+	 */
+	private function parameters(?Expr $array, Frame $frame, array &$readSet): ?array
+	{
+		if (!$array instanceof Array_) {
+			return null;
+		}
+
+		$params = [];
+		foreach ($array->items as $item) {
+			if ($item->unpack || !$item->key instanceof String_) {
+				return null;
+			}
+
+			$params[] = [$item->key->value, $this->typer->typeOf($item->value, $frame, $readSet)];
+		}
+
+		return $params;
+	}
+
 	/**
 	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
-	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null}|null
+	 * @param list<string> $readSet
+	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type}>|null}|null
 	 */
-	private function render(Expr $expr, Frame $frame, array $origins): ?array
+	private function render(Expr $expr, Frame $frame, array $origins, array &$readSet): ?array
 	{
 		if (
 			!$expr instanceof MethodCall
@@ -180,11 +336,14 @@ final class TemplateEffects
 			$argument = null;
 		}
 
+		$params = TemplateRecognizer::argValue($expr->args, 1, 'params');
+
 		return [
 			'kind' => 'render',
 			'identity' => $receiver[0],
 			'hasFile' => $argument !== null,
 			'path' => $argument === null ? null : $this->recognizer->resolveLiteralPath($argument, $frame->getFile()),
+			'params' => $params === null ? [] : $this->parameters($params, $frame, $readSet),
 		];
 	}
 

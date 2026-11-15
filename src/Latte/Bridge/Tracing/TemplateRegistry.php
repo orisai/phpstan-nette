@@ -4,12 +4,16 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 
 // What one template object has registered on one path: each filter and function with whether every joined path
-// registers it (and, when not, why a path lacks it), the registrations opening either set, and its file.
+// registers it (and, when not, why a path lacks it), each variable assigned with the union of its assigned types, the
+// registrations opening a set, and its file.
 /**
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
- * @phpstan-type Opening array{type: self::FILTER|self::FUNCTION, reason: CallableFact::OPEN_*, method: string}
+ * @phpstan-type Assignment array{always: bool, type: Type, reason: string|null}
+ * @phpstan-type Opening array{type: self::FILTER|self::FUNCTION|self::VARIABLE, reason: CallableFact::OPEN_*, method: string}
  */
 final class TemplateRegistry
 {
@@ -18,10 +22,15 @@ final class TemplateRegistry
 
 	public const FUNCTION = 'function';
 
+	public const VARIABLE = 'variable';
+
 	public const FILE_OPAQUE = false;
 
 	/** @var array<self::FILTER|self::FUNCTION, array<string, Registration>> */
 	private array $callables;
+
+	/** @var array<string, Assignment> */
+	private array $variables;
 
 	/** @var array<string, Opening> */
 	private array $openings;
@@ -31,19 +40,21 @@ final class TemplateRegistry
 
 	/**
 	 * @param array<self::FILTER|self::FUNCTION, array<string, Registration>> $callables
+	 * @param array<string, Assignment> $variables
 	 * @param array<string, Opening> $openings
 	 * @param string|false|null $file
 	 */
-	private function __construct(array $callables, array $openings, $file)
+	private function __construct(array $callables, array $variables, array $openings, $file)
 	{
 		$this->callables = $callables;
+		$this->variables = $variables;
 		$this->openings = $openings;
 		$this->file = $file;
 	}
 
 	public static function empty(): self
 	{
-		return new self([self::FILTER => [], self::FUNCTION => []], [], null);
+		return new self([self::FILTER => [], self::FUNCTION => []], [], [], null);
 	}
 
 	/**
@@ -53,6 +64,14 @@ final class TemplateRegistry
 	public function getCallables(string $type): array
 	{
 		return $this->callables[$type];
+	}
+
+	/**
+	 * @return array<string, Assignment>
+	 */
+	public function getVariables(): array
+	{
+		return $this->variables;
 	}
 
 	/**
@@ -79,7 +98,7 @@ final class TemplateRegistry
 		$callables = $this->callables;
 		$callables[$type][$name] = ['always' => true, 'fact' => $fact, 'reason' => null];
 
-		return new self($callables, $this->openings, $this->file);
+		return new self($callables, $this->variables, $this->openings, $this->file);
 	}
 
 	/**
@@ -91,19 +110,44 @@ final class TemplateRegistry
 		$callables = $this->callables;
 		$callables[$type][$name] = $registration;
 
-		return new self($callables, $this->openings, $this->file);
+		return new self($callables, $this->variables, $this->openings, $this->file);
+	}
+
+	// An assignment replaces what the path had: the variable is defined from here on, with the assigned type.
+	public function withVariable(string $name, Type $type): self
+	{
+		$variables = $this->variables;
+		$variables[$name] = ['always' => true, 'type' => $type, 'reason' => null];
+
+		return new self($this->callables, $variables, $this->openings, $this->file);
 	}
 
 	/**
-	 * @param self::FILTER|self::FUNCTION $type
+	 * @param Assignment $assignment
+	 */
+	public function withAssignment(string $name, array $assignment): self
+	{
+		$variables = $this->variables;
+		$variables[$name] = $assignment;
+
+		return new self($this->callables, $variables, $this->openings, $this->file);
+	}
+
+	/**
+	 * @param self::FILTER|self::FUNCTION|self::VARIABLE $type
 	 * @param CallableFact::OPEN_* $reason
 	 */
 	public function withOpening(string $type, string $reason, string $method): self
 	{
-		$openings = $this->openings;
-		$openings[$type . "\0" . $method . "\0" . $reason] = ['type' => $type, 'reason' => $reason, 'method' => $method];
+		$key = $type . "\0" . $method . "\0" . $reason;
+		if (isset($this->openings[$key])) {
+			return $this;
+		}
 
-		return new self($this->callables, $openings, $this->file);
+		$openings = $this->openings;
+		$openings[$key] = ['type' => $type, 'reason' => $reason, 'method' => $method];
+
+		return new self($this->callables, $this->variables, $openings, $this->file);
 	}
 
 	/**
@@ -111,13 +155,17 @@ final class TemplateRegistry
 	 */
 	public function withFile($file): self
 	{
-		return new self($this->callables, $this->openings, $file);
+		return new self($this->callables, $this->variables, $this->openings, $file);
 	}
 
 	// A path without this template object at all joins as one that registered nothing on it.
 	public function joinedWith(?self $other, string $reason): self
 	{
 		$other ??= self::empty();
+		if ($other === $this) {
+			return $this;
+		}
+
 		$callables = [];
 		foreach ([self::FILTER, self::FUNCTION] as $type) {
 			$callables[$type] = self::joinedCallables($this->callables[$type], $other->callables[$type], $reason);
@@ -125,6 +173,7 @@ final class TemplateRegistry
 
 		return new self(
 			$callables,
+			self::joinedVariables($this->variables, $other->variables, $reason),
 			$this->openings + $other->openings,
 			$this->file === $other->file ? $this->file : self::FILE_OPAQUE,
 		);
@@ -147,6 +196,17 @@ final class TemplateRegistry
 			'fact' => self::withCertainty($registration['fact'], Certainty::MAYBE),
 			'reason' => $reason,
 		];
+	}
+
+	/**
+	 * @param Assignment $assignment
+	 * @return Assignment
+	 */
+	public static function loweredAssignment(array $assignment, string $reason): array
+	{
+		return $assignment['always']
+			? ['always' => false, 'type' => $assignment['type'], 'reason' => $reason]
+			: $assignment;
 	}
 
 	/**
@@ -182,6 +242,43 @@ final class TemplateRegistry
 		foreach ($right as $name => $registration) {
 			if (!isset($left[$name])) {
 				$joined[$name] = self::lowered($registration, $reason);
+			}
+		}
+
+		return $joined;
+	}
+
+	/**
+	 * @param array<string, Assignment> $left
+	 * @param array<string, Assignment> $right
+	 * @return array<string, Assignment>
+	 */
+	private static function joinedVariables(array $left, array $right, string $reason): array
+	{
+		if ($left === $right) {
+			return $left;
+		}
+
+		$joined = [];
+		foreach ($left as $name => $assignment) {
+			$other = $right[$name] ?? null;
+			if ($other === null) {
+				$joined[$name] = self::loweredAssignment($assignment, $reason);
+
+				continue;
+			}
+
+			$type = $assignment['type'] === $other['type'] || $assignment['type']->equals($other['type'])
+				? $assignment['type']
+				: TypeCombinator::union($assignment['type'], $other['type']);
+			$joined[$name] = $assignment['always'] && $other['always']
+				? ['always' => true, 'type' => $type, 'reason' => null]
+				: ['always' => false, 'type' => $type, 'reason' => $assignment['reason'] ?? $other['reason'] ?? $reason];
+		}
+
+		foreach ($right as $name => $assignment) {
+			if (!isset($left[$name])) {
+				$joined[$name] = self::loweredAssignment($assignment, $reason);
 			}
 		}
 

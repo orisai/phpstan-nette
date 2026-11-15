@@ -13,10 +13,12 @@ use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use PhpParser\Comment\Doc;
 use PhpParser\Modifiers;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\Assign;
@@ -25,11 +27,13 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Param;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
@@ -113,6 +117,9 @@ final class DeclarationInjector
 	/** @var array<string, true> */
 	private array $contextUnions = [];
 
+	/** @var array{maybe: array<string, string>, late: array<string, string>, open: string|null} */
+	private array $blockPathVariables = ['maybe' => [], 'late' => [], 'open' => null];
+
 	public function __construct(
 		Parser $phpParser,
 		TemplateEdgeIndex $edgeIndex,
@@ -161,6 +168,7 @@ final class DeclarationInjector
 		$parameters = $declarations->getParameters();
 		$unionParams = $contexts !== [] ? $this->buildUnionParams($contexts) : [];
 		$effectiveHeaderParams = $contexts !== [] ? $unionParams : $headerParams;
+		$this->blockPathVariables = self::unionPathVariables($contexts);
 
 		if (!$latte2Layout) {
 			$this->absorbPrepare($class, $parameters);
@@ -280,7 +288,14 @@ final class DeclarationInjector
 	private function applyContextParams(ClassMethod $method, TemplateContext $context): void
 	{
 		$headerParams = [];
+		$maybe = [];
 		foreach ($context->getVars() as $name => $type) {
+			if (isset($context->getMaybe()[$name])) {
+				$maybe[$name] = [$type, $context->getMaybe()[$name]];
+
+				continue;
+			}
+
 			$headerParams[] = [$name, $type];
 		}
 
@@ -291,6 +306,95 @@ final class DeclarationInjector
 
 		$method->params = $params;
 		$this->setParamDoc($method, $docLines);
+		self::prependPathPrologue($method, $maybe, $context->getLate(), $context->getOpen());
+	}
+
+	// What the variables PHP assigns on some paths only become in a method of the template: not parameters but
+	// locals assigned under a condition nothing decides, so PHPStan sees them maybe defined and an isset(), `??` or
+	// {ifset} guard works as on any such local; the marker array names why each might not be defined, which
+	// PathVariableRule reports instead of PHPStan's own message. An assignment the template never reads is pruned.
+
+	/**
+	 * @param array<string, array{string, string}> $maybe name => type, reason
+	 * @param array<string, string> $late
+	 */
+	private static function prependPathPrologue(ClassMethod $method, array $maybe, array $late, ?string $open): void
+	{
+		if (($maybe === [] && $late === [] && $open === null) || $method->stmts === null) {
+			return;
+		}
+
+		$lines = ['startLine' => $method->getStartLine(), 'endLine' => $method->getStartLine()];
+		$items = [];
+		foreach ($maybe as $name => [, $reason]) {
+			$items[] = new ArrayItem(new String_($reason), new String_(PathVariables::MAYBE_PREFIX . $name));
+		}
+
+		foreach ($late as $name => $reason) {
+			$items[] = new ArrayItem(new String_($reason), new String_(PathVariables::LATE_PREFIX . $name));
+		}
+
+		if ($open !== null) {
+			$items[] = new ArrayItem(new String_($open), new String_(PathVariables::OPEN_KEY));
+		}
+
+		$marker = new Variable(PathVariables::MARKER, $lines);
+		$prologue = [
+			new Expression(new Assign($marker, new Array_($items, $lines), $lines), $lines),
+			new Expression(
+				new StaticCall(
+					new FullyQualified(PathVariables::class),
+					new Identifier('mark'),
+					[new Arg(new Variable(PathVariables::MARKER, $lines), false, false, $lines)],
+					$lines,
+				),
+				$lines,
+			),
+		];
+
+		foreach ($maybe as $name => [$type]) {
+			$assign = new Assign(
+				new Variable($name, $lines),
+				new StaticCall(new FullyQualified(PathVariables::class), new Identifier('value'), [], $lines),
+				$lines,
+			);
+			$assign->setAttribute(ImplicitBindingPruner::ATTRIBUTE, ImplicitBindingPruner::KIND_STATEMENT);
+			$assignment = new Expression(
+				$assign,
+				$lines + ['comments' => [new Doc("/** @phpstan-var {$type} \${$name} */")]],
+			);
+			$prologue[] = new If_(
+				new StaticCall(
+					new FullyQualified(PathVariables::class),
+					new Identifier('possiblyAssigned'),
+					[],
+					$lines,
+				),
+				['stmts' => [$assignment]],
+				$lines,
+			);
+		}
+
+		$method->stmts = array_merge($prologue, $method->stmts);
+	}
+
+	/**
+	 * @param list<TemplateContext> $contexts
+	 * @return array{maybe: array<string, string>, late: array<string, string>, open: string|null}
+	 */
+	private static function unionPathVariables(array $contexts): array
+	{
+		$union = ['maybe' => [], 'late' => [], 'open' => null];
+		foreach (TemplateContext::sortByHash($contexts) as $context) {
+			$union['maybe'] += $context->getMaybe();
+			$union['late'] += $context->getLate();
+			$union['open'] ??= $context->getOpen();
+		}
+
+		ksort($union['maybe'], SORT_STRING);
+		ksort($union['late'], SORT_STRING);
+
+		return $union;
 	}
 
 	// Latte 3 compiles the template head into prepare(): array and hands its get_defined_vars() to
@@ -753,11 +857,21 @@ final class DeclarationInjector
 
 		$filteredHeaderParams = [];
 		$headerNames = [];
+		$maybe = [];
 		foreach ($headerParams as $headerParam) {
-			if (!isset($ownNames[$headerParam[0]])) {
-				$filteredHeaderParams[] = $headerParam;
-				$headerNames[$headerParam[0]] = true;
+			if (isset($ownNames[$headerParam[0]])) {
+				continue;
 			}
+
+			$headerNames[$headerParam[0]] = true;
+			$reason = $this->blockPathVariables['maybe'][$headerParam[0]] ?? null;
+			if ($reason !== null && $headerParam[1] !== null) {
+				$maybe[$headerParam[0]] = [$headerParam[1], $reason];
+
+				continue;
+			}
+
+			$filteredHeaderParams[] = $headerParam;
 		}
 
 		[$params, $docLines] = $this->buildParamsAndDocs($filteredHeaderParams);
@@ -815,6 +929,14 @@ final class DeclarationInjector
 
 		$method->params = $params;
 		$this->setParamDoc($method, $docLines);
+		$late = [];
+		foreach ($this->blockPathVariables['late'] as $name => $reason) {
+			if (!isset($headerNames[$name]) && !isset($ownNames[$name])) {
+				$late[$name] = $reason;
+			}
+		}
+
+		self::prependPathPrologue($method, $maybe, $late, $this->blockPathVariables['open']);
 	}
 
 	// Consumes the SAME per-call-site capture EdgeAnchorInjector wrote for this block's UNTYPED own

@@ -30,6 +30,8 @@ final class ContextResolver
 
 	private ?FactoryProvidedVars $factoryProvidedVars;
 
+	private ?RendererVariables $rendererVariables;
+
 	private bool $includeIsolation;
 
 	/** @var array<string, list<TemplateContext>> */
@@ -52,7 +54,8 @@ final class ContextResolver
 		LatteUniverse $universe,
 		CapturedOverlay $capturedOverlay,
 		bool $includeIsolation = false,
-		?FactoryProvidedVars $factoryProvidedVars = null
+		?FactoryProvidedVars $factoryProvidedVars = null,
+		?RendererVariables $rendererVariables = null
 	)
 	{
 		$this->index = $index;
@@ -62,6 +65,7 @@ final class ContextResolver
 		$this->capturedOverlay = $capturedOverlay;
 		$this->includeIsolation = $includeIsolation;
 		$this->factoryProvidedVars = $factoryProvidedVars;
+		$this->rendererVariables = $rendererVariables;
 	}
 
 	/**
@@ -181,7 +185,9 @@ final class ContextResolver
 			];
 		}
 
-		$resolved = $this->dedupeAndSort($this->overlayFactoryVars($rel, $contexts));
+		$resolved = $this->dedupeAndSort(
+			$this->overlayRendererVars($rel, $targetAbsolute, $this->overlayFactoryVars($rel, $contexts)),
+		);
 
 		if (!$tainted) {
 			$this->memo[$rel] = $resolved;
@@ -228,7 +234,69 @@ final class ContextResolver
 				$provenance[$name] = $factoryProvenance[$name] ?? 'factory:?';
 			}
 
-			$overlaid[] = new TemplateContext($vars, $context->getChain(), $provenance);
+			$overlaid[] = $context->withVars($vars, $provenance);
+		}
+
+		return $overlaid;
+	}
+
+	// What the renderers of this template assign in PHP, weaker still than the factory's variables (an include
+	// argument, a declaration and the includer's own variables win): defined, possibly undefined with the reason, or
+	// undefined because assigned only after the render. A template declaring {templateType} or {parameters} states
+	// its whole variable set, so nothing is added there.
+
+	/**
+	 * @param list<TemplateContext> $contexts
+	 * @return list<TemplateContext>
+	 */
+	private function overlayRendererVars(string $rel, ?string $absolute, array $contexts): array
+	{
+		if ($this->rendererVariables === null || $absolute === null) {
+			return $contexts;
+		}
+
+		$declarations = $this->index->declarationsFor($absolute);
+		if ($declarations->getTemplateTypeClass() !== null || $declarations->getParameters() !== null) {
+			return $contexts;
+		}
+
+		$assigned = $this->rendererVariables->resolveFor($rel);
+		if ($assigned['vars'] === [] && $assigned['late'] === [] && $assigned['open'] === null) {
+			return $contexts;
+		}
+
+		$overlaid = [];
+		foreach ($contexts as $context) {
+			$vars = $context->getVars();
+			$provenance = $context->getProvenance();
+			$maybe = $context->getMaybe();
+			foreach ($assigned['vars'] as $name => $type) {
+				if (array_key_exists($name, $vars)) {
+					continue;
+				}
+
+				$vars[$name] = $type;
+				$provenance[$name] = 'renderer:php';
+				if (isset($assigned['maybe'][$name])) {
+					$maybe[$name] = $assigned['maybe'][$name];
+				}
+			}
+
+			$late = $context->getLate();
+			foreach ($assigned['late'] as $name => $reason) {
+				if (!array_key_exists($name, $vars)) {
+					$late[$name] ??= $reason;
+				}
+			}
+
+			$overlaid[] = new TemplateContext(
+				$vars,
+				$context->getChain(),
+				$provenance,
+				$maybe,
+				$late,
+				$context->getOpen() ?? $assigned['open'],
+			);
 		}
 
 		return $overlaid;
@@ -329,7 +397,38 @@ final class ContextResolver
 			}
 		}
 
-		return new TemplateContext($vars, array_merge($context->getChain(), [$includerRel]), $provenance);
+		// A variable the includer has only possibly reaches the target the same way, unless the site passes it or
+		// the target declares it; the includer's late and unknown variables reach a target inheriting its scope.
+		$maybe = [];
+		foreach ($context->getMaybe() as $name => $reason) {
+			if (
+				array_key_exists($name, $vars)
+				&& !array_key_exists($name, $namedKeys)
+				&& !array_key_exists($name, $declaredTarget)
+				&& !isset($overlaid['overlaidNames'][$name])
+			) {
+				$maybe[$name] = $reason;
+			}
+		}
+
+		$inherits = EdgeScope::inheritsScope($site, $this->includeIsolation);
+		$late = [];
+		if ($inherits) {
+			foreach ($context->getLate() as $name => $reason) {
+				if (!array_key_exists($name, $vars)) {
+					$late[$name] = $reason;
+				}
+			}
+		}
+
+		return new TemplateContext(
+			$vars,
+			array_merge($context->getChain(), [$includerRel]),
+			$provenance,
+			$maybe,
+			$late,
+			$inherits ? $context->getOpen() : null,
+		);
 	}
 
 	// Per-var provenance (consumed by dumpLatteVarOrigin) for the edge-provided scope ONLY - the

@@ -25,17 +25,43 @@ final class TemplateContext
 	/** @var array<string, string> */
 	private array $provenance;
 
+	// Variables the renderers assign on some paths only, each with why it might not be defined; variables they
+	// assign only after the render; and why the variable set is not known completely. They change the template's
+	// analysis, so they are part of the context's identity.
+
+	/** @var array<string, string> */
+	private array $maybe;
+
+	/** @var array<string, string> */
+	private array $late;
+
+	private ?string $open;
+
 	/**
 	 * @param array<string, string> $vars
 	 * @param list<string> $chain
 	 * @param array<string, string> $provenance
+	 * @param array<string, string> $maybe
+	 * @param array<string, string> $late
 	 */
-	public function __construct(array $vars, array $chain, array $provenance = [])
+	public function __construct(
+		array $vars,
+		array $chain,
+		array $provenance = [],
+		array $maybe = [],
+		array $late = [],
+		?string $open = null
+	)
 	{
 		ksort($vars);
+		ksort($maybe);
+		ksort($late);
 		$this->vars = $vars;
 		$this->chain = $chain;
 		$this->provenance = $provenance;
+		$this->maybe = $maybe;
+		$this->late = $late;
+		$this->open = $open;
 	}
 
 	/**
@@ -71,9 +97,41 @@ final class TemplateContext
 		return $this->provenance;
 	}
 
+	/**
+	 * @param array<string, string> $vars
+	 * @param array<string, string> $provenance
+	 */
+	public function withVars(array $vars, array $provenance): self
+	{
+		return new self($vars, $this->chain, $provenance, $this->maybe, $this->late, $this->open);
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	public function getMaybe(): array
+	{
+		return $this->maybe;
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	public function getLate(): array
+	{
+		return $this->late;
+	}
+
+	public function getOpen(): ?string
+	{
+		return $this->open;
+	}
+
 	public function canonicalHash(): string
 	{
-		return sha1(serialize($this->vars));
+		return $this->maybe === [] && $this->late === [] && $this->open === null
+			? sha1(serialize($this->vars))
+			: sha1(serialize([$this->vars, $this->maybe, $this->late, $this->open]));
 	}
 
 	// The clone-index ordering DeclarationInjector::cloneMainPerContext() assigns (latteMain_ctxN) -

@@ -1,0 +1,336 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Includes;
+
+use LogicException;
+use Nette\Bridges\ApplicationLatte\DefaultTemplate;
+use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
+use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
+use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
+use OriPhpstan\Nette\Latte\Bridge\Qualification;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
+use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
+use PHPStan\DependencyInjection\Container;
+use function array_key_exists;
+use function array_keys;
+use function count;
+use function implode;
+use function in_array;
+use function ksort;
+use function serialize;
+use function sha1;
+use function sort;
+use function sprintf;
+use function strpos;
+use function usort;
+use const SORT_STRING;
+
+// The template variables PHP code assigns before rendering a template ($template->x = …, setParameters(), add(),
+// render($file, [...])), read off the renders of the renderers the template's own discovery records link it to: a
+// variable every render assigns is defined with the union of the assigned types, one some renders assign only (on
+// some paths, conditionally, in a signal handler, by another renderer of a shared template) is possibly undefined
+// with a witness naming a render lacking it, one assigned only after the render is undefined with the render named,
+// and a render assigning variables it does not name (a dynamic name, an array the trace cannot read) makes every
+// other variable possibly undefined. A renderer whose template class is not Nette's DefaultTemplate (nor the bare
+// Template floor) declares its variables in that class: it is the interface, and the trace stops there.
+/**
+ * @phpstan-type Resolved array{vars: array<string, string>, maybe: array<string, string>, late: array<string, string>, open: string|null}
+ */
+final class RendererVariables
+{
+
+	public const RECORD_SOURCE_SERVICE_NAME = 'latteDiscoveryRecordSource';
+
+	public const PAIRING_JUDGE_SERVICE_NAME = 'lattePairingJudge';
+
+	private const RESERVED = ['this'];
+
+	private Container $container;
+
+	private DiscoveryStore $store;
+
+	private bool $enabled;
+
+	private ?DiscoveryRecordSource $recordSource = null;
+
+	private ?PairingJudge $judge = null;
+
+	/** @var array<string, Resolved> */
+	private array $memo = [];
+
+	public function __construct(Container $container, DiscoveryStore $store, bool $enabled)
+	{
+		$this->container = $container;
+		$this->store = $store;
+		$this->enabled = $enabled;
+	}
+
+	/**
+	 * @return Resolved
+	 */
+	public function resolveFor(string $projectRelativePath): array
+	{
+		if (array_key_exists($projectRelativePath, $this->memo)) {
+			return $this->memo[$projectRelativePath];
+		}
+
+		return $this->memo[$projectRelativePath] = $this->resolve($projectRelativePath);
+	}
+
+	/**
+	 * @return Resolved
+	 */
+	private function resolve(string $projectRelativePath): array
+	{
+		$resolved = ['vars' => [], 'maybe' => [], 'late' => [], 'open' => null];
+		if (!$this->enabled) {
+			return $resolved;
+		}
+
+		/** @var array<string, array{string, RenderContextFact}> $selected */
+		$selected = [];
+		$traced = false;
+		foreach ($this->store->recordsForTemplate($projectRelativePath) as $record) {
+			$className = $record['class'];
+			$facts = $this->recordSource()->factsFor($className);
+			if (!Qualification::qualifies($facts)) {
+				continue;
+			}
+
+			$contexts = $this->tracesVariables($facts)
+				? self::contextsReaching($className, $facts, $record['kind'], $record['view'], $projectRelativePath)
+				: [self::interfaceContext($className)];
+			foreach ($contexts as $context) {
+				$traced = $traced || $context->getLabel() !== self::interfaceLabel($className);
+				$selected[$className . "\0" . $context->getLabel() . "\0" . sha1(serialize($context->toArray()))] = [
+					$className,
+					$context,
+				];
+			}
+		}
+
+		if (!$traced) {
+			return $resolved;
+		}
+
+		ksort($selected, SORT_STRING);
+		$contexts = [];
+		foreach ($selected as $entry) {
+			$contexts[] = $entry;
+		}
+
+		usort(
+			$contexts,
+			static fn (array $a, array $b): int => [$a[0], $a[1]->getLabel()] <=> [$b[0], $b[1]->getLabel()],
+		);
+
+		return self::aggregate($contexts);
+	}
+
+	// Nette's DefaultTemplate takes any variable and the bare Template floor names no class, so what PHP assigns is
+	// what the template gets; any other template class declares the template's variables, and nothing is traced
+	// through it.
+	private function tracesVariables(PhpRenderFacts $facts): bool
+	{
+		$verdict = $this->judge()->judge($facts);
+
+		return $verdict->getOpaques() !== []
+			|| $verdict->getPrimaryChannel() === TemplateClassFact::CHANNEL_TEMPLATE_FLOOR
+			|| $verdict->getPrimaryClass() === TemplateClassFact::DYNAMIC_CLASS_NAME
+			|| $verdict->getPrimaryClass() === DefaultTemplate::class;
+	}
+
+	/**
+	 * @return list<RenderContextFact>
+	 */
+	private static function contextsReaching(
+		string $className,
+		PhpRenderFacts $facts,
+		string $kind,
+		?string $view,
+		string $template
+	): array
+	{
+		if ($facts->getRenderContexts() === []) {
+			return [self::classContext($className, $facts, null)];
+		}
+
+		if (RenderContextSelection::isUnrendered($facts, $kind, $view, $template)) {
+			return [self::classContext($className, $facts, RenderContextSelection::unrenderedReason($className))];
+		}
+
+		$reaching = RenderContextSelection::reaching($facts, $kind, $view, $template);
+
+		return $reaching === [] ? $facts->getRenderContexts() : $reaching;
+	}
+
+	// A renderer without a render the walk sees: its assignments anywhere, a conditional one as maybe - every one when
+	// no path of it renders the template.
+	private static function classContext(
+		string $className,
+		PhpRenderFacts $facts,
+		?string $unrendered
+	): RenderContextFact
+	{
+		$variables = [];
+		foreach ($facts->getAssignments() as $name => $assignment) {
+			$always = $unrendered === null && $assignment->getCertainty() === Certainty::HAPPENS;
+			$variables[$name] = [
+				'always' => $always,
+				'type' => $assignment->getTypeString(),
+				'reason' => $always ? null : $unrendered ?? 'conditionally',
+			];
+		}
+
+		return new RenderContextFact($className, null, null, false, [], [], [], [], [], $variables, []);
+	}
+
+	// A renderer whose template class is the interface: the render assigns nothing the trace follows.
+	private static function interfaceContext(string $className): RenderContextFact
+	{
+		return new RenderContextFact(self::interfaceLabel($className), null, null, false, [], [], [], [], [], [], []);
+	}
+
+	private static function interfaceLabel(string $className): string
+	{
+		return $className . ' (whose template class declares its variables)';
+	}
+
+	/**
+	 * @param list<array{string, RenderContextFact}> $contexts
+	 * @return Resolved
+	 */
+	private static function aggregate(array $contexts): array
+	{
+		$resolved = ['vars' => [], 'maybe' => [], 'late' => [], 'open' => null];
+		$names = [];
+		foreach ($contexts as [$className, $context]) {
+			foreach ($context->getVariables() as $name => $_) {
+				$names[$name] = true;
+			}
+
+			foreach ($context->getOpenings() as $opening) {
+				if ($opening['type'] === 'variable' && $resolved['open'] === null) {
+					$resolved['open'] = sprintf(
+						'its renderer %s %s in %s, so the variables of this template are not known completely',
+						$className,
+						$opening['reason'] === CallableFact::OPEN_PARAMETERS
+							? 'passes template variables in an array it does not spell out'
+							: 'assigns template variables with a dynamic name',
+						$opening['method'],
+					);
+				}
+			}
+		}
+
+		ksort($names, SORT_STRING);
+		foreach (array_keys($names) as $name) {
+			if (in_array($name, self::RESERVED, true)) {
+				continue;
+			}
+
+			$types = [];
+			$defining = null;
+			$lacking = null;
+			$maybe = null;
+			foreach ($contexts as [, $context]) {
+				$assignment = $context->getVariables()[$name] ?? null;
+				if ($assignment === null) {
+					$lacking ??= $context;
+
+					continue;
+				}
+
+				$defining ??= $context;
+				$types[$assignment['type']] = true;
+				if (!$assignment['always']) {
+					$maybe ??= [$context, $assignment['reason'] ?? 'conditionally'];
+				}
+			}
+
+			if ($defining === null) {
+				continue;
+			}
+
+			$typeList = array_keys($types);
+			sort($typeList, SORT_STRING);
+			$resolved['vars'][$name] = isset($types['mixed']) ? 'mixed' : implode('|', self::parenthesized($typeList));
+			if ($lacking !== null) {
+				$resolved['maybe'][$name] = sprintf(
+					'it is assigned when %s renders this template, but not when %s does',
+					$defining->getLabel(),
+					$lacking->getLabel(),
+				);
+			} elseif ($maybe !== null) {
+				$resolved['maybe'][$name] = sprintf('%s assigns it only %s', $maybe[0]->getLabel(), $maybe[1]);
+			}
+		}
+
+		foreach ($contexts as [, $context]) {
+			foreach ($context->getLateVariables() as $name) {
+				if (!isset($names[$name])) {
+					$resolved['late'][$name] ??= $context->getLabel() . ' assigns it only after rendering the template';
+				}
+			}
+		}
+
+		ksort($resolved['late'], SORT_STRING);
+
+		return $resolved;
+	}
+
+	/**
+	 * @param list<string> $types
+	 * @return list<string>
+	 */
+	private static function parenthesized(array $types): array
+	{
+		if (count($types) === 1) {
+			return $types;
+		}
+
+		$members = [];
+		foreach ($types as $type) {
+			$members[] = strpos($type, ':') === false && strpos($type, '(') === false && strpos($type, '&') === false
+				? $type
+				: '(' . $type . ')';
+		}
+
+		return $members;
+	}
+
+	private function recordSource(): DiscoveryRecordSource
+	{
+		if ($this->recordSource === null) {
+			$recordSource = $this->container->getService(self::RECORD_SOURCE_SERVICE_NAME);
+			if (!$recordSource instanceof DiscoveryRecordSource) {
+				throw new LogicException(
+					self::RECORD_SOURCE_SERVICE_NAME . ' must be a DiscoveryRecordSource service.',
+				);
+			}
+
+			$this->recordSource = $recordSource;
+		}
+
+		return $this->recordSource;
+	}
+
+	private function judge(): PairingJudge
+	{
+		if ($this->judge === null) {
+			$judge = $this->container->getService(self::PAIRING_JUDGE_SERVICE_NAME);
+			if (!$judge instanceof PairingJudge) {
+				throw new LogicException(self::PAIRING_JUDGE_SERVICE_NAME . ' must be a PairingJudge service.');
+			}
+
+			$this->judge = $judge;
+		}
+
+		return $this->judge;
+	}
+
+}

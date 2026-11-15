@@ -1,0 +1,385 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
+
+use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function in_array;
+use function sort;
+use function str_replace;
+
+// Template variables PHP code assigns before rendering type the template along the lifecycle paths rendering it: a
+// variable every path assigns is defined, one some paths assign is possibly undefined and still typed, one assigned
+// only after the render is undefined; a template class other than Nette's DefaultTemplate is the interface and stops
+// the trace.
+final class RendererVariablesSpawnTest extends BaseTestCase
+{
+
+	private const UNRELATED_IDENTIFIERS = [
+		'method.dynamicName',
+		'deadCode.unreachable',
+		'shipmonk.deadMethod',
+		'shipmonk.deadProperty.neverRead',
+	];
+
+	private ScratchProject $project;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->project = ScratchProject::create('renderer-variables');
+		$this->project->write('mapping-loader.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+return [
+	'scratch' => new class extends \Nette\DI\Container {
+
+		public function getByType(string $type, bool $throw = true): ?object
+		{
+			$factory = new \Nette\Application\PresenterFactory();
+			$factory->setMapping(['*' => '*Presenter']);
+
+			return $factory instanceof $type ? $factory : null;
+		}
+
+	},
+];
+
+PHP);
+	}
+
+	protected function tearDown(): void
+	{
+		$this->project->cleanup();
+		parent::tearDown();
+	}
+
+	public function testDefinednessFollowsTheLifecyclePaths(): void
+	{
+		$this->project->write('src/Article.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Article
+{
+
+	public function getTitle(): string
+	{
+		return '';
+	}
+
+}
+
+PHP);
+		$this->project->write('src/ArticlePresenter.php', self::presenter('ArticlePresenter', <<<'PHP'
+	public function actionDefault(int $id): void
+	{
+		$this->template->article = $this->load($id);
+		$this->template->count = $id;
+		if ($id > 1) {
+			$this->template->extra = 'x';
+		}
+	}
+
+	public function actionEdit(): void
+	{
+		$this->template->article = new Article();
+		$this->setView('default');
+	}
+
+	public function handleRefresh(): void
+	{
+		$this->template->refreshed = true;
+	}
+
+	public function renderDefault(): void
+	{
+		$title = $this->template->article->getTitle();
+		$this->template->title = $title;
+	}
+
+	private function load(int $id): Article
+	{
+		return new Article();
+	}
+PHP));
+		$this->project->write('src/templates/Article/default.latte', <<<'LATTE'
+{$article->getTitle()}
+{$count}
+{$count->value}
+{$extra}
+{ifset $extra}{$extra}{/ifset}
+{$count ?? 0}
+{$refreshed}
+{$title|upper}
+{$nobody}
+{if $extra === "x"}{$count}{/if}
+
+LATTE);
+		$this->project->write('src/templates/@layout.latte', "{\$article->getTitle()}\n{\$title}\n{\$count}\n");
+
+		$witness = "it is assigned when action 'default' of ArticlePresenter renders this template, but not when action 'edit'"
+			. " of ArticlePresenter (view 'default') does.";
+		self::assertSame(
+			[
+				'templates/@layout.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be defined - '
+					. $witness,
+				'templates/Article/default.latte:10 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be'
+					. ' defined - ' . $witness,
+				'templates/Article/default.latte:10 orisai.nette.latte.possiblyUndefinedVariable Variable $extra might not be'
+					. ' defined - ' . $witness,
+				'templates/Article/default.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be'
+					. ' defined - ' . $witness,
+				'templates/Article/default.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be'
+					. ' defined - ' . $witness,
+				'templates/Article/default.latte:3 property.nonObject Cannot access property $value on int.',
+				'templates/Article/default.latte:4 orisai.nette.latte.possiblyUndefinedVariable Variable $extra might not be'
+					. ' defined - ' . $witness,
+				'templates/Article/default.latte:7 orisai.nette.latte.possiblyUndefinedVariable Variable $refreshed might not'
+					. " be defined - action 'default' of ArticlePresenter assigns it only in the signal handler"
+					. ' ArticlePresenter::handleRefresh(), which not every request runs.',
+				'templates/Article/default.latte:9 variable.undefined Undefined variable: $nobody',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testControlsAssignmentsParametersAfterTheRenderAndOpenSets(): void
+	{
+		$this->project->write('src/BoxControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class BoxControl extends Nette\Application\UI\Control
+{
+
+	public function render(bool $wide): void
+	{
+		$this->template->setParameters(['size' => 3]);
+		$this->template->add('label', 'x');
+		if ($wide) {
+			$this->template->wide = true;
+		}
+
+		$this->template->render(__DIR__ . '/box.latte', ['shown' => true]);
+		$this->template->afterwards = 1;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/box.latte', <<<'LATTE'
+{$size + 1}
+{$label|upper}
+{$shown ? 1 : 0}
+{$wide}
+{$afterwards}
+{$label->x}
+
+LATTE);
+
+		$this->project->write('src/OpenControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class OpenControl extends Nette\Application\UI\Control
+{
+
+	/**
+	 * @param array<string, mixed> $values
+	 */
+	public function render(array $values, string $name): void
+	{
+		$this->template->known = 1;
+		$this->template->$name = 2;
+		$this->template->render(__DIR__ . '/open.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/open.latte',
+			"{\$known}\n{\$unknown}\n{ifset \$unknown}x{/ifset}\n{\$other ?? 'x'}\n",
+		);
+
+		self::assertSame(
+			[
+				'box.latte:4 orisai.nette.latte.possiblyUndefinedVariable Variable $wide might not be defined - BoxControl::render()'
+					. ' assigns it only conditionally in BoxControl::render().',
+				'box.latte:5 variable.undefined Undefined variable: $afterwards - BoxControl::render() assigns it only after'
+					. ' rendering the template.',
+				'box.latte:6 property.nonObject Cannot access property $x on string.',
+				'open.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $unknown might not be defined - its renderer'
+					. ' OpenControl assigns template variables with a dynamic name in OpenControl::render(), so the variables of'
+					. ' this template are not known completely.',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testConditionalFilesTemplateClassesAndIncludes(): void
+	{
+		$this->project->write('src/FilePresenter.php', self::presenter('FilePresenter', <<<'PHP'
+	public function actionDefault(bool $special): void
+	{
+		if ($special) {
+			$this->template->setFile(__DIR__ . '/files/special.latte');
+			$this->template->special = 1;
+		}
+
+		$this->template->common = 'x';
+	}
+PHP));
+		$this->project->write('src/templates/File/default.latte', "{\$common}\n{\$special}\n");
+		$this->project->write('src/files/special.latte', "{\$common}\n{\$special + 1}\n");
+
+		$this->project->write('src/CardTemplate.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class CardTemplate extends Nette\Bridges\ApplicationLatte\Template
+{
+
+	public string $declared;
+
+}
+
+PHP);
+		$this->project->write('src/CardControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read CardTemplate $template
+ */
+final class CardControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->template->declared = 'x';
+		$this->template->assigned = 1;
+		$this->template->render(__DIR__ . '/card.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/card.latte', "{\$declared}\n{\$assigned}\n");
+
+		$this->project->write('src/PageControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class PageControl extends Nette\Application\UI\Control
+{
+
+	public function render(bool $titled): void
+	{
+		$this->template->body = 'x';
+		if ($titled) {
+			$this->template->heading = 'x';
+		}
+
+		$this->template->render(__DIR__ . '/page.latte');
+	}
+
+	public function renderTyped(): void
+	{
+		$this->template->body = 'x';
+		$this->template->render(__DIR__ . '/typed.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/page.latte', "{include 'part.latte'}\n{include 'needs.latte'}\n");
+		$this->project->write('src/part.latte', "{\$body}\n{\$heading}\n");
+		$this->project->write('src/needs.latte', "{varType string \$heading}\n{\$heading}\n");
+		$this->project->write(
+			'src/typed.latte',
+			"{templateType Nette\\Bridges\\ApplicationLatte\\DefaultTemplate}\n{\$flashes|length}\n{\$body}\n",
+		);
+
+		self::assertSame(
+			[
+				'card.latte:1 variable.undefined Undefined variable: $declared',
+				'card.latte:2 variable.undefined Undefined variable: $assigned',
+				"page.latte:2 orisai.nette.latte.includePossiblyMissingVariable Include target 'src/needs.latte' requires variable"
+					. ' $heading (string) that this include passes only when it is defined - PageControl::render() assigns it'
+					. ' only conditionally in PageControl::render(), and has no default.',
+				'part.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $heading might not be defined -'
+					. ' PageControl::render() assigns it only conditionally in PageControl::render().',
+				'templates/File/default.latte:2 variable.undefined Undefined variable: $special',
+				'typed.latte:3 variable.undefined Undefined variable: $body',
+			],
+			$this->analyse(),
+		);
+	}
+
+	private static function presenter(string $class, string $body): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\\Bridges\\ApplicationLatte\\DefaultTemplate \$template
+ */
+final class $class extends Nette\\Application\\UI\\Presenter
+{
+
+$body
+
+}
+
+PHP;
+	}
+
+	/**
+	 * @param array<string, mixed> $parameters
+	 * @return list<string>
+	 */
+	private function analyse(array $parameters = []): array
+	{
+		$result = $this->project->analyse(
+			$parameters + ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'fileExtensions' => ['php', 'latte'],
+				'orisai' => [
+					'nette' => [
+						'latte' => [
+							'enabled' => true,
+							'discovery' => [
+								'enabled' => true,
+								'storePath' => $this->project->path('discovery'),
+							],
+							'firstPartyPaths' => [$this->project->path('src')],
+							'templateFactoryContainerLoader' => $this->project->path('mapping-loader.php'),
+						],
+					],
+				],
+			],
+			['src'],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+
+		$findings = [];
+		foreach ($result['messages'] as $message) {
+			if (in_array($message['identifier'], self::UNRELATED_IDENTIFIERS, true)) {
+				continue;
+			}
+
+			$findings[] = str_replace($this->project->path('src') . '/', '', $message['file']) . ':' . $message['line']
+				. ' ' . $message['identifier'] . ' ' . $message['message'];
+		}
+
+		sort($findings);
+
+		return $findings;
+	}
+
+}

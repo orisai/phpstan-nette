@@ -52,7 +52,7 @@ final class PhpFactsCache
 	// keys fromArray() now requires. Version 15: the functions registered on it, and the sites opening
 	// either set. Version 16: an opening site names its registering method. Version 17: the renders of the class's
 	// templates, path by path.
-	public const FORMAT_VERSION = 18;
+	public const FORMAT_VERSION = 19;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
