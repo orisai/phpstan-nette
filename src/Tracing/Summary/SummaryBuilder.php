@@ -285,9 +285,9 @@ final class SummaryBuilder
 		return [];
 	}
 
+	// The calls of an expression in evaluation order; an operand that may not be evaluated is a branch of its own.
+
 	/**
-	 * The calls of an expression in evaluation order; an operand that may not be evaluated is a branch of its own.
-	 *
 	 * @param list<Closure|ArrowFunction> $closures
 	 * @return list<Node>
 	 */

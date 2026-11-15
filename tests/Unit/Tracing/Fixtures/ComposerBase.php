@@ -1,0 +1,118 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures;
+
+use Exception;
+use Throwable;
+
+abstract class ComposerBase
+{
+
+	/** @var list<int> */
+	public array $items = [];
+
+	public bool $flag = false;
+
+	public function branches(): void
+	{
+		if ($this->flag) {
+			mark('inIf');
+		} elseif (true) {
+			mark('inElseif');
+		} else {
+			mark('neverElse');
+		}
+
+		if (false) {
+			mark('neverIf');
+		}
+
+		mark('after');
+	}
+
+	public function operands(): void
+	{
+		$this->flag && $this->helper();
+		$this->flag ? $this->other() : null;
+	}
+
+	public function exits(): void
+	{
+		if ($this->flag) {
+			return;
+		}
+
+		mark('afterReturn');
+		if (!$this->flag) {
+			throw new Exception();
+		}
+
+		mark('afterThrow');
+	}
+
+	public function loops(): void
+	{
+		foreach ($this->items as $item) {
+			mark('inLoop');
+			if ($item > 1) {
+				break;
+			}
+		}
+
+		do {
+			mark('inDo');
+		} while ($this->flag);
+	}
+
+	public function tries(): void
+	{
+		try {
+			mark('inTry');
+		} catch (Throwable $e) {
+			mark('inCatch');
+		} finally {
+			mark('inFinally');
+		}
+	}
+
+	public function switches(int $x): void
+	{
+		switch ($x) {
+			case 1:
+				mark('one');
+				// falls through
+			case 2:
+				mark('two');
+
+				break;
+			default:
+				mark('other');
+		}
+	}
+
+	public function recursion(): void
+	{
+		$this->recursion();
+		$this->hook();
+		self::lexical();
+		mark('recursed');
+	}
+
+	abstract protected function hook(): void;
+
+	protected function helper(): void
+	{
+		mark('helped');
+	}
+
+	protected function other(): void
+	{
+		mark('otherHelped');
+	}
+
+	protected static function lexical(): void
+	{
+		mark('baseLexical');
+	}
+
+}

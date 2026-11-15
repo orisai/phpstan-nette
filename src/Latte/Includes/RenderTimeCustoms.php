@@ -3,30 +3,42 @@
 namespace OriPhpstan\Nette\Latte\Includes;
 
 use LogicException;
+use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
+use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use PhpParser\Node\Name\FullyQualified;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
+use function array_values;
 use function ksort;
 use function ltrim;
+use function serialize;
+use function sprintf;
+use function usort;
 use const SORT_STRING;
 
 // The filters and functions PHP code registers on a template or its engine before rendering it
-// ($template->addFilter(), $template->getLatte()->addFunction()), read off the same render facts the
-// template's discovery records link it to. The engine renders the template's includes, layouts and
-// imports too, so a template knows the registrations of every renderer reaching it through any includer.
+// ($template->addFilter(), $template->getLatte()->addFunction()), read off the renders of the renderers the
+// template's discovery records link it to. The engine renders the template's includes, layouts and imports too,
+// so a template knows the registrations of every renderer reaching it through any includer. A name is known when
+// every render reaching the template registers it; registered on some only, it might not exist, and the witness
+// names a render lacking it.
 /**
- * @phpstan-type OpenSite array{class: string, file: string, line: int, method: string, reason: CallableFact::OPEN_*}
- * @phpstan-type Resolved array{filters: array<string, CallableFact>, functions: array<string, CallableFact>, openFilters: list<OpenSite>, openFunctions: list<OpenSite>}
+ * @phpstan-type OpenSite array{class: string, method: string, reason: CallableFact::OPEN_*}
+ * @phpstan-type Resolved array{filter: array<string, CallableFact>, function: array<string, CallableFact>, openfilter: list<OpenSite>, openfunction: list<OpenSite>, witnessfilter: array<string, string>, witnessfunction: array<string, string>, latefilter: array<string, string>, latefunction: array<string, string>}
  */
 final class RenderTimeCustoms
 {
 
 	public const RECORD_SOURCE_SERVICE_NAME = 'latteDiscoveryRecordSource';
+
+	private const TYPES = ['filter', 'function'];
 
 	private Container $container;
 
@@ -53,7 +65,7 @@ final class RenderTimeCustoms
 	 */
 	public function filtersFor(string $projectRelativePath): array
 	{
-		return $this->resolved($projectRelativePath)['filters'];
+		return $this->resolved($projectRelativePath)['filter'];
 	}
 
 	/**
@@ -61,7 +73,7 @@ final class RenderTimeCustoms
 	 */
 	public function functionsFor(string $projectRelativePath): array
 	{
-		return $this->resolved($projectRelativePath)['functions'];
+		return $this->resolved($projectRelativePath)['function'];
 	}
 
 	/**
@@ -69,7 +81,7 @@ final class RenderTimeCustoms
 	 */
 	public function openFilterSitesFor(string $projectRelativePath): array
 	{
-		return $this->resolved($projectRelativePath)['openFilters'];
+		return $this->resolved($projectRelativePath)['openfilter'];
 	}
 
 	/**
@@ -77,7 +89,29 @@ final class RenderTimeCustoms
 	 */
 	public function openFunctionSitesFor(string $projectRelativePath): array
 	{
-		return $this->resolved($projectRelativePath)['openFunctions'];
+		return $this->resolved($projectRelativePath)['openfunction'];
+	}
+
+	// Why a filter some renders register may still be missing, per name: the reason after "might not exist - ".
+
+	/**
+	 * @param 'filter'|'function' $type
+	 * @return array<string, string>
+	 */
+	public function witnessesFor(string $type, string $projectRelativePath): array
+	{
+		return $this->resolved($projectRelativePath)['witness' . $type];
+	}
+
+	// Names no render registers before rendering the template but some render does after it, per name the render.
+
+	/**
+	 * @param 'filter'|'function' $type
+	 * @return array<string, string>
+	 */
+	public function lateFor(string $type, string $projectRelativePath): array
+	{
+		return $this->resolved($projectRelativePath)['late' . $type];
 	}
 
 	public function functionExists(string $name): bool
@@ -106,45 +140,189 @@ final class RenderTimeCustoms
 	 */
 	private function resolve(string $projectRelativePath): array
 	{
-		$resolved = ['filters' => [], 'functions' => [], 'openFilters' => [], 'openFunctions' => []];
+		$resolved = [
+			'filter' => [],
+			'function' => [],
+			'openfilter' => [],
+			'openfunction' => [],
+			'witnessfilter' => [],
+			'witnessfunction' => [],
+			'latefilter' => [],
+			'latefunction' => [],
+		];
 		if (!$this->enabled) {
 			return $resolved;
 		}
 
-		foreach ($this->neighbourhood->renderersReaching($projectRelativePath) as $className) {
+		/** @var array<string, array{string, RenderContextFact}> $selected */
+		$selected = [];
+		foreach ($this->neighbourhood->renderingRecordsReaching($projectRelativePath) as $record) {
+			$className = $record['class'];
 			$facts = $this->recordSource()->factsFor($className);
 			if (!Qualification::qualifies($facts)) {
 				continue;
 			}
 
-			$resolved['filters'] = self::merged($resolved['filters'], $facts->getFilters());
-			$resolved['functions'] = self::merged($resolved['functions'], $facts->getFunctions());
-			foreach ($facts->getOpenFilterSites() as $site) {
-				$resolved['openFilters'][] = ['class' => $className] + $site;
+			foreach (self::contextsReaching($className, $facts, $record) as $context) {
+				$selected[serialize([$className, $context->toArray()])] = [$className, $context];
 			}
+		}
 
-			foreach ($facts->getOpenFunctionSites() as $site) {
-				$resolved['openFunctions'][] = ['class' => $className] + $site;
-			}
+		ksort($selected, SORT_STRING);
+		$contexts = array_values($selected);
+		usort(
+			$contexts,
+			static fn (array $a, array $b): int => [$a[0], $a[1]->getLabel()] <=> [$b[0], $b[1]->getLabel()],
+		);
+
+		foreach (self::TYPES as $type) {
+			self::aggregate($type, $contexts, $resolved);
 		}
 
 		return $resolved;
 	}
 
+	// The renders of a renderer that may render the record's template: those of the record's view, rendering its
+	// file or a file the walk cannot name - all of them when none qualifies, as the walk may not see that path.
+
 	/**
-	 * @param array<string, CallableFact> $into
-	 * @param array<string, CallableFact> $facts
-	 * @return array<string, CallableFact>
+	 * @param array{class: string, kind: string, view: string|null, template: string} $record
+	 * @return list<RenderContextFact>
 	 */
-	private static function merged(array $into, array $facts): array
+	private static function contextsReaching(string $className, PhpRenderFacts $facts, array $record): array
 	{
-		foreach ($facts as $name => $fact) {
-			$into[$name] = isset($into[$name]) ? $into[$name]->mergedWith($fact) : $fact;
+		$contexts = $facts->getRenderContexts();
+		if ($contexts === []) {
+			return [self::classContext($className, $facts)];
 		}
 
-		ksort($into, SORT_STRING);
+		$reaching = [];
+		foreach ($contexts as $context) {
+			$view = $context->getView();
+			if ($record['view'] !== null && $view !== null && $view !== $record['view']) {
+				continue;
+			}
 
-		return $into;
+			$file = $context->getFile();
+			$fileMatches = $record['kind'] === CandidatePath::KIND_LAYOUT
+				|| $file === $record['template']
+				|| ($file === null && (!$context->isConventional() || $record['kind'] === CandidatePath::KIND_FORMULA));
+			if ($fileMatches) {
+				$reaching[] = $context;
+			}
+		}
+
+		return $reaching === [] ? $contexts : $reaching;
+	}
+
+	// A renderer without a render the walk sees: its registrations anywhere, a conditional one as maybe.
+	private static function classContext(string $className, PhpRenderFacts $facts): RenderContextFact
+	{
+		$registrations = [];
+		foreach (['filter' => $facts->getFilters(), 'function' => $facts->getFunctions()] as $type => $callables) {
+			$registrations[$type] = [];
+			foreach ($callables as $name => $fact) {
+				$always = $fact->getCertainty() === Certainty::HAPPENS;
+				$registrations[$type][$name] = [
+					'always' => $always,
+					'fact' => $fact,
+					'reason' => $always ? null : 'conditionally',
+				];
+			}
+		}
+
+		$openings = [];
+		foreach (['filter' => $facts->getOpenFilterSites(), 'function' => $facts->getOpenFunctionSites()] as $type => $sites) {
+			foreach ($sites as $site) {
+				$openings[] = ['type' => $type, 'reason' => $site['reason'], 'method' => $site['method']];
+			}
+		}
+
+		return new RenderContextFact(
+			$className,
+			null,
+			null,
+			false,
+			$registrations['filter'],
+			$registrations['function'],
+			$openings,
+			[],
+			[],
+		);
+	}
+
+	/**
+	 * @param 'filter'|'function' $type
+	 * @param list<array{string, RenderContextFact}> $contexts
+	 * @param Resolved $resolved
+	 */
+	private static function aggregate(string $type, array $contexts, array &$resolved): void
+	{
+		$names = [];
+		foreach ($contexts as [$className, $context]) {
+			foreach ($context->getRegistrations($type) as $name => $_) {
+				$names[$name] = true;
+			}
+
+			foreach ($context->getOpenings() as $opening) {
+				if ($opening['type'] === $type) {
+					$resolved['open' . $type][] = [
+						'class' => $className,
+						'method' => $opening['method'],
+						'reason' => $opening['reason'],
+					];
+				}
+			}
+		}
+
+		ksort($names, SORT_STRING);
+		foreach ($names as $name => $_) {
+			$fact = null;
+			$defining = null;
+			$lacking = null;
+			$maybe = null;
+			foreach ($contexts as [, $context]) {
+				$registration = $context->getRegistrations($type)[$name] ?? null;
+				if ($registration === null) {
+					$lacking ??= $context;
+
+					continue;
+				}
+
+				$defining ??= $context;
+				$fact = $fact === null ? $registration['fact'] : $fact->mergedWith($registration['fact']);
+				if (!$registration['always']) {
+					$maybe ??= [$context, $registration['reason'] ?? 'conditionally'];
+				}
+			}
+
+			if ($fact === null || $defining === null) {
+				continue;
+			}
+
+			$resolved[$type][$name] = $fact;
+			if ($lacking !== null) {
+				$resolved['witness' . $type][$name] = sprintf(
+					'it is registered when %s renders this template, but not when %s does',
+					$defining->getLabel(),
+					$lacking->getLabel(),
+				);
+			} elseif ($maybe !== null) {
+				$resolved['witness' . $type][$name] = sprintf(
+					'%s registers it only %s',
+					$maybe[0]->getLabel(),
+					$maybe[1],
+				);
+			}
+		}
+
+		foreach ($contexts as [, $context]) {
+			foreach ($context->getLate($type) as $name) {
+				if (!isset($names[$name])) {
+					$resolved['late' . $type][$name] ??= $context->getLabel();
+				}
+			}
+		}
 	}
 
 	private function recordSource(): DiscoveryRecordSource

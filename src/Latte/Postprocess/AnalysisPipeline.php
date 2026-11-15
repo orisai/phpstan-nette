@@ -249,12 +249,17 @@ final class AnalysisPipeline
 				$this->renderTimeEntries($this->renderTimeCustoms->filtersFor($relativePath)),
 				$this->renderTimeCustoms->openFilterSitesFor($relativePath),
 				$caseSensitive,
+				null,
+				$this->renderTimeCustoms->witnessesFor('filter', $relativePath),
+				$this->renderTimeCustoms->lateFor('filter', $relativePath),
 			),
 			new RenderTimeCallableSet(
 				$this->renderTimeEntries($this->renderTimeCustoms->functionsFor($relativePath)),
 				$this->renderTimeCustoms->openFunctionSitesFor($relativePath),
 				$caseSensitive,
 				Closure::fromCallable([$this->renderTimeCustoms, 'functionExists']),
+				$this->renderTimeCustoms->witnessesFor('function', $relativePath),
+				$this->renderTimeCustoms->lateFor('function', $relativePath),
 			),
 		];
 	}

@@ -27,6 +27,12 @@ final class RenderTimeCallableSet
 	/** @var list<OpenSite> */
 	private array $openSites;
 
+	/** @var array<string, string> */
+	private array $witnesses = [];
+
+	/** @var array<string, string> */
+	private array $late = [];
+
 	/** @var (BaseClosure(string): bool)|null */
 	private ?BaseClosure $functionExists;
 
@@ -36,14 +42,26 @@ final class RenderTimeCallableSet
 	 * @param array<string, array{string, string, bool, bool, Closure|null}> $entries
 	 * @param list<OpenSite> $openSites
 	 * @param (BaseClosure(string): bool)|null $functionExists
+	 * @param array<string, string> $witnesses
+	 * @param array<string, string> $late
 	 */
 	public function __construct(
 		array $entries,
 		array $openSites,
 		bool $caseSensitive,
-		?BaseClosure $functionExists = null
+		?BaseClosure $functionExists = null,
+		array $witnesses = [],
+		array $late = []
 	)
 	{
+		foreach ($witnesses as $name => $witness) {
+			$this->witnesses[$caseSensitive ? $name : strtolower($name)] ??= $witness;
+		}
+
+		foreach ($late as $name => $label) {
+			$this->late[$caseSensitive ? $name : strtolower($name)] ??= $label;
+		}
+
 		$this->openSites = $openSites;
 		$this->functionExists = $functionExists;
 		$this->caseSensitive = $caseSensitive;
@@ -93,6 +111,18 @@ final class RenderTimeCallableSet
 		);
 
 		return $sites[0] ?? null;
+	}
+
+	// Why a registered name may still be missing in this template: some render reaching it does not register it.
+	public function witness(string $writtenName): ?string
+	{
+		return $this->witnesses[$this->caseSensitive ? $writtenName : strtolower($writtenName)] ?? null;
+	}
+
+	// The render registering a name only after rendering this template, when no render registers it before.
+	public function lateRegistration(string $writtenName): ?string
+	{
+		return $this->late[$this->caseSensitive ? $writtenName : strtolower($writtenName)] ?? null;
 	}
 
 	public function hasFunction(string $name): bool

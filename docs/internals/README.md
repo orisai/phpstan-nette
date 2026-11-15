@@ -10,7 +10,8 @@ Architecture, invariants, cache design, test layout and known limitations, for s
 - [component.md](component.md) – component attachment and the `orisai.nette.component.*` rules
 - [dic.md](dic.md) – DI container analysis: registry, receiver classes, rules, type inference, dead-code usage
 - [latte.md](latte.md) – Latte template analysis: compile pipeline, cross-file model, narrowing, customs, discovery
-- [tracing.md](tracing.md) – path tracing: method summaries, call resolution, the vendor boundary
+- [tracing.md](tracing.md) – path tracing: method summaries, call resolution, the vendor boundary, composing paths,
+  the Nette lifecycle, the Latte render contexts
 - [latte-versions.md](latte-versions.md) – Latte 2/3 version seam, shape families, the Latte 3 compile, the upstream
   template corpus
 - [latte-forms.md](latte-forms.md) – the bridge checking form control names in templates
@@ -127,6 +128,7 @@ re-analysed files). Latte tests are in `tests/Integration/Latte/Invalidation/` u
 | renderer assignment `$template->x = …` | php | `RendererEditInvalidationTest::testRenderFilePathChangedAndAnAssignmentAdded` (re-analyses the renderer's templates; assignments do not type templates) | – | – |
 | `render($file, $params)` arguments | php | not modelled: the parameters do not type the template | | |
 | render-time filter | php | `RenderTimeFilterInvalidationTest::testRegistrationAddedAndRemoved` | same | `::testClosureSignatureEditedInTheRegisteringFile`, `::testStaticMethodSignatureEditedInItsDeclaringFile`; line shift: `::testLineShiftAboveADynamicRegistrationKeepsTheMessage` |
+| render-time filter on some paths only | php | view change in another action: `RenderTimePathInvalidationTest::testViewChangeInAnotherActionReachesTheTemplate` | same | terminator in front of the registration, line shift: `::testTerminatorInFrontOfARegistrationAndALineShift`; moved across the render: `::testRegistrationMovedAcrossTheRenderCall` |
 | render-time function | php | `RendererEditInvalidationTest::testRenderTimeFunctionAddedRetypedAndRemoved` | same | same |
 | engine filter, function | php (loader) | `EngineInvalidationTest::testEngineFilterAndFunctionRetypedRemovedAndRestored` | same | same; declaring file: `EngineInvalidationTest::testDeclaringFileOfAnEngineFilterEditedReanalysesOnlyItsTemplates` |
 | filter loader answer | php (loader) | `LoaderFilterInvalidationTest::testLoaderThatStartsAnsweringClearsTheFinding` | `::testLoaderThatStopsAnsweringReportsTheFilter` | – |
@@ -164,7 +166,7 @@ re-analyses the renderer's templates although it types none of them.
 ### Test layout
 
 - `tests/Unit/<Area>/` and `tests/Integration/<Area>/`, where an area is `Component`, `Configuration`, `Dic`, `Forms`,
-  `Latte` or `LatteForms`.
+  `Latte`, `LatteForms` or `Tracing`.
 - Fixtures are colocated in a `Fixtures/` directory next to the tests using them, and every such directory is listed in
   `excludePaths` of `tools/phpstan.common.neon`.
 - Test code that needs Latte 3 (or nette/application 3.3) at class-load time lives in a `Latte3/` directory

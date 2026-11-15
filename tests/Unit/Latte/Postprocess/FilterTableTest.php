@@ -420,8 +420,8 @@ final class FilterTableTest extends BaseTestCase
 
 	public function testOpenRenderTimeSetLeavesUnknownNamesUnknown(): void
 	{
-		$site = ['class' => 'DynamicControl', 'file' => '/app/DynamicControl.php', 'line' => 12, 'method' => 'DynamicControl::render()', 'reason' => CallableFact::OPEN_DYNAMIC_NAME];
-		$earlierLine = ['line' => 3, 'method' => 'DynamicControl::renderB()'] + $site;
+		$site = ['class' => 'DynamicControl', 'method' => 'DynamicControl::render()', 'reason' => CallableFact::OPEN_DYNAMIC_NAME];
+		$earlierLine = ['method' => 'DynamicControl::renderB()'] + $site;
 		$open = new RenderTimeCallableSet([], [$earlierLine, $site, ['class' => 'A'] + $site], false);
 
 		self::assertNull(

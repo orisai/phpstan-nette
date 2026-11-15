@@ -4,11 +4,15 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
 
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function sort;
 use function str_replace;
 
-// Every registration of a renderer reaches every template it renders, whichever path renders it.
+// Which registrations reach a template depends on the path rendering it: a presenter renders the view of
+// its action unless something on the path changes it, and a control renders at its explicit render calls. A
+// name registered on every path reaching a template is known, on some only it might not exist, and registered
+// only after the render it is unknown.
 final class RenderTimePathsSpawnTest extends BaseTestCase
 {
 
@@ -76,7 +80,13 @@ PHP);
 		$this->project->write('src/templates/Order/b.latte', "{='x'|foo}\n");
 
 		self::assertSame(
-			["templates/Order/a.latte:2 orisai.nette.latte.unknownFilter Unknown Latte filter 'nope'."],
+			[
+				"templates/Order/a.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'foo' might not exist - it is"
+					. " registered when action 'a' of OrderPresenter renders this template, but not when action 'c' of"
+					. " OrderPresenter (view 'a') does.",
+				"templates/Order/a.latte:2 orisai.nette.latte.unknownFilter Unknown Latte filter 'nope'.",
+				"templates/Order/b.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'foo'.",
+			],
 			$this->analyse(),
 		);
 	}
@@ -104,9 +114,298 @@ PHP);
 		$this->project->write('src/widget.latte', "{='x'|late}\n{='x'|nope}\n");
 
 		self::assertSame(
-			["widget.latte:2 orisai.nette.latte.unknownFilter Unknown Latte filter 'nope'."],
+			[
+				"widget.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'late' - WidgetControl::render() registers"
+					. ' it only after rendering the template.',
+				"widget.latte:2 orisai.nette.latte.unknownFilter Unknown Latte filter 'nope'.",
+			],
 			$this->analyse(),
 		);
+	}
+
+	public function testLifecycleGuardsTerminatorsAndHooksDecidePerPath(): void
+	{
+		$this->project->write('src/GuardPresenter.php', self::presenter('GuardPresenter', <<<'PHP'
+	protected function beforeRender(): void
+	{
+		parent::beforeRender();
+		if (in_array($this->getAction(), ['list'], true)) {
+			$this->template->addFilter('visibleForRole', 'strtoupper');
+		}
+
+		if ($this->getView() === 'detail') {
+			$this->template->addFilter('detailOnly', 'strtoupper');
+		}
+	}
+PHP));
+		$this->project->write('src/templates/Guard/list.latte', "{='x'|visibleForRole}\n");
+		$this->project->write('src/templates/Guard/detail.latte', "{='x'|visibleForRole}\n{='x'|detailOnly}\n");
+
+		$this->project->write('src/RedirectPresenter.php', self::presenter('RedirectPresenter', <<<'PHP'
+	public function actionEdit(): void
+	{
+		if (!$this->allowed()) {
+			$this->redirect('this');
+		}
+
+		try {
+			$this->template->addFilter('guarded', 'strtoupper');
+		} catch (\RuntimeException $e) {
+			$this->error();
+		}
+	}
+
+	private function allowed(): bool
+	{
+		return true;
+	}
+PHP));
+		$this->project->write('src/templates/Redirect/edit.latte', "{='x'|guarded}\n");
+
+		$this->project->write('src/StartupPresenter.php', self::presenter('StartupPresenter', <<<'PHP'
+	protected function startup(): void
+	{
+		parent::startup();
+		if ($this->getAction() === 'old') {
+			$this->setView('new');
+		}
+	}
+
+	public function actionOld(): void
+	{
+		$this->template->addFilter('legacy', 'strtoupper');
+	}
+PHP));
+		$this->project->write('src/templates/Startup/new.latte', "{='x'|legacy}\n");
+
+		$this->project->write('src/HelperPresenter.php', self::presenter('HelperPresenter', <<<'PHP'
+	public function actionA(): void
+	{
+		$this->setUp();
+	}
+
+	public function renderB(): void
+	{
+		$this->setUp();
+	}
+
+	public function actionC(): void
+	{
+		$method = 'setUpOther';
+		$this->$method();
+	}
+
+	private function setUp(): void
+	{
+		$this->countDown(2);
+	}
+
+	private function countDown(int $n): void
+	{
+		if ($n > 0) {
+			$this->countDown($n - 1);
+		}
+
+		$this->template->addFilter('helped', 'strtoupper');
+	}
+
+	private function setUpOther(): void
+	{
+		$this->template->addFilter('dynamic', 'strtoupper');
+	}
+PHP));
+		$this->project->write('src/templates/Helper/a.latte', "{='x'|helped}\n");
+		$this->project->write('src/templates/Helper/b.latte', "{='x'|helped}\n");
+		$this->project->write('src/templates/Helper/c.latte', "{='x'|dynamic}\n");
+
+		$this->project->write('src/HookBasePresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+abstract class HookBasePresenter extends Nette\Application\UI\Presenter
+{
+
+	protected function beforeRender(): void
+	{
+		parent::beforeRender();
+		$this->registerFilters();
+	}
+
+	abstract protected function registerFilters(): void;
+
+}
+
+PHP);
+		$this->project->write('src/HookTrait.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+trait HookTrait
+{
+
+	protected function afterRender(): void
+	{
+		$this->template->addFilter('fromTrait', 'strtoupper');
+	}
+
+	public function shutdown(Nette\Application\Response $response): void
+	{
+		$this->template->addFilter('atShutdown', 'strtoupper');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/HookPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class HookPresenter extends HookBasePresenter
+{
+
+	use HookTrait;
+
+	public function handleRefresh(): void
+	{
+		$this->template->addFilter('signalled', 'strtoupper');
+	}
+
+	public function handleSave(): void
+	{
+		$this->template->addFilter('saved', 'strtoupper');
+		$this->redirect('this');
+	}
+
+	protected function registerFilters(): void
+	{
+		$this->template->addFilter('hooked', 'strtoupper');
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/templates/Hook/info.latte',
+			"{='x'|hooked}\n{='x'|fromTrait}\n{='x'|atShutdown}\n{='x'|signalled}\n{='x'|saved}\n",
+		);
+
+		self::assertSame(
+			[
+				"templates/Guard/detail.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'visibleForRole'.",
+				"templates/Helper/c.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'dynamic' might not exist -"
+					. " action 'c' of HelperPresenter registers it only in HelperPresenter::setUpOther(), which no lifecycle path"
+					. ' of HelperPresenter calls.',
+				"templates/Hook/info.latte:4 orisai.nette.latte.possiblyUnknownFilter Latte filter 'signalled' might not exist -"
+					. " action 'info' of HookPresenter registers it only in the signal handler HookPresenter::handleRefresh(),"
+					. ' which not every request runs.',
+				"templates/Hook/info.latte:5 orisai.nette.latte.unknownFilter Unknown Latte filter 'saved'.",
+				"templates/Startup/new.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'legacy' might not exist -"
+					. " it is registered when action 'old' of StartupPresenter (view 'new') renders this template, but not when"
+					. " action 'new' of StartupPresenter does.",
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testSwitchRedispatchesToTheTargetAction(): void
+	{
+		if (!InstalledVersionsGuard::satisfies('nette/application', '>=3.2')) {
+			self::markTestSkipped('Presenter::switch() needs nette/application 3.2.');
+		}
+
+		$this->project->write('src/SwitchPresenter.php', self::presenter('SwitchPresenter', <<<'PHP'
+	public function actionOld(): void
+	{
+		$this->switch('new');
+	}
+
+	public function actionNew(): void
+	{
+		$this->template->addFilter('switched', 'strtoupper');
+	}
+PHP));
+		$this->project->write('src/templates/Switch/new.latte', "{='x'|switched}\n");
+
+		self::assertSame([], $this->analyse());
+	}
+
+	public function testRenderMethodsAndSharedTemplatesOfControls(): void
+	{
+		$this->project->write('src/PanelControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class PanelControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->template->addFilter('main', 'strtoupper');
+		$this->template->render(__DIR__ . '/panel.latte');
+	}
+
+	public function renderSide(): void
+	{
+		$this->template->render(__DIR__ . '/side.latte');
+	}
+
+}
+
+PHP);
+		foreach (['FirstGrid' => true, 'SecondGrid' => false] as $grid => $registers) {
+			$registration = $registers ? "\t\t\$this->template->addFilter('cell', 'strtoupper');\n" : '';
+			$this->project->write("src/$grid.php", <<<PHP
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\\Bridges\\ApplicationLatte\\DefaultTemplate \$template
+ */
+final class $grid extends Nette\\Application\\UI\\Control
+{
+
+	public function render(): void
+	{
+$registration		\$this->template->render(__DIR__ . '/grid.latte');
+	}
+
+}
+
+PHP);
+		}
+
+		$this->project->write('src/panel.latte', "{='x'|main}\n{include 'part.latte'}\n");
+		$this->project->write('src/part.latte', "{='x'|main}\n");
+		$this->project->write('src/side.latte', "{='x'|main}\n");
+		$this->project->write('src/grid.latte', "{='x'|cell}\n");
+
+		self::assertSame(
+			[
+				"grid.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'cell' might not exist - it is registered when"
+					. ' FirstGrid::render() renders this template, but not when SecondGrid::render() does.',
+				"side.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'main'.",
+			],
+			$this->analyse(),
+		);
+	}
+
+	private static function presenter(string $class, string $body): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\\Bridges\\ApplicationLatte\\DefaultTemplate \$template
+ */
+final class $class extends Nette\\Application\\UI\\Presenter
+{
+
+$body
+
+}
+
+PHP;
 	}
 
 	/**
@@ -137,6 +436,10 @@ PHP);
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
+			if ($message['identifier'] === 'method.dynamicName') {
+				continue;
+			}
+
 			$findings[] = str_replace($this->project->path('src') . '/', '', $message['file']) . ':' . $message['line']
 				. ' ' . $message['identifier'] . ' ' . $message['message'];
 		}

@@ -63,6 +63,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   files, filters and functions like its own
 - Latte: template variables, files, filters and functions a presenter or control sets inside a `try`, `catch` or
   `finally` block are read (in a `catch`, as conditional)
+- Latte: a render-time filter or function counts on the paths that register it before the template renders — a
+  presenter's action renders its view's template (another one only through `setView()`, `changeAction()`,
+  `switch()` or an explicit render), a control renders at its `render()` calls; registered on some paths reaching a
+  template only (conditionally, in a signal handler, in another action, by another renderer of a shared template) it
+  is reported as `orisai.nette.latte.possiblyUnknownFilter` / `possiblyUnknownFunction` naming a path lacking it,
+  registered only after the render as `orisai.nette.latte.unknownFilter`; a condition on the presenter's own action
+  or view is decided per path, and a redirect, forward, `error()`, `terminate()` or `throw` ends a path
 
 ### Changed
 

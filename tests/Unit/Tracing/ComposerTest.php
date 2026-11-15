@@ -1,0 +1,145 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Tracing;
+
+use OriPhpstan\Nette\Tracing\Compose\Composer;
+use OriPhpstan\Nette\Tracing\Compose\Flow;
+use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Compose\PathState;
+use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
+use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Expression;
+use PHPStan\Parser\Parser;
+use PHPStan\Testing\PHPStanTestCase;
+use ReflectionMethod;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\ComposerChild;
+use function assert;
+use function realpath;
+use function strlen;
+use function strncmp;
+use function strtolower;
+
+final class ComposerTest extends PHPStanTestCase
+{
+
+	use VersionGroupGate;
+
+	public function testBranchesJoinAndDecidedConditionsPrune(): void
+	{
+		self::assertSame(['after' => 'always', 'inElseif' => 'maybe', 'inIf' => 'maybe'], $this->marks('branches'));
+	}
+
+	public function testOperandsThatMayNotRunMakeTheirCallsMaybe(): void
+	{
+		self::assertSame(['helped' => 'maybe', 'otherHelped' => 'maybe'], $this->marks('operands'));
+	}
+
+	public function testReturnsRunOnInTheCallerAndThrowsLeave(): void
+	{
+		self::assertSame(['afterReturn' => 'maybe', 'afterThrow' => 'maybe'], $this->marks('exits'));
+		self::assertSame(['afterReturn' => 'always'], $this->marks('exits', Flow::THROW));
+	}
+
+	public function testLoopsMayNotRunAndDoRunsOnce(): void
+	{
+		self::assertSame(['inDo' => 'always', 'inLoop' => 'maybe'], $this->marks('loops'));
+	}
+
+	public function testTryCatchAndFinally(): void
+	{
+		self::assertSame(['inCatch' => 'maybe', 'inFinally' => 'always', 'inTry' => 'maybe'], $this->marks('tries'));
+	}
+
+	public function testSwitchFallsThroughUntilABreak(): void
+	{
+		self::assertSame(['one' => 'maybe', 'other' => 'maybe', 'two' => 'maybe'], $this->marks('switches'));
+	}
+
+	public function testRecursionStopsAndCallsBindForTheTracedClass(): void
+	{
+		self::assertSame(
+			['baseLexical' => 'always', 'childHook' => 'always', 'recursed' => 'always'],
+			$this->marks('recursion'),
+		);
+	}
+
+	/**
+	 * @return array<string, 'always'|'maybe'>
+	 */
+	private function marks(string $method, string $bucket = Flow::NEXT): array
+	{
+		$reflectionProvider = self::createReflectionProvider();
+		$root = realpath(__DIR__ . '/Fixtures');
+		self::assertNotFalse($root);
+
+		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
+		assert($parser instanceof Parser);
+		$composer = new Composer(
+			$reflectionProvider,
+			new MethodSummaries($parser),
+			new CallResolver(),
+			new VendorBoundary(static fn (string $file): bool => strncmp($file, $root, strlen($root)) === 0),
+			new class implements TraceHooks {
+
+				public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
+				{
+					if (
+						$stmt instanceof Expression
+						&& $stmt->expr instanceof FuncCall
+						&& $stmt->expr->name instanceof Name
+						&& $stmt->expr->name->toString() === 'mark'
+						&& ($stmt->expr->args[0] ?? null) instanceof Arg
+						&& $stmt->expr->args[0]->value instanceof String_
+					) {
+						$domain = $state->getDomain();
+						assert($domain instanceof MarkState);
+
+						return $state->withDomain($domain->with($stmt->expr->args[0]->value->value));
+					}
+
+					return $state;
+				}
+
+				public function skipsCall(ReflectionMethod $target, Frame $frame): bool
+				{
+					return false;
+				}
+
+				public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
+				{
+					return null;
+				}
+
+				public function condition(Expr $condition, Frame $frame, PathState $state): ?bool
+				{
+					if ($condition instanceof ConstFetch) {
+						return strtolower($condition->name->toString()) === 'true';
+					}
+
+					return null;
+				}
+
+			},
+			$reflectionProvider->getClass(ComposerChild::class),
+		);
+
+		$flow = $composer->invokeNamed($method, [new PathState([], new MarkState([]))]);
+		$states = $flow->states($bucket);
+		self::assertCount(1, $states);
+		$domain = $states[0]->getDomain();
+		assert($domain instanceof MarkState);
+
+		return $domain->getMarks();
+	}
+
+}

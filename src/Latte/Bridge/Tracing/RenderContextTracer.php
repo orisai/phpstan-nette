@@ -1,0 +1,485 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
+
+use Closure as PhpClosure;
+use Nette\Application\UI\Control as UiControl;
+use Nette\Application\UI\Presenter as UiPresenter;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
+use OriPhpstan\Nette\Tracing\Compose\Composer;
+use OriPhpstan\Nette\Tracing\Compose\Flow;
+use OriPhpstan\Nette\Tracing\Compose\PathState;
+use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Nette\Lifecycle;
+use OriPhpstan\Nette\Tracing\Nette\NetteModel;
+use OriPhpstan\Nette\Tracing\Nette\SignalArm;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Closure;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use ReflectionMethod;
+use function array_values;
+use function is_array;
+use function ksort;
+use function lcfirst;
+use function preg_match;
+use function serialize;
+use function sort;
+use function sprintf;
+use function strlen;
+use function strtolower;
+use function substr;
+use function usort;
+use const SORT_STRING;
+
+// The renders of a renderer, path by path: the presenter or control lifecycle composed over the method
+// summaries, every observed render of a template object with what is registered on it at that moment.
+final class RenderContextTracer
+{
+
+	private ReflectionProvider $reflectionProvider;
+
+	private MethodSummaries $summaries;
+
+	private CallResolver $calls;
+
+	private VendorBoundary $boundary;
+
+	private TemplateRecognizer $recognizer;
+
+	private NetteModel $nette;
+
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		MethodSummaries $summaries,
+		CallResolver $calls,
+		VendorBoundary $boundary,
+		TemplateRecognizer $recognizer,
+		NetteModel $nette
+	)
+	{
+		$this->reflectionProvider = $reflectionProvider;
+		$this->summaries = $summaries;
+		$this->calls = $calls;
+		$this->boundary = $boundary;
+		$this->recognizer = $recognizer;
+		$this->nette = $nette;
+	}
+
+	/**
+	 * @param list<string> $actions
+	 * @param list<string> $wiredTargets
+	 * @param list<array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection}> $wiredClosures
+	 * @param PhpClosure(string): string $relativize
+	 * @param list<string> $readSet
+	 * @return list<RenderContextFact>
+	 */
+	public function contextsFor(
+		ClassReflection $class,
+		array $actions,
+		array $wiredTargets,
+		array $wiredClosures,
+		PhpClosure $relativize,
+		array &$readSet
+	): array
+	{
+		$native = $class->getNativeReflection();
+		$methods = $native->getMethods();
+		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
+			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
+			: null;
+		$hooks = new LatteTraceHooks(new TemplateEffects($this->recognizer), $this->nette, $createTemplate);
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			$class,
+		);
+
+		$creation = TemplateRegistry::empty();
+		if ($createTemplate !== null) {
+			$built = new TemplateTraceState(
+				[TemplateTraceState::CREATED => TemplateRegistry::empty()],
+				TemplateRegistry::empty(),
+			);
+			$flow = $composer->invoke($createTemplate, [new PathState([], $built)]);
+			$joined = null;
+			foreach ($flow->buckets() as $bucket) {
+				foreach ($flow->states($bucket) as $state) {
+					$domain = $state->getDomain();
+					if (!$domain instanceof TemplateTraceState) {
+						continue;
+					}
+
+					$registry = $domain->registry(TemplateTraceState::CREATED);
+					$joined = $joined === null
+						? $registry
+						: $joined->joinedWith(
+							$registry,
+							'conditionally in ' . $class->getName() . '::createTemplate()',
+						);
+				}
+			}
+
+			$creation = $joined ?? $creation;
+		}
+
+		$initial = new PathState([], new TemplateTraceState([TemplateTraceState::OWN => $creation], $creation));
+		$signals = $this->signalArms($composer, $methods, $wiredTargets, $wiredClosures);
+		$presenter = $class->is(UiPresenter::class);
+
+		if ($presenter) {
+			$final = Lifecycle::presenter(
+				$composer,
+				$initial,
+				$actions,
+				$signals,
+				PhpClosure::fromCallable([$hooks, 'sendTemplate']),
+			);
+		} elseif ($class->is(UiControl::class)) {
+			$final = Lifecycle::control($composer, $initial, self::renderMethods($methods), $signals);
+		} else {
+			$final = [];
+			foreach ($this->publicMethods($methods) as $method) {
+				foreach (Lifecycle::external($composer, $initial, $method) as $state) {
+					$final[] = $state;
+				}
+			}
+		}
+
+		$contexts = [];
+		foreach (self::observations($final) as $observation) {
+			$contexts[] = [$observation, $this->label($class, $presenter, $observation)];
+		}
+
+		$external = TemplateRegistry::empty();
+		$entered = $composer->getEntered();
+		foreach ($this->unreachedMethods($methods, $entered, $createTemplate) as $method) {
+			$reason = sprintf(
+				'in %s::%s(), which no lifecycle path of %s calls',
+				$method->getDeclaringClass()->getName(),
+				$method->getName(),
+				$class->getName(),
+			);
+			$states = Lifecycle::external($composer, $initial->withVar(NetteModel::VAR_SENT, null), $method);
+			foreach (self::observations($states) as $observation) {
+				$contexts[] = [$observation, $method->getDeclaringClass()->getName() . '::' . $method->getName() . '()'];
+			}
+
+			foreach ($states as $state) {
+				$domain = $state->getDomain();
+				if ($domain instanceof TemplateTraceState) {
+					$external = self::withExternal(
+						$external,
+						$domain->registry(TemplateTraceState::OWN),
+						$creation,
+						$reason,
+					);
+				}
+			}
+		}
+
+		foreach ($composer->getReadFiles() as $file) {
+			$readSet[] = $file;
+		}
+
+		foreach ($hooks->getReadSet() as $file) {
+			$readSet[] = $file;
+		}
+
+		$facts = [];
+		foreach ($contexts as [$observation, $label]) {
+			$registry = $observation->getRegistry();
+			if ($observation->getIdentity() === TemplateTraceState::OWN) {
+				$registry = self::withMaybe($registry, $external);
+			}
+
+			$file = $observation->getFile();
+			$fact = new RenderContextFact(
+				$label,
+				$observation->getView(),
+				$file === null ? null : $relativize($file),
+				$observation->isConventional(),
+				$registry->getCallables(TemplateRegistry::FILTER),
+				$registry->getCallables(TemplateRegistry::FUNCTION),
+				array_values($registry->getOpenings()),
+				$observation->getLate(TemplateRegistry::FILTER),
+				$observation->getLate(TemplateRegistry::FUNCTION),
+			);
+			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
+		}
+
+		ksort($facts, SORT_STRING);
+
+		return array_values($facts);
+	}
+
+	// Ordered by what does not move with a line shift, so the facts a template tracks without sites stay the same.
+
+	/**
+	 * @param array<mixed> $data
+	 * @return array<mixed>
+	 */
+	private static function withoutSites(array $data): array
+	{
+		$stripped = [];
+		foreach ($data as $key => $value) {
+			if ($key === 'sites') {
+				continue;
+			}
+
+			$stripped[$key] = is_array($value) ? self::withoutSites($value) : $value;
+		}
+
+		return $stripped;
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 * @return array<int, TemplateObservation>
+	 */
+	private static function observations(array $states): array
+	{
+		$observations = [];
+		foreach ($states as $state) {
+			$domain = $state->getDomain();
+			if (!$domain instanceof TemplateTraceState) {
+				continue;
+			}
+
+			foreach ($domain->getObservations() as $id => $observation) {
+				$observations[$id] = $observation;
+			}
+		}
+
+		ksort($observations);
+
+		return $observations;
+	}
+
+	private function label(ClassReflection $class, bool $presenter, TemplateObservation $observation): string
+	{
+		$entry = $observation->getEntry() ?? '';
+		if (!$presenter) {
+			$native = $class->getNativeReflection();
+			$declaring = $native->hasMethod($entry)
+				? $native->getMethod($entry)->getDeclaringClass()->getName()
+				: $class->getName();
+
+			return $declaring . '::' . $entry . '()';
+		}
+
+		$view = $observation->getView();
+
+		return sprintf("action '%s' of %s", $entry, $class->getName())
+			. ($view !== null && $view !== $entry ? sprintf(" (view '%s')", $view) : '');
+	}
+
+	/**
+	 * @param list<string> $wiredTargets
+	 * @param list<array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection}> $wiredClosures
+	 * @param list<ReflectionMethod> $methods
+	 * @return list<SignalArm>
+	 */
+	private function signalArms(
+		Composer $composer,
+		array $methods,
+		array $wiredTargets,
+		array $wiredClosures
+	): array
+	{
+		$arms = [];
+		$names = [];
+		$byName = [];
+		foreach ($methods as $method) {
+			$byName[strtolower($method->getName())] = $method;
+			if ($method->isPublic() && !$method->isStatic() && self::isDispatch($method->getName(), 'handle')) {
+				$names[$method->getName()] = 'the signal handler';
+			}
+		}
+
+		foreach ($wiredTargets as $target) {
+			$names[$target] ??= 'the callback';
+		}
+
+		ksort($names, SORT_STRING);
+		foreach ($names as $name => $kind) {
+			$method = $byName[strtolower($name)] ?? null;
+			if ($method === null) {
+				continue;
+			}
+
+			$arms[] = new SignalArm(
+				sprintf(
+					'in %s %s::%s(), which not every request runs',
+					$kind,
+					$method->getDeclaringClass()->getName(),
+					$method->getName(),
+				),
+				static fn (array $states): Flow => $composer->invoke($method, $states),
+			);
+		}
+
+		foreach ($wiredClosures as $closure) {
+			$arms[] = new SignalArm(
+				sprintf('in a callback %s wires, which not every request runs', $closure['declaringClass']->getName()),
+				static fn (array $states): Flow => $composer->invokeClosure(
+					$closure['node'],
+					$closure['declaringClass'],
+					$closure['file'],
+					$states,
+				),
+			);
+		}
+
+		return $arms;
+	}
+
+	/**
+	 * @param list<ReflectionMethod> $methods
+	 * @return list<string>
+	 */
+	private static function renderMethods(array $methods): array
+	{
+		$names = [];
+		foreach ($methods as $method) {
+			$name = $method->getName();
+			if (
+				$method->isPublic()
+				&& !$method->isStatic()
+				&& (
+					$name === 'render'
+					|| self::isDispatch($name, 'render')
+				)
+			) {
+				$names[] = $name;
+			}
+		}
+
+		sort($names, SORT_STRING);
+
+		return $names;
+	}
+
+	/**
+	 * @param list<ReflectionMethod> $all
+	 * @return list<ReflectionMethod>
+	 */
+	private function publicMethods(array $all): array
+	{
+		$methods = [];
+		foreach ($all as $method) {
+			$file = $method->getFileName();
+			if (
+				$method->isPublic()
+				&& !$method->isStatic()
+				&& !$method->isAbstract()
+				&& !$method->isConstructor()
+				&& $file !== false
+				&& $this->boundary->enters($file, $method->getDeclaringClass()->getName(), $method->getName())
+			) {
+				$methods[] = $method;
+			}
+		}
+
+		usort($methods, static fn (ReflectionMethod $a, ReflectionMethod $b): int => $a->getName() <=> $b->getName());
+
+		return $methods;
+	}
+
+	// The first-party methods of the class no path entered: called from outside at times nothing proves.
+
+	/**
+	 * @param list<ReflectionMethod> $all
+	 * @param array<string, true> $entered
+	 * @return list<ReflectionMethod>
+	 */
+	private function unreachedMethods(array $all, array $entered, ?ReflectionMethod $createTemplate): array
+	{
+		$methods = [];
+		foreach ($all as $method) {
+			$file = $method->getFileName();
+			if (
+				$file === false
+				|| !$this->boundary->isFirstParty($file)
+				|| $method->isStatic()
+				|| $method->isAbstract()
+				|| isset($entered[Composer::methodKey($method->getDeclaringClass()->getName(), $method->getName())])
+				|| ($createTemplate !== null && $method->getName() === $createTemplate->getName())
+			) {
+				continue;
+			}
+
+			$methods[] = $method;
+		}
+
+		usort($methods, static fn (ReflectionMethod $a, ReflectionMethod $b): int => $a->getName() <=> $b->getName());
+
+		return $methods;
+	}
+
+	private static function withExternal(
+		TemplateRegistry $into,
+		TemplateRegistry $registry,
+		TemplateRegistry $creation,
+		string $reason
+	): TemplateRegistry
+	{
+		foreach ([TemplateRegistry::FILTER, TemplateRegistry::FUNCTION] as $type) {
+			$created = $creation->getCallables($type);
+			foreach ($registry->getCallables($type) as $name => $registration) {
+				if (isset($created[$name]) || isset($into->getCallables($type)[$name])) {
+					continue;
+				}
+
+				$into = $into->withRegistration(
+					$type,
+					$name,
+					['always' => false, 'fact' => TemplateRegistry::lowered(
+						$registration,
+						$reason,
+					)['fact'], 'reason' => $reason],
+				);
+			}
+		}
+
+		foreach ($registry->getOpenings() as $opening) {
+			$into = $into->withOpening($opening['type'], $opening['reason'], $opening['method']);
+		}
+
+		return $into;
+	}
+
+	// What an outside caller may have registered before the render, unless the path itself always did.
+	private static function withMaybe(TemplateRegistry $registry, TemplateRegistry $external): TemplateRegistry
+	{
+		foreach ([TemplateRegistry::FILTER, TemplateRegistry::FUNCTION] as $type) {
+			$own = $registry->getCallables($type);
+			foreach ($external->getCallables($type) as $name => $registration) {
+				if (isset($own[$name])) {
+					continue;
+				}
+
+				$registry = $registry->withRegistration($type, $name, $registration);
+			}
+		}
+
+		foreach ($external->getOpenings() as $opening) {
+			$registry = $registry->withOpening($opening['type'], $opening['reason'], $opening['method']);
+		}
+
+		return $registry;
+	}
+
+	private static function isDispatch(string $name, string $prefix): bool
+	{
+		return strtolower(substr($name, 0, strlen($prefix))) === $prefix
+			&& preg_match('~^[A-Z0-9]~', substr($name, strlen($prefix))) === 1
+			&& lcfirst($name) === $name;
+	}
+
+}

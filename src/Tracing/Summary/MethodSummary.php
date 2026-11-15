@@ -57,9 +57,9 @@ final class MethodSummary
 		return $this->closures;
 	}
 
+	// Every method and static call of the body, closures included, in source order.
+
 	/**
-	 * Every method and static call of the body, closures included, in source order.
-	 *
 	 * @return list<MethodCall|StaticCall>
 	 */
 	public function getAllCalls(): array
@@ -67,9 +67,9 @@ final class MethodSummary
 		return $this->allCalls;
 	}
 
+	// The statements of the body in source order, each with whether a branch, a loop or a catch holds it.
+
 	/**
-	 * The statements of the body in source order, each with whether a branch, a loop or a catch holds it.
-	 *
 	 * @return list<array{Stmt, bool}>
 	 */
 	public function getLeaves(): array

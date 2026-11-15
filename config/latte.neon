@@ -386,6 +386,7 @@ services:
 			templateFactoryDefault: @latteTemplateFactoryDefaultResolver
 			discoveryResolver: @latteDiscoveryResolver
 			absentClassLog: @latteAbsentClassLog
+			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 		autowired: false
 
 	# The classes a render walk found absent, recorded into the envelope being computed.
