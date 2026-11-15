@@ -118,10 +118,9 @@ final class LatteDiscoveryRule implements Rule
 				}
 
 				$line = $opaque['line'];
-				$errors[] = RuleErrorBuilder::message(
-					sprintf('Template file discovery is opaque: %s.', $opaque['reason']),
-				)
+				$errors[] = RuleErrorBuilder::message('Template file discovery is opaque.')
 					->identifier(self::OPAQUE_IDENTIFIER)
+					->tip($opaque['reason'] . '.')
 					// Every non-null opaque line is a setFile site line, and the walk follows calls
 					// into ancestors - a site the analysed file does not own belongs to an ancestor's
 					// file, where its line number means nothing. Those (and holes with no site at all:

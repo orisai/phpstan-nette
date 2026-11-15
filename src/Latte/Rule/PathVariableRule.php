@@ -10,6 +10,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function is_string;
 use function sprintf;
+use function ucfirst;
 
 // A template variable read that PHP code assigns on some paths only is possibly undefined, under an identifier of its
 // own and with the reason; one assigned only after the render is undefined, with the render named; an unknown one
@@ -57,8 +58,9 @@ final class PathVariableRule implements Rule
 		[$identifier, $reason] = $verdict;
 		$name = $node->name;
 		$message = $identifier === self::UNDEFINED
-			? sprintf('Undefined variable: $%s - %s.', $name, $reason)
-			: sprintf('Variable $%s might not be defined - %s.', $name, $reason);
+			? sprintf('Undefined variable: $%s', $name)
+			: sprintf('Variable $%s might not be defined.', $name);
+		$tip = ucfirst($reason) . '.';
 
 		// Each context of the template is a clone of its body: one read reports once.
 		if ($scope->getFile() !== $this->file) {
@@ -76,6 +78,7 @@ final class PathVariableRule implements Rule
 		return [
 			RuleErrorBuilder::message($message)
 				->identifier($identifier)
+				->tip($tip)
 				->build(),
 		];
 	}

@@ -178,9 +178,7 @@ PHP;
 
 	private static function possiblyUnknownError(): string
 	{
-		return "shared.latte:2 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'unseen' might not exist - its"
-			. ' renderer ScratchControl registers filters with a dynamic name in ScratchControl::render(), so the filters'
-			. ' of this template are not known completely.';
+		return 'shared.latte:2 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter \'unseen\' might not exist. | Its renderer ScratchControl registers filters with a dynamic name in ScratchControl::render(), so the filters of this template are not known completely.';
 	}
 
 	private function seedFilterCorpus(InvalidationScenario $scenario, ?string $callable, ?string $helperType): void

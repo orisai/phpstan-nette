@@ -60,8 +60,9 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 						37,
 					],
 					[
-						'Form values cannot be mapped to Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoAbstract because it is not instantiable.',
+						'Form values cannot be mapped to Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoAbstract.',
 						42,
+						'It is not instantiable.',
 					],
 					[
 						'Form field age has no matching constructor parameter on mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoConstructorMissingParam (it would be passed as an unknown named argument).',

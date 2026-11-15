@@ -82,9 +82,7 @@ PHP);
 
 		self::assertSame(
 			[
-				"templates/Order/a.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'foo' might not exist - it is"
-					. " registered when action 'a' of OrderPresenter renders this template, but not when action 'c' of"
-					. " OrderPresenter (view 'a') does.",
+				"templates/Order/a.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'foo' might not exist. | It is registered when action 'a' of OrderPresenter renders this template, but not when action 'c' of OrderPresenter (view 'a') does.",
 				"templates/Order/a.latte:2 orisai.nette.latte.unknownFilter Unknown Latte filter 'nope'.",
 				"templates/Order/b.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'foo'.",
 			],
@@ -116,8 +114,7 @@ PHP);
 
 		self::assertSame(
 			[
-				"widget.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'late' - WidgetControl::render() registers"
-					. ' it only after rendering the template.',
+				'widget.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter \'late\'. | WidgetControl::render() registers it only after rendering the template.',
 				"widget.latte:2 orisai.nette.latte.unknownFilter Unknown Latte filter 'nope'.",
 			],
 			$this->analyse(),
@@ -293,16 +290,10 @@ PHP);
 		self::assertSame(
 			[
 				"templates/Guard/detail.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'visibleForRole'.",
-				"templates/Helper/c.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'dynamic' might not exist -"
-					. " action 'c' of HelperPresenter registers it only in HelperPresenter::setUpOther(), which no lifecycle path"
-					. ' of HelperPresenter calls.',
-				"templates/Hook/info.latte:4 orisai.nette.latte.possiblyUnknownFilter Latte filter 'signalled' might not exist -"
-					. " action 'info' of HookPresenter registers it only in the signal handler HookPresenter::handleRefresh(),"
-					. ' which not every request runs.',
+				'templates/Helper/c.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter \'dynamic\' might not exist. | Action \'c\' of HelperPresenter registers it only in HelperPresenter::setUpOther(), which no lifecycle path of HelperPresenter calls.',
+				'templates/Hook/info.latte:4 orisai.nette.latte.possiblyUnknownFilter Latte filter \'signalled\' might not exist. | Action \'info\' of HookPresenter registers it only in the signal handler HookPresenter::handleRefresh(), which not every request runs.',
 				"templates/Hook/info.latte:5 orisai.nette.latte.unknownFilter Unknown Latte filter 'saved'.",
-				"templates/Startup/new.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'legacy' might not exist -"
-					. " it is registered when action 'old' of StartupPresenter (view 'new') renders this template, but not when"
-					. " action 'new' of StartupPresenter does.",
+				"templates/Startup/new.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'legacy' might not exist. | It is registered when action 'old' of StartupPresenter (view 'new') renders this template, but not when action 'new' of StartupPresenter does.",
 			],
 			$this->analyse(),
 		);
@@ -383,8 +374,7 @@ PHP);
 
 		self::assertSame(
 			[
-				"grid.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'cell' might not exist - it is registered when"
-					. ' FirstGrid::render() renders this template, but not when SecondGrid::render() does.',
+				'grid.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter \'cell\' might not exist. | It is registered when FirstGrid::render() renders this template, but not when SecondGrid::render() does.',
 				"side.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'main'.",
 			],
 			$this->analyse(),
@@ -458,10 +448,8 @@ PHP);
 
 		self::assertSame(
 			[
-				"dead.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'ok' might not exist - DeadControl registers it"
-					. ' only elsewhere, as no lifecycle path of DeadControl renders this template.',
-				"files/never.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'common' might not exist -"
-					. ' FilePresenter registers it only elsewhere, as no lifecycle path of FilePresenter renders this template.',
+				'dead.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter \'ok\' might not exist. | DeadControl registers it only elsewhere, as no lifecycle path of DeadControl renders this template.',
+				'files/never.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter \'common\' might not exist. | FilePresenter registers it only elsewhere, as no lifecycle path of FilePresenter renders this template.',
 				"templates/File/a.latte:2 orisai.nette.latte.unknownFilter Unknown Latte filter 'special'.",
 			],
 			$this->analyse(),
@@ -513,9 +501,7 @@ PHP);
 
 		self::assertSame(
 			[
-				"injected.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'injected' might not exist -"
-					. ' InjectedControl::render() registers it only in InjectedControl::injectFilters(), which the container'
-					. ' calls only when it creates InjectedControl as a service with inject enabled.',
+				'injected.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter \'injected\' might not exist. | InjectedControl::render() registers it only in InjectedControl::injectFilters(), which the container calls only when it creates InjectedControl as a service with inject enabled.',
 			],
 			$this->analyse(['earlyTerminatingMethodCalls' => ['DenyPresenter' => ['deny']]]),
 		);

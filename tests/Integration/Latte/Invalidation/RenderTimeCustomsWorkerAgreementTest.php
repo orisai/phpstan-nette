@@ -20,13 +20,9 @@ final class RenderTimeCustomsWorkerAgreementTest extends BaseTestCase
 	private const EXPECTED = [
 		'catalog.latte:2 :: argument.type :: Parameter #1 $cents of static method ScratchPrices::format() expects int, string given.',
 		'catalog.latte:3 :: argument.type :: Parameter #1 $percent of closure expects int, string given.',
-		"catalog.latte:4 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'unseen' might not exist - its renderer"
-			. ' ScratchCatalogControl registers filters with a dynamic name in ScratchCatalogControl::render(), so the filters of'
-			. ' this template are not known completely.',
-		"late.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'sometimes' might not exist - ScratchLateControl::render()"
-			. ' registers it only conditionally.',
-		"late.latte:2 :: orisai.nette.latte.unknownFilter :: Unknown Latte filter 'afterwards' - ScratchLateControl::render()"
-			. ' registers it only after rendering the template.',
+		'catalog.latte:4 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter \'unseen\' might not exist. | Its renderer ScratchCatalogControl registers filters with a dynamic name in ScratchCatalogControl::render(), so the filters of this template are not known completely.',
+		'late.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter \'sometimes\' might not exist. | ScratchLateControl::render() registers it only conditionally.',
+		'late.latte:2 :: orisai.nette.latte.unknownFilter :: Unknown Latte filter \'afterwards\'. | ScratchLateControl::render() registers it only after rendering the template.',
 		'row.latte:1 :: argument.type :: Parameter #1 $cents of static method ScratchPrices::format() expects int, string given.',
 		'row.latte:2 :: argument.type :: Parameter #1 $value of closure expects int, string given.',
 	];

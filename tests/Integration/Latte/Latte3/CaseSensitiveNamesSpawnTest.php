@@ -39,10 +39,10 @@ final class CaseSensitiveNamesSpawnTest extends BaseTestCase
 	{
 		$this->project->write('src/names.latte', FileSystem::read(__DIR__ . '/Fixtures/case-sensitive/names.latte'));
 
-		$filter = static fn (string $written, string $registered): string => "orisai.nette.latte.filterCaseMismatch Latte filter '$written' differs in case from the registered '$registered' - Latte 3 resolves filter names case-sensitively.";
+		$filter = static fn (string $written, string $registered): string => "orisai.nette.latte.filterCaseMismatch Latte filter '$written' differs in case from the registered '$registered'. | Latte 3 resolves filter names case-sensitively.";
 		$function = InstalledVersionsGuard::latteLine() === '3.0'
-			? static fn (string $written, string $registered): string => "orisai.nette.latte.functionCaseMismatch Latte function '$written' differs in case from the registered '$registered' - Latte 3.0 resolves it with a warning, Latte 3.1 does not resolve it."
-			: static fn (string $written, string $registered): string => "orisai.nette.latte.functionCaseMismatch Latte function '$written' differs in case from the registered '$registered' - Latte 3 resolves function names case-sensitively.";
+			? static fn (string $written, string $registered): string => "orisai.nette.latte.functionCaseMismatch Latte function '$written' differs in case from the registered '$registered'. | Latte 3.0 resolves it with a warning, Latte 3.1 does not resolve it."
+			: static fn (string $written, string $registered): string => "orisai.nette.latte.functionCaseMismatch Latte function '$written' differs in case from the registered '$registered'. | Latte 3 resolves function names case-sensitively.";
 
 		self::assertSame(
 			[
@@ -87,8 +87,7 @@ final class CaseSensitiveNamesSpawnTest extends BaseTestCase
 
 		self::assertSame(
 			[
-				"1 orisai.nette.latte.functionCaseMismatch Latte function 'LengthOf' differs in case from the registered "
-				. "'lengthOf' - Latte 3 resolves function names case-sensitively.",
+				"1 orisai.nette.latte.functionCaseMismatch Latte function 'LengthOf' differs in case from the registered 'lengthOf'. | Latte 3 resolves function names case-sensitively.",
 			],
 			$errors,
 		);

@@ -36,7 +36,7 @@ final class UnattachedParentAccessRuleTest extends RuleTestCase
 
 	public function testRule(): void
 	{
-		$attachTip = 'Attach the component first — $container[\'name\'] = $component — ';
+		$attachTip = 'The component is not attached to a parent here. Attach the component first — $container[\'name\'] = $component — ';
 		$formTip = $attachTip . 'or use getForm(false), which answers null instead of throwing.';
 
 		$this->analyse(
@@ -81,7 +81,7 @@ final class UnattachedParentAccessRuleTest extends RuleTestCase
 
 	private function message(string $accessor): string
 	{
-		return "Component is not attached to a parent here, so $accessor() always throws Nette\\InvalidStateException.";
+		return "$accessor() always throws Nette\\InvalidStateException here.";
 	}
 
 }

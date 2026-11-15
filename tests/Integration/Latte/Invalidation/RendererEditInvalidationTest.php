@@ -75,7 +75,7 @@ final class RendererEditInvalidationTest extends LatteInvalidationMatrixCase
 						self::CONTROL . '.php',
 						$this->rendererSource($render . $register),
 					),
-					'expect' => [$unknown . ' - ScratchControl::render() registers it only after rendering the template.'],
+					'expect' => [$unknown . '. | ScratchControl::render() registers it only after rendering the template.'],
 					'reanalysed' => ['ScratchControl.php', 'shared.latte'],
 				],
 				[
@@ -242,7 +242,7 @@ final class RendererEditInvalidationTest extends LatteInvalidationMatrixCase
 	public function testAutoLayoutCreatedItsBlocksEditedAndDeleted(): void
 	{
 		$unknownSidebar = static fn (InvalidationScenario $scenario): array => [
-			"templates/@layout.latte:3 :: orisai.nette.latte.possiblyUnknownBlock :: Block 'sidebar' might not exist - it is"
+			"templates/@layout.latte:3 :: orisai.nette.latte.possiblyUnknownBlock :: Block 'sidebar' might not exist. | It is"
 			. " not reachable from '" . $scenario->projectRelative(
 				'templates/@layout.latte',
 			) . "', and a layout gets blocks"

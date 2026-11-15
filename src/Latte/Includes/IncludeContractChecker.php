@@ -190,15 +190,15 @@ final class IncludeContractChecker
 			return [
 				new Diagnostic(
 					'orisai.nette.latte.possiblyUnknownBlock',
+					sprintf("Block '%s' might not exist.", $site->getRawTarget()),
+					$site->getLatteLine(),
 					sprintf(
-						"Block '%s' might not exist - it is not reachable from '%s', and %s.",
-						$site->getRawTarget(),
+						"It is not reachable from '%s', and %s.",
 						$projectRelativePath,
 						$unreached
 							? 'no include, layout or renderer reaches the template, so the template rendering it is unknown'
 							: 'a layout gets blocks from the templates extending it, which are not all known',
 					),
-					$site->getLatteLine(),
 				),
 			];
 		}
@@ -503,14 +503,17 @@ final class IncludeContractChecker
 				new Diagnostic(
 					'orisai.nette.latte.includePossiblyMissingVariable',
 					sprintf(
-						"Include target '%s' requires variable \$%s (%s) that only %d of the %d contexts reaching this include provide, and has no default.",
+						"Include target '%s' requires variable \$%s (%s) that might not be provided.",
 						$targetPath,
 						$name,
 						$declaredType,
+					),
+					$site->getLatteLine(),
+					sprintf(
+						'Only %d of the %d contexts reaching this include provide it, and it has no default.',
 						count($providedTypes),
 						count($contexts),
 					),
-					$site->getLatteLine(),
 				),
 			];
 		}
@@ -521,13 +524,16 @@ final class IncludeContractChecker
 				new Diagnostic(
 					'orisai.nette.latte.includePossiblyMissingVariable',
 					sprintf(
-						"Include target '%s' requires variable \$%s (%s) that this include passes only when it is defined - %s, and has no default.",
+						"Include target '%s' requires variable \$%s (%s) that might not be provided.",
 						$targetPath,
 						$name,
 						$declaredType,
-						$possiblyProvided,
 					),
 					$site->getLatteLine(),
+					sprintf(
+						'This include passes it only when it is defined - %s, and it has no default.',
+						$possiblyProvided,
+					),
 				),
 			];
 		}

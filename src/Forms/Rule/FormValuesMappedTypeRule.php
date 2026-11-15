@@ -138,7 +138,8 @@ final class FormValuesMappedTypeRule implements Rule
 	{
 		if ($dto->isInterface() || $dto->isAbstract()) {
 			return [$this->error(
-				sprintf('Form values cannot be mapped to %s because it is not instantiable.', $dto->getName()),
+				sprintf('Form values cannot be mapped to %s.', $dto->getName()),
+				'It is not instantiable.',
 			)];
 		}
 
@@ -457,11 +458,15 @@ final class FormValuesMappedTypeRule implements Rule
 		return false;
 	}
 
-	private function error(string $message): IdentifierRuleError
+	private function error(string $message, ?string $tip = null): IdentifierRuleError
 	{
-		return RuleErrorBuilder::message($message)
-			->identifier('orisai.nette.forms.mappedTypeWrite')
-			->build();
+		$builder = RuleErrorBuilder::message($message)
+			->identifier('orisai.nette.forms.mappedTypeWrite');
+		if ($tip !== null) {
+			$builder->tip($tip);
+		}
+
+		return $builder->build();
 	}
 
 }

@@ -68,13 +68,13 @@ PHP);
 		$this->project->write('src/filtered.latte', "{='x'|translate}\n");
 
 		$expected = [
-			"bare.latte:1 orisai.nette.latte.unknownMacro Unknown Latte macro or attribute 'cache' - Mails::bare() renders this template through a Latte\\Engine that does not register it.",
-			"filtered.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'translate' - Mails::filtered() renders this template through a Latte\\Engine that does not register it.",
-			"late.latte:1 orisai.nette.latte.unknownMacro Unknown Latte macro or attribute 'note' - Mails::late() registers it only after rendering the template.",
+			"bare.latte:1 orisai.nette.latte.unknownMacro Unknown Latte macro or attribute 'cache'. | Mails::bare() renders this template through a Latte\\Engine that does not register it.",
+			"filtered.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'translate'. | Mails::filtered() renders this template through a Latte\\Engine that does not register it.",
+			"late.latte:1 orisai.nette.latte.unknownMacro Unknown Latte macro or attribute 'note'. | Mails::late() registers it only after rendering the template.",
 			"none.latte:1 orisai.nette.latte.unknownMacro Unknown Latte macro or attribute 'note'.",
-			"open.latte:1 orisai.nette.latte.possiblyUnknownMacro Latte macro or attribute 'note' might not exist - its renderer Mails registers tags it cannot read in Mails::open(), so the tags of this template are not known completely.",
-			"shared.latte:1 orisai.nette.latte.possiblyUnknownMacro Latte macro or attribute 'cache' might not exist - Mails::shared() renders this template through a Latte\\Engine that does not register it.",
-			"some.latte:1 orisai.nette.latte.possiblyUnknownMacro Latte macro or attribute 'note' might not exist - Mails::some() registers it only conditionally.",
+			"open.latte:1 orisai.nette.latte.possiblyUnknownMacro Latte macro or attribute 'note' might not exist. | Its renderer Mails registers tags it cannot read in Mails::open(), so the tags of this template are not known completely.",
+			"shared.latte:1 orisai.nette.latte.possiblyUnknownMacro Latte macro or attribute 'cache' might not exist. | Mails::shared() renders this template through a Latte\\Engine that does not register it.",
+			"some.latte:1 orisai.nette.latte.possiblyUnknownMacro Latte macro or attribute 'note' might not exist. | Mails::some() registers it only conditionally.",
 		];
 		if (!$latte3) {
 			foreach (['bare', 'shared'] as $cached) {
@@ -83,7 +83,7 @@ PHP);
 				$expected[] = "$cached.latte:1 if.condNotBoolean Only booleans are allowed in an if condition, Nette\\Caching\\OutputHelper|stdClass|null given.";
 			}
 
-			$expected[] = 'ui.latte:1 orisai.nette.latte.providerUnavailable {link}/n:href needs the uiControl provider, but Mails::ui() renders this template through a Latte\\Engine that does not register it - uiControl is undefined here, so this macro fatals at runtime.';
+			$expected[] = 'ui.latte:1 orisai.nette.latte.providerUnavailable {link}/n:href needs the uiControl provider, which is undefined here. | Mails::ui() renders this template through a Latte\\Engine that does not register it, so this macro fatals at runtime.';
 		}
 
 		sort($expected);

@@ -190,7 +190,7 @@ final class ScratchProject
 				$messages[] = [
 					'file' => (string) $file,
 					'line' => (int) ($message['line'] ?? 0),
-					'message' => (string) $message['message'],
+					'message' => OwnTip::appended($message),
 					'identifier' => isset($message['identifier']) && is_string($message['identifier'])
 						? $message['identifier']
 						: null,

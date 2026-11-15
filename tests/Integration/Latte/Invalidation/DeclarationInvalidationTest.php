@@ -324,7 +324,7 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 		return static fn (InvalidationScenario $scenario): array => self::orphans(
 			['defs', 'part', 'user'],
 			$unknownBoxLine === null ? [] : [
-				"blk/user.latte:$unknownBoxLine :: orisai.nette.latte.possiblyUnknownBlock :: Block 'box' might not exist - it"
+				"blk/user.latte:$unknownBoxLine :: orisai.nette.latte.possiblyUnknownBlock :: Block 'box' might not exist. | It"
 				. " is not reachable from '" . $scenario->projectRelative(
 					'blk/user.latte',
 				) . "', and no include, layout or"
@@ -351,7 +351,7 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 					) . "' requires variable $requires that is not provided"
 					. ' and has no default.',
 				'ext/child.latte:2 :: variable.undefined :: Undefined variable: $title',
-				"ext/$unreached.latte:2 :: orisai.nette.latte.possiblyUnknownBlock :: Block 'content' might not exist - it is"
+				"ext/$unreached.latte:2 :: orisai.nette.latte.possiblyUnknownBlock :: Block 'content' might not exist. | It is"
 					. " not reachable from '" . $scenario->projectRelative(
 						"ext/$unreached.latte",
 					) . "', and no include, layout"

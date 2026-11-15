@@ -224,11 +224,11 @@ final class Latte3Compiler
 					) {
 						$deprecations[] = new Diagnostic(
 							'orisai.nette.latte.functionCaseMismatch',
-							"Latte function '$m[1]' differs in case from the registered '$m[2]' - Latte 3.0 resolves it "
-							. 'with a warning, Latte 3.1 does not resolve it.',
+							"Latte function '$m[1]' differs in case from the registered '$m[2]'.",
 							isset($functionCallLines[$m[1]]) && $functionCallLines[$m[1]] !== []
 								? array_shift($functionCallLines[$m[1]])
 								: 1,
+							'Latte 3.0 resolves it with a warning, Latte 3.1 does not resolve it.',
 						);
 					}
 				},
