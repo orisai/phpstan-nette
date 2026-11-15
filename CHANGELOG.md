@@ -89,6 +89,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   keep their declared variables only; an include target variable the includer has only possibly is
   `orisai.nette.latte.includePossiblyMissingVariable`; a layout or an included template has such a variable defined
   only when every renderer reaching it, directly or through the templates extending or including it, assigns it
+- Latte: a finding on a `{default}` or a typed `{var}` the analysis rewrites is reported on its own line instead of
+  line -1
 - Latte: `orisai.nette.latte.followVendor` lists vendor methods (`'Ublaboo\DataGrid\DataGrid::render'`) whose
   bodies are read for your subclasses — the template file, the variables and filters — calls inside them resolving
   on the subclass; nothing inside vendor is reported

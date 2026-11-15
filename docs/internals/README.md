@@ -122,7 +122,7 @@ re-analysed files). Latte tests are in `tests/Integration/Latte/Invalidation/` u
 | `{templateType}` | latte | – | `DeclarationInvalidationTest::testTemplateTypeChangedRemovedAndRestored` | same; `SignatureLevelInvalidationTest::testTemplateTypeDeclarationMovedToAnotherLine` (latte2) |
 | `{varType}`, `{var}` | latte | `Integration/ResultCacheInvalidationTest` (latte2, no cold run) | `DeclarationInvalidationTest::testVarAndVarTypeEditedRemovedInTheTemplate` | same |
 | `{parameters}` of an include target | latte | `DeclarationInvalidationTest::testIncludeTargetParametersRetypedRemovedAndRestored` | same | same |
-| `{default}` | latte | not covered: an undeclared `$y` reports `nullCoalesce.variable` at line -1 | | |
+| `{default}` | latte | spawn-pinned on its own line (`Integration/RendererVariablesSpawnTest::testDefaultReportsOnItsOwnLine`); edits ride the `{var}` row | | |
 | template class property | php | `SignatureLevelInvalidationTest::testPropertyRemovedAndAddedBack` (latte2) | same | `::testDocblockTypeAnnotationChanged` (latte2) |
 | template class pairing (`formatTemplateClass()`) | php | `SignatureLevelInvalidationTest::testMethodAdded` (latte2) | `::testMethodRemoved` (latte2) | `BodyLevelInvalidationTest` (latte2), `AbsentClassInvalidationTest` |
 | renderer assignment `$template->x = …` | php | `RendererEditInvalidationTest::testRenderFilePathChangedAndAnAssignmentAdded` (re-analyses the renderer's templates) | – | moved across the render: `RendererVariablesInvalidationTest::testAssignmentMovedAcrossTheRenderCall`; line shift above it: `::testTypeEditedInAnotherFileAndALineShiftAboveTheAssignment` |
