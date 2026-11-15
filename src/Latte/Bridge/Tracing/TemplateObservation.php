@@ -21,8 +21,13 @@ final class TemplateObservation
 
 	private TemplateRegistry $registry;
 
-	/** @var array<TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE, array<string, true>> */
-	private array $late = [TemplateRegistry::FILTER => [], TemplateRegistry::FUNCTION => [], TemplateRegistry::VARIABLE => []];
+	/** @var array<TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, array<string, true>> */
+	private array $late = [
+		TemplateRegistry::FILTER => [],
+		TemplateRegistry::FUNCTION => [],
+		TemplateRegistry::TAG => [],
+		TemplateRegistry::VARIABLE => [],
+	];
 
 	public function __construct(
 		int $id,
@@ -80,7 +85,7 @@ final class TemplateObservation
 	}
 
 	/**
-	 * @param TemplateRegistry::FILTER|TemplateRegistry::FUNCTION $type
+	 * @param TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG $type
 	 */
 	public function registeredAfterwards(string $type, string $name): void
 	{
@@ -97,7 +102,7 @@ final class TemplateObservation
 	}
 
 	/**
-	 * @param TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE $type
+	 * @param TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE $type
 	 * @return list<string>
 	 */
 	public function getLate(string $type): array

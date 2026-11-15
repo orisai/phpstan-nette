@@ -29,6 +29,8 @@ final class CallableFact
 	// $array)).
 	public const OPEN_PARAMETERS = 'parameters array';
 
+	public const OPEN_UNREADABLE = 'unreadable registration';
+
 	private string $name;
 
 	/** @var self::KIND_* */

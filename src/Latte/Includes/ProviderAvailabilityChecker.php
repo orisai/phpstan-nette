@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateEffects;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use PHPStan\DependencyInjection\Container;
 use function array_keys;
@@ -67,8 +68,17 @@ final class ProviderAvailabilityChecker
 
 	private ?DiscoveryRecordSource $recordSource = null;
 
-	public function __construct(Container $container, DiscoveryStore $store, TemplateEdgeIndex $index, bool $enabled)
+	private RenderTimeCustoms $renderTimeCustoms;
+
+	public function __construct(
+		Container $container,
+		DiscoveryStore $store,
+		TemplateEdgeIndex $index,
+		bool $enabled,
+		RenderTimeCustoms $renderTimeCustoms
+	)
 	{
+		$this->renderTimeCustoms = $renderTimeCustoms;
 		$this->container = $container;
 		$this->store = $store;
 		$this->index = $index;
@@ -92,7 +102,7 @@ final class ProviderAvailabilityChecker
 		}
 
 		if ($standalone === []) {
-			return [];
+			return $this->engineWayDiagnostics($projectRelativePath, $sites);
 		}
 
 		$diagnostics = [];
@@ -119,6 +129,54 @@ final class ProviderAvailabilityChecker
 						$site['macro'],
 						$site['provider'],
 						$standalone[0],
+						$site['provider'],
+					),
+					$site['line'],
+				);
+		}
+
+		return $diagnostics;
+	}
+
+	// A way rendering the template through a Latte\Engine of its own has only the providers it adds.
+
+	/**
+	 * @param list<array{macro: string, provider: string, line: int}> $sites
+	 * @return list<Diagnostic>
+	 */
+	private function engineWayDiagnostics(string $projectRelativePath, array $sites): array
+	{
+		$diagnostics = [];
+		foreach ($sites as $site) {
+			$availability = $this->renderTimeCustoms->availability(
+				'tag',
+				$projectRelativePath,
+				TemplateEffects::PROVIDER_PREFIX . $site['provider'],
+				true,
+			);
+			if ($availability === null) {
+				continue;
+			}
+
+			$diagnostics[] = $availability['certain']
+				? new Diagnostic(
+					self::IDENTIFIER,
+					sprintf(
+						'%s needs the %s provider, but %s - %s is undefined here, so this macro fatals at runtime.',
+						$site['macro'],
+						$site['provider'],
+						$availability['reason'] ?? 'no way rendering this template adds it',
+						$site['provider'],
+					),
+					$site['line'],
+				)
+				: new Diagnostic(
+					self::POSSIBLY_IDENTIFIER,
+					sprintf(
+						'%s needs the %s provider, but %s - %s may be undefined here, so this macro may fatal at runtime.',
+						$site['macro'],
+						$site['provider'],
+						$availability['reason'] ?? 'not every way rendering this template adds it',
 						$site['provider'],
 					),
 					$site['line'],

@@ -688,7 +688,8 @@ open, unknown or opaque state used to decide:
 | Include target variable the includer has only possibly | silent | `includePossiblyMissingVariable`, naming why |
 | Factory variable whose dependency may be unwired | present as nullable | unchanged: the runtime defines it as `null` |
 | Open include edge (`(expand)` arguments) | target's declared variables `mixed` | unchanged: the target declares them; only their type is unknown |
-| Unknown tag or `n:` attribute | `unknownMacro` | unchanged |
+| Unknown tag or `n:` attribute | `unknownMacro` | unchanged when no way registers it; known when every way registers it on its engine before the render; `possiblyUnknownMacro` when only some ways do, or a way registers tags the trace cannot read; the message names a registration made only after the render |
+| Tag, provider, filter or function of the configured engine on a way rendering through a `Latte\Engine` of its own that does not register it | silent | `possiblyUnknownMacro` / `providerPossiblyUnavailable` / `possiblyUnknownFilter` when another way has it; `unknownMacro` / `providerUnavailable` / `unknownFilter` when no way has it |
 | Dynamic include/extends target | `dynamicInclude` / `dynamicExtends` | unchanged |
 
 ## Call-site narrowing
@@ -870,8 +871,25 @@ imperative `addFilter()` calls. Three channels are modeled:
   `C`'s own tagged/attributed methods become filters/functions (below).
 - **Render-time filters and functions** — `addFilter()`/`addFunction()` calls the renderer's PHP
   code makes on the template or its engine before rendering, read by the same render walk that records
-  the template's variables and file (*Render-time filters and functions* below). Compiler-level
-  `$compiler->addFilter()`/`addMacro()` stay out of scope — see *Known limitations*.
+  the template's variables and file (*Render-time filters and functions* below).
+- **Render-time tags** — the same walk reads what a path installs on the engine it renders with
+  (`TemplateEffects::tagRegistrations()`): Latte 2's `$latte->onCompile[] = function … { X::install($latte->getCompiler());
+  $set->addMacro('name', …); }` (the closure body is read; any other handler opens the tag set), `X::install($engine->
+  getCompiler())`, `addMacro('name', …)` on the engine or its compiler, and Latte 3's `addExtension(new X)` with the
+  keys of `X::getTags()`, `getFilters()`, `getFunctions()` and `getProviders()` when each returns an array literal
+  (an extension not overriding one declares none; anything else, or `addExtension($variable)`, opens those sets with
+  `CallableFact::OPEN_UNREADABLE`). `X::install()`'s tags are its literal `addMacro()` names (and those of a
+  `parent::install()` it calls). `addProvider('name', …)` registers a provider the same way (kept with the tags under
+  `TemplateEffects::PROVIDER_PREFIX`). Registrations join per path like filters (`TemplateRegistry::TAG`), so a tag is
+  known, maybe or late per way (`RenderTimeCustoms::availability()`), and `TagAvailabilityChecker` turns the
+  compiler's `unknownMacro` into nothing, `possiblyUnknownMacro` or a late `unknownMacro`. The template still compiles
+  with every engine-configured tag, and a render-time tag the compile does not know compiles as a passthrough, its
+  arguments unchecked. A way through a `Latte\Engine` of its own (`RenderContextFact::isEngine()`) has only Latte's
+  own core tags, filters and functions (`BareEngineCallables`) and what the way registers: the compile records the
+  other tags it expanded (`CompileResult::getTagUses()`, by bare name), and those, the configured engine's filters and
+  functions (`FilterRewriter::engineWayDiagnostic()`) and the `uiControl`/`uiPresenter` providers
+  (`ProviderAvailabilityChecker::engineWayDiagnostics()`) are possibly missing where another way has them and missing
+  where no way does.
 
 ### Engine harvest (global customs)
 
@@ -2457,9 +2475,11 @@ so that a change to the walk that silently shrinks or grows it is noticed.
 - **Event and callback renders are not entries.** Handlers registered on `onAnchor[]`/`onRender[]` and other
   callables writing the template are not followed; a template property written in one object and rendered by
   another is not linked.
-- **Providers and filters of a bare engine are not narrowed.** A template rendered only through a `Latte\Engine` of
-  its own has no `uiControl`/`uiPresenter` provider and none of the configured engine's filters at runtime; `{link}`
-  or an application filter there is not reported.
+- **Tags are matched by bare name.** A Latte 3 extension declaring only `n:name` also counts for `{name}`, which Latte
+  rejects; that misses an error, never invents one. A renderer the walk describes no render of (its class context)
+  registers no tags, as before tags were traced.
+- **A provider an extension declares counts whatever its value.** Latte 3's `UIExtension(null)` declares `uiControl`,
+  so a bare engine adding it is not reported, though the provider is `null` there.
 
 - **Latte 2's `$iterations` counters are kept function-wide.** A counter's increment reads the counter, so liveness
   cannot tell a counter feeding only itself from one the template reads; `ImplicitBindingPruner` keeps every counter

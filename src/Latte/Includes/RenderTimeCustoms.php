@@ -31,14 +31,14 @@ use const SORT_STRING;
 // names a render lacking it.
 /**
  * @phpstan-type OpenSite array{class: string, method: string, reason: CallableFact::OPEN_*}
- * @phpstan-type Resolved array{filter: array<string, CallableFact>, function: array<string, CallableFact>, openfilter: list<OpenSite>, openfunction: list<OpenSite>, witnessfilter: array<string, string>, witnessfunction: array<string, string>, latefilter: array<string, string>, latefunction: array<string, string>}
+ * @phpstan-type Resolved array{filter: array<string, CallableFact>, function: array<string, CallableFact>, tag: array<string, CallableFact>, openfilter: list<OpenSite>, openfunction: list<OpenSite>, opentag: list<OpenSite>, witnessfilter: array<string, string>, witnessfunction: array<string, string>, witnesstag: array<string, string>, latefilter: array<string, string>, latefunction: array<string, string>, latetag: array<string, string>, contexts: list<array{string, RenderContextFact}>}
  */
 final class RenderTimeCustoms
 {
 
 	public const RECORD_SOURCE_SERVICE_NAME = 'latteDiscoveryRecordSource';
 
-	private const TYPES = ['filter', 'function'];
+	private const TYPES = ['filter', 'function', 'tag'];
 
 	private Container $container;
 
@@ -95,7 +95,7 @@ final class RenderTimeCustoms
 	// Why a filter some renders register may still be missing, per name: the reason after "might not exist - ".
 
 	/**
-	 * @param 'filter'|'function' $type
+	 * @param 'filter'|'function'|'tag' $type
 	 * @return array<string, string>
 	 */
 	public function witnessesFor(string $type, string $projectRelativePath): array
@@ -106,12 +106,99 @@ final class RenderTimeCustoms
 	// Names no render registers before rendering the template but some render does after it, per name the render.
 
 	/**
-	 * @param 'filter'|'function' $type
+	 * @param 'filter'|'function'|'tag' $type
 	 * @return array<string, string>
 	 */
 	public function lateFor(string $type, string $projectRelativePath): array
 	{
 		return $this->resolved($projectRelativePath)['late' . $type];
+	}
+
+	// Whether a name the template uses exists on every way rendering it: a way has what it registers, and - unless it
+	// renders through a Latte\Engine of its own, which no template factory set up - what the configured engine has.
+	// Null when every way has it; otherwise whether no way has it at all (certain) and why.
+
+	/**
+	 * @param 'filter'|'function'|'tag' $type
+	 * @return array{certain: bool, reason: string|null}|null
+	 */
+	public function availability(string $type, string $projectRelativePath, string $name, bool $configured): ?array
+	{
+		$contexts = $this->resolved($projectRelativePath)['contexts'];
+		if ($contexts === []) {
+			return $configured ? null : ['certain' => true, 'reason' => null];
+		}
+
+		$providing = null;
+		$lacking = null;
+		$maybe = null;
+		foreach ($contexts as [$className, $context]) {
+			$registration = $context->getRegistrations($type)[$name] ?? null;
+			if ($registration !== null) {
+				$providing ??= $context;
+				if (!$registration['always']) {
+					$maybe ??= sprintf(
+						'%s registers it only %s',
+						$context->getLabel(),
+						RenderContextSelection::reasonFor(
+							$context->getLabel(),
+							$registration['reason'] ?? 'conditionally',
+						),
+					);
+				}
+
+				continue;
+			}
+
+			if ($configured && !$context->isEngine()) {
+				$providing ??= $context;
+
+				continue;
+			}
+
+			foreach ($context->getOpenings() as $opening) {
+				if ($opening['type'] === $type) {
+					$maybe ??= sprintf(
+						'its renderer %s %s in %s, so the %ss of this template are not known completely',
+						$className,
+						$opening['reason'] === CallableFact::OPEN_UNREADABLE
+							? 'registers ' . $type . 's it cannot read'
+							: 'registers ' . $type . 's with a dynamic name',
+						$opening['method'],
+						$type,
+					);
+
+					continue 2;
+				}
+			}
+
+			$lacking ??= $context;
+		}
+
+		if ($lacking === null) {
+			return $maybe === null ? null : ['certain' => false, 'reason' => $maybe];
+		}
+
+		$why = $configured && $lacking->isEngine()
+			? sprintf(
+				'%s renders this template through a Latte\\Engine that does not register it',
+				$lacking->getLabel(),
+			)
+			: null;
+		if ($providing === null) {
+			return $maybe === null
+				? ['certain' => true, 'reason' => $why]
+				: ['certain' => false, 'reason' => $maybe];
+		}
+
+		return [
+			'certain' => false,
+			'reason' => $why ?? sprintf(
+				'it is registered when %s renders this template, but not when %s does',
+				$providing->getLabel(),
+				$lacking->getLabel(),
+			),
+		];
 	}
 
 	public function functionExists(string $name): bool
@@ -143,12 +230,17 @@ final class RenderTimeCustoms
 		$resolved = [
 			'filter' => [],
 			'function' => [],
+			'tag' => [],
 			'openfilter' => [],
 			'openfunction' => [],
+			'opentag' => [],
 			'witnessfilter' => [],
 			'witnessfunction' => [],
+			'witnesstag' => [],
 			'latefilter' => [],
 			'latefunction' => [],
+			'latetag' => [],
+			'contexts' => [],
 		];
 		if (!$this->enabled) {
 			return $resolved;
@@ -178,6 +270,8 @@ final class RenderTimeCustoms
 		foreach (self::TYPES as $type) {
 			self::aggregate($type, $contexts, $resolved);
 		}
+
+		$resolved['contexts'] = $contexts;
 
 		return $resolved;
 	}
@@ -246,7 +340,7 @@ final class RenderTimeCustoms
 	}
 
 	/**
-	 * @param 'filter'|'function' $type
+	 * @param 'filter'|'function'|'tag' $type
 	 * @param list<array{string, RenderContextFact}> $contexts
 	 * @param Resolved $resolved
 	 */

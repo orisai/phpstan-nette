@@ -12,8 +12,10 @@ use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\ProviderAvailabilityChecker;
+use OriPhpstan\Nette\Latte\Includes\RenderTimeCustoms;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Parser\LatteRoutingParser;
 use OriPhpstan\Nette\Latte\Runtime\Diag;
@@ -97,6 +99,20 @@ final class LatteRoutingParserProviderAvailabilityTest extends PHPStanTestCase
 				$store,
 				new TemplateEdgeIndex(new LatteUniverse([$root], $root), TestAdapter::accessor(), null, $store, true),
 				true,
+				new RenderTimeCustoms(
+					new FixtureRecordSourceContainer($this->recordSource($dir)),
+					new TemplateNeighbourhood(
+						new TemplateEdgeIndex(
+							new LatteUniverse([$root], $root),
+							TestAdapter::accessor(),
+							null,
+							$store,
+							true,
+						),
+						new LatteUniverse([$root], $root),
+					),
+					false,
+				),
 			);
 
 			$contextResolver = PipelineFactory::createContextResolver($root);

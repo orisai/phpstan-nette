@@ -30,6 +30,9 @@ final class TagRecorder
 
 	private ?int $lastTagLine = null;
 
+	/** @var list<array{string, int}> */
+	private array $used = [];
+
 	public function __construct()
 	{
 		$this->records = new SplObjectStorage();
@@ -56,6 +59,16 @@ final class TagRecorder
 		}
 
 		return $wrapped;
+	}
+
+	// Every tag and n:attribute parsed, by bare name, with its line.
+
+	/**
+	 * @return list<array{string, int}>
+	 */
+	public function getUsed(): array
+	{
+		return $this->used;
 	}
 
 	public function lastTagLine(): ?int
@@ -140,6 +153,7 @@ final class TagRecorder
 	private function enter(Tag $tag): void
 	{
 		$this->lastTagLine = $tag->position->line;
+		$this->used[] = [$tag->name, $tag->position->line];
 	}
 
 	private function attach(Node $node, Tag $tag, TagRecord $record): void

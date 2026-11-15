@@ -31,11 +31,14 @@ use function get_class;
 use function implode;
 use function in_array;
 use function is_callable;
+use function ksort;
 use function preg_match;
 use function preg_quote;
 use function sha1;
+use function sort;
 use function strpos;
 use const E_USER_DEPRECATED;
+use const SORT_STRING;
 
 final class LatteCompiler
 {
@@ -207,6 +210,7 @@ final class LatteCompiler
 					$phpSource,
 					$className,
 					array_merge($diagnostics, $deprecations, $caseMismatchDiagnostics),
+					self::tagUses($compiler, $passthroughNames),
 				);
 			} catch (CompileException $e) {
 				$line = $this->recoverLine($compiler->getLine());
@@ -281,9 +285,9 @@ final class LatteCompiler
 	/**
 	 * @param array<string, bool> $passthroughNames
 	 */
-	private function createCompiler(array $passthroughNames): Compiler
+	private function createCompiler(array $passthroughNames): RecordingCompiler
 	{
-		$compiler = new Compiler();
+		$compiler = new RecordingCompiler();
 		CoreMacros::install($compiler);
 		BlockMacros::install($compiler);
 		UIMacros::install($compiler);
@@ -298,6 +302,38 @@ final class LatteCompiler
 		}
 
 		return $compiler;
+	}
+
+	// The macros the template expands beyond Latte's own core and block macros, which every engine has.
+
+	/**
+	 * @param array<string, bool> $passthroughNames
+	 * @return array<string, list<int>>
+	 */
+	private static function tagUses(RecordingCompiler $compiler, array $passthroughNames): array
+	{
+		$core = new Compiler();
+		CoreMacros::install($core);
+		BlockMacros::install($core);
+		$coreNames = $core->getMacros();
+
+		$uses = [];
+		foreach ($compiler->getExpanded() as [$name, $line]) {
+			if (isset($coreNames[$name]) || isset($passthroughNames[$name])) {
+				continue;
+			}
+
+			$uses[$name][$line] = $line;
+		}
+
+		ksort($uses, SORT_STRING);
+		$sorted = [];
+		foreach ($uses as $name => $lines) {
+			sort($lines);
+			$sorted[$name] = $lines;
+		}
+
+		return $sorted;
 	}
 
 	// Reinstalling each harvested set fresh (SomeClass::install($compiler)) - rather than reusing

@@ -26,6 +26,7 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -47,12 +48,13 @@ use function spl_object_id;
 use function strlen;
 use function strncmp;
 use function strtolower;
+use function substr;
 
 // The effects of one statement on the template objects of the Latte domain, for the class a body is composed for.
 // A template object is named by where it comes from: the renderer's own template, the one createTemplate() builds
 // (inside an override), one a local holds, or one created in place.
 /**
- * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
+ * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
  */
 final class TemplateEffects
 {
@@ -64,6 +66,9 @@ final class TemplateEffects
 	private const VARIABLE_METHODS = ['setparameters', 'add'];
 
 	private const ENGINE_PREFIX = 'engine:';
+
+	// A provider added to an engine, kept with its tags: no tag name starts with `@`.
+	public const PROVIDER_PREFIX = '@provider:';
 
 	private TemplateRecognizer $recognizer;
 
@@ -117,6 +122,11 @@ final class TemplateEffects
 		$render = $this->render($expr, $frame, $origins, $readSet);
 		if ($render !== null) {
 			return [$render];
+		}
+
+		$tags = $this->tagRegistrations($stmt, $expr, $frame, $origins, $readSet);
+		if ($tags !== null) {
+			return $tags;
 		}
 
 		if ($stmt instanceof Expression && ($stmt->expr instanceof Assign || $stmt->expr instanceof AssignOp)) {
@@ -203,6 +213,407 @@ final class TemplateEffects
 				[['file' => $frame->getFile(), 'line' => $call->getStartLine()]],
 			),
 		]];
+	}
+
+	// Tags and extensions an engine compiles the template with: an `onCompile[]` handler installing macro sets or adding
+	// macros (Latte 2), `addMacro()` on the engine or its compiler, `X::install($engine->getCompiler())`, and Latte 3's
+	// `addExtension(new X)` with the tags, filters and functions X declares. A registration the trace cannot read opens
+	// the tag set of that object.
+
+	/**
+	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
+	 * @param list<string> $readSet
+	 * @return list<Effect>|null
+	 */
+	private function tagRegistrations(Stmt $stmt, Expr $expr, Frame $frame, array $origins, array &$readSet): ?array
+	{
+		$assign = $stmt instanceof Expression ? $stmt->expr : null;
+		if (
+			$assign instanceof Assign
+			&& $assign->var instanceof ArrayDimFetch
+			&& $assign->var->dim === null
+			&& $assign->var->var instanceof PropertyFetch
+			&& $assign->var->var->name instanceof Identifier
+			&& strtolower($assign->var->var->name->toString()) === 'oncompile'
+		) {
+			$receiver = $this->receiver($assign->var->var->var, $frame, $origins);
+			if ($receiver === null || !$receiver[1]) {
+				return null;
+			}
+
+			$handler = $assign->expr;
+			if (!$handler instanceof Closure && !$handler instanceof ArrowFunction) {
+				return [self::tagOpening($receiver[0])];
+			}
+
+			$stmts = $handler instanceof ArrowFunction ? [$handler->expr] : $handler->stmts;
+			$effects = [];
+			foreach ((new NodeFinder())->find(
+				$stmts,
+				static fn (Node $node): bool => $node instanceof StaticCall || $node instanceof MethodCall,
+			) as $call) {
+				if ($call instanceof StaticCall) {
+					if (!$call->name instanceof Identifier || strtolower($call->name->toString()) !== 'install') {
+						continue;
+					}
+
+					$this->installEffects($call, $receiver[0], $frame, $readSet, $effects);
+				} elseif (
+					$call instanceof MethodCall
+					&& $call->name instanceof Identifier
+					&& strtolower($call->name->toString()) === 'addmacro'
+				) {
+					$effects[] = $this->macroEffect($call, $receiver[0], $frame);
+				}
+			}
+
+			return $effects;
+		}
+
+		if ($stmt instanceof Expression && $expr instanceof StaticCall && $expr === $stmt->expr) {
+			if (!$expr->name instanceof Identifier || strtolower($expr->name->toString()) !== 'install') {
+				return null;
+			}
+
+			$compiler = TemplateRecognizer::argValue($expr->args, 0, 'compiler');
+			if (
+				!$compiler instanceof MethodCall
+				|| !$compiler->name instanceof Identifier
+				|| strtolower($compiler->name->toString()) !== 'getcompiler'
+			) {
+				return null;
+			}
+
+			$receiver = $this->receiver($compiler->var, $frame, $origins);
+			if ($receiver === null || !$receiver[1]) {
+				return null;
+			}
+
+			$effects = [];
+			$this->installEffects($expr, $receiver[0], $frame, $readSet, $effects);
+
+			return $effects;
+		}
+
+		if (
+			!$stmt instanceof Expression
+			|| !$expr instanceof MethodCall
+			|| $expr !== $stmt->expr
+			|| !$expr->name instanceof Identifier
+		) {
+			return null;
+		}
+
+		$method = strtolower($expr->name->toString());
+		if ($method !== 'addmacro' && $method !== 'addextension' && $method !== 'addprovider') {
+			return null;
+		}
+
+		$target = $expr->var;
+		if (
+			$method === 'addmacro'
+			&& $target instanceof MethodCall
+			&& $target->name instanceof Identifier
+			&& strtolower($target->name->toString()) === 'getcompiler'
+		) {
+			$target = $target->var;
+		}
+
+		$receiver = $this->receiver($target, $frame, $origins);
+		if ($receiver === null || !$receiver[1]) {
+			return null;
+		}
+
+		if ($method === 'addmacro') {
+			return [$this->macroEffect($expr, $receiver[0], $frame)];
+		}
+
+		if ($method === 'addprovider') {
+			$name = TemplateRecognizer::argValue($expr->args, 0, 'name');
+
+			return [$name instanceof String_
+				? self::tagEffect($receiver[0], self::PROVIDER_PREFIX . $name->value, '', $frame, $expr)
+				: self::tagOpening($receiver[0])];
+		}
+
+		return $this->extensionEffects($expr, $receiver[0], $frame, $readSet);
+	}
+
+	/**
+	 * @return array{kind: 'open', identity: string, type: TemplateRegistry::TAG, reason: CallableFact::OPEN_*}
+	 */
+	private static function tagOpening(string $identity): array
+	{
+		return [
+			'kind' => 'open',
+			'identity' => $identity,
+			'type' => TemplateRegistry::TAG,
+			'reason' => CallableFact::OPEN_UNREADABLE,
+		];
+	}
+
+	/**
+	 * @return array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::TAG, reason: CallableFact::OPEN_*}
+	 */
+	private function macroEffect(MethodCall $call, string $identity, Frame $frame): array
+	{
+		$name = TemplateRecognizer::argValue($call->args, 0, 'name');
+		if (!$name instanceof String_) {
+			return self::tagOpening($identity);
+		}
+
+		return self::tagEffect($identity, $name->value, '', $frame, $call);
+	}
+
+	/**
+	 * @return array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}
+	 */
+	private static function tagEffect(string $identity, string $name, string $target, Frame $frame, Node $site): array
+	{
+		return [
+			'kind' => 'callable',
+			'identity' => $identity,
+			'type' => TemplateRegistry::TAG,
+			'name' => $name,
+			'fact' => new CallableFact(
+				$name,
+				CallableFact::KIND_UNTYPED,
+				$target,
+				false,
+				Certainty::HAPPENS,
+				[['file' => $frame->getFile(), 'line' => $site->getStartLine()]],
+			),
+		];
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 * @param list<Effect> $effects
+	 */
+	private function installEffects(
+		StaticCall $call,
+		string $identity,
+		Frame $frame,
+		array &$readSet,
+		array &$effects
+	): void
+	{
+		if (!$call->class instanceof Name) {
+			$effects[] = self::tagOpening($identity);
+
+			return;
+		}
+
+		$className = $call->class->toString();
+		$names = $this->installedMacros($className, $readSet, 0);
+		if ($names === null) {
+			$effects[] = self::tagOpening($identity);
+
+			return;
+		}
+
+		foreach ($names as $name) {
+			$effects[] = self::tagEffect($identity, $name, $className, $frame, $call);
+		}
+	}
+
+	// The macros `X::install()` adds: every `addMacro('name', …)` in its body, and those of a parent's install() it
+	// calls. Null when one is not readable.
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<string>|null
+	 */
+	private function installedMacros(string $className, array &$readSet, int $depth): ?array
+	{
+		$method = $this->methodNode($className, 'install', $readSet);
+		if ($method === null || $depth > 4) {
+			return null;
+		}
+
+		$names = [];
+		foreach ((new NodeFinder())->find(
+			$method[0]->stmts ?? [],
+			static fn (Node $node): bool => $node instanceof MethodCall || $node instanceof StaticCall,
+		) as $call) {
+			if ((!$call instanceof MethodCall && !$call instanceof StaticCall) || !$call->name instanceof Identifier) {
+				continue;
+			}
+
+			$called = strtolower($call->name->toString());
+			if ($call instanceof MethodCall && $called === 'addmacro') {
+				$name = TemplateRecognizer::argValue($call->args, 0, 'name');
+				if (!$name instanceof String_) {
+					return null;
+				}
+
+				$names[] = $name->value;
+			} elseif ($call instanceof StaticCall && $called === 'install') {
+				if (
+					!$call->class instanceof Name
+					|| strtolower(
+						$call->class->toString(),
+					) !== 'parent'
+					|| $method[1] === null
+				) {
+					return null;
+				}
+
+				$inherited = $this->installedMacros($method[1], $readSet, $depth + 1);
+				if ($inherited === null) {
+					return null;
+				}
+
+				foreach ($inherited as $name) {
+					$names[] = $name;
+				}
+			}
+		}
+
+		return $names;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<Effect>
+	 */
+	private function extensionEffects(MethodCall $call, string $identity, Frame $frame, array &$readSet): array
+	{
+		$extension = TemplateRecognizer::argValue($call->args, 0, 'extension');
+		$opened = [
+			self::tagOpening($identity),
+			['kind' => 'open', 'identity' => $identity, 'type' => TemplateRegistry::FILTER, 'reason' => CallableFact::OPEN_UNREADABLE],
+			['kind' => 'open', 'identity' => $identity, 'type' => TemplateRegistry::FUNCTION, 'reason' => CallableFact::OPEN_UNREADABLE],
+		];
+		if (!$extension instanceof New_ || !$extension->class instanceof Name) {
+			return $opened;
+		}
+
+		$className = $extension->class->toString();
+		$effects = [];
+		foreach ([
+			['getTags', TemplateRegistry::TAG, ''],
+			['getProviders', TemplateRegistry::TAG, self::PROVIDER_PREFIX],
+			['getFilters', TemplateRegistry::FILTER, ''],
+			['getFunctions', TemplateRegistry::FUNCTION, ''],
+		] as [$getter, $type, $prefix]) {
+			$names = $this->declaredNames($className, $getter, $readSet);
+			if ($names === null) {
+				foreach ($opened as $opening) {
+					if ($opening['type'] === $type) {
+						$effects[] = $opening;
+					}
+				}
+
+				continue;
+			}
+
+			foreach ($names as $name) {
+				$effect = self::tagEffect(
+					$identity,
+					$prefix . self::bareName($getter, $name),
+					$className,
+					$frame,
+					$call,
+				);
+				$effect['type'] = $type;
+				$effects[] = $effect;
+			}
+		}
+
+		return $effects;
+	}
+
+	// A tag Latte 3 declares as an n:attribute counts under its bare name.
+	private static function bareName(string $getter, string $name): string
+	{
+		return $getter === 'getTags' && strncmp($name, 'n:', 2) === 0 ? substr($name, 2) : $name;
+	}
+
+	// The keys of the arrays an extension's getter returns; an extension not overriding it declares none. Null when a
+	// return is not an array literal with literal keys.
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<string>|null
+	 */
+	private function declaredNames(string $className, string $getter, array &$readSet): ?array
+	{
+		if (!$this->recognizer->hasClass($className)) {
+			return null;
+		}
+
+		$class = $this->recognizer->classReflectionOfType(new ObjectType($className));
+		if ($class === null) {
+			return null;
+		}
+
+		$native = $class->getNativeReflection();
+		if (!$native->hasMethod($getter)) {
+			return null;
+		}
+
+		$declaring = $native->getMethod($getter)->getDeclaringClass()->getName();
+		if (strncmp($declaring, 'Latte\\', 6) === 0) {
+			return [];
+		}
+
+		$method = $this->methodNode($className, $getter, $readSet);
+		if ($method === null) {
+			return null;
+		}
+
+		$names = [];
+		foreach ((new NodeFinder())->findInstanceOf($method[0]->stmts ?? [], Return_::class) as $return) {
+			if (!$return->expr instanceof Array_) {
+				return null;
+			}
+
+			foreach ($return->expr->items as $item) {
+				if ($item->unpack || !$item->key instanceof String_) {
+					return null;
+				}
+
+				$names[] = $item->key->value;
+			}
+		}
+
+		return $names;
+	}
+
+	// A method's declaration as parsed, with the parent class of its declaring class.
+
+	/**
+	 * @param list<string> $readSet
+	 * @return array{ClassMethod, string|null}|null
+	 */
+	private function methodNode(string $className, string $methodName, array &$readSet): ?array
+	{
+		if (!$this->recognizer->hasClass($className)) {
+			return null;
+		}
+
+		$class = $this->recognizer->classReflectionOfType(new ObjectType($className));
+		if ($class === null || !$class->getNativeReflection()->hasMethod($methodName)) {
+			return null;
+		}
+
+		$method = $class->getNativeReflection()->getMethod($methodName);
+		$file = $method->getFileName();
+		$startLine = $method->getStartLine();
+		if ($file === false || $startLine === false) {
+			return null;
+		}
+
+		$node = $this->summaries->methodNodesByLine($file)[$startLine] ?? null;
+		if ($node === null) {
+			return null;
+		}
+
+		$readSet[] = $file;
+		$parent = $method->getDeclaringClass()->getParentClass();
+
+		return [$node, $parent === false ? null : $parent->getName()];
 	}
 
 	// `$template->x = …` (and `??=`, a compound assignment, a write into an element of x), `$template->$name = …` opening

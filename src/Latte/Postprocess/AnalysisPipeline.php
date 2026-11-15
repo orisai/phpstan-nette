@@ -37,6 +37,7 @@ use PHPStan\Parser\Parser;
 use function array_key_exists;
 use function array_merge;
 use function strpos;
+use function strtolower;
 use function substr;
 
 final class AnalysisPipeline
@@ -258,6 +259,7 @@ final class AnalysisPipeline
 		}
 
 		$caseSensitive = $this->adapterAccessor->get()->family()->latteLine !== ShapeFamily::LATTE_2;
+		$bare = $this->adapterAccessor->get()->bareEngineCallables();
 
 		return [
 			new RenderTimeCallableSet(
@@ -267,6 +269,9 @@ final class AnalysisPipeline
 				null,
 				$this->renderTimeCustoms->witnessesFor('filter', $relativePath),
 				$this->renderTimeCustoms->lateFor('filter', $relativePath),
+				fn (string $name): ?array => isset($bare['filter'][strtolower($name)])
+					? null
+					: $this->renderTimeCustoms->availability('filter', $relativePath, $name, true),
 			),
 			new RenderTimeCallableSet(
 				$this->renderTimeEntries($this->renderTimeCustoms->functionsFor($relativePath)),
@@ -275,6 +280,9 @@ final class AnalysisPipeline
 				Closure::fromCallable([$this->renderTimeCustoms, 'functionExists']),
 				$this->renderTimeCustoms->witnessesFor('function', $relativePath),
 				$this->renderTimeCustoms->lateFor('function', $relativePath),
+				fn (string $name): ?array => isset($bare['function'][strtolower($name)])
+					? null
+					: $this->renderTimeCustoms->availability('function', $relativePath, $name, true),
 			),
 		];
 	}

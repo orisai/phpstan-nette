@@ -38,12 +38,16 @@ final class RenderTimeCallableSet
 
 	private bool $caseSensitive;
 
+	/** @var (BaseClosure(string): (array{certain: bool, reason: string|null}|null))|null */
+	private ?BaseClosure $configuredAvailability;
+
 	/**
 	 * @param array<string, array{string, string, bool, bool, Closure|null}> $entries
 	 * @param list<OpenSite> $openSites
 	 * @param (BaseClosure(string): bool)|null $functionExists
 	 * @param array<string, string> $witnesses
 	 * @param array<string, string> $late
+	 * @param (BaseClosure(string): (array{certain: bool, reason: string|null}|null))|null $configuredAvailability
 	 */
 	public function __construct(
 		array $entries,
@@ -51,9 +55,11 @@ final class RenderTimeCallableSet
 		bool $caseSensitive,
 		?BaseClosure $functionExists = null,
 		array $witnesses = [],
-		array $late = []
+		array $late = [],
+		?BaseClosure $configuredAvailability = null
 	)
 	{
+		$this->configuredAvailability = $configuredAvailability;
 		foreach ($witnesses as $name => $witness) {
 			$this->witnesses[$caseSensitive ? $name : strtolower($name)] ??= $witness;
 		}
@@ -123,6 +129,17 @@ final class RenderTimeCallableSet
 	public function lateRegistration(string $writtenName): ?string
 	{
 		return $this->late[$this->caseSensitive ? $writtenName : strtolower($writtenName)] ?? null;
+	}
+
+	// Whether a name the configured engine has exists on every way: a way through a Latte\Engine of its own has only
+	// what it registers. Null when every way has it.
+
+	/**
+	 * @return array{certain: bool, reason: string|null}|null
+	 */
+	public function configuredAvailability(string $name): ?array
+	{
+		return $this->configuredAvailability === null ? null : ($this->configuredAvailability)($name);
 	}
 
 	public function hasFunction(string $name): bool
