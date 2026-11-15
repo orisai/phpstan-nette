@@ -296,11 +296,16 @@ final class RenderTimeCustoms
 
 			$resolved[$type][$name] = $fact;
 			if ($lacking !== null) {
-				$resolved['witness' . $type][$name] = sprintf(
-					'it is registered when %s renders this template, but not when %s does',
-					$defining->getLabel(),
-					$lacking->getLabel(),
-				);
+				$resolved['witness' . $type][$name] = $defining->getLabel() === $lacking->getLabel()
+					? sprintf(
+						'%s registers it on some of its renders reaching this template only',
+						$defining->getLabel(),
+					)
+					: sprintf(
+						'it is registered when %s renders this template, but not when %s does',
+						$defining->getLabel(),
+						$lacking->getLabel(),
+					);
 			} elseif ($maybe !== null) {
 				$resolved['witness' . $type][$name] = sprintf(
 					'%s registers it only %s',

@@ -113,7 +113,6 @@ final class RendererVariables
 		while ($queue !== []) {
 			$template = array_pop($queue);
 			$records = $this->store->recordsForTemplate($template);
-			$includers = 0;
 			foreach ($this->index->incomingEdges($template) as $edge) {
 				$site = $edge['site'];
 				if ($site->getKind() === IncludeTarget::KIND_DISCOVERY) {
@@ -128,16 +127,10 @@ final class RendererVariables
 					continue;
 				}
 
-				$includers++;
 				if (!isset($visited[$includer])) {
 					$visited[$includer] = true;
 					$queue[] = $includer;
 				}
-			}
-
-			if ($records === [] && $includers === 0 && $template !== $projectRelativePath) {
-				$context = self::lackingContext($template . ', which no known renderer renders,');
-				$selected["\x01" . $context->getLabel()] = ['', $context];
 			}
 
 			foreach ($records as $record) {
@@ -317,11 +310,13 @@ final class RendererVariables
 				? $typeList[0]
 				: DeclarationInjector::flatUnion($typeList);
 			if ($lacking !== null) {
-				$resolved['maybe'][$name] = sprintf(
-					'it is assigned when %s renders this template, but not when %s does',
-					$defining->getLabel(),
-					$lacking->getLabel(),
-				);
+				$resolved['maybe'][$name] = $defining->getLabel() === $lacking->getLabel()
+					? sprintf('%s assigns it on some of its renders reaching this template only', $defining->getLabel())
+					: sprintf(
+						'it is assigned when %s renders this template, but not when %s does',
+						$defining->getLabel(),
+						$lacking->getLabel(),
+					);
 			} elseif ($maybe !== null) {
 				$resolved['maybe'][$name] = sprintf(
 					'%s assigns it only %s',

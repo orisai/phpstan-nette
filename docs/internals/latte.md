@@ -2221,8 +2221,11 @@ testManyActionsAndSequentialBranchesStaySmall` pins forty actions under a twenty
 rendered assigns it, so the renderers are those of every way reaching it: its own discovery records and, walking up
 every include, embed, import and layout edge, the records of every template above it — the template the engine renders
 it for passes it its variables. A way that hands the template none of the includer's variables (a `{sandbox}`, an
-include under `includeIsolation`) and a template above it that no known renderer renders count as renders assigning
-nothing, so what the others assign is possibly undefined there, never certain. Per record the same
+include under `includeIsolation`) counts as a render assigning nothing, so what the others assign is possibly
+undefined there, never certain; a template above it no known renderer renders is no way the trace knows of (as for
+the render-time filters) and adds nothing. Two renders under the same label (two render calls of one method, or one
+render reaching the template through two templates above it) differing is said once: `X::render() assigns it on some
+of its renders reaching this template only`. Per record the same
 render contexts are selected as for the filters (`RenderContextSelection`, *Which paths render a candidate*): a view
 no path renders counts with the class-wide assignments, each `maybe` because the template is only rendered elsewhere.
 A renderer whose resolved template class is neither Nette's `DefaultTemplate`, the bridge's `Template` it extends nor the bare `Template` floor (nor
