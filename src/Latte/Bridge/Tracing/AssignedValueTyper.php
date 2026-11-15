@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
@@ -52,6 +53,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\CallableType;
+use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ErrorType;
@@ -87,6 +89,8 @@ final class AssignedValueTyper
 
 	private const MAX_DEPTH = 6;
 
+	private const MAX_SHAPE_ITEMS = 32;
+
 	private const SOURCE_EXPR = 'expr';
 
 	private const SOURCE_VALUE = 'value';
@@ -94,6 +98,12 @@ final class AssignedValueTyper
 	private const SOURCE_KEY = 'key';
 
 	private const SOURCE_STRING = 'string';
+
+	private const SOURCE_ELEMENT = 'element';
+
+	private const SOURCE_NESTED = 'nested';
+
+	private const SOURCE_OFFSET = 'offset';
 
 	/** @var array<string, true> */
 	private array $resolving = [];
@@ -107,7 +117,7 @@ final class AssignedValueTyper
 	/** @var PhpClosure(string): bool */
 	private PhpClosure $isFirstParty;
 
-	/** @var array<string, array<string, list<array{self::SOURCE_*, Expr}>|null>> */
+	/** @var array<string, array<string, list<array{self::SOURCE_*, Expr, Type|null}>|null>> */
 	private array $locals = [];
 
 	/**
@@ -192,6 +202,13 @@ final class AssignedValueTyper
 	{
 		if ($depth > self::MAX_DEPTH) {
 			return null;
+		}
+
+		if ($expr instanceof Array_) {
+			$array = $this->arrayLiteralType($expr, $frame, $readSet, $depth);
+			if ($array !== null) {
+				return $array;
+			}
 		}
 
 		$literal = $this->recognizer->literalType($expr);
@@ -438,9 +455,16 @@ final class AssignedValueTyper
 		$this->resolving[$key] = true;
 		try {
 			$types = [];
-			foreach ($assigned as [$kind, $source]) {
+			$elements = [];
+			foreach ($assigned as [$kind, $source, $offset]) {
 				if ($kind === self::SOURCE_STRING) {
 					$types[] = new StringType();
+
+					continue;
+				}
+
+				if ($kind === self::SOURCE_NESTED) {
+					$elements[] = new MixedType();
 
 					continue;
 				}
@@ -450,10 +474,22 @@ final class AssignedValueTyper
 					return null;
 				}
 
+				if ($kind === self::SOURCE_ELEMENT) {
+					$elements[] = $type;
+
+					continue;
+				}
+
 				if ($kind === self::SOURCE_VALUE) {
 					$type = $type->getIterableValueType();
 				} elseif ($kind === self::SOURCE_KEY) {
 					$type = $type->getIterableKeyType();
+				} elseif ($kind === self::SOURCE_OFFSET && $offset !== null) {
+					if (!$type->isOffsetAccessible()->yes()) {
+						return null;
+					}
+
+					$type = $type->getOffsetValueType($offset);
 				}
 
 				$types[] = $type;
@@ -462,7 +498,80 @@ final class AssignedValueTyper
 			unset($this->resolving[$key]);
 		}
 
-		return TypeCombinator::union(...$types);
+		return $elements === [] ? TypeCombinator::union(...$types) : self::withElements($types, $elements);
+	}
+
+	// An array literal of literal keys as its shape, up to a bound; its values typed as far as they can be.
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function arrayLiteralType(Array_ $array, Frame $frame, array &$readSet, int $depth): ?Type
+	{
+		if (count($array->items) > self::MAX_SHAPE_ITEMS) {
+			return null;
+		}
+
+		$builder = ConstantArrayTypeBuilder::createEmpty();
+		foreach ($array->items as $item) {
+			if ($item->unpack || $item->byRef) {
+				return null;
+			}
+
+			if ($item->key === null) {
+				$key = null;
+			} elseif ($item->key instanceof String_) {
+				$key = new ConstantStringType($item->key->value);
+			} elseif ($item->key instanceof Int_) {
+				$key = new ConstantIntegerType($item->key->value);
+			} else {
+				return null;
+			}
+
+			$builder->setOffsetValueType(
+				$key,
+				$this->resolve($item->value, $frame, $readSet, $depth + 1) ?? new MixedType(),
+			);
+		}
+
+		return $builder->getArray();
+	}
+
+	// A local some statement writes elements into is an array of everything it may hold: the values of each array it is
+	// assigned and every value written, keyed by any key. A value it holds that is neither an array nor null (a
+	// string, an ArrayAccess object) leaves it unknown.
+
+	/**
+	 * @param list<Type> $types
+	 * @param non-empty-list<Type> $elements
+	 */
+	private static function withElements(array $types, array $elements): ?Type
+	{
+		$held = [];
+		foreach ($types as $type) {
+			if ($type->isNull()->yes()) {
+				$held[] = $type;
+
+				continue;
+			}
+
+			if (!$type->isArray()->yes()) {
+				return null;
+			}
+
+			if ($type->isIterableAtLeastOnce()->no()) {
+				continue;
+			}
+
+			$elements[] = $type->getIterableValueType();
+		}
+
+		$held[] = new ArrayType(
+			TypeCombinator::union(new IntegerType(), new StringType()),
+			TypeCombinator::union(...$elements),
+		);
+
+		return TypeCombinator::union(...$held);
 	}
 
 	// What a local is assigned anywhere in the body - flow-insensitive, so the type is the union of every value it
@@ -471,7 +580,7 @@ final class AssignedValueTyper
 	// locals are its own.
 
 	/**
-	 * @return array<string, list<array{self::SOURCE_*, Expr}>|null>
+	 * @return array<string, list<array{self::SOURCE_*, Expr, Type|null}>|null>
 	 */
 	private function assignmentsOf(Frame $frame): array
 	{
@@ -500,20 +609,27 @@ final class AssignedValueTyper
 				|| $candidate instanceof Global_
 				|| $candidate instanceof Static_,
 		);
+		$destructured = [];
 		foreach ($binders as $binder) {
-			if (isset($nested[spl_object_id($binder)])) {
+			if ($binder instanceof Assign && ($binder->var instanceof List_ || $binder->var instanceof Array_)) {
+				$destructured[spl_object_id($binder->var)] = true;
+			}
+		}
+
+		foreach ($binders as $binder) {
+			if (isset($nested[spl_object_id($binder)]) || isset($destructured[spl_object_id($binder)])) {
 				continue;
 			}
 
 			$sources = self::sourcesOf($binder);
 			if ($sources !== null) {
-				foreach ($sources as [$name, $kind, $source]) {
+				foreach ($sources as [$name, $kind, $source, $offset]) {
 					if (!array_key_exists($name, $locals)) {
 						$locals[$name] = [];
 					}
 
 					if ($locals[$name] !== null) {
-						$locals[$name][] = [$kind, $source];
+						$locals[$name][] = [$kind, $source, $offset];
 					}
 				}
 
@@ -531,12 +647,29 @@ final class AssignedValueTyper
 	}
 
 	/**
-	 * @return list<array{string, self::SOURCE_*, Expr}>|null
+	 * @return list<array{string, self::SOURCE_*, Expr, Type|null}>|null
 	 */
 	private static function sourcesOf(Node $binder): ?array
 	{
 		if ($binder instanceof Assign && $binder->var instanceof Variable && is_string($binder->var->name)) {
-			return [[$binder->var->name, self::SOURCE_EXPR, $binder->expr]];
+			return [[$binder->var->name, self::SOURCE_EXPR, $binder->expr, null]];
+		}
+
+		if ($binder instanceof Assign && $binder->var instanceof ArrayDimFetch) {
+			$root = $binder->var->var;
+			$kind = self::SOURCE_ELEMENT;
+			while ($root instanceof ArrayDimFetch) {
+				$root = $root->var;
+				$kind = self::SOURCE_NESTED;
+			}
+
+			return $root instanceof Variable && is_string($root->name) && $root->name !== 'this'
+				? [[$root->name, $kind, $binder->expr, null]]
+				: null;
+		}
+
+		if ($binder instanceof Assign && ($binder->var instanceof List_ || $binder->var instanceof Array_)) {
+			return self::destructuredSources($binder->var, $binder->expr);
 		}
 
 		if (
@@ -548,6 +681,7 @@ final class AssignedValueTyper
 				$binder->var->name,
 				$binder instanceof AssignOp\Concat ? self::SOURCE_STRING : self::SOURCE_EXPR,
 				$binder->expr,
+				null,
 			]];
 		}
 
@@ -558,15 +692,53 @@ final class AssignedValueTyper
 			&& is_string($binder->valueVar->name)
 			&& ($binder->keyVar === null || ($binder->keyVar instanceof Variable && is_string($binder->keyVar->name)))
 		) {
-			$sources = [[$binder->valueVar->name, self::SOURCE_VALUE, $binder->expr]];
+			$sources = [[$binder->valueVar->name, self::SOURCE_VALUE, $binder->expr, null]];
 			if ($binder->keyVar instanceof Variable) {
-				$sources[] = [$binder->keyVar->name, self::SOURCE_KEY, $binder->expr];
+				$sources[] = [$binder->keyVar->name, self::SOURCE_KEY, $binder->expr, null];
 			}
 
 			return $sources;
 		}
 
 		return null;
+	}
+
+	// `[$a, 'k' => $b] = $value`: each local the value's offset; a nested list, a reference or a computed key binds the
+	// locals another way.
+
+	/**
+	 * @param List_|Array_ $target
+	 * @return list<array{string, self::SOURCE_*, Expr, Type|null}>|null
+	 */
+	private static function destructuredSources(Expr $target, Expr $value): ?array
+	{
+		$sources = [];
+		$position = 0;
+		foreach ($target->items as $item) {
+			if ($item === null) {
+				$position++;
+
+				continue;
+			}
+
+			if ($item->byRef || $item->unpack || !$item->value instanceof Variable || !is_string($item->value->name)) {
+				return null;
+			}
+
+			if ($item->key === null) {
+				$offset = new ConstantIntegerType($position++);
+			} elseif ($item->key instanceof String_) {
+				$offset = new ConstantStringType($item->key->value);
+			} elseif ($item->key instanceof Int_) {
+				$offset = new ConstantIntegerType($item->key->value);
+			} else {
+				return null;
+			}
+
+			$sources[] = [$item->value->name, self::SOURCE_OFFSET, $value, $offset];
+		}
+
+		return $sources;
 	}
 
 	/**
