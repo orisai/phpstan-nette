@@ -144,7 +144,7 @@ final class RendererVariables
 
 				$contexts = $this->tracesVariables($facts)
 					? self::contextsReaching($className, $facts, $record['kind'], $record['view'], $template)
-					: [self::interfaceContext($className)];
+					: self::engineContextsReaching($className, $facts, $record['kind'], $record['view'], $template);
 
 				// A template above that no path of its renderer renders is a way down to this one only when no
 				// known one is.
@@ -222,6 +222,37 @@ final class RendererVariables
 		$reaching = RenderContextSelection::reaching($facts, $kind, $view, $template);
 
 		return $reaching === [] ? $facts->getRenderContexts() : $reaching;
+	}
+
+	// A renderer whose template class declares its variables: its renders through an engine of its own still pass what
+	// they pass, every other way is the interface.
+
+	/**
+	 * @return list<RenderContextFact>
+	 */
+	private static function engineContextsReaching(
+		string $className,
+		PhpRenderFacts $facts,
+		string $kind,
+		?string $view,
+		string $template
+	): array
+	{
+		$engine = [];
+		$other = false;
+		foreach (self::contextsReaching($className, $facts, $kind, $view, $template) as $context) {
+			if ($context->isEngine()) {
+				$engine[] = $context;
+			} else {
+				$other = true;
+			}
+		}
+
+		if ($other || $engine === []) {
+			$engine[] = self::interfaceContext($className);
+		}
+
+		return $engine;
 	}
 
 	// A renderer without a render the walk sees: its assignments anywhere, a conditional one as maybe - every one when

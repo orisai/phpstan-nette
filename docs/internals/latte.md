@@ -558,7 +558,11 @@ target that doesn't exist on disk → `orisai.nette.latte.unknownInclude`. A tar
 `orisai.nette.latte.dynamicExtends`; the site's own argument expressions are still analyzed, the target itself
 is not followed. `{include #block}` against a block absent from every reachable block table →
 `orisai.nette.latte.unknownBlock` (with the suppression carve-outs below); `{ifset #block}`/`{elseifset #block}`
-are guards and never error. Include chains that cycle are cut with `orisai.nette.latte.includeCycle` at the
+are guards and never error, and an include of that block inside the guarded branch is not checked either —
+`{ifset #name}`, `{ifset block name}`, `{elseifset #name}`, `n:ifset="#name"` and Latte 3's `{if hasBlock(name)}`
+all compile to an `if` asking `$this->hasBlock('name')` (alone or as an `&&` operand), and `GuardedBlockScanner`
+reads the `$this->renderBlock('name', …)` calls in that branch off the compiled code, by block name and line; an
+`{else}` branch stays checked. Include chains that cycle are cut with `orisai.nette.latte.includeCycle` at the
 closing edge.
 
 ### Include isolation (`orisai.nette.latte.includeIsolation`)
@@ -2207,7 +2211,14 @@ moment of the render.
 (`PhpRenderWalk::usesAnEngine()`), and every public method of a class that is neither a presenter nor a control is an
 entry of its own (`Lifecycle::external()`). The engine is a template object of its own (`engine:` identities): its
 `addFilter()`/`addFunction()` register on it, its `render($file, $params)` / `renderToString($file, $params)` render
-with them, the parameters assigned right before the render.
+with them, the parameters assigned right before the render. No template factory sets such an engine up: a render
+through it is marked (`RenderContextFact::isEngine()`), and the factory's variables (`$user`, `$baseUrl`,
+`$control`, …) are claimed only on the other ways. A factory variable an engine way does not pass is possibly
+undefined, one it passes joins its type with the factory's, and one an engine way may pass in an array it does not
+spell out is `mixed` there (`FactoryProvidedVars::joinedWithEngineWays()`); a template only engines render gets none.
+A renderer whose template class declares its variables keeps its engine renders traced. The factory's providers
+(`uiControl`, `uiPresenter`) and the configured engine's filters are not on a bare engine either; the analysis keeps
+them for every template, which misses an error there rather than inventing one.
 
 **Harvest.** `TemplateEffects` reads, on the same template receivers as the filters (never the engine):
 `$template->x = …`, `??=` and a compound assignment, a write into an element (`$template->x[] = …`, an array that
@@ -2216,7 +2227,12 @@ keeps what `x` held), `setParameters(['x' => …])`, `add('x', …)` and `render
 `Template::render()` copies them there. The parameters may be an array literal, a `+` of them, a local the method
 builds an array in (one literal, then element writes `$data['x'] = …` — each maybe unless written by a statement of the
 method body itself), an array a method of the traced object returns (a key some return lacks is maybe), or an object,
-whose public properties are the parameters. A parameter of the method itself, filled by its callers, opens the set. A dynamic name (`$template->$name = …`, `add($name, …)`) or an array whose keys
+whose public properties are the parameters. A parameter of the method itself takes what each call passes for it
+(`Frame::boundParameter()`): the composer enters a first-party method once per call site, with the caller's frame
+and the call, so each call site is a way of its own and the join decides — a key one call lacks is maybe, an argument
+the trace cannot read opens that way. A body entered from outside (a public method as an entry, a method no path
+calls) has no call, so its parameter opens the set; a public method also called inside keeps the keys its inner
+callers pass, typed and possibly undefined. A dynamic name (`$template->$name = …`, `add($name, …)`) or an array whose keys
 are not literal (`setParameters($values)`, `render($file, $values)`) opens the variable set of that object
 (`CallableFact::OPEN_DYNAMIC_NAME`, `OPEN_PARAMETERS`). An assignment after the render is `late` for it, like a
 filter.
@@ -2439,8 +2455,9 @@ so that a change to the walk that silently shrinks or grows it is noticed.
 - **Event and callback renders are not entries.** Handlers registered on `onAnchor[]`/`onRender[]` and other
   callables writing the template are not followed; a template property written in one object and rendered by
   another is not linked.
-- **A block-existence guard does not shield an include.** `{include #name}` inside `{ifset #name}` still reports
-  the block as unknown when no linked template defines it.
+- **Providers and filters of a bare engine are not narrowed.** A template rendered only through a `Latte\Engine` of
+  its own has no `uiControl`/`uiPresenter` provider and none of the configured engine's filters at runtime; `{link}`
+  or an application filter there is not reported.
 
 - **Latte 2's `$iterations` counters are kept function-wide.** A counter's increment reads the counter, so liveness
   cannot tell a counter feeding only itself from one the template reads; `ImplicitBindingPruner` keeps every counter

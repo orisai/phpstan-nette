@@ -226,11 +226,13 @@ final class ContextResolver
 		}
 
 		$factoryProvenance = $this->factoryProvidedVars->provenanceFor($rel);
+		$factoryMaybe = $this->factoryProvidedVars->maybeFor($rel);
 
 		$overlaid = [];
 		foreach ($contexts as $context) {
 			$vars = $context->getVars();
 			$provenance = $context->getProvenance();
+			$maybe = $context->getMaybe();
 			foreach ($factoryVars as $name => $type) {
 				if (array_key_exists($name, $vars)) {
 					continue;
@@ -238,9 +240,19 @@ final class ContextResolver
 
 				$vars[$name] = $type;
 				$provenance[$name] = $factoryProvenance[$name] ?? 'factory:?';
+				if (isset($factoryMaybe[$name])) {
+					$maybe[$name] = $factoryMaybe[$name];
+				}
 			}
 
-			$overlaid[] = $context->withVars($vars, $provenance);
+			$overlaid[] = new TemplateContext(
+				$vars,
+				$context->getChain(),
+				$provenance,
+				$maybe,
+				$context->getLate(),
+				$context->getOpen(),
+			);
 		}
 
 		return $overlaid;

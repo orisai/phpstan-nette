@@ -226,7 +226,7 @@ final class LatteRoutingParser implements Parser
 		$contexts = $this->contextResolver->contextsFor($relativePath);
 
 		$stmts = $this->pipeline->process($compiled, $declarations, $contexts, $relativePath);
-		$edgeDiagnostics = $this->contractChecker->check($relativePath, $contexts);
+		$edgeDiagnostics = $this->contractChecker->check($relativePath, $contexts, $this->pipeline->getGuardedBlocks());
 		$consistencyDiagnostics = $this->consistencyChecker->check($declarations, $file, $relativePath);
 		$providerDiagnostics = $this->providerAvailabilityChecker !== null
 			? $this->providerAvailabilityChecker->check($relativePath, $this->pipeline->getProviderMacroSites())

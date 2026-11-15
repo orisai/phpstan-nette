@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
 
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function array_replace_recursive;
 use function in_array;
@@ -771,6 +772,202 @@ PHP);
 				'default.latte:2 nullCoalesce.variable Variable $alone on left side of ??= is never defined.',
 				'default.latte:3 nullCoalesce.variable Variable $typed on left side of ??= is never defined.',
 				'default.latte:4 nullCoalesce.variable Variable $given on left side of ??= always exists and is not nullable.',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testATemplateRenderedThroughABareEngineGetsNoFactoryVariables(): void
+	{
+		$this->project->write('src/Mailer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Mailer
+{
+
+	/**
+	 * @param array<string, mixed> $data
+	 */
+	public function open(array $data): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/open.latte', $data);
+	}
+
+	public function spelled(string $name): string
+	{
+		return $this->html(['user' => $name]);
+	}
+
+	public function shared(): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/both.latte', ['title' => 'x']);
+	}
+
+	public function passing(): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/union.latte', ['user' => 'u']);
+	}
+
+	/**
+	 * @param array<string, mixed> $data
+	 */
+	/**
+	 * @param array<string, mixed> $data
+	 */
+	private function html(array $data): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/spelled.latte', $data);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/BothControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class BothControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/both.latte');
+		$template->render();
+	}
+
+	public function renderUnion(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/union.latte');
+		$template->render();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/open.latte', "{\$user->name}\n");
+		$this->project->write('src/spelled.latte', "{\$user->name}\n");
+		$this->project->write('src/both.latte', "{\$user->name}\n");
+		$this->project->write('src/union.latte', "{\$user->name}\n");
+
+		self::assertSame(
+			[
+				'both.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $user might not be defined - Mailer::shared() renders this template through a Latte\Engine without it, and no template factory sets it up there.',
+				'both.latte:1 property.notFound Access to an undefined property Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Includes\\Fixtures\\App\\FactoryVarsUserReplica::$name.',
+				'open.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $user might not be defined - its renderer Mailer passes template variables in an array it does not spell out in Mailer::open(), so the variables of this template are not known completely.',
+				'spelled.latte:1 property.nonObject Cannot access property $name on string.',
+				'union.latte:1 property.nonObject Cannot access property $name on string|Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Includes\\Fixtures\\App\\FactoryVarsUserReplica.',
+			],
+			$this->analyse(['orisai' => ['nette' => ['latte' => [
+				'templateFactoryContainerLoader' => __DIR__ . '/../../../Unit/Latte/Includes/Fixtures/factory-vars-wired-container-loader.php',
+			]]]]),
+		);
+	}
+
+	public function testRenderParametersBoundFromTheCallsOfAMethod(): void
+	{
+		$this->project->write('src/Sheets.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Sheets
+{
+
+	public function both(int $id): string
+	{
+		return $this->html(['id' => $id, 'name' => 'a']) . $this->html(['id' => 'x']);
+	}
+
+	public function nested(): string
+	{
+		return $this->wrap(['id' => 1]);
+	}
+
+	/**
+	 * @param array<string, mixed> $data
+	 */
+	public function exposed(array $data): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/exposed.latte', $data);
+	}
+
+	public function exposedInside(): string
+	{
+		return $this->exposed(['id' => 1]);
+	}
+
+	public function countdown(int $left): string
+	{
+		return $left > 0 ? $this->countdown($left - 1) : $this->html(['id' => $left, 'name' => 'b']);
+	}
+
+	/**
+	 * @param array<string, mixed> $data
+	 */
+	private function wrap(array $data): string
+	{
+		return $this->html($data);
+	}
+
+	/**
+	 * @param array<string, mixed> $data
+	 */
+	private function html(array $data): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/sheet.latte', $data);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/sheet.latte', "{\$id->x}{\$name->x}\n");
+		$this->project->write('src/exposed.latte', "{\$id->x}\n");
+
+		self::assertSame(
+			[
+				'exposed.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $id might not be defined - it is assigned when Sheets::exposedInside() renders this template, but not when Sheets::exposed() does.',
+				'exposed.latte:1 property.nonObject Cannot access property $x on int.',
+				'sheet.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $name might not be defined - it is assigned when Sheets::both() renders this template, but not when Sheets::nested() does.',
+				'sheet.latte:1 property.nonObject Cannot access property $x on int|string.',
+				'sheet.latte:1 property.nonObject Cannot access property $x on string.',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testABlockExistenceCheckGuardsTheInclude(): void
+	{
+		$this->project->write('src/BlockControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class BlockControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/blocks.latte');
+	}
+
+}
+
+PHP);
+		$latte3 = InstalledVersionsGuard::satisfies('latte/latte', '>=3.0');
+		$this->project->write(
+			'src/blocks.latte',
+			"{ifset #a}{include #a}{/ifset}\n"
+				. "{ifset block b, c}{include block b}{/ifset}\n"
+				. "<div n:ifset=\"#c\">{include #c}</div>\n"
+				. "{ifset #d}{elseifset #e}{include #e}{else}{include #d}{/ifset}\n"
+				. ($latte3 ? "{if hasBlock(f)}{include #f}{/if}\n" : "{ifset #f}{include #f}{/ifset}\n")
+				. "{include #g}\n",
+		);
+
+		self::assertSame(
+			[
+				"blocks.latte:4 orisai.nette.latte.unknownBlock Block 'd' is not reachable from 'src/blocks.latte'.",
+				"blocks.latte:6 orisai.nette.latte.unknownBlock Block 'g' is not reachable from 'src/blocks.latte'.",
 			],
 			$this->analyse(),
 		);

@@ -17,7 +17,7 @@ use const SORT_STRING;
  * @phpstan-type FileAlternative array{kind: 'literal'|'pattern'|'unknown', path: string}
  * @phpstan-type Opening array{type: 'filter'|'function'|'variable', reason: CallableFact::OPEN_*, method: string}
  * @phpstan-type RegistrationShape array{always: bool, fact: array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}, reason: string|null}
- * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>}
+ * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool}
  */
 final class RenderContextFact
 {
@@ -54,6 +54,8 @@ final class RenderContextFact
 	/** @var list<FileAlternative> */
 	private array $alternatives;
 
+	private bool $engine;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
@@ -76,10 +78,12 @@ final class RenderContextFact
 		array $lateFunctions,
 		array $variables = [],
 		array $lateVariables = [],
-		array $alternatives = []
+		array $alternatives = [],
+		bool $engine = false
 	)
 	{
 		$this->alternatives = $alternatives;
+		$this->engine = $engine;
 		ksort($variables, SORT_STRING);
 		sort($lateVariables, SORT_STRING);
 		$this->variables = $variables;
@@ -117,6 +121,7 @@ final class RenderContextFact
 			$data['variables'],
 			$data['lateVariables'],
 			$data['alternatives'],
+			$data['engine'],
 		);
 	}
 
@@ -185,6 +190,13 @@ final class RenderContextFact
 		return $this->alternatives;
 	}
 
+	// A render through a Latte\Engine of its own, which no template factory set up: no factory variables, providers or
+	// filters of the factory reach it.
+	public function isEngine(): bool
+	{
+		return $this->engine;
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -211,6 +223,7 @@ final class RenderContextFact
 			'variables' => $this->variables,
 			'lateVariables' => $this->lateVariables,
 			'alternatives' => $this->alternatives,
+			'engine' => $this->engine,
 		];
 	}
 

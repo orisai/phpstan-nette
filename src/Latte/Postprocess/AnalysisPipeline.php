@@ -64,6 +64,9 @@ final class AnalysisPipeline
 	/** @var list<array{macro: string, provider: string, line: int}> */
 	private array $lastProviderMacroSites = [];
 
+	/** @var array<string, array<int, true>> */
+	private array $lastGuardedBlocks = [];
+
 	private ProviderMacroScanner $providerMacroScanner;
 
 	private bool $narrowingEnabled;
@@ -125,6 +128,7 @@ final class AnalysisPipeline
 	{
 		$this->lastDiagnostics = [];
 		$this->lastProviderMacroSites = [];
+		$this->lastGuardedBlocks = [];
 		$phpSource = $compiled->getPhpSource();
 		if ($phpSource === null) {
 			$this->lastDiagnostics = $compiled->getDiagnostics();
@@ -153,6 +157,7 @@ final class AnalysisPipeline
 	{
 		$this->lastDiagnostics = [];
 		$this->lastProviderMacroSites = [];
+		$this->lastGuardedBlocks = [];
 		$phpSource = $compiled->getPhpSource();
 		if ($phpSource === null) {
 			$this->lastDiagnostics = $compiled->getDiagnostics();
@@ -199,6 +204,16 @@ final class AnalysisPipeline
 	public function getProviderMacroSites(): array
 	{
 		return $this->lastProviderMacroSites;
+	}
+
+	// The block renders a block-existence check guards, by block name and line, from the most recent process() call.
+
+	/**
+	 * @return array<string, array<int, true>>
+	 */
+	public function getGuardedBlocks(): array
+	{
+		return $this->lastGuardedBlocks;
 	}
 
 	// Lazy: AnalysisPipeline is a constructor-injected, eagerly-instantiated dependency of
@@ -346,6 +361,7 @@ final class AnalysisPipeline
 		$adapter = $this->adapterAccessor->get();
 		$lineMapper = new LineMapper($adapter->lineMarkerPattern());
 		$lineMapper->remap($stmts, $lineMapper->buildMap($phpSource));
+		$this->lastGuardedBlocks = (new GuardedBlockScanner())->scan($stmts);
 
 		$injectorDiagnostics = $this->declarationInjector->inject(
 			$stmts,
