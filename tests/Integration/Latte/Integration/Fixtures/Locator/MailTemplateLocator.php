@@ -8,7 +8,8 @@ use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use function dirname;
 
 // A mail manager's own rule, shared as code: createMessage('name', $params) renders mail/<name>.latte next to the
-// caller through the template factory; a name it cannot read is any template of that directory.
+// caller through the template factory, which adds $brand to every message; a name it cannot read is any template of
+// that directory.
 final class MailTemplateLocator implements TemplateLocator
 {
 
@@ -28,10 +29,10 @@ final class MailTemplateLocator implements TemplateLocator
 		if ($name === null) {
 			$call->dependsOnDirectoryListing($directory);
 
-			return new LocatedTemplates([$directory . '/*.latte'], 1, true);
+			return new LocatedTemplates([$directory . '/*.latte'], 1, true, ['brand']);
 		}
 
-		return new LocatedTemplates([$directory . '/' . $name . '.latte'], 1, true);
+		return new LocatedTemplates([$directory . '/' . $name . '.latte'], 1, true, ['brand']);
 	}
 
 }
