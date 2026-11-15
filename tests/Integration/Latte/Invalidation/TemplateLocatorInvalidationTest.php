@@ -3,7 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
 use Nette\Utils\FileSystem;
-use Tests\OriPhpstan\Nette\Integration\Latte\Integration\Fixtures\Locator\ScriptedTemplateLocator;
+use Tests\OriPhpstan\Nette\Integration\Latte\Locator\ScriptedTemplateLocator;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function implode;
 use function is_file;

@@ -7,8 +7,10 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function in_array;
+use function preg_match;
 use function sort;
 use function str_replace;
+use function strpos;
 
 // Tags follow the tracing of filters: registered on the engine of every way before the render is known, on some ways
 // or by a registration the trace cannot read possibly unknown, only afterwards or on no way unknown; a way through a
@@ -77,12 +79,6 @@ PHP);
 			"some.latte:1 orisai.nette.latte.possiblyUnknownMacro Latte macro or attribute 'note' might not exist. | Mails::some() registers it only conditionally.",
 		];
 		if (!$latte3) {
-			foreach (['bare', 'shared'] as $cached) {
-				$expected[] = "$cached.latte:1 argument.type Parameter #1 \$parents of static method Nette\\Bridges\\CacheLatte\\CacheMacro::endCache() expects array<Nette\\Caching\\OutputHelper>, array|null given.";
-				$expected[] = "$cached.latte:1 argument.type Parameter #1 \$parents of static method Nette\\Bridges\\CacheLatte\\CacheMacro::rollback() expects array<Nette\\Caching\\OutputHelper>, array|null given.";
-				$expected[] = "$cached.latte:1 if.condNotBoolean Only booleans are allowed in an if condition, Nette\\Caching\\OutputHelper|stdClass|null given.";
-			}
-
 			$expected[] = 'ui.latte:1 orisai.nette.latte.providerUnavailable {link}/n:href needs the uiControl provider, which is undefined here. | Mails::ui() renders this template through a Latte\\Engine that does not register it, so this macro fatals at runtime.';
 		}
 
@@ -307,7 +303,14 @@ PHP;
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			if (in_array($message['identifier'], self::UNRELATED_IDENTIFIERS, true)) {
+			// The vendor cache macro's generated code types differently across nette/caching versions.
+			if (
+				in_array($message['identifier'], self::UNRELATED_IDENTIFIERS, true)
+				|| (strpos((string) $message['identifier'], 'orisai.') !== 0 && preg_match(
+					'~/(bare|shared)\.latte$~',
+					$message['file'],
+				) === 1)
+			) {
 				continue;
 			}
 

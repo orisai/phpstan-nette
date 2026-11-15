@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration\Fixtures\Locator;
+namespace Tests\OriPhpstan\Nette\Integration\Latte\Locator;
 
 use OriPhpstan\Nette\Latte\Locator\LocatedTemplates;
 use OriPhpstan\Nette\Latte\Locator\LocatorCall;
