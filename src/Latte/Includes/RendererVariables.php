@@ -107,6 +107,8 @@ final class RendererVariables
 
 		/** @var array<string, array{string, RenderContextFact}> $selected */
 		$selected = [];
+		/** @var array<string, array{string, RenderContextFact}> $unrendered */
+		$unrendered = [];
 		$traced = false;
 		$visited = [$projectRelativePath => true];
 		$queue = [$projectRelativePath];
@@ -143,16 +145,28 @@ final class RendererVariables
 				$contexts = $this->tracesVariables($facts)
 					? self::contextsReaching($className, $facts, $record['kind'], $record['view'], $template)
 					: [self::interfaceContext($className)];
+
+				// A template above that no path of its renderer renders is a way down to this one only when no
+				// known one is.
+				$elsewhere = $template !== $projectRelativePath
+					&& RenderContextSelection::isUnrendered($facts, $record['kind'], $record['view'], $template);
 				foreach ($contexts as $context) {
+					$key = $className . "\0" . $context->getLabel() . "\0" . sha1(serialize($context->toArray()));
+					if ($elsewhere) {
+						$unrendered[$key] = [$className, $context];
+
+						continue;
+					}
+
 					$traced = $traced || $context->getLabel() !== self::interfaceLabel($className);
-					$selected[$className . "\0" . $context->getLabel() . "\0" . sha1(
-						serialize($context->toArray()),
-					)] = [
-						$className,
-						$context,
-					];
+					$selected[$key] = [$className, $context];
 				}
 			}
+		}
+
+		if (!$traced && $unrendered !== []) {
+			$selected += $unrendered;
+			$traced = true;
 		}
 
 		if (!$traced) {

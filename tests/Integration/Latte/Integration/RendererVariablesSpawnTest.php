@@ -464,6 +464,26 @@ PHP);
 		$this->project->write('src/templates/table.latte', "{include 'row.latte'}\n");
 		$this->project->write('src/templates/row.latte', "{\$total}\n");
 
+		$this->project->write('src/MovedPresenter.php', self::presenter('MovedPresenter', <<<'PHP'
+	public function actionOld(): void
+	{
+		$this->setView('new');
+	}
+
+	protected function beforeRender(): void
+	{
+		parent::beforeRender();
+		$this->template->tag = 1;
+	}
+PHP));
+		$this->project->write(
+			'src/templates/Moved/old.latte',
+			"{include '../shared.latte'}\n{include '../lonely.latte'}\n",
+		);
+		$this->project->write('src/templates/Moved/new.latte', "{include '../shared.latte'}\n");
+		$this->project->write('src/templates/shared.latte', "{\$tag->x}\n");
+		$this->project->write('src/templates/lonely.latte', "{\$tag}\n");
+
 		$witness = "it is assigned when action 'default' of AppPresenter renders this template, but not when action"
 			. " 'default' of DevPresenter does.";
 		self::assertSame(
@@ -471,11 +491,14 @@ PHP);
 				'templates/@layout.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined - '
 					. $witness,
 				'templates/@layout.latte:3 property.nonObject Cannot access property $x on int.',
+				'templates/lonely.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $tag might not be defined -'
+					. ' MovedPresenter assigns it only elsewhere, as no lifecycle path of MovedPresenter renders this template.',
 				'templates/part.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined - it'
 					. " is assigned when action 'default' of AppPresenter renders this template, but not when"
 					. ' PartControl::render() does.',
 				'templates/row.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $total might not be defined -'
 					. ' TwiceControl::render() assigns it on some of its renders reaching this template only.',
+				'templates/shared.latte:1 property.nonObject Cannot access property $x on int.',
 			],
 			$this->analyse(),
 		);
