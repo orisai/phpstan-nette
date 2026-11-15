@@ -2201,11 +2201,16 @@ filter.
 
 **Types without a scope.** `AssignedValueTyper` types the assigned expression from the AST and reflection alone, so
 the coordinator, every worker, a cold and a warm run compute the same string: literals, `new`, casts, string
-operators, comparisons and logical operators, `?:`, `??`, `match`, closures, `X::class`, properties and methods of
-`$this` (late-bound on the traced class), of `self`/`static`/`parent`, of a named class, and of whatever an earlier
-part of the chain is typed as (`$this->repository->find($id)->getTitle()`), functions, a parameter of the method by
-its declared type, and a local the body assigns exactly once (bound no other way — by reference, a loop, a list,
-`global`, `static`, a compound assignment). `static`/`$this` types become their class and a template type its bound;
+operators, comparisons and logical operators, arithmetic (`int` for integers, `int|float` otherwise, `%` an `int`),
+`?:`, `??`, `match`, `X::class`, class constants and static properties, properties and methods of `$this` (late-bound
+on the traced class, a parent's private member included), of `self`/`static`/`parent`, of a named class, and of
+whatever an earlier part of the chain is typed as (`$this->repository->find($id)->getTitle()`), array elements (a
+literal offset of a shape, else the iterable value), functions, a parameter of the method by its declared type, and a
+local by every value the body binds it to — flow-insensitively, the union of every assignment, `??=`, `.=` and loop
+over an iterable (its values or keys); a local bound any other way (by reference, a list, another compound assignment,
+`global`, `static`) is unknown. `static`/`$this` types become their class, a template type its bound, a conditional
+return type its union, an array of unknown values `array<mixed>`, a callable or closure `mixed` (it would be a
+signature-less callable in the template's own declarations);
 anything else — and a description the template's PHPDoc cannot parse back — is `mixed`, never absent. The declaring
 file of every first-party class, property, method and function the typer reads joins the facts' read set, so an edit
 of the type there recomputes the facts and re-analyses the templates tracking them; vendor declarations change with
@@ -2299,9 +2304,12 @@ process against spawned workers.
   not, and `unset($template->x)` is not modelled.
 - A template of another object (`$control->template->x = …` in a `createComponent*()` factory, a template handed to
   a service) is not traced; neither is a method called dynamically (`$this->$method()`).
-- The typer reads no flow: a local assigned twice, a loop variable or a reference is `mixed`, a literal array is
-  `array` without its shape, arithmetic is `mixed`, and a closure's PHPDoc is not read. Vendor declarations are not in
-  the read set.
+- The typer reads no flow: a local's type is the union of everything it is ever assigned in the method, a local
+  bound by reference, a list or a closure parameter is `mixed`, a literal array is `array<mixed>` without its shape, a
+  closure or arrow function is `mixed`. PHPStan's own scope analysis of the renderer method is not used: the facts are
+  computed before the analysis, in the coordinator too, and running the node scope resolver over another file there
+  would need its own dependency collection and is not reentrant inside a file's analysis. Vendor declarations are not
+  in the read set.
 - Block methods take the union of the contexts, so a variable possibly undefined in one context is possibly undefined
   in every block.
 - Callables (`Closure`, `callable` without a signature) assigned to a template are `mixed`, so the template's own
