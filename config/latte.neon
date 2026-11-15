@@ -14,6 +14,7 @@ parameters:
 				engineLoader: null
 				templateFactoryContainerLoader: null
 				firstPartyPaths: %paths%
+				followVendor: []
 				templateTypeRequired: false
 				includeIsolation: false
 				allowNarrowingOverride: false
@@ -397,6 +398,7 @@ services:
 			discoveryResolver: @latteDiscoveryResolver
 			absentClassLog: @latteAbsentClassLog
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
+			vendorFollow: @orisai.nette.configuration::get(latte.followVendor)
 		autowired: false
 
 	# The classes a render walk found absent, recorded into the envelope being computed.
@@ -417,6 +419,7 @@ services:
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			reflectionProvider: @reflectionProvider
 			absentClassLog: @latteAbsentClassLog
+			followVendor: @orisai.nette.configuration::get(latte.followVendor)
 		autowired: false
 
 	# Per-run pure verdict component (see PairingJudge's own class doc); reflectionProvider is left

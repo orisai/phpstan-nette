@@ -114,6 +114,7 @@ final class TestGuard
 				'engineLoader' => null,
 				'templateFactoryContainerLoader' => null,
 				'firstPartyPaths' => [],
+				'followVendor' => [],
 				'templateTypeRequired' => false,
 				'includeIsolation' => false,
 				'allowNarrowingOverride' => false,

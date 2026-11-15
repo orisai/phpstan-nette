@@ -80,6 +80,9 @@ final class PhpFactsCache
 
 	private ?AbsentClassLog $absentClassLog;
 
+	/** @var list<string> */
+	private array $followVendor;
+
 	/** @var array<string, PhpRenderFacts> */
 	private array $inProcessCache = [];
 
@@ -90,6 +93,7 @@ final class PhpFactsCache
 
 	/**
 	 * @param list<string> $firstPartyPaths
+	 * @param list<string> $followVendor
 	 */
 	public function __construct(
 		LatteAnalysisCache $cache,
@@ -97,9 +101,11 @@ final class PhpFactsCache
 		DiscoveryResolver $discoveryResolver,
 		array $firstPartyPaths,
 		?ReflectionProvider $reflectionProvider = null,
-		?AbsentClassLog $absentClassLog = null
+		?AbsentClassLog $absentClassLog = null,
+		array $followVendor = []
 	)
 	{
+		$this->followVendor = $followVendor;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->absentClassLog = $absentClassLog;
 		$this->cache = $cache;
@@ -150,6 +156,7 @@ final class PhpFactsCache
 				'mapping' => $this->discoveryResolver->resolveMapping(),
 				'formulas' => $this->discoveryResolver->getFormulas(),
 				'firstPartyPaths' => $this->firstPartyPaths,
+				'followVendor' => $this->followVendor,
 				'existenceSet' => $discovery === null ? [] : $discovery->getExistenceSet(),
 				'absentClasses' => $absentClasses,
 			]);
@@ -186,6 +193,11 @@ final class PhpFactsCache
 			!array_key_exists('mapping', $stored)
 			|| $stored['mapping'] !== $this->discoveryResolver->resolveMapping()
 		) {
+			return false;
+		}
+
+		// The vendor bodies followed decide what a subclass renders - a config change reflects in no read-set file.
+		if (($stored['followVendor'] ?? null) !== $this->followVendor) {
 			return false;
 		}
 

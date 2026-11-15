@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\PatternRenderer;
@@ -42,6 +43,13 @@ final class RenderContextTracerTest extends PHPStanTestCase
 				],
 			],
 			self::describe($this->walk([[FollowedGridReplica::class, 'render']])->factsFor(FollowedGridControl::class)),
+		);
+
+		$replica = (new ReflectionClass(FollowedGridReplica::class))->getFileName();
+		self::assertContains(
+			$replica,
+			$this->walk([FollowedGridReplica::class . '::render'])->factsFor(FollowedGridControl::class)->getReadSet(),
+			'a followed vendor body is an input of the facts',
 		);
 	}
 
@@ -146,7 +154,7 @@ final class RenderContextTracerTest extends PHPStanTestCase
 	}
 
 	/**
-	 * @param list<array{string, string}> $follow
+	 * @param list<array{string, string}|string> $follow
 	 */
 	private function walk(array $follow): PhpRenderWalk
 	{

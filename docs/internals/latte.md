@@ -1727,8 +1727,8 @@ path renders which file, and the discovery fact is reconciled with them after th
   alternative of a `??`, a `?:` or a local assigned more than once, the return values of a method of the traced
   object (late-bound, so a followed vendor body reaches the subclass's override), and a pattern where some parts are
   not literal (`__DIR__ . '/pdf/agreement-' . $type . '.latte'`, `sprintf('%s/pdf/%s.latte', __DIR__, $name)`: `*`
-  for each unknown part of a `.latte` file name in a literal directory; an unknown directory part leaves the file
-  unknown). Every existing file a render names this way is a chosen candidate of the view rendering it
+  for each unknown part of a `.latte` file name in a literal directory; an unknown directory part, and a name unknown
+  but for its suffix (`__DIR__ . '/' . $name . '.latte'`), leave the file unknown). Every existing file a render names this way is a chosen candidate of the view rendering it
   (`PhpRenderWalk::withRenderTargets()`); a pattern links the files its directory lists that match it, up to
   `PhpRenderWalk::MAX_PATTERN_FILES` (64) — beyond, it names too little and links nothing. The probes (`is_file` of a
   literal, the listing digest of a pattern's directory) join the facts' existence set, so creating or deleting a

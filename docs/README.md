@@ -321,6 +321,7 @@ parameters:
 				engineLoader: null
 				templateFactoryContainerLoader: null
 				firstPartyPaths: %paths%
+				followVendor: []
 				templateTypeRequired: false
 				includeIsolation: false
 				allowNarrowingOverride: false
@@ -346,6 +347,10 @@ parameters:
   factory's default template class and the variables it provides (`$user`, `$baseUrl`, `$basePath`, `$flashes`); it
   may be the same file as `orisai.nette.dic.containerLoader`
 - `firstPartyPaths` – classes and templates checked by the template-linking rules; code outside is used, never reported
+- `followVendor` – vendor methods (`'Vendor\Grid::render'`) whose bodies are read for the templates they render, the
+  variables they assign and the filters they register, for your subclasses: a grid base class rendering your
+  subclass's template. Calls inside such a body resolve on your subclass (`$this->getTemplateFile()` reaches your
+  override); nothing inside vendor is reported. Example for ublaboo/datagrid: `followVendor: ['Ublaboo\DataGrid\DataGrid::render']`
 - `templateTypeRequired` – reports a linked template without `{templateType}` whose renderer uses the default template
   class
 - `includeIsolation` – analyses file includes with explicit arguments only; a local measurement aid, not a gate. Latte

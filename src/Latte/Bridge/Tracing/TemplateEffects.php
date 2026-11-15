@@ -139,7 +139,7 @@ final class TemplateEffects
 			return [[
 				'kind' => 'setFile',
 				'identity' => $identity,
-				'path' => $argument === null ? null : $this->filePath($argument, $frame),
+				'path' => $argument === null ? null : $this->filePath($argument, $frame, $readSet),
 			]];
 		}
 
@@ -491,15 +491,19 @@ final class TemplateEffects
 			'kind' => 'render',
 			'identity' => $receiver[0],
 			'hasFile' => $argument !== null,
-			'path' => $argument === null ? null : $this->filePath($argument, $frame),
+			'path' => $argument === null ? null : $this->filePath($argument, $frame, $readSet),
 			'params' => $params === null ? [] : $this->parameters($params, $frame, $readSet),
 		];
 	}
 
 	// The file argument as one value: a literal path, the encoded alternatives, or null when nothing names it.
-	private function filePath(Expr $argument, Frame $frame): ?string
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function filePath(Expr $argument, Frame $frame, array &$readSet): ?string
 	{
-		$file = TemplateFiles::encode($this->paths->alternatives($argument, $frame));
+		$file = TemplateFiles::encode($this->paths->alternatives($argument, $frame, $readSet));
 
 		return $file === TemplateRegistry::FILE_OPAQUE ? null : $file;
 	}

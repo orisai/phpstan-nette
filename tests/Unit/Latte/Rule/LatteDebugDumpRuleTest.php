@@ -871,7 +871,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\nrender sites:"
 				. "\n{$file}:16 (file arg, non-literal)"
 				. "\nrender contexts:"
-				. "\n" . RenderSiteNonLiteralArgPresenter::class . '::render() -> file unknown',
+				. "\n" . RenderSiteNonLiteralArgPresenter::class . "::render() -> 'dynamic.latte'",
 				$errors[0]->getMessage(),
 			);
 		} finally {
