@@ -37,11 +37,15 @@ tests/Integration/Latte/Integration/Fixtures/errors.latte:8:Static property Latt
 tests/Integration/Latte/Integration/Fixtures/filter-slice.latte:4:Dumped type: (int|string)
 tests/Integration/Latte/Integration/Fixtures/internal-access.latte:13:Access to Latte runtime internal $this->getReferringTemplate() from template code.
 tests/Integration/Latte/Integration/Fixtures/internal-access.latte:17:Access to Latte runtime internal $this->global from template code.
+tests/Integration/Latte/Integration/Fixtures/internal-access.latte:7:{snippet}/{snippetArea} needs the snippetDriver provider, only available when createTemplate() receives a control, but no renderer of this template is known (no include, layout or renderer reaches the template) - snippetDriver may be undefined here, so this macro may fatal at runtime.
+tests/Integration/Latte/Integration/Fixtures/internal-access.latte:9:{snippet}/{snippetArea} needs the snippetDriver provider, only available when createTemplate() receives a control, but no renderer of this template is known (no include, layout or renderer reaches the template) - snippetDriver may be undefined here, so this macro may fatal at runtime.
 tests/Integration/Latte/Integration/Fixtures/malformed-define.latte:1:Unexpected end.
 tests/Integration/Latte/Integration/Fixtures/malformed-parameters.latte:1:Unexpected end.
 tests/Integration/Latte/Integration/Fixtures/typed.latte:5:Cannot access property $missing on int.
 tests/Integration/Latte/Integration/Fixtures/typed.latte:5:Parameter #1 (mixed) of echo cannot be converted to string.
 tests/Integration/Latte/Integration/Fixtures/unknown-type.latte:1:Unknown template type class Totally\Missing\ClassName.
+tests/Integration/Latte/Integration/Fixtures/valid.latte:34:{snippet}/{snippetArea} needs the snippetDriver provider, only available when createTemplate() receives a control, but no renderer of this template is known (no include, layout or renderer reaches the template) - snippetDriver may be undefined here, so this macro may fatal at runtime.
+tests/Integration/Latte/Integration/Fixtures/valid.latte:38:{form} needs the uiControl provider, only available when createTemplate() receives a control, but no renderer of this template is known (no include, layout or renderer reaches the template) - uiControl may be undefined here, so this macro may fatal at runtime.
 tests/Integration/Latte/Integration/Fixtures/vartype-expression.latte:2:{varType} for $bad with type string is not subtype of native type 1.
 tests/Integration/Latte/Integration/Fixtures/vartype-placement.latte:2:Mid-file {varType} for $stray must sit directly above an assignment to $stray, not above an output tag.
 tests/Integration/Latte/Integration/Fixtures/vartype-placement.latte:4:Variable $wrongName in {varType} does not match assigned variable $named.

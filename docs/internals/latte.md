@@ -663,7 +663,7 @@ open, unknown or opaque state used to decide:
 | Function name, render-time set open (`addFunction($name, …)`) | PHPStan's `function.notFound` | `possiblyUnknownFunction`, naming the opener; PHP functions untouched |
 | Engine-harvested callable with no referenceable declaration (Latte 2 instance-bound, invokable object, unreflectable) | `unknownFilter` / `function.notFound` for a registered name | known, untyped |
 | A callable a filter loader answers that cannot be referenced | `unknownFilter` for an answered name | known, untyped |
-| Filter loaders dropped because the template scan failed | `unknownFilter` | unchanged: still reported (certainly-unknown wording); a distinct wording needs a salted harvest flag — the state is a `harvest note:` in `dumpLatteCustoms()` |
+| Filter loaders dropped because the template scan failed | `unknownFilter` | `possiblyUnknownFilter`, naming the reason: `HarvestedCustoms::getUnaskedFilterLoaders()` is a harvested fact in the harvest salt, shown as `loader filters: not asked, as …` in `dumpLatteCustoms()` |
 | Block of an unreached template or an `@` layout | silent | `possiblyUnknownBlock` |
 | Include target variable provided by only some contexts of the includer | silent | `includePossiblyMissingVariable` |
 | Include target variable of a param-less same-file block, maybe provided by the includer's loop locals | silent (`missingExempt`) | unchanged: the ambient locals are not modelled, so a report would be blind, not "possibly" — needs a model of block-local ambient scope |
@@ -671,7 +671,8 @@ open, unknown or opaque state used to decide:
 | Include argument type overlapping the declaration only partly | silent | unchanged: a type question, not an undefined name |
 | Provider (`uiControl`, `uiPresenter`, `snippetDriver`) when only some renderers prove no control | silent | `providerPossiblyUnavailable`, naming the renderer |
 | Provider when every renderer proves no control | `providerUnavailable` | unchanged |
-| Provider when no renderer proves anything (`self`, `other`, unobserved) | silent | unchanged: nothing proves a path without the provider |
+| Provider in a template no include, layout or renderer reaches, or whose linked renderers all fail qualification | silent | `providerPossiblyUnavailable`, saying no renderer of the template is known (as `possiblyUnknownBlock` for unreached templates) |
+| Provider when the renderers prove `self`, `other` or nothing (unobserved), or only includes reach the template | silent | unchanged: nothing proves a path without the provider |
 | Template variable no context defines | PHPStan's `variable.undefined` | unchanged |
 | Template variable some branch defines | PHPStan's "might not be defined" | unchanged |
 | Factory variable whose dependency may be unwired | present as nullable | unchanged: the runtime defines it as `null` |
@@ -1871,7 +1872,7 @@ Latte-specific identifiers (all ordinary, ignorable, baselinable, reported on `.
 | `orisai.nette.latte.parseError` | template failed to tokenize/compile, a vendor throwable during the compile (`Thrown exception '…'`), or generated PHP which does not parse (`Error in template: …`) | offending line (file-level fallback line 1) |
 | `orisai.nette.latte.unknownMacro` | tag / n:attribute not in the registered set | tag site |
 | `orisai.nette.latte.unknownFilter` | filter name not in the known set | filter site |
-| `orisai.nette.latte.possiblyUnknownFilter` / `orisai.nette.latte.possiblyUnknownFunction` | name in no known set, while a renderer reaching the template registers filters/functions with a dynamic name or a filter loader | call site |
+| `orisai.nette.latte.possiblyUnknownFilter` / `orisai.nette.latte.possiblyUnknownFunction` | name in no known set, while a renderer reaching the template registers filters/functions with a dynamic name or a filter loader, or (filters) the engine's filter loaders are not asked because the template scan failed | call site |
 | `orisai.nette.latte.unknownType` | `{templateType}`/`{varType}` references an unknown class | declaration site |
 | `orisai.nette.latte.dynamicInclude` | include target not statically determinable | include site |
 | `orisai.nette.latte.dynamicExtends` | extends/layout target not statically determinable | tag site |
@@ -1901,6 +1902,7 @@ Latte-specific identifiers (all ordinary, ignorable, baselinable, reported on `.
 | `orisai.nette.latte.templateTypeRequired` | linked template with no `{templateType}`, renderer pairs the default class (opt-in) | line 1 |
 | `orisai.nette.latte.orphanTemplate` | no render, include or layout path reaches this template (advisory) | line 1 |
 | `orisai.nette.latte.providerUnavailable` | a `uiControl`/`uiPresenter`/`snippetBridge`-requiring macro whose every linked renderer proves `CONTROL_NONE` (see *Provider-availability guard*) | macro site |
+| `orisai.nette.latte.providerPossiblyUnavailable` | such a macro where only some linked renderers prove `CONTROL_NONE`, or no renderer of the template is known (unreached, or no linked renderer qualifies) | macro site |
 
 Everything else is native PHPStan (`variable.undefined`, `method.notFound`, `argument.type`,
 `booleanAnd.leftNotBoolean`, ...) with standard identifiers, reported on `.latte` lines exactly as
@@ -2148,8 +2150,13 @@ all makes the claim wrong.
 
 **Some renderers.** When only some linked renderers prove `CONTROL_NONE`, the paths through those
 renderers still lack the providers: `orisai.nette.latte.providerPossiblyUnavailable` reports the site,
-naming the first such renderer. No store records, or no renderer proving `CONTROL_NONE` (any mix of
-`CONTROL_SELF`, `CONTROL_OTHER` and no observed `createTemplate()` call) mean silence, never a guess.
+naming the first such renderer.
+
+**No renderer known.** A template no include, layout or renderer reaches (`TemplateEdgeIndex::incomingEdges()`
+empty, the predicate `possiblyUnknownBlock` uses), or whose linked renderers all fail qualification, has no renderer
+known to give it a control: the site is reported as `providerPossiblyUnavailable` with that reason. Linked renderers
+proving no `CONTROL_NONE` (any mix of `CONTROL_SELF`, `CONTROL_OTHER` and no observed `createTemplate()` call), and a
+template only includes reach (its includers' renderers are not consulted), mean silence, never a guess.
 
 **Macro sites, read from the pipeline's own eliminators rather than a second hand-parse of the
 `.latte` source.** `UiMacroEliminator` and `FormsMacroEliminator` already tell every one of these

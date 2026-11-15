@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use PHPStan\DependencyInjection\Container;
 use function array_keys;
 use function count;
+use function implode;
 use function sort;
 use function sprintf;
 use const SORT_STRING;
@@ -33,9 +34,11 @@ use const SORT_STRING;
 // consumer: a template is rendered through EVERY renderer the discovery store links it to, in turn, so
 // a site is certainly broken only when EVERY ONE of them proves CONTROL_NONE. When only some do, the
 // paths through those renderers still lack the providers: that is reported as possibly unavailable
-// (providerPossiblyUnavailable), naming one of them. No store records, or no renderer proving
-// CONTROL_NONE (CONTROL_SELF, CONTROL_OTHER, unobserved, non-qualifying), or the flag being off, mean
-// silence - nothing proves a path without a control.
+// (providerPossiblyUnavailable), naming one of them. A template no include, layout or renderer
+// reaches, or whose linked renderers all fail qualification, has no renderer known to give it a
+// control, which is reported as possibly unavailable too, as possiblyUnknownBlock does for blocks.
+// A renderer proving CONTROL_SELF, CONTROL_OTHER or nothing (unobserved), a template reached only by
+// includes, or the flag being off, mean silence.
 //
 // {plink}/{ifCurrent} are reported on those SAME conditions and no finer one. uiPresenter is added
 // INSIDE the same `if ($control)` block but from a POSSIBLY-NULL $presenter
@@ -58,14 +61,17 @@ final class ProviderAvailabilityChecker
 
 	private DiscoveryStore $store;
 
+	private TemplateEdgeIndex $index;
+
 	private bool $enabled;
 
 	private ?DiscoveryRecordSource $recordSource = null;
 
-	public function __construct(Container $container, DiscoveryStore $store, bool $enabled)
+	public function __construct(Container $container, DiscoveryStore $store, TemplateEdgeIndex $index, bool $enabled)
 	{
 		$this->container = $container;
 		$this->store = $store;
+		$this->index = $index;
 		$this->enabled = $enabled;
 	}
 
@@ -79,7 +85,12 @@ final class ProviderAvailabilityChecker
 			return [];
 		}
 
-		[$standalone, $all] = $this->standaloneRenderers($projectRelativePath);
+		[$standalone, $all, $linked, $qualifying] = $this->standaloneRenderers($projectRelativePath);
+		$unknownRenderers = $this->unknownRenderersReason($projectRelativePath, $linked, $qualifying);
+		if ($unknownRenderers !== null) {
+			return $this->unknownRendererDiagnostics($sites, $unknownRenderers);
+		}
+
 		if ($standalone === []) {
 			return [];
 		}
@@ -117,12 +128,55 @@ final class ProviderAvailabilityChecker
 		return $diagnostics;
 	}
 
-	// The linked renderers proving CONTROL_NONE, sorted, and whether every linked renderer does. A
-	// renderer proving anything else, or nothing, may own a control; one proving NONE never gives the
-	// template the providers, on the paths it renders.
+	/**
+	 * @param list<string> $linked
+	 */
+	private function unknownRenderersReason(string $projectRelativePath, array $linked, int $qualifying): ?string
+	{
+		if ($linked === []) {
+			return $this->index->incomingEdges($projectRelativePath) === []
+				? 'no include, layout or renderer reaches the template'
+				: null;
+		}
+
+		return $qualifying === 0
+			? 'none of its renderers (' . implode(', ', $linked) . ') could be analysed'
+			: null;
+	}
 
 	/**
-	 * @return array{list<string>, bool}
+	 * @param list<array{macro: string, provider: string, line: int}> $sites
+	 * @return list<Diagnostic>
+	 */
+	private function unknownRendererDiagnostics(array $sites, string $reason): array
+	{
+		$diagnostics = [];
+		foreach ($sites as $site) {
+			$diagnostics[] = new Diagnostic(
+				self::POSSIBLY_IDENTIFIER,
+				sprintf(
+					'%s needs the %s provider, only available when createTemplate() receives a control, but no '
+					. 'renderer of this template is known (%s) - %s may be undefined here, so this macro may '
+					. 'fatal at runtime.',
+					$site['macro'],
+					$site['provider'],
+					$reason,
+					$site['provider'],
+				),
+				$site['line'],
+			);
+		}
+
+		return $diagnostics;
+	}
+
+	// The linked renderers proving CONTROL_NONE, sorted, whether every linked renderer does, every
+	// linked renderer, sorted, and how many of them qualify. A renderer proving anything else, or
+	// nothing, may own a control; one proving NONE never gives the template the providers, on the
+	// paths it renders.
+
+	/**
+	 * @return array{list<string>, bool, list<string>, int}
 	 */
 	private function standaloneRenderers(string $projectRelativePath): array
 	{
@@ -132,22 +186,27 @@ final class ProviderAvailabilityChecker
 		}
 
 		$standalone = [];
+		$qualifying = 0;
 		foreach (array_keys($classNames) as $className) {
 			$facts = $this->recordSource()->factsFor($className);
 
 			// Shared qualification gate: a non-qualifying renderer's facts carry no reliable
 			// createTemplateControl answer either - see Qualification's own doc.
-			if (
-				Qualification::qualifies($facts)
-				&& $facts->getCreateTemplateControl() === PhpRenderFacts::CONTROL_NONE
-			) {
+			if (!Qualification::qualifies($facts)) {
+				continue;
+			}
+
+			$qualifying++;
+			if ($facts->getCreateTemplateControl() === PhpRenderFacts::CONTROL_NONE) {
 				$standalone[] = $className;
 			}
 		}
 
 		sort($standalone, SORT_STRING);
+		$linked = array_keys($classNames);
+		sort($linked, SORT_STRING);
 
-		return [$standalone, $standalone !== [] && count($standalone) === count($classNames)];
+		return [$standalone, $standalone !== [] && count($standalone) === count($classNames), $linked, $qualifying];
 	}
 
 	private function recordSource(): DiscoveryRecordSource

@@ -52,7 +52,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   filters or functions with a dynamic name or adds a filter loader, `orisai.nette.latte.possiblyUnknownBlock` in an
   unreached template or an `@` layout, `orisai.nette.latte.includePossiblyMissingVariable` where only some contexts of
   the includer pass a variable the target needs, `orisai.nette.latte.providerPossiblyUnavailable` where one renderer of
-  the template creates it without a control
+  the template creates it without a control or no renderer of it is known (unreached, or none of its renderers could
+  be analysed), and `orisai.nette.latte.possiblyUnknownFilter` instead of `orisai.nette.latte.unknownFilter` where the
+  engine's filter loaders are not asked because the templates could not be scanned for filter names
 - Latte: an engine filter or function, or a loader answer, whose callable has no declaration to reference is known and
   untyped instead of reported as unknown
 - Latte: a template passed to `$template->render($file)` or `$template->renderToString($file)` is linked to its

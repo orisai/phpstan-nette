@@ -820,7 +820,8 @@ installed) cache extensions are used, with strict types off.
 
 Filter loaders (`addFilterLoader()`) are asked for every filter name your templates use which the engine does not
 register, the way Latte asks them at runtime; a filter a loader returns is checked like a registered one. A change of
-what the loaders answer invalidates the analysis.
+what the loaders answer invalidates the analysis. When the templates cannot be scanned for filter names, the loaders are
+not asked, and a filter no one else registers is reported as `orisai.nette.latte.possiblyUnknownFilter` naming why.
 
 A filter or function registered as an anonymous closure (`fn ($s) => …`) has no declaration to check against: it is
 known, but neither its arguments nor its result are checked (`mixed`). Register a method or a named function to have
@@ -1177,7 +1178,7 @@ PHPDoc of anonymous classes from a later full run.
 | Linked template without `{templateType}`                                 | `orisai.nette.latte.templateTypeRequired`        | needs discovery, `latte.templateTypeRequired`      |
 | Template no render, include or layout reaches                            | `orisai.nette.latte.orphanTemplate`              | needs discovery; advisory                          |
 | `{control}`, `{link}`, `{snippet}`, … where no control renders the template | `orisai.nette.latte.providerUnavailable`       | needs discovery                                    |
-| `{control}`, `{link}`, `{snippet}`, … where one renderer gives no control | `orisai.nette.latte.providerPossiblyUnavailable` | needs discovery                                  |
+| `{control}`, `{link}`, `{snippet}`, … where one renderer gives no control, or no renderer of the template is known | `orisai.nette.latte.providerPossiblyUnavailable` | needs discovery                                  |
 | Debugging function output                                                | `orisai.nette.latte.debugDump`                   | [debugging](#latte-debugging)                      |
 | Narrowing store rewritten by this run                                    | `orisai.nette.latte.narrowingStoreChanged`       | non-ignorable; [lifecycle](#narrowing-store-lifecycle) |
 

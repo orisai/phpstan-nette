@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Postprocess;
 
+use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\TemplateTypeCustoms;
 use OriPhpstan\Nette\Latte\Postprocess\FilterRewriter;
 use OriPhpstan\Nette\Latte\Postprocess\FilterTable;
@@ -75,6 +76,41 @@ final class FilterRewriterTest extends BaseTestCase
 		self::assertInstanceOf(StaticCall::class, $call);
 		self::assertNull($call->getAttribute(FilterRewriter::FILTER_PROVENANCE_ATTRIBUTE));
 		self::assertSame(3, $call->getStartLine());
+	}
+
+	public function testUnknownFilterIsCertainWhileNoLoaderWasLeftUnasked(): void
+	{
+		$diagnostics = self::rewriter()->rewrite(
+			[$this->filtersAccessorExpression('definitelyNotAFilter', 3)],
+			self::filterTable(),
+			self::functionTable(),
+		);
+
+		self::assertCount(1, $diagnostics);
+		self::assertSame('orisai.nette.latte.unknownFilter', $diagnostics[0]->getIdentifier());
+	}
+
+	public function testUnknownFilterIsPossiblyUnknownWhenTheLoadersWereNotAsked(): void
+	{
+		$diagnostics = self::rewriter()->rewrite(
+			[$this->filtersAccessorExpression('definitelyNotAFilter', 3)],
+			new FilterTable(
+				TestAdapter::create()->defaultCallables(),
+				HarvestedCustoms::empty()->withoutFilterLoaders(
+					'the analysed templates could not be scanned for filter names',
+				),
+			),
+			self::functionTable(),
+		);
+
+		self::assertCount(1, $diagnostics);
+		self::assertSame(FilterRewriter::POSSIBLY_UNKNOWN_FILTER, $diagnostics[0]->getIdentifier());
+		self::assertSame(
+			"Latte filter 'definitelyNotAFilter' might not exist - the engine's filter loaders are not asked, as the analysed"
+			. ' templates could not be scanned for filter names.',
+			$diagnostics[0]->getMessage(),
+		);
+		self::assertSame(3, $diagnostics[0]->getLatteLine());
 	}
 
 	// Spec §5d: functions never get a provenance tip - the author writes the call directly. The

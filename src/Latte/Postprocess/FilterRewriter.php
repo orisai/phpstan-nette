@@ -545,6 +545,17 @@ final class FilterRewriter extends NodeVisitorAbstract
 			return self::possiblyUnknownDiagnostic('filter', $name, $line, $openSite);
 		}
 
+		$unaskedLoaders = $kind === 'filter' && $this->filterTable !== null
+			? $this->filterTable->getUnaskedFilterLoaders()
+			: null;
+		if ($unaskedLoaders !== null) {
+			return new Diagnostic(
+				self::POSSIBLY_UNKNOWN_FILTER,
+				"Latte filter '$name' might not exist - the engine's filter loaders are not asked, as $unaskedLoaders.",
+				$line,
+			);
+		}
+
 		return new Diagnostic(
 			'orisai.nette.latte.unknownFilter',
 			$kind === 'filter' ? "Unknown Latte filter '$name'." : "Unknown Latte function '$name'.",
