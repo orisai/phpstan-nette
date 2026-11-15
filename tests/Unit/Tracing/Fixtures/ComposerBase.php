@@ -50,6 +50,15 @@ abstract class ComposerBase
 		mark('afterThrow');
 	}
 
+	public function denials(): void
+	{
+		if ($this->flag) {
+			$this->deny();
+		}
+
+		mark('afterDeny');
+	}
+
 	public function loops(): void
 	{
 		foreach ($this->items as $item) {
@@ -99,6 +108,11 @@ abstract class ComposerBase
 	}
 
 	abstract protected function hook(): void;
+
+	protected function deny(): void
+	{
+		mark('denied');
+	}
 
 	protected function helper(): void
 	{

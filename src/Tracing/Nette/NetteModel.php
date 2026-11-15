@@ -27,6 +27,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
+use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
 use function in_array;
 use function strtolower;
@@ -64,6 +65,9 @@ final class NetteModel
 	/** @var array<string, true> */
 	private array $earlyTerminating = [];
 
+	/** @var array<string, list<string>> */
+	private array $earlyTerminatingByMethod = [];
+
 	// PHPStan's earlyTerminatingMethodCalls: methods of a class (and of its descendants, as PHPStan reads them)
 	// that never return.
 
@@ -75,6 +79,7 @@ final class NetteModel
 		foreach ($earlyTerminatingMethodCalls as $class => $methods) {
 			foreach ($methods as $method) {
 				$this->earlyTerminating[strtolower($class) . '::' . strtolower($method)] = true;
+				$this->earlyTerminatingByMethod[strtolower($method)][] = $class;
 			}
 		}
 	}
@@ -127,6 +132,19 @@ final class NetteModel
 		}
 
 		return null;
+	}
+
+	// A first-party method PHPStan's earlyTerminatingMethodCalls lists, called on the traced object: PHPStan applies
+	// an entry to the class it names and to its descendants.
+	public function terminates(ClassReflection $receiver, ReflectionMethod $target): bool
+	{
+		foreach ($this->earlyTerminatingByMethod[strtolower($target->getName())] ?? [] as $class) {
+			if ($receiver->is($class)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public function condition(Expr $condition, PathState $state): ?bool

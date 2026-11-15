@@ -232,7 +232,13 @@ final class Composer
 			$file !== false
 			&& $this->boundary->enters($file, $target->getDeclaringClass()->getName(), $target->getName())
 		) {
-			return $this->enter($target, $file, $states);
+			$flow = $this->enter($target, $file, $states);
+			if ($this->hooks->terminates($target, $frame)) {
+				$flow->addAll(Flow::THROW, $flow->states(Flow::NEXT), '');
+				$flow->take(Flow::NEXT);
+			}
+
+			return $flow;
 		}
 
 		$flow = new Flow();

@@ -55,8 +55,10 @@ paths to a `Flow` — the paths leaving it by running on, `return`, `throw`, `ex
 domain's terminating call (`abort:<kind>`):
 
 - a `Leaf` goes to the hooks; a `CallSite` resolving to a first-party method (or one the follow table names) is
-  entered — its returns run on in the caller, a `never` return type makes its exit a throw — while any other call is
-  the hooks' (`boundaryCall()`); a call already on the stack, and depth 64, are not entered;
+  entered — its returns run on in the caller, a `never` return type makes its exit a throw, and so does the hooks'
+  `terminates()` (the Nette model: a first-party method PHPStan's `earlyTerminatingMethodCalls` lists for the traced
+  class or an ancestor of it) — while any other call is the hooks' (`boundaryCall()`); a call already on the stack, and
+  depth 64, are not entered;
 - a `Branch` runs each arm a path can take: the hooks decide an arm's condition per path (`condition()`: true,
   false, or undecided), a decided-true arm closes the later ones, a switch arm falling through feeds the next;
 - a `Loop` joins the paths skipping it with those running the body once (a `do` loop runs it), a `break` or
@@ -88,8 +90,10 @@ class wires, each an arm whose registrations are maybe `in the signal handler �
 `beforeRender()`, `render<View>()` of the path's view (a `switch()` sets the view and re-dispatches), `afterRender()`;
 a path aborted with a template, or running to the end, is sent with its view; `shutdown()` runs on every sent or
 responded path, and the sent template is rendered after it, as `TextResponse::send()` does after `run()` returns.
-`Lifecycle::control()` runs one path per public `render<Part>()` method: the constructor, the signal, the method; the
-template renders at its explicit render calls. `Lifecycle::external()` runs a method after the constructor only: for a
+`Lifecycle::control()` runs one path per public `render<Part>()` method: the constructor, the public `inject*()`
+methods as one arm that may or may not run — the container calls them only when it creates the control as a service
+with inject enabled, a control a `createComponent<Name>()` factory creates gets none, and which one a control is, is
+container state the trace does not read — the signal, the method; the template renders at its explicit render calls. `Lifecycle::external()` runs a method after the constructor only: for a
 class that is neither (every public method), and for every first-party method no path entered — called from outside
 at a time nothing proves.
 

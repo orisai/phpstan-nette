@@ -595,8 +595,8 @@ Three more describe a PHP class — a presenter or a control. The argument must 
 {do dumpLatteDiscovery(\App\Presentation\Home\HomePresenter::class)}
 ```
 
-- `dumpLatteRenderFacts(Foo::class)` – what the class assigns to its template, which files it sets and which template
-  class it uses
+- `dumpLatteRenderFacts(Foo::class)` – what the class assigns to its template, which files it sets, which template
+  class it uses, and each render its lifecycle paths make, with what is registered on the template at that moment
 - `dumpLattePairing(Foo::class)` – the template class the class renders with, which channel decided it, and conflicts
 - `dumpLatteDiscovery(Foo::class)` – the class's views, candidate template files for each view (existing, missing,
   chosen), layout candidates and anything the discovery could not resolve
@@ -880,10 +880,13 @@ calls and in its traits, on `$this->template`, `$this->getTemplate()`, a local h
   `$this->getView()`, `in_array($this->getAction(), […])`) is decided on each path, so `if ($this->getAction() ===
   'list') { $this->template->addFilter(…); }` in `beforeRender()` makes the filter known in the `list` view's templates
   only. A redirect, a forward, `error()`, `terminate()`, `sendResponse()` and `throw` end a path, so a registration
-  after `if (!$allowed) { $this->redirect(…); }` counts as made. Conditions in the template itself
+  after `if (!$allowed) { $this->redirect(…); }` counts as made; so does a call of your own method you list in
+  PHPStan's `earlyTerminatingMethodCalls`. Conditions in the template itself
   (`{if $presenter->getAction() === 'add'}`) are not related to the paths.
 - A method no lifecycle path of the renderer calls (a public helper called by another class) may run before the
-  render: what it registers might exist.
+  render: what it registers might exist. A control's `inject*()` methods run only when the container creates the
+  control as a service with inject enabled, not when a `createComponent*()` factory does, so what they register might
+  exist too.
 - `setFile()`, `render($file)` and `renderToString($file)` follow the paths too: a file set conditionally is rendered
   on the paths setting it, with what those paths registered, and the convention template on the others; a file set
   after a redirect or a `throw` is not rendered at all. A template that exists by convention but that no path of its

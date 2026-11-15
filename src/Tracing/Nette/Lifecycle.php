@@ -8,6 +8,8 @@ use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use ReflectionMethod;
 use function array_merge;
+use function implode;
+use function sprintf;
 use function strncmp;
 use function strtolower;
 use function usort;
@@ -94,8 +96,10 @@ final class Lifecycle
 	public static function control(Composer $composer, PathState $initial, array $renderMethods, array $signals): array
 	{
 		$final = [];
+		$injects = self::injectMethods($composer);
 		foreach ($renderMethods as $method) {
 			$live = self::constructed($composer, [$initial->withVar(NetteModel::VAR_ENTRY, $method)], [], $final);
+			$live = self::maybeInjected($composer, $live, $injects, $final);
 			$flow = self::signal($signals, $live);
 			self::collect($flow, $final);
 			$flow = $composer->invokeNamed($method, $flow->states(Flow::NEXT));
@@ -106,6 +110,42 @@ final class Lifecycle
 		}
 
 		return $final;
+	}
+
+	// The container calls a control's inject methods only when it creates the control as a service with inject
+	// enabled; a control created in a createComponent<Name>() factory gets none. Which one a control is, is
+	// container state the trace does not read, so they may or may not have run before the render.
+
+	/**
+	 * @param list<PathState> $states
+	 * @param list<ReflectionMethod> $injects
+	 * @param list<PathState> $final
+	 * @return list<PathState>
+	 */
+	private static function maybeInjected(Composer $composer, array $states, array $injects, array &$final): array
+	{
+		if ($injects === [] || $states === []) {
+			return $states;
+		}
+
+		$names = [];
+		$live = $states;
+		foreach ($injects as $inject) {
+			$names[] = $inject->getDeclaringClass()->getName() . '::' . $inject->getName() . '()';
+			$flow = $composer->invoke($inject, $live);
+			self::collect($flow, $final);
+			$live = $flow->states(Flow::NEXT);
+		}
+
+		$reason = sprintf(
+			'in %s, which the container calls only when it creates %s as a service with inject enabled',
+			implode(', ', $names),
+			$composer->getEntryClass()->getName(),
+		);
+		$flow = Flow::of($states);
+		$flow->addAll(Flow::NEXT, $live, $reason);
+
+		return $flow->states(Flow::NEXT);
 	}
 
 	// A method called from outside the class, at a time nothing proves: it runs after the constructor only.

@@ -1414,7 +1414,11 @@ The dump lists the facts by domain, one line each:
   `(no file arg)`,
 - **filters** — only when the class registers any: `name: kind target (certainty) @ file:line` per
   filter (a stub prints its kind only), the header marked `(open: …)` for a dynamic name or a filter
-  loader.
+  loader,
+- **render contexts** — only when the class has any: one line per traced render, `label -> 'file'`, `label -> view v`
+  (the view's convention template) or `label -> file unknown`, followed by the filters and functions registered at
+  that moment (`(maybe: reason)` for one not every joined way registers, `(only after the render)`) and the openings;
+  the header names the render-target openers (methods no path calls that set the view or the file).
 
 An unknown class, a class reflection knows but has no source file for (`class has no analyzable
 file` — runtime-defined classes; phpstorm-stubs-backed built-ins carry a stub file and report as

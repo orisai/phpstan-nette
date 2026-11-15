@@ -207,6 +207,11 @@ final class LatteTraceHooks implements TraceHooks
 		return $this->nette->boundaryCall($target, $call, $state);
 	}
 
+	public function terminates(ReflectionMethod $target, Frame $frame): bool
+	{
+		return $this->nette->terminates($frame->getEntryClass(), $target);
+	}
+
 	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool
 	{
 		return $this->nette->condition($condition, $state);
