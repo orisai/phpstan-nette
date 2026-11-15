@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Tracing\Ir\TryNode;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -232,7 +233,7 @@ final class Composer
 			$file !== false
 			&& $this->boundary->enters($file, $target->getDeclaringClass()->getName(), $target->getName())
 		) {
-			$flow = $this->enter($target, $file, $states);
+			$flow = $this->enter($target, $file, $states, $frame, $call);
 			if ($this->hooks->terminates($target, $frame)) {
 				$flow->addAll(Flow::THROW, $flow->states(Flow::NEXT), '');
 				$flow->take(Flow::NEXT);
@@ -260,7 +261,13 @@ final class Composer
 	/**
 	 * @param list<PathState> $states
 	 */
-	private function enter(ReflectionMethod $target, string $file, array $states): Flow
+	private function enter(
+		ReflectionMethod $target,
+		string $file,
+		array $states,
+		?Frame $caller = null,
+		?CallLike $call = null
+	): Flow
 	{
 		$startLine = $target->getStartLine();
 		$node = $startLine === false ? null : ($this->summaries->methodNodesByLine($file)[$startLine] ?? null);
@@ -282,7 +289,7 @@ final class Composer
 		$this->entered[self::methodKey($declaringName, $target->getName())] = true;
 		$this->readFiles[$file] = true;
 
-		$frame = new Frame($this->entryClass, $lexical, $target->getName(), $file, $key, $node);
+		$frame = new Frame($this->entryClass, $lexical, $target->getName(), $file, $key, $node, $caller, $call);
 		$this->stack[] = $key;
 		try {
 			$flow = $this->program($this->summaries->of($node)->getProgram(), $frame, $states);

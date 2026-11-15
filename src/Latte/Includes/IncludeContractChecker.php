@@ -65,14 +65,15 @@ final class IncludeContractChecker
 
 	/**
 	 * @param list<TemplateContext> $contexts
+	 * @param array<string, array<int, true>> $guardedBlocks
 	 * @return list<Diagnostic>
 	 */
-	public function check(string $projectRelativePath, array $contexts): array
+	public function check(string $projectRelativePath, array $contexts, array $guardedBlocks = []): array
 	{
 		$diagnostics = [];
 
 		foreach ($this->index->outgoingSites($projectRelativePath) as $site) {
-			foreach ($this->checkSite($projectRelativePath, $site, $contexts) as $diagnostic) {
+			foreach ($this->checkSite($projectRelativePath, $site, $contexts, $guardedBlocks) as $diagnostic) {
 				$diagnostics[] = $diagnostic;
 			}
 		}
@@ -101,9 +102,15 @@ final class IncludeContractChecker
 
 	/**
 	 * @param list<TemplateContext> $contexts
+	 * @param array<string, array<int, true>> $guardedBlocks
 	 * @return list<Diagnostic>
 	 */
-	private function checkSite(string $projectRelativePath, IncludeTarget $site, array $contexts): array
+	private function checkSite(
+		string $projectRelativePath,
+		IncludeTarget $site,
+		array $contexts,
+		array $guardedBlocks
+	): array
 	{
 		if ($site->getKind() === IncludeTarget::KIND_DYNAMIC) {
 			return [$this->dynamicDiagnostic($site)];
@@ -111,7 +118,9 @@ final class IncludeContractChecker
 
 		if ($site->getKind() === IncludeTarget::KIND_STATIC_BLOCK) {
 			return array_merge(
-				$this->checkStaticBlock($projectRelativePath, $site),
+				isset($guardedBlocks[$site->getRawTarget()][$site->getLatteLine()])
+					? []
+					: $this->checkStaticBlock($projectRelativePath, $site),
 				$this->checkBlockDeclaredVars($projectRelativePath, $site, $contexts),
 			);
 		}

@@ -59,7 +59,7 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
-		$memoKey = spl_object_id($stmt) . "\0" . $frame->getKey();
+		$memoKey = spl_object_id($stmt) . "\0" . $frame->getKey() . "\0" . $frame->getCallSite();
 		/** @phpstan-var list<array<string, mixed>> $effects */
 		$effects = $this->memo[$memoKey] ??= $this->effects->of($stmt, $frame, $frame->getNode(), $this->readSet);
 		if ($effects === []) {

@@ -98,15 +98,6 @@ final class TemplateContext
 	}
 
 	/**
-	 * @param array<string, string> $vars
-	 * @param array<string, string> $provenance
-	 */
-	public function withVars(array $vars, array $provenance): self
-	{
-		return new self($vars, $this->chain, $provenance, $this->maybe, $this->late, $this->open);
-	}
-
-	/**
 	 * @return array<string, string>
 	 */
 	public function getMaybe(): array

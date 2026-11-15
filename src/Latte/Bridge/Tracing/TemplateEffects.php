@@ -376,8 +376,9 @@ final class TemplateEffects
 		return $array === null ? null : $this->objectParameters($array, $frame, $readSet);
 	}
 
-	// A local the method builds an array in: one literal or `+` of literals, then element writes - each a parameter,
-	// maybe unless written by a statement of the method's own body. Anything else binding the local opens the set.
+	// A local the method builds an array in: one literal or `+` of literals, or the argument a call of the method passes
+	// for the parameter of that name, then element writes - each a parameter, maybe unless written by a statement of
+	// the method's own body. Anything else binding the local opens the set.
 
 	/**
 	 * @param list<string> $readSet
@@ -428,11 +429,17 @@ final class TemplateEffects
 			}
 		}
 
+		$initialFrame = $frame;
 		if ($initial === null) {
-			return null;
+			$bound = $frame->getNode() instanceof ClassMethod ? $frame->boundParameter($name) : null;
+			if ($bound === null) {
+				return null;
+			}
+
+			[$initial, $initialFrame] = $bound;
 		}
 
-		$params = $this->parameters($initial, $frame, $readSet, $depth + 1);
+		$params = $this->parameters($initial, $initialFrame, $readSet, $depth + 1);
 		if ($params === null) {
 			return null;
 		}
@@ -611,7 +618,7 @@ final class TemplateEffects
 	}
 
 	// An engine of its own - created in place, held in a property or a local - rather than a template's.
-	private static function isEngine(string $identity): bool
+	public static function isEngine(string $identity): bool
 	{
 		return strncmp($identity, self::ENGINE_PREFIX, strlen(self::ENGINE_PREFIX)) === 0;
 	}

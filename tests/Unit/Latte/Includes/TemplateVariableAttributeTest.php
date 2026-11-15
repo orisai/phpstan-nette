@@ -120,7 +120,7 @@ final class TemplateVariableAttributeTest extends PHPStanTestCase
 
 	/**
 	 * @param list<string> $rendererClasses
-	 * @return array<string, array{certainty: string, type: string, class: string}>
+	 * @return array<string, array{certainty: string, type: string, class: string, maybe?: string}>
 	 */
 	private function resolveFor(array $rendererClasses): array
 	{

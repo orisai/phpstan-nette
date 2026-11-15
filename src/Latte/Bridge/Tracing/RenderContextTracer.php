@@ -275,6 +275,7 @@ final class RenderContextTracer
 				self::describedVariables($registry),
 				$observation->getLate(TemplateRegistry::VARIABLE),
 				$alternatives,
+				TemplateEffects::isEngine($observation->getIdentity()),
 			);
 			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
 		}

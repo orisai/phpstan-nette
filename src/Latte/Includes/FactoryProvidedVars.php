@@ -11,10 +11,13 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
+use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use PHPStan\DependencyInjection\Container;
 use ReflectionClass;
 use ReflectionException;
@@ -25,13 +28,18 @@ use ReflectionUnionType;
 use function array_key_exists;
 use function array_keys;
 use function class_exists;
+use function count;
 use function implode;
 use function in_array;
 use function interface_exists;
 use function is_a;
+use function ksort;
 use function ltrim;
 use function method_exists;
+use function serialize;
+use function sha1;
 use function sort;
+use function sprintf;
 use function strpos;
 use function strtolower;
 use const SORT_STRING;
@@ -168,7 +176,7 @@ final class FactoryProvidedVars
 
 	private ?PairingJudge $judge = null;
 
-	/** @var array<string, array{vars: array<string, array{certainty: Certainty::*, type: string, class: string}>, classes: list<string>}> */
+	/** @var array<string, array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>}> */
 	private array $memo = [];
 
 	// Keyed by template class AND renderer: the wired-dependency keys are the same answer for every
@@ -193,7 +201,7 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @return array<string, array{certainty: Certainty::*, type: string, class: string}>
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>
 	 */
 	public function resolveFor(string $projectRelativePath): array
 	{
@@ -219,6 +227,23 @@ final class FactoryProvidedVars
 		}
 
 		return $types;
+	}
+
+	// The factory variables a way reaching the template without the factory leaves possibly undefined, with the reason.
+
+	/**
+	 * @return array<string, string>
+	 */
+	public function maybeFor(string $projectRelativePath): array
+	{
+		$maybe = [];
+		foreach ($this->resolveFor($projectRelativePath) as $name => $entry) {
+			if (isset($entry['maybe'])) {
+				$maybe[$name] = $entry['maybe'];
+			}
+		}
+
+		return $maybe;
 	}
 
 	/**
@@ -249,7 +274,7 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string}>, classes: list<string>}
+	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>}
 	 */
 	private function resolved(string $projectRelativePath): array
 	{
@@ -261,7 +286,7 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string}>, classes: list<string>}
+	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>}
 	 */
 	private function resolve(string $projectRelativePath): array
 	{
@@ -272,8 +297,16 @@ final class FactoryProvidedVars
 		}
 
 		$classNames = [];
+		$engineWays = [];
 		foreach ($this->store->recordsForTemplate($projectRelativePath) as $record) {
-			$classNames[$record['class']] = true;
+			$ways = $this->waysOf($record['class'], $record['kind'], $record['view'], $projectRelativePath);
+			foreach ($ways['engine'] as $key => $context) {
+				$engineWays[$key] = $context;
+			}
+
+			if ($ways['factory']) {
+				$classNames[$record['class']] = true;
+			}
 		}
 
 		if ($classNames === []) {
@@ -310,8 +343,117 @@ final class FactoryProvidedVars
 		// ref emitted off this list has to carry.
 		$classes = array_keys($templateClasses);
 		sort($classes, SORT_STRING);
+		ksort($engineWays, SORT_STRING);
 
-		return ['vars' => $resolved ?? [], 'classes' => $classes];
+		return ['vars' => self::joinedWithEngineWays($resolved ?? [], $engineWays), 'classes' => $classes];
+	}
+
+	// The ways a renderer reaches the template: renders through an engine of its own, which carry none of the factory's
+	// variables, and whether any other way - a template the factory created, or a renderer no traced render
+	// describes - reaches it.
+
+	/**
+	 * @return array{engine: array<string, RenderContextFact>, factory: bool}
+	 */
+	private function waysOf(string $className, string $kind, ?string $view, string $template): array
+	{
+		$facts = $this->recordSource()->factsFor($className);
+		$contexts = $facts->getRenderContexts();
+		if ($contexts === [] || RenderContextSelection::isUnrendered($facts, $kind, $view, $template)) {
+			return ['engine' => [], 'factory' => true];
+		}
+
+		$reaching = RenderContextSelection::reaching($facts, $kind, $view, $template);
+		$engine = [];
+		$factory = false;
+		foreach ($reaching === [] ? $contexts : $reaching as $context) {
+			if ($context->isEngine()) {
+				$engine[$className . "\0" . $context->getLabel() . "\0" . sha1(
+					serialize($context->toArray()),
+				)] = $context;
+			} else {
+				$factory = true;
+			}
+		}
+
+		return ['engine' => $engine, 'factory' => $factory];
+	}
+
+	// Every way decides a factory variable: one an engine way does not pass is possibly undefined, one it passes in an
+	// array it does not spell out may hold anything there.
+
+	/**
+	 * @param array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}> $vars
+	 * @param array<string, RenderContextFact> $engineWays
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>
+	 */
+	private static function joinedWithEngineWays(array $vars, array $engineWays): array
+	{
+		if ($engineWays === []) {
+			return $vars;
+		}
+
+		foreach ($vars as $name => $entry) {
+			$types = [$entry['type'] => true];
+			$maybe = null;
+			foreach ($engineWays as $context) {
+				$assignment = $context->getVariables()[$name] ?? null;
+				if ($assignment !== null) {
+					$types[$assignment['type']] = true;
+					if (!$assignment['always']) {
+						$maybe ??= sprintf(
+							'%s assigns it only %s',
+							$context->getLabel(),
+							RenderContextSelection::reasonFor(
+								$context->getLabel(),
+								$assignment['reason'] ?? 'conditionally',
+							),
+						);
+					}
+
+					continue;
+				}
+
+				if (self::opensVariables($context)) {
+					$types['mixed'] = true;
+					$maybe ??= sprintf(
+						'%s renders this template through a Latte\\Engine with variables it does not spell out',
+						$context->getLabel(),
+					);
+
+					continue;
+				}
+
+				$maybe ??= sprintf(
+					'%s renders this template through a Latte\\Engine without it, and no template factory sets it up there',
+					$context->getLabel(),
+				);
+			}
+
+			$typeList = array_keys($types);
+			sort($typeList, SORT_STRING);
+			$entry['type'] = isset($types['mixed'])
+				? 'mixed'
+				: (count($typeList) === 1 ? $typeList[0] : DeclarationInjector::flatUnion($typeList));
+			if ($maybe !== null) {
+				$entry['maybe'] = $maybe;
+			}
+
+			$vars[$name] = $entry;
+		}
+
+		return $vars;
+	}
+
+	private static function opensVariables(RenderContextFact $context): bool
+	{
+		foreach ($context->getOpenings() as $opening) {
+			if ($opening['type'] === 'variable') {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function templateClassFor(string $rendererClassName): ?string

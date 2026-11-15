@@ -2,12 +2,17 @@
 
 namespace OriPhpstan\Nette\Tracing\Compose;
 
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Reflection\ClassReflection;
+use function spl_object_id;
 
-// The body being composed: for which class, in which class's source, under which name for messages.
+// The body being composed: for which class, in which class's source, under which name for messages - and, for a body
+// entered through a call, the caller's frame and the call, which bind its parameters.
 final class Frame
 {
 
@@ -24,6 +29,12 @@ final class Frame
 	/** @var ClassMethod|Closure|ArrowFunction */
 	private $node;
 
+	private ?self $caller;
+
+	private ?CallLike $call;
+
+	private string $callSite;
+
 	/**
 	 * @param ClassMethod|Closure|ArrowFunction $node
 	 */
@@ -33,10 +44,17 @@ final class Frame
 		string $methodName,
 		string $file,
 		string $key,
-		$node
+		$node,
+		?self $caller = null,
+		?CallLike $call = null
 	)
 	{
 		$this->node = $node;
+		$this->caller = $caller;
+		$this->call = $caller === null ? null : $call;
+		$this->callSite = $caller === null || $call === null
+			? ''
+			: $caller->getCallSite() . '>' . $caller->getKey() . ':' . spl_object_id($call);
 		$this->entryClass = $entryClass;
 		$this->lexicalClass = $lexicalClass;
 		$this->methodName = $methodName;
@@ -76,6 +94,60 @@ final class Frame
 	public function getNode()
 	{
 		return $this->node;
+	}
+
+	// The chain of calls this body was entered through, empty for a body entered from outside.
+	public function getCallSite(): string
+	{
+		return $this->callSite;
+	}
+
+	// The value the call passes to a parameter, with the frame it is read in: the argument in the caller, or the
+	// parameter's default here. Null when nothing binds it - the body was entered from outside, or the arguments
+	// cannot be matched.
+
+	/**
+	 * @return array{Expr, Frame}|null
+	 */
+	public function boundParameter(string $name): ?array
+	{
+		$params = $this->node->params;
+		foreach ($params as $position => $param) {
+			if (!$param->var instanceof Expr\Variable || $param->var->name !== $name) {
+				continue;
+			}
+
+			if ($this->caller === null || $this->call === null || $param->variadic || $param->byRef) {
+				return null;
+			}
+
+			$positional = true;
+			$index = 0;
+			foreach ($this->call->getRawArgs() as $arg) {
+				if (!$arg instanceof Arg || $arg->unpack) {
+					return null;
+				}
+
+				if ($arg->name !== null) {
+					$positional = false;
+					if ($arg->name->toString() === $name) {
+						return [$arg->value, $this->caller];
+					}
+
+					continue;
+				}
+
+				if ($positional && $index === $position) {
+					return [$arg->value, $this->caller];
+				}
+
+				$index++;
+			}
+
+			return $param->default === null ? null : [$param->default, $this];
+		}
+
+		return null;
 	}
 
 	public function label(): string
