@@ -442,6 +442,28 @@ final class PartControl extends Nette\Application\UI\Control
 
 PHP);
 
+		$this->project->write('src/TwiceControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class TwiceControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/templates/row.latte');
+		$this->template->total = 1;
+		$this->template->render(__DIR__ . '/templates/table.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/templates/table.latte', "{include 'row.latte'}\n");
+		$this->project->write('src/templates/row.latte', "{\$total}\n");
+
 		$witness = "it is assigned when action 'default' of AppPresenter renders this template, but not when action"
 			. " 'default' of DevPresenter does.";
 		self::assertSame(
@@ -452,6 +474,8 @@ PHP);
 				'templates/part.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined - it'
 					. " is assigned when action 'default' of AppPresenter renders this template, but not when"
 					. ' PartControl::render() does.',
+				'templates/row.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $total might not be defined -'
+					. ' TwiceControl::render() assigns it on some of its renders reaching this template only.',
 			],
 			$this->analyse(),
 		);
