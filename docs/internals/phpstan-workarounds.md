@@ -144,8 +144,8 @@ with the code.
 
 ### Persistent reflection caches keyed by the template's raw bytes
 
-- **Does.** `LatteReflectionCacheBypass` replaces `cacheStorage!` (delegating to `latteInnerCacheStorage`, the
-  phar's `FileCacheStorage(%tmpDir%/cache/PHPStan)` definition) and answers `load()` with `null` and `save()` with
+- **Does.** `LatteReflectionCacheBypass` replaces `cacheStorage!` (delegating through `SimplifiedAstNameScopeCache`
+  to `latteInnerCacheStorage`, the phar's `FileCacheStorage(%tmpDir%/cache/PHPStan)` definition) and answers `load()` with `null` and `save()` with
   nothing for every key containing `.latte`. See [operational notes](latte.md#operational-notes). In 2.3.5 two
   persistent caches reach such keys:
 
@@ -342,19 +342,37 @@ steps 3 to 6 above are the evidence that matters.
     `PharServiceWiringTest` now pins the phar definitions we mirror and that the routing parser's delegate is the
     phar's `pathRoutingParser`, and names what to re-sync when either moves.
   - `FileTypeMapper::returnsSimplifiedAst()` is `$this->phpParser instanceof PathRoutingParser && …`, its parser
-    being `defaultAnalysisParser`. With the replacement the check is always false, for every PHP file of a project
-    loading the extension, Latte on or off: name-scope maps are cached under `ftm-<path>` whether they were built from
-    the simplified AST (function bodies stripped, files outside the analysed set) or from the full one, and the
-    per-file flag that should tell them apart is always `false`. Reproduced on 2.3.5: a file `A.php` declaring an
-    anonymous class with `/** @return int */` on a method returning a string; `phpstan analyse B.php` (B uses A,
-    A only scanned) followed by `phpstan analyse A.php B.php` misses "should return int but returns string", which
-    a cold run and a run without the extension report. `PathRoutingParser` is `final`, so no wrapper can satisfy the
-    `instanceof`; Bladestan's replacement has the same cost. User-facing in the
-    [Latte limitations](../README.md#latte-limitations).
+    being `defaultAnalysisParser`. With the replacement the check is always false, for every PHP file, Latte on or
+    off, so PHPStan itself no longer tells name-scope maps built from the simplified AST (function bodies stripped,
+    files outside the analysed set) from the full ones. `SimplifiedAstNameScopeCache` restores the separation below
+    it ([next section](#name-scope-maps-of-scanned-and-analysed-files)).
   - Templates are typed at parse time from what the previous run proved
     ([narrowing needs several runs to settle](#narrowing-needs-several-runs-to-settle)).
   - No fixes inside templates ([below](#fixes-on-template-files)).
 - **Gone when.** Such an extension point exists.
+
+### Name-scope maps of scanned and analysed files
+
+- **Does.** `SimplifiedAstNameScopeCache` (service `latteSimplifiedAstNameScopeCache`, between
+  `LatteReflectionCacheBypass` and `latteInnerCacheStorage`) does for `FileTypeMapper`'s `ftm-<path>` keys what 2.3.5
+  (`ba954c3dd`) does when its parser is a `PathRoutingParser`: it asks the phar's `pathRoutingParser` service
+  `returnsSimplifiedAst()` and stores a scanned file's map under `ftm-simplified-<path>`; it records the flag of every
+  file the map was built from (the keys of the entry's `$filesWithHashes`) in an envelope around the entry and misses
+  when one of them flipped. The envelope is saved under the variable key suffixed `-orisai-simplified-ast`, so a
+  `FileTypeMapper` reading the same `%tmpDir%` without the extension misses it instead of unpacking it, and an entry it
+  saved misses here. An `ftm-simplified-` key (`FileTypeMapper` with its own parser) is handled alike; other keys pass
+  through.
+- **Because.** `FileTypeMapper` checks `$this->phpParser instanceof PathRoutingParser`; `defaultAnalysisParser!` is
+  `LatteRoutingParser`, and `PathRoutingParser` is `final`, so no wrapper satisfies the check (Bladestan's replacement
+  has the same cost). Without the separation `phpstan analyse B.php` (B uses A, A only scanned) followed by
+  `phpstan analyse A.php B.php` served A's simplified map to the full analysis and lost the PHPDoc of the anonymous
+  class in a method body of A (`SimplifiedAstNameScopeSpawnTest`, Latte off and on).
+- **Needs.** A parser-level "returns a simplified AST for this file" query `FileTypeMapper` asks in place of the
+  `instanceof` (wishlist item 2).
+- **Cost.** It depends on the entry shape `[$nameScopeMap, $filesWithHashes]` and the key `ftm-[simplified-]<path>`;
+  `PharServiceWiringTest::testFileTypeMapperStillAsksTheRoutingParserByClass()` pins the phar source it mirrors. The
+  in-memory cache of `FileTypeMapper` is per process, where the analysed set does not change.
+- **Gone when.** `FileTypeMapper` asks the parser instead of its class.
 
 ### Rich parser attributes on a synthetic AST
 
@@ -569,6 +587,7 @@ assumptions about argv or command names, so the rows for those are kept by hand.
 | `FormShapeType` | `VerbosityLevel::isPrecise()` | the precise describe of a shape | near-miss: `$level == VerbosityLevel::precise()` uses `@api` factories only, but relies on the same internal state by loose comparison |
 | `FormValuesWriteIgnoreExtension` | `instanceof PropertyAssignNode`, `getPropertyFetch()` | the node `WritingToReadOnlyPropertiesRule` reports on ([above](#a-values-crate-cannot-be-writable)) | none |
 | `LatteResultCacheMeta` | `ResultCacheMetaExtension` (deprecated, still `@api`) | [above](#the-pre-analysis-seam-is-a-deprecated-meta-extension) | near-miss: `ResultCacheValueExtension` and `DependencyTracker` (`@api`, 2.3) do not run once in the coordinator before `restore()` |
+| `SimplifiedAstNameScopeCache` | `PathRoutingParser::returnsSimplifiedAst()`, `FileTypeMapper`'s `ftm-` key and entry shape | [above](#name-scope-maps-of-scanned-and-analysed-files) | none: the routing parser and the cache entry are internal |
 | `config/latte.neon`, `config/forms.neon` | replaced services `defaultAnalysisParser!`, `betterReflectionSourceLocator!`, `cacheStorage!`, `registry!`; hand-copied phar definitions (`latteInnerAnalysisParser` = `factory: @pathRoutingParser`, `latteInnerCacheStorage` = `FileCacheStorage(%tmpDir%/cache/PHPStan)`, `latteInnerRuleRegistry` = `LazyRegistry`, `AggregateSourceLocator`); service names `pathRoutingParser`, `currentPhpVersionSimpleDirectParser`, `currentPhpVersionRichParser` | [service replacements](#service-replacements); re-check against the phar's `conf/parsers.neon` and `conf/services.neon` on every PHPStan minor, `PharServiceWiringTest` fails when they move | none: service names and definitions are not part of the BC promise |
 | `LatteAnalysisCache` | `($_SERVER['argv'][1] ?? null) === 'worker'` | prune old code versions only in the coordinator | none: PHPStan's `worker` command name is internal (Bladestan's rewrite uses the internal `WorkerRunner` class names instead); near-miss: moving the pruning into `LatteResultCacheMeta::getHash()`, which runs only in the coordinator, would drop the assumption |
 | tests (`TrackingScope`, rule tests, `TestFileFinder`, `PharServiceWiringTest`, …) | constructors of `CollectedDataNode`, `InClassNode`, `CleaningParser`, `PathRoutingParser::class`, … | build or pin PHPStan internals by hand | not applicable |
@@ -597,7 +616,7 @@ Ordered by value to this library.
 | # | Ask | Removes |
 |---|---|---|
 | 1 | Analyse provider-supplied statements in a borrowing scope with origin-file errors (or a post-collect re-analysis round) | the narrowing store and its multi-run lifecycle, `narrowingStoreChanged`, the slice dependencies, `LatteReflectionCacheBypass` |
-| 2 | A supported source-file-kind seam (parser + class locator + cache identity, a parser-level simplified-AST query for `FileTypeMapper`); discussed in phpstan/phpstan#15444 (file-content provider, provider-declared cache inputs, virtual files mapped to source lines) | the four service replacements and their hand-copied definitions, `RichAttributeDecorator`, the `FileTypeMapper` simplified-AST cost, most `phpstanApi.*` ignores |
+| 2 | A supported source-file-kind seam (parser + class locator + cache identity, a parser-level simplified-AST query for `FileTypeMapper`); discussed in phpstan/phpstan#15444 (file-content provider, provider-declared cache inputs, virtual files mapped to source lines) | the four service replacements and their hand-copied definitions, `RichAttributeDecorator`, `SimplifiedAstNameScopeCache`, most `phpstanApi.*` ignores |
 | 3 | A non-deprecated pre-analysis hook, run once in the coordinator after `bootstrapFiles`, before `restore()` | `LatteResultCacheMeta`, `BootstrapFilesLoader`, `PhpstanRuntimeStubs` |
 | 4 | A per-file fix veto (`FixableFileExtension`), consulted before the file is re-parsed | `FixSupport`, the fix-stripping registry and rule |
 | 5 | A `DependencyTracker` for parsers | `LatteDependencyRule` |

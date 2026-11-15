@@ -284,7 +284,16 @@ services:
 	cacheStorage!:
 		class: OriPhpstan\Nette\Latte\Cache\LatteReflectionCacheBypass
 		arguments:
+			inner: @latteSimplifiedAstNameScopeCache
+		autowired: false
+
+	# FileTypeMapper tells simplified-AST name-scope maps apart only when its parser is a PathRoutingParser,
+	# which defaultAnalysisParser! is not.
+	latteSimplifiedAstNameScopeCache:
+		class: OriPhpstan\Nette\Latte\Cache\SimplifiedAstNameScopeCache
+		arguments:
 			inner: @latteInnerCacheStorage
+			pathRoutingParser: @pathRoutingParser
 		autowired: false
 
 	latteDiagnosticRule:

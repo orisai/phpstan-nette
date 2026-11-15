@@ -1133,7 +1133,10 @@ template's lines. PHPStan's own rules (`variable.undefined`, `method.notFound`, 
   `{foreach}` key the template never reads is still reported
 
 The package replaces PHPStan's `defaultAnalysisParser` and `cacheStorage` services for every consumer, Latte on or
-off; both delegate to PHPStan's own services for everything but `.latte` files.
+off; both delegate to PHPStan's own services for everything but `.latte` files. PHPStan keeps the PHPDoc cache of a
+file it only reads (outside the analysed paths) apart from the cache of a file it analyses only while its own parser is
+in place, so the replaced `cacheStorage` keeps them apart in its stead: a run of only some paths does not hide the
+PHPDoc of anonymous classes from a later full run.
 
 | What is checked or typed                                                 | Error identifier                                | Notes                                              |
 |--------------------------------------------------------------------------|-------------------------------------------------|----------------------------------------------------|
@@ -1212,11 +1215,6 @@ off; both delegate to PHPStan's own services for everything but `.latte` files.
   `orisai.nette.latte.parseError` (`Thrown exception '…'`).
 - Latte 2's `$iterations` counters stay in a template, block or closure which reads `$iterations` anywhere, so a loop
   whose counter is not read there can still be reported as an unused value.
-- The extension replaces PHPStan's analysis parser, also with Latte off, and PHPStan then no longer tells a PHP file's
-  PHPDoc cache built from a partial run from one built from a full run. After a run of only some paths (or an editor
-  run) which read a file without analysing it, a later run analysing that file can ignore the PHPDoc of the members of
-  classes declared inside function bodies, such as anonymous classes, until the file changes or
-  `%tmpDir%/cache/PHPStan` is deleted.
 
 ### Bridges features
 
