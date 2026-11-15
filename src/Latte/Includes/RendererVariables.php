@@ -14,18 +14,17 @@ use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
+use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use PHPStan\DependencyInjection\Container;
 use function array_key_exists;
 use function array_keys;
 use function count;
-use function implode;
 use function in_array;
 use function ksort;
 use function serialize;
 use function sha1;
 use function sort;
 use function sprintf;
-use function strpos;
 use function usort;
 use const SORT_STRING;
 
@@ -258,7 +257,9 @@ final class RendererVariables
 
 			$typeList = array_keys($types);
 			sort($typeList, SORT_STRING);
-			$resolved['vars'][$name] = isset($types['mixed']) ? 'mixed' : implode('|', self::parenthesized($typeList));
+			$resolved['vars'][$name] = count($typeList) === 1
+				? $typeList[0]
+				: DeclarationInjector::flatUnion($typeList);
 			if ($lacking !== null) {
 				$resolved['maybe'][$name] = sprintf(
 					'it is assigned when %s renders this template, but not when %s does',
@@ -281,26 +282,6 @@ final class RendererVariables
 		ksort($resolved['late'], SORT_STRING);
 
 		return $resolved;
-	}
-
-	/**
-	 * @param list<string> $types
-	 * @return list<string>
-	 */
-	private static function parenthesized(array $types): array
-	{
-		if (count($types) === 1) {
-			return $types;
-		}
-
-		$members = [];
-		foreach ($types as $type) {
-			$members[] = strpos($type, ':') === false && strpos($type, '(') === false && strpos($type, '&') === false
-				? $type
-				: '(' . $type . ')';
-		}
-
-		return $members;
 	}
 
 	private function recordSource(): DiscoveryRecordSource

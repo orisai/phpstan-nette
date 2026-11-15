@@ -45,10 +45,12 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
+use PHPStan\Type\CallableType;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\Generic\TemplateType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\LateResolvableType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
@@ -126,11 +128,30 @@ final class AssignedValueTyper
 				return $traverse($type->getBound());
 			}
 
-			if ($type instanceof ErrorType || $type instanceof NeverType) {
+			if ($type instanceof LateResolvableType) {
+				return $traverse($type->resolve());
+			}
+
+			// A callable without a signature would be a missing type in the template's own declarations.
+			if (
+				$type instanceof ErrorType
+				|| $type instanceof NeverType
+				|| $type instanceof CallableType
+				|| ($type instanceof ObjectType && $type->getClassName() === \Closure::class)
+			) {
 				return new MixedType();
 			}
 
-			return $traverse($type);
+			$traversed = $traverse($type);
+			if ($traversed instanceof ArrayType) {
+				$item = $traversed->getItemType();
+
+				return $item instanceof MixedType && !$item->isExplicitMixed()
+					? new ArrayType($traversed->getKeyType(), new MixedType(true))
+					: $traversed;
+			}
+
+			return $traversed;
 		});
 
 		$description = $plain->describe(VerbosityLevel::typeOnly());
@@ -171,10 +192,6 @@ final class AssignedValueTyper
 			$class = $this->namedClass($expr->class, $frame);
 
 			return $class === null ? null : new ObjectType($class->getName());
-		}
-
-		if ($expr instanceof Closure || $expr instanceof ArrowFunction) {
-			return new ObjectType(\Closure::class);
 		}
 
 		if ($expr instanceof Encapsed || $expr instanceof Concat) {

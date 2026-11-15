@@ -660,7 +660,7 @@ PHP;
 		self::assertSame('float', $assignments['flt']->getTypeString());
 		self::assertSame('bool', $assignments['flag']->getTypeString());
 		self::assertSame('null', $assignments['nil']->getTypeString());
-		self::assertSame('array', $assignments['arr']->getTypeString());
+		self::assertSame('array<mixed>', $assignments['arr']->getTypeString());
 		self::assertSame(LiteralAssignmentTarget::class, $assignments['obj']->getTypeString());
 
 		foreach ($assignments as $assignment) {

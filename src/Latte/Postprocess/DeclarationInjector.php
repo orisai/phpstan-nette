@@ -17,8 +17,8 @@ use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use PhpParser\Comment\Doc;
 use PhpParser\Modifiers;
+use PhpParser\Node;
 use PhpParser\Node\Arg;
-use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\Assign;
@@ -61,6 +61,7 @@ use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
 use ReflectionClass;
 use ReflectionProperty;
 use function array_filter;
+use function array_intersect_key;
 use function array_key_first;
 use function array_keys;
 use function array_map;
@@ -73,6 +74,7 @@ use function class_exists;
 use function count;
 use function end;
 use function implode;
+use function in_array;
 use function is_string;
 use function ksort;
 use function ltrim;
@@ -93,6 +95,8 @@ final class DeclarationInjector
 	private const L_ARGS = "\u{29F}_args";
 
 	private const THIS = 'this';
+
+	private const RENDERER_PROVENANCE = 'renderer:php';
 
 	// Latte\Runtime\Template declares concrete main()/prepare(); adding required params to either
 	// makes PHPStan flag it as parameter.notOptional, an identifier ignoreErrors cannot silence.
@@ -289,9 +293,16 @@ final class DeclarationInjector
 	{
 		$headerParams = [];
 		$maybe = [];
+		$provenance = $context->getProvenance();
 		foreach ($context->getVars() as $name => $type) {
-			if (isset($context->getMaybe()[$name])) {
-				$maybe[$name] = [$type, $context->getMaybe()[$name]];
+			// A variable the renderers assign is possibly undefined in every render of the template once one render
+			// lacks it, so a check of its existence is not redundant in the renders that do assign it.
+			$reason = $context->getMaybe()[$name]
+				?? (($provenance[$name] ?? '') === self::RENDERER_PROVENANCE
+					? $this->blockPathVariables['maybe'][$name] ?? null
+					: null);
+			if ($reason !== null) {
+				$maybe[$name] = [$type, $reason];
 
 				continue;
 			}
@@ -309,10 +320,11 @@ final class DeclarationInjector
 		self::prependPathPrologue($method, $maybe, $context->getLate(), $context->getOpen());
 	}
 
-	// What the variables PHP assigns on some paths only become in a method of the template: not parameters but
-	// locals assigned under a condition nothing decides, so PHPStan sees them maybe defined and an isset(), `??` or
-	// {ifset} guard works as on any such local; the marker array names why each might not be defined, which
-	// PathVariableRule reports instead of PHPStan's own message. An assignment the template never reads is pruned.
+	// What the variables PHP assigns on some paths only become in a method of the template: not parameters but locals
+	// one extract() of an array with an optional key per variable defines, so PHPStan sees them maybe defined - in one
+	// statement, whatever their number - and an isset(), `??` or {ifset} guard works as on any such local; the marker
+	// array names why each might not be defined, which PathVariableRule reports instead of PHPStan's own message. Only
+	// the variables the method names are written.
 
 	/**
 	 * @param array<string, array{string, string}> $maybe name => type, reason
@@ -320,62 +332,107 @@ final class DeclarationInjector
 	 */
 	private static function prependPathPrologue(ClassMethod $method, array $maybe, array $late, ?string $open): void
 	{
-		if (($maybe === [] && $late === [] && $open === null) || $method->stmts === null) {
+		if ($method->stmts === null) {
+			return;
+		}
+
+		$read = self::readVariables($method);
+		if ($read !== null) {
+			$maybe = array_intersect_key($maybe, $read);
+			$late = array_intersect_key($late, $read);
+		}
+
+		if ($maybe === [] && $late === [] && $open === null) {
 			return;
 		}
 
 		$lines = ['startLine' => $method->getStartLine(), 'endLine' => $method->getStartLine()];
-		$items = [];
+		$reasons = [];
 		foreach ($maybe as $name => [, $reason]) {
-			$items[] = new ArrayItem(new String_($reason), new String_(PathVariables::MAYBE_PREFIX . $name));
+			$reasons[PathVariables::MAYBE_PREFIX . $name] = $reason;
 		}
 
 		foreach ($late as $name => $reason) {
-			$items[] = new ArrayItem(new String_($reason), new String_(PathVariables::LATE_PREFIX . $name));
+			$reasons[PathVariables::LATE_PREFIX . $name] = $reason;
 		}
 
 		if ($open !== null) {
-			$items[] = new ArrayItem(new String_($open), new String_(PathVariables::OPEN_KEY));
+			$reasons[PathVariables::OPEN_KEY] = $open;
 		}
 
-		$marker = new Variable(PathVariables::MARKER, $lines);
-		$prologue = [
-			new Expression(new Assign($marker, new Array_($items, $lines), $lines), $lines),
-			new Expression(
-				new StaticCall(
-					new FullyQualified(PathVariables::class),
-					new Identifier('mark'),
-					[new Arg(new Variable(PathVariables::MARKER, $lines), false, false, $lines)],
-					$lines,
-				),
+		$prologue = [];
+		$args = [];
+		foreach ($reasons as $marker => $reason) {
+			$prologue[] = new Expression(
+				new Assign(new Variable($marker, $lines), new String_($reason, $lines), $lines),
 				$lines,
-			),
-		];
+			);
+			$args[] = new Arg(new Variable($marker, $lines), false, false, $lines);
+		}
 
-		foreach ($maybe as $name => [$type]) {
-			$assign = new Assign(
-				new Variable($name, $lines),
-				new StaticCall(new FullyQualified(PathVariables::class), new Identifier('value'), [], $lines),
-				$lines,
-			);
-			$assign->setAttribute(ImplicitBindingPruner::ATTRIBUTE, ImplicitBindingPruner::KIND_STATEMENT);
-			$assignment = new Expression(
-				$assign,
-				$lines + ['comments' => [new Doc("/** @phpstan-var {$type} \${$name} */")]],
-			);
-			$prologue[] = new If_(
-				new StaticCall(
-					new FullyQualified(PathVariables::class),
-					new Identifier('possiblyAssigned'),
-					[],
+		$prologue[] = new Expression(
+			new StaticCall(new FullyQualified(PathVariables::class), new Identifier('mark'), $args, $lines),
+			$lines,
+		);
+
+		if ($maybe !== []) {
+			$shape = [];
+			foreach ($maybe as $name => [$type]) {
+				$shape[] = $name . '?: ' . (strpos($type, ':') === false ? $type : '(' . $type . ')');
+			}
+
+			$values = new Variable(PathVariables::VALUES, $lines);
+			$prologue[] = new Expression(
+				new Assign(
+					$values,
+					new StaticCall(new FullyQualified(PathVariables::class), new Identifier('values'), [], $lines),
 					$lines,
 				),
-				['stmts' => [$assignment]],
+				$lines + ['comments' => [new Doc(
+					'/** @phpstan-var array{' . implode(', ', $shape) . '} $' . PathVariables::VALUES . ' */',
+				)]],
+			);
+			$extract = new FuncCall(
+				new FullyQualified('extract'),
+				[new Arg(new Variable(PathVariables::VALUES, $lines), false, false, $lines)],
 				$lines,
 			);
+			$extract->setAttribute(ImplicitBindingPruner::PATH_VARIABLES_ATTRIBUTE, true);
+			$prologue[] = new Expression($extract, $lines);
 		}
 
 		$method->stmts = array_merge($prologue, $method->stmts);
+	}
+
+	// The variables a method body names; null when it names one dynamically and so may read any.
+
+	/**
+	 * @return array<string, true>|null
+	 */
+	private static function readVariables(ClassMethod $method): ?array
+	{
+		$read = [];
+		foreach ((new NodeFinder())->find(
+			$method->stmts ?? [],
+			static fn (Node $node): bool => $node instanceof Variable
+				|| ($node instanceof FuncCall && $node->name instanceof Name && in_array(
+					strtolower($node->name->toString()),
+					['compact', 'extract'],
+					true,
+				)),
+		) as $node) {
+			if (!$node instanceof Variable) {
+				return null;
+			}
+
+			if (!is_string($node->name)) {
+				return null;
+			}
+
+			$read[$node->name] = true;
+		}
+
+		return $read;
 	}
 
 	/**
@@ -525,7 +582,7 @@ final class DeclarationInjector
 	/**
 	 * @param list<string> $types
 	 */
-	private static function flatUnion(array $types): string
+	public static function flatUnion(array $types): string
 	{
 		sort($types);
 		$members = [];

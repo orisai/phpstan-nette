@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
+use function array_intersect_key;
 use function array_key_exists;
 use function array_keys;
 use function array_merge;
@@ -18,6 +19,8 @@ final class ContextResolver
 
 	private const FACTORY_PROVENANCE_PREFIX = 'factory:';
 
+	private const RENDERER_PROVENANCE = 'renderer:php';
+
 	private TemplateEdgeIndex $index;
 
 	private LatteUniverse $universe;
@@ -31,6 +34,8 @@ final class ContextResolver
 	private ?FactoryProvidedVars $factoryProvidedVars;
 
 	private ?RendererVariables $rendererVariables;
+
+	private MentionedVariables $mentioned;
 
 	private bool $includeIsolation;
 
@@ -66,6 +71,7 @@ final class ContextResolver
 		$this->includeIsolation = $includeIsolation;
 		$this->factoryProvidedVars = $factoryProvidedVars;
 		$this->rendererVariables = $rendererVariables;
+		$this->mentioned = new MentionedVariables($index, $universe);
 	}
 
 	/**
@@ -170,6 +176,7 @@ final class ContextResolver
 					$site,
 					$includerContext,
 					$targetAbsolute,
+					$rel,
 				);
 			}
 		}
@@ -265,6 +272,12 @@ final class ContextResolver
 			return $contexts;
 		}
 
+		$mentioned = $this->mentioned->forTemplate($rel);
+		if ($mentioned !== null) {
+			$assigned['vars'] = array_intersect_key($assigned['vars'], $mentioned);
+			$assigned['late'] = array_intersect_key($assigned['late'], $mentioned);
+		}
+
 		$overlaid = [];
 		foreach ($contexts as $context) {
 			$vars = $context->getVars();
@@ -276,7 +289,7 @@ final class ContextResolver
 				}
 
 				$vars[$name] = $type;
-				$provenance[$name] = 'renderer:php';
+				$provenance[$name] = self::RENDERER_PROVENANCE;
 				if (isset($assigned['maybe'][$name])) {
 					$maybe[$name] = $assigned['maybe'][$name];
 				}
@@ -322,7 +335,8 @@ final class ContextResolver
 		string $includerAbsolute,
 		IncludeTarget $site,
 		TemplateContext $context,
-		?string $targetAbsolute
+		?string $targetAbsolute,
+		string $targetRel
 	): TemplateContext
 	{
 		$scope = EdgeScope::resolve(
@@ -353,6 +367,21 @@ final class ContextResolver
 		foreach (FactoryProvidedVars::RENDERER_IDENTITY_VARIABLES as $name) {
 			if (strpos($provenance[$name] ?? '', self::FACTORY_PROVENANCE_PREFIX) === 0) {
 				unset($scope['vars'][$name], $provenance[$name]);
+			}
+		}
+
+		// What the includer's renderers assign reaches the target only where the target, or a template it includes,
+		// reads it: the rest would only tell includers apart, one context per includer of a shared layout.
+		$mentioned = $this->mentioned->forTemplate($targetRel);
+		if ($mentioned !== null) {
+			foreach ($scope['vars'] as $name => $_) {
+				if (
+					($provenance[$name] ?? '') === self::RENDERER_PROVENANCE
+					&& !isset($mentioned[$name])
+					&& !array_key_exists($name, $scope['namedKeys'])
+				) {
+					unset($scope['vars'][$name], $provenance[$name]);
+				}
 			}
 		}
 
@@ -415,7 +444,7 @@ final class ContextResolver
 		$late = [];
 		if ($inherits) {
 			foreach ($context->getLate() as $name => $reason) {
-				if (!array_key_exists($name, $vars)) {
+				if (!array_key_exists($name, $vars) && ($mentioned === null || isset($mentioned[$name]))) {
 					$late[$name] = $reason;
 				}
 			}
