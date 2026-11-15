@@ -147,7 +147,15 @@ final class LatteTraceHooks implements TraceHooks
 
 				return $domain->withRegistry(
 					$identity,
-					self::assigned($domain, $identity, $registry, $name, $type, $effect['part'] === true),
+					self::assigned(
+						$domain,
+						$identity,
+						$registry,
+						$name,
+						$type,
+						$effect['part'] === true,
+						($effect['maybe'] ?? false) === true ? $frame->label() : null,
+					),
 				);
 			case 'open':
 				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::VARIABLE $type */
@@ -176,8 +184,16 @@ final class LatteTraceHooks implements TraceHooks
 					);
 				} else {
 					assert(is_array($params));
-					foreach ($params as [$name, $type]) {
-						$registry = self::assigned($domain, $identity, $registry, $name, $type, false);
+					foreach ($params as [$name, $type, $maybe]) {
+						$registry = self::assigned(
+							$domain,
+							$identity,
+							$registry,
+							$name,
+							$type,
+							false,
+							$maybe === true ? $frame->label() : null,
+						);
 					}
 				}
 
@@ -194,7 +210,8 @@ final class LatteTraceHooks implements TraceHooks
 		TemplateRegistry $registry,
 		string $name,
 		Type $type,
-		bool $part
+		bool $part,
+		?string $conditionallyIn = null
 	): TemplateRegistry
 	{
 		foreach ($domain->getObservations() as $observation) {
@@ -204,6 +221,16 @@ final class LatteTraceHooks implements TraceHooks
 		}
 
 		$existing = $registry->getVariables()[$name] ?? null;
+		if ($conditionallyIn !== null) {
+			return $existing !== null && $existing['always']
+				? $registry->withVariable($name, TypeCombinator::union($existing['type'], $type))
+				: $registry->withAssignment($name, [
+					'always' => false,
+					'type' => $existing === null ? $type : TypeCombinator::union($existing['type'], $type),
+					'reason' => $existing['reason'] ?? 'conditionally in ' . $conditionallyIn,
+				]);
+		}
+
 		if (!$part || $existing === null) {
 			return $registry->withVariable($name, $type);
 		}

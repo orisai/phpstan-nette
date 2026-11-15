@@ -89,6 +89,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   keep their declared variables only; an include target variable the includer has only possibly is
   `orisai.nette.latte.includePossiblyMissingVariable`; a layout or an included template has such a variable defined
   only when every renderer reaching it, directly or through the templates extending or including it, assigns it
+- Latte: a class rendering through a Latte engine of its own (a mailer, a PDF builder) is traced like a renderer:
+  `render()`/`renderToString()` parameters (an array, one the method builds, an object's public properties) type the
+  template and the engine's filters and functions count; a file named by a partly literal path or by a method's
+  return value links every existing template it may name, a pattern up to 64 files
 - Latte: the assigned values are typed from every value a local holds in the method, loop values, array elements,
   arithmetic, class constants and static properties, a parent's private properties and methods, and Nette's bridge
   `Template` class is traced like `DefaultTemplate`

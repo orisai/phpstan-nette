@@ -935,6 +935,11 @@ public function actionDetail(int $id): void
 - A variable assigned with a dynamic name (`$template->$name = …`) or in an array that is not spelled out
   (`setParameters($values)`) can be any name: an otherwise undefined variable in that template is reported as one which
   might not be defined, naming the assignment.
+- A class that renders through a Latte engine of its own (`new Latte\Engine()`, an engine in a property) — a mailer, a
+  PDF builder — is read the same way: its render's parameters (an array, one the method builds, an object) are the
+  template's variables, and the engine's filters and functions count. A file given by a partly literal path
+  (`__DIR__ . '/pdf/agreement-' . $type . '.latte'`, `sprintf('%s/%s.latte', __DIR__, $name)`) links every existing
+  template it matches (up to 64), each as one the method possibly renders.
 - Types are read from the code alone: values, `new`, properties and methods of `$this` and of what they return,
   functions, parameters, and a local assigned once in the method; anything else is `mixed`.
 - A template declaring `{templateType}` or `{parameters}` keeps its declared variables only, and a renderer whose

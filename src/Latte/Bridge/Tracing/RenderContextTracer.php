@@ -59,6 +59,9 @@ final class RenderContextTracer
 	/** @var list<string> */
 	private array $openedFiles = [];
 
+	/** @var list<array{kind: string, path: string, view: string|null}> */
+	private array $renderTargets = [];
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
@@ -101,13 +104,18 @@ final class RenderContextTracer
 	{
 		$this->renderTargetOpeners = [];
 		$this->openedFiles = [];
+		$this->renderTargets = [];
 		$native = $class->getNativeReflection();
 		$methods = $native->getMethods();
 		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			: null;
 		$hooks = new LatteTraceHooks(
-			new TemplateEffects($this->recognizer, $this->typer),
+			new TemplateEffects(
+				$this->recognizer,
+				$this->typer,
+				new TemplatePathResolver($this->reflectionProvider, $this->summaries, $this->calls),
+			),
 			$this->nette,
 			$createTemplate,
 		);
@@ -233,6 +241,25 @@ final class RenderContextTracer
 			}
 
 			$file = $observation->getFile();
+			$alternatives = [];
+			if ($file !== null && TemplateFiles::isAlternatives($file)) {
+				foreach (TemplateFiles::decode($file) as $alternative) {
+					$this->renderTargets[] = $alternative + ['view' => $observation->getView()];
+					$alternatives[] = [
+						'kind' => $alternative['kind'],
+						'path' => $alternative['path'] === '' ? '' : $relativize($alternative['path']),
+					];
+				}
+
+				$file = null;
+			} elseif ($file !== null) {
+				$this->renderTargets[] = [
+					'kind' => TemplatePathResolver::LITERAL,
+					'path' => $file,
+					'view' => $observation->getView(),
+				];
+			}
+
 			$fact = new RenderContextFact(
 				$label,
 				$observation->getView(),
@@ -245,6 +272,7 @@ final class RenderContextTracer
 				$observation->getLate(TemplateRegistry::FUNCTION),
 				self::describedVariables($registry),
 				$observation->getLate(TemplateRegistry::VARIABLE),
+				$alternatives,
 			);
 			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
 		}
@@ -276,6 +304,16 @@ final class RenderContextTracer
 	public function getRenderTargetOpeners(): array
 	{
 		return $this->renderTargetOpeners;
+	}
+
+	// The files the renders of the last traced class name, absolute: literal paths and patterns, with the view.
+
+	/**
+	 * @return list<array{kind: string, path: string, view: string|null}>
+	 */
+	public function getRenderTargets(): array
+	{
+		return $this->renderTargets;
 	}
 
 	// The files those methods set on the own template.

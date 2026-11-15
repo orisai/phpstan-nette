@@ -563,6 +563,79 @@ PHP));
 		);
 	}
 
+	// A service rendering through an engine of its own is an entry of its own: the parameters type the template, a
+	// file named by a partly literal path links every template matching it, and the engine's filters count.
+	public function testServicesRenderingThroughAnEngineAndPathPatterns(): void
+	{
+		$this->project->write('src/PdfRenderer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PdfRenderer
+{
+
+	private Latte\Engine $latte;
+
+	public function __construct(Latte\Engine $latte)
+	{
+		$this->latte = $latte;
+	}
+
+	public function render(string $type, int $version, bool $signed): string
+	{
+		$engine = new Latte\Engine();
+		$engine->addFilter('money', static fn (int $amount): string => (string) $amount);
+		$data = ['title' => 'x', 'count' => 1];
+		if ($signed) {
+			$data['signature'] = 'y';
+		}
+
+		$content = $engine->renderToString(__DIR__ . '/pdf/agreement-' . $type . '-' . $version . '.latte', $data);
+
+		return $engine->renderToString(__DIR__ . '/pdf/_layout.latte', $data + ['content' => $content]);
+	}
+
+	public function renderContract(string $language): string
+	{
+		return $this->latte->renderToString($this->contractFile($language), ['language' => $language]);
+	}
+
+	private function contractFile(string $language): string
+	{
+		return sprintf('%s/pdf/contract-%s.latte', __DIR__, $language);
+	}
+
+}
+
+PHP);
+		foreach (['agreement-cs-1', 'agreement-sk-2'] as $name) {
+			$this->project->write(
+				"src/pdf/$name.latte",
+				"{\$title|upper}\n{\$count->x}\n{\$signature}\n{=1|money}\n{ifset \$signature}{\$signature}{/ifset}\n",
+			);
+		}
+
+		$this->project->write('src/pdf/contract-cs.latte', "{\$language->x}\n");
+		$this->project->write('src/pdf/_layout.latte', "{\$content|noescape}\n{\$title|upper}\n");
+		$this->project->write('src/pdf/unrelated.latte', "{\$title}\n");
+
+		$conditionally = 'PdfRenderer::render() assigns it only conditionally.';
+		self::assertSame(
+			[
+				'pdf/agreement-cs-1.latte:2 property.nonObject Cannot access property $x on int.',
+				'pdf/agreement-cs-1.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $signature might not be'
+					. ' defined - ' . $conditionally,
+				'pdf/agreement-sk-2.latte:2 property.nonObject Cannot access property $x on int.',
+				'pdf/agreement-sk-2.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $signature might not be'
+					. ' defined - ' . $conditionally,
+				'pdf/contract-cs.latte:1 property.nonObject Cannot access property $x on string.',
+				'pdf/unrelated.latte:1 orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this'
+					. ' template file.',
+				'pdf/unrelated.latte:1 variable.undefined Undefined variable: $title',
+			],
+			$this->analyse(),
+		);
+	}
+
 	private static function presenter(string $class, string $body): string
 	{
 		return <<<PHP
