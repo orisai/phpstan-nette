@@ -481,6 +481,65 @@ PHP);
 		);
 	}
 
+	// The assigned values are typed without a scope: a local assigned more than once is the union of its values, a loop
+	// variable the iterated values, an array element the element, arithmetic a number, a class constant its value.
+	public function testAssignedValuesAreTypedFromTheCode(): void
+	{
+		$this->project->write('src/Item.php', "<?php declare(strict_types = 1);\n\nfinal class Item\n{\n\n}\n");
+		$this->project->write('src/TypedPresenter.php', self::presenter('TypedPresenter', <<<'PHP'
+	private const KIND = 'kind';
+
+	public function actionDefault(int $count): void
+	{
+		$label = 'a';
+		if ($count > 1) {
+			$label = 'b';
+		}
+
+		$last = null;
+		foreach ($this->items() as $index => $item) {
+			$last = $item;
+			$this->template->index = $index;
+		}
+
+		$this->template->label = $label;
+		$this->template->last = $last;
+		$this->template->first = $this->items()[0];
+		$this->template->total = $count * 2 + 1;
+		$this->template->ratio = $count / 2;
+		$this->template->kind = self::KIND;
+	}
+
+	/**
+	 * @return list<Item>
+	 */
+	private function items(): array
+	{
+		return [new Item()];
+	}
+PHP));
+		$this->project->write(
+			'src/templates/Typed/default.latte',
+			"{\$label->x}\n{\$last->x}\n{\$first->x}\n{\$total->x}\n{\$ratio->x}\n{\$kind->x}\n{\$index->x}\n",
+		);
+
+		self::assertSame(
+			[
+				'templates/Typed/default.latte:1 property.nonObject Cannot access property $x on string.',
+				'templates/Typed/default.latte:2 property.nonObject Cannot access property $x on Item|null.',
+				'templates/Typed/default.latte:3 property.notFound Access to an undefined property Item::$x.',
+				'templates/Typed/default.latte:4 property.nonObject Cannot access property $x on int.',
+				'templates/Typed/default.latte:5 property.nonObject Cannot access property $x on float|int.',
+				'templates/Typed/default.latte:6 property.nonObject Cannot access property $x on string.',
+				'templates/Typed/default.latte:7 orisai.nette.latte.possiblyUndefinedVariable Variable $index might not be'
+					. " defined - action 'default' of TypedPresenter assigns it only conditionally in"
+					. ' TypedPresenter::actionDefault().',
+				'templates/Typed/default.latte:7 property.nonObject Cannot access property $x on int<0, max>.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	private static function presenter(string $class, string $body): string
 	{
 		return <<<PHP
