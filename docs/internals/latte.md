@@ -2264,9 +2264,13 @@ operators, comparisons and logical operators, arithmetic (`int` for integers, `i
 on the traced class, a parent's private member included), of `self`/`static`/`parent`, of a named class, and of
 whatever an earlier part of the chain is typed as (`$this->repository->find($id)->getTitle()`), array elements (a
 literal offset of a shape, else the iterable value), functions, a parameter of the method by its declared type, and a
-local by every value the body binds it to — flow-insensitively, the union of every assignment, `??=`, `.=` and loop
-over an iterable (its values or keys); a local bound any other way (by reference, a list, another compound assignment,
-`global`, `static`) is unknown. `static`/`$this` types become their class, a template type its bound, a conditional
+local by every value the body binds it to — flow-insensitively, the union of every assignment, `??=`, `.=`, loop
+over an iterable (its values or keys) and destructuring (`[$a, 'k' => $b] = $value`, each the value's offset); a local
+some statement writes elements into (`$rows[] = $row = new Row()`, `$a['k'] = …`) is `array<int|string, V>` with V
+every value it is assigned an array of and every value written (a nested write `$a['x']['y'] = …` writes `mixed`), and
+unknown when it may also hold a string or an object; an array literal of literal keys is its shape (up to 32 items).
+A local bound any other way (by reference, a nested list, another compound assignment, `global`, `static`, a by-value
+closure `use`) is unknown. `static`/`$this` types become their class, a template type its bound, a conditional
 return type its union, an array of unknown values `array<mixed>`, a callable or closure `mixed` (it would be a
 signature-less callable in the template's own declarations);
 anything else — and a description the template's PHPDoc cannot parse back — is `mixed`, never absent. The declaring

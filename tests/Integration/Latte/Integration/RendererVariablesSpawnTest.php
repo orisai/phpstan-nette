@@ -742,6 +742,81 @@ PHP);
 
 	// A {default} rewritten for typing reports on its own line; a renderer assigning the variable makes it no longer
 	// never defined.
+	public function testLocalsBuiltByElementWritesAndDestructuring(): void
+	{
+		$this->project->write('src/ListControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ListRow
+{
+
+	public string $name;
+
+	public function __construct(string $name)
+	{
+		$this->name = $name;
+	}
+
+}
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class ListControl extends Nette\Application\UI\Control
+{
+
+	/**
+	 * @param list<string> $names
+	 * @param array{int, string} $pair
+	 */
+	public function render(array $names, array $pair, string $text): void
+	{
+		$rows = [];
+		foreach ($names as $name) {
+			$rows[] = $row = new ListRow($name);
+		}
+
+		$keyed = ['a' => 1];
+		$keyed['b'] = 'x';
+		$deep = [];
+		$deep['a']['b'] = 1;
+		[$number, $label] = $pair;
+		['k' => $missing] = ['k' => true];
+		$chars = $text;
+		$chars[0] = 'x';
+		$this->template->rows = $rows;
+		$this->template->row = $row ?? null;
+		$this->template->keyed = $keyed;
+		$this->template->deep = $deep;
+		$this->template->number = $number;
+		$this->template->label = $label;
+		$this->template->missing = $missing;
+		$this->template->chars = $chars;
+		$this->template->render(__DIR__ . '/list.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/list.latte',
+			"{\$rows->x}\n{\$row->x}\n{\$keyed->x}\n{\$deep->x}\n{\$number->x}\n{\$label->x}\n{\$missing->x}\n{\$chars->x}\n",
+		);
+
+		self::assertSame(
+			[
+				'list.latte:1 property.nonObject Cannot access property $x on array<int|string, ListRow>.',
+				'list.latte:2 property.nonObject Cannot access property $x on ListRow|null.',
+				'list.latte:3 property.nonObject Cannot access property $x on array<int|string, int|string>.',
+				'list.latte:4 property.nonObject Cannot access property $x on array<int|string, mixed>.',
+				'list.latte:5 property.nonObject Cannot access property $x on int.',
+				'list.latte:6 property.nonObject Cannot access property $x on string.',
+				'list.latte:7 property.nonObject Cannot access property $x on bool.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testDefaultReportsOnItsOwnLine(): void
 	{
 		$this->project->write('src/DefaultControl.php', <<<'PHP'
