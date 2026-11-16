@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
@@ -205,7 +206,7 @@ final class PhpRenderWalkFilterTest extends PHPStanTestCase
 
 		return new PhpRenderWalk(
 			self::createReflectionProvider(),
-			$parser,
+			new MethodSummaries($parser),
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),

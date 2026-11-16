@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
@@ -111,7 +112,7 @@ final class TemplateSurfaceFloorTest extends PHPStanTestCase
 
 		$walk = new PhpRenderWalk(
 			self::createReflectionProvider(),
-			$parser,
+			new MethodSummaries($parser),
 			[$appRoot, ...$extraFirstPartyPaths],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),

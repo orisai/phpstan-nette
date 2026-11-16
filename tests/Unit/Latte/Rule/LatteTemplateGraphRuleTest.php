@@ -19,6 +19,7 @@ use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteTemplateGraphRule;
 use OriPhpstan\Nette\Latte\Rule\LatteTerminatingRenderCollector;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\NodeCallbackInvoker;
@@ -383,7 +384,7 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 			new PhpFactsCache(new LatteAnalysisCache($dir . '/cache'), $templateFactoryDefault, $discoveryResolver, []),
 			new PhpRenderWalk(
 				self::createReflectionProvider(),
-				$parser,
+				new MethodSummaries($parser),
 				[$appRoot],
 				$templateFactoryDefault,
 				$discoveryResolver,

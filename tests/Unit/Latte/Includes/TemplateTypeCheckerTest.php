@@ -19,6 +19,7 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
@@ -980,7 +981,7 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 			),
 			new PhpRenderWalk(
 				self::createReflectionProvider(),
-				$parser,
+				new MethodSummaries($parser),
 				[$appRoot],
 				$templateFactoryDefault,
 				$discoveryResolver,

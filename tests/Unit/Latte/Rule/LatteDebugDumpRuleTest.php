@@ -23,6 +23,7 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteDebugDumpRule;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ClassConstFetch;
@@ -2030,7 +2031,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			null,
 			new PhpRenderWalk(
 				$reflectionProvider,
-				$parser,
+				new MethodSummaries($parser),
 				[$appRoot],
 				new TemplateFactoryDefaultResolver(null),
 				new DiscoveryResolver($mappingLoaderFile, self::DiscoveryFormulas, $fixturesRoot),
@@ -2064,7 +2065,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 
 		return new PhpRenderWalk(
 			PHPStanTestCase::createReflectionProvider(),
-			$parser,
+			new MethodSummaries($parser),
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], $appRoot),

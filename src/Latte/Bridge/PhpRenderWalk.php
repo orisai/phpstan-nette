@@ -48,7 +48,6 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
-use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
@@ -223,7 +222,7 @@ final class PhpRenderWalk
 	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
-		Parser $parser,
+		MethodSummaries $summaries,
 		array $firstPartyPaths,
 		TemplateFactoryDefaultResolver $templateFactoryDefault,
 		DiscoveryResolver $discoveryResolver,
@@ -240,7 +239,7 @@ final class PhpRenderWalk
 		$this->discoveryResolver = $discoveryResolver;
 		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
 		$this->vendorPaths = new VendorPaths($this->firstPartyPaths);
-		$this->summaries = new MethodSummaries($parser);
+		$this->summaries = $summaries;
 		$this->boundary = new VendorBoundary(
 			PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']),
 			self::followPairs($vendorFollow),
