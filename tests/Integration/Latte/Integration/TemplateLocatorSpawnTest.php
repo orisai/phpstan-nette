@@ -55,6 +55,22 @@ final class MailManager
 }
 
 PHP);
+		$this->project->write('vendorlike/HttpClient.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Vendorlike\Http;
+
+final class HttpClient
+{
+
+	public static function create(): self
+	{
+		return new self();
+	}
+
+}
+
+PHP);
 	}
 
 	protected function tearDown(): void
@@ -105,6 +121,13 @@ final class Notifier
 		return $this->mails->createRaw('welcome');
 	}
 
+	public function client(): Vendorlike\Http\HttpClient
+	{
+		$client = Vendorlike\Http\HttpClient::create();
+
+		return $client;
+	}
+
 }
 
 PHP);
@@ -121,6 +144,64 @@ PHP);
 				'mail/reset.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $token might not be defined. | It is assigned when Notifier::reset() renders this template, but not when Notifier::any() does.',
 				'mail/reset.latte:1 property.nonObject Cannot access property $x on int.',
 				'mail/welcome.latte:1 property.nonObject Cannot access property $x on string.',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testAFactoryVariableOneWaysTemplateClassLacksIsPossiblyUndefined(): void
+	{
+		$this->project->write('src/PlainControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PlainControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/shared.latte');
+		$template->render();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/OwnTemplate.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OwnTemplate extends Nette\Bridges\ApplicationLatte\Template
+{
+
+}
+
+PHP);
+		$this->project->write('src/OwnControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OwnControl extends Nette\Application\UI\Control
+{
+
+	public function formatTemplateClass(): string
+	{
+		return OwnTemplate::class;
+	}
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/shared.latte');
+		$template->render();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/shared.latte', "{\$baseUrl}\n");
+
+		self::assertSame(
+			[
+				'shared.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $baseUrl might not be defined. | The template class OwnTemplate of OwnControl does not declare it.',
 			],
 			$this->analyse(),
 		);

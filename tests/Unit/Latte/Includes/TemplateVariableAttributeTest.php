@@ -76,15 +76,15 @@ final class TemplateVariableAttributeTest extends PHPStanTestCase
 		self::assertArrayNotHasKey('title', $this->typesFor([FactoryVarsTemplateVariableControl::class]));
 	}
 
-	public function testRendererWithoutTheVariableDropsItFromASharedTemplate(): void
+	public function testRendererWithoutTheVariableLeavesItPossiblyUndefinedInASharedTemplate(): void
 	{
-		$types = $this->typesFor([
+		$vars = $this->resolveFor([
 			FactoryVarsTemplateVariablePresenter::class,
 			FactoryVarsPresenterRenderer::class,
 		]);
 
-		self::assertArrayNotHasKey('title', $types);
-		self::assertArrayHasKey('presenter', $types);
+		self::assertArrayHasKey('maybe', $vars['title']);
+		self::assertArrayHasKey('presenter', $vars);
 	}
 
 	public function testDeclaringClassesJoinTheScopeClasses(): void
