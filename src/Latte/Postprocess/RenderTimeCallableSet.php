@@ -131,9 +131,6 @@ final class RenderTimeCallableSet
 		return $this->late[$this->caseSensitive ? $writtenName : strtolower($writtenName)] ?? null;
 	}
 
-	// Whether a name the configured engine has exists on every way: a way through a Latte\Engine of its own has only
-	// what it registers. Null when every way has it.
-
 	/**
 	 * @return array{certain: bool, reason: string|null}|null
 	 */

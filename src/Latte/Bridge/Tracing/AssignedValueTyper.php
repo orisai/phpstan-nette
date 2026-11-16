@@ -501,8 +501,6 @@ final class AssignedValueTyper
 		return $elements === [] ? TypeCombinator::union(...$types) : self::withElements($types, $elements);
 	}
 
-	// An array literal of literal keys as its shape, up to a bound; its values typed as far as they can be.
-
 	/**
 	 * @param list<string> $readSet
 	 */
@@ -536,10 +534,6 @@ final class AssignedValueTyper
 
 		return $builder->getArray();
 	}
-
-	// A local some statement writes elements into is an array of everything it may hold: the values of each array it is
-	// assigned and every value written, keyed by any key. A value it holds that is neither an array nor null (a
-	// string, an ArrayAccess object) leaves it unknown.
 
 	/**
 	 * @param list<Type> $types
@@ -702,9 +696,6 @@ final class AssignedValueTyper
 
 		return null;
 	}
-
-	// `[$a, 'k' => $b] = $value`: each local the value's offset; a nested list, a reference or a computed key binds the
-	// locals another way.
 
 	/**
 	 * @param List_|Array_ $target

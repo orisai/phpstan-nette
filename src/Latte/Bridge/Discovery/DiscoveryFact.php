@@ -188,8 +188,6 @@ final class DiscoveryFact
 		return $this->opaques;
 	}
 
-	// Files a template locator names for a call that do not exist, with the call's line.
-
 	/**
 	 * @return list<array{path: string, file: string, line: int, reason: string}>
 	 */
@@ -197,9 +195,6 @@ final class DiscoveryFact
 	{
 		return $this->missing;
 	}
-
-	// The calls of a template locator: the calls it could not locate as opaques, the files it names that do not
-	// exist, and the probes and its inputs.
 
 	/**
 	 * @param list<array{reason: string, line: int|null}> $opaques

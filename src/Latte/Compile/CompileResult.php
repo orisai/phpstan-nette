@@ -59,9 +59,6 @@ final class CompileResult
 		return $this->diagnostics;
 	}
 
-	// The tags the template uses that the configured engine adds to the core ones, by bare name (an n:attribute
-	// without its prefix), with the lines using them.
-
 	/**
 	 * @return array<string, list<int>>
 	 */

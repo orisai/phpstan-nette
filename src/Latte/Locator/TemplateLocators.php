@@ -12,14 +12,13 @@ use function ltrim;
 use function strtolower;
 use const SORT_STRING;
 
-// The registered template locators, by the methods they locate.
 final class TemplateLocators
 {
 
-	/** @var array<string, list<array{string, TemplateLocator}>> lower-cased method name => [class, locator] */
+	/** @var array<string, list<array{string, TemplateLocator}>> */
 	private array $byMethod = [];
 
-	/** @var array<string, string> locator class => its file */
+	/** @var array<string, string> */
 	private array $files = [];
 
 	/**
@@ -45,7 +44,7 @@ final class TemplateLocators
 	}
 
 	/**
-	 * @return array{TemplateLocator, string}|null the locator and the call it lists
+	 * @return array{TemplateLocator, string}|null
 	 */
 	public function forMethod(ReflectionMethod $method): ?array
 	{
@@ -75,7 +74,7 @@ final class TemplateLocators
 	}
 
 	/**
-	 * @return array<string, string> locator class => its file
+	 * @return array<string, string>
 	 */
 	public function getFiles(): array
 	{

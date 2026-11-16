@@ -8,11 +8,6 @@ use function reset;
 use function sprintf;
 use function ucfirst;
 
-// Tags on the same tracing as filters: a tag the configured engine lacks is known when every way rendering the
-// template registers it on its engine before the render, possibly unknown when only some do (or one registers tags
-// it cannot read), and unknown when none does or one does only afterwards. A way through a Latte\Engine of its own
-// has only the tags it installs, so a tag of the configured engine is possibly unknown there, and unknown when every
-// way is such an engine without it.
 final class TagAvailabilityChecker
 {
 

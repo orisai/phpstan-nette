@@ -304,8 +304,6 @@ final class LatteCompiler
 		return $compiler;
 	}
 
-	// The macros the template expands beyond Latte's own core and block macros, which every engine has.
-
 	/**
 	 * @param array<string, bool> $passthroughNames
 	 * @return array<string, list<int>>

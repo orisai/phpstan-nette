@@ -135,8 +135,6 @@ final class ProviderAvailabilityChecker
 		return $diagnostics;
 	}
 
-	// A way rendering the template through a Latte\Engine of its own has only the providers it adds.
-
 	/**
 	 * @param list<array{macro: string, provider: string, line: int}> $sites
 	 * @return list<Diagnostic>

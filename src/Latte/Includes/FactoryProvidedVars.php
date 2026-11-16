@@ -797,10 +797,6 @@ final class FactoryProvidedVars
 		return $wiring === null ? null : ($wiring[$key] ?? null);
 	}
 
-	// Every renderer renders the template in turn: a variable every renderer's template class declares joins their
-	// answers, one some lack - or a renderer whose template class is not known - is possibly undefined, naming the way.
-	// No renderer with a known template class claims nothing.
-
 	/**
 	 * @param list<array{string, string|null, array<string, array{certainty: Certainty::*, type: string, class: string}>}> $renderers
 	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>

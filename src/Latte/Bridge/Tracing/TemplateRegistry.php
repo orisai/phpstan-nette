@@ -7,7 +7,6 @@ use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
-// What one template object has registered on one path: each filter, function and tag with whether every joined path
 // registers it (and, when not, why a path lacks it), each variable assigned with the union of its assigned types, the
 // registrations opening a set, and its file.
 /**

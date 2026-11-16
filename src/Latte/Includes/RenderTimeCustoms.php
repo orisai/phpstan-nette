@@ -114,10 +114,6 @@ final class RenderTimeCustoms
 		return $this->resolved($projectRelativePath)['late' . $type];
 	}
 
-	// Whether a name the template uses exists on every way rendering it: a way has what it registers, and - unless it
-	// renders through a Latte\Engine of its own, which no template factory set up - what the configured engine has.
-	// Null when every way has it; otherwise whether no way has it at all (certain) and why.
-
 	/**
 	 * @param 'filter'|'function'|'tag' $type
 	 * @return array{certain: bool, reason: string|null}|null

@@ -9,7 +9,6 @@ use function sort;
 use const SORT_STRING;
 
 // One render of a template by a renderer on one path: the path in words, the view and file it renders (when
-// known), and what is registered on the template at that moment - each filter, function and tag with whether every
 // way along the path registers it and, when not, why - plus what the path registers only after the render.
 /**
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
