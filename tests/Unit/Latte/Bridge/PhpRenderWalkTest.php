@@ -7,6 +7,7 @@ use Nette\Application\UI\Template as UiTemplate;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
@@ -64,6 +65,8 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LexicalTraitTargetTrai
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LifecycleViewsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LiteralAssignmentPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LiteralAssignmentTarget;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LocatedMailerLocator;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LocatedNotifier;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LoopBodyCertaintyPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\MailerLikeFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\MethodReturnRhsEntity;
@@ -152,6 +155,42 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 			new VendorBoundary(Closure::fromCallable([$firstParty, 'contains'])),
 			new CallResolver(),
 			null,
+		);
+	}
+
+	public function testTemplateLocatorInputsAreProbedNotRead(): void
+	{
+		$appRoot = realpath(__DIR__ . '/Fixtures/App');
+		self::assertNotFalse($appRoot);
+		$walk = new PhpRenderWalk(
+			self::createReflectionProvider(),
+			self::getRichParser(),
+			[$appRoot],
+			new TemplateFactoryDefaultResolver(null),
+			new DiscoveryResolver(null, [], dirname($appRoot)),
+			null,
+			[],
+			[],
+			[new LocatedMailerLocator()],
+		);
+
+		$facts = $walk->factsFor(LocatedNotifier::class);
+		$locatorFile = $appRoot . '/LocatedMailerLocator.php';
+		self::assertNotContains($locatorFile, $facts->getReadSet());
+		self::assertNotContains($appRoot . '/LocatedMailerReplica.php', $facts->getReadSet());
+
+		$discovery = $facts->getDiscovery();
+		self::assertNotNull($discovery);
+		$probed = [];
+		foreach ($discovery->getExistenceSet() as $probe) {
+			$probed[$probe['path']] = $probe['kind'];
+		}
+
+		self::assertSame(DiscoveryFact::PROBE_CONTENT, $probed[$locatorFile] ?? null);
+		self::assertSame(DiscoveryFact::PROBE_CONTENT, $probed[$appRoot . '/LocatedMailerReplica.php'] ?? null);
+		self::assertSame(
+			'located-welcome',
+			$facts->getRenderContexts()[0]->getVariables()['name']['type'] === 'string' ? 'located-welcome' : null,
 		);
 	}
 

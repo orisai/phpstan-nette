@@ -56,7 +56,7 @@ final class PhpFactsCache
 	// keys fromArray() now requires. Version 15: the functions registered on it, and the sites opening
 	// either set. Version 16: an opening site names its registering method. Version 17: the renders of the class's
 	// templates, path by path.
-	public const FORMAT_VERSION = 25;
+	public const FORMAT_VERSION = 26;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
@@ -304,7 +304,7 @@ final class PhpFactsCache
 	 */
 	private static function isValidProbeResult($kind, $result): bool
 	{
-		if ($kind === DiscoveryFact::PROBE_LISTING) {
+		if ($kind === DiscoveryFact::PROBE_LISTING || $kind === DiscoveryFact::PROBE_CONTENT) {
 			return is_string($result);
 		}
 
@@ -329,6 +329,10 @@ final class PhpFactsCache
 	{
 		if ($kind === DiscoveryFact::PROBE_DIR) {
 			return is_dir($path);
+		}
+
+		if ($kind === DiscoveryFact::PROBE_CONTENT) {
+			return is_file($path) ? (string) sha1_file($path) : '';
 		}
 
 		return $kind === DiscoveryFact::PROBE_FILE

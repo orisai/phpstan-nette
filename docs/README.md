@@ -1007,7 +1007,8 @@ services:
   `getReflectionProvider()`, as PHPStan reads the code, and declare their files. Vendor classes and the compiled
   containers load as usual, so a locator can create the library's own service from the compiled container's
   definition and ask it, with dependencies it never uses replaced.
-- An implementation must be pure: the same call and inputs, the same answer. Its own source is an input; declare every
+- An implementation must be pure: the same call and inputs, the same answer. It may live in your tests namespace: no
+  analysed template refers to it. Its own source is an input; declare every
   other file it reads (`dependsOnFile()`) and every directory it lists (`dependsOnDirectoryListing()`), so editing one
   re-analyses the callers. Nothing inside vendor is reported.
 
