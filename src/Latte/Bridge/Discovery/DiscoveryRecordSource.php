@@ -22,6 +22,11 @@ final class DiscoveryRecordSource
 		$this->walk = $walk;
 	}
 
+	public function scriptName(string $file): string
+	{
+		return $this->walk->scriptName($file);
+	}
+
 	public function factsFor(string $className): PhpRenderFacts
 	{
 		$walk = $this->walk;

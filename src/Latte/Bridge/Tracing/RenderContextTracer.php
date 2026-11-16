@@ -24,9 +24,11 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\FileTypeMapper;
 use ReflectionMethod;
 use function array_values;
 use function is_array;
@@ -43,7 +45,8 @@ use function usort;
 use const SORT_STRING;
 
 // The renders of a renderer, path by path: the presenter or control lifecycle composed over the method
-// summaries, every observed render of a template object with what is registered on it at that moment.
+// summaries, or a script's top level and its functions, every observed render of a template object with what is
+// registered on it at that moment.
 final class RenderContextTracer
 {
 
@@ -82,7 +85,8 @@ final class RenderContextTracer
 		VendorBoundary $boundary,
 		TemplateRecognizer $recognizer,
 		NetteModel $nette,
-		?TemplateLocators $locators = null
+		?TemplateLocators $locators = null,
+		?FileTypeMapper $fileTypeMapper = null
 	)
 	{
 		$this->locators = $locators;
@@ -97,6 +101,106 @@ final class RenderContextTracer
 			$recognizer,
 			$calls,
 			static fn (string $file): bool => $boundary->isFirstParty($file),
+			$fileTypeMapper,
+		);
+	}
+
+	// A script's way: its top-level statements under the label, and each function it declares that they do not
+	// call, entered from outside.
+
+	/**
+	 * @param list<array{string, Function_}> $functions
+	 * @param PhpClosure(string): string $relativize
+	 * @param list<string> $readSet
+	 * @return list<RenderContextFact>
+	 */
+	public function contextsForScript(
+		string $file,
+		string $label,
+		?Function_ $main,
+		array $functions,
+		PhpClosure $relativize,
+		array &$readSet
+	): array
+	{
+		$this->renderTargetOpeners = [];
+		$this->openedFiles = [];
+		$this->renderTargets = [];
+		$free = Composer::freeClass($this->reflectionProvider);
+		$effects = $this->effects();
+		$hooks = new LatteTraceHooks($effects, $this->nette, null);
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			$free,
+		);
+		$initial = new PathState(
+			[LatteTraceHooks::VAR_FILE => null],
+			new TemplateTraceState([TemplateTraceState::OWN => TemplateRegistry::empty()], TemplateRegistry::empty()),
+		);
+
+		$contexts = [];
+		if ($main !== null) {
+			$flow = $composer->invokeScript($main, $file, $label, [$initial->withVar(NetteModel::VAR_ENTRY, $label)]);
+			foreach (self::observations(self::flowStates($flow)) as $observation) {
+				$contexts[] = [$observation, $label];
+			}
+		}
+
+		$entered = $composer->getEntered();
+		foreach ($functions as [$name, $node]) {
+			if (isset($entered[Composer::functionKey($name)])) {
+				continue;
+			}
+
+			$entry = $name . '()';
+			$flow = $composer->invokeFunction($name, $file, $node, [$initial->withVar(NetteModel::VAR_ENTRY, $entry)]);
+			foreach (self::observations(self::flowStates($flow)) as $observation) {
+				$contexts[] = [$observation, $entry];
+			}
+		}
+
+		foreach ($composer->getReadFiles() as $read) {
+			$readSet[] = $read;
+		}
+
+		foreach ($hooks->getReadSet() as $read) {
+			$readSet[] = $read;
+		}
+
+		$this->located = $effects->getLocated();
+
+		return $this->facts($contexts, TemplateRegistry::empty(), $relativize);
+	}
+
+	/**
+	 * @return list<PathState>
+	 */
+	private static function flowStates(Flow $flow): array
+	{
+		$states = [];
+		foreach ($flow->buckets() as $bucket) {
+			foreach ($flow->states($bucket) as $state) {
+				$states[] = $state;
+			}
+		}
+
+		return $states;
+	}
+
+	private function effects(): TemplateEffects
+	{
+		return new TemplateEffects(
+			$this->recognizer,
+			$this->typer,
+			new TemplatePathResolver($this->reflectionProvider, $this->summaries, $this->calls),
+			$this->calls,
+			$this->summaries,
+			$this->reflectionProvider,
+			$this->locators,
 		);
 	}
 
@@ -125,15 +229,7 @@ final class RenderContextTracer
 		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			: null;
-		$effects = new TemplateEffects(
-			$this->recognizer,
-			$this->typer,
-			new TemplatePathResolver($this->reflectionProvider, $this->summaries, $this->calls),
-			$this->calls,
-			$this->summaries,
-			$this->reflectionProvider,
-			$this->locators,
-		);
+		$effects = $this->effects();
 		$hooks = new LatteTraceHooks($effects, $this->nette, $createTemplate);
 		$composer = new Composer(
 			$this->reflectionProvider,
@@ -263,6 +359,16 @@ final class RenderContextTracer
 
 		$this->located = $effects->getLocated();
 
+		return $this->facts($contexts, $external, $relativize);
+	}
+
+	/**
+	 * @param list<array{TemplateObservation, string}> $contexts
+	 * @param PhpClosure(string): string $relativize
+	 * @return list<RenderContextFact>
+	 */
+	private function facts(array $contexts, TemplateRegistry $external, PhpClosure $relativize): array
+	{
 		$facts = [];
 		foreach ($contexts as [$observation, $label]) {
 			$registry = $observation->getRegistry();

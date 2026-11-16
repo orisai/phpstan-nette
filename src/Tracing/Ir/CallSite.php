@@ -2,18 +2,19 @@
 
 namespace OriPhpstan\Nette\Tracing\Ir;
 
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 
-// A method call, resolved against the class a program is composed for, never when it is built.
+// A method, static or function call, resolved against the class a program is composed for, never when it is built.
 final class CallSite implements Node
 {
 
-	/** @var MethodCall|StaticCall */
+	/** @var MethodCall|StaticCall|FuncCall */
 	private $call;
 
 	/**
-	 * @param MethodCall|StaticCall $call
+	 * @param MethodCall|StaticCall|FuncCall $call
 	 */
 	public function __construct($call)
 	{
@@ -21,7 +22,7 @@ final class CallSite implements Node
 	}
 
 	/**
-	 * @return MethodCall|StaticCall
+	 * @return MethodCall|StaticCall|FuncCall
 	 */
 	public function getCall()
 	{

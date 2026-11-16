@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
 use LogicException;
+use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
 use PHPStan\DependencyInjection\Container;
 use function array_keys;
@@ -62,11 +63,14 @@ final class DiscoveryRefResolver
 			// class_exists (runtime autoload) mirrors emitTemplateTypeRef's own guard: a record
 			// class deleted since the store was written must never be referenced.
 			$className = $record['class'];
-			if (!class_exists($className)) {
+			$script = ScriptUnit::is($className);
+			if (!$script && !class_exists($className)) {
 				continue;
 			}
 
-			$names[$className] = true;
+			if (!$script) {
+				$names[$className] = true;
+			}
 
 			foreach ($this->recordSource()->factsFor($className)->getReadSet() as $file) {
 				$readSetClass = $this->scanner->firstClassLikeIn($file);

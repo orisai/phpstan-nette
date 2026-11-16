@@ -45,15 +45,18 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use Throwable;
 use function array_key_exists;
 use function array_key_first;
 use function array_keys;
@@ -69,6 +72,7 @@ use function fnmatch;
 use function in_array;
 use function is_array;
 use function is_file;
+use function is_readable;
 use function lcfirst;
 use function ltrim;
 use function preg_match;
@@ -226,7 +230,8 @@ final class PhpRenderWalk
 		?AbsentClassLog $absentClassLog = null,
 		array $earlyTerminatingMethodCalls = [],
 		array $vendorFollow = [],
-		array $templateLocators = []
+		array $templateLocators = [],
+		?FileTypeMapper $fileTypeMapper = null
 	)
 	{
 		$this->locators = new TemplateLocators($templateLocators);
@@ -256,6 +261,7 @@ final class PhpRenderWalk
 			$this->recognizer,
 			new NetteModel($earlyTerminatingMethodCalls),
 			$this->locators,
+			$fileTypeMapper,
 		);
 	}
 
@@ -282,8 +288,18 @@ final class PhpRenderWalk
 		return $pairs;
 	}
 
+	// The renderer name of a script: its path as the discovery store names files.
+	public function scriptName(string $file): string
+	{
+		return $this->discoveryResolver->relativize($file);
+	}
+
 	public function factsFor(string $className): PhpRenderFacts
 	{
+		if (ScriptUnit::is($className)) {
+			return $this->factsForScript($className);
+		}
+
 		$className = ltrim($className, '\\');
 		if (!$this->recognizer->hasClass($className)) {
 			return PhpRenderFacts::empty();
@@ -551,6 +567,108 @@ final class PhpRenderWalk
 			$renderContexts,
 			$this->tracer->getRenderTargetOpeners(),
 		);
+	}
+
+	// A script renders through what its top-level statements and functions call: a template locator's method, an
+	// engine it creates, a template it creates.
+	private function factsForScript(string $name): PhpRenderFacts
+	{
+		$file = $this->discoveryResolver->absolutize($name);
+		if (!is_file($file) || !is_readable($file)) {
+			return PhpRenderFacts::empty();
+		}
+
+		if (!$this->isUnderAppRoot($file)) {
+			return new PhpRenderFacts([], [], null, [], [$file]);
+		}
+
+		try {
+			$main = $this->summaries->scriptNode($file);
+			$functions = array_values($this->summaries->functionNodes($file));
+		} catch (Throwable $e) {
+			return new PhpRenderFacts([], [], null, [], [$file]);
+		}
+
+		$bodies = $main === null ? [] : [$main];
+		foreach ($functions as [, $node]) {
+			$bodies[] = $node;
+		}
+
+		if (!$this->scriptQualifies($bodies)) {
+			return new PhpRenderFacts([], [], null, [], [$file]);
+		}
+
+		$readSet = [$file];
+		$discoveryResolver = $this->discoveryResolver;
+		$renderContexts = $this->tracer->contextsForScript(
+			$file,
+			$name,
+			$main,
+			$functions,
+			static fn (string $path): string => $discoveryResolver->relativize($path),
+			$readSet,
+		);
+
+		return new PhpRenderFacts(
+			[],
+			[],
+			$this->finalizeTemplateClass([]),
+			[],
+			$readSet,
+			[],
+			[],
+			[],
+			false,
+			$this->withLocated($this->withRenderTargets(new DiscoveryFact([], [], [], []), false)),
+			null,
+			[],
+			[],
+			[],
+			[],
+			$renderContexts,
+			[],
+		);
+	}
+
+	/**
+	 * @param list<Function_> $bodies
+	 */
+	private function scriptQualifies(array $bodies): bool
+	{
+		$locators = $this->locators;
+		foreach ($bodies as $body) {
+			foreach ((new NodeFinder())->find($body->stmts, static fn (Node $node): bool => $node instanceof New_
+					|| (($node instanceof MethodCall || $node instanceof StaticCall) && $node->name instanceof Identifier)) as $node) {
+				if ($node instanceof New_) {
+					if (!$node->class instanceof Name) {
+						continue;
+					}
+
+					$className = ltrim($node->class->toString(), '\\');
+					if (
+						$this->recognizer->hasClass($className)
+						&& $this->reflectionProvider->getClass($className)->is(LatteEngine::class)
+					) {
+						return true;
+					}
+
+					continue;
+				}
+
+				if (
+					($node instanceof MethodCall || $node instanceof StaticCall)
+					&& $node->name instanceof Identifier
+					&& (
+						$locators->locates($node->name->toString())
+						|| strtolower($node->name->toString()) === strtolower(self::CREATE_TEMPLATE_METHOD)
+					)
+				) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	// Every file the renders name - a literal one, each file a pattern matches in its directory, up to

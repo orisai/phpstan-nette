@@ -31,6 +31,9 @@ final class CallableFact
 
 	public const OPEN_UNREADABLE = 'unreadable registration';
 
+	// A file included where a local holds the template object: what the file does to it is not traced.
+	public const OPEN_INCLUDE = 'include';
+
 	private string $name;
 
 	/** @var self::KIND_* */

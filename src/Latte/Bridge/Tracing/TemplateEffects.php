@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -22,6 +23,7 @@ use PhpParser\Node\Expr\AssignOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -33,6 +35,7 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
 use PHPStan\Reflection\ReflectionProvider;
@@ -119,13 +122,19 @@ final class TemplateEffects
 	}
 
 	/**
-	 * @param ClassMethod|Closure|ArrowFunction $node
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
 	 * @param list<string> $readSet
 	 * @return list<Effect>
 	 */
 	public function of(Stmt $stmt, Frame $frame, $node, array &$readSet): array
 	{
 		$origins = $this->originsOf($frame, $node);
+		$included = $stmt instanceof Expression
+			? ($stmt->expr instanceof Assign ? $stmt->expr->expr : $stmt->expr)
+			: null;
+		if ($included instanceof Include_) {
+			return self::includeOpenings($origins);
+		}
 
 		if ($stmt instanceof Expression) {
 			$expr = $stmt->expr instanceof Assign ? $stmt->expr->expr : $stmt->expr;
@@ -238,6 +247,43 @@ final class TemplateEffects
 				[['file' => $frame->getFile(), 'line' => $call->getStartLine()]],
 			),
 		]];
+	}
+
+	// An included file runs in the scope of the body: what it does to a template object a local holds is not traced.
+
+	/**
+	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
+	 * @return list<Effect>
+	 */
+	private static function includeOpenings(array $origins): array
+	{
+		$identities = [];
+		foreach ([$origins['templates'], $origins['engines']] as $held) {
+			foreach ($held as $identity) {
+				if (!in_array($identity, $identities, true)) {
+					$identities[] = $identity;
+				}
+			}
+		}
+
+		$effects = [];
+		foreach ($identities as $identity) {
+			foreach ([
+				TemplateRegistry::VARIABLE,
+				TemplateRegistry::FILTER,
+				TemplateRegistry::FUNCTION,
+				TemplateRegistry::TAG,
+			] as $type) {
+				$effects[] = [
+					'kind' => 'open',
+					'identity' => $identity,
+					'type' => $type,
+					'reason' => CallableFact::OPEN_INCLUDE,
+				];
+			}
+		}
+
+		return $effects;
 	}
 
 	/**
@@ -974,7 +1020,7 @@ final class TemplateEffects
 
 		$initial = null;
 		$writes = [];
-		foreach ((new NodeFinder())->find(
+		foreach (BodyNodes::find(
 			$stmts,
 			static fn (Node $candidate): bool => $candidate instanceof Expr,
 		) as $expr) {
@@ -1008,7 +1054,9 @@ final class TemplateEffects
 
 		$initialFrame = $frame;
 		if ($initial === null) {
-			$bound = $frame->getNode() instanceof ClassMethod ? $frame->boundParameter($name) : null;
+			$bound = $frame->getNode() instanceof ClassMethod || $frame->getNode() instanceof Function_
+				? $frame->boundParameter($name)
+				: null;
 			if ($bound === null) {
 				return null;
 			}
@@ -1263,7 +1311,11 @@ final class TemplateEffects
 				return [$origins['templates'][$expr->name], false];
 			}
 
-			return isset($origins['engines'][$expr->name]) ? [$origins['engines'][$expr->name], true] : null;
+			if (isset($origins['engines'][$expr->name])) {
+				return [$origins['engines'][$expr->name], true];
+			}
+
+			return $this->boundReceiver($expr->name, $frame);
 		}
 
 		if (
@@ -1293,6 +1345,43 @@ final class TemplateEffects
 		$identity = $this->originIdentity($expr, $frame);
 
 		return $identity === null ? null : [$identity, false];
+	}
+
+	// A parameter the body never reassigns holds what the call passes: a template object of the caller.
+
+	/**
+	 * @return array{string, bool}|null
+	 */
+	private function boundReceiver(string $name, Frame $frame): ?array
+	{
+		$node = $frame->getNode();
+		if ((!$node instanceof ClassMethod && !$node instanceof Function_) || $this->reassigns($node, $name)) {
+			return null;
+		}
+
+		$bound = $frame->boundParameter($name);
+		if ($bound === null) {
+			return null;
+		}
+
+		[$argument, $caller] = $bound;
+
+		return $this->receiver($argument, $caller, $this->originsOf($caller, $caller->getNode()));
+	}
+
+	/**
+	 * @param ClassMethod|Function_ $node
+	 */
+	private function reassigns($node, string $name): bool
+	{
+		return BodyNodes::find(
+			$node->stmts ?? [],
+			static fn (Node $candidate): bool => ($candidate instanceof Assign
+					|| $candidate instanceof AssignOp
+					|| $candidate instanceof Expr\AssignRef)
+				&& $candidate->var instanceof Variable
+				&& $candidate->var->name === $name,
+		) !== [];
 	}
 
 	private function isEngineValue(Expr $expr, Frame $frame): bool
@@ -1337,7 +1426,7 @@ final class TemplateEffects
 	}
 
 	/**
-	 * @param ClassMethod|Closure|ArrowFunction $node
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
 	 * @return array{templates: array<string, string>, engines: array<string, string>}
 	 */
 	private function originsOf(Frame $frame, $node): array
@@ -1350,7 +1439,7 @@ final class TemplateEffects
 		$stmts = $node instanceof ArrowFunction ? [$node->expr] : ($node->stmts ?? []);
 		$templates = [];
 		$engines = [];
-		$assigns = (new NodeFinder())->find(
+		$assigns = BodyNodes::find(
 			$stmts,
 			static fn (Node $candidate): bool => $candidate instanceof Assign
 				&& $candidate->var instanceof Variable

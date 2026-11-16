@@ -327,9 +327,7 @@ final class RendererVariables
 					$resolved['open'] = sprintf(
 						'its renderer %s %s in %s, so the variables of this template are not known completely',
 						$className,
-						$opening['reason'] === CallableFact::OPEN_PARAMETERS
-							? 'passes template variables in an array it does not spell out'
-							: 'assigns template variables with a dynamic name',
+						self::opening($opening['reason']),
 						$opening['method'],
 					);
 				}
@@ -398,6 +396,17 @@ final class RendererVariables
 		ksort($resolved['late'], SORT_STRING);
 
 		return $resolved;
+	}
+
+	private static function opening(string $reason): string
+	{
+		if ($reason === CallableFact::OPEN_PARAMETERS) {
+			return 'passes template variables in an array it does not spell out';
+		}
+
+		return $reason === CallableFact::OPEN_INCLUDE
+			? 'includes a file the trace does not follow'
+			: 'assigns template variables with a dynamic name';
 	}
 
 	private function recordSource(): DiscoveryRecordSource

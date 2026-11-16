@@ -6,6 +6,8 @@ use Closure as PhpClosure;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -39,11 +41,14 @@ use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\Encapsed;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\VarLikeIdentifier;
@@ -57,6 +62,7 @@ use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ErrorType;
+use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\Generic\TemplateType;
 use PHPStan\Type\IntegerType;
@@ -120,6 +126,11 @@ final class AssignedValueTyper
 	/** @var array<string, array<string, list<array{self::SOURCE_*, Expr, Type|null}>|null>> */
 	private array $locals = [];
 
+	/** @var array<string, array<string, Type>> */
+	private array $declared = [];
+
+	private ?FileTypeMapper $fileTypeMapper;
+
 	/**
 	 * @param PhpClosure(string): bool $isFirstParty
 	 */
@@ -127,9 +138,11 @@ final class AssignedValueTyper
 		ReflectionProvider $reflectionProvider,
 		TemplateRecognizer $recognizer,
 		CallResolver $calls,
-		PhpClosure $isFirstParty
+		PhpClosure $isFirstParty,
+		?FileTypeMapper $fileTypeMapper = null
 	)
 	{
+		$this->fileTypeMapper = $fileTypeMapper;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->recognizer = $recognizer;
 		$this->calls = $calls;
@@ -406,7 +419,7 @@ final class AssignedValueTyper
 	private function receiverClass(Expr $expr, Frame $frame, array &$readSet, int $depth): ?ClassReflection
 	{
 		if ($expr instanceof Variable && $expr->name === 'this') {
-			return $frame->getEntryClass();
+			return $frame->isFree() ? null : $frame->getEntryClass();
 		}
 
 		$type = $this->resolve($expr, $frame, $readSet, $depth + 1);
@@ -432,13 +445,24 @@ final class AssignedValueTyper
 		}
 
 		if ($variable->name === 'this') {
-			return new ObjectType($frame->getEntryClass()->getName());
+			return $frame->isFree() ? null : new ObjectType($frame->getEntryClass()->getName());
+		}
+
+		$declared = $this->declaredOf($frame)[$variable->name] ?? null;
+		if ($declared !== null) {
+			return $declared;
 		}
 
 		$node = $frame->getNode();
 		foreach ($node->params as $param) {
 			if ($param->var instanceof Variable && $param->var->name === $variable->name) {
-				return $node instanceof ClassMethod ? $this->parameterType($frame, $variable->name, $readSet) : null;
+				if ($node instanceof ClassMethod) {
+					return $this->parameterType($frame, $variable->name, $readSet);
+				}
+
+				return $node instanceof Function_
+					? $this->functionParameterType($frame->getMethodName(), $variable->name, $readSet)
+					: null;
 			}
 		}
 
@@ -587,13 +611,23 @@ final class AssignedValueTyper
 		$stmts = $node instanceof ArrowFunction ? [$node->expr] : ($node->stmts ?? []);
 		$locals = [];
 		$nested = [];
-		foreach ((new NodeFinder())->findInstanceOf($stmts, Closure::class) as $closure) {
-			foreach ((new NodeFinder())->find($closure->stmts, static fn (Node $candidate): bool => true) as $inner) {
+		foreach (BodyNodes::find(
+			$stmts,
+			static fn (Node $candidate): bool => $candidate instanceof Closure,
+		) as $closure) {
+			if (!$closure instanceof Closure) {
+				continue;
+			}
+
+			foreach ((new NodeFinder())->find(
+				$closure->getStmts(),
+				static fn (Node $candidate): bool => true,
+			) as $inner) {
 				$nested[spl_object_id($inner)] = true;
 			}
 		}
 
-		$binders = (new NodeFinder())->find(
+		$binders = BodyNodes::find(
 			$stmts,
 			static fn (Node $candidate): bool => $candidate instanceof Assign
 				|| $candidate instanceof AssignRef
@@ -638,6 +672,59 @@ final class AssignedValueTyper
 		}
 
 		return $this->locals[$key] = $locals;
+	}
+
+	// The locals an inline `@var` of a statement of the body declares, as PHPStan reads them: the declaration wins
+	// over what the body assigns.
+
+	/**
+	 * @return array<string, Type>
+	 */
+	private function declaredOf(Frame $frame): array
+	{
+		$key = $frame->getKey() . "\0" . spl_object_id($frame->getNode());
+		if (isset($this->declared[$key])) {
+			return $this->declared[$key];
+		}
+
+		$declared = [];
+		$node = $frame->getNode();
+		if ($this->fileTypeMapper === null || $node instanceof ArrowFunction) {
+			return $this->declared[$key] = $declared;
+		}
+
+		$className = $frame->isFree() ? null : $frame->getLexicalClass()->getName();
+		$functionName = $node instanceof Closure || $node->name->toString() === MethodSummaries::SCRIPT_NAME
+			? null
+			: $frame->getMethodName();
+		foreach (BodyNodes::find(
+			$node->stmts ?? [],
+			static fn (Node $candidate): bool => $candidate instanceof Stmt && $candidate->getDocComment() !== null,
+		) as $stmt) {
+			$doc = $stmt->getDocComment();
+			if ($doc === null || strpos($doc->getText(), '@var') === false) {
+				continue;
+			}
+
+			$resolved = $this->fileTypeMapper->getResolvedPhpDoc(
+				$frame->getFile(),
+				$className,
+				null,
+				$functionName,
+				$doc->getText(),
+			);
+			foreach ($resolved->getVarTags() as $name => $tag) {
+				if (!is_string($name)) {
+					continue;
+				}
+
+				$declared[$name] = isset($declared[$name])
+					? TypeCombinator::union($declared[$name], $tag->getType())
+					: $tag->getType();
+			}
+		}
+
+		return $this->declared[$key] = $declared;
 	}
 
 	/**
@@ -768,6 +855,31 @@ final class AssignedValueTyper
 
 		$this->read($class, $readSet);
 		foreach ($class->getNativeMethod($frame->getMethodName())->getVariants()[0]->getParameters() as $parameter) {
+			if ($parameter->getName() === $name) {
+				return $parameter->getType();
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function functionParameterType(string $functionName, string $name, array &$readSet): ?Type
+	{
+		$fqn = new FullyQualified($functionName);
+		if (!$this->reflectionProvider->hasFunction($fqn, null)) {
+			return null;
+		}
+
+		$function = $this->reflectionProvider->getFunction($fqn, null);
+		$file = $function->getFileName();
+		if ($file !== null && ($this->isFirstParty)($file)) {
+			$readSet[] = $file;
+		}
+
+		foreach ($function->getVariants()[0]->getParameters() as $parameter) {
 			if ($parameter->getName() === $name) {
 				return $parameter->getType();
 			}

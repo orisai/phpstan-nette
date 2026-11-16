@@ -8,11 +8,13 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Function_;
 use PHPStan\Reflection\ClassReflection;
 use function spl_object_id;
 
 // The body being composed: for which class, in which class's source, under which name for messages - and, for a body
-// entered through a call, the caller's frame and the call, which bind its parameters.
+// entered through a call, the caller's frame and the call, which bind its parameters. A function or a script's top
+// level has no class of its own: it is composed for a class without members, and named by its label.
 final class Frame
 {
 
@@ -26,7 +28,7 @@ final class Frame
 
 	private string $key;
 
-	/** @var ClassMethod|Closure|ArrowFunction */
+	/** @var ClassMethod|Function_|Closure|ArrowFunction */
 	private $node;
 
 	private ?self $caller;
@@ -35,8 +37,10 @@ final class Frame
 
 	private string $callSite;
 
+	private ?string $label;
+
 	/**
-	 * @param ClassMethod|Closure|ArrowFunction $node
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
 	 */
 	public function __construct(
 		ClassReflection $entryClass,
@@ -46,9 +50,11 @@ final class Frame
 		string $key,
 		$node,
 		?self $caller = null,
-		?CallLike $call = null
+		?CallLike $call = null,
+		?string $label = null
 	)
 	{
+		$this->label = $label;
 		$this->node = $node;
 		$this->caller = $caller;
 		$this->call = $caller === null ? null : $call;
@@ -89,7 +95,7 @@ final class Frame
 	}
 
 	/**
-	 * @return ClassMethod|Closure|ArrowFunction
+	 * @return ClassMethod|Function_|Closure|ArrowFunction
 	 */
 	public function getNode()
 	{
@@ -150,9 +156,15 @@ final class Frame
 		return null;
 	}
 
+	// A function or a script's top level: no class, and no $this.
+	public function isFree(): bool
+	{
+		return $this->label !== null;
+	}
+
 	public function label(): string
 	{
-		return $this->lexicalClass->getName() . '::' . $this->methodName . '()';
+		return $this->label ?? $this->lexicalClass->getName() . '::' . $this->methodName . '()';
 	}
 
 }

@@ -157,9 +157,7 @@ final class RenderTimeCustoms
 					$maybe ??= sprintf(
 						'its renderer %s %s in %s, so the %ss of this template are not known completely',
 						$className,
-						$opening['reason'] === CallableFact::OPEN_UNREADABLE
-							? 'registers ' . $type . 's it cannot read'
-							: 'registers ' . $type . 's with a dynamic name',
+						self::registration($opening['reason'], $type),
 						$opening['method'],
 						$type,
 					);
@@ -412,6 +410,17 @@ final class RenderTimeCustoms
 				}
 			}
 		}
+	}
+
+	private static function registration(string $reason, string $type): string
+	{
+		if ($reason === CallableFact::OPEN_UNREADABLE) {
+			return 'registers ' . $type . 's it cannot read';
+		}
+
+		return $reason === CallableFact::OPEN_INCLUDE
+			? 'includes a file the trace does not follow'
+			: 'registers ' . $type . 's with a dynamic name';
 	}
 
 	private function recordSource(): DiscoveryRecordSource

@@ -9,7 +9,9 @@ use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
 use function is_dir;
 use function is_file;
+use function is_readable;
 use function ksort;
+use function sort;
 use function substr_compare;
 use const SORT_STRING;
 
@@ -95,6 +97,23 @@ final class PreAnalysisIndexBuilder
 			}
 		}
 
+		// A file declaring no class-like may be a script: its top-level statements and functions render as a renderer
+		// of their own, named by its path.
+		foreach ($this->scriptFiles() as $file) {
+			$name = $this->recordSource->scriptName($file);
+			$facts = $this->recordSource->factsFor($name);
+			if ($facts->getDiscovery() === null) {
+				continue;
+			}
+
+			$linkedClasses[] = $name;
+			foreach (DiscoveryRecords::forClass($name, $facts) as $relPath => $records) {
+				foreach ($records as $record) {
+					$recordsByTemplate[$relPath][] = $record;
+				}
+			}
+		}
+
 		// Single-writer invariant: this runs once, coordinator-side, before any worker exists.
 		$this->store->replaceWith($recordsByTemplate, $linkedClasses, $this->templateRels());
 	}
@@ -125,6 +144,23 @@ final class PreAnalysisIndexBuilder
 		}
 
 		return $rels;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function scriptFiles(): array
+	{
+		$files = [];
+		foreach ($this->phpFiles() as $file) {
+			if (is_readable($file) && $this->scanner->declarationsIn($file) === []) {
+				$files[] = $file;
+			}
+		}
+
+		sort($files, SORT_STRING);
+
+		return $files;
 	}
 
 	/**

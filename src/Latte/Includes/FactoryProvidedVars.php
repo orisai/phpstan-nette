@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
+use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
@@ -767,7 +768,11 @@ final class FactoryProvidedVars
 		}
 
 		$vars = [];
-		if (class_exists(TemplateVariable::class) && is_a($rendererClass, Presenter::class, true)) {
+		if (
+			!ScriptUnit::is($rendererClass)
+			&& class_exists(TemplateVariable::class)
+			&& is_a($rendererClass, Presenter::class, true)
+		) {
 			$renderer = new ReflectionClass($rendererClass);
 			foreach ($renderer->getProperties() as $property) {
 				if (

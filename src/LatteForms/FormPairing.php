@@ -6,6 +6,7 @@ use Nette\Forms\Form as NetteForm;
 use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
+use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\ObjectType;
@@ -134,7 +135,7 @@ final class FormPairing
 		$notForm = [];
 		$unresolved = false;
 		foreach (array_keys($classes) as $class) {
-			$shape = $this->resolver->classComponentShape($class, $formName);
+			$shape = ScriptUnit::is($class) ? null : $this->resolver->classComponentShape($class, $formName);
 			if ($shape === null) {
 				$unresolved = true;
 

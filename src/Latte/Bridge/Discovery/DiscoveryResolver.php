@@ -1014,6 +1014,14 @@ final class DiscoveryResolver
 		return self::relativized($path, $this->projectRootPath);
 	}
 
+	// A path as the discovery store names it, back to an absolute one.
+	public function absolutize(string $path): string
+	{
+		return strncmp($path, DIRECTORY_SEPARATOR, 1) === 0
+			? $path
+			: $this->projectRootPath . DIRECTORY_SEPARATOR . $path;
+	}
+
 	private static function relativized(string $path, string $projectRootPath): string
 	{
 		$prefix = $projectRootPath . DIRECTORY_SEPARATOR;

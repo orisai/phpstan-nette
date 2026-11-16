@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingVerdict;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
+use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\ViewFact;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
@@ -397,7 +398,11 @@ final class TemplateTypeChecker
 		// render hooks reach no dispatch. Its concrete descendants carry their own facts and their
 		// own candidates, and report on their own account.
 		$reflectionProvider = $this->reflectionProvider();
-		if ($reflectionProvider->hasClass($className) && $reflectionProvider->getClass($className)->isAbstract()) {
+		if (
+			!ScriptUnit::is($className)
+			&& $reflectionProvider->hasClass($className)
+			&& $reflectionProvider->getClass($className)->isAbstract()
+		) {
 			return [];
 		}
 
