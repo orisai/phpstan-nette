@@ -17,6 +17,7 @@ use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\Lifecycle
 use Throwable;
 use function in_array;
 use function sort;
+use function sprintf;
 
 /**
  * The tracing core does not follow a method NetteModel claims: what it does to the request is the model's, and what it
@@ -186,13 +187,13 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 	{
 		$parameters = [];
 		foreach ($template->getParameters() as $name => $_) {
-			$parameters[] = (string) $name;
+			$parameters[] = sprintf('%s', $name);
 		}
 
 		sort($parameters);
 		$filters = [];
 		foreach ($template->getLatte()->getFilters() as $name => $_) {
-			$filters[] = (string) $name;
+			$filters[] = sprintf('%s', $name);
 		}
 
 		sort($filters);
