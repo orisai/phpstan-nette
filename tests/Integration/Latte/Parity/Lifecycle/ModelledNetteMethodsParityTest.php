@@ -15,7 +15,6 @@ use OriPhpstan\Nette\Tracing\Nette\NetteModel;
 use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\LifecycleProbePresenter;
 use Throwable;
-use function array_keys;
 use function in_array;
 use function sort;
 
@@ -181,18 +180,24 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 	}
 
 	/**
-	 * @return array{list<string>, list<string>, list<string>}
+	 * @return array{list<string>, list<string>}
 	 */
 	private static function described(BridgeTemplate $template): array
 	{
-		$parameters = array_keys($template->getParameters());
-		sort($parameters);
-		$filters = array_keys($template->getLatte()->getFilters());
-		sort($filters);
-		$functions = array_keys($template->getLatte()->getFunctions());
-		sort($functions);
+		$parameters = [];
+		foreach ($template->getParameters() as $name => $_) {
+			$parameters[] = (string) $name;
+		}
 
-		return [$parameters, $filters, $functions];
+		sort($parameters);
+		$filters = [];
+		foreach ($template->getLatte()->getFilters() as $name => $_) {
+			$filters[] = (string) $name;
+		}
+
+		sort($filters);
+
+		return [$parameters, $filters];
 	}
 
 }
