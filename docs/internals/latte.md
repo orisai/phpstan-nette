@@ -2318,8 +2318,11 @@ over an iterable (its values or keys) and destructuring (`[$a, 'k' => $b] = $val
 some statement writes elements into (`$rows[] = $row = new Row()`, `$a['k'] = …`) is `array<int|string, V>` with V
 every value it is assigned an array of and every value written (a nested write `$a['x']['y'] = …` writes `mixed`), and
 unknown when it may also hold a string or an object; an array literal of literal keys is its shape (up to 32 items).
-A local bound any other way (by reference, a nested list, another compound assignment, `global`, `static`, a by-value
-closure `use`) is unknown. `static`/`$this` types become their class, a template type its bound, a conditional
+A local a closure captures by value (`use ($x)`) or an arrow function reads without binding it has the type the
+enclosing body binds it to (the innermost method, function, script top level or closure of the file holding the
+closure, `AssignedValueTyper::enclosingFrame()`), joined with what the closure itself assigns to it. A local bound any
+other way (by reference, a by-reference `use`, a nested list, another compound assignment, `global`, `static`) is
+unknown. `static`/`$this` types become their class, a template type its bound, a conditional
 return type its union, an array of unknown values `array<mixed>`, a callable or closure `mixed` (it would be a
 signature-less callable in the template's own declarations);
 anything else — and a description the template's PHPDoc cannot parse back — is `mixed`, never absent. The declaring
@@ -2435,8 +2438,9 @@ members stay for a consumer that turns the `@api` provider off.
   caller's template local is not modelled; a local array passed to a call the trace cannot resolve is taken as
   unchanged. A template a script's located call names that does not exist, and a call the locator cannot locate,
   are not reported (`LatteDiscoveryRule` reads class nodes only).
-- The typer reads no flow: a local's type is the union of everything it is ever assigned in the method, a local
-  bound by reference, a list or a closure parameter is `mixed`, a literal array is `array<mixed>` without its shape, a
+- The typer reads no flow: a local's type is the union of everything it is ever assigned in the method (a captured
+  one: in the enclosing body, whatever its value when the closure was created), a local bound by reference, a list or
+  a closure parameter is `mixed`, a literal array is `array<mixed>` without its shape, a
   closure or arrow function is `mixed`. PHPStan's own scope analysis of the renderer method is not used: the facts are
   computed before the analysis, in the coordinator too, and running the node scope resolver over another file there
   would need its own dependency collection and is not reentrant inside a file's analysis. Vendor declarations are not

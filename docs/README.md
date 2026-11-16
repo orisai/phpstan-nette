@@ -956,8 +956,8 @@ public function actionDetail(int $id): void
 - An array of parameters the method builds and then hands to a by-reference parameter (`enrich($data)`) may have
   been changed by the callee: the variables of that render are not known completely.
 - Types are read from the code alone: values, `new`, properties and methods of `$this` and of what they return,
-  functions, parameters, an inline `/** @var Type $local */` and a local assigned once in the method; anything else
-  is `mixed`.
+  functions, parameters, an inline `/** @var Type $local */`, a local assigned in the method and one a callback
+  captures from it (`function () use ($article)`); anything else is `mixed`.
 - A template declaring `{templateType}` or `{parameters}` keeps its declared variables only, and a renderer whose
   template class is your own class (not Nette's `DefaultTemplate` or `Template`) declares its variables there: what it assigns is not
   traced.
