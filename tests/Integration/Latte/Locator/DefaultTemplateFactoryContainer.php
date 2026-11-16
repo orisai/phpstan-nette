@@ -9,7 +9,6 @@ use Tests\OriPhpstan\Nette\Toolkit\TemplateFactories;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureBridgeLatteFactory;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsUserService;
 
-// A template factory wired as an application wires it: Nette's own template class, a request and a user.
 final class DefaultTemplateFactoryContainer extends Container
 {
 

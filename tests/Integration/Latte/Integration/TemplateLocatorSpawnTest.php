@@ -39,6 +39,8 @@ namespace Vendorlike\Mail;
 final class Postman
 {
 
+	public const TEMPLATE_VARIABLES = ['brand'];
+
 	/**
 	 * @param array<string, mixed> $params
 	 */

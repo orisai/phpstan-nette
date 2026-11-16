@@ -973,7 +973,7 @@ final class MailTemplateLocator implements TemplateLocator
 
 	public function locate(LocatorCall $call): ?LocatedTemplates
 	{
-		$directory = MailConfig::TEMPLATE_DIR; // the value the application itself uses
+		$directory = MailConfig::TEMPLATE_DIR;
 		$name = $call->getStringArgument(0);
 		if ($name === null) {
 			$call->dependsOnDirectoryListing($directory);
@@ -1002,6 +1002,11 @@ services:
 - The located template is rendered like any other: its parameters type it, and every call is a way of its own. A
   located file that does not exist is `orisai.nette.latte.templateMissing` at the call; a call the locator cannot locate
   is `orisai.nette.latte.fileDiscoveryOpaque`; a pattern links every existing match as possibly rendered.
+- The application's own classes are often not loadable at runtime inside PHPStan (a RobotLoader the container loader
+  unregisters, a class only PHPStan's analysed paths know): read their constants and signatures through
+  `getReflectionProvider()`, as PHPStan reads the code, and declare their files. Vendor classes and the compiled
+  containers load as usual, so a locator can create the library's own service from the compiled container's
+  definition and ask it, with dependencies it never uses replaced.
 - An implementation must be pure: the same call and inputs, the same answer. Its own source is an input; declare every
   other file it reads (`dependsOnFile()`) and every directory it lists (`dependsOnDirectoryListing()`), so editing one
   re-analyses the callers. Nothing inside vendor is reported.
