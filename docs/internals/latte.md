@@ -2251,6 +2251,26 @@ A renderer whose template class declares its variables keeps its engine renders 
 (`uiControl`, `uiPresenter`) and the configured engine's filters are not on a bare engine either; the analysis keeps
 them for every template, which misses an error there rather than inventing one.
 
+**Functions and scripts.** A first-party function a traced body calls is entered with its arguments bound, so what it
+assigns on a template parameter lands on the caller's object ([tracing.md](tracing.md#composing-paths)). A PHP file
+declaring no class-like is a candidate script (`PreAnalysisIndexBuilder::scriptFiles()`): named by its
+project-relative path (`PhpRenderWalk::scriptName()`, `ScriptUnit::is()` tells the name from a class's), it qualifies
+when its top level or a function calls a method a locator lists (by name), `createTemplate()`, or creates a Latte
+engine (`PhpRenderWalk::scriptQualifies()`), and its facts (`factsForScript()`) carry only the render contexts and the
+discovery the render targets and located calls give: no views, no class-wide assignments, the template class floor
+(or the factory default). Its record names it like a class: the value extension tracks it under that name, the facts
+cache keys it by it, and its read set is the script and the bodies it enters, so editing the script, a function it
+calls or deleting it recomputes the facts and re-analyses the templates it reaches
+(`ScriptUnitInvalidationTest`). Consumers never ask reflection or the autoloader for a script name. An inline
+`/** @var T $local */` of a statement types the local (PHPStan's `FileTypeMapper`, the declaration winning over the
+assignments), which is how a script's untyped service lookup becomes a typed receiver a locator can match. An
+`echo` of a render (`echo $latte->renderToString(…)`) is a render. Includes are not followed (an include opens the
+template objects locals hold, *Limitations*).
+
+Whether `content/`-like script directories are analysed is the application's choice of `paths`: the scripts the
+pre-analysis index reads are those of the configured paths minus `excludePaths`, the same universe as the classes; a
+script outside them is no renderer.
+
 **Only patterns.** A template every known way reaches only through a pattern or an unknown file alternative — a
 dynamic name, nothing naming the template itself — may have renderers the trace does not know (a procedural script, a
 name from the database): its variable set is open (`RendererVariables`, `RenderContextSelection::reachesOnlyByPattern()`),
@@ -2395,7 +2415,14 @@ process against spawned workers.
 - Only statement-level writes are read: an assignment inside an expression (`$a = $template->x = …`, a condition) is
   not, and `unset($template->x)` is not modelled.
 - A template of another object (`$control->template->x = …` in a `createComponent*()` factory, a template handed to
-  a service) is not traced; neither is a method called dynamically (`$this->$method()`).
+  a service the trace does not enter) is not traced; neither is a method called dynamically (`$this->$method()`).
+- Scripts: a file declaring a class-like and top-level statements is not a script; a closure a script stores is not
+  run; a `global` is `mixed` without an inline `@var`; an include is not followed — the included file is a way of its
+  own when it qualifies, and a template object a local of the includer holds is open after it (its variables,
+  filters, functions and tags might not exist, never certainly not). A parameter passed by reference rebinding the
+  caller's template local is not modelled; a local array passed to a call the trace cannot resolve is taken as
+  unchanged. A template a script's located call names that does not exist, and a call the locator cannot locate,
+  are not reported (`LatteDiscoveryRule` reads class nodes only).
 - The typer reads no flow: a local's type is the union of everything it is ever assigned in the method, a local
   bound by reference, a list or a closure parameter is `mixed`, a literal array is `array<mixed>` without its shape, a
   closure or arrow function is `mixed`. PHPStan's own scope analysis of the renderer method is not used: the facts are

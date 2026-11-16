@@ -34,6 +34,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Return_;
@@ -45,6 +46,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
+use ReflectionParameter;
 use ReflectionProperty;
 use Throwable;
 use function array_filter;
@@ -134,6 +136,18 @@ final class TemplateEffects
 			: null;
 		if ($included instanceof Include_) {
 			return self::includeOpenings($origins);
+		}
+
+		if ($stmt instanceof Echo_) {
+			$effects = [];
+			foreach ($stmt->exprs as $echoed) {
+				$render = $this->render($echoed, $frame, $origins, $readSet);
+				foreach ($render === null ? $this->locatedRenders($echoed, $frame, $readSet) : [$render] as $effect) {
+					$effects[] = $effect;
+				}
+			}
+
+			return $effects;
 		}
 
 		if ($stmt instanceof Expression) {
@@ -1011,6 +1025,10 @@ final class TemplateEffects
 	{
 		$node = $frame->getNode();
 		$stmts = $node instanceof ArrowFunction ? [] : ($node->stmts ?? []);
+		if ($this->passedByReference($name, $stmts, $frame, $readSet)) {
+			return null;
+		}
+
 		$topLevel = [];
 		foreach ($stmts as $stmt) {
 			if ($stmt instanceof Expression) {
@@ -1074,6 +1092,86 @@ final class TemplateEffects
 		}
 
 		return $params;
+	}
+
+	// A local handed to a by-reference parameter may be changed by the callee in any way.
+
+	/**
+	 * @param array<Node> $stmts
+	 * @param list<string> $readSet
+	 */
+	private function passedByReference(string $name, array $stmts, Frame $frame, array &$readSet): bool
+	{
+		foreach (BodyNodes::find($stmts, static fn (Node $node): bool => $node instanceof Expr\CallLike) as $call) {
+			if (!$call instanceof Expr\CallLike || $call->isFirstClassCallable()) {
+				continue;
+			}
+
+			foreach ($call->getArgs() as $position => $arg) {
+				if (!$arg->value instanceof Variable || $arg->value->name !== $name) {
+					continue;
+				}
+
+				$parameters = $this->calledParameters($call, $frame, $readSet);
+				if ($parameters === null) {
+					continue;
+				}
+
+				$parameter = $arg->name !== null
+					? ($parameters[$arg->name->toString()] ?? null)
+					: (array_values($parameters)[$position] ?? null);
+				if ($parameter === null && $parameters !== []) {
+					$last = array_values($parameters)[count($parameters) - 1];
+					$parameter = $last[1] ? $last : null;
+				}
+
+				if ($parameter !== null && $parameter[0]) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 * @return array<string, array{bool, bool}>|null by name: passed by reference, variadic
+	 */
+	private function calledParameters(Expr\CallLike $call, Frame $frame, array &$readSet): ?array
+	{
+		$parameters = null;
+		if ($call instanceof Expr\FuncCall && $call->name instanceof Name) {
+			foreach ([$call->name->getAttribute('namespacedName'), $call->name] as $candidate) {
+				if (!$candidate instanceof Name) {
+					continue;
+				}
+
+				$fqn = new Name\FullyQualified($candidate->toString());
+				if ($this->reflectionProvider->hasFunction($fqn, null)) {
+					$parameters = $this->reflectionProvider->getFunction($fqn, null)->getVariants()[0]->getParameters();
+
+					break;
+				}
+			}
+		} elseif (($call instanceof MethodCall || $call instanceof StaticCall) && $call->name instanceof Identifier) {
+			$method = $this->calledMethod($call, $frame, $readSet);
+			$parameters = $method === null ? null : $method->getParameters();
+		}
+
+		if ($parameters === null) {
+			return null;
+		}
+
+		$byName = [];
+		foreach ($parameters as $parameter) {
+			$byName[$parameter->getName()] = $parameter instanceof ReflectionParameter ? [$parameter->isPassedByReference(), $parameter->isVariadic()] : [
+				$parameter->passedByReference()->yes(),
+				$parameter->isVariadic(),
+			];
+		}
+
+		return $byName;
 	}
 
 	// A method of the traced object building the array it returns - every return the same keys; a key some return

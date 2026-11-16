@@ -9,13 +9,14 @@ Latte render contexts, `src/Latte/Bridge/Tracing/`) says which statements are ef
 
 ## Method summaries
 
-`SummaryBuilder` turns one function-like body (a method, a closure, an arrow function) into a `MethodSummary`: an
+`SummaryBuilder` turns one function-like body (a method, a function, a closure, an arrow function, a script's top
+level) into a `MethodSummary`: an
 ordered program of `Ir` nodes, built from the syntax alone — no `Scope`, no asking class:
 
 | Node | From |
 | --- | --- |
 | `Leaf` | a statement a domain may read an effect off (an expression, `return`, `echo`, `unset`, `static`) |
-| `CallSite` | a method or static call, in evaluation order: receiver and arguments first, so `$this->c($this->b())` is `b` then `c`, and every call of a statement precedes its `Leaf` |
+| `CallSite` | a method, static or named function call, in evaluation order: receiver and arguments first, so `$this->c($this->b())` is `b` then `c`, and every call of a statement precedes its `Leaf` |
 | `Branch` | `if`/`elseif`/`else` (each arm with its condition, a missing `else` an empty arm), `switch` (each case an arm with the condition `subject == case`, falling through until a `break`, `continue`, `return`, `throw` or `exit` ends it, a missing `default` an empty arm), and in expressions a `?:`, `??`, `??=`, `&&`, `\|\|`, `and`, `or` operand or a `match` arm that may not run |
 | `Loop` | `for`, `foreach`, `while` (zero or more runs), `do` (at least one) |
 | `TryNode` | `try` with its `catch` blocks and `finally` |
@@ -28,13 +29,20 @@ surrounding certainty).
 
 `MethodSummaries` parses each file once and summarises each body once per tracing pass (keyed by the node, whose file
 and start line the per-file method index names); the render walk owns one, so the summaries live as long as the walk.
+It also indexes a file's functions by fully qualified name (a conditional declaration included, the first one of a
+name winning) and builds a script's top level (`scriptNode()`): the statements outside namespaces' and declares'
+declarations, as a synthetic `{main}` function, null for a file that only declares. `BodyNodes` finds the nodes of a
+body without descending into a function or class declared inside it, so a script's locals are not a nested
+function's.
 
 ## Calls
 
 `CallResolver` binds a `CallSite` for the class a program is traced for: `$this->m()` and `static::m()` resolve on that
 class — an override, or the implementation of an abstract hook in the asking subclass, answers, traits included through
 native reflection — while `self::m()` and `parent::m()` stay with the class whose source holds the call. Any other
-receiver, an explicit class name and a dynamic name are not followed.
+receiver, an explicit class name and a dynamic name are not followed. A named function call resolves through
+PHPStan's reflection (the namespaced name first, then the global one) and is entered when the function's file is
+first-party; a vendor function is a stopping point (a `never` one throws).
 
 ## Vendor boundary
 
@@ -74,7 +82,13 @@ domain's terminating call (`abort:<kind>`):
 - paths leaving the same way with the same lifecycle variables join: what one of them lacks becomes maybe, with the
   reason `conditionally in Class::method()` of the body holding the construct.
 
-`getEntered()` lists the bodies entered, `getReadFiles()` their files (added to the facts' read set).
+A function, and a script's top level (`invokeScript()`), is composed in a frame without a class (`Frame::isFree()`):
+its entry and lexical class are a class without members (`stdClass`), so no call on `$this`, `self`, `static` or
+`parent` resolves, and its label names it (`fill()`, the script's path). A function entered through a call binds its
+parameters like a method (`Frame::boundParameter()`); entered from outside (`invokeFunction()`) nothing binds them.
+
+`getEntered()` lists the bodies entered (a function as `function <name>`), `getReadFiles()` their files (added to the
+facts' read set).
 
 ## The Nette lifecycle
 
@@ -128,6 +142,14 @@ writes, callables, `setFile()` and `render()` arguments, view mutations, signal 
   may make any path render what it sets ([latte.md](latte.md#which-paths-render-a-candidate)).
 - What a method no path entered registers on the own template is added as maybe — `in Class::method(), which no
   lifecycle path of Class calls` — to every render of the own template that lacks it.
+- A parameter the body never reassigns is the template object the call passes (`TemplateEffects::boundReceiver()`):
+  `fill($this->template)` writes on the caller's own template, a local's template stays that local's, in a method as
+  in a function. A local array handed to a by-reference parameter of a resolvable callee may have been changed: a
+  render passing it opens its variables.
+- A script (`ScriptUnit`: a renderer named by its project-relative path, which no class can be) is traced by
+  `RenderContextTracer::contextsForScript()`: its top level as one path from an empty state, then every function it
+  declares that the top level did not enter, from outside. An `include`/`require` statement opens every template object
+  a local of the body holds (`CallableFact::OPEN_INCLUDE`): the included file runs in that scope and is not followed.
 - Template variables ride the same registries: an assignment (`$template->x = …`, `setParameters()`, `add()`, a
   render's parameters) sets the variable with the type `AssignedValueTyper` reads off the expression without a
   scope; joins keep `always` where every path assigns it and union the types, an assignment after a render is late
