@@ -17,22 +17,35 @@ use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\Node\Stmt\Nop;
 use PhpParser\Node\Stmt\Use_;
 use PhpParser\NodeFinder;
+use PHPStan\File\CouldNotReadFileException;
 use PHPStan\Parser\Parser;
+use PHPStan\Parser\ParserErrorsException;
 use function array_key_exists;
 use function is_array;
 use function ltrim;
+use function realpath;
 use function spl_object_id;
+use function strlen;
+use function strncmp;
 use function strtolower;
+use const DIRECTORY_SEPARATOR;
 
 // One parse per file and one summary per method body for a tracing pass; the parsed nodes are kept, so a node
 // identity names the same file and method for as long as the summaries live. A file's functions are named by
-// their fully qualified names, and its top-level statements are a body of their own.
+// their fully qualified names, and its top-level statements are a body of their own. Files inside the analysed
+// paths are parsed for the configured PHP version, every other file by the parser PHPStan reads vendor code with
+// (PHP 8); a file neither parses holds no bodies, so a call into it is one whose body is not read.
 final class MethodSummaries
 {
 
 	public const SCRIPT_NAME = '{main}';
 
 	private Parser $parser;
+
+	private Parser $foreignParser;
+
+	/** @var list<string> */
+	private array $analysedPaths = [];
 
 	/** @var array<string, array<Stmt>> */
 	private array $parsed = [];
@@ -52,9 +65,17 @@ final class MethodSummaries
 	/** @var array<int, MethodSummary> */
 	private array $summaries = [];
 
-	public function __construct(Parser $parser)
+	/**
+	 * @param list<string> $analysedPaths
+	 */
+	public function __construct(Parser $parser, ?Parser $foreignParser = null, array $analysedPaths = [])
 	{
 		$this->parser = $parser;
+		$this->foreignParser = $foreignParser ?? $parser;
+		foreach ($analysedPaths as $path) {
+			$real = realpath($path);
+			$this->analysedPaths[] = $real === false ? $path : $real;
+		}
 	}
 
 	/**
@@ -147,7 +168,33 @@ final class MethodSummaries
 	 */
 	private function parse(string $file): array
 	{
-		return $this->parsed[$file] ??= $this->parser->parseFile($file);
+		if (array_key_exists($file, $this->parsed)) {
+			return $this->parsed[$file];
+		}
+
+		try {
+			return $this->parsed[$file] = ($this->isAnalysed($file) ? $this->parser : $this->foreignParser)
+				->parseFile($file);
+		} catch (ParserErrorsException | CouldNotReadFileException $e) {
+			return $this->parsed[$file] = [];
+		}
+	}
+
+	private function isAnalysed(string $file): bool
+	{
+		if ($this->foreignParser === $this->parser) {
+			return true;
+		}
+
+		$real = realpath($file);
+		$file = $real === false ? $file : $real;
+		foreach ($this->analysedPaths as $base) {
+			if ($file === $base || strncmp($file, $base . DIRECTORY_SEPARATOR, strlen($base) + 1) === 0) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

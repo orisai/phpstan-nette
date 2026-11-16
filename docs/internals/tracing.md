@@ -28,10 +28,13 @@ program into its statements with whether a branch, a loop or a `catch` holds the
 surrounding certainty).
 
 `MethodSummaries` parses each file once and summarises each body once (keyed by the node, whose file and start line
-the per-file method index names). It is one service per analysed process (`orisai.nette.tracing.methodSummaries`, over
-PHPStan's rich parser), and every consumer tracing bodies reads it — the render walk, its recognizers and the
+the per-file method index names). It is one service per analysed process (`orisai.nette.tracing.methodSummaries`), and every consumer tracing bodies reads it — the render walk, its recognizers and the
 composer — so a body several consumers or entry classes reach is parsed and summarised once. Its API names nodes and
-files only, nothing of a domain. A file's summaries live as long as the process, as the walk's own did: a run analyses
+files only, nothing of a domain. A file inside the first-party paths is parsed by PHPStan's rich parser for the
+configured PHP version, every other file by PHPStan's PHP 8 parser (`php8Parser`, the one PHPStan reads vendor code
+with), so a project analysed as PHP 7.4 follows vendor bodies written in PHP 8. A file its parser rejects, or one that
+cannot be read, holds no bodies: a call into it is an opaque call (`unreadable`), never a crash — a first-party file
+included, whose syntax error PHPStan reports itself (`ForeignParserTest`). A file's summaries live as long as the process, as the walk's own did: a run analyses
 one state of the files, and what is persisted across runs is the consumers' facts with their read sets
 (`PhpFactsCache`), never the summaries.
 It also indexes a file's functions by fully qualified name (a conditional declaration included, the first one of a
