@@ -1,0 +1,178 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
+
+use Nette\Utils\FileSystem;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use function dirname;
+use function implode;
+use function str_replace;
+use const PHP_VERSION_ID;
+
+// A consumer as it runs: the project analysed as PHP 7.4 on a PHP 7.4 runtime (the installed vendor of a PHP 8 runtime
+// needs PHP 8 itself), its vendor holding PHP 8 code, a class whose parent the
+// installed packages do not have and an internal class, a template handed to each, and a bootstrap autoloader that
+// loads whatever is asked for at runtime. Nothing crashes, the findings are the traced ones, and a warm run over the
+// unchanged tree analyses nothing.
+final class VendorFollowingWarmRunTest extends BaseTestCase
+{
+
+	private const REAL_CONFIG_PATH = __DIR__ . '/../Integration/Fixtures/integration.neon';
+
+	private const EXPECTED = [
+		'native.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $elsewhere might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderNative(), so the variables of this template are not known completely.',
+		'php8.latte:2 :: variable.undefined :: Undefined variable: $missing',
+	];
+
+	// On a PHP 7.4 runtime PHPStan itself does not reflect the PHP 8 class: the call is one the trace cannot resolve.
+	private const EXPECTED_ON_PHP7 = [
+		'ScratchVendorControl.php:11 :: class.notFound :: Call to method fill() on an unknown class Php8Filler.',
+		'ScratchVendorControl.php:11 :: class.notFound :: Instantiated class Php8Filler not found.',
+		'native.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $elsewhere might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderNative(), so the variables of this template are not known completely.',
+		'php8.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromPhp8 might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderPhp8(), so the variables of this template are not known completely.',
+		'php8.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $missing might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderPhp8(), so the variables of this template are not known completely.',
+	];
+
+	public function testFollowedVendorCodeNeverCrashesAndAWarmRunAnalysesNothing(): void
+	{
+		$projectRoot = dirname(__DIR__, 4);
+		$scenario = InvalidationScenario::create(
+			$projectRoot,
+			'latte-vendor-following',
+			static fn (array $paths, string $tmpDir): string => LattePhpstanConfig::create(
+				self::REAL_CONFIG_PATH,
+				$paths,
+				$tmpDir,
+				[
+					'phpVersion' => PHP_VERSION_ID < 80000 ? 70400 : PHP_VERSION_ID - PHP_VERSION_ID % 100,
+					'scanDirectories' => [dirname($paths[0]) . '/vendorlike'],
+					'orisai.nette.latte.discovery.enabled' => true,
+					'orisai.nette.latte.discovery.storePath' => $paths[0] . '/discovery',
+					'orisai.nette.latte.firstPartyPaths' => [$paths[0]],
+				],
+				[dirname($paths[0]) . '/bootstrap.php'],
+			)->getConfigPath(),
+		)->spawnWorkers();
+
+		try {
+			$this->seed($scenario, $projectRoot);
+
+			$cold = $scenario->settle();
+			self::assertSame(
+				implode("\n", PHP_VERSION_ID < 80000 ? self::EXPECTED_ON_PHP7 : self::EXPECTED),
+				$cold->getErrorText(),
+				$cold->getDiagnostics(),
+			);
+
+			$warm = $scenario->run();
+			self::assertSame(
+				[],
+				$warm->getAnalysedFiles(),
+				'a warm run on an unchanged tree must re-analyse nothing: ' . implode(', ', $warm->getAnalysedFiles()),
+			);
+			self::assertSame($cold->getErrorText(), $warm->getErrorText());
+		} finally {
+			$scenario->cleanup();
+		}
+	}// PHP 8 vendor code is followed; the class with a missing parent too, as far as its own body; the internal class is
+	// not read.
+
+
+	private function seed(InvalidationScenario $scenario, string $projectRoot): void
+	{
+		$scratchDir = $scenario->getScratchDir();
+
+		FileSystem::write($scratchDir . '/bootstrap.php', str_replace('{{ROOT}}', $projectRoot, <<<'PHP'
+<?php declare(strict_types = 1);
+
+require_once '{{ROOT}}/tests/autoload.php';
+
+spl_autoload_register(static function (string $class): void {
+	foreach ([__DIR__ . '/src/', __DIR__ . '/vendorlike/'] as $dir) {
+		if (is_file($dir . $class . '.php')) {
+			require_once $dir . $class . '.php';
+
+			return;
+		}
+	}
+});
+
+PHP));
+
+		FileSystem::write($scratchDir . '/vendorlike/Php8Filler.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Php8Filler
+{
+
+	public function __construct(private string $value)
+	{
+	}
+
+	public function fill(Nette\Bridges\ApplicationLatte\Template $template): static
+	{
+		$template->fromPhp8 = match ($this->value) {
+			'x' => 1,
+			default => 2,
+		};
+
+		return $this;
+	}
+
+}
+
+PHP);
+
+		FileSystem::write($scratchDir . '/vendorlike/MissingParentFiller.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class MissingParentFiller extends NotInstalledBase
+{
+
+	public function fill(Nette\Bridges\ApplicationLatte\Template $template): void
+	{
+		$template->fromMissingParent = 1;
+	}
+
+}
+
+PHP);
+
+		$scenario->write('ScratchVendorControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\Template $template
+ */
+final class ScratchVendorControl extends Nette\Application\UI\Control
+{
+
+	public function renderPhp8(): void
+	{
+		(new Php8Filler('x'))->fill($this->template);
+		$this->template->render(__DIR__ . '/php8.latte');
+	}
+
+	public function renderMissingParent(): void
+	{
+		(new MissingParentFiller())->fill($this->template);
+		$this->template->render(__DIR__ . '/parent.latte');
+	}
+
+	public function renderNative(): void
+	{
+		(new ArrayObject())->append($this->template);
+		$this->template->render(__DIR__ . '/native.latte');
+	}
+
+}
+
+PHP);
+		$scenario->write('php8.latte', "{\$fromPhp8}\n{\$missing}\n");
+		$scenario->write('parent.latte', "{\$fromMissingParent}\n");
+		$scenario->write('native.latte', "{\$elsewhere}\n");
+	}
+
+}
