@@ -25,6 +25,8 @@ final class DiscoveryFact
 	// re-validate: its recorded result is TemplateDirectoryListing's digest, not a boolean.
 	public const PROBE_LISTING = 'listing';
 
+	public const PROBE_CONTENT = 'content';
+
 	// array-key, not string: PHP coerces a numeric view name (the 404/405 error views) to an int
 	// key on the way in, so every consumer casts it back.
 	/** @var array<array-key, list<CandidatePath>> */

@@ -44,7 +44,9 @@ use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use ReflectionProperty;
 use Throwable;
+use function array_filter;
 use function array_flip;
+use function array_merge;
 use function array_values;
 use function count;
 use function get_class;
@@ -94,7 +96,7 @@ final class TemplateEffects
 
 	private ReflectionProvider $reflectionProvider;
 
-	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>}> */
+	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}> */
 	private array $located = [];
 
 	public function __construct(
@@ -268,9 +270,6 @@ final class TemplateEffects
 
 			[$locator, $method] = $match;
 			$locatorFile = $locators->getFiles()[get_class($locator)] ?? '';
-			if ($locatorFile !== '') {
-				$readSet[] = $locatorFile;
-			}
 
 			$arguments = [];
 			$strings = [];
@@ -291,10 +290,6 @@ final class TemplateEffects
 				$answer = $locator->locate($question);
 			} catch (Throwable $e) {
 				$answer = null;
-			}
-
-			foreach ($question->getFileInputs() as $input) {
-				$readSet[] = $input;
 			}
 
 			$targets = null;
@@ -318,6 +313,10 @@ final class TemplateEffects
 				'call' => $method,
 				'targets' => $targets,
 				'listings' => $question->getListingInputs(),
+				'inputs' => array_values(array_filter(
+					array_merge([$locatorFile], $question->getFileInputs()),
+					static fn (string $file): bool => $file !== '',
+				)),
 			];
 			if ($answer === null || $targets === []) {
 				continue;
@@ -389,7 +388,7 @@ final class TemplateEffects
 	}
 
 	/**
-	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>}>
+	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}>
 	 */
 	public function getLocated(): array
 	{

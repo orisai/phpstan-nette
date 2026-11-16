@@ -2264,7 +2264,7 @@ locator says the factory sets it up, `engine:located:…` otherwise. Its files b
 A class qualifies as a renderer when it calls such a method, or a method of that name on a receiver the walk cannot
 type. `PhpRenderWalk::withLocated()` records a call the locator could not locate as an opaque, a named file that does
 not exist as `DiscoveryFact::getMissing()` (reported by `LatteDiscoveryRule` as `templateMissing` at the call), and the
-listings the locator declared as existence probes; the locator's source and the files it declared join the read set,
+listings the locator declared as existence probes; the locator's source and the files it declared are content probes of the existence set (`DiscoveryFact::PROBE_CONTENT`), never read-set files: a template's discovery references name the classes of its renderers' read sets, and a locator is tooling no template code depends on,
 and the facts cache envelope carries the registered locator classes. A locator throwing is a call it could not locate.
 
 **Harvest.** `TemplateEffects` reads, on the same template receivers as the filters (never the engine):

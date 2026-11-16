@@ -72,6 +72,7 @@ use function is_file;
 use function lcfirst;
 use function ltrim;
 use function preg_match;
+use function sha1_file;
 use function sort;
 use function spl_object_id;
 use function sprintf;
@@ -758,6 +759,14 @@ final class PhpRenderWalk
 		$missing = [];
 		$probes = [];
 		foreach ($this->tracer->getLocated() as $located) {
+			foreach ($located['inputs'] as $file) {
+				$probes[] = [
+					'path' => $file,
+					'kind' => DiscoveryFact::PROBE_CONTENT,
+					'result' => is_file($file) ? (string) sha1_file($file) : '',
+				];
+			}
+
 			foreach ($located['listings'] as $directory) {
 				$probes[] = [
 					'path' => $directory,
