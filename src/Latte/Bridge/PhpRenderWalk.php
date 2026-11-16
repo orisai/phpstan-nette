@@ -193,8 +193,6 @@ final class PhpRenderWalk
 
 	private FirstPartyPaths $firstPartyPaths;
 
-	private VendorPaths $vendorPaths;
-
 	private TemplateFactoryDefaultResolver $templateFactoryDefault;
 
 	private DiscoveryResolver $discoveryResolver;
@@ -233,7 +231,6 @@ final class PhpRenderWalk
 		$this->templateFactoryDefault = $templateFactoryDefault;
 		$this->discoveryResolver = $discoveryResolver;
 		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
-		$this->vendorPaths = new VendorPaths($this->firstPartyPaths);
 		$this->summaries = $summaries;
 		$this->boundary = new VendorBoundary(PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']));
 		$this->calls = new CallResolver();
@@ -371,6 +368,8 @@ final class PhpRenderWalk
 				);
 			}
 		}
+
+		$this->followVendorCreateTemplate($classReflection, $readSet, $templateClassCandidates);
 
 		$this->drainSignalQueues(
 			$classReflection,
@@ -1799,7 +1798,7 @@ final class PhpRenderWalk
 				$certainty = $conditional ? Certainty::MAYBE : Certainty::HAPPENS;
 				$site = $stmt->getStartLine();
 
-				$methodCall = $this->methodCallExprOf($stmt);
+				$methodCall = $this->methodCallExprOf($stmt) ?? $this->staticCallExprOf($stmt);
 				if (
 					$methodCall !== null
 					&& $this->recognizer->isTrustedCreateTemplateCall($methodCall, $entryClass, $declaringClass)
@@ -2115,13 +2114,54 @@ final class PhpRenderWalk
 		return null;
 	}
 
-	// A surface type a vendor class declares is the template floor every control inherits, never a
-	// user binding - nette/application documents Control::$template differently per release.
+	// A surface type nette/application's own classes declare is the template floor every control inherits, never a
+	// user binding - nette/application documents Control::$template differently per release. One another class
+	// declares, a library's base control too, is a binding.
 	private function isVendorDeclared(ClassReflection $declaringClass): bool
 	{
-		$file = $declaringClass->getFileName();
+		return $declaringClass->getFileName() === null
+			|| in_array($declaringClass->getName(), NetteModel::MODELLED_CLASSES, true);
+	}
 
-		return $file === null || $this->vendorPaths->contains($file);
+	// The createTemplate() a class inherits from outside the first-party paths, unless the Nette model claims it, is
+	// followed for the template class it creates, as the render contexts follow it for what it registers.
+
+	/**
+	 * @param list<string> $readSet
+	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $candidates
+	 */
+	private function followVendorCreateTemplate(ClassReflection $entryClass, array &$readSet, array &$candidates): void
+	{
+		$method = $this->calls->nativeMethodOn($entryClass, self::CREATE_TEMPLATE_METHOD);
+		$file = $method === null ? false : $method->getFileName();
+		$startLine = $method === null ? false : $method->getStartLine();
+		if (
+			$method === null
+			|| $file === false
+			|| $startLine === false
+			|| $this->isUnderAppRoot($file)
+			|| !$this->boundary->isReadable($file)
+			|| in_array($method->getDeclaringClass()->getName(), NetteModel::MODELLED_CLASSES, true)
+			|| !$this->recognizer->hasClass($method->getDeclaringClass()->getName())
+		) {
+			return;
+		}
+
+		$node = $this->summaries->methodNode($file, $startLine, $method->getName());
+		if ($node === null) {
+			return;
+		}
+
+		if (!in_array($file, $readSet, true)) {
+			$readSet[] = $file;
+		}
+
+		$this->extractTemplateClassCandidatesFromMethod(
+			$node,
+			$entryClass,
+			$this->reflectionProvider->getClass($method->getDeclaringClass()->getName()),
+			$candidates,
+		);
 	}
 
 	private function informativeTemplateClassOf(Type $type): ?ClassReflection
