@@ -18,6 +18,13 @@ Architecture, invariants, cache design, test layout and known limitations, for s
   template corpus
 - [latte-forms.md](latte-forms.md) – the bridge checking form control names in templates
 - [phpstan-workarounds.md](phpstan-workarounds.md) – workarounds of PHPStan limitations and the upstream wishlist
+- [phpstan-engine.md](phpstan-engine.md) – PHPStan engine behaviour the code relies on: foreign ASTs, the result cache,
+  rule and extension dispatch
+- [invalidation.md](invalidation.md) – keeping a warm run equal to a cold one: the defect class, where an input goes,
+  the scenario template
+- [testing.md](testing.md) – fixtures, shape snapshots, traps of PHPStan's test harnesses, the coding standard
+- [performance.md](performance.md) – measuring and profiling without fooling yourself, debugging a segfault
+- [follow-ups.md](follow-ups.md) – known open work and accepted residuals
 
 The [library-wide notes](#library-wide-notes) below cover the configuration guard, result-cache dependency tracking,
 test layout, dependency profiles, static analysis and running the gates.
@@ -287,16 +294,16 @@ make update PRE_PHP="php8.4"
 make PRE_PHP="XDEBUG_MODE=off php8.4" cs
 make PRE_PHP="XDEBUG_MODE=off php8.4" phpstan
 make lint LINT_PHP=php7.4
-env -u CLAUDECODE -u AI_AGENT make PRE_PHP="XDEBUG_MODE=off php8.4" tests
+make PRE_PHP="XDEBUG_MODE=off php8.4" tests
 
 make profile PROFILE=lowest PRE_PHP="php7.4"
-env -u CLAUDECODE -u AI_AGENT make tests PROFILE=lowest PRE_PHP="XDEBUG_MODE=off php7.4"
+make tests PROFILE=lowest PRE_PHP="XDEBUG_MODE=off php7.4"
 make profile PROFILE=php74 PRE_PHP="php7.4"
-env -u CLAUDECODE -u AI_AGENT make tests PROFILE=php74 PRE_PHP="XDEBUG_MODE=off php7.4"
+make tests PROFILE=php74 PRE_PHP="XDEBUG_MODE=off php7.4"
 
 make profile PROFILE=latte2 PRE_PHP="php8.4"
 make phpstan PROFILE=latte2 PRE_PHP="XDEBUG_MODE=off php8.4"
-env -u CLAUDECODE -u AI_AGENT make tests PROFILE=latte2 PRE_PHP="XDEBUG_MODE=off php8.4"
+make tests PROFILE=latte2 PRE_PHP="XDEBUG_MODE=off php8.4"
 
 make corpus-harvest PROFILE=latte2 PRE_PHP="php8.4"
 make corpus-manifest PROFILE=latte2 PRE_PHP="XDEBUG_MODE=off php8.4"
@@ -329,7 +336,8 @@ from a `vendor-<profile>/` directory without `COMPOSER_VENDOR_DIR`, which would 
 `ScratchProject` hands spawned analyses the profile's `composer.<profile>.json` (`VendorDirectory::composerFile()`), so
 PHPStan reflects vendor classes from the profile's vendor directory.
 
-Run the tests with `CLAUDECODE` and `AI_AGENT` unset. PHPStan adds error identifiers to its raw output when either
-variable is set, and the snapshot tests (e.g. `tests/Integration/Latte/Integration/expected/integration.txt`) compare
-that raw output.
+PHPStan changes its raw output inside a coding agent (it adds error identifiers when `CLAUDECODE`, `AI_AGENT` or
+another variable of `PHPStan\Internal\AgentDetector` is set), and the snapshot tests (e.g.
+`tests/Integration/Latte/Integration/expected/integration.txt`) compare that raw output. `tests/bootstrap.php` unsets
+those variables, so the tests and the analyses they spawn run alike everywhere.
 

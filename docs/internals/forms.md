@@ -1180,7 +1180,7 @@ catalog entry is also what *makes* a vendor method a value factory, as against `
   a consumer's analysis could never be green again.
 * Four more non-ignorable `class.notFound` errors follow, on the stubbed `addSelect()`/`addRadioList()`/
   `addCheckboxList()`/`addMultiSelect()` return types, which stop resolving once `ChoiceControl` is itself redeclared
-  by `control-value-types.stub`.
+  by `stubs/forms-control-value-types.stub`.
 * Five non-ignorable `missingType.*` errors follow for the parameters Nette itself leaves untyped — `addHidden()`'s
   `$default` and the four `?array $items` — fixable only by writing `@param` tags that then differ from the vendor
   docblock the stub is supposed to be reproducing verbatim.
@@ -1192,7 +1192,7 @@ catalog entry is also what *makes* a vendor method a value factory, as against `
 halves. Both are derived from vendor and both rot silently on a dependency update, so a CI run against the newest
 allowed `nette/forms` is what catches them:
 
-* `control-value-types.stub` redeclares vendor control classes, and a stub **replaces** the docblock it redeclares
+* `stubs/forms-control-value-types.stub` redeclares vendor control classes, and a stub **replaces** the docblock it redeclares
   rather than merging with it, so a `@property`/`@method` tag Nette adds to a redeclared class is dropped unless the
   stub restates it. The gate reports every vendor member tag the stub does not restate — by **name** only, so the
   deliberate retyping (`array<int|string, mixed>` where Nette writes a bare `array`) stays free. Nette's own
@@ -1351,7 +1351,7 @@ non-empty list of keys (`'a'|'b'` / `non-empty-list<'x'|'y'>`).
 `$control->items`, and (for a single choice) `$control->selectedItem` / (for multi-choice)
 `$control->selectedItems`, read via the vendor's own `@property`/`@property-read` tags declared directly
 on `ChoiceControl`/`MultiChoiceControl`. A PHPStan stub that redeclares a vendor class — the extension's
-own catalog stub (`control-value-types.stub`) does, for `ChoiceControl`/`MultiChoiceControl`, purely to carry the custom
+own catalog stub (`stubs/forms-control-value-types.stub`) does, for `ChoiceControl`/`MultiChoiceControl`, purely to carry the custom
 `@form-read-type`/`@form-choice` tags those two classes need — replaces that class's resolved docblock
 outright rather than merging it with the real one, so a stub with an otherwise-empty body silently drops
 any class-level `@property` tag the vendor declares on that same class. `BaseControl`'s own
@@ -2035,6 +2035,92 @@ Add the component through a real mechanism instead, so there is no magic method 
   Because `addDynamic()` (and friends) are declared methods with concrete return types, `$form->addDynamic('rep', …)`
   shapes like any other control. This also keeps presenter-attached forms on `Nette\Application\UI\Form` (see
   [What's checked](#whats-checked)).
+
+# Maintainer traps
+
+Invariants the code alone does not make obvious; each has cost a debugging cycle at least once.
+
+## A new shape field is threaded everywhere
+
+`Cache/TypeCanonicalizer::canonicalizeShape()` rebuilds every `FormShape` and `ComponentSlot` through their constructors
+before a shape is cached or served. A new field it does not pass is right in a freshly analysed shape and silently lost
+after a round trip through the store, and clearing the cache does not show it. Thread the field through
+`ComponentSlot::mergeDuplicate()`, `FormShape::merge()` and `FormShape::empty()`, every `with*()` clone helper and
+every construction site (`CompositionState`, `ConstructorFormShapeResolver`, …). To debug a lost field, log in the
+constructor to prove the slot was created with the value; the loss is downstream.
+
+## The shape store
+
+- Every read that uses an entry, in-memory hits included, replays its recorded dependencies into the current recorder
+  frame; otherwise a reused sub-shape drops its transitive dependencies and goes stale on the next run. Writes and
+  existence checks do not replay. See [PHPStan's result cache](#phpstans-result-cache).
+- Some shapes cannot be serialized: an `ObjectType` whose class reflection holds an anonymous-class service makes
+  `serialize()` throw. Such an entry is skipped, never a crash.
+- The first cold run after an edit of `src/Forms/` rotates `FormsCodeVersion` and recomputes the store
+  ([performance](performance.md#measuring)).
+
+## A closed empty shape is a defect until proven
+
+`FormShape::empty()` left closed claims "no children", so every access reports "does not exist" and the `*ERROR*`
+answer stops every check downstream. It was found four times (replicator kinds, container placeholders, an early
+return of the container composition, a replicator item factory that is not inline). Where the analysis cannot follow
+something, it opens the shape with an `UnknownReason`. That one site was unreachable says nothing of its siblings:
+probe each. "Empty and open" is the uninformative answer, "empty and closed" a proof
+(`FormShapeProjector::isUsableInnerShape()`). The sites still closing empty are listed in
+[follow-ups](follow-ups.md#forms).
+
+## The projector and the walk
+
+[Which machinery answers](#which-machinery-answers) describes the two channels from the outside. Inside:
+
+- `FormAccessExpressionTypeResolver` returns early unless `hasAnyTrackedForm()` holds for the scope file. In a file
+  building a form the access goes through `FormShapeProjector::offsetPath()` to `childType()`/`offset()`; in every
+  other file, every `.latte` included, it goes through a synthesised `offsetGet()` call to
+  `ComponentModelAccessDynamicReturnTypeExtension` and the leaf arm of `ContainerModel::walk()`.
+- The file gate is necessary, not sufficient: the root of the expression decides. In a `createComponentForm()` that
+  builds a tracked local, `$form['bag']` takes the projector and `$this['form']['bag']` in the same class the walk.
+- The two must not be merged. `walk()` answers a component-tree lookup that throws, `offset()` a shape lookup that
+  models absence; they diverge deliberately on four axes documented in the leaf arm of `walk()` (the container and
+  slot union, the `isUsableInnerShape()` gate, `classHop()`, which the projector lacks, and the root reason). A merge
+  with no effect on an application was measured to break six fixture-pinned behaviours.
+- `FormShapeProjector` calls `childType() ?? unknownLeaf()` in that order. Calling `offset()` first reopens the blind
+  spot of `componentTypes`, because its fall-through is total.
+- `$form['x']` throws when the child is absent, so offset types never contain `|null`; `??` and `isset()` correctness
+  come from `hasOffsetValueType()`. Offset and existence answers are honest on the positive side only: `Yes` when
+  proven, otherwise the parent's answer, never `No`, which would make core report what
+  `FormShapeUnknownAccessRule` already reports.
+- An application's findings barely see the projector. Poisoning the whole slot arm of `FormShapeProjector::offset()`
+  to `mixed` changed no finding of a large application, and poisoning it to a nonexistent class changed two. A
+  projector change is proven by fixtures and mutation, not by an application run; the run still catches an accidental
+  hit on the walk channel, which carries nearly all the volume.
+
+## Landmines
+
+Preserve exactly:
+
+- the `$would` check against `IComponent` in `ComponentAccessTypeResolver`, which must stay an expression type
+  resolver ([several return type extensions are unioned](phpstan-workarounds.md#several-return-type-extensions-are-unioned));
+- the `RecursionCtx` caps on `walk()`, `classHop()` and `shapeVendorMethod()`: cyclic vendor chains segfaulted without
+  them;
+- the `aliasTried` and `$hopped` flags;
+- the `phar://` and `is_file()` guards before parsing a vendor file ([engine](phpstan-engine.md#parsing-a-file-other-than-the-scopes));
+- `TraitAwareMethodLocator`, which matches trait bodies by start line;
+- the skip list of the debugging functions (`dumpComponent()`, `assertComponent()`, …) in `FormShapeAnalyzer`.
+
+## Rule gates
+
+- A rule aimed at "a method registering a component" requires the method to return an `IComponent`. Without the gate,
+  Ublaboo's `DataGrid::addAction($key, $name, …)` produced 63 false positives on one application.
+- `ComponentHandleUses::everyUseIsInert()` is sound only together with that type gate, because `getComponent()`
+  registers through `createComponent()`.
+
+## Stubs
+
+- `stubs/forms-control-value-types.stub` restates every vendor `@property` tag of a class it redeclares
+  ([the freshness gate](#where-these-vendor-facts-live-and-how-they-are-kept-fresh)).
+- `SubmitButton` is deliberately not redeclared there; a stub would drop its vendor `@property` tags.
+- `Nette\Forms\Container` can never be stubbed: phpstan-nette owns its stub
+  ([one stub per class](phpstan-workarounds.md#one-stub-per-class)).
 
 # Debugging
 

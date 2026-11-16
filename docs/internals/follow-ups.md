@@ -1,0 +1,63 @@
+Maintainer documentation; the user-facing guide is ../README.md.
+
+# Follow-ups
+
+Known open work and accepted residuals, by area. Sites are named by method because line numbers rot; re-check an entry
+against the code before acting on it. User-visible gaps are in the known-limitations sections of each area doc, not
+here.
+
+## Forms
+
+- **Shapes still closing empty.** Each was left for its own reason, and no test pins any of them
+  ([why it matters](forms.md#a-closed-empty-shape-is-a-defect-until-proven)):
+  - the fallback of `FormShapeAnalyzer` that returns `FormShape::empty()` when no fallback class is known (about 205
+    firings on a large application). Opening it breaks
+    `IndexShapeResolverTest::testSelfConstructedFactoryReturnResolvesClosedWithTheSiteClass`, which pins correct
+    behaviour; it needs an `UNRESOLVED_ORIGIN` strip like the compensation for `REBIND_UNPROVEN`;
+  - a site in `ContainerModel` that never fires, and so cannot be pinned;
+  - the declared-class substitution in `IndexShapeResolver`, fixed on the producer side for the form-level case only.
+- **Replicator naming.** The two channels name a replicator's own class differently: the index uses
+  `Kdyby\Replicator\Container` from the catalog annotation, the in-file analyzer the concrete subclass. No application
+  finding shows it.
+- `$c['form']['nope']` on a bare receiver reports nothing; it shares its cause with the presence gap of
+  `$this['form']['x'] ?? null` ([known limitations](forms.md#known-limitations)).
+- **`ComponentClassResolver` and `ComponentConstructionLocator` are still load-bearing.** `ContainerModel`'s vendor
+  shaping is weaker for `$this->formFactory->create()` builders whose form is a magic `@property-read` factory, so the
+  two engines diverge on a whole project. Removing them needs that model work first.
+- **Accepted residuals of the registration index:**
+  - `FormShapeAnalyzer`'s use of `FormShapeCache::remember()` is not salted by configuration identity;
+  - `ContainerModel::aliasRootChain()` has a whole-file channel;
+  - `FormOriginTracer` should be re-evaluated for whether it earns its keep;
+  - the inert-constructor allowlist trusts the class name, not the declaring class;
+  - `HandlerParamFormTypeResolver` overrides local narrowing and strips nullability, and its per-variable scan costs
+    time;
+  - the per-process memo of `ContainerModel::plainFileShape()` is by design.
+- **`$scope->getType()` in `ContainerModel`.** Sites reached on demand must be scope-free, like the shipped fix of the
+  builder-chain receiver; sites on the collector or consumer path are fine. The remaining sites are not audited.
+- The Forms core architecture (the registration index) is described only in the maintainer's design record
+  (`docs/superpowers/specs/2026-07-11-forms-registration-index-design.md`, not committed); forms.md covers it barely.
+
+## DI
+
+- Rename `MultiContainerRegistry::resolveProfiles()` to `resolveReceiver()`.
+- `DicUsageProvider` could emit `ClassMethodRef`s so that shipmonk's `DeadCodeRule::findDefinerKeys()` resolves the
+  ancestors, instead of the memoised `is_a()` walk.
+
+## Component attachment
+
+- `src/Component/Attachment/` has no invalidation audit; run the [scenario template](invalidation.md#scenario-template)
+  on it.
+
+## Latte
+
+- A `LatteUsageProvider` modelled on shipmonk's `TwigUsageProvider` (extension point `MemberUsageProvider`) could report
+  the members templates use to the dead-code detector, next to the DI provider in `src/Dic/DeadCode/`.
+- A feature consuming the dead-code detector's verdicts (a template rendered only by dead PHP is orphaned) yields
+  little for presenters and controls: the detector's `NetteUsageProvider` marks their convention methods as used by
+  name, by design.
+
+## Upstream
+
+- The runtime-polyfill ordering fix ([runtime polyfills on PHP 7.4](phpstan-workarounds.md#runtime-polyfills-on-php-74))
+  is on the fork branch `result-cache-meta-after-bootstrap`; it is not filed upstream yet.
+- The other upstream drafts (`docs/superpowers/prototypes/`, not committed) wait for the owner's decision on filing.
