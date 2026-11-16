@@ -665,7 +665,10 @@ the vendor body states:
 * the child is one the state proves the container already holds — `isset($this->components[$name])` is true and the
   whole lazy block is skipped;
 * or the receiver declares no `createComponent<Ucname>` for the name — `createComponent()` hands back null and nothing
-  is added (the read then throws, which is the absence rule's business).
+  is added (the read then throws, which is the absence rule's business). This holds only for the convention's own
+  `createComponent()` (`ContainerLazyRead::CONVENTION_CLASSES`); a receiver overriding it (`Multiplier`, a replicator,
+  an application's generic factory) creates whatever its unread body decides, so its factory is UNKNOWN and the read
+  is descended into, and an existence check on it is not reported.
 
 Either one alone PROVES the call attaches nothing, and the call is not followed. Anything else — a name the call does
 not spell literally, a class reflection cannot resolve, a child a factory really could create — is descended into and
