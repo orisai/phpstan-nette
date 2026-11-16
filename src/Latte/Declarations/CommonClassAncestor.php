@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
-use function class_exists;
+use OriPhpstan\Nette\Support\RuntimeClasses;
 use function get_parent_class;
 use function is_a;
 use function ltrim;
@@ -36,7 +36,7 @@ final class CommonClassAncestor
 
 		// class_exists() is the same gate FactoryProvidedVars::readTemplateClass() uses; a docblock
 		// type that is no bare class name (a union, a generic) falls through to the no-answer below.
-		if (!class_exists($left) || !class_exists($right)) {
+		if (!RuntimeClasses::isClass($left) || !RuntimeClasses::isClass($right)) {
 			return self::NO_COMMON_ANCESTOR;
 		}
 

@@ -19,6 +19,8 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Discovery\Fixtures\FixtureRecordSourceContainer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryStoreLinkedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureStoreLinkedControlBase;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Opaque\MissingParentVendorControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\OutsideMissingParentFiller;
 use function getmypid;
 use function realpath;
 use function sys_get_temp_dir;
@@ -37,6 +39,7 @@ final class DiscoveryRefResolverTest extends PHPStanTestCase
 			new FixtureRecordSourceContainer($this->recordSource()),
 			new DiscoveryStore($this->scratchDir() . '/never-created'),
 			false,
+			[(string) realpath(__DIR__ . '/../Fixtures/App')],
 		);
 
 		self::assertSame([], $resolver->refClassNamesFor(self::LINKED_TEMPLATE_REL));
@@ -54,6 +57,7 @@ final class DiscoveryRefResolverTest extends PHPStanTestCase
 				new FixtureRecordSourceContainer($this->recordSource()),
 				new DiscoveryStore($storeDir),
 				true,
+				[(string) realpath(__DIR__ . '/../Fixtures/App')],
 			);
 
 			self::assertSame(
@@ -77,6 +81,7 @@ final class DiscoveryRefResolverTest extends PHPStanTestCase
 				new FixtureRecordSourceContainer($this->recordSource()),
 				new DiscoveryStore($storeDir),
 				true,
+				[(string) realpath(__DIR__ . '/../Fixtures/App')],
 			);
 
 			self::assertSame([], $resolver->refClassNamesFor(self::LINKED_TEMPLATE_REL));
@@ -111,6 +116,7 @@ final class DiscoveryRefResolverTest extends PHPStanTestCase
 				new FixtureRecordSourceContainer($this->recordSource()),
 				new DiscoveryStore($storeDir),
 				true,
+				[(string) realpath(__DIR__ . '/../Fixtures/App')],
 			);
 
 			$refs = $resolver->refClassNamesFor(self::LINKED_TEMPLATE_REL);
@@ -124,6 +130,51 @@ final class DiscoveryRefResolverTest extends PHPStanTestCase
 				. 'reach the linked template through a DIRECT edge',
 			);
 			self::assertSame($refs, $resolver->refClassNamesFor(self::LINKED_TEMPLATE_REL));
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	public function testAFollowedVendorFileIsNoClassReferenceAndALibraryClassWithAMissingParentNeverCrashes(): void
+	{
+		$dir = $this->scratchDir();
+		$template = 'App/Opaque/opaque.latte';
+
+		try {
+			$storeDir = $dir . '/store';
+			DiscoveryStore::bootstrap($storeDir, [$template]);
+			(new DiscoveryStore($storeDir))->replaceWith(
+				[
+					$template => [
+						[
+							'class' => MissingParentVendorControl::class,
+							'view' => null,
+							'kind' => 'setFile',
+							'certainty' => 'unknown',
+						],
+						['class' => OutsideMissingParentFiller::class, 'view' => null, 'kind' => 'setFile', 'certainty' => 'unknown'],
+					],
+				],
+				[MissingParentVendorControl::class, OutsideMissingParentFiller::class],
+				[],
+			);
+
+			$resolver = new DiscoveryRefResolver(
+				new FixtureRecordSourceContainer($this->recordSource()),
+				new DiscoveryStore($storeDir),
+				true,
+				[(string) realpath(__DIR__ . '/../Fixtures/App')],
+			);
+
+			$refs = $resolver->refClassNamesFor($template);
+
+			self::assertContains(MissingParentVendorControl::class, $refs);
+			self::assertNotContains(OutsideMissingParentFiller::class, $refs);
+			self::assertContains(
+				(string) realpath(__DIR__ . '/../Fixtures/Outside/OutsideMissingParentFiller.php'),
+				$this->recordSource()->factsFor(MissingParentVendorControl::class)->getReadSet(),
+				'the vendor body is followed and its file an input of the facts',
+			);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -150,6 +201,7 @@ final class DiscoveryRefResolverTest extends PHPStanTestCase
 				new FixtureRecordSourceContainer($this->recordSource()),
 				new DiscoveryStore($storeDir),
 				true,
+				[(string) realpath(__DIR__ . '/../Fixtures/App')],
 			);
 
 			self::assertSame(

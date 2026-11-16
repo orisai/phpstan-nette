@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use OriPhpstan\Nette\Support\RuntimeClasses;
 use PhpParser\Comment\Doc;
 use PhpParser\Modifiers;
 use PhpParser\Node;
@@ -70,7 +71,6 @@ use function array_pop;
 use function array_shift;
 use function array_splice;
 use function array_values;
-use function class_exists;
 use function count;
 use function end;
 use function implode;
@@ -705,7 +705,7 @@ final class DeclarationInjector
 
 		$templateTypeClass = $declarations->getTemplateTypeClass();
 		if ($templateTypeClass !== null) {
-			if (class_exists($templateTypeClass)) {
+			if (RuntimeClasses::isClass($templateTypeClass)) {
 				$reflection = new ReflectionClass($templateTypeClass);
 				foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
 					$name = $property->getName();

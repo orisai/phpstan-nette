@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Postprocess;
 use OriPhpstan\Nette\Latte\Compile\SliceClassName;
 use OriPhpstan\Nette\Latte\Compile\TemplateClassName;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
+use OriPhpstan\Nette\Support\RuntimeClasses;
 use PhpParser\Modifiers;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Const_;
@@ -19,7 +20,6 @@ use PhpParser\Node\Stmt\Expression;
 use function array_map;
 use function array_merge;
 use function array_unique;
-use function class_exists;
 use function sort;
 use const SORT_STRING;
 
@@ -126,7 +126,7 @@ final class DependencyEdgeEmitter
 	{
 		$existing = [];
 		foreach ($templateTypeClasses as $templateTypeClass) {
-			if (class_exists($templateTypeClass)) {
+			if (RuntimeClasses::isClass($templateTypeClass)) {
 				$existing[] = $templateTypeClass;
 			}
 		}

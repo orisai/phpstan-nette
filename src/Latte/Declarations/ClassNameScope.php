@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
+use OriPhpstan\Nette\Support\RuntimeClasses;
 use PhpParser\Error;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\ClassLike;
@@ -18,11 +19,9 @@ use function array_key_exists;
 use function array_keys;
 use function array_map;
 use function array_values;
-use function class_exists;
 use function explode;
 use function file_get_contents;
 use function in_array;
-use function interface_exists;
 use function is_file;
 use function ltrim;
 use function preg_match_all;
@@ -261,7 +260,7 @@ final class ClassNameScope
 
 		$class = $this->namespace . '\\' . $name;
 
-		return class_exists($class) || interface_exists($class);
+		return RuntimeClasses::isClassOrInterface($class);
 	}
 
 	/**

@@ -28,6 +28,7 @@ use OriPhpstan\Nette\Latte\Postprocess\RichAttributeDecorator;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use OriPhpstan\Nette\Support\BootstrapFilesLoader;
+use OriPhpstan\Nette\Support\RuntimeClasses;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Stmt;
@@ -37,7 +38,6 @@ use ReflectionException;
 use function array_key_exists;
 use function array_keys;
 use function array_merge;
-use function class_exists;
 use function preg_replace;
 use function sha1;
 use function sort;
@@ -346,7 +346,7 @@ final class LatteRoutingParser implements Parser
 	{
 		$vars = [];
 		foreach ($templateTypeClasses as $templateTypeClass) {
-			if (!class_exists($templateTypeClass)) {
+			if (!RuntimeClasses::isClass($templateTypeClass)) {
 				continue;
 			}
 

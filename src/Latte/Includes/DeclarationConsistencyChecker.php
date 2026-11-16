@@ -5,12 +5,12 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
+use OriPhpstan\Nette\Support\RuntimeClasses;
 use PHPStan\PhpDoc\TypeStringResolver;
 use ReflectionException;
 use Throwable;
 use function array_key_exists;
 use function array_merge;
-use function class_exists;
 use function sprintf;
 
 // Intra-target override matrix: compares each target's own NATIVE declaration (definition param
@@ -61,7 +61,7 @@ final class DeclarationConsistencyChecker
 	private function checkFile(Declarations $declarations, string $projectRelativePath): array
 	{
 		$templateTypeClass = $declarations->getTemplateTypeClass();
-		if ($templateTypeClass === null || !class_exists($templateTypeClass)) {
+		if ($templateTypeClass === null || !RuntimeClasses::isClass($templateTypeClass)) {
 			return [];
 		}
 
