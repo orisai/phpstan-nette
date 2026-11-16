@@ -1936,7 +1936,9 @@ final class PhpRenderWalk
 
 		$fqcn = ltrim($className, '\\');
 
-		return $this->recognizer->hasClass($fqcn) ? $fqcn : null;
+		return $this->recognizer->hasClass($fqcn) && $this->recognizer->isTemplateIshType(new ObjectType($fqcn))
+			? $fqcn
+			: null;
 	}
 
 	/**

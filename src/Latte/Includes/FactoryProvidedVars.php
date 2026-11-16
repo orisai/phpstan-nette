@@ -317,15 +317,13 @@ final class FactoryProvidedVars
 		sort($names, SORT_STRING);
 
 		$templateClasses = [];
-		$resolved = null;
+		$renderers = [];
 		foreach ($names as $className) {
 			$templateClass = $this->templateClassFor($className);
-
-			// OPEN, never false-close: one renderer whose template class is unresolvable (opaque,
-			// dynamic, or the bare Template floor) means this template can be rendered with a class
-			// whose declared properties are unknown, so no variable may be claimed for it at all.
 			if ($templateClass === null) {
-				return $nothing;
+				$renderers[] = [$className, null, []];
+
+				continue;
 			}
 
 			$templateClasses[$templateClass] = true;
@@ -334,9 +332,13 @@ final class FactoryProvidedVars
 				$templateClasses[$entry['class']] = true;
 			}
 
-			$vars = $this->varsOfRenderer($templateClass, $className) + $templateVariables;
-			$resolved = $resolved === null ? $vars : self::intersect($resolved, $vars);
+			$renderers[] = [$className, $templateClass, $this->varsOfRenderer(
+				$templateClass,
+				$className,
+			) + $templateVariables];
 		}
+
+		$resolved = self::joinedRenderers($renderers);
 
 		// The class list stands even when the intersection came out empty: those classes are still
 		// this template's scope inputs, and a property ADDED to one of them is exactly the edit the
@@ -345,7 +347,7 @@ final class FactoryProvidedVars
 		sort($classes, SORT_STRING);
 		ksort($engineWays, SORT_STRING);
 
-		return ['vars' => self::joinedWithEngineWays($resolved ?? [], $engineWays), 'classes' => $classes];
+		return ['vars' => self::joinedWithEngineWays($resolved, $engineWays), 'classes' => $classes];
 	}
 
 	// The ways a renderer reaches the template: renders through an engine of its own, which carry none of the factory's
@@ -793,6 +795,56 @@ final class FactoryProvidedVars
 		$wiring = $this->templateFactoryDefault->resolveWiring();
 
 		return $wiring === null ? null : ($wiring[$key] ?? null);
+	}
+
+	// Every renderer renders the template in turn: a variable every renderer's template class declares joins their
+	// answers, one some lack - or a renderer whose template class is not known - is possibly undefined, naming the way.
+	// No renderer with a known template class claims nothing.
+
+	/**
+	 * @param list<array{string, string|null, array<string, array{certainty: Certainty::*, type: string, class: string}>}> $renderers
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>
+	 */
+	private static function joinedRenderers(array $renderers): array
+	{
+		$names = [];
+		foreach ($renderers as [, , $vars]) {
+			foreach ($vars as $name => $_) {
+				$names[$name] = true;
+			}
+		}
+
+		$joined = [];
+		foreach (array_keys($names) as $name) {
+			$entry = null;
+			$lacking = null;
+			foreach ($renderers as [$className, $templateClass, $vars]) {
+				if (!isset($vars[$name])) {
+					$lacking ??= $templateClass === null
+						? sprintf('the template class of %s is not known', $className)
+						: sprintf('the template class %s of %s does not declare it', $templateClass, $className);
+
+					continue;
+				}
+
+				$entry = $entry === null ? $vars[$name] : self::intersect(
+					[$name => $entry],
+					[$name => $vars[$name]],
+				)[$name];
+			}
+
+			if ($entry === null) {
+				continue;
+			}
+
+			if ($lacking !== null) {
+				$entry['maybe'] = $lacking;
+			}
+
+			$joined[$name] = $entry;
+		}
+
+		return $joined;
 	}
 
 	/**

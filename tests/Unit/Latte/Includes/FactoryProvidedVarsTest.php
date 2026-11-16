@@ -490,22 +490,25 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame([], $this->typesFor([FactoryVarsVendorDefaultPresenter::class], null, false));
 	}
 
-	// All-renderers discipline: a variable one linked renderer's template class does not declare is
-	// genuinely undefined when that renderer renders the template, so the claim is dropped for both.
-	// $flashes survives in BOTH classes but with docblocks that do not match verbatim (the vendor
-	// spells \stdClass[], the replica array<stdClass>), so it widens rather than picking one.
-	public function testMultiRendererIntersectsTheProvidedVariables(): void
+	public function testMultiRendererKeepsAVariableOneRendererLacksAsPossiblyUndefined(): void
 	{
-		self::assertSame(
-			self::typedDefaultTemplate()
-				? ['flashes' => 'mixed']
-				: [
-					'baseUrl' => 'string|null',
-					'basePath' => 'string|null',
-					'flashes' => 'mixed',
-				],
-			$this->typesFor([FactoryVarsVendorDefaultPresenter::class, FactoryVarsNoUserPresenter::class]),
-		);
+		$renderers = [FactoryVarsVendorDefaultPresenter::class, FactoryVarsNoUserPresenter::class];
+		$vars = $this->resolveFor($renderers);
+
+		self::assertSame('mixed', $vars['flashes']['type']);
+		self::assertArrayNotHasKey('maybe', $vars['flashes']);
+		$lacking = 0;
+		foreach ($vars as $entry) {
+			if (isset($entry['maybe'])) {
+				$lacking++;
+				self::assertMatchesRegularExpression(
+					'~^the template class \S+ of \S+ does not declare it$~',
+					$entry['maybe'],
+				);
+			}
+		}
+
+		self::assertGreaterThan(0, $lacking);
 	}
 
 	// Two renderers declaring the same key with unrelated classes (FactoryVarsUserReplica /
@@ -570,16 +573,17 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $vars['control']['certainty']);
 	}
 
-	// One unresolvable renderer voids the WHOLE claim - the template can be rendered through it with
-	// a template class whose declared properties are unknown. The class list proves it is the
-	// all-or-nothing return that answers, not an intersection that happened to come out empty: a
-	// resolver that merely skipped the unresolvable renderer would still name the other's class.
-	public function testOneUnresolvableRendererVoidsTheClaim(): void
+	public function testOneUnresolvableRendererLeavesTheOthersVariablesPossiblyUndefined(): void
 	{
-		$renderers = [FactoryVarsVendorDefaultPresenter::class, FactoryVarsFloorPresenter::class];
+		$vars = $this->resolveFor([FactoryVarsVendorDefaultPresenter::class, FactoryVarsFloorPresenter::class]);
 
-		self::assertSame([], $this->typesFor($renderers));
-		self::assertSame([], $this->classesFor($renderers));
+		self::assertNotSame([], $vars);
+		foreach ($vars as $entry) {
+			self::assertSame(
+				'the template class of ' . FactoryVarsFloorPresenter::class . ' is not known',
+				$entry['maybe'] ?? null,
+			);
+		}
 	}
 
 	public function testTemplateClassesForNamesTheResolvedClasses(): void

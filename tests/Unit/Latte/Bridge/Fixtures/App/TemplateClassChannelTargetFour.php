@@ -2,12 +2,15 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 
-final class TemplateClassChannelTargetFour
+use Latte\Engine;
+use Nette\Bridges\ApplicationLatte\Template;
+
+final class TemplateClassChannelTargetFour extends Template
 {
 
 	public static function create(): self
 	{
-		return new self();
+		return new self(new Engine());
 	}
 
 }

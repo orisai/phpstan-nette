@@ -2028,6 +2028,13 @@ separate area joining this extension's discovery store to the Forms extension's 
 
 ## TemplateFactory-provided variables
 
+**Every renderer in turn.** A template linked to several renderers is rendered by each of them: a factory variable
+every renderer's template class declares joins their answers (certainty and the deepest common class), one some
+renderers' template classes lack — or that a renderer whose template class is not known may lack — is possibly
+undefined, naming that way (`FactoryProvidedVars::joinedRenderers()`); a template no renderer with a known template
+class reaches gets none. A static `X::create()` pairs a template class only when `X` is a template class
+(`Nette\Application\UI\Template` or `Latte\Runtime\Template`), never any class with a static `create()`.
+
 `Nette\Bridges\ApplicationLatte\TemplateFactory` writes a fixed set of variables into every template
 it creates, under two conditions the analysis mirrors exactly
 (`TemplateFactory.php`, the `foreach ($params …)` loop):

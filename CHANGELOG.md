@@ -96,6 +96,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   on the subclass; nothing inside vendor is reported
 - Latte: a local built by element writes (`$rows[] = new Row()`), destructured from an array, or assigned an array
   literal types the template variables it is assigned to
+- Latte: a template factory variable that some renderers of a template provide and others lack is possibly undefined
+  instead of undefined, and a static `create()` of a class that is not a template no longer pairs a template class
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services (tag `orisai.nette.latte.templateLocator`) tell the
   tracer which templates a library call renders by name, with the application's own code; a located file that does
   not exist is `orisai.nette.latte.templateMissing` at the call
