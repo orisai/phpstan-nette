@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   includer's template objects open (`includes a file the trace does not follow`), an array handed to a by-reference
   parameter opens the render's variables, an inline `@var` types a local, and `echo $latte->renderToString(…)` is a
   render
+- Latte: a template variable assigned from a local a closure captures by value (`use ($x)`) or an arrow function
+  reads is typed by what the enclosing body assigns to it instead of `mixed`
 - Forms: fields another class adds to a built component (`$control['form']->addText('extra')`) are part of the form's
   shape as optional fields, in `onSuccess` handlers, `$this['form']` reads and templates; an addition that cannot be
   read precisely opens the shape (`external_mutation_unmodelled`) instead of leaving it closed without the field

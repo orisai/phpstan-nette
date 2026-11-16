@@ -102,6 +102,7 @@ final class RenderContextTracer
 			$calls,
 			static fn (string $file): bool => $boundary->isFirstParty($file),
 			$fileTypeMapper,
+			$summaries,
 		);
 	}
 

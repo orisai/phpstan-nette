@@ -131,6 +131,8 @@ final class AssignedValueTyper
 
 	private ?FileTypeMapper $fileTypeMapper;
 
+	private ?MethodSummaries $summaries;
+
 	/**
 	 * @param PhpClosure(string): bool $isFirstParty
 	 */
@@ -139,9 +141,11 @@ final class AssignedValueTyper
 		TemplateRecognizer $recognizer,
 		CallResolver $calls,
 		PhpClosure $isFirstParty,
-		?FileTypeMapper $fileTypeMapper = null
+		?FileTypeMapper $fileTypeMapper = null,
+		?MethodSummaries $summaries = null
 	)
 	{
+		$this->summaries = $summaries;
 		$this->fileTypeMapper = $fileTypeMapper;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->recognizer = $recognizer;
@@ -466,6 +470,30 @@ final class AssignedValueTyper
 			}
 		}
 
+		if (self::captures($node, $variable->name)) {
+			$outer = $this->enclosingFrame($frame);
+			$captured = $outer === null ? null : $this->variableType($variable, $outer, $readSet, $depth + 1);
+			if (!array_key_exists($variable->name, $this->assignmentsOf($frame)) || $captured === null) {
+				return $captured;
+			}
+
+			$inner = $this->assignedType($variable, $frame, $readSet, $depth);
+
+			return $inner === null ? null : TypeCombinator::union($captured, $inner);
+		}
+
+		return $this->assignedType($variable, $frame, $readSet, $depth);
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function assignedType(Variable $variable, Frame $frame, array &$readSet, int $depth): ?Type
+	{
+		if (!is_string($variable->name)) {
+			return null;
+		}
+
 		$assigned = $this->assignmentsOf($frame)[$variable->name] ?? null;
 		if ($assigned === null || $assigned === []) {
 			return null;
@@ -672,6 +700,108 @@ final class AssignedValueTyper
 		}
 
 		return $this->locals[$key] = $locals;
+	}
+
+	// A closure's by-value `use` and an arrow function's free variable hold what the enclosing body binds them to.
+
+	/**
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
+	 */
+	private static function captures($node, string $name): bool
+	{
+		if ($node instanceof Closure) {
+			foreach ($node->uses as $use) {
+				if (!$use->byRef && $use->var->name === $name) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		return $node instanceof ArrowFunction && $name !== 'this';
+	}
+
+	// The body a closure is written in: the innermost function-like of its file holding it, composed for the same
+	// class.
+	private function enclosingFrame(Frame $frame): ?Frame
+	{
+		$closure = $frame->getNode();
+		if ($this->summaries === null || (!$closure instanceof Closure && !$closure instanceof ArrowFunction)) {
+			return null;
+		}
+
+		$file = $frame->getFile();
+		$bodies = [];
+		foreach ($this->summaries->methodNodesByLine($file) as $method) {
+			$bodies[] = [$method, $method->name->toString()];
+		}
+
+		foreach ($this->summaries->functionNodes($file) as [$name, $function]) {
+			$bodies[] = [$function, $name];
+		}
+
+		$script = $this->summaries->scriptNode($file);
+		if ($script !== null) {
+			$bodies[] = [$script, MethodSummaries::SCRIPT_NAME];
+		}
+
+		foreach ($bodies as [$body, $name]) {
+			$holders = (new NodeFinder())->find(
+				[$body],
+				static fn (Node $node): bool => ($node === $body || $node instanceof Closure || $node instanceof ArrowFunction)
+					&& $node !== $closure
+					&& (new NodeFinder())->findFirst(
+						$node instanceof ArrowFunction ? [$node->expr] : ($node->stmts ?? []),
+						static fn (Node $inner): bool => $inner === $closure,
+					) !== null,
+			);
+			if ($holders === []) {
+				continue;
+			}
+
+			$holder = $holders[count($holders) - 1];
+			if ($holder instanceof Closure || $holder instanceof ArrowFunction) {
+				return new Frame(
+					$frame->getEntryClass(),
+					$frame->getLexicalClass(),
+					'{closure}',
+					$file,
+					'closure:' . spl_object_id($holder),
+					$holder,
+					null,
+					null,
+					$frame->isFree() ? $frame->label() : null,
+				);
+			}
+
+			if ($holder instanceof ClassMethod) {
+				return new Frame(
+					$frame->getEntryClass(),
+					$frame->getLexicalClass(),
+					$name,
+					$file,
+					$file . ':' . $holder->getStartLine(),
+					$holder,
+				);
+			}
+
+			if ($holder instanceof Function_) {
+				return new Frame(
+					$frame->getEntryClass(),
+					$frame->getLexicalClass(),
+					$name,
+					$file,
+					$file . ':' . ($name === MethodSummaries::SCRIPT_NAME ? $name : (string) $holder->getStartLine()),
+					$holder,
+					null,
+					null,
+					$name . '()',
+				);
+			}
+		}
+
+		return null;
 	}
 
 	// The locals an inline `@var` of a statement of the body declares, as PHPStan reads them: the declaration wins

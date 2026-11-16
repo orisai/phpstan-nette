@@ -1073,6 +1073,65 @@ PHP);
 		);
 	}
 
+	public function testACallbackTypesTheLocalsItCaptures(): void
+	{
+		$this->project->write('src/Article.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Article
+{
+
+}
+
+PHP);
+		$this->project->write('src/FormControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class FormControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/form.latte');
+	}
+
+	protected function createComponentForm(): Nette\Application\UI\Form
+	{
+		$form = new Nette\Application\UI\Form();
+		$article = new Article();
+		$label = 'saved';
+		$form->onSuccess[] = function () use ($article, $label): void {
+			$this->template->saved = $article;
+			$this->template->label = $label;
+		};
+		$form->onError[] = function () use ($label): void {
+			$this->template->failed = $label;
+		};
+
+		return $form;
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/form.latte',
+			"{ifset \$saved}{\$saved->x}{/ifset}{ifset \$label}{\$label->x}{/ifset}\n{ifset \$failed}{\$failed->x}{/ifset}\n",
+		);
+
+		self::assertSame(
+			[
+				'form.latte:1 property.nonObject Cannot access property $x on string.',
+				'form.latte:1 property.notFound Access to an undefined property Article::$x.',
+				'form.latte:2 property.nonObject Cannot access property $x on string.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	private static function presenter(string $class, string $body): string
 	{
 		return <<<PHP
