@@ -152,7 +152,7 @@ final class Mailer
 
 	public function send(): string
 	{
-		return (new Latte\Engine())->renderToString(__DIR__ . '/mail.latte', ['article' => new Article(), 'sender' => 'y']);
+		return (new Latte\Engine())->renderToString(__DIR__ . '/mail.latte', ['article' => new Article()]);
 	}
 
 }
@@ -163,7 +163,7 @@ PHP);
 		self::assertSame(
 			[
 				'mail.latte:2 property.notFound Access to an undefined property Article::$x.',
-				'mail.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $sender might not be defined. | It is assigned when Mailer::send() renders this template, but not when notify() does.',
+				'mail.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $sender might not be defined. | It is assigned when src/scripts/send.php renders this template, but not when Mailer::send() does.',
 				'mail.latte:3 property.nonObject Cannot access property $x on string.',
 			],
 			$this->analyse(),
@@ -192,6 +192,60 @@ PHP);
 			[
 				'page.latte:1 property.nonObject Cannot access property $x on int.',
 				'page.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $set might not be defined. | Its renderer src/scripts/page.php includes a file the trace does not follow in src/scripts/page.php, so the variables of this template are not known completely.',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testAnArrayPassedByReferenceMayBeChangedByTheCallee(): void
+	{
+		$this->project->write('src/functions.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @param array<string, int> $data
+ */
+function enrich(array &$data): void
+{
+	$data['b'] = 2;
+}
+
+PHP);
+		$this->project->write('src/Sheet.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Sheet
+{
+
+	public function byReference(): string
+	{
+		$data = ['a' => 1];
+		enrich($data);
+
+		return (new Latte\Engine())->renderToString(__DIR__ . '/changed.latte', $data);
+	}
+
+	public function byValue(): string
+	{
+		$data = ['a' => 1];
+
+		error_log((string) count($data));
+
+		return (new Latte\Engine())->renderToString(__DIR__ . '/kept.latte', $data);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/changed.latte', "{\$a}\n{\$b}\n");
+		$this->project->write('src/kept.latte', "{\$a->x}\n{\$b}\n");
+
+		self::assertSame(
+			[
+				'changed.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not be defined. | Its renderer Sheet passes template variables in an array it does not spell out in Sheet::byReference(), so the variables of this template are not known completely.',
+				'changed.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $b might not be defined. | Its renderer Sheet passes template variables in an array it does not spell out in Sheet::byReference(), so the variables of this template are not known completely.',
+				'kept.latte:1 property.nonObject Cannot access property $x on int.',
+				'kept.latte:2 variable.undefined Undefined variable: $b',
 			],
 			$this->analyse(),
 		);

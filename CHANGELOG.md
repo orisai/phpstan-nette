@@ -35,6 +35,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   also when it analyses only part of the paths; each store file records its including template
 - Forms: a base-class builder's `$this->hook($form)` (abstract or overridable) resolves to the asking subclass's
   override, so a subclass, its templates and its callbacks see the fields the override adds instead of an open shape
+- Latte: a first-party function a renderer calls is traced with its arguments bound, so template variables it assigns
+  on a template passed to it count for the caller; a PHP file declaring no class (a procedural script, a file of
+  functions) that renders through a template locator, an engine or a created template is a renderer of its own, its
+  top-level statements named by the file and its uncalled functions by their names; an include there leaves the
+  includer's template objects open (`includes a file the trace does not follow`), an array handed to a by-reference
+  parameter opens the render's variables, an inline `@var` types a local, and `echo $latte->renderToString(…)` is a
+  render
 - Forms: fields another class adds to a built component (`$control['form']->addText('extra')`) are part of the form's
   shape as optional fields, in `onSuccess` handlers, `$this['form']` reads and templates; an addition that cannot be
   read precisely opens the shape (`external_mutation_unmodelled`) instead of leaving it closed without the field

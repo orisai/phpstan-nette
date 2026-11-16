@@ -945,8 +945,19 @@ public function actionDetail(int $id): void
   template's variables, and the engine's filters and functions count. A file given by a partly literal path
   (`__DIR__ . '/pdf/agreement-' . $type . '.latte'`, `sprintf('%s/%s.latte', __DIR__, $name)`) links every existing
   template it matches (up to 64), each as one the method possibly renders.
+- A first-party function or method the renderer calls is followed with its arguments: what it assigns on a template
+  it is passed (`fill($this->template)`) is assigned on the caller's template, along the caller's paths. A vendor
+  function is not followed.
+- A PHP file outside classes — a procedural script, a file of functions — renders as a way of its own when it calls a
+  [template locator](#latte-template-locators)'s method, creates a Latte engine or creates a template: its top-level
+  statements are the way named by the file (`content/send.php`), each function it declares that they do not call is
+  a way named by the function (`notify()`). A file it includes is not followed: a template object a local holds there
+  is left open, so its variables, filters and functions might not exist rather than not exist.
+- An array of parameters the method builds and then hands to a by-reference parameter (`enrich($data)`) may have
+  been changed by the callee: the variables of that render are not known completely.
 - Types are read from the code alone: values, `new`, properties and methods of `$this` and of what they return,
-  functions, parameters, and a local assigned once in the method; anything else is `mixed`.
+  functions, parameters, an inline `/** @var Type $local */` and a local assigned once in the method; anything else
+  is `mixed`.
 - A template declaring `{templateType}` or `{parameters}` keeps its declared variables only, and a renderer whose
   template class is your own class (not Nette's `DefaultTemplate` or `Template`) declares its variables there: what it assigns is not
   traced.
@@ -1337,6 +1348,11 @@ PHPDoc of anonymous classes from a later full run.
 - [Template variables assigned in PHP](#latte-template-variables-assigned-in-php) are read only from statements
   assigning them (not from inside an expression), on the renderer's own template (not `$control->template->x = …` from
   another class); a variable possibly undefined in one render is possibly undefined in every `{block}` of the template.
+- A script is a renderer only when it declares no class, interface or trait; a closure it stores (`$send = function
+  () {...}`) is not run, and a `global` variable is `mixed` unless an inline `@var` declares it. Includes are not
+  followed: what an included file renders is its own way, what it assigns to the includer's template object leaves
+  that object open. A local array passed to a call the analysis cannot resolve is taken as unchanged. A missing template a script's
+  locator call names is not reported.
 - Render-time closures are typed by their native types only; their PHPDoc types are not read. A function whose first
   parameter takes the template (`Latte\Runtime\Template`, which Latte 3 passes in) is checked as if it did not.
 - A template property declared with a supertype of the factory's template class gets no factory variables.
