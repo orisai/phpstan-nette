@@ -1479,11 +1479,11 @@ Class-level channels describe *the* template class of the class:
   call).
 - **Declaration-side**: `phpdoc` — the `@property`/`@property-read` override on `$template`;
   `genericBinding` — the reflection-resolved template surface (a generic `@extends Base<X>`
-  argument included). A surface declared inside an installed Composer package is the `templateFloor`,
-  not a binding (`VendorPaths`) — unless the package is linked into the vendor directory from outside it (its
-  install path resolves elsewhere, a monorepo's path-repository package) and the declaring file lies inside
-  `firstPartyPaths`. A first-party path holding the project root (the `%paths%` default) never exempts a package
-  installed into the vendor directory.
+  argument included). A surface nette/application's own classes declare (`NetteModel::MODELLED_CLASSES`) is the
+  `templateFloor`, not a binding; one any other class declares, a library's base control too, is a binding. A
+  `createTemplate()` a class inherits from outside `firstPartyPaths` and the Nette model does not claim is followed for
+  its `new` and trusted factory calls (`parent::createTemplate(X::class)` included), its file in the read set
+  ([tracing.md](tracing.md#vendor-bodies)).
 
 Per-site channels pair one call site, never the class: `createTemplate` (a manual
 `templateFactory->createTemplate($this, X::class)` outside the override) and `factoryStatic`.
@@ -2429,8 +2429,9 @@ members stay for a consumer that turns the `@api` provider off.
 
 - Only statement-level writes are read: an assignment inside an expression (`$a = $template->x = …`, a condition) is
   not, and `unset($template->x)` is not modelled.
-- A template of another object (`$control->template->x = …` in a `createComponent*()` factory, a template handed to
-  a service the trace does not enter) is not traced; neither is a method called dynamically (`$this->$method()`).
+- A template of another object (`$control->template->x = …` in a `createComponent*()` factory) is not traced. A
+  template handed to code the trace does not read (a service it cannot type, a method called dynamically, a callable)
+  is open from there on ([tracing.md](tracing.md#opaque-calls)).
 - Scripts: a file declaring a class-like and top-level statements is not a script; a closure a script stores is not
   run; a `global` is `mixed` without an inline `@var`; an include is not followed — the included file is a way of its
   own when it qualifies, and a template object a local of the includer holds is open after it (its variables,
