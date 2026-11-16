@@ -1,0 +1,7 @@
+parameters:
+	customRulesetUsed: true
+	bootstrapFiles:
+		- ../../../tests/autoload.php
+
+includes:
+	- ../../../extension.neon

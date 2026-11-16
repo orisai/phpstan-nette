@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Rule\LattePairingRule;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
@@ -89,7 +90,13 @@ final class LattePairingRuleTest extends RuleTestCase
 
 		return new LattePairingRule(
 			TestGuard::latte(),
-			new PhpRenderWalk($reflectionProvider, $parser, [$appRoot], $factoryDefault, $discoveryResolver),
+			new PhpRenderWalk(
+				$reflectionProvider,
+				new MethodSummaries($parser),
+				[$appRoot],
+				$factoryDefault,
+				$discoveryResolver,
+			),
 			$cache,
 			new PairingJudge($reflectionProvider),
 		);

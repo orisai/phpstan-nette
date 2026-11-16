@@ -23,6 +23,7 @@ use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Parser\LatteRoutingParser;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\StaticCall;
@@ -1059,7 +1060,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 			),
 			new PhpRenderWalk(
 				self::createReflectionProvider(),
-				$parser,
+				new MethodSummaries($parser),
 				[$appRoot],
 				$templateFactoryDefault,
 				$discoveryResolver,

@@ -394,13 +394,11 @@ services:
 			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
 		autowired: false
 
-	# Scope-free per-class render-fact extraction (SP1). reflectionProvider is left to autowiring;
-	# the parser is the phar's RichParser - the walk reads real method bodies, so the
-	# CleaningParser-wrapped simple parser would strip exactly the statements it needs.
+	# Scope-free per-class render-fact extraction (SP1). reflectionProvider is left to autowiring.
 	lattePhpRenderWalk:
 		class: OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk
 		arguments:
-			parser: @currentPhpVersionRichParser
+			summaries: @orisai.nette.tracing.methodSummaries
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			templateFactoryDefault: @latteTemplateFactoryDefaultResolver
 			discoveryResolver: @latteDiscoveryResolver

@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
@@ -246,7 +247,7 @@ final class PhpRenderWalkScaleTest extends PHPStanTestCase
 
 		return new PhpRenderWalk(
 			self::createReflectionProvider(),
-			$parser,
+			new MethodSummaries($parser),
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(self::MappingLoaderFile, $formulas, $appRoot),

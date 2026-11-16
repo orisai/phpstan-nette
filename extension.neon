@@ -20,6 +20,14 @@ services:
 			files: %bootstrapFiles%
 		autowired: false
 
+	# The tracing core's parses and method summaries, one per process for every consumer tracing bodies. The parser
+	# is the phar's RichParser: the CleaningParser-wrapped simple parser would strip the statements tracing reads.
+	orisai.nette.tracing.methodSummaries:
+		class: OriPhpstan\Nette\Tracing\Summary\MethodSummaries
+		arguments:
+			parser: @currentPhpVersionRichParser
+		autowired: false
+
 	orisai.nette.configuration:
 		class: OriPhpstan\Nette\Configuration\Configuration
 		arguments:

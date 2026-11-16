@@ -164,7 +164,7 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 		self::assertNotFalse($appRoot);
 		$walk = new PhpRenderWalk(
 			self::createReflectionProvider(),
-			self::getRichParser(),
+			new MethodSummaries(self::getRichParser()),
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
@@ -201,7 +201,7 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 
 		return new PhpRenderWalk(
 			self::createReflectionProvider(),
-			self::getRichParser(),
+			new MethodSummaries(self::getRichParser()),
 			[$appRoot],
 			new TemplateFactoryDefaultResolver($containerLoaderFile),
 			new DiscoveryResolver(null, [], dirname($appRoot)),

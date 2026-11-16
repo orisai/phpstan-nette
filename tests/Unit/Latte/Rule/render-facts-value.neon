@@ -16,7 +16,7 @@ services:
 		arguments:
 			renderWalk: OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk(
 				@reflectionProvider,
-				@currentPhpVersionRichParser,
+				OriPhpstan\Nette\Tracing\Summary\MethodSummaries(@currentPhpVersionRichParser),
 				[],
 				@testRenderFactsResolver,
 				@testRenderFactsDiscoveryResolver

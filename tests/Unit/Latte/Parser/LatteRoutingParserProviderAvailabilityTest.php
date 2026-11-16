@@ -19,6 +19,7 @@ use OriPhpstan\Nette\Latte\Includes\RenderTimeCustoms;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Parser\LatteRoutingParser;
 use OriPhpstan\Nette\Latte\Runtime\Diag;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
@@ -207,7 +208,7 @@ final class LatteRoutingParserProviderAvailabilityTest extends PHPStanTestCase
 			new PhpFactsCache(new LatteAnalysisCache($dir . '/cache'), $templateFactoryDefault, $discoveryResolver, []),
 			new PhpRenderWalk(
 				self::createReflectionProvider(),
-				$parser,
+				new MethodSummaries($parser),
 				[$appRoot],
 				$templateFactoryDefault,
 				$discoveryResolver,

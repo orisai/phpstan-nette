@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
@@ -904,7 +905,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 
 		return new PhpRenderWalk(
 			self::createReflectionProvider(),
-			$parser,
+			new MethodSummaries($parser),
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver($mappingLoaderFile, $formulas, self::fixturesRoot()),

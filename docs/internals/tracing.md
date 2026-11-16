@@ -27,8 +27,13 @@ its own. `getAllCalls()` lists every call of the body, closures included, in sou
 program into its statements with whether a branch, a loop or a `catch` holds them (a `try` body and `finally` keep the
 surrounding certainty).
 
-`MethodSummaries` parses each file once and summarises each body once per tracing pass (keyed by the node, whose file
-and start line the per-file method index names); the render walk owns one, so the summaries live as long as the walk.
+`MethodSummaries` parses each file once and summarises each body once (keyed by the node, whose file and start line
+the per-file method index names). It is one service per analysed process (`orisai.nette.tracing.methodSummaries`, over
+PHPStan's rich parser), and every consumer tracing bodies reads it — the render walk, its recognizers and the
+composer — so a body several consumers or entry classes reach is parsed and summarised once. Its API names nodes and
+files only, nothing of a domain. A file's summaries live as long as the process, as the walk's own did: a run analyses
+one state of the files, and what is persisted across runs is the consumers' facts with their read sets
+(`PhpFactsCache`), never the summaries.
 It also indexes a file's functions by fully qualified name (a conditional declaration included, the first one of a
 name winning) and builds a script's top level (`scriptNode()`): the statements outside namespaces' and declares'
 declarations, as a synthetic `{main}` function, null for a file that only declares. `BodyNodes` finds the nodes of a
