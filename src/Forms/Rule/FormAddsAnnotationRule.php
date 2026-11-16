@@ -95,10 +95,15 @@ final class FormAddsAnnotationRule implements Rule
 				!$classReflection->isTrait(),
 			) as $violation
 		) {
-			$errors[] = RuleErrorBuilder::message($violation->getMessage())
+			$builder = RuleErrorBuilder::message($violation->getMessage())
 				->identifier($violation->getIdentifier())
-				->line($node->getStartLine())
-				->build();
+				->line($node->getStartLine());
+			$tip = $violation->getTip();
+			if ($tip !== null) {
+				$builder->tip($tip);
+			}
+
+			$errors[] = $builder->build();
 		}
 
 		return $errors;

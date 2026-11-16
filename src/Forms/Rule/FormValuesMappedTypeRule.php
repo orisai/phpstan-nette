@@ -257,12 +257,14 @@ final class FormValuesMappedTypeRule implements Rule
 				continue;
 			}
 
-			$errors[] = $this->error(sprintf(
-				'Mapped type %s has typed property $%s with no default, but the form has no matching field, '
-					. 'so it is left uninitialized.',
-				$dto->getName(),
-				$property->getName(),
-			));
+			$errors[] = $this->error(
+				sprintf(
+					'Mapped type %s has typed property $%s with no default, but the form has no matching field.',
+					$dto->getName(),
+					$property->getName(),
+				),
+				'The property is left uninitialized.',
+			);
 		}
 
 		return $errors;

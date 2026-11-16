@@ -86,10 +86,12 @@ final class TagCallRule implements Rule
 		if ($constantStrings === []) {
 			return [
 				RuleErrorBuilder::message(sprintf(
-					'Dynamic tag in %s::%s() cannot be analysed. Provide a literal tag name.',
+					'Dynamic tag in %s::%s() cannot be analysed.',
 					Container::class,
 					$node->name->toString(),
-				))->identifier('orisai.nette.dic.dynamicTag')->build(),
+				))->identifier('orisai.nette.dic.dynamicTag')
+					->tip('Provide a literal tag name.')
+					->build(),
 			];
 		}
 

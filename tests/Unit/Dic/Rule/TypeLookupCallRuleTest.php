@@ -64,8 +64,9 @@ final class TypeLookupCallRuleTest extends RuleTestCase
 				23,
 			],
 			[
-				'Dynamic type in Nette\DI\Container::getByType() cannot be analysed. Provide a literal ::class type.',
+				'Dynamic type in Nette\DI\Container::getByType() cannot be analysed.',
 				24,
+				'Provide a literal ::class type.',
 			],
 			[
 				'Type Tests\Nowhere\Unknown is never resolvable; findByType() always returns an empty array.',
@@ -76,12 +77,14 @@ final class TypeLookupCallRuleTest extends RuleTestCase
 				27,
 			],
 			[
-				'Dynamic type in Nette\DI\Container::findByType() cannot be analysed. Provide a literal ::class type.',
+				'Dynamic type in Nette\DI\Container::findByType() cannot be analysed.',
 				28,
+				'Provide a literal ::class type.',
 			],
 			[
-				'Dynamic type in Nette\DI\Container::createInstance() cannot be analysed. Provide a literal ::class type.',
+				'Dynamic type in Nette\DI\Container::createInstance() cannot be analysed.',
 				29,
+				'Provide a literal ::class type.',
 			],
 		]);
 	}

@@ -25,17 +25,17 @@ final class InferenceCreateComponentUiFormRuleTest extends InferenceRuleTest
 			[
 				[
 					'createComponentContentForm() returns Tests\OriPhpstan\Nette\Doubles\Forms\Form\RawForm, which is a '
-						. 'Nette\Forms\Form but not a Nette\Application\UI\Form. Presenter-attached forms '
-						. 'must extend Nette\Application\UI\Form so that '
-						. 'signal handling and submission work.',
+						. 'Nette\Forms\Form but not a Nette\Application\UI\Form.',
 					28,
+					'Presenter-attached forms must extend Nette\Application\UI\Form so that signal handling and'
+						. ' submission work.',
 				],
 				[
 					'createComponentBareForm() returns Nette\Forms\Form, which is a Nette\Forms\Form but '
-						. 'not a Nette\Application\UI\Form. Presenter-attached forms must extend '
-						. 'Nette\Application\UI\Form so that signal '
-						. 'handling and submission work.',
+						. 'not a Nette\Application\UI\Form.',
 					34,
+					'Presenter-attached forms must extend Nette\Application\UI\Form so that signal handling and'
+						. ' submission work.',
 				],
 			],
 		);

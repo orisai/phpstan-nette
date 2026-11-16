@@ -73,10 +73,12 @@ final class CreateComponentReturnsUiFormRule implements Rule
 		return [
 			RuleErrorBuilder::message(
 				$methodName . '() returns ' . $returnType->describe(VerbosityLevel::typeOnly())
-					. ', which is a Nette\Forms\Form but not a Nette\Application\UI\Form. '
-					. 'Presenter-attached forms must extend Nette\Application\UI\Form '
-					. 'so that signal handling and submission work.',
+					. ', which is a Nette\Forms\Form but not a Nette\Application\UI\Form.',
 			)
+				->tip(
+					'Presenter-attached forms must extend Nette\Application\UI\Form so that signal handling and'
+					. ' submission work.',
+				)
 				->identifier('orisai.nette.forms.createComponentNonUiForm')
 				->line($node->getStartLine())
 				->build(),

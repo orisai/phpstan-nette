@@ -73,8 +73,9 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 						52,
 					],
 					[
-						'Mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoUninitializedRequired has typed property $missing with no default, but the form has no matching field, so it is left uninitialized.',
+						'Mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoUninitializedRequired has typed property $missing with no default, but the form has no matching field.',
 						58,
+						'The property is left uninitialized.',
 					],
 				],
 			),
@@ -147,8 +148,9 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 				]),
 				[
 					[
-						'Mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\RowItemBad has typed property $count with no default, but the form has no matching field, so it is left uninitialized.',
+						'Mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\RowItemBad has typed property $count with no default, but the form has no matching field.',
 						29,
+						'The property is left uninitialized.',
 					],
 				],
 			),
