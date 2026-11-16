@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -150,7 +151,7 @@ final class TemplatePathResolver
 	}
 
 	/**
-	 * @param Node\Stmt\ClassMethod|Closure|ArrowFunction $node
+	 * @param Node\Stmt\ClassMethod|Node\Stmt\Function_|Closure|ArrowFunction $node
 	 * @param array<string, true> $stack
 	 * @return list<string|null> null for a part nothing names
 	 */
@@ -247,7 +248,7 @@ final class TemplatePathResolver
 	}
 
 	/**
-	 * @param Node\Stmt\ClassMethod|Closure|ArrowFunction $node
+	 * @param Node\Stmt\ClassMethod|Node\Stmt\Function_|Closure|ArrowFunction $node
 	 * @param array<string, true> $stack
 	 * @return list<string|null>
 	 */
@@ -270,7 +271,7 @@ final class TemplatePathResolver
 	}
 
 	/**
-	 * @param Node\Stmt\ClassMethod|Closure|ArrowFunction $node
+	 * @param Node\Stmt\ClassMethod|Node\Stmt\Function_|Closure|ArrowFunction $node
 	 * @param array<string, true> $stack
 	 * @return list<string|null>
 	 */
@@ -394,15 +395,15 @@ final class TemplatePathResolver
 	}
 
 	/**
-	 * @param Node\Stmt\ClassMethod|Closure|ArrowFunction $node
+	 * @param Node\Stmt\ClassMethod|Node\Stmt\Function_|Closure|ArrowFunction $node
 	 * @return list<Expr>|null
 	 */
 	private function assignedValues($node, string $name): ?array
 	{
 		$stmts = $node instanceof ArrowFunction ? [$node->expr] : ($node->stmts ?? []);
 		$values = [];
-		foreach ((new NodeFinder())->findInstanceOf($stmts, Assign::class) as $assign) {
-			if ($assign->var instanceof Variable && $assign->var->name === $name) {
+		foreach (BodyNodes::find($stmts, static fn (Node $node): bool => $node instanceof Assign) as $assign) {
+			if ($assign instanceof Assign && $assign->var instanceof Variable && $assign->var->name === $name) {
 				$values[] = $assign->expr;
 			}
 		}

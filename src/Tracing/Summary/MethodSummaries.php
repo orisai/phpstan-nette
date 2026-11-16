@@ -2,23 +2,49 @@
 
 namespace OriPhpstan\Nette\Tracing\Summary;
 
+use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Declare_;
+use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\GroupUse;
+use PhpParser\Node\Stmt\HaltCompiler;
+use PhpParser\Node\Stmt\Namespace_;
+use PhpParser\Node\Stmt\Nop;
+use PhpParser\Node\Stmt\Use_;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use function array_key_exists;
+use function is_array;
+use function ltrim;
 use function spl_object_id;
+use function strtolower;
 
 // One parse per file and one summary per method body for a tracing pass; the parsed nodes are kept, so a node
-// identity names the same file and method for as long as the summaries live.
+// identity names the same file and method for as long as the summaries live. A file's functions are named by
+// their fully qualified names, and its top-level statements are a body of their own.
 final class MethodSummaries
 {
 
+	public const SCRIPT_NAME = '{main}';
+
 	private Parser $parser;
+
+	/** @var array<string, array<Stmt>> */
+	private array $parsed = [];
 
 	/** @var array<string, array<int, ClassMethod>> */
 	private array $methodNodesByFile = [];
+
+	/** @var array<string, array<string, array{string, Function_}>> */
+	private array $functionNodesByFile = [];
+
+	/** @var array<string, Function_|null> */
+	private array $scriptNodes = [];
 
 	/** @var array<int, MethodSummary> */
 	private array $summaries = [];
@@ -38,19 +64,141 @@ final class MethodSummaries
 		}
 
 		$index = [];
-		foreach ((new NodeFinder())->findInstanceOf($this->parser->parseFile($file), ClassMethod::class) as $method) {
+		foreach ((new NodeFinder())->findInstanceOf($this->parse($file), ClassMethod::class) as $method) {
 			$index[$method->getStartLine()] = $method;
 		}
 
 		return $this->methodNodesByFile[$file] = $index;
 	}
 
+	// The functions the file declares outside classes, a conditional declaration included, by lower-cased fully
+	// qualified name with the name as declared; the first declaration of a name wins.
+
 	/**
-	 * @param ClassMethod|Closure|ArrowFunction $node
+	 * @return array<string, array{string, Function_}>
+	 */
+	public function functionNodes(string $file): array
+	{
+		if (array_key_exists($file, $this->functionNodesByFile)) {
+			return $this->functionNodesByFile[$file];
+		}
+
+		$index = [];
+		foreach ($this->parse($file) as $stmt) {
+			$namespace = $stmt instanceof Namespace_ && $stmt->name !== null ? $stmt->name->toString() . '\\' : '';
+			self::collectFunctions([$stmt], $namespace, $index);
+		}
+
+		return $this->functionNodesByFile[$file] = $index;
+	}
+
+	public function functionNode(string $file, string $name): ?Function_
+	{
+		return $this->functionNodes($file)[strtolower(ltrim($name, '\\'))][1] ?? null;
+	}
+
+	// The statements a file runs when it is executed, outside its declarations, as one function-like body; null for
+	// a file that only declares.
+	public function scriptNode(string $file): ?Function_
+	{
+		if (array_key_exists($file, $this->scriptNodes)) {
+			return $this->scriptNodes[$file];
+		}
+
+		$stmts = [];
+		self::topLevel($this->parse($file), $stmts);
+		$runs = false;
+		foreach ($stmts as $stmt) {
+			$runs = $runs || !$stmt instanceof Function_;
+		}
+
+		return $this->scriptNodes[$file] = $runs
+			? new Function_(new Identifier(self::SCRIPT_NAME), ['stmts' => $stmts], ['startLine' => 0])
+			: null;
+	}
+
+	/**
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
 	 */
 	public function of($node): MethodSummary
 	{
 		return $this->summaries[spl_object_id($node)] ??= SummaryBuilder::build($node);
+	}
+
+	/**
+	 * @return array<Stmt>
+	 */
+	private function parse(string $file): array
+	{
+		return $this->parsed[$file] ??= $this->parser->parseFile($file);
+	}
+
+	/**
+	 * @param array<mixed> $nodes
+	 * @param array<string, array{string, Function_}> $index
+	 */
+	private static function collectFunctions(array $nodes, string $namespace, array &$index): void
+	{
+		foreach ($nodes as $node) {
+			if (
+				!$node instanceof Node
+				|| $node instanceof ClassLike
+				|| $node instanceof Closure
+				|| $node instanceof ArrowFunction
+			) {
+				continue;
+			}
+
+			if ($node instanceof Function_) {
+				$name = $namespace . $node->name->toString();
+				$index[strtolower($name)] ??= [$name, $node];
+
+				continue;
+			}
+
+			foreach ($node->getSubNodeNames() as $subName) {
+				// @phpstan-ignore property.dynamicName
+				$sub = $node->$subName;
+				if ($sub instanceof Node) {
+					self::collectFunctions([$sub], $namespace, $index);
+				} elseif (is_array($sub)) {
+					self::collectFunctions($sub, $namespace, $index);
+				}
+			}
+		}
+	}
+
+	/**
+	 * @param array<Stmt> $stmts
+	 * @param list<Stmt> $into
+	 */
+	private static function topLevel(array $stmts, array &$into): void
+	{
+		foreach ($stmts as $stmt) {
+			if ($stmt instanceof Namespace_) {
+				self::topLevel($stmt->stmts, $into);
+
+				continue;
+			}
+
+			if ($stmt instanceof Declare_) {
+				self::topLevel($stmt->stmts ?? [], $into);
+
+				continue;
+			}
+
+			if (
+				$stmt instanceof ClassLike
+				|| $stmt instanceof Use_
+				|| $stmt instanceof GroupUse
+				|| $stmt instanceof Nop
+				|| $stmt instanceof HaltCompiler
+			) {
+				continue;
+			}
+
+			$into[] = $stmt;
+		}
 	}
 
 }

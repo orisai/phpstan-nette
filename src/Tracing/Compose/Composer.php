@@ -15,10 +15,16 @@ use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Stmt\Function_;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\FunctionReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\NeverType;
 use ReflectionMethod;
+use stdClass;
 use function array_pop;
 use function count;
 use function in_array;
@@ -29,8 +35,8 @@ use function strncmp;
 use function strtolower;
 use function substr;
 
-// Runs summarised programs for one class over a set of paths, entering the first-party methods their calls
-// resolve to and leaving every other call to the hooks. Paths forking on the lifecycle variables stay apart;
+// Runs summarised programs for one class over a set of paths, entering the first-party methods and functions their
+// calls resolve to and leaving every other call to the hooks. Paths forking on the lifecycle variables stay apart;
 // the rest joins at the end of every branch, loop and try.
 final class Composer
 {
@@ -126,6 +132,49 @@ final class Composer
 	public static function methodKey(string $declaringClass, string $methodName): string
 	{
 		return $declaringClass . '::' . strtolower($methodName);
+	}
+
+	public static function functionKey(string $functionName): string
+	{
+		return 'function ' . strtolower($functionName);
+	}
+
+	// The class a function or a script's top level is composed for: one without members, so no call on $this,
+	// self, static or parent resolves.
+	public static function freeClass(ReflectionProvider $reflectionProvider): ClassReflection
+	{
+		return $reflectionProvider->getClass(stdClass::class);
+	}
+
+	// A first-party function entered from outside, without a call binding its parameters.
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	public function invokeFunction(string $name, string $file, Function_ $node, array $states): Flow
+	{
+		return $this->enterFunction($name, $file, $node, $states);
+	}
+
+	// The top-level statements of a script, named by the label.
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	public function invokeScript(Function_ $node, string $file, string $label, array $states): Flow
+	{
+		$free = self::freeClass($this->reflectionProvider);
+		$key = $file . ':' . $node->name->toString();
+		$this->readFiles[$file] = true;
+		$frame = new Frame($free, $free, $node->name->toString(), $file, $key, $node, null, null, $label);
+		$this->stack[] = $key;
+		try {
+			$flow = $this->program($this->summaries->of($node)->getProgram(), $frame, $states);
+		} finally {
+			array_pop($this->stack);
+		}
+
+		return self::returning($flow, self::reasonFor($frame));
 	}
 
 	// The method of that name the entry class resolves, entered as a call on $this would be.
@@ -236,6 +285,10 @@ final class Composer
 	private function callSite(CallSite $node, Frame $frame, array $states): Flow
 	{
 		$call = $node->getCall();
+		if ($call instanceof FuncCall) {
+			return $this->functionCall($call, $frame, $states);
+		}
+
 		$target = $this->calls->resolve($call, $frame->getEntryClass(), $frame->getLexicalClass());
 		if ($target === null || $this->hooks->skipsCall($target, $frame)) {
 			return Flow::of($states);
@@ -321,6 +374,100 @@ final class Composer
 		}
 
 		return $out;
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function functionCall(FuncCall $call, Frame $frame, array $states): Flow
+	{
+		$function = $this->resolveFunction($call);
+		$file = $function === null ? null : $function->getFileName();
+		if ($function === null || $file === null || !$this->boundary->isFirstParty($file)) {
+			$flow = new Flow();
+			$flow->addAll($function !== null && self::returnsNever($function) ? Flow::THROW : Flow::NEXT, $states, '');
+
+			return $flow;
+		}
+
+		$node = $this->summaries->functionNode($file, $function->getName());
+		if ($node === null) {
+			return Flow::of($states);
+		}
+
+		return $this->enterFunction($function->getName(), $file, $node, $states, $frame, $call);
+	}
+
+	private function resolveFunction(FuncCall $call): ?FunctionReflection
+	{
+		$name = $call->name;
+		if (!$name instanceof Name) {
+			return null;
+		}
+
+		$candidates = [];
+		$namespaced = $name->getAttribute('namespacedName');
+		if ($namespaced instanceof Name) {
+			$candidates[] = new FullyQualified($namespaced->toString());
+		}
+
+		$candidates[] = new FullyQualified($name->toString());
+		foreach ($candidates as $candidate) {
+			if ($this->reflectionProvider->hasFunction($candidate, null)) {
+				return $this->reflectionProvider->getFunction($candidate, null);
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function enterFunction(
+		string $name,
+		string $file,
+		Function_ $node,
+		array $states,
+		?Frame $caller = null,
+		?CallLike $call = null
+	): Flow
+	{
+		$key = $file . ':' . $node->getStartLine();
+		if (in_array($key, $this->stack, true) || count($this->stack) >= self::MAX_DEPTH) {
+			return Flow::of($states);
+		}
+
+		$this->entered[self::functionKey($name)] = true;
+		if ($caller !== null && $call !== null) {
+			$this->called[self::functionKey($name)] = true;
+		}
+
+		$this->readFiles[$file] = true;
+		$free = self::freeClass($this->reflectionProvider);
+		$frame = new Frame($free, $free, $name, $file, $key, $node, $caller, $call, $name . '()');
+		$this->stack[] = $key;
+		try {
+			$flow = $this->program($this->summaries->of($node)->getProgram(), $frame, $states);
+		} finally {
+			array_pop($this->stack);
+		}
+
+		$out = self::returning($flow, self::reasonFor($frame));
+		if ($this->reflectionProvider->hasFunction(new FullyQualified($name), null)
+			&& self::returnsNever($this->reflectionProvider->getFunction(new FullyQualified($name), null))) {
+			$out->addAll(Flow::THROW, $out->states(Flow::NEXT), '');
+			$out->take(Flow::NEXT);
+		}
+
+		return $out;
+	}
+
+	private static function returnsNever(FunctionReflection $function): bool
+	{
+		$returnType = $function->getVariants()[0]->getReturnType();
+
+		return $returnType instanceof NeverType && $returnType->isExplicit();
 	}
 
 	// A body's own returns run on in its caller; a break or continue cannot leave it.

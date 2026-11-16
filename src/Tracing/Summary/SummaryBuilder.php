@@ -22,12 +22,14 @@ use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
 use PhpParser\Node\Expr\BinaryOp\LogicalOr;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Exit_;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Match_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Throw_;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Block;
@@ -60,7 +62,7 @@ final class SummaryBuilder
 {
 
 	/**
-	 * @param ClassMethod|Closure|ArrowFunction $node
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
 	 */
 	public static function build($node): MethodSummary
 	{
@@ -365,7 +367,11 @@ final class SummaryBuilder
 			}
 		}
 
-		if ($expr instanceof MethodCall || $expr instanceof StaticCall) {
+		if (
+			$expr instanceof MethodCall
+			|| $expr instanceof StaticCall
+			|| ($expr instanceof FuncCall && $expr->name instanceof Name)
+		) {
 			$program[] = new CallSite($expr);
 		}
 
