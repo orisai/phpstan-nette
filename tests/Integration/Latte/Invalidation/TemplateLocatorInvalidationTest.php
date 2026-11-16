@@ -41,7 +41,7 @@ final class TemplateLocatorInvalidationTest extends LatteInvalidationMatrixCase
 						"{\$name->x}\n",
 					),
 					'expect' => [self::UNUSED, self::TYPED],
-					'maxReanalysed' => 5,
+					'reanalysed' => ['Notifier.php', 'mail/welcome.latte'],
 				],
 				[
 					'mutate' => static function (InvalidationScenario $scenario): void {
@@ -55,7 +55,7 @@ final class TemplateLocatorInvalidationTest extends LatteInvalidationMatrixCase
 							. ' reaches this template file.',
 						'mail/hello.latte:1 :: variable.undefined :: Undefined variable: $name',
 					],
-					'maxReanalysed' => 5,
+					'reanalysed' => ['Notifier.php', 'mail/hello.latte'],
 				],
 				[
 					'mutate' => fn () => FileSystem::write(
@@ -66,7 +66,7 @@ final class TemplateLocatorInvalidationTest extends LatteInvalidationMatrixCase
 						self::UNUSED,
 						'mail/hello.latte:1 :: property.nonObject :: Cannot access property $x on string.',
 					],
-					'maxReanalysed' => 5,
+					'reanalysed' => ['Notifier.php', 'mail/hello.latte'],
 				],
 			],
 			static fn (InvalidationScenario $scenario) => self::seedNotifier($scenario),

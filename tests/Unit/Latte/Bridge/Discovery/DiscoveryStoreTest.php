@@ -335,6 +335,9 @@ final class DiscoveryStoreTest extends BaseTestCase
 			self::assertSame(
 				"<?php declare(strict_types = 1);\n\n"
 				. "if (!class_exists(\\{$className}::class, false)) {\n"
+				. "\t/**\n"
+				. "\t * @api\n"
+				. "\t */\n"
 				. "\tclass {$className}\n"
 				. "\t{\n\n"
 				. "\t\tpublic const RECORDS_HASH = '{$hash}';\n\n"

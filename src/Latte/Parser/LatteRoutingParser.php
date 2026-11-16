@@ -28,13 +28,17 @@ use OriPhpstan\Nette\Latte\Postprocess\RichAttributeDecorator;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use OriPhpstan\Nette\Support\BootstrapFilesLoader;
+use PhpParser\Comment\Doc;
+use PhpParser\Node;
 use PhpParser\Node\Stmt;
+use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use ReflectionException;
 use function array_key_exists;
 use function array_keys;
 use function array_merge;
 use function class_exists;
+use function preg_replace;
 use function sha1;
 use function sort;
 use const SORT_STRING;
@@ -254,7 +258,10 @@ final class LatteRoutingParser implements Parser
 			$diagnostics = $this->tagAvailabilityChecker->adjust($relativePath, $diagnostics, $compiled->getTagUses());
 		}
 
-		$materialized = (new DiagnosticMaterializer())->materialize($stmts, $diagnostics, $className);
+		$materialized = self::markedAsApi(
+			(new DiagnosticMaterializer())->materialize($stmts, $diagnostics, $className),
+			$className,
+		);
 
 		// A failed compile materializes a minimal stand-in class (DiagnosticMaterializer) with no
 		// real analysis to protect - only a successful compile's class needs its cached result tied
@@ -509,6 +516,34 @@ final class LatteRoutingParser implements Parser
 		sort($relPaths, SORT_STRING);
 
 		return $relPaths;
+	}
+
+	// The compiled class's members run only through Latte's runtime dispatch: an `@api` class is what
+	// shipmonk/dead-code-detector reads as used, so the generated file carries no dead-code error, and no new file
+	// makes PHPStan re-analyse it as a file with errors.
+
+	/**
+	 * @param array<Stmt> $stmts
+	 * @return array<Stmt>
+	 */
+	private static function markedAsApi(array $stmts, string $className): array
+	{
+		$class = (new NodeFinder())->findFirst(
+			$stmts,
+			static fn (Node $node): bool => $node instanceof Stmt\Class_
+				&& $node->name !== null
+				&& $node->name->toString() === $className,
+		);
+		if (!$class instanceof Stmt\Class_) {
+			return $stmts;
+		}
+
+		$doc = $class->getDocComment();
+		$class->setDocComment(new Doc(
+			$doc === null ? "/**\n * @api\n */" : (string) preg_replace('~\s*\*/$~', "\n * @api\n */", $doc->getText()),
+		));
+
+		return $stmts;
 	}
 
 }

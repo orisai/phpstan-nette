@@ -258,7 +258,13 @@ final class RendererEditInvalidationTest extends LatteInvalidationMatrixCase
 						$this->templateFileSource(self::BASE_TEMPLATE, "{include content}\n{include sidebar}\n"),
 					),
 					'expect' => $unknownSidebar,
-					'maxReanalysed' => 7,
+					'reanalysed' => [
+						'ScratchBasePresenter.php',
+						'ScratchOtherPresenter.php',
+						'ScratchProbePresenter.php',
+						'templates/@layout.latte',
+						'templates/ScratchProbe/default.latte',
+					],
 				],
 				[
 					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
