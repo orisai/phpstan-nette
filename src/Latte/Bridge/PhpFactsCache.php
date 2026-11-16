@@ -218,7 +218,6 @@ final class PhpFactsCache
 			return false;
 		}
 
-		// Which locators answer is configuration; what they answer is in the read set and the existence set.
 		if (($stored['templateLocators'] ?? null) !== $this->templateLocators) {
 			return false;
 		}

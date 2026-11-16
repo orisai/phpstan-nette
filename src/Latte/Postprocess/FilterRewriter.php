@@ -522,8 +522,6 @@ final class FilterRewriter extends NodeVisitorAbstract
 		return $call;
 	}
 
-	// A filter or function of the configured engine, not of Latte itself, on a way rendering through a Latte\Engine of
-	// its own that does not register it.
 	private function engineWayDiagnostic(string $name, string $kind, int $line): ?Diagnostic
 	{
 		$table = $kind === 'filter' ? $this->filterTable : $this->functionTable;

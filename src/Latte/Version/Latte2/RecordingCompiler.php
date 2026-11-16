@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\Latte\Version\Latte2;
 use Latte\Compiler;
 use Latte\MacroNode;
 
-// The compiler recording every macro it expands, by name, with the line.
 final class RecordingCompiler extends Compiler
 {
 

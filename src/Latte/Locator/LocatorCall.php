@@ -5,9 +5,6 @@ namespace OriPhpstan\Nette\Latte\Locator;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 
-// One call a locator is asked about: the method, the arguments as written and the string each one is known to be,
-// and the inputs the answer depends on - every file and directory listing the locator reads besides its own source
-// joins the inputs of the render facts, so editing one recomputes them.
 final class LocatorCall
 {
 
@@ -44,7 +41,6 @@ final class LocatorCall
 		$this->strings = $strings;
 	}
 
-	// The located method as `Class::method`, as getCalls() lists it.
 	public function getMethod(): string
 	{
 		return $this->method;
@@ -60,7 +56,6 @@ final class LocatorCall
 		return $this->arguments[$position] ?? null;
 	}
 
-	// The string the argument is known to be - a literal, a class constant - or null.
 	public function getStringArgument(int $position): ?string
 	{
 		return $this->strings[$position] ?? null;

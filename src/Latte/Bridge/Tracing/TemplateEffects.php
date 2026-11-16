@@ -74,7 +74,6 @@ final class TemplateEffects
 
 	private const ENGINE_PREFIX = 'engine:';
 
-	// A provider added to an engine, kept with its tags: no tag name starts with `@`.
 	public const PROVIDER_PREFIX = '@provider:';
 
 	private TemplateRecognizer $recognizer;
@@ -234,9 +233,6 @@ final class TemplateEffects
 		]];
 	}
 
-	// The calls an application's template locator knows the templates of, each a render of a template of its own: one
-	// the template factory set up, or a bare engine's.
-
 	/**
 	 * @param list<string> $readSet
 	 * @return list<Effect>
@@ -363,9 +359,6 @@ final class TemplateEffects
 		return $effects;
 	}
 
-	// The method a call reaches: on `$this`, `self`, `parent` or a named class as the trace resolves it, on any other
-	// receiver by its type.
-
 	/**
 	 * @param MethodCall|StaticCall $call
 	 * @param list<string> $readSet
@@ -397,11 +390,6 @@ final class TemplateEffects
 	{
 		return array_values($this->located);
 	}
-
-	// Tags and extensions an engine compiles the template with: an `onCompile[]` handler installing macro sets or adding
-	// macros (Latte 2), `addMacro()` on the engine or its compiler, `X::install($engine->getCompiler())`, and Latte 3's
-	// `addExtension(new X)` with the tags, filters and functions X declares. A registration the trace cannot read opens
-	// the tag set of that object.
 
 	/**
 	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
@@ -600,9 +588,6 @@ final class TemplateEffects
 		}
 	}
 
-	// The macros `X::install()` adds: every `addMacro('name', …)` in its body, and those of a parent's install() it
-	// calls. Null when one is not readable.
-
 	/**
 	 * @param list<string> $readSet
 	 * @return list<string>|null
@@ -707,14 +692,10 @@ final class TemplateEffects
 		return $effects;
 	}
 
-	// A tag Latte 3 declares as an n:attribute counts under its bare name.
 	private static function bareName(string $getter, string $name): string
 	{
 		return $getter === 'getTags' && strncmp($name, 'n:', 2) === 0 ? substr($name, 2) : $name;
 	}
-
-	// The keys of the arrays an extension's getter returns; an extension not overriding it declares none. Null when a
-	// return is not an array literal with literal keys.
 
 	/**
 	 * @param list<string> $readSet
@@ -763,8 +744,6 @@ final class TemplateEffects
 
 		return $names;
 	}
-
-	// A method's declaration as parsed, with the parent class of its declaring class.
 
 	/**
 	 * @param list<string> $readSet

@@ -264,9 +264,6 @@ final class Latte3Compiler
 		);
 	}
 
-	// The tags and n:attributes the template uses that the configured engine's extensions add to those every engine
-	// constructs with, by bare name.
-
 	/**
 	 * @return array<string, list<int>>
 	 */

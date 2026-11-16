@@ -716,8 +716,6 @@ final class PhpRenderWalk
 			|| $this->callsALocatedMethod($classReflection, $ownFile);
 	}
 
-	// A class calling a method a template locator knows the templates of - or one of that name on a receiver the walk
-	// cannot type here; the trace decides what it renders.
 	private function callsALocatedMethod(ClassReflection $classReflection, string $file): bool
 	{
 		$locators = $this->locators;
@@ -754,8 +752,6 @@ final class PhpRenderWalk
 		return false;
 	}
 
-	// What the template locators answered for the calls of the traced class: a call they could not locate is
-	// opaque, a file they name that does not exist missing; the probes and the listings they read are inputs.
 	private function withLocated(DiscoveryFact $discovery): DiscoveryFact
 	{
 		$opaques = [];
@@ -1230,7 +1226,6 @@ final class PhpRenderWalk
 			$onLeaf($stmt, $conditional || $nested);
 		}
 	}
-
 
 	// Variables and filters reach a template through the same receivers: the template itself, a local
 	// holding it, and for filters also its engine (getLatte(), or a local holding that).

@@ -24,8 +24,6 @@ interface LatteVersionAdapter
 	// without the application registering anything.
 	public function defaultCallables(): DefaultCallables;
 
-	// The filter and function names a Latte\Engine has as constructed, before anything registers more, lower-cased.
-
 	/**
 	 * @return array{filter: array<string, true>, function: array<string, true>}
 	 */

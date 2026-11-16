@@ -348,8 +348,6 @@ final class RenderContextTracer
 		return $this->renderTargets;
 	}
 
-	// The calls of the last traced class a template locator was asked about, with what it answered.
-
 	/**
 	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>}>
 	 */

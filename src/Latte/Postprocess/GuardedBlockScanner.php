@@ -17,15 +17,12 @@ use PhpParser\Node\Stmt\If_;
 use PhpParser\NodeFinder;
 use function strtolower;
 
-// The block renders a block-existence check guards: `{ifset #name}`, `{elseifset #name}`, `n:ifset="#name"`
-// and `{if hasBlock(name)}` compile to an `if` whose condition (or one of its `&&` operands) asks
-// `$this->hasBlock('name')`; a `$this->renderBlock('name', …)` inside that branch runs only when the block exists.
 final class GuardedBlockScanner
 {
 
 	/**
 	 * @param array<Node> $stmts
-	 * @return array<string, array<int, true>> block name => lines of the guarded renders
+	 * @return array<string, array<int, true>>
 	 */
 	public function scan(array $stmts): array
 	{

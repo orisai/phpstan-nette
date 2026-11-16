@@ -61,8 +61,6 @@ final class TagRecorder
 		return $wrapped;
 	}
 
-	// Every tag and n:attribute parsed, by bare name, with its line.
-
 	/**
 	 * @return list<array{string, int}>
 	 */
