@@ -6,6 +6,8 @@ Maintainer documentation; the user-facing guide is ../README.md.
 
 Architecture, invariants, cache design, test layout and known limitations, for someone changing the code.
 
+- [design-rulings.md](design-rulings.md) – the owner's binding decisions on soundness, tracing, findings and
+  acceptance; read first
 - [forms.md](forms.md) – form and component shape inference, the shape store and result-cache dependencies
 - [component.md](component.md) – component attachment and the `orisai.nette.component.*` rules
 - [dic.md](dic.md) – DI container analysis: registry, receiver classes, rules, type inference, dead-code usage
