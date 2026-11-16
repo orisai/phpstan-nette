@@ -17,12 +17,14 @@ use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use PHPStan\DependencyInjection\Container;
+use function array_diff_key;
 use function array_key_exists;
 use function array_keys;
 use function array_pop;
 use function count;
 use function in_array;
 use function ksort;
+use function reset;
 use function serialize;
 use function sha1;
 use function sort;
@@ -110,6 +112,7 @@ final class RendererVariables
 		/** @var array<string, array{string, RenderContextFact}> $unrendered */
 		$unrendered = [];
 		$traced = false;
+		$byPattern = [];
 		$visited = [$projectRelativePath => true];
 		$queue = [$projectRelativePath];
 		while ($queue !== []) {
@@ -160,6 +163,9 @@ final class RendererVariables
 
 					$traced = $traced || $context->getLabel() !== self::interfaceLabel($className);
 					$selected[$key] = [$className, $context];
+					if (RenderContextSelection::reachesOnlyByPattern($context, $template)) {
+						$byPattern[$key] = $context->getLabel();
+					}
 				}
 			}
 		}
@@ -184,7 +190,17 @@ final class RendererVariables
 			static fn (array $a, array $b): int => [$a[0], $a[1]->getLabel()] <=> [$b[0], $b[1]->getLabel()],
 		);
 
-		return self::aggregate($contexts);
+		$resolved = self::aggregate($contexts);
+		$named = array_diff_key($selected, $byPattern);
+		if ($byPattern !== [] && $named === [] && $resolved['open'] === null) {
+			ksort($byPattern, SORT_STRING);
+			$resolved['open'] = sprintf(
+				'only %s, naming no file of its own, reaches this template, so its other renderers are not known',
+				reset($byPattern),
+			);
+		}
+
+		return $resolved;
 	}
 
 	// Nette's DefaultTemplate and the bridge's Template it extends take any variable, and the bare Template floor names

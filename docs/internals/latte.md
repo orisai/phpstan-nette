@@ -2251,6 +2251,11 @@ A renderer whose template class declares its variables keeps its engine renders 
 (`uiControl`, `uiPresenter`) and the configured engine's filters are not on a bare engine either; the analysis keeps
 them for every template, which misses an error there rather than inventing one.
 
+**Only patterns.** A template every known way reaches only through a pattern or an unknown file alternative — a
+dynamic name, nothing naming the template itself — may have renderers the trace does not know (a procedural script, a
+name from the database): its variable set is open (`RendererVariables`, `RenderContextSelection::reachesOnlyByPattern()`),
+so a variable none of those ways assigns is possibly undefined, never undefined.
+
 **Template locators.** A call a registered `TemplateLocator` lists (`TemplateLocators::forMethod()`, matched on the
 declaring class of the method the call reaches — on `$this` as the trace resolves it, on any other receiver by its
 type) is a render of a template object of its own (`TemplateEffects::locatedRenders()`): `fresh:located:…` when the
