@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 
+use Nette\ComponentModel\IComponent;
 use Nette\Forms\Controls\TextInput;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 
@@ -173,6 +174,22 @@ final class ConstantExistenceCheck
 		isset($form['nosuch']['inner']);
 	}
 
+	// CE-19: no error - a generic createComponent() decides itself what a name creates, and its body is not read
+	public function ce19(): void
+	{
+		$form = new GenericFactoryForm();
+		$form->addText('a');
+		isset($form['nope']);
+	}
+
+	// CE-20: no error - the override is not bound by the ucfirst convention either
+	public function ce20(): void
+	{
+		$form = new GenericFactoryForm();
+		$form->addText('a');
+		isset($form['Sub']);
+	}
+
 }
 
 final class FactoryDeclaringForm extends ApplicationForm
@@ -181,6 +198,16 @@ final class FactoryDeclaringForm extends ApplicationForm
 	protected function createComponentSub(): TextInput
 	{
 		return new TextInput('Sub');
+	}
+
+}
+
+final class GenericFactoryForm extends ApplicationForm
+{
+
+	protected function createComponent(string $name): ?IComponent
+	{
+		return $name === 'a' ? null : new TextInput($name);
 	}
 
 }

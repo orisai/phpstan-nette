@@ -31,28 +31,28 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 			[__DIR__ . '/Fixtures/Rule/ConstantExistenceCheck.php'],
 			[
 				// CE-01 a child the closed shape holds
-				["Form component 'a' in isset() always exists.", 21],
+				["Form component 'a' in isset() always exists.", 22],
 				// CE-02 neither held nor buildable
-				["Form component 'nope' in isset() never exists.", 29, $noFactoryTip],
+				["Form component 'nope' in isset() never exists.", 30, $noFactoryTip],
 				// CE-03 the trap: absent when the check starts, and TRUE because it runs the factory
-				["Form component 'sub' in isset() always exists.", 38],
+				["Form component 'sub' in isset() always exists.", 39],
 				// CE-04 a capitalised name can have no factory at all
 				[
 					"Form component 'Sub' in isset() never exists.",
-					47,
+					48,
 					'Nette resolves no factory for a capitalised name, so the check cannot build one either.',
 				],
 				// CE-08 / CE-09 the spelled-out check answers identically
-				["Form component 'nope' in offsetExists() never exists.", 83, $noFactoryTip],
-				["Form component 'a' in offsetExists() always exists.", 91],
+				["Form component 'nope' in offsetExists() never exists.", 84, $noFactoryTip],
+				["Form component 'a' in offsetExists() always exists.", 92],
 				// CE-14 a nested container's own closed shape
-				["Form component 'nope' in isset() never exists.", 132, $noFactoryTip],
+				["Form component 'nope' in isset() never exists.", 133, $noFactoryTip],
 				// CE-16 every hop of the chain is definite
-				["Form component 'inner' in isset() always exists.", 150],
+				["Form component 'inner' in isset() always exists.", 151],
 				// CE-18 the innermost provably absent hop settles the chain and is what is named
 				[
 					"Form component 'nosuch' in isset() never exists.",
-					173,
+					174,
 					'The form declares no createComponentNosuch(), so the check cannot build one either.',
 				],
 			],
