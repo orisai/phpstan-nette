@@ -985,7 +985,9 @@ it assigns, the filters, functions and tags it registers, the template class it 
 - nette/application's and nette/component-model's own classes (`Presenter`, `Control`, `Component`, `Container`) are
   not read: the library models them (the presenter lifecycle, `redirect()`, `setView()`, …) and takes every other
   method of theirs as leaving the template as it is.
-- A vendor body that cannot be read — a PHP extension's class, code evaluated at runtime, an interface — and one nested
+- Vendor code is read as PHPStan reads it, as PHP 8, whatever `phpVersion` your project is analysed with.
+- A vendor body that cannot be read — a PHP extension's class, code evaluated at runtime, an interface, a file that does
+  not parse — and one nested
   more than eight vendor calls deep (or past 512 vendor bodies in one class) leaves the template open, as code the
   analysis does not read.
 - A vendor file a result depends on is an input of that result: updating the package analyses the affected templates
