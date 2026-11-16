@@ -636,7 +636,7 @@ final class RenderContextTracer
 				&& !$method->isAbstract()
 				&& !$method->isConstructor()
 				&& $file !== false
-				&& $this->boundary->enters($file, $method->getDeclaringClass()->getName(), $method->getName())
+				&& $this->boundary->isFirstParty($file)
 			) {
 				$methods[] = $method;
 			}

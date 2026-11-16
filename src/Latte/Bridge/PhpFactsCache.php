@@ -56,7 +56,7 @@ final class PhpFactsCache
 	// keys fromArray() now requires. Version 15: the functions registered on it, and the sites opening
 	// either set. Version 16: an opening site names its registering method. Version 17: the renders of the class's
 	// templates, path by path.
-	public const FORMAT_VERSION = 27;
+	public const FORMAT_VERSION = 28;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
@@ -85,9 +85,6 @@ final class PhpFactsCache
 	private ?AbsentClassLog $absentClassLog;
 
 	/** @var list<string> */
-	private array $followVendor;
-
-	/** @var list<string> */
 	private array $templateLocators;
 
 	/** @var array<string, PhpRenderFacts> */
@@ -100,7 +97,6 @@ final class PhpFactsCache
 
 	/**
 	 * @param list<string> $firstPartyPaths
-	 * @param list<string> $followVendor
 	 * @param list<TemplateLocator> $templateLocators
 	 */
 	public function __construct(
@@ -110,11 +106,9 @@ final class PhpFactsCache
 		array $firstPartyPaths,
 		?ReflectionProvider $reflectionProvider = null,
 		?AbsentClassLog $absentClassLog = null,
-		array $followVendor = [],
 		array $templateLocators = []
 	)
 	{
-		$this->followVendor = $followVendor;
 		$locators = [];
 		foreach ($templateLocators as $locator) {
 			$locators[] = get_class($locator);
@@ -172,7 +166,6 @@ final class PhpFactsCache
 				'mapping' => $this->discoveryResolver->resolveMapping(),
 				'formulas' => $this->discoveryResolver->getFormulas(),
 				'firstPartyPaths' => $this->firstPartyPaths,
-				'followVendor' => $this->followVendor,
 				'templateLocators' => $this->templateLocators,
 				'existenceSet' => $discovery === null ? [] : $discovery->getExistenceSet(),
 				'absentClasses' => $absentClasses,
@@ -210,11 +203,6 @@ final class PhpFactsCache
 			!array_key_exists('mapping', $stored)
 			|| $stored['mapping'] !== $this->discoveryResolver->resolveMapping()
 		) {
-			return false;
-		}
-
-		// The vendor bodies followed decide what a subclass renders - a config change reflects in no read-set file.
-		if (($stored['followVendor'] ?? null) !== $this->followVendor) {
 			return false;
 		}
 

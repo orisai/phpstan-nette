@@ -418,6 +418,14 @@ final class RenderTimeCustoms
 			return 'registers ' . $type . 's it cannot read';
 		}
 
+		if ($reason === CallableFact::OPEN_UNREAD_CALL) {
+			return 'hands the template to code the trace does not read';
+		}
+
+		if ($reason === CallableFact::OPEN_STORED) {
+			return 'stores the template where the trace does not follow it';
+		}
+
 		return $reason === CallableFact::OPEN_INCLUDE
 			? 'includes a file the trace does not follow'
 			: 'registers ' . $type . 's with a dynamic name';

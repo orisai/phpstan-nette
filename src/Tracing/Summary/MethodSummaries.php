@@ -40,6 +40,9 @@ final class MethodSummaries
 	/** @var array<string, array<int, ClassMethod>> */
 	private array $methodNodesByFile = [];
 
+	/** @var array<string, array<string, ClassMethod>> */
+	private array $methodNodesByLineAndName = [];
+
 	/** @var array<string, array<string, array{string, Function_}>> */
 	private array $functionNodesByFile = [];
 
@@ -64,11 +67,25 @@ final class MethodSummaries
 		}
 
 		$index = [];
+		$byName = [];
 		foreach ((new NodeFinder())->findInstanceOf($this->parse($file), ClassMethod::class) as $method) {
 			$index[$method->getStartLine()] = $method;
+			$byName[$method->getStartLine() . ':' . strtolower($method->name->toString())] ??= $method;
 		}
 
+		$this->methodNodesByLineAndName[$file] = $byName;
+
 		return $this->methodNodesByFile[$file] = $index;
+	}
+
+	// The method of that name starting on that line: two methods of one line (a one-line anonymous class) stay apart.
+	public function methodNode(string $file, int $startLine, string $name): ?ClassMethod
+	{
+		if (!array_key_exists($file, $this->methodNodesByLineAndName)) {
+			$this->methodNodesByLine($file);
+		}
+
+		return $this->methodNodesByLineAndName[$file][$startLine . ':' . strtolower($name)] ?? null;
 	}
 
 	// The functions the file declares outside classes, a conditional declaration included, by lower-cased fully

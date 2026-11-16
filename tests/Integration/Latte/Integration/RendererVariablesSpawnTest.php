@@ -632,9 +632,9 @@ PHP);
 		);
 	}
 
-	// A vendor render method the configuration follows is read for what it assigns, its template file resolved
-	// against the first-party subclass through the vendor fallback; nothing inside vendor is reported.
-	public function testAFollowedVendorRenderOfAFirstPartySubclass(): void
+	// A vendor render method the renderer runs is followed for what it assigns, its template file resolved against
+	// the first-party subclass through the vendor fallback; nothing inside vendor is reported.
+	public function testAVendorRenderOfAFirstPartySubclassIsFollowed(): void
 	{
 		$this->project->write('vendorlike/ReplicaGrid.php', <<<'PHP'
 <?php declare(strict_types = 1);
@@ -691,21 +691,77 @@ PHP);
 		$this->project->write('src/templates/grid.latte', "{\$columns->x}\n{\$missing}\n");
 
 		$parameters = ['scanDirectories' => [$this->project->path('vendorlike')]];
-		self::assertSame(
-			[
-				'templates/grid.latte:1 variable.undefined Undefined variable: $columns',
-				'templates/grid.latte:2 variable.undefined Undefined variable: $missing',
-			],
-			self::withoutOrphan($this->analyse($parameters)),
-		);
+		$followed = [
+			'templates/grid.latte:1 property.nonObject Cannot access property $x on list<string>.',
+			'templates/grid.latte:2 variable.undefined Undefined variable: $missing',
+		];
+		self::assertSame($followed, self::withoutOrphan($this->analyse($parameters)));
 
 		$parameters['orisai'] = ['nette' => ['latte' => ['followVendor' => ['ReplicaGrid::render']]]];
+		self::assertSame($followed, self::withoutOrphan($this->analyse($parameters)), 'followVendor has no effect');
+	}
+
+	// A template handed to code the trace does not read may have any variable afterwards: a variable it lacks is
+	// possibly undefined. A vendor body the template is handed to is followed, and what it assigns is defined; a
+	// variable nothing assigns stays undefined.
+	public function testATemplateHandedToCodeTheTraceDoesNotReadOpensItsVariables(): void
+	{
+		$this->project->write('vendorlike/Decorator.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Decorator
+{
+
+	public function decorate(Nette\Bridges\ApplicationLatte\Template $template): void
+	{
+		$template->decorated = 1;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/ShareControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ShareControl extends Nette\Application\UI\Control
+{
+
+	/** @var mixed */
+	private $service;
+
+	/**
+	 * @param mixed $service
+	 */
+	public function __construct($service)
+	{
+		$this->service = $service;
+	}
+
+	public function render(): void
+	{
+		$this->template->known = 1;
+		$this->service->decorate($this->template);
+		$this->template->render(__DIR__ . '/shared.latte');
+	}
+
+	public function renderFollowed(): void
+	{
+		(new Decorator())->decorate($this->template);
+		$this->template->render(__DIR__ . '/followed.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/shared.latte', "{\$known}\n{\$elsewhere}\n");
+		$this->project->write('src/followed.latte', "{\$decorated}\n{\$missing}\n");
+
 		self::assertSame(
 			[
-				'templates/grid.latte:1 property.nonObject Cannot access property $x on list<string>.',
-				'templates/grid.latte:2 variable.undefined Undefined variable: $missing',
+				'followed.latte:2 variable.undefined Undefined variable: $missing',
+				'shared.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $elsewhere might not be defined. | Its renderer ShareControl hands the template to code the trace does not read in ShareControl::render(), so the variables of this template are not known completely.',
 			],
-			$this->analyse($parameters),
+			self::withoutOrphan($this->analyse(['scanDirectories' => [$this->project->path('vendorlike')]])),
 		);
 	}
 

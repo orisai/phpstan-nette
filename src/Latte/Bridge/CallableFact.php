@@ -34,6 +34,12 @@ final class CallableFact
 	// A file included where a local holds the template object: what the file does to it is not traced.
 	public const OPEN_INCLUDE = 'include';
 
+	// The template object handed to code the trace does not read: a call it cannot resolve, a body it cannot read.
+	public const OPEN_UNREAD_CALL = 'unread call';
+
+	// The template object stored where the trace does not follow it: a property, an array, a local it does not track.
+	public const OPEN_STORED = 'stored';
+
 	private string $name;
 
 	/** @var self::KIND_* */

@@ -14,7 +14,9 @@ use function spl_object_id;
 
 // The body being composed: for which class, in which class's source, under which name for messages - and, for a body
 // entered through a call, the caller's frame and the call, which bind its parameters. A function or a script's top
-// level has no class of its own: it is composed for a class without members, and named by its label.
+// level has no class of its own: it is composed for a class without members, and named by its label. A foreign body
+// runs on another object than the traced one: its $this is the receiver the call names, if any; a closure keeps the
+// frame it is written in, which its captured variables are read in.
 final class Frame
 {
 
@@ -39,8 +41,16 @@ final class Frame
 
 	private ?string $label;
 
+	private bool $foreign;
+
+	/** @var array{Expr, Frame}|null */
+	private ?array $boundThis;
+
+	private ?self $enclosing;
+
 	/**
 	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
+	 * @param array{Expr, Frame}|null $boundThis
 	 */
 	public function __construct(
 		ClassReflection $entryClass,
@@ -51,15 +61,21 @@ final class Frame
 		$node,
 		?self $caller = null,
 		?CallLike $call = null,
-		?string $label = null
+		?string $label = null,
+		bool $foreign = false,
+		?array $boundThis = null,
+		?self $enclosing = null
 	)
 	{
 		$this->label = $label;
+		$this->foreign = $foreign;
+		$this->boundThis = $foreign ? $boundThis : null;
+		$this->enclosing = $enclosing;
 		$this->node = $node;
 		$this->caller = $caller;
 		$this->call = $caller === null ? null : $call;
 		$this->callSite = $caller === null || $call === null
-			? ''
+			? ($enclosing === null ? '' : $enclosing->getCallSite() . '>' . $enclosing->getKey())
 			: $caller->getCallSite() . '>' . $caller->getKey() . ':' . spl_object_id($call);
 		$this->entryClass = $entryClass;
 		$this->lexicalClass = $lexicalClass;
@@ -154,6 +170,29 @@ final class Frame
 		}
 
 		return null;
+	}
+
+	// The body runs on another object than the traced one.
+	public function isForeign(): bool
+	{
+		return $this->foreign;
+	}
+
+	// What $this is in a foreign body, read in the frame given: the receiver of the call that entered it, or of the
+	// call that entered the body calling it on $this; null for an object created there or a static call.
+
+	/**
+	 * @return array{Expr, Frame}|null
+	 */
+	public function boundThis(): ?array
+	{
+		return $this->boundThis;
+	}
+
+	// The frame a closure is written in, when it is composed where it is written.
+	public function getEnclosing(): ?self
+	{
+		return $this->enclosing;
 	}
 
 	// A function or a script's top level: no class, and no $this.

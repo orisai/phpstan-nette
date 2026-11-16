@@ -4,11 +4,14 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Nette\NetteModel;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Stmt;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
@@ -39,6 +42,12 @@ final class LatteTraceHooks implements TraceHooks
 
 	/** @var array<string, list<array<string, mixed>>> */
 	private array $memo = [];
+
+	/** @var array<string, list<array<string, mixed>>> */
+	private array $opaque = [];
+
+	/** @var array<string, bool> */
+	private array $handsOver = [];
 
 	private int $nextObservation = 0;
 
@@ -273,6 +282,41 @@ final class LatteTraceHooks implements TraceHooks
 		));
 	}
 
+	public function models(ReflectionMethod $target, Frame $frame): bool
+	{
+		return $this->nette->models($target) || TemplateApi::models($target);
+	}
+
+	public function handsOver(CallLike $call, Frame $frame): bool
+	{
+		return $this->handsOver[spl_object_id($call) . "\0" . $frame->getKey() . "\0" . $frame->getCallSite()]
+			??= $this->effects->handsOver($call, $frame);
+	}
+
+	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
+	{
+		$memoKey = spl_object_id($call->getCall()) . "\0" . $call->getReason() . "\0" . $frame->getKey() . "\0"
+			. $frame->getCallSite();
+		/** @phpstan-var list<array<string, mixed>> $effects */
+		$effects = $this->opaque[$memoKey] ??= $this->effects->opaqueEffects($call, $frame);
+		if ($effects === []) {
+			return $state;
+		}
+
+		$domain = $state->getDomain();
+		assert($domain instanceof TemplateTraceState);
+		foreach ($effects as $effect) {
+			$domain = $this->apply($domain, $effect, $frame, $state);
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection
+	{
+		return $this->effects->receiverClass($receiver, $frame, $this->readSet);
+	}
+
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool
 	{
 		return $this->createTemplate !== null
@@ -282,7 +326,7 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
-		return $this->nette->boundaryCall($target, $call, $state);
+		return $frame->isForeign() ? null : $this->nette->boundaryCall($target, $call, $state);
 	}
 
 	public function terminates(ReflectionMethod $target, Frame $frame): bool
