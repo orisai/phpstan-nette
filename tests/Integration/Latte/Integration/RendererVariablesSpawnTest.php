@@ -723,6 +723,9 @@ PHP);
 		$this->project->write('src/ShareControl.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\Template $template
+ */
 final class ShareControl extends Nette\Application\UI\Control
 {
 

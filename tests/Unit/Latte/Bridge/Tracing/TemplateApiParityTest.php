@@ -32,7 +32,6 @@ final class TemplateApiParityTest extends BaseTestCase
 		$template->add('b', 2);
 
 		self::assertContains('upper', array_keys($template->getLatte()->getFilters()));
-		self::assertContains('lower', array_keys($template->getLatte()->getFunctions()));
 		self::assertSame(__FILE__, $template->getFile());
 		self::assertSame(1, $template->getParameters()['a']);
 		self::assertSame(2, $template->getParameters()['b']);

@@ -115,7 +115,7 @@ base class declares) or a traced value is handed to it, unless a tested model an
 
 Models are pinned against the installed vendor: `ModelledNetteMethodsParityTest` runs a real presenter — the methods the
 model takes as changing no template (`link()`, `getParameter()`, `redrawControl()`, `getComponent()`, …) leave the sent
-template's parameters, filters and functions as they are, the responses it aborts with (`redirectUrl()`, `sendJson()`,
+template's parameters and filters as they are, the responses it aborts with (`redirectUrl()`, `sendJson()`,
 `sendPayload()`, `sendResponse()`, `terminate()`) render nothing, `error()` throws, `sendTemplate()` sends the template
 it is given — next to the lifecycle parity tests (`ViewMutationParityTest`: `setView()`, `changeAction()`).
 `NetteModelFreshnessTest` reads the installed sources of the modelled classes: a method reaching a template or running
