@@ -148,7 +148,7 @@ gets its own two identifiers, described after the table.
 
 | Identifier | When | Example message |
 |---|---|---|
-| `orisai.nette.dic.dynamicServiceName` | first argument has no constant-string type | `Dynamic service name in Nette\DI\Container::getService() cannot be analysed. Provide a literal service name.` |
+| `orisai.nette.dic.dynamicServiceName` | first argument has no constant-string type | `Dynamic service name in Nette\DI\Container::getService() cannot be analysed.` (tip: `Provide a literal service name.`) |
 | `orisai.nette.dic.serviceNotFound` | literal name missing from every profile | `Service 'foo' is not registered in any analysed container (alpha, beta).` |
 | `orisai.nette.dic.serviceNotInAllContainers` | literal name missing from some but not all profiles | `Service 'foo' is not registered in container(s): beta.` |
 | `orisai.nette.dic.hasServiceAlwaysFalse` | (`hasService` only) literal name missing from every profile | `Service 'foo' is not registered in any analysed container (alpha, beta); hasService() always returns false.` |
@@ -252,7 +252,7 @@ Covers `getByType`, `findByType`, `createInstance`.
 
 | Identifier | When | Example message |
 |---|---|---|
-| `orisai.nette.dic.dynamicType` | first argument has no constant-string type | `Dynamic type in Nette\DI\Container::getByType() cannot be analysed. Provide a literal ::class type.` |
+| `orisai.nette.dic.dynamicType` | first argument has no constant-string type | `Dynamic type in Nette\DI\Container::getByType() cannot be analysed.` (tip: `Provide a literal ::class type.`) |
 | `orisai.nette.dic.typeAmbiguous` | (`getByType` only) more than one autowired candidate in a profile | `Type Foo\Bar is ambiguous in container(s): alpha (FooImpl, BarImpl); getByType() throws.` |
 | `orisai.nette.dic.typeNotFound` | type unknown in every profile | `getByType`: `Type Foo\Bar is not registered in any analysed container (alpha, beta).` — `findByType`: `Type Foo\Bar is never resolvable; findByType() always returns an empty array.` |
 | `orisai.nette.dic.typeNotAutowired` | (`getByType` only) type registered but `autowired: false` in every profile that has it | `Type Foo\Bar is registered but not autowired in container(s): alpha; getByType() throws.` |
@@ -272,7 +272,7 @@ Covers `findByTag`.
 
 | Identifier | When | Example message |
 |---|---|---|
-| `orisai.nette.dic.dynamicTag` | first argument has no constant-string type | `Dynamic tag in Nette\DI\Container::findByTag() cannot be analysed. Provide a literal tag name.` |
+| `orisai.nette.dic.dynamicTag` | first argument has no constant-string type | `Dynamic tag in Nette\DI\Container::findByTag() cannot be analysed.` (tip: `Provide a literal tag name.`) |
 | `orisai.nette.dic.tagNotFound` | literal tag present in no analysed container | `Tag 'foo' is not present in any analysed container (alpha, beta).` |
 | `orisai.nette.dic.tagNotInAllContainers` | literal tag present in some but not all containers | `Tag 'foo' is not present in container(s): beta.` |
 

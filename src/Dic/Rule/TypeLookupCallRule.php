@@ -89,10 +89,12 @@ final class TypeLookupCallRule implements Rule
 		if ($constantStrings === []) {
 			return [
 				RuleErrorBuilder::message(sprintf(
-					'Dynamic type in %s::%s() cannot be analysed. Provide a literal ::class type.',
+					'Dynamic type in %s::%s() cannot be analysed.',
 					Container::class,
 					$node->name->toString(),
-				))->identifier('orisai.nette.dic.dynamicType')->build(),
+				))->identifier('orisai.nette.dic.dynamicType')
+					->tip('Provide a literal ::class type.')
+					->build(),
 			];
 		}
 

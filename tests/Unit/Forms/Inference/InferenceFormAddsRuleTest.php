@@ -63,8 +63,9 @@ final class InferenceFormAddsRuleTest extends InferenceRuleTest
 				],
 				[
 					'@form-adds on ' . $class . '::addNoClassAnywhere() names no control class and the declared '
-						. 'return type names none either, so the tag has no class to register.',
+						. 'return type names none either.',
 					66,
+					'The tag has no class to register.',
 				],
 				[
 					'@form-adds is only valid on a method declared on a Nette\Forms\Container subclass, and '

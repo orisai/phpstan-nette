@@ -135,6 +135,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Changed
 
+- Messages state the claim only, the explanation moved into the tip (baseline-breaking for these messages):
+  `orisai.nette.dic.dynamicServiceName`, `orisai.nette.dic.dynamicTag`, `orisai.nette.dic.dynamicType` (`Provide a
+  literal …` is the tip), `orisai.nette.forms.createComponentNonUiForm` (`Presenter-attached forms must extend …`),
+  `orisai.nette.forms.mappedTypeWrite` for an uninitialized property (`The property is left uninitialized.`) and
+  `orisai.nette.forms.missingControlClass` (`The tag has no class to register.`); a library test keeps every message
+  free of dash clauses, `because`/`so …` consequences, second sentences and line numbers
 - **Breaking for baselines:** findings carry only the claim in the message and the explanation in the tip — e.g.
   `Variable $x might not be defined.` (was `… - it is assigned when …`), `Latte filter 'foo' might not exist.`,
   `Unknown Latte filter 'late'.`, `Block 'x' might not exist.`, `… needs the uiControl provider, which might be

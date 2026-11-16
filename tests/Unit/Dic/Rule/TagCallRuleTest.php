@@ -45,7 +45,7 @@ final class TagCallRuleTest extends RuleTestCase
 		$this->analyse([__DIR__ . '/Fixtures/TagCallRuleFixture.php'], [
 			['Tag \'alpha.tag\' is not present in container(s): beta.', 13],
 			['Tag \'no.such.tag\' is not present in any analysed container (alpha, beta).', 14],
-			['Dynamic tag in Nette\DI\Container::findByTag() cannot be analysed. Provide a literal tag name.', 15],
+			['Dynamic tag in Nette\DI\Container::findByTag() cannot be analysed.', 15, 'Provide a literal tag name.'],
 		]);
 	}
 

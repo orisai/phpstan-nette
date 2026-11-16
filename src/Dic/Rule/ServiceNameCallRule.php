@@ -95,10 +95,12 @@ final class ServiceNameCallRule implements Rule
 		if ($constantStrings === []) {
 			return [
 				RuleErrorBuilder::message(sprintf(
-					'Dynamic service name in %s::%s() cannot be analysed. Provide a literal service name.',
+					'Dynamic service name in %s::%s() cannot be analysed.',
 					Container::class,
 					$node->name->toString(),
-				))->identifier('orisai.nette.dic.dynamicServiceName')->build(),
+				))->identifier('orisai.nette.dic.dynamicServiceName')
+					->tip('Provide a literal service name.')
+					->build(),
 			];
 		}
 

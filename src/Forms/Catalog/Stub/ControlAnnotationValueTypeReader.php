@@ -732,7 +732,8 @@ final class ControlAnnotationValueTypeReader
 				new FormAddsViolation(
 					'orisai.nette.forms.missingControlClass',
 					self::ADDS_TAG_NAME . ' on ' . $origin . ' names no control class and the declared '
-						. 'return type names none either, so the tag has no class to register.',
+						. 'return type names none either.',
+					'The tag has no class to register.',
 				),
 			];
 		}
