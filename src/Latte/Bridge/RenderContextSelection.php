@@ -63,6 +63,21 @@ final class RenderContextSelection
 		return false;
 	}
 
+	public static function reachesOnlyByPattern(RenderContextFact $context, string $template): bool
+	{
+		if ($context->getFile() !== null || $context->isConventional() || $context->getAlternatives() === []) {
+			return false;
+		}
+
+		foreach ($context->getAlternatives() as $alternative) {
+			if ($alternative['kind'] === 'literal' && $alternative['path'] === $template) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	public static function isUnrendered(PhpRenderFacts $facts, string $kind, ?string $view, string $template): bool
 	{
 		return $facts->getRenderContexts() !== []

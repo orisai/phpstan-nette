@@ -135,6 +135,7 @@ final class Notifier
 PHP);
 		$this->project->write('src/mail/welcome.latte', "{\$name->x}{\$brand}{\$baseUrl}\n");
 		$this->project->write('src/mail/reset.latte', "{\$token->x}{\$name}\n");
+		$this->project->write('src/mail/lonely.latte', "{\$lonely}\n");
 
 		self::assertSame(
 			[
@@ -142,6 +143,7 @@ PHP);
 					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\MailManager::createMessage().',
 				'Notifier.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
 					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\MailManager::createRaw() could not locate the template of the call.',
+				'mail/lonely.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $lonely might not be defined. | Only Notifier::any(), naming no file of its own, reaches this template, so its other renderers are not known.',
 				'mail/reset.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $name might not be defined. | It is assigned when Notifier::any() renders this template, but not when Notifier::reset() does.',
 				'mail/reset.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $token might not be defined. | It is assigned when Notifier::reset() renders this template, but not when Notifier::any() does.',
 				'mail/reset.latte:1 property.nonObject Cannot access property $x on int.',
