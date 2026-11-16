@@ -1,0 +1,68 @@
+Maintainer documentation; the user-facing guide is ../README.md.
+
+# PHPStan engine behaviour
+
+PHPStan 2.x behaviour the code relies on and that its documentation does not make obvious. Where the library works
+around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds.md) instead; test-harness traps are in
+[testing.md](testing.md#phpstan-test-harnesses).
+
+## Parsing a file other than the scope's
+
+- `defaultAnalysisParser` (`PathRoutingParser`) returns a body-less AST for a file outside the analysed paths. Use
+  `currentPhpVersionRichParser` for full bodies with the `phpstan.parser.richParserNodeVisitor` attributes;
+  `currentPhpVersionSimpleParser` strips bodies. The Latte pipeline uses `currentPhpVersionSimpleDirectParser`
+  (uncached, names resolved, bodies kept).
+- `CachedParser::parseString()` returns shared nodes for byte-identical source. Never mutate a cached AST in place.
+- Never hand a `phar://…phpstan.phar/…` stub path to a parser pinned to a PHP version or to `FileSystem::read()`:
+  modern stub syntax yields "Result is incomplete because of severe errors", and `realpath()` is false for `phar://`.
+  Every read or parse site guards with `strncmp($f, 'phar://', 7) !== 0 && is_file($f)`.
+- No rich parse, `$scope->getType()` or reflection re-entered from inside an analyzer walk: it destabilises the parser
+  (the single-file `.latte` segfault was this class, fixed by the visited set of `LatteRoutingParser`). Interprocedural
+  parsing happens at the extension layer, between resolution steps.
+- A cache key identifies the AST's own file, never the scope's file; otherwise one method's result poisons another's.
+- `$scope->getType($node)` on a node of a foreign AST is garbage, because its variables are not in that scope. Derive
+  such types scope-free (declared types through reflection, `LocalVariableClassTracker`), and never cache a result
+  computed under a foreign scope under a scope-independent key.
+- An "is this file analysed?" check answers differently for `analyse <file>` and for a whole-project run. Judge a
+  change on the whole project.
+
+## Result cache
+
+- `ResultCacheManager::restore()` compares file content hashes before it looks at exported nodes. Data produced during
+  analysis reaches a warm run only as real file content inside the analysed paths or as a tracked value; that is why
+  the narrowing store is slice files.
+- Invalidation is single-hop per run: the dependent set is computed when the run starts, so a change of exported nodes
+  during the run does not cascade. Transitive dependencies need direct edges.
+- Changing extension source inside the analysed project, or changing `ignoreErrors`, does not invalidate the result
+  cache (errors are cached unfiltered). Clear it before every before/after comparison.
+- `Composer\InstalledVersions` can answer with the phar's bundled packages once a container boots in-process. Versions
+  are read from the project's own install data (`ProjectInstalledVersions`).
+
+## Rules and extensions
+
+- A `fixNode()` fix is rendered eagerly when the error is created, with the format-preserving printer over the real
+  token stream ([fixes on template files](phpstan-workarounds.md#fixes-on-template-files)).
+- Core marks `continue.outOfLoop`, `break.outOfLoop`, `parameter.this` and `parameter.duplicate` as non-ignorable, so
+  they cannot be baselined. A required parameter injected into `main()` or `prepare()` would be a non-ignorable
+  `parameter.notOptional`, hence the `latteMain`/`lattePrepare` methods.
+- Compiled templates have no namespace, so a rule matching a helper function matches the fully qualified and the
+  short name. Vendor-generated shell code leaking findings is reduced to a typed `Helpers` call, never ignored as a
+  family.
+- `conditionalTags` only adds tags and never removes a hard-coded one, which is why phpstan-nette needs the patch
+  making its extensions switchable.
+- Dynamic return types are the union of every applicable extension's result, plus the native return type only when
+  some object class of the receiver is handled by no extension. phpstan-nette answers an unresolved offset with
+  `IComponent` on a forms container and with `mixed` on `UI\Control`.
+- The `offsetGet()` call PHPStan synthesises for `$x['k']` has no source position, and its `var` may be a `TypeExpr`;
+  nothing may rely on node positions there.
+- A type that must short-circuit instead of joining phpstan-nette's union is an `ExpressionTypeResolverExtension`
+  ([several return type extensions are unioned](phpstan-workarounds.md#several-return-type-extensions-are-unioned)).
+- Registering a `TypeSpecifyingExtension` makes the method a check method for the impossible-check rule; checking a
+  receiver that is already narrowed then reports `alreadyNarrowedType`.
+- An `ObjectType` subclass used as a marker (`ContainerMissingServicesType`) needs its own `describe()`, because the
+  static `isSuperTypeOf` cache of `ObjectType` is keyed by the description.
+- shipmonk's `ReflectionBasedMemberUsageProvider::getUsages()` is public, so a subclass names its helpers differently.
+- A docblock tag regex is anchored to the start of a docblock line; otherwise the extension's own prose docblocks
+  match it (the `@form-*` tags hit this twice).
+- `Type::isDecimalIntegerString()` (PHPStan 2.2.2+) is used yes-only (`ComponentPath::isRowKeyType()`). Offset existence
+  is never answered `No`: core would report it a second time beside `FormShapeUnknownAccessRule`.

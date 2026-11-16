@@ -29,6 +29,18 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
 - **Precise optional key over an open shape.** When the extra key of an `array{…}` shape is known, add it as an
   optional key (`b?: T`). Open the shape with `...` only when the extra keys cannot be known.
 
+## Caching
+
+- **Cold equals warm.** A run served from caches reports exactly what a run without them reports. CI running cold is
+  no excuse: a developer's warm local run must agree. With narrowing on, this holds once the committed store is at
+  its fixpoint (see [latte.md](latte.md#one-run-capture-lag-and-convergence)). How to keep it is in
+  [invalidation.md](invalidation.md).
+- **A configuration value in a persisted fact is part of its key.** Anything read from `orisai.nette.*` that
+  influences a fact a cache keeps belongs in that cache's envelope or salt.
+- **A salt covers every file the code it stands for can load.** For first-party code that is the whole directory
+  tree of the class, for vendor code the package version, and the salt reaches the result cache too. A salt over the
+  extension class file alone goes stale when a sibling file it loads changes, and survives deleting the result cache.
+
 ## Tracing
 
 - **One tracing engine** (2026-11-16). All analysis across files, classes and methods runs on the shared core in
@@ -63,12 +75,30 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   are brittle: an application change breaks them silently. Declarations such as `{parameters}` or `{templateType}`
   do not replace this, because the file location has to be checked too.
 
+## Configuration
+
+- **Nothing derivable from configuration is hardcoded.** A list duplicating the project's or the framework's
+  configuration (analysed directories, scopes, class lineages) drifts silently when that configuration changes, and
+  substring matching on paths false-hits (a vendor directory containing `/libs/`). Inject PHPStan's resolved parameter
+  through the service config and test containment by realpath directory boundary
+  (`$f === $base || str_starts_with($f, $base . DIRECTORY_SEPARATOR)`).
+- **Project code is the declared `%paths%`.** "Is this project code?" reads the declared `%paths%`, never the
+  CLI-narrowed `%analysedPaths%`, because a run over one file must not change what counts as project code
+  (`AnalysedPaths`, salted into the shape store by `FormsCodeVersion::pathsDigest()`). `%analysedPaths%` answers only
+  "what did this run see", e.g. whether the narrowing store may prune a slice without an includer record.
+- **Structural reflection over configured class lists.** Where reflection can carry a decision, it does: the Latte
+  bridge needs no base-control lineage option, because overridden `$template`/`createTemplate()`/`getTemplate()` types
+  and the template factory default replace it. A consumer-specific value the library really cannot derive becomes an
+  `orisai.nette.*` option with a generic default (`forms.defaultContainerClass`).
+
 ## Acceptance
 
-- **Library style.** A mechanism that handles an analysable pattern correctly is worth shipping even when it changes
-  nothing in a consumer application today. Real findings are composed of several smaller blockers, and one mechanism
-  may show no effect until a complementary one lands. Acceptance is mechanism correctness on fixtures, no regression
-  and determinism; the effect on an application is information, never a gate, and never a reason to roll back.
+- **Library style** (2026-05-28). A mechanism that handles an analysable pattern correctly is worth shipping even
+  when it changes nothing in a consumer application today. Real findings are composed of several smaller blockers,
+  and one mechanism may show no effect until a complementary one lands. Acceptance is mechanism correctness on
+  fixtures, no regression, determinism (cold equals warm) and no widening to `mixed`; the effect on an application is
+  information, never a gate, and never a reason to roll back. Sorting an application's findings by blocker is a
+  roadmap of what to build, not a threshold for a change.
 - **Every change has a fixture, documentation and its limitations.** A rule, extension or collector change comes
   with at least one fixture for the pattern it handles, user-facing documentation, and a known-limitations entry
   where the shipped state is not the ideal one. A deliberate bail-out gets a fixture pinning that it stays a bail-out.
@@ -77,3 +107,46 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   fault. Fixture suites are single-file scale and miss cross-file cache divergences.
 - **Tests never use application code.** The library's tests use minimal fixture replicas. An application's own
   PHPStan tooling may use its classes directly.
+- **Shape tests assert the whole shape.** A test asserting anything about a form or component shape compares the
+  full rendered output (`assertComponent()`, `ShapeSnapshotAssertions`), never a few `assertContains()` or
+  `assertArrayHasKey()` probes, which pass while the rest of the shape is wrong. See
+  [testing.md](testing.md#shape-snapshots).
+- **Generated NEON is encoded, never concatenated.** Code writing a NEON config at runtime (test harnesses, spawned
+  analyses, isolated configs) builds a PHP array and passes it to `Nette\Neon\Neon::encode($value, true)`, as
+  `IsolatedPhpstanConfig`, `LattePhpstanConfig` and `ScratchProject` do. Keys in concatenated NEON are invisible to a
+  search: when the options moved under `orisai: nette:`, about seven such harnesses kept the old keys and surfaced
+  only as container-build failures, and a differently shaped miss would have defaulted a flag silently. A
+  hand-concatenated NEON block is a review finding; convert it when touching the harness.
+
+## Code style
+
+- **Prose docblocks in Forms** (2026-07-12). The load-bearing prose docblocks of the Forms subsystem — `src/Forms/`,
+  `tests/Unit/Forms/` and the other Forms test directories — are its ratified local style: they record soundness
+  constraints and mechanism invariants whose deletion would risk bugs. Do not flag or convert them. Everywhere else
+  docblocks hold `@` tags only.
+
+## Dependencies
+
+- **Nette packages are hard requirements**, not optional or suggested. Infection is not used (it pinned php-parser 4
+  on PHP 7.4). Template discovery is on by default.
+- **CI and profiles** (2026-09-30). The primary `vendor/` is the newest resolvable set. Static analysis runs on the
+  highest supported PHP against it, with `phpVersion` fixed to that PHP, so PHPStan sees every feature the code and
+  the vendor it calls use; the PHP floor is covered by tests, not by PHPStan. CI runs the newest set on the newest
+  PHPs, `--prefer-lowest` on the lowest PHP, and each older-major profile on its highest compatible PHP. Code is not
+  kept parseable on a PHP its dependency excludes: Latte 3 needs PHP 8.0, so `src/Latte/Version/Latte3/` has no PHP
+  7.4 rule. Analysing a project root including its vendor directory is a wrong configuration, not a case to support.
+- **Supported Latte and Nette lines.** Latte 2.11, 3.0 and 3.1, with nette/application and nette/forms 3.1 to 3.3.
+  An unsupported Latte is a configuration guard message, never an exception while the container is built; Latte 3.2
+  and newer is excluded by a Composer conflict until its generated code is supported. The template surface a vendor
+  class declares (`$template`) is a floor, DI metadata comes from the container's `$wiring` only, and an uninitialized
+  `#[TemplateVariable]` property counts as present. A Latte 3 engine reader the harvest cannot find fails loudly
+  rather than yielding an empty engine.
+
+## Changelog
+
+- **Internal changes have their own section** (2026-11-16). A change that does not affect the library's user goes
+  under `### Internal`, at the same level as Added, Changed and Removed.
+- **Unreleased changes are merged, not stacked** (2026-11-16). A change built on top of an unreleased change (no tag
+  yet) is merged into the original record instead of written separately: the reader cares only about what changed
+  between releases.
+- **Before the first release** (2026-11-16) the changelog is a short list of the added features.
