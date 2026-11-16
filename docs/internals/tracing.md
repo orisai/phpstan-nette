@@ -42,29 +42,99 @@ function's.
 
 ## Calls
 
-`CallResolver` binds a `CallSite` for the class a program is traced for: `$this->m()` and `static::m()` resolve on that
-class — an override, or the implementation of an abstract hook in the asking subclass, answers, traits included through
-native reflection — while `self::m()` and `parent::m()` stay with the class whose source holds the call. Any other
-receiver, an explicit class name and a dynamic name are not followed. A named function call resolves through
-PHPStan's reflection (the namespaced name first, then the global one) and is entered when the function's file is
-first-party; a vendor function is a stopping point (a `never` one throws).
+`SummaryBuilder` makes every call a `CallSite`: a method call (nullsafe too), a static call, a function call (a dynamic
+name too) and a `new`. The composer binds it for the class a program is traced for:
 
-## Vendor boundary
+- `CallResolver` resolves `$this->m()` and `static::m()` on that class — an override, or the implementation of an
+  abstract hook in the asking subclass, answers, traits included through native reflection — while `self::m()` and
+  `parent::m()` stay with the class whose source holds the call. Such a call is always entered or followed (below):
+  the traced object is its receiver.
+- A call on another object — an explicit class (`Helper::decorate($template)`), a receiver the domain types without a
+  scope (`receiverClass()`; the Latte domain uses `AssignedValueTyper`: a typed property, a local, a parameter, a
+  `new`), a `new X(…)` constructor — is entered only when the hooks say it is handed a traced value (`handsOver()`).
+  Its body runs in a foreign frame (`Frame::isForeign()`): `$this` there is the receiver, read in the caller's frame
+  (`Frame::boundThis()`), never the traced object, and the bodies it enters are not counted as entered for the traced
+  class. A call handed nothing traced runs on; it cannot change what the trace follows.
+- A named function resolves through PHPStan's reflection (the namespaced name first, then the global one); a `never`
+  one outside the first-party paths throws.
 
-`VendorBoundary` is where tracing stops: a body whose file is outside the first-party paths
-(`orisai.nette.latte.firstPartyPaths` for the Latte domain) is not entered. The follow table names vendor methods
-whose bodies are entered after all — a vendor base class whose `render()` decides what an application subclass
-renders, the shape of a data grid control — read for what they build on the traced object; the composer reports
-nothing, so nothing inside vendor is ever a finding, and a context it observes there is labelled with the vendor
-method. The table is the consumer's (`orisai.nette.latte.followVendor`, `Class::method` entries; the library ships
-none), part of the facts cache's envelope, and a followed body's file joins the facts' read set like any entered
-body, so a vendor update recomputes the facts. Calls inside a followed body are late-bound like any other: a
-`$this->getTemplateFile()` there resolves on the first-party subclass, and the file a vendor fallback computes
-(`$this->templateFile ?? $this->getOriginalTemplateFile()`) is read as its alternatives — the override's literal and an
-unknown file (`TemplatePathResolver`). `RenderContextTracerTest` and `RendererVariablesSpawnTest::
-testAFollowedVendorRenderOfAFirstPartySubclass` pin the mechanism with replicas outside the first-party paths. Every
-other vendor call is left to the hooks (below); declarations a typed expression reads in vendor (a return type) are
-not in the read set.
+A closure (or an arrow function) passed as an argument of any call may run there, later or never: its body runs as an
+arm the path may skip before the call (`in a callback … passes to a call, which may not run it`), composed where it is
+written (`Frame::getEnclosing()`), so a variable it captures by `use`, or any variable of an arrow function, is read in
+that frame.
+
+## Opaque calls
+
+A call whose body is not read never passes silently: the hooks' `opaqueCall()` gets an `OpaqueCall` naming what the
+call is handed — its receiver (`$this` for a call on `self`, `static` or `parent`), its callee value (`$callback()`,
+`new $class`) and its arguments — and the reason:
+
+- `unresolved`: no method or function of that name is found, the name is dynamic (`$this->$method()`), or the receiver
+  cannot be typed;
+- `unreadable`: the body exists but is not read — no source (an internal class or function), code evaluated at runtime,
+  an abstract method or an interface method without a known implementation, no parsed node;
+- `limit`: the depth (64 bodies) or the vendor budget (below) is spent;
+- `unbound`: the body is entered, but these arguments are not bound to a parameter it traces — passed by reference,
+  collected by a variadic parameter, unpacked — so they may have changed when it returns (a first-party callee as a
+  vendor one).
+
+An internal function changes what it is handed only through a by-reference parameter or a callable it runs: only those
+arguments are handed, and every argument when it takes a callable (`call_user_func()`, `array_map()`). A recursive
+call (the body already on the stack) stays silent: its effects are the body's own.
+
+The Latte domain opens every template object the call is handed: the template or its engine itself, the renderer
+holding its own template (`$service->setUp($this)`), one nested in an array, or captured by reference by a closure
+(`use (&$template)`) — each opens its variables, filters, functions and tags (`CallableFact::OPEN_UNREAD_CALL`).
+`[$this, 'method']` names a method of the renderer to call, which the trace already runs as one an outside caller may
+call, so it hands nothing. A template method the domain reads by its effect (`TemplateApi::METHODS`: `render()`,
+`addFilter()`, `setParameters()`, …) called on a template object is never opaque, whatever class the receiver is typed
+with. A template object assigned anywhere but to a local the trace tracks as holding it — a property, an array element,
+another local — is out of sight from there on and opens the same way (`CallableFact::OPEN_STORED`). Consumers then
+report `possibly…` instead of a certain finding: a variable is possibly undefined, a filter possibly unknown, with the
+tip `hands the template to code the trace does not read` or `stores the template where the trace does not follow it`.
+
+## Vendor bodies
+
+`VendorBoundary` knows the first-party paths (`orisai.nette.latte.firstPartyPaths` for the Latte domain); nothing in a
+body outside them is ever reported, and a context observed there is labelled with the vendor method. A vendor body is
+followed when the traced object runs it (a call on `$this`, `self`, `static`, `parent`, a lifecycle method the vendor
+base class declares) or a traced value is handed to it, unless a tested model answers for it:
+
+1. `skipsCall()` — what the domain accounts for apart (the resolved `createTemplate()` override).
+2. `models()` — a tested model claims the method; `boundaryCall()` gives its effect and the body is not entered. The
+   Nette model (`NetteModel::models()`) claims every method declared by `NetteModel::MODELLED_CLASSES`
+   (nette/component-model's `IComponent`, `IContainer`, `Component`, `Container`, nette/application's `Component`,
+   `Control`, `Presenter` and their `SignalReceiver`, `StatePersistent`, `Renderable` interfaces) and every method
+   PHPStan's `earlyTerminatingMethodCalls` names: what they do to the request is `boundaryCall()`'s (below), what they
+   do to a domain's objects is nothing. The Latte domain claims the template and engine methods it reads by their
+   effects (`TemplateApi`); every other template method (`setTranslator()`) is followed.
+3. Otherwise the body is followed: calls inside it are late-bound like any other, so a `$this->getTemplateFile()` there
+   resolves on the first-party subclass, and the file a vendor fallback computes
+   (`$this->templateFile ?? $this->getOriginalTemplateFile()`) is read as its alternatives — the override's literal and
+   an unknown file (`TemplatePathResolver`). A body that cannot be read is an opaque call.
+
+Models are pinned against the installed vendor: `ModelledNetteMethodsParityTest` runs a real presenter — the methods the
+model takes as changing no template (`link()`, `getParameter()`, `redrawControl()`, `getComponent()`, …) leave the sent
+template's parameters, filters and functions as they are, the responses it aborts with (`redirectUrl()`, `sendJson()`,
+`sendPayload()`, `sendResponse()`, `terminate()`) render nothing, `error()` throws, `sendTemplate()` sends the template
+it is given — next to the lifecycle parity tests (`ViewMutationParityTest`: `setView()`, `changeAction()`).
+`NetteModelFreshnessTest` reads the installed sources of the modelled classes: a method reaching a template or running
+code it is handed (a dynamic call, `Arrays::invoke()`) must be one the model was reviewed against, so a vendor upgrade
+adding one fails. `TemplateApiParityTest` runs the claimed template methods.
+
+Following is bounded: at most `Composer::MAX_VENDOR_DEPTH` (8) vendor bodies nested in one another and
+`Composer::MAX_VENDOR_ENTRIES` (512) vendor bodies entered by one trace; past either, the call is opaque (`limit`). A
+followed body's file joins the facts' read set like any entered body (`getReadFiles()`), so a vendor update recomputes
+the facts and a warm run over unchanged files re-reads nothing; declarations a typed expression reads in vendor (a
+return type) are not in the read set. Vendor files are parsed and summarised by the same `MethodSummaries` as first-party
+ones. `orisai.nette.latte.followVendor` is accepted and has no effect.
+
+The class-wide walk follows the same way for the template class: a `createTemplate()` a class inherits from outside the
+first-party paths and the Nette model does not claim is read for the class it creates
+(`parent::createTemplate(LibTemplate::class)`, `return new LibTemplate(…)`), its file in the read set; a template
+surface (the `$template` property, the return type of `createTemplate()` or `getTemplate()`) only nette/application's
+own classes declare is the floor, one any other class declares — a library's base control — is a binding.
+`OpaqueCallTracingTest` pins every pattern on replicas outside the first-party paths (`Fixtures/Outside`).
 
 ## Composing paths
 
@@ -73,11 +143,10 @@ variables (an action, a view), which keep paths apart, and a `DomainState`, whic
 paths to a `Flow` — the paths leaving it by running on, `return`, `throw`, `exit`, `break n`, `continue n` or a
 domain's terminating call (`abort:<kind>`):
 
-- a `Leaf` goes to the hooks; a `CallSite` resolving to a first-party method (or one the follow table names) is
-  entered — its returns run on in the caller, a `never` return type makes its exit a throw, and so does the hooks'
-  `terminates()` (the Nette model: a first-party method PHPStan's `earlyTerminatingMethodCalls` lists for the traced
-  class or an ancestor of it) — while any other call is the hooks' (`boundaryCall()`); a call already on the stack, and
-  depth 64, are not entered;
+- a `Leaf` goes to the hooks; a `CallSite` is entered, modelled, followed or opaque (above) — an entered body's
+  returns run on in the caller, a `never` return type makes its exit a throw, and so does the hooks' `terminates()`
+  (the Nette model: a first-party method PHPStan's `earlyTerminatingMethodCalls` lists for the traced class or an
+  ancestor of it); a call already on the stack is not entered;
 - a `Branch` runs each arm a path can take: the hooks decide an arm's condition per path (`condition()`: true,
   false, or undecided), a decided-true arm closes the later ones, a switch arm falling through feeds the next;
 - a `Loop` joins the paths skipping it with those running the body once (a `do` loop runs it), a `break` or
@@ -92,8 +161,8 @@ its entry and lexical class are a class without members (`stdClass`), so no call
 `parent` resolves, and its label names it (`fill()`, the script's path). A function entered through a call binds its
 parameters like a method (`Frame::boundParameter()`); entered from outside (`invokeFunction()`) nothing binds them.
 
-`getEntered()` lists the bodies entered (a function as `function <name>`), `getReadFiles()` their files (added to the
-facts' read set).
+`getEntered()` lists the bodies of the traced object entered (a function as `function <name>`), `getReadFiles()` the files
+of every body entered or followed (added to the facts' read set).
 
 ## The Nette lifecycle
 
@@ -106,6 +175,8 @@ that renders nothing; `error()` and PHPStan's `earlyTerminatingMethodCalls` (of 
 condition on the presenter's own action or view — `$this->action`, `$this->view`, `getAction()` (without the
 fully-qualified flag), `getView()`, compared (`===`, `==`, `!==`, `!=`) with a literal, `in_array()` with a literal
 list, `!`, `&&`, `||` — and `true`/`false`; every other condition is undecided.
+Its request effects apply to a call on the traced object only: in a foreign body (a call on another object the trace
+follows) they run on.
 
 `Lifecycle::presenter()` runs one path per action — every method-derived view, every literal view target and every
 view a template file gives (an action needs no method): the constructor, the public `inject*()` methods (name
@@ -160,6 +231,20 @@ writes, callables, `setFile()` and `render()` arguments, view mutations, signal 
   scope; joins keep `always` where every path assigns it and union the types, an assignment after a render is late
   for it, a dynamic name or an unreadable array opens the variable set ([latte.md](latte.md#template-variables-assigned-in-php)).
 
+## Known limitations
+
+- A value a call returns is not traced as the object it may be: `$template = $this->buildTemplate()`, or
+  `$this->getPresenter()` in a control, is not the traced template or renderer, so what is done to it is not read.
+- A closure handed to a call runs once, as an arm the path may skip, at the call; its parameters are bound to nothing.
+  A callable that is not a closure literal (`[$service, 'method']`, a first-class callable, a string) handed to unread
+  code is not run.
+- A local assigned a template object another local or a parameter holds (`$t = $template`) is not tracked as an
+  alias: the template opens.
+- A component a lazy read creates (`$this['grid']`, `getComponent()`) is not entered: the Nette model takes the read as
+  changing no template, so what a `createComponent<Name>()` factory does to the renderer's template is not read.
+- The vendor budget is per trace: which call spends it depends on the order the lifecycle reaches the calls in, which
+  is deterministic.
+
 ## Cost
 
 Measured on the library's fixture corpus (`tests/Unit/Latte/Bridge/Fixtures/App`, 159 classes, and the generated
@@ -167,5 +252,9 @@ Measured on the library's fixture corpus (`tests/Unit/Latte/Bridge/Fixtures/App`
 pass. Before the render contexts: 112 ms and 45 ms; with them: 146 ms and 53 ms — parsing stays the largest share
 (about half of the walk). With the own template's file as a path variable and template variables in the contexts,
 interleaved against the step before them: 146 ms and 52 ms before, 149 ms and 52 ms after (the 159 classes, without
-`StressPresenter`, which alone adds about 80 ms per pass: forty paths through twenty-four branches). Facts are persisted per class (`PhpFactsCache`), so a warm run pays none of it for an
-unchanged class.
+`StressPresenter`, which alone adds about 80 ms per pass: forty paths through twenty-four branches). With opaque calls,
+foreign bodies, closure arms and vendor following, interleaved A/B/A/B/A/B against the step before them (the 151
+classes of `App`'s top level with `StressPresenter`, and `Fleet`; median of 10 passes): 207–220 ms before and 230–248 ms
+after for `App` (about +14 %: the vendor replicas it now reads and the receivers it types), 69–80 ms before and
+70–78 ms after for `Fleet` (no change). Facts are persisted per class (`PhpFactsCache`), so a warm run pays none of it
+for an unchanged class.
