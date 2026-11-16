@@ -3,8 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Includes;
 
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
+use OriPhpstan\Nette\Support\RuntimeClasses;
 use ReflectionException;
-use function class_exists;
 
 final class DeclaredVarsResolver
 {
@@ -75,7 +75,7 @@ final class DeclaredVarsResolver
 		$provenance = [];
 
 		$templateTypeClass = $declarations->getTemplateTypeClass();
-		if ($templateTypeClass !== null && class_exists($templateTypeClass)) {
+		if ($templateTypeClass !== null && RuntimeClasses::isClass($templateTypeClass)) {
 			try {
 				foreach (PropertyTypeResolver::resolveAllPublic($templateTypeClass) as $name => $type) {
 					$vars[$name] = $type;

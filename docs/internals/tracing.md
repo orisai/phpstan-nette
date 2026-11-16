@@ -130,7 +130,13 @@ Following is bounded: at most `Composer::MAX_VENDOR_DEPTH` (8) vendor bodies nes
 followed body's file joins the facts' read set like any entered body (`getReadFiles()`), so a vendor update recomputes
 the facts and a warm run over unchanged files re-reads nothing; declarations a typed expression reads in vendor (a
 return type) are not in the read set. Vendor files are parsed and summarised by the same `MethodSummaries` as first-party
-ones. `orisai.nette.latte.followVendor` is accepted and has no effect.
+ones. A followed vendor file is an input of the facts but never a class a generated template references: the
+template's discovery references name first-party read-set files only (a vendor update re-analyses everything anyway),
+so nothing about vendor is reported and no vendor class is loaded at runtime. Where the analysis does load a class at
+runtime on purpose — a `{templateType}` class, a template factory's class — it goes through `Support\RuntimeClasses`,
+which answers a class whose file fails to load (a parent another version of a package provides) as one that does not
+exist instead of aborting (`VendorFollowingWarmRunTest` runs a consumer-like project cold and warm).
+`orisai.nette.latte.followVendor` is accepted and has no effect.
 
 The class-wide walk follows the same way for the template class: a `createTemplate()` a class inherits from outside the
 first-party paths and the Nette model does not claim is read for the class it creates

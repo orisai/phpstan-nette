@@ -5,15 +5,16 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 use LogicException;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
+use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
+use OriPhpstan\Nette\Support\RuntimeClasses;
 use PHPStan\DependencyInjection\Container;
 use function array_keys;
-use function class_exists;
-use function interface_exists;
 use function sort;
-use function trait_exists;
 use const SORT_STRING;
 
-// Single-hop DIRECT edges only: a signature-level PHP edit reanalyzes the linked template on the
+// Single-hop DIRECT edges only, to the first-party files of a renderer's read set: a vendor file it follows is no
+// class a generated template may depend on - a vendor update re-analyses everything anyway, and nothing about vendor is
+// ever reported. A signature-level PHP edit reanalyzes the linked template on the
 // same warm run, a body-only edit reaches it one run later through the writer-rewritten store file.
 // The record source is resolved lazily BY SERVICE NAME because the routing parser holds this
 // resolver, and a constructor-eager walk would chain reflectionProvider -> source locators ->
@@ -33,8 +34,14 @@ final class DiscoveryRefResolver
 
 	private FileClassScanner $scanner;
 
-	public function __construct(Container $container, DiscoveryStore $store, bool $enabled)
+	private FirstPartyPaths $firstPartyPaths;
+
+	/**
+	 * @param list<string> $firstPartyPaths
+	 */
+	public function __construct(Container $container, DiscoveryStore $store, bool $enabled, array $firstPartyPaths)
 	{
+		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
 		$this->container = $container;
 		$this->store = $store;
 		$this->enabled = $enabled;
@@ -60,11 +67,10 @@ final class DiscoveryRefResolver
 		}
 
 		foreach ($this->store->recordsForTemplate($relativePath) as $record) {
-			// class_exists (runtime autoload) mirrors emitTemplateTypeRef's own guard: a record
-			// class deleted since the store was written must never be referenced.
+			// A record class deleted since the store was written must never be referenced.
 			$className = $record['class'];
 			$script = ScriptUnit::is($className);
-			if (!$script && !class_exists($className)) {
+			if (!$script && !RuntimeClasses::isClass($className)) {
 				continue;
 			}
 
@@ -73,8 +79,12 @@ final class DiscoveryRefResolver
 			}
 
 			foreach ($this->recordSource()->factsFor($className)->getReadSet() as $file) {
+				if (!$this->firstPartyPaths->contains($file)) {
+					continue;
+				}
+
 				$readSetClass = $this->scanner->firstClassLikeIn($file);
-				if ($readSetClass === null || !self::classLikeExists($readSetClass)) {
+				if ($readSetClass === null || !RuntimeClasses::isClassLike($readSetClass)) {
 					continue;
 				}
 
@@ -86,11 +96,6 @@ final class DiscoveryRefResolver
 		sort($list, SORT_STRING);
 
 		return $list;
-	}
-
-	private static function classLikeExists(string $name): bool
-	{
-		return class_exists($name) || interface_exists($name) || trait_exists($name);
 	}
 
 	private function recordSource(): DiscoveryRecordSource

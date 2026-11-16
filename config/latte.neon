@@ -536,6 +536,7 @@ services:
 		arguments:
 			store: @latteDiscoveryStore
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
+			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 		autowired: false
 
 	latteSiteScopeStore:

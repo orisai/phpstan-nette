@@ -19,6 +19,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
+use OriPhpstan\Nette\Support\RuntimeClasses;
 use PHPStan\DependencyInjection\Container;
 use ReflectionClass;
 use ReflectionException;
@@ -32,8 +33,6 @@ use function class_exists;
 use function count;
 use function implode;
 use function in_array;
-use function interface_exists;
-use function is_a;
 use function ksort;
 use function ltrim;
 use function method_exists;
@@ -504,7 +503,7 @@ final class FactoryProvidedVars
 		// configured class does not satisfy stands: that is a genuine override, not a widening.
 		$configured = $this->templateFactoryDefault->resolve();
 
-		return $configured !== null && $configured !== $primary && is_a($configured, $primary, true)
+		return $configured !== null && $configured !== $primary && RuntimeClasses::isA($configured, $primary)
 			? $configured
 			: $primary;
 	}
@@ -531,7 +530,7 @@ final class FactoryProvidedVars
 		// property read: the declared TYPE has to come from PropertyTypeResolver so this surface and
 		// the {templateType} surface can never drift on how a property's @var resolves. An interface
 		// (the Template floor is one) answers false here too.
-		if (!class_exists($templateClass)) {
+		if (!RuntimeClasses::isClass($templateClass)) {
 			return [];
 		}
 
@@ -625,7 +624,7 @@ final class FactoryProvidedVars
 		// hop can fail - Presenter::getPresenterIfExists() is a final override returning $this, so a
 		// presenter that hands the factory itself definitely has one, while a plain control's answer
 		// is its runtime attachment state, which no walked fact can prove.
-		return $name === self::VAR_CONTROL || is_a($rendererClass, Presenter::class, true)
+		return $name === self::VAR_CONTROL || RuntimeClasses::isA($rendererClass, Presenter::class)
 			? Certainty::HAPPENS
 			: null;
 	}
@@ -695,8 +694,8 @@ final class FactoryProvidedVars
 	{
 		$declaredClass = ltrim($declaredType, '\\');
 
-		return (class_exists($declaredClass) || interface_exists($declaredClass))
-			&& is_a($class, $declaredClass, true);
+		return RuntimeClasses::isClassOrInterface($declaredClass)
+			&& RuntimeClasses::isA($class, $declaredClass);
 	}
 
 	// The 3.2 TypeError catch, for the one case it decides presence: a typed property with no default
@@ -716,7 +715,7 @@ final class FactoryProvidedVars
 
 		if (
 			$valueType === null
-			|| (!in_array($valueType, self::WRITTEN_VALUE_TYPES, true) && !class_exists($valueType))
+			|| (!in_array($valueType, self::WRITTEN_VALUE_TYPES, true) && !RuntimeClasses::isClass($valueType))
 		) {
 			return true;
 		}
@@ -743,7 +742,7 @@ final class FactoryProvidedVars
 				|| $typeName === $valueType
 				|| ($valueType === 'array' && $typeName === 'iterable')
 				|| ($isObject && $typeName === 'object')
-				|| ($isObject && !$member->isBuiltin() && is_a($valueType, $typeName, true))
+				|| ($isObject && !$member->isBuiltin() && RuntimeClasses::isA($valueType, $typeName))
 			) {
 				return true;
 			}
@@ -771,7 +770,7 @@ final class FactoryProvidedVars
 		if (
 			!ScriptUnit::is($rendererClass)
 			&& class_exists(TemplateVariable::class)
-			&& is_a($rendererClass, Presenter::class, true)
+			&& RuntimeClasses::isA($rendererClass, Presenter::class)
 		) {
 			$renderer = new ReflectionClass($rendererClass);
 			foreach ($renderer->getProperties() as $property) {

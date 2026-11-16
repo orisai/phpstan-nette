@@ -7,6 +7,7 @@ use Latte\Attributes\TemplateFunction;
 use OriPhpstan\Nette\Latte\Postprocess\CallableTargetResolution;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterFactory;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use OriPhpstan\Nette\Support\RuntimeClasses;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -16,7 +17,6 @@ use PHPStan\Php\PhpVersion;
 use ReflectionClass;
 use ReflectionMethod;
 use Throwable;
-use function class_exists;
 use function strpos;
 use function strtolower;
 
@@ -96,7 +96,7 @@ final class TemplateTypeCustoms
 
 		$empty = ['filters' => [], 'functions' => []];
 
-		if (!class_exists($templateTypeClass)) {
+		if (!RuntimeClasses::isClass($templateTypeClass)) {
 			return $this->cache[$templateTypeClass] = $empty;
 		}
 
