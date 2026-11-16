@@ -347,10 +347,8 @@ parameters:
   factory's default template class and the variables it provides (`$user`, `$baseUrl`, `$basePath`, `$flashes`); it
   may be the same file as `orisai.nette.dic.containerLoader`
 - `firstPartyPaths` – classes and templates checked by the template-linking rules; code outside is used, never reported
-- `followVendor` – vendor methods (`'Vendor\Grid::render'`) whose bodies are read for the templates they render, the
-  variables they assign and the filters they register, for your subclasses: a grid base class rendering your
-  subclass's template. Calls inside such a body resolve on your subclass (`$this->getTemplateFile()` reaches your
-  override); nothing inside vendor is reported. Example for ublaboo/datagrid: `followVendor: ['Ublaboo\DataGrid\DataGrid::render']`
+- `followVendor` – no longer has any effect and is kept so existing configs stay valid: vendor code your renderer runs
+  or hands a template to is followed without it (see [Latte vendor code](#latte-vendor-code))
 - `templateTypeRequired` – reports a linked template without `{templateType}` whose renderer uses the default template
   class
 - `includeIsolation` – analyses file includes with explicit arguments only; a local measurement aid, not a gate. Latte
@@ -945,9 +943,19 @@ public function actionDetail(int $id): void
   template's variables, and the engine's filters and functions count. A file given by a partly literal path
   (`__DIR__ . '/pdf/agreement-' . $type . '.latte'`, `sprintf('%s/%s.latte', __DIR__, $name)`) links every existing
   template it matches (up to 64), each as one the method possibly renders.
-- A first-party function or method the renderer calls is followed with its arguments: what it assigns on a template
-  it is passed (`fill($this->template)`) is assigned on the caller's template, along the caller's paths. A vendor
-  function is not followed.
+- A function or method the renderer calls is followed with its arguments: what it assigns on a template it is passed
+  (`fill($this->template)`, `$this->filler->fill($this->template)`, `Helper::decorate($this->template)`,
+  `new Decorator($this->template)`) is assigned on the caller's template, along the caller's paths — vendor code too
+  (see [Latte vendor code](#latte-vendor-code)). A call on another object is followed only when it is handed a template
+  and its receiver's class is known (a typed property, parameter or local).
+- A template handed to code the analysis does not read — a service whose class it cannot tell, a method called
+  dynamically (`$this->$method($this->template)`), a callable (`$callback($this->template)`), an interface without a
+  known implementation, a value passed by reference, the renderer itself (`$service->setUp($this)`) — or stored where
+  it does not follow it (`$this->kept = $this->template`) can have any variable afterwards: an otherwise undefined
+  variable of the template is reported as one which might not be defined, naming the call, and so are its filters,
+  functions and tags.
+- A callback the renderer hands to a call (`$grid->setRenderer(function () { … })`) may run there, later or never: what
+  it assigns is possibly defined.
 - A PHP file outside classes — a procedural script, a file of functions — renders as a way of its own when it calls a
   [template locator](#latte-template-locators)'s method, creates a Latte engine or creates a template: its top-level
   statements are the way named by the file (`content/send.php`), each function it declares that they do not call is
@@ -965,6 +973,23 @@ public function actionDetail(int $id): void
   renders — has a variable defined only when every one of those ways assigns it; otherwise it might not be defined,
   naming a way lacking it.
 - Editing the assignment, or the declaration its type comes from, analyses the affected templates again.
+
+### Latte vendor code
+
+Vendor code your presenter or control runs — a base class from a library (its `startup()`, `render()`,
+`createTemplate()`), a vendor method it hands its template to — is read for what it does to the template: the variables
+it assigns, the filters, functions and tags it registers, the template class it creates (`createTemplate(): LibTemplate`,
+`parent::createTemplate(LibTemplate::class)`). Calls inside it resolve on your class, so a vendor `render()` calling
+`$this->getTemplateFile()` reaches your override. Nothing inside vendor is reported.
+
+- nette/application's and nette/component-model's own classes (`Presenter`, `Control`, `Component`, `Container`) are
+  not read: the library models them (the presenter lifecycle, `redirect()`, `setView()`, …) and takes every other
+  method of theirs as leaving the template as it is.
+- A vendor body that cannot be read — a PHP extension's class, code evaluated at runtime, an interface — and one nested
+  more than eight vendor calls deep (or past 512 vendor bodies in one class) leaves the template open, as code the
+  analysis does not read.
+- A vendor file a result depends on is an input of that result: updating the package analyses the affected templates
+  again.
 
 ### Latte template locators
 
@@ -1341,20 +1366,24 @@ PHPDoc of anonymous classes from a later full run.
 - [Render-time filters and functions](#latte-render-time-filters-and-functions) need discovery. A registration is not
   seen on an engine not obtained from the template (a `Latte\Engine` your code creates), inside a closure, or for a
   file the engine renders itself (`$latte->render($file)`).
-- A registration is read on the renderer's own template only: a template another object hands it, a callback that
-  is not a form event and a method called dynamically (`$this->$method()`) are not followed, and a template of
-  another object (`$this['grid']->template`) is not traced. A renderer whose render the analysis does not see (a
-  control rendering only in a vendor base class) counts its registrations anywhere, a conditional one as one which
-  might not exist. Registrations in `shutdown()` count for the full-page render, also for an AJAX snippet rendered
-  before it.
+- A registration is read on the renderer's own template only: a template another object hands it, a template a
+  method returns (`$template = $this->buildTemplate()`) and a template of another object (`$this['grid']->template`)
+  are not traced. A template handed to code the analysis does not read leaves it open (its filters, functions and
+  tags might not exist) instead of being followed; a callback runs once, as one which might not run, at the call it is
+  handed to, and a callable that is not a closure (`[$service, 'method']`) handed to unread code is not run. A local
+  holding the same template as another (`$t = $template`) opens it. What a component factory a read creates
+  (`$this['grid']`) does to the renderer's template is not read. A renderer whose render the analysis does not see (a
+  control rendering only in a vendor base class it cannot read) counts its registrations anywhere, a conditional one
+  as one which might not exist. Registrations in `shutdown()` count for the full-page render, also for an AJAX snippet
+  rendered before it.
 - [Template variables assigned in PHP](#latte-template-variables-assigned-in-php) are read only from statements
   assigning them (not from inside an expression), on the renderer's own template (not `$control->template->x = …` from
   another class); a variable possibly undefined in one render is possibly undefined in every `{block}` of the template.
 - A script is a renderer only when it declares no class, interface or trait; a closure it stores (`$send = function
   () {...}`) is not run, and a `global` variable is `mixed` unless an inline `@var` declares it. Includes are not
   followed: what an included file renders is its own way, what it assigns to the includer's template object leaves
-  that object open. A local array passed to a call the analysis cannot resolve is taken as unchanged. A missing template a script's
-  locator call names is not reported.
+  that object open. A local array passed to a call the analysis cannot resolve is taken as unchanged. A missing template a
+  script's locator call names is not reported.
 - Render-time closures are typed by their native types only; their PHPDoc types are not read. A function whose first
   parameter takes the template (`Latte\Runtime\Template`, which Latte 3 passes in) is checked as if it did not.
 - A template property declared with a supertype of the factory's template class gets no factory variables.
