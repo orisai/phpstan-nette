@@ -131,6 +131,7 @@ final class RenderContextTracer
 			new TemplatePathResolver($this->reflectionProvider, $this->summaries, $this->calls),
 			$this->calls,
 			$this->summaries,
+			$this->reflectionProvider,
 			$this->locators,
 		);
 		$hooks = new LatteTraceHooks($effects, $this->nette, $createTemplate);

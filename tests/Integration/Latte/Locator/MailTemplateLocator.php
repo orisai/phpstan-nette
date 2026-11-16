@@ -7,9 +7,6 @@ use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use function dirname;
 
-// A mail manager's own rule, shared as code: createMessage('name', $params) renders mail/<name>.latte next to the
-// caller through the template factory, which adds $brand to every message; a name it cannot read is any template of
-// that directory.
 final class MailTemplateLocator implements TemplateLocator
 {
 
@@ -29,10 +26,33 @@ final class MailTemplateLocator implements TemplateLocator
 		if ($name === null) {
 			$call->dependsOnDirectoryListing($directory);
 
-			return new LocatedTemplates([$directory . '/*.latte'], 1, true, ['brand']);
+			return new LocatedTemplates([$directory . '/*.latte'], 1, true, self::addedVariables($call));
 		}
 
-		return new LocatedTemplates([$directory . '/' . $name . '.latte'], 1, true, ['brand']);
+		return new LocatedTemplates([$directory . '/' . $name . '.latte'], 1, true, self::addedVariables($call));
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function addedVariables(LocatorCall $call): array
+	{
+		$class = $call->getReflectionProvider()->getClass('Vendorlike\Mail\MailManager');
+		$file = $class->getFileName();
+		if ($file !== null) {
+			$call->dependsOnFile($file);
+		}
+
+		$names = [];
+		foreach ($class->getConstant('TEMPLATE_VARIABLES')->getValueType()->getConstantArrays() as $array) {
+			foreach ($array->getValueTypes() as $value) {
+				foreach ($value->getConstantStrings() as $string) {
+					$names[] = $string->getValue();
+				}
+			}
+		}
+
+		return $names;
 	}
 
 }

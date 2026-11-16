@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Locator;
 
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PHPStan\Reflection\ReflectionProvider;
 
 final class LocatorCall
 {
@@ -24,12 +25,21 @@ final class LocatorCall
 	/** @var list<string> */
 	private array $listings = [];
 
+	private ReflectionProvider $reflectionProvider;
+
 	/**
 	 * @param list<Arg> $arguments
 	 * @param list<string|null> $strings
 	 */
-	public function __construct(string $method, string $callerFile, array $arguments, array $strings)
+	public function __construct(
+		string $method,
+		string $callerFile,
+		array $arguments,
+		array $strings,
+		ReflectionProvider $reflectionProvider
+	)
 	{
+		$this->reflectionProvider = $reflectionProvider;
 		$this->method = $method;
 		$this->callerFile = $callerFile;
 		$expressions = [];
@@ -59,6 +69,11 @@ final class LocatorCall
 	public function getStringArgument(int $position): ?string
 	{
 		return $this->strings[$position] ?? null;
+	}
+
+	public function getReflectionProvider(): ReflectionProvider
+	{
+		return $this->reflectionProvider;
 	}
 
 	public function dependsOnFile(string $file): void

@@ -35,6 +35,7 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
@@ -91,6 +92,8 @@ final class TemplateEffects
 
 	private ?TemplateLocators $locators;
 
+	private ReflectionProvider $reflectionProvider;
+
 	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>}> */
 	private array $located = [];
 
@@ -100,9 +103,11 @@ final class TemplateEffects
 		TemplatePathResolver $paths,
 		CallResolver $calls,
 		MethodSummaries $summaries,
+		ReflectionProvider $reflectionProvider,
 		?TemplateLocators $locators = null
 	)
 	{
+		$this->reflectionProvider = $reflectionProvider;
 		$this->locators = $locators;
 		$this->recognizer = $recognizer;
 		$this->typer = $typer;
@@ -281,7 +286,7 @@ final class TemplateEffects
 				$strings[] = count($constants) === 1 ? $constants[0]->getValue() : null;
 			}
 
-			$question = new LocatorCall($method, $frame->getFile(), $arguments, $strings);
+			$question = new LocatorCall($method, $frame->getFile(), $arguments, $strings, $this->reflectionProvider);
 			try {
 				$answer = $locator->locate($question);
 			} catch (Throwable $e) {
