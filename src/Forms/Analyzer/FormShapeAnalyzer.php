@@ -3884,7 +3884,7 @@ final class FormShapeAnalyzer
 		return ContainerLazyRead::attachesChild(
 			$childName,
 			$childName === null ? Certainty::UNKNOWN : $this->childPresence($state, $childName),
-			$childName !== null && $this->declaresComponentFactory($trackedClass, $childName),
+			$childName === null ? Certainty::UNKNOWN : $this->declaresComponentFactory($trackedClass, $childName),
 		) === Certainty::NEVER;
 	}
 
@@ -3902,25 +3902,23 @@ final class FormShapeAnalyzer
 
 	/**
 	 * Whether the receiver declares Nette's factory for the name. A class reflection cannot resolve
-	 * answers TRUE: not disproving a factory is not proving one absent, and the true answer is the one
-	 * that keeps the call descendable rather than the one that proves it inert.
+	 * answers UNKNOWN: not disproving a factory is not proving one absent, and the unknown answer is the
+	 * one that keeps the call descendable rather than the one that proves it inert.
 	 *
-	 * Every ancestor's file is recorded, not just the leaf's: the answer flips when a factory is added
-	 * anywhere in the hierarchy, and the walk entry has to be recomputed when that file changes.
+	 * Every ancestor's file is recorded, not just the leaf's: the answer flips when a factory or a
+	 * createComponent() override is added anywhere in the hierarchy, and the walk entry has to be
+	 * recomputed when that file changes.
+	 *
+	 * @return Certainty::HAPPENS|Certainty::NEVER|Certainty::UNKNOWN
 	 */
-	private function declaresComponentFactory(string $trackedClass, string $childName): bool
+	private function declaresComponentFactory(string $trackedClass, string $childName): string
 	{
-		$factory = ContainerLazyRead::factoryMethodFor($childName);
-		if ($factory === null) {
-			return false;
-		}
-
 		$provider = $this->factory->getReflectionProvider();
 		$className = ltrim($trackedClass, '\\');
 		if (!$provider->hasClass($className)) {
 			$this->cache->recorder()->recordAbsentClass($className);
 
-			return true;
+			return Certainty::UNKNOWN;
 		}
 
 		$classReflection = $provider->getClass($className);
@@ -3931,7 +3929,7 @@ final class FormShapeAnalyzer
 			}
 		}
 
-		return $classReflection->hasNativeMethod($factory);
+		return ContainerLazyRead::factoryOf($classReflection->getNativeReflection(), $childName);
 	}
 
 	private function registeringMethodContribution(ClassMethod $node, string $file, WalkContext $ctx): ?FormShape

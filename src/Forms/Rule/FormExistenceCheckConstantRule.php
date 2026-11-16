@@ -259,15 +259,11 @@ final class FormExistenceCheckConstantRule implements Rule
 	 * report a constant condition off a class nobody read. The two directions are opposite for the
 	 * same reason: whichever answer degrades is the safe one, and which that is depends on what the
 	 * consumer does with it.
+	 *
+	 * @return Certainty::HAPPENS|Certainty::NEVER|Certainty::UNKNOWN|null
 	 */
-	private function declaresComponentFactory(Type $receiverType, string $childName, DependencyTracker $scope): ?bool
+	private function declaresComponentFactory(Type $receiverType, string $childName, DependencyTracker $scope): ?string
 	{
-		$factory = ContainerLazyRead::factoryMethodFor($childName);
-		if ($factory === null) {
-			// ucfirst($name) === $name: Nette consults no factory at all, whatever the class holds.
-			return false;
-		}
-
 		$classNames = $receiverType->getObjectClassNames();
 		if (count($classNames) !== 1) {
 			return null;
@@ -278,7 +274,10 @@ final class FormExistenceCheckConstantRule implements Rule
 			return null;
 		}
 
-		return $this->reflectionProvider->getClass($classNames[0])->hasNativeMethod($factory);
+		return ContainerLazyRead::factoryOf(
+			$this->reflectionProvider->getClass($classNames[0])->getNativeReflection(),
+			$childName,
+		);
 	}
 
 }

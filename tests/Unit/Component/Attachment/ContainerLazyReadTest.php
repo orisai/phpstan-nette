@@ -2,8 +2,12 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component\Attachment;
 
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Multiplier;
+use Nette\ComponentModel\Container;
 use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
+use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
 /**
@@ -46,7 +50,7 @@ final class ContainerLazyReadTest extends BaseTestCase
 	{
 		self::assertSame(
 			Certainty::NEVER,
-			ContainerLazyRead::attachesChild('sub', Certainty::HAPPENS, true),
+			ContainerLazyRead::attachesChild('sub', Certainty::HAPPENS, Certainty::HAPPENS),
 		);
 	}
 
@@ -55,7 +59,7 @@ final class ContainerLazyReadTest extends BaseTestCase
 		foreach ([Certainty::NEVER, Certainty::MAYBE, Certainty::UNKNOWN] as $presence) {
 			self::assertSame(
 				Certainty::NEVER,
-				ContainerLazyRead::attachesChild('nope', $presence, false),
+				ContainerLazyRead::attachesChild('nope', $presence, Certainty::NEVER),
 				$presence,
 			);
 		}
@@ -69,7 +73,7 @@ final class ContainerLazyReadTest extends BaseTestCase
 	{
 		self::assertSame(
 			Certainty::HAPPENS,
-			ContainerLazyRead::attachesChild('sub', Certainty::NEVER, true),
+			ContainerLazyRead::attachesChild('sub', Certainty::NEVER, Certainty::HAPPENS),
 		);
 	}
 
@@ -77,11 +81,11 @@ final class ContainerLazyReadTest extends BaseTestCase
 	{
 		self::assertSame(
 			Certainty::MAYBE,
-			ContainerLazyRead::attachesChild('sub', Certainty::MAYBE, true),
+			ContainerLazyRead::attachesChild('sub', Certainty::MAYBE, Certainty::HAPPENS),
 		);
 		self::assertSame(
 			Certainty::MAYBE,
-			ContainerLazyRead::attachesChild('sub', Certainty::UNKNOWN, true),
+			ContainerLazyRead::attachesChild('sub', Certainty::UNKNOWN, Certainty::HAPPENS),
 		);
 	}
 
@@ -93,7 +97,7 @@ final class ContainerLazyReadTest extends BaseTestCase
 	{
 		self::assertSame(
 			Certainty::UNKNOWN,
-			ContainerLazyRead::attachesChild(null, Certainty::NEVER, false),
+			ContainerLazyRead::attachesChild(null, Certainty::NEVER, Certainty::NEVER),
 		);
 	}
 
@@ -106,7 +110,7 @@ final class ContainerLazyReadTest extends BaseTestCase
 	{
 		self::assertSame(
 			Certainty::UNKNOWN,
-			ContainerLazyRead::attachesChild('sub-inner', Certainty::NEVER, false),
+			ContainerLazyRead::attachesChild('sub-inner', Certainty::NEVER, Certainty::NEVER),
 		);
 	}
 
@@ -120,11 +124,11 @@ final class ContainerLazyReadTest extends BaseTestCase
 	{
 		self::assertSame(
 			Certainty::HAPPENS,
-			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::HAPPENS, false),
+			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::HAPPENS, Certainty::NEVER),
 		);
 		self::assertSame(
 			Certainty::HAPPENS,
-			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::HAPPENS, true),
+			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::HAPPENS, Certainty::HAPPENS),
 		);
 	}
 
@@ -132,17 +136,17 @@ final class ContainerLazyReadTest extends BaseTestCase
 	{
 		self::assertSame(
 			Certainty::HAPPENS,
-			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::NEVER, true),
+			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::NEVER, Certainty::HAPPENS),
 			'absent when the check starts, held once it has run',
 		);
 		self::assertSame(
 			Certainty::HAPPENS,
-			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::MAYBE, true),
+			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::MAYBE, Certainty::HAPPENS),
 			'held either way, so an unsure presence still answers definitely',
 		);
 		self::assertSame(
 			Certainty::HAPPENS,
-			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::UNKNOWN, true),
+			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::UNKNOWN, Certainty::HAPPENS),
 		);
 	}
 
@@ -153,7 +157,7 @@ final class ContainerLazyReadTest extends BaseTestCase
 	{
 		self::assertSame(
 			Certainty::NEVER,
-			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::NEVER, false),
+			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::NEVER, Certainty::NEVER),
 		);
 	}
 
@@ -161,11 +165,11 @@ final class ContainerLazyReadTest extends BaseTestCase
 	{
 		self::assertSame(
 			Certainty::MAYBE,
-			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::MAYBE, false),
+			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::MAYBE, Certainty::NEVER),
 		);
 		self::assertSame(
 			Certainty::MAYBE,
-			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::UNKNOWN, false),
+			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::UNKNOWN, Certainty::NEVER),
 		);
 	}
 
@@ -173,11 +177,62 @@ final class ContainerLazyReadTest extends BaseTestCase
 	{
 		self::assertSame(
 			Certainty::UNKNOWN,
-			ContainerLazyRead::holdsChildAfterRead(null, Certainty::HAPPENS, true),
+			ContainerLazyRead::holdsChildAfterRead(null, Certainty::HAPPENS, Certainty::HAPPENS),
 		);
 		self::assertSame(
 			Certainty::UNKNOWN,
-			ContainerLazyRead::holdsChildAfterRead('sub-inner', Certainty::NEVER, false),
+			ContainerLazyRead::holdsChildAfterRead('sub-inner', Certainty::NEVER, Certainty::NEVER),
+		);
+	}
+
+	public function testAnUnreadFactoryAttachesUnknownUnlessTheChildIsHeld(): void
+	{
+		self::assertSame(
+			Certainty::NEVER,
+			ContainerLazyRead::attachesChild('sub', Certainty::HAPPENS, Certainty::UNKNOWN),
+		);
+		foreach ([Certainty::NEVER, Certainty::MAYBE, Certainty::UNKNOWN] as $presence) {
+			self::assertSame(
+				Certainty::UNKNOWN,
+				ContainerLazyRead::attachesChild('sub', $presence, Certainty::UNKNOWN),
+				$presence,
+			);
+		}
+	}
+
+	public function testAnUnreadFactoryMakesTheCheckMaybeUnlessTheChildIsHeld(): void
+	{
+		self::assertSame(
+			Certainty::HAPPENS,
+			ContainerLazyRead::holdsChildAfterRead('sub', Certainty::HAPPENS, Certainty::UNKNOWN),
+		);
+		foreach ([Certainty::NEVER, Certainty::MAYBE, Certainty::UNKNOWN] as $presence) {
+			self::assertSame(
+				Certainty::MAYBE,
+				ContainerLazyRead::holdsChildAfterRead('sub', $presence, Certainty::UNKNOWN),
+				$presence,
+			);
+		}
+	}
+
+	public function testAnOverriddenCreateComponentLeavesTheFactoryUnknown(): void
+	{
+		self::assertSame(
+			Certainty::UNKNOWN,
+			ContainerLazyRead::factoryOf(new ReflectionClass(Multiplier::class), 'sub'),
+		);
+		self::assertSame(
+			Certainty::UNKNOWN,
+			ContainerLazyRead::factoryOf(new ReflectionClass(Multiplier::class), 'Sub'),
+			'an override may create a capitalised name too',
+		);
+		self::assertSame(
+			Certainty::NEVER,
+			ContainerLazyRead::factoryOf(new ReflectionClass(Control::class), 'sub'),
+		);
+		self::assertSame(
+			Certainty::NEVER,
+			ContainerLazyRead::factoryOf(new ReflectionClass(Container::class), 'sub'),
 		);
 	}
 

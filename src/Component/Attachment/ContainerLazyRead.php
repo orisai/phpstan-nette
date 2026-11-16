@@ -2,7 +2,11 @@
 
 namespace OriPhpstan\Nette\Component\Attachment;
 
+use Nette\Application\UI\Component as UiComponent;
+use Nette\ComponentModel\Container;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
+use ReflectionClass;
+use function in_array;
 use function strpos;
 use function ucfirst;
 
@@ -29,6 +33,10 @@ use function ucfirst;
  * not this one's). The call attaches definitely only where both point the other way: the child is
  * definitely absent AND a factory exists, in which case the call either returns an attached component
  * or throws - `createComponent()` refuses to let a factory neither return nor attach one.
+ *
+ * Only the convention's own `createComponent()` (CONVENTION_CLASSES) reads that way. A receiver overriding it
+ * (Multiplier, a replicator, an application's generic factory) creates whatever its unread body decides, so
+ * its factory is UNKNOWN and so is what the read attaches.
  *
  * The approximation this retires read the CALLEE'S BODY and asked whether every path through it
  * reached a registration. That bar existed for this one method: `getComponent()` registers inside an
@@ -59,6 +67,10 @@ final class ContainerLazyRead
 	 */
 	public const FACTORY_PREFIX = 'createComponent';
 
+	// The createComponent() bodies that dispatch on that convention and nothing else; any other one decides itself
+	// what a name creates (Multiplier, a replicator, an application's generic factory), and is not read.
+	public const CONVENTION_CLASSES = [Container::class, UiComponent::class];
+
 	private const NAME_SEPARATOR = '-';
 
 	private function __construct()
@@ -78,23 +90,45 @@ final class ContainerLazyRead
 	}
 
 	/**
+	 * @param ReflectionClass<covariant object> $receiver
+	 * @return Certainty::HAPPENS|Certainty::NEVER|Certainty::UNKNOWN
+	 */
+	public static function factoryOf(ReflectionClass $receiver, string $childName): string
+	{
+		if (
+			$receiver->hasMethod('createComponent')
+			&& !in_array(
+				$receiver->getMethod('createComponent')->getDeclaringClass()->getName(),
+				self::CONVENTION_CLASSES,
+				true,
+			)
+		) {
+			return Certainty::UNKNOWN;
+		}
+
+		$factory = self::factoryMethodFor($childName);
+
+		return $factory !== null && $receiver->hasMethod($factory) ? Certainty::HAPPENS : Certainty::NEVER;
+	}
+
+	/**
 	 * The Certainty that a `getComponent(…)` call attaches a child named $childName to its receiver,
 	 * given what the caller knows about that child's presence and about the receiver's factories.
 	 * UNKNOWN for a name the caller could not read, which is the default every unproven edge degrades
 	 * to.
 	 */
-	public static function attachesChild(
-		?string $childName,
-		string $childPresence,
-		bool $receiverDeclaresFactory
-	): string
+	public static function attachesChild(?string $childName, string $childPresence, string $factory): string
 	{
 		if ($childName === null || strpos($childName, self::NAME_SEPARATOR) !== false) {
 			return Certainty::UNKNOWN;
 		}
 
-		if ($childPresence === Certainty::HAPPENS || !$receiverDeclaresFactory) {
+		if ($childPresence === Certainty::HAPPENS || $factory === Certainty::NEVER) {
 			return Certainty::NEVER;
+		}
+
+		if ($factory !== Certainty::HAPPENS) {
+			return Certainty::UNKNOWN;
 		}
 
 		return $childPresence === Certainty::NEVER ? Certainty::HAPPENS : Certainty::MAYBE;
@@ -123,18 +157,18 @@ final class ContainerLazyRead
 	 * name at all is the CALLER's to establish before asking - that predicate is component-path
 	 * semantics and lives in ComponentPath, which this namespace does not read.
 	 */
-	public static function holdsChildAfterRead(
-		?string $childName,
-		string $childPresence,
-		bool $receiverDeclaresFactory
-	): string
+	public static function holdsChildAfterRead(?string $childName, string $childPresence, string $factory): string
 	{
 		if ($childName === null || strpos($childName, self::NAME_SEPARATOR) !== false) {
 			return Certainty::UNKNOWN;
 		}
 
-		if ($childPresence === Certainty::HAPPENS || $receiverDeclaresFactory) {
+		if ($childPresence === Certainty::HAPPENS || $factory === Certainty::HAPPENS) {
 			return Certainty::HAPPENS;
+		}
+
+		if ($factory !== Certainty::NEVER) {
+			return Certainty::MAYBE;
 		}
 
 		return $childPresence === Certainty::NEVER ? Certainty::NEVER : Certainty::MAYBE;

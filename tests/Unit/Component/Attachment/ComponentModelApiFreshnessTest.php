@@ -6,6 +6,7 @@ use ArrayAccess as PhpArrayAccess;
 use Nette\Application\UI\Component as UiComponent;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form as UiForm;
+use Nette\Application\UI\Multiplier;
 use Nette\Application\UI\Presenter;
 use Nette\ComponentModel\ArrayAccess;
 use Nette\ComponentModel\Component;
@@ -20,6 +21,7 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
+use OriPhpstan\Nette\Forms\Shape\Certainty;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
@@ -151,6 +153,21 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 		// attaches nothing although a same-named factory is declared one line up.
 		self::assertFalse(isset($withFactory['Sub']));
 		self::assertSame(['sub'], $this->childNames($withFactory));
+	}
+
+	public function testOnlyTheConventionClassesDispatchOnTheFactoryConvention(): void
+	{
+		foreach (ContainerLazyRead::CONVENTION_CLASSES as $class) {
+			self::assertSame($class, (new ReflectionMethod($class, 'createComponent'))->getDeclaringClass()->getName());
+		}
+
+		$multiplier = new Multiplier(static fn (): Control => new class extends Control {
+
+		});
+
+		self::assertSame($multiplier->getComponent('Sub'), $multiplier['Sub']);
+		self::assertSame(['Sub'], $this->childNames($multiplier), 'an override creates what no factory method names');
+		self::assertSame(Certainty::UNKNOWN, ContainerLazyRead::factoryOf(new ReflectionClass($multiplier), 'Sub'));
 	}
 
 	/**

@@ -1234,6 +1234,8 @@ The shape of a form — its children, their classes and values — is inferred w
 - `add*` methods registered through `extensionMethod()` are not real methods — no shape is inferred for them. Add a
   real method instead.
 - A component name which is not a constant string opens the shape; nothing is reported on an open shape.
+- A form overriding `createComponent()` (a generic factory, a replicator) may create any name its body decides: a
+  `getComponent()` read on it opens the shape, and an existence check on a name it does not hold is not reported.
 - A helper typed `function (Form $form)` is analysed once for all its callers; a field present at any call site counts
   as present in it.
 - A container pulled into a variable and passed around (`$section = $form['section']`) opens the whole form's shape.
