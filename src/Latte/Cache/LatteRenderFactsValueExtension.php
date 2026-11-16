@@ -37,7 +37,9 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 	}
 
 	// For a reader that reports nothing at the renderer's lines - a template - so that a comment or
-	// a blank line in the renderer re-analyses only the renderer.
+	// a blank line in the renderer re-analyses only the renderer. A template reads which renderers reach it from the
+	// discovery store file it references, never the renderer's candidates and probes: a template created or deleted
+	// beside it changes those, and re-analyses only the templates whose records change.
 	public static function sitelessKey(string $className): string
 	{
 		return self::SITELESS_PREFIX . $className;
@@ -60,7 +62,14 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 			return 'unavailable:' . get_class($e);
 		}
 
-		return $siteless ? sha1(serialize(self::withoutSites($facts->toArray()))) : $facts->getCanonicalHash();
+		if (!$siteless) {
+			return $facts->getCanonicalHash();
+		}
+
+		$data = $facts->toArray();
+		unset($data['discovery']);
+
+		return sha1(serialize(self::withoutSites($data)));
 	}
 
 	public function keyToResultCache(string $key): string

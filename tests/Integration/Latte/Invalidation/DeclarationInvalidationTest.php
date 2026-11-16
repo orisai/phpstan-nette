@@ -199,7 +199,7 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 						"<i>part</i>\n",
 					),
 					'expect' => self::blockErrors(null),
-					'maxReanalysed' => 8,
+					'reanalysed' => ['blk/defs.latte', 'blk/part.latte', 'blk/user.latte'],
 				],
 			],
 			static fn (InvalidationScenario $scenario) => self::seedBlocks($scenario),

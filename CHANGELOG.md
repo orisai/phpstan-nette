@@ -205,6 +205,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- Latte: creating or renaming a template re-analyses the renderers whose facts change, the new template and the
+  templates whose renderers change, no longer every template and discovery store file: the generated template, store
+  and narrowing-slice classes are `@api` for shipmonk/dead-code-detector (each narrowing store file is rewritten once),
+  and a template's dependency on its renderers leaves out their discovery candidates
 - PHPDoc cache: a PHP file's name scopes cached while it was only read (outside the analysed paths) are no longer
   served once it is analysed, and the other way around, also with Latte off; a run of only some paths used to hide the
   PHPDoc of anonymous classes in function bodies from the next full run

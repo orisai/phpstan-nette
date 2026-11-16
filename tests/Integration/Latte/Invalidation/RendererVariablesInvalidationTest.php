@@ -125,10 +125,9 @@ final class RendererVariablesInvalidationTest extends LatteInvalidationMatrixCas
 						'pdf/agreement-cs.latte:1 :: property.nonObject :: Cannot access property $length on string.',
 						'pdf/agreement-sk.latte:1 :: property.nonObject :: Cannot access property $length on string.',
 					],
-					// The renderer, the templates it renders, the created one, and the known over-invalidation of
-					// creating a template: the base corpus's template and its store file, whose name holds the
-					// scratch path.
-					'maxReanalysed' => 5,
+					// The renderer and the created template; the other one has an error, and PHPStan re-analyses every
+					// file with an error when a file appears.
+					'reanalysed' => ['ScratchPdfRenderer.php', 'pdf/agreement-cs.latte', 'pdf/agreement-sk.latte'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete($matching),

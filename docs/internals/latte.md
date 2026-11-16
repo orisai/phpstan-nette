@@ -2410,6 +2410,18 @@ changed assignment, a changed path and a changed type source re-analyse the temp
 shift above an assignment and an assignment moved across the render; `RendererVariablesWorkerAgreementTest` a single
 process against spawned workers.
 
+**Creating a template.** A new analysed file makes PHPStan re-analyse every file that has an error, an ignored one
+and a collected-data rule's (shipmonk/dead-code-detector's) included, since the new file may declare a symbol one of
+them misses. The generated classes — a compiled template's `LatteTpl_*`, a discovery store file's `LatteDiscovery_*`, a
+narrowing slice's `LatteSlice_*` — are `@api` (`LatteRoutingParser::markedAsApi()`, the store writers), which
+dead-code-detector reads as used, so they carry no such error and a created template no longer re-analyses every
+template and store file. The template-side value of a renderer's facts (`LatteRenderFactsValueExtension::sitelessKey()`)
+leaves out the discovery candidates and probes: which renderers reach a template comes from its store file, so a
+template matched by a pattern appearing re-analyses the renderer, the new template and the templates whose records
+change, not every template the renderer reaches. A template with an error of its own is still re-analysed when any file
+appears — PHPStan's own rule (the pattern test's `agreement-cs.latte`). The `ignoreErrors` entries for the generated
+members stay for a consumer that turns the `@api` provider off.
+
 **Limitations.**
 
 - Only statement-level writes are read: an assignment inside an expression (`$a = $template->x = …`, a condition) is
