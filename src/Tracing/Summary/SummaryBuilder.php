@@ -26,6 +26,7 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Match_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Throw_;
@@ -306,7 +307,10 @@ final class SummaryBuilder
 		}
 
 		if ($expr instanceof New_ && $expr->class instanceof ClassLike) {
-			return self::callsOfList($expr->args, $closures);
+			$program = self::callsOfList($expr->args, $closures);
+			$program[] = new CallSite($expr);
+
+			return $program;
 		}
 
 		if ($expr instanceof Ternary) {
@@ -371,6 +375,8 @@ final class SummaryBuilder
 			$expr instanceof MethodCall
 			|| $expr instanceof StaticCall
 			|| ($expr instanceof FuncCall && $expr->name instanceof Name)
+			|| (($expr instanceof FuncCall || $expr instanceof NullsafeMethodCall) && !$expr->isFirstClassCallable())
+			|| $expr instanceof New_
 		) {
 			$program[] = new CallSite($expr);
 		}

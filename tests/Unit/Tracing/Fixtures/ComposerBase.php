@@ -2,7 +2,9 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures;
 
+use Closure;
 use Exception;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Outside\ComposerOutside;
 use Throwable;
 
 abstract class ComposerBase
@@ -127,6 +129,34 @@ abstract class ComposerBase
 	protected static function lexical(): void
 	{
 		mark('baseLexical');
+	}
+
+	/**
+	 * @param mixed $traced
+	 * @param mixed $unknown
+	 */
+	public function opaque($traced, $unknown, callable $callback, string $plain): void
+	{
+		$unknown->call($traced);
+		$callback($traced);
+		$unknown->call($plain);
+		ComposerOutside::followed($traced);
+		ComposerOutside::modelled($traced);
+		ComposerOutside::followed($plain);
+		$this->byReference($traced);
+		Closure::fromCallable($traced);
+		ComposerOutside::chain1($traced);
+		$unknown->later(static function (): void {
+			mark('inCallback');
+		});
+	}
+
+	/**
+	 * @param mixed $value
+	 */
+	private function byReference(&$value): void
+	{
+		mark('byReferenceEntered');
 	}
 
 }

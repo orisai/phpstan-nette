@@ -3,7 +3,15 @@
 namespace OriPhpstan\Nette\Tracing\Nette;
 
 use Nette\Application\UI\Component;
+use Nette\Application\UI\Control;
 use Nette\Application\UI\Presenter;
+use Nette\Application\UI\Renderable;
+use Nette\Application\UI\SignalReceiver;
+use Nette\Application\UI\StatePersistent;
+use Nette\ComponentModel\Component as ModelComponent;
+use Nette\ComponentModel\Container;
+use Nette\ComponentModel\IComponent;
+use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use PhpParser\Node\Arg;
@@ -21,6 +29,7 @@ use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
@@ -57,6 +66,22 @@ final class NetteModel
 	// switch() (3.2+): the action or render method of another action runs instead.
 	public const ABORT_SWITCH = Flow::ABORT_PREFIX . 'switch';
 
+	// The nette/application and nette/component-model classes the model answers for: a method they declare is never
+	// followed. What it does to the request is boundaryCall()'s; what it does to a domain's objects is nothing, which
+	// NetteModelParityTest pins by running them.
+	public const MODELLED_CLASSES = [
+		IComponent::class,
+		IContainer::class,
+		ModelComponent::class,
+		Container::class,
+		Component::class,
+		Control::class,
+		Presenter::class,
+		SignalReceiver::class,
+		StatePersistent::class,
+		Renderable::class,
+	];
+
 	private const RESPONSES = [
 		Component::class => ['redirect', 'redirectpermanent'],
 		Presenter::class => ['redirecturl', 'forward', 'sendresponse', 'sendjson', 'sendpayload', 'terminate'],
@@ -84,8 +109,16 @@ final class NetteModel
 		}
 	}
 
+	public function models(ReflectionMethod $target): bool
+	{
+		$class = $target->getDeclaringClass()->getName();
+
+		return in_array($class, self::MODELLED_CLASSES, true)
+			|| isset($this->earlyTerminating[strtolower($class) . '::' . strtolower($target->getName())]);
+	}
+
 	/**
-	 * @param MethodCall|StaticCall $call
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @return array{string, PathState}|null
 	 */
 	public function boundaryCall(ReflectionMethod $target, $call, PathState $state): ?array
@@ -280,7 +313,7 @@ final class NetteModel
 	}
 
 	/**
-	 * @param MethodCall|StaticCall $call
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
 	private static function literalArgument($call): ?string
 	{

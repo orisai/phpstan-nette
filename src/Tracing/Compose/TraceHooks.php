@@ -3,9 +3,12 @@
 namespace OriPhpstan\Nette\Tracing\Compose;
 
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Stmt;
+use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
 
 // What a domain and a lifecycle model add to plain control flow.
@@ -17,11 +20,15 @@ interface TraceHooks
 	// True when the call's effects are accounted for apart, so the composer neither enters nor models it.
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool;
 
+	// True when a tested model answers for the method, so a body outside the first-party paths is not followed:
+	// boundaryCall() gives its effect.
+	public function models(ReflectionMethod $target, Frame $frame): bool;
+
 	// A call the composer does not enter: the flow bucket the path leaves by and the path, or null when the call
 	// has no modelled effect.
 
 	/**
-	 * @param MethodCall|StaticCall $call
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @return array{string, PathState}|null
 	 */
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array;
@@ -32,5 +39,15 @@ interface TraceHooks
 
 	// Whether a branch condition holds on a path: true, false, or null when that path does not decide it.
 	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool;
+
+	// Whether the call hands a value the domain traces over: as its receiver, as an argument, nested in one, or
+	// captured by reference by a closure it is passed. Only then is a body of another object followed.
+	public function handsOver(CallLike $call, Frame $frame): bool;
+
+	// A call whose body is not read: what it is handed may have changed in any way.
+	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState;
+
+	// The class of a receiver other than $this, self, static or parent, when the domain can type it without a scope.
+	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection;
 
 }

@@ -404,7 +404,6 @@ services:
 			discoveryResolver: @latteDiscoveryResolver
 			absentClassLog: @latteAbsentClassLog
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
-			vendorFollow: @orisai.nette.configuration::get(latte.followVendor)
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
 		autowired: false
 
@@ -426,7 +425,6 @@ services:
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			reflectionProvider: @reflectionProvider
 			absentClassLog: @latteAbsentClassLog
-			followVendor: @orisai.nette.configuration::get(latte.followVendor)
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
 		autowired: false
 

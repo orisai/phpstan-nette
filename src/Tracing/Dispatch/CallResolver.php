@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Tracing\Dispatch;
 
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
@@ -17,7 +18,7 @@ final class CallResolver
 {
 
 	/**
-	 * @param MethodCall|StaticCall $call
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
 	public function resolve($call, ClassReflection $entryClass, ClassReflection $declaringClass): ?ReflectionMethod
 	{
@@ -34,11 +35,11 @@ final class CallResolver
 	}
 
 	/**
-	 * @param MethodCall|StaticCall $call
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
 	public function receiverClass($call, ClassReflection $entryClass, ClassReflection $declaringClass): ?ClassReflection
 	{
-		if ($call instanceof MethodCall) {
+		if ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) {
 			return $call->var instanceof Variable && $call->var->name === 'this' ? $entryClass : null;
 		}
 

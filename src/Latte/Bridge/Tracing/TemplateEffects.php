@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
@@ -39,6 +40,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\MixedType;
@@ -51,7 +53,9 @@ use ReflectionProperty;
 use Throwable;
 use function array_filter;
 use function array_flip;
+use function array_keys;
 use function array_merge;
+use function array_unique;
 use function array_values;
 use function count;
 use function get_class;
@@ -96,6 +100,9 @@ final class TemplateEffects
 
 	/** @var array<string, array{templates: array<string, string>, engines: array<string, string>}> */
 	private array $origins = [];
+
+	/** @var array<string, bool> */
+	private array $reassigned = [];
 
 	private ?TemplateLocators $locators;
 
@@ -184,10 +191,10 @@ final class TemplateEffects
 			}
 		}
 
-		if ($stmt instanceof Expression && $stmt->expr instanceof Assign) {
-			$init = $this->init($stmt->expr, $frame);
+		if ($stmt instanceof Expression && ($stmt->expr instanceof Assign || $stmt->expr instanceof Expr\AssignRef)) {
+			$init = $stmt->expr instanceof Assign ? $this->init($stmt->expr, $frame) : null;
 
-			return $init === null ? [] : [$init];
+			return $init === null ? $this->escapes($stmt->expr, $frame, $origins) : [$init];
 		}
 
 		if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
@@ -1405,6 +1412,14 @@ final class TemplateEffects
 	private function receiver(Expr $expr, Frame $frame, array $origins): ?array
 	{
 		if ($expr instanceof Variable && is_string($expr->name)) {
+			if ($expr->name === 'this') {
+				$bound = $frame->boundThis();
+
+				return $bound === null
+					? null
+					: $this->receiver($bound[0], $bound[1], $this->originsOf($bound[1], $bound[1]->getNode()));
+			}
+
 			if (isset($origins['templates'][$expr->name])) {
 				return [$origins['templates'][$expr->name], false];
 			}
@@ -1413,7 +1428,28 @@ final class TemplateEffects
 				return [$origins['engines'][$expr->name], true];
 			}
 
+			$captured = $this->captured($expr->name, $frame);
+			if ($captured !== null) {
+				return $this->receiver($captured, $frame->getEnclosing() ?? $frame, $this->originsOf(
+					$frame->getEnclosing() ?? $frame,
+					($frame->getEnclosing() ?? $frame)->getNode(),
+				));
+			}
+
 			return $this->boundReceiver($expr->name, $frame);
+		}
+
+		if (
+			$frame->isForeign()
+			&& $expr instanceof PropertyFetch
+			&& $expr->var instanceof Variable
+			&& $expr->var->name === 'this'
+		) {
+			$template = $this->receiver($expr->var, $frame, $origins);
+
+			return $template !== null && !$template[1] && $this->isEngineValue($expr, $frame)
+				? [$template[0], true]
+				: null;
 		}
 
 		if (
@@ -1468,11 +1504,11 @@ final class TemplateEffects
 	}
 
 	/**
-	 * @param ClassMethod|Function_ $node
+	 * @param ClassMethod|Function_|Closure $node
 	 */
 	private function reassigns($node, string $name): bool
 	{
-		return BodyNodes::find(
+		return $this->reassigned[spl_object_id($node) . "\0" . $name] ??= BodyNodes::find(
 			$node->stmts ?? [],
 			static fn (Node $candidate): bool => ($candidate instanceof Assign
 					|| $candidate instanceof AssignOp
@@ -1505,6 +1541,33 @@ final class TemplateEffects
 	{
 		$entry = $frame->getEntryClass();
 		$lexical = $frame->getLexicalClass();
+		$holder = null;
+		if (
+			$expr instanceof PropertyFetch
+			&& $expr->name instanceof Identifier
+			&& $expr->name->toString() === TemplateRecognizer::TEMPLATE_PROPERTY
+		) {
+			$holder = $expr->var;
+		} elseif (
+			$expr instanceof MethodCall
+			&& $expr->name instanceof Identifier
+			&& strtolower($expr->name->toString()) === 'gettemplate'
+			&& $expr->args === []
+		) {
+			$holder = $expr->var;
+		}
+
+		if ($holder !== null) {
+			$onThis = $holder instanceof Variable && $holder->name === 'this';
+			if ((!$onThis || $frame->isForeign()) && $this->isRenderer($holder, $frame)) {
+				return TemplateTraceState::OWN;
+			}
+
+			if ($frame->isForeign()) {
+				return null;
+			}
+		}
+
 		if (!$this->recognizer->isTemplateOrigin($expr, $entry, $lexical)) {
 			return null;
 		}
@@ -1529,7 +1592,7 @@ final class TemplateEffects
 	 */
 	private function originsOf(Frame $frame, $node): array
 	{
-		$key = $frame->getKey() . "\0" . $frame->getEntryClass()->getName();
+		$key = $frame->getKey() . "\0" . $frame->getEntryClass()->getName() . "\0" . ($frame->isForeign() ? 'f' : 'o');
 		if (isset($this->origins[$key])) {
 			return $this->origins[$key];
 		}
@@ -1592,6 +1655,283 @@ final class TemplateEffects
 		}
 
 		return $this->origins[$key] = ['templates' => $templates, 'engines' => $engines];
+	}
+
+	// The value an expression of a closure body reads from the frame the closure is written in: a variable it captures
+	// by `use`, or any variable of an arrow function that is not its parameter.
+	private function captured(string $name, Frame $frame): ?Variable
+	{
+		$node = $frame->getNode();
+		if ($frame->getEnclosing() === null || (!$node instanceof Closure && !$node instanceof ArrowFunction)) {
+			return null;
+		}
+
+		foreach ($node->params as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $name) {
+				return null;
+			}
+		}
+
+		if ($node instanceof ArrowFunction) {
+			return new Variable($name);
+		}
+
+		foreach ($node->uses as $use) {
+			if ($use->var->name === $name) {
+				return $this->reassigns($node, $name) ? null : new Variable($name);
+			}
+		}
+
+		return null;
+	}
+
+	// The traced renderer itself: $this of a body the trace runs on it, a parameter bound to it, or the $this of a
+	// body entered on it from another object's.
+	private function isRenderer(Expr $expr, Frame $frame): bool
+	{
+		if (!$expr instanceof Variable || !is_string($expr->name)) {
+			return false;
+		}
+
+		if ($expr->name === 'this') {
+			if ($frame->isFree()) {
+				return false;
+			}
+
+			if (!$frame->isForeign()) {
+				return true;
+			}
+
+			$bound = $frame->boundThis();
+
+			return $bound !== null && $this->isRenderer($bound[0], $bound[1]);
+		}
+
+		$captured = $this->captured($expr->name, $frame);
+		if ($captured !== null) {
+			return $this->isRenderer($captured, $frame->getEnclosing() ?? $frame);
+		}
+
+		$node = $frame->getNode();
+		if ((!$node instanceof ClassMethod && !$node instanceof Function_) || $this->reassigns($node, $expr->name)) {
+			return false;
+		}
+
+		$bound = $frame->boundParameter($expr->name);
+
+		return $bound !== null && $this->isRenderer($bound[0], $bound[1]);
+	}
+
+	// The template objects a value may be or hold: a template or engine, the renderer holding its own template, an
+	// array or a choice of such values, or a closure capturing one by reference. `[$this, 'method']` names a method
+	// to call, which the trace runs as one an outside caller may call.
+
+	/**
+	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
+	 * @return list<string>
+	 */
+	private function carriers(Expr $expr, Frame $frame, array $origins, int $depth = 0): array
+	{
+		if ($depth > 8) {
+			return [];
+		}
+
+		if ($expr instanceof Array_) {
+			if (
+				count($expr->items) === 2
+				&& $expr->items[1]->value instanceof String_
+				&& $expr->items[0]->key === null
+				&& $this->isRenderer($expr->items[0]->value, $frame)
+			) {
+				return [];
+			}
+
+			$found = [];
+			foreach ($expr->items as $item) {
+				$found = array_merge($found, $this->carriers($item->value, $frame, $origins, $depth + 1));
+			}
+
+			return array_values(array_unique($found));
+		}
+
+		if ($expr instanceof Expr\Ternary) {
+			return array_values(array_unique(array_merge(
+				$expr->if === null ? $this->carriers($expr->cond, $frame, $origins, $depth + 1) : $this->carriers(
+					$expr->if,
+					$frame,
+					$origins,
+					$depth + 1,
+				),
+				$this->carriers($expr->else, $frame, $origins, $depth + 1),
+			)));
+		}
+
+		if ($expr instanceof BinaryOp\Coalesce) {
+			return array_values(array_unique(array_merge(
+				$this->carriers($expr->left, $frame, $origins, $depth + 1),
+				$this->carriers($expr->right, $frame, $origins, $depth + 1),
+			)));
+		}
+
+		if ($expr instanceof Expr\Match_) {
+			$found = [];
+			foreach ($expr->arms as $arm) {
+				$found = array_merge($found, $this->carriers($arm->body, $frame, $origins, $depth + 1));
+			}
+
+			return array_values(array_unique($found));
+		}
+
+		if ($expr instanceof Assign || $expr instanceof Expr\AssignRef) {
+			return $this->carriers($expr->expr, $frame, $origins, $depth + 1);
+		}
+
+		if ($expr instanceof Closure) {
+			$found = [];
+			foreach ($expr->uses as $use) {
+				if ($use->byRef) {
+					$found = array_merge($found, $this->carriers($use->var, $frame, $origins, $depth + 1));
+				}
+			}
+
+			return array_values(array_unique($found));
+		}
+
+		if ($this->isRenderer($expr, $frame)) {
+			return [TemplateTraceState::OWN];
+		}
+
+		$receiver = $this->receiver($expr, $frame, $origins);
+
+		return $receiver === null ? [] : [$receiver[0]];
+	}
+
+	public function handsOver(Expr\CallLike $call, Frame $frame): bool
+	{
+		$origins = $this->originsOf($frame, $frame->getNode());
+		$values = [];
+		if ($call instanceof MethodCall || $call instanceof Expr\NullsafeMethodCall) {
+			if (!$this->isDomainCall($call, $frame, $origins)) {
+				$values[] = $call->var;
+			}
+		} elseif ($call instanceof StaticCall && $call->class instanceof Expr) {
+			$values[] = $call->class;
+		} elseif ($call instanceof Expr\FuncCall && $call->name instanceof Expr) {
+			$values[] = $call->name;
+		}
+
+		if (!$call->isFirstClassCallable()) {
+			foreach ($call->getArgs() as $arg) {
+				$values[] = $arg->value;
+			}
+		}
+
+		foreach ($values as $value) {
+			if ($this->carriers($value, $frame, $origins) !== []) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// A method of a template object or its engine whose effect the domain reads off the statement itself, whatever
+	// class the receiver is typed with.
+
+	/**
+	 * @param MethodCall|Expr\NullsafeMethodCall $call
+	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
+	 */
+	private function isDomainCall(Expr $call, Frame $frame, array $origins): bool
+	{
+		return $call->name instanceof Identifier
+			&& in_array(strtolower($call->name->toString()), TemplateApi::METHODS, true)
+			&& $this->receiver($call->var, $frame, $origins) !== null;
+	}
+
+	// Every template object a call whose body is not read is handed may have any variable, filter, function and
+	// tag afterwards.
+
+	/**
+	 * @return list<Effect>
+	 */
+	public function opaqueEffects(OpaqueCall $opaque, Frame $frame): array
+	{
+		$origins = $this->originsOf($frame, $frame->getNode());
+		$call = $opaque->getCall();
+		$identities = [];
+		foreach ($opaque->getHanded() as $value) {
+			if (
+				($call instanceof MethodCall || $call instanceof Expr\NullsafeMethodCall)
+				&& $value === $call->var
+				&& $this->isDomainCall($call, $frame, $origins)
+			) {
+				continue;
+			}
+
+			foreach ($this->carriers($value, $frame, $origins) as $identity) {
+				$identities[$identity] = true;
+			}
+		}
+
+		return self::openings(array_keys($identities), CallableFact::OPEN_UNREAD_CALL);
+	}
+
+	// A template object assigned anywhere but to a local the trace tracks as holding it - a property, an array
+	// element, another local - is out of the trace's sight from there on.
+
+	/**
+	 * @param Assign|Expr\AssignRef $assign
+	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
+	 * @return list<Effect>
+	 */
+	private function escapes(Expr $assign, Frame $frame, array $origins): array
+	{
+		$var = $assign->var;
+		if (
+			$var instanceof Variable
+			&& is_string($var->name)
+			&& (isset($origins['templates'][$var->name]) || isset($origins['engines'][$var->name]))
+		) {
+			return [];
+		}
+
+		return self::openings($this->carriers($assign->expr, $frame, $origins), CallableFact::OPEN_STORED);
+	}
+
+	/**
+	 * @param list<string> $identities
+	 * @param CallableFact::OPEN_* $reason
+	 * @return list<Effect>
+	 */
+	private static function openings(array $identities, string $reason): array
+	{
+		$effects = [];
+		foreach ($identities as $identity) {
+			foreach ([
+				TemplateRegistry::VARIABLE,
+				TemplateRegistry::FILTER,
+				TemplateRegistry::FUNCTION,
+				TemplateRegistry::TAG,
+			] as $type) {
+				$effects[] = ['kind' => 'open', 'identity' => $identity, 'type' => $type, 'reason' => $reason];
+			}
+		}
+
+		return $effects;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	public function receiverClass(Expr $receiver, Frame $frame, array &$readSet): ?ClassReflection
+	{
+		$classNames = $this->typer->typeOf($receiver, $frame, $readSet)->getObjectClassNames();
+		if (count($classNames) !== 1 || !$this->recognizer->hasClass($classNames[0])) {
+			return null;
+		}
+
+		return $this->recognizer->classReflectionOfType(new ObjectType($classNames[0]));
 	}
 
 	private static function isCreateTemplateFrame(Frame $frame): bool

@@ -31,10 +31,8 @@ final class RenderContextTracerTest extends PHPStanTestCase
 
 	use VersionGroupGate;
 
-	public function testAVendorBodyIsNotEnteredUnlessTheFollowTableNamesIt(): void
+	public function testAVendorBodyTheTracedObjectRunsIsFollowed(): void
 	{
-		self::assertSame([], $this->walk([])->factsFor(FollowedGridControl::class)->getRenderContexts());
-
 		self::assertSame(
 			[
 				[
@@ -43,13 +41,17 @@ final class RenderContextTracerTest extends PHPStanTestCase
 					'filters' => ['cell' => true, 'vendorBuilt' => true],
 				],
 			],
-			self::describe($this->walk([[FollowedGridReplica::class, 'render']])->factsFor(FollowedGridControl::class)),
+			self::describe($this->walk()->factsFor(FollowedGridControl::class)),
+		);
+		self::assertSame(
+			[],
+			$this->walk()->factsFor(FollowedGridControl::class)->getRenderContexts()[0]->getOpenings(),
 		);
 
 		$replica = (new ReflectionClass(FollowedGridReplica::class))->getFileName();
 		self::assertContains(
 			$replica,
-			$this->walk([FollowedGridReplica::class . '::render'])->factsFor(FollowedGridControl::class)->getReadSet(),
+			$this->walk()->factsFor(FollowedGridControl::class)->getReadSet(),
 			'a followed vendor body is an input of the facts',
 		);
 	}
@@ -59,7 +61,7 @@ final class RenderContextTracerTest extends PHPStanTestCase
 	public function testManyActionsAndSequentialBranchesStaySmall(): void
 	{
 		$start = hrtime(true);
-		$facts = $this->walk([])->factsFor(StressPresenter::class);
+		$facts = $this->walk()->factsFor(StressPresenter::class);
 		$elapsed = (hrtime(true) - $start) / 1e9;
 
 		$contexts = $facts->getRenderContexts();
@@ -122,7 +124,7 @@ final class RenderContextTracerTest extends PHPStanTestCase
 	 */
 	private function linked(): array
 	{
-		$discovery = $this->walk([])->factsFor(PatternRenderer::class)->getDiscovery();
+		$discovery = $this->walk()->factsFor(PatternRenderer::class)->getDiscovery();
 		self::assertNotNull($discovery);
 		$linked = [];
 		foreach ($discovery->getViewCandidates() as $candidates) {
@@ -154,10 +156,7 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		);
 	}
 
-	/**
-	 * @param list<array{string, string}|string> $follow
-	 */
-	private function walk(array $follow): PhpRenderWalk
+	private function walk(): PhpRenderWalk
 	{
 		$appRoot = realpath(__DIR__ . '/../Fixtures/App');
 		self::assertNotFalse($appRoot);
@@ -171,9 +170,6 @@ final class RenderContextTracerTest extends PHPStanTestCase
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
-			null,
-			[],
-			$follow,
 		);
 	}
 

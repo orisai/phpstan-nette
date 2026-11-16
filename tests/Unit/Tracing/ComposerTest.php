@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Tracing;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
@@ -12,18 +13,23 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PHPStan\Parser\Parser;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\ComposerChild;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Outside\ComposerOutside;
 use function assert;
+use function in_array;
 use function realpath;
 use function strlen;
 use function strncmp;
@@ -79,6 +85,22 @@ final class ComposerTest extends PHPStanTestCase
 		);
 	}
 
+	public function testCallsWhoseBodyIsNotReadReachTheOpaqueHookAndModelsTakePrecedence(): void
+	{
+		self::assertSame(
+			[
+				'byReferenceEntered' => 'always',
+				'followed' => 'always',
+				'inCallback' => 'maybe',
+				'opaque:limit:' . ComposerOutside::class . '::chain9()' => 'always',
+				'opaque:unbound:?' => 'always',
+				'opaque:unreadable:Closure::fromCallable()' => 'always',
+				'opaque:unresolved:?' => 'always',
+			],
+			$this->marks('opaque'),
+		);
+	}
+
 	/**
 	 * @return array<string, 'always'|'maybe'>
 	 */
@@ -94,7 +116,10 @@ final class ComposerTest extends PHPStanTestCase
 			$reflectionProvider,
 			new MethodSummaries($parser),
 			new CallResolver(),
-			new VendorBoundary(static fn (string $file): bool => strncmp($file, $root, strlen($root)) === 0),
+			new VendorBoundary(
+				static fn (string $file): bool => strncmp($file, $root, strlen($root)) === 0
+					&& strncmp($file, $root . '/Outside', strlen($root . '/Outside')) !== 0,
+			),
 			new class implements TraceHooks {
 
 				public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
@@ -119,6 +144,37 @@ final class ComposerTest extends PHPStanTestCase
 				public function skipsCall(ReflectionMethod $target, Frame $frame): bool
 				{
 					return false;
+				}
+
+				public function models(ReflectionMethod $target, Frame $frame): bool
+				{
+					return $target->getName() === 'modelled';
+				}
+
+				public function handsOver(CallLike $call, Frame $frame): bool
+				{
+					foreach ($call->getArgs() as $arg) {
+						if ($arg->value instanceof Variable && in_array($arg->value->name, ['traced', 'value'], true)) {
+							return true;
+						}
+					}
+
+					return false;
+				}
+
+				public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
+				{
+					$domain = $state->getDomain();
+					assert($domain instanceof MarkState);
+
+					return $state->withDomain(
+						$domain->with('opaque:' . $call->getReason() . ':' . ($call->getCallee() ?? '?')),
+					);
+				}
+
+				public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection
+				{
+					return null;
 				}
 
 				public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array

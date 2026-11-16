@@ -69,7 +69,6 @@ use function count;
 use function dirname;
 use function fnmatch;
 use function in_array;
-use function is_array;
 use function is_file;
 use function is_readable;
 use function lcfirst;
@@ -81,7 +80,6 @@ use function spl_object_id;
 use function sprintf;
 use function strlen;
 use function strncmp;
-use function strpos;
 use function strtolower;
 use function substr;
 use const SORT_STRING;
@@ -216,8 +214,6 @@ final class PhpRenderWalk
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
-	 * @param list<array{string, string}|string> $vendorFollow vendor methods whose bodies are followed, as pairs or
-	 * `Class::method`
 	 * @param list<TemplateLocator> $templateLocators
 	 */
 	public function __construct(
@@ -228,7 +224,6 @@ final class PhpRenderWalk
 		DiscoveryResolver $discoveryResolver,
 		?AbsentClassLog $absentClassLog = null,
 		array $earlyTerminatingMethodCalls = [],
-		array $vendorFollow = [],
 		array $templateLocators = [],
 		?FileTypeMapper $fileTypeMapper = null
 	)
@@ -240,10 +235,7 @@ final class PhpRenderWalk
 		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
 		$this->vendorPaths = new VendorPaths($this->firstPartyPaths);
 		$this->summaries = $summaries;
-		$this->boundary = new VendorBoundary(
-			PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']),
-			self::followPairs($vendorFollow),
-		);
+		$this->boundary = new VendorBoundary(PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']));
 		$this->calls = new CallResolver();
 		$this->recognizer = new TemplateRecognizer(
 			$reflectionProvider,
@@ -262,29 +254,6 @@ final class PhpRenderWalk
 			$this->locators,
 			$fileTypeMapper,
 		);
-	}
-
-	/**
-	 * @param list<array{string, string}|string> $follow
-	 * @return list<array{string, string}>
-	 */
-	private static function followPairs(array $follow): array
-	{
-		$pairs = [];
-		foreach ($follow as $entry) {
-			if (is_array($entry)) {
-				$pairs[] = $entry;
-
-				continue;
-			}
-
-			$separator = strpos($entry, '::');
-			if ($separator !== false) {
-				$pairs[] = [ltrim(substr($entry, 0, $separator), '\\'), substr($entry, $separator + 2)];
-			}
-		}
-
-		return $pairs;
 	}
 
 	// The renderer name of a script: its path as the discovery store names files.

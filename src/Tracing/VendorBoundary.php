@@ -3,33 +3,30 @@
 namespace OriPhpstan\Nette\Tracing;
 
 use Closure;
-use function strtolower;
+use function is_file;
+use function strpos;
 
-// Where tracing stops: a body outside the first-party paths is not entered, unless the follow table names its
-// method - such a body is read for what it builds on the traced object, and nothing in it is ever reported. The
-// table is the library's own: vendor classes whose bodies decide what an application subclass renders.
+// Where first-party code ends: a body inside the first-party paths is entered and may be reported on; a body
+// outside them is followed only when a traced value flows into it and no tested model answers for it, and nothing
+// in it is ever reported.
 final class VendorBoundary
 {
 
 	/** @var Closure(string): bool */
 	private Closure $isFirstParty;
 
-	/** @var array<string, true> */
-	private array $follow = [];
-
 	/** @var array<string, bool> */
 	private array $firstParty = [];
 
+	/** @var array<string, bool> */
+	private array $readable = [];
+
 	/**
 	 * @param Closure(string): bool $isFirstParty
-	 * @param list<array{string, string}> $follow
 	 */
-	public function __construct(Closure $isFirstParty, array $follow = [])
+	public function __construct(Closure $isFirstParty)
 	{
 		$this->isFirstParty = $isFirstParty;
-		foreach ($follow as [$class, $method]) {
-			$this->follow[strtolower($class) . '::' . strtolower($method)] = true;
-		}
 	}
 
 	public function isFirstParty(string $file): bool
@@ -37,10 +34,10 @@ final class VendorBoundary
 		return $this->firstParty[$file] ??= ($this->isFirstParty)($file);
 	}
 
-	public function enters(string $file, string $declaringClass, string $method): bool
+	// A file whose source can be parsed: not code evaluated at runtime, and present on the disk.
+	public function isReadable(string $file): bool
 	{
-		return $this->isFirstParty($file)
-			|| isset($this->follow[strtolower($declaringClass) . '::' . strtolower($method)]);
+		return $this->readable[$file] ??= strpos($file, "eval()'d code") === false && is_file($file);
 	}
 
 }

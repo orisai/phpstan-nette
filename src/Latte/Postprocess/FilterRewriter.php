@@ -654,6 +654,10 @@ final class FilterRewriter extends NodeVisitorAbstract
 			$registration = 'adds an extension it cannot read';
 		} elseif ($openSite['reason'] === CallableFact::OPEN_INCLUDE) {
 			$registration = 'includes a file the trace does not follow';
+		} elseif ($openSite['reason'] === CallableFact::OPEN_UNREAD_CALL) {
+			$registration = 'hands the template to code the trace does not read';
+		} elseif ($openSite['reason'] === CallableFact::OPEN_STORED) {
+			$registration = 'stores the template where the trace does not follow it';
 		} else {
 			$registration = "registers {$kind}s with a dynamic name";
 		}

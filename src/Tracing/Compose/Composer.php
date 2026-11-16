@@ -12,36 +12,54 @@ use OriPhpstan\Nette\Tracing\Ir\Node;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\FunctionReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\NeverType;
+use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use stdClass;
 use function array_pop;
 use function count;
 use function in_array;
+use function is_string;
 use function max;
 use function spl_object_id;
+use function sprintf;
 use function strlen;
 use function strncmp;
 use function strtolower;
 use function substr;
 
-// Runs summarised programs for one class over a set of paths, entering the first-party methods and functions their
-// calls resolve to and leaving every other call to the hooks. Paths forking on the lifecycle variables stay apart;
-// the rest joins at the end of every branch, loop and try.
+// Runs summarised programs for one class over a set of paths. A call on $this, self, static or parent enters the
+// first-party method it resolves to; a call outside the first-party paths is answered by a tested model when one
+// claims it, and otherwise followed into its body - for a call on another object only when it is handed a traced
+// value. A call whose body is not read is the hooks' opaque call. Paths forking on the lifecycle variables stay
+// apart; the rest joins at the end of every branch, loop and try.
 final class Composer
 {
 
 	private const MAX_DEPTH = 64;
+
+	// Vendor bodies nested in one another, and vendor bodies entered in one trace: past either, a call is opaque.
+	public const MAX_VENDOR_DEPTH = 8;
+
+	public const MAX_VENDOR_ENTRIES = 512;
 
 	private const BREAK_PREFIX = 'break:';
 
@@ -61,6 +79,11 @@ final class Composer
 
 	/** @var list<string> */
 	private array $stack = [];
+
+	/** @var list<bool> */
+	private array $vendorStack = [];
+
+	private int $vendorEntries = 0;
 
 	/** @var array<string, true> */
 	private array $entered = [];
@@ -96,7 +119,7 @@ final class Composer
 		return $this->entryClass;
 	}
 
-	// The bodies entered so far, by declaring class and lower-cased method name.
+	// The bodies of the traced object entered so far, by declaring class and lower-cased method name.
 
 	/**
 	 * @return array<string, true>
@@ -153,7 +176,9 @@ final class Composer
 	 */
 	public function invokeFunction(string $name, string $file, Function_ $node, array $states): Flow
 	{
-		return $this->enterFunction($name, $file, $node, $states);
+		$refusal = null;
+
+		return $this->enterFunction($name, $file, $node, $states, null, null, $refusal) ?? Flow::of($states);
 	}
 
 	// The top-level statements of a script, named by the label.
@@ -167,12 +192,7 @@ final class Composer
 		$key = $file . ':' . $node->name->toString();
 		$this->readFiles[$file] = true;
 		$frame = new Frame($free, $free, $node->name->toString(), $file, $key, $node, null, null, $label);
-		$this->stack[] = $key;
-		try {
-			$flow = $this->program($this->summaries->of($node)->getProgram(), $frame, $states);
-		} finally {
-			array_pop($this->stack);
-		}
+		$flow = $this->body($frame, $key, false, $states);
 
 		return self::returning($flow, self::reasonFor($frame));
 	}
@@ -192,39 +212,100 @@ final class Composer
 		return $this->invoke($native->getMethod($methodName), $states);
 	}
 
+	// A method of the traced object run by the lifecycle: entered when first-party, answered by a model, followed
+	// outside the first-party paths, and opaque - handed the traced object - when it cannot be read.
+
 	/**
 	 * @param list<PathState> $states
 	 */
 	public function invoke(ReflectionMethod $target, array $states): Flow
 	{
 		$file = $target->getFileName();
-		if (
-			$file === false
-			|| !$this->boundary->enters($file, $target->getDeclaringClass()->getName(), $target->getName())
-		) {
-			return Flow::of($states);
+		$firstParty = $file !== false && $this->boundary->isFirstParty($file);
+		if (!$firstParty) {
+			$frame = new Frame(
+				$this->entryClass,
+				$this->entryClass,
+				$target->getName(),
+				'',
+				'lifecycle',
+				new ClassMethod($target->getName()),
+			);
+			if ($this->hooks->models($target, $frame)) {
+				return $this->runOn($target, $states);
+			}
 		}
 
-		return $this->enter($target, $file, $states);
+		$refusal = null;
+		$flow = $file === false || (!$firstParty && !$this->boundary->isReadable($file))
+			? null
+			: $this->enter($target, $file, $states, null, null, $this->entryClass, false, null, $refusal);
+		if ($flow !== null) {
+			return $flow;
+		}
+
+		$call = new MethodCall(new Variable('this'), new Identifier($target->getName()));
+		$frame = new Frame(
+			$this->entryClass,
+			$this->entryClass,
+			$target->getName(),
+			$file === false ? '' : $file,
+			'lifecycle',
+			new ClassMethod($target->getName()),
+		);
+
+		return $this->opaque(
+			$call,
+			$refusal ?? OpaqueCall::UNREADABLE,
+			self::methodLabel($target),
+			[$call->var],
+			$frame,
+			$states,
+		);
 	}
+
+	// A closure composed where it is written, its captured variables read in the enclosing frame, or one wired
+	// elsewhere, composed for the traced class.
 
 	/**
 	 * @param Closure|ArrowFunction $closure
 	 * @param list<PathState> $states
 	 */
-	public function invokeClosure($closure, ClassReflection $lexicalClass, string $file, array $states): Flow
+	public function invokeClosure(
+		$closure,
+		ClassReflection $lexicalClass,
+		string $file,
+		array $states,
+		?Frame $enclosing = null
+	): Flow
 	{
+		$key = 'closure:' . spl_object_id($closure);
+		if (in_array($key, $this->stack, true)) {
+			return Flow::of($states);
+		}
+
 		$frame = new Frame(
-			$this->entryClass,
+			$enclosing === null ? $this->entryClass : $enclosing->getEntryClass(),
 			$lexicalClass,
 			'{closure}',
 			$file,
-			'closure:' . spl_object_id($closure),
+			$key,
 			$closure,
+			null,
+			null,
+			null,
+			$enclosing !== null && $enclosing->isForeign(),
+			$enclosing === null ? null : $enclosing->boundThis(),
+			$enclosing,
 		);
-		$flow = $this->program($this->summaries->of($closure)->getProgram(), $frame, $states);
+		$flow = $this->body($frame, $key, !$this->boundary->isFirstParty($file), $states);
 
 		return self::returning($flow, self::reasonFor($frame));
+	}
+
+	private static function methodLabel(ReflectionMethod $target): string
+	{
+		return $target->getDeclaringClass()->getName() . '::' . $target->getName() . '()';
 	}
 
 	/**
@@ -285,22 +366,114 @@ final class Composer
 	private function callSite(CallSite $node, Frame $frame, array $states): Flow
 	{
 		$call = $node->getCall();
+		$states = $this->closureArms($call, $frame, $states);
+		if ($states === []) {
+			return new Flow();
+		}
+
 		if ($call instanceof FuncCall) {
 			return $this->functionCall($call, $frame, $states);
 		}
 
-		$target = $this->calls->resolve($call, $frame->getEntryClass(), $frame->getLexicalClass());
-		if ($target === null || $this->hooks->skipsCall($target, $frame)) {
+		if ($call instanceof New_) {
+			return $this->construction($call, $frame, $states);
+		}
+
+		$own = $this->calls->resolve($call, $frame->getEntryClass(), $frame->getLexicalClass());
+		if ($own !== null) {
+			return $this->dispatch(
+				$own,
+				$call,
+				$frame,
+				$states,
+				$frame->getEntryClass(),
+				$frame->isForeign(),
+				$frame->boundThis(),
+			);
+		}
+
+		if (!$this->hooks->handsOver($call, $frame)) {
+			return Flow::of($states);
+		}
+
+		$receiver = $this->foreignReceiver($call, $frame);
+		$target = $receiver === null || !$call->name instanceof Identifier
+			? null
+			: $this->calls->nativeMethodOn($receiver, $call->name->toString());
+		if ($receiver === null || $target === null) {
+			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
+		}
+
+		return $this->dispatch(
+			$target,
+			$call,
+			$frame,
+			$states,
+			$receiver,
+			true,
+			$call instanceof StaticCall ? null : [$call->var, $frame],
+		);
+	}
+
+	// The class a call on another object than $this names: an explicit class of a static call, or the receiver's
+	// class as the domain types it.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function foreignReceiver($call, Frame $frame): ?ClassReflection
+	{
+		if ($call instanceof StaticCall) {
+			if (!$call->class instanceof Name) {
+				return null;
+			}
+
+			$name = $call->class->toString();
+			if (in_array(strtolower($name), ['self', 'static', 'parent'], true)) {
+				return null;
+			}
+
+			return $this->reflectionProvider->hasClass($name) ? $this->reflectionProvider->getClass($name) : null;
+		}
+
+		return $this->hooks->receiverClass($call->var, $frame);
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall|New_ $call
+	 * @param list<PathState> $states
+	 * @param array{Expr, Frame}|null $boundThis
+	 */
+	private function dispatch(
+		ReflectionMethod $target,
+		CallLike $call,
+		Frame $frame,
+		array $states,
+		ClassReflection $entryClass,
+		bool $foreign,
+		?array $boundThis
+	): Flow
+	{
+		if ($this->hooks->skipsCall($target, $frame)) {
 			return Flow::of($states);
 		}
 
 		$file = $target->getFileName();
-		if (
-			$file !== false
-			&& $this->boundary->enters($file, $target->getDeclaringClass()->getName(), $target->getName())
-		) {
-			$flow = $this->enter($target, $file, $states, $frame, $call);
-			if ($this->hooks->terminates($target, $frame)) {
+		if ($file !== false && $this->boundary->isFirstParty($file)) {
+			$refusal = null;
+			$flow = $this->enter($target, $file, $states, $frame, $call, $entryClass, $foreign, $boundThis, $refusal);
+			if ($flow === null) {
+				return $this->opaque(
+					$call,
+					$refusal ?? OpaqueCall::UNREADABLE,
+					self::methodLabel($target),
+					self::handedBy($call, $frame),
+					$frame,
+					$states,
+				);
+			}
+
+			if (!$foreign && $this->hooks->terminates($target, $frame)) {
 				$flow->addAll(Flow::THROW, $flow->states(Flow::NEXT), '');
 				$flow->take(Flow::NEXT);
 			}
@@ -308,18 +481,49 @@ final class Composer
 			return $flow;
 		}
 
-		$flow = new Flow();
-		$never = $this->declaresNever($target);
-		foreach ($states as $state) {
-			$effect = $this->hooks->boundaryCall($target, $call, $frame, $state);
-			if ($effect === null) {
-				$flow->add($never ? Flow::THROW : Flow::NEXT, $state, '');
-
-				continue;
+		if ($this->hooks->models($target, $frame)) {
+			if ($call instanceof New_) {
+				return $this->runOn($target, $states);
 			}
 
-			$flow->add($effect[0], $effect[1], '');
+			$flow = new Flow();
+			$never = $this->declaresNever($target);
+			foreach ($states as $state) {
+				$effect = $this->hooks->boundaryCall($target, $call, $frame, $state);
+				if ($effect === null) {
+					$flow->add($never ? Flow::THROW : Flow::NEXT, $state, '');
+
+					continue;
+				}
+
+				$flow->add($effect[0], $effect[1], '');
+			}
+
+			return $flow;
 		}
+
+		$refusal = null;
+		$flow = $file === false || !$this->boundary->isReadable($file)
+			? null
+			: $this->enter($target, $file, $states, $frame, $call, $entryClass, $foreign, $boundThis, $refusal);
+
+		return $flow ?? $this->opaque(
+			$call,
+			$refusal ?? OpaqueCall::UNREADABLE,
+			self::methodLabel($target),
+			self::handedBy($call, $frame),
+			$frame,
+			$states,
+		);
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function runOn(ReflectionMethod $target, array $states): Flow
+	{
+		$flow = new Flow();
+		$flow->addAll($this->declaresNever($target) ? Flow::THROW : Flow::NEXT, $states, '');
 
 		return $flow;
 	}
@@ -327,50 +531,312 @@ final class Composer
 	/**
 	 * @param list<PathState> $states
 	 */
+	private function construction(New_ $call, Frame $frame, array $states): Flow
+	{
+		$class = null;
+		if ($call->class instanceof Name) {
+			$name = $call->class->toString();
+			$lower = strtolower($name);
+			if ($lower === 'self' || $lower === 'static') {
+				$class = $lower === 'self' ? $frame->getLexicalClass() : $frame->getEntryClass();
+			} elseif ($lower === 'parent') {
+				$class = $frame->getLexicalClass()->getParentClass();
+			} elseif ($this->reflectionProvider->hasClass($name)) {
+				$class = $this->reflectionProvider->getClass($name);
+			}
+		}
+
+		if ($class === null) {
+			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
+		}
+
+		$constructor = $class->getNativeReflection()->getConstructor();
+		if ($constructor === null || !$this->hooks->handsOver($call, $frame)) {
+			return Flow::of($states);
+		}
+
+		return $this->dispatch($constructor, $call, $frame, $states, $class, true, null);
+	}
+
+	// A closure handed to a call may run there, later, or never: its body runs as an arm the path may skip.
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function closureArms(CallLike $call, Frame $frame, array $states): array
+	{
+		if ($call->isFirstClassCallable()) {
+			return $states;
+		}
+
+		$reason = sprintf('in a callback %s passes to a call, which may not run it', $frame->label());
+		foreach ($call->getArgs() as $arg) {
+			$closure = $arg->value;
+			if (!$closure instanceof Closure && !$closure instanceof ArrowFunction) {
+				continue;
+			}
+
+			$flow = $this->invokeClosure($closure, $frame->getLexicalClass(), $frame->getFile(), $states, $frame);
+			$joined = Flow::of($states);
+			foreach ($flow->buckets() as $bucket) {
+				$joined->addAll(Flow::NEXT, $flow->states($bucket), $reason);
+			}
+
+			$states = $joined->states(Flow::NEXT);
+		}
+
+		return $states;
+	}
+
+	/**
+	 * @param list<Expr> $handed
+	 * @param list<PathState> $states
+	 * @param OpaqueCall::* $reason
+	 */
+	private function opaque(
+		CallLike $call,
+		string $reason,
+		?string $callee,
+		array $handed,
+		Frame $frame,
+		array $states
+	): Flow
+	{
+		if ($handed === [] || ($reason !== OpaqueCall::UNBOUND && !$this->hooks->handsOver($call, $frame))) {
+			return Flow::of($states);
+		}
+
+		$opaque = new OpaqueCall($call, $reason, $callee, $handed);
+		$flow = new Flow();
+		foreach ($states as $state) {
+			$flow->add(Flow::NEXT, $this->hooks->opaqueCall($opaque, $frame, $state), '');
+		}
+
+		return $flow;
+	}
+
+	// Everything a call whose body is not read is handed: its receiver ($this for a call on self, static or
+	// parent), its callee value, its arguments.
+
+	/**
+	 * @return list<Expr>
+	 */
+	private static function handedBy(CallLike $call, Frame $frame): array
+	{
+		$handed = [];
+		if ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) {
+			$handed[] = $call->var;
+		} elseif ($call instanceof StaticCall) {
+			if ($call->class instanceof Expr) {
+				$handed[] = $call->class;
+			} elseif (!$frame->isFree()
+				&& in_array(strtolower($call->class->toString()), ['self', 'static', 'parent'], true)) {
+				$handed[] = new Variable('this', $call->getAttributes());
+			}
+		} elseif (($call instanceof FuncCall || $call instanceof New_) && !self::isNamed($call)) {
+			$callee = $call instanceof FuncCall ? $call->name : $call->class;
+			if ($callee instanceof Expr) {
+				$handed[] = $callee;
+			}
+		}
+
+		if (!$call->isFirstClassCallable()) {
+			foreach ($call->getArgs() as $arg) {
+				$handed[] = $arg->value;
+			}
+		}
+
+		return $handed;
+	}
+
+	/**
+	 * @param FuncCall|New_ $call
+	 */
+	private static function isNamed(CallLike $call): bool
+	{
+		return $call instanceof FuncCall ? $call->name instanceof Name : $call->class instanceof Name;
+	}
+
+	// The arguments an entered body does not bind to a parameter it traces: passed by reference, collected by a
+	// variadic parameter, or unpacked.
+
+	/**
+	 * @param ClassMethod|Function_ $node
+	 * @return list<Expr>
+	 */
+	private static function unboundArguments(CallLike $call, $node): array
+	{
+		if ($call->isFirstClassCallable()) {
+			return [];
+		}
+
+		$byPosition = [];
+		$byName = [];
+		foreach ($node->params as $position => $param) {
+			$unbound = $param->byRef || $param->variadic;
+			$byPosition[$position] = [$unbound, $param->variadic];
+			if ($param->var instanceof Variable && is_string($param->var->name)) {
+				$byName[$param->var->name] = $unbound;
+			}
+		}
+
+		$unbound = [];
+		$last = $byPosition[count($byPosition) - 1] ?? null;
+		foreach ($call->getArgs() as $position => $arg) {
+			if ($arg->unpack) {
+				$unbound[] = $arg->value;
+
+				continue;
+			}
+
+			if ($arg->name !== null) {
+				if ($byName[$arg->name->toString()] ?? ($last !== null && $last[1])) {
+					$unbound[] = $arg->value;
+				}
+
+				continue;
+			}
+
+			$parameter = $byPosition[$position] ?? ($last !== null && $last[1] ? $last : null);
+			if ($parameter !== null && $parameter[0]) {
+				$unbound[] = $arg->value;
+			}
+		}
+
+		return $unbound;
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 * @param array{Expr, Frame}|null $boundThis
+	 * @param OpaqueCall::*|null $refusal
+	 */
 	private function enter(
 		ReflectionMethod $target,
 		string $file,
 		array $states,
-		?Frame $caller = null,
-		?CallLike $call = null
-	): Flow
+		?Frame $caller,
+		?CallLike $call,
+		ClassReflection $entryClass,
+		bool $foreign,
+		?array $boundThis,
+		?string &$refusal
+	): ?Flow
 	{
 		$startLine = $target->getStartLine();
-		$node = $startLine === false ? null : ($this->summaries->methodNodesByLine($file)[$startLine] ?? null);
+		$node = $startLine === false ? null : $this->summaries->methodNode($file, $startLine, $target->getName());
 		$key = $file . ':' . (string) $startLine;
-		if (
-			$node === null
-			|| $node->stmts === null
-			|| in_array($key, $this->stack, true)
-			|| count($this->stack) >= self::MAX_DEPTH
-		) {
+		if ($node === null || $node->stmts === null) {
+			$refusal = OpaqueCall::UNREADABLE;
+
+			return null;
+		}
+
+		if (in_array($key, $this->stack, true)) {
 			return Flow::of($states);
+		}
+
+		$vendor = !$this->boundary->isFirstParty($file);
+		if (!$this->withinBudget($vendor)) {
+			$refusal = OpaqueCall::LIMIT;
+
+			return null;
 		}
 
 		$declaringName = $target->getDeclaringClass()->getName();
 		$lexical = $this->reflectionProvider->hasClass($declaringName)
 			? $this->reflectionProvider->getClass($declaringName)
-			: $this->entryClass;
+			: $entryClass;
 
-		$this->entered[self::methodKey($declaringName, $target->getName())] = true;
-		if ($caller !== null && $call !== null && $caller->getKey() !== $key) {
-			$this->called[self::methodKey($declaringName, $target->getName())] = true;
+		if (!$foreign) {
+			$this->entered[self::methodKey($declaringName, $target->getName())] = true;
+			if ($caller !== null && $call !== null && $caller->getKey() !== $key) {
+				$this->called[self::methodKey($declaringName, $target->getName())] = true;
+			}
 		}
 
 		$this->readFiles[$file] = true;
 
-		$frame = new Frame($this->entryClass, $lexical, $target->getName(), $file, $key, $node, $caller, $call);
-		$this->stack[] = $key;
-		try {
-			$flow = $this->program($this->summaries->of($node)->getProgram(), $frame, $states);
-		} finally {
-			array_pop($this->stack);
-		}
+		$frame = new Frame(
+			$entryClass,
+			$lexical,
+			$target->getName(),
+			$file,
+			$key,
+			$node,
+			$caller,
+			$call,
+			null,
+			$foreign,
+			$boundThis,
+		);
+		$flow = $this->body($frame, $key, $vendor, $states);
 
 		$out = self::returning($flow, self::reasonFor($frame));
 		if ($this->declaresNever($target)) {
 			$out->addAll(Flow::THROW, $out->states(Flow::NEXT), '');
 			$out->take(Flow::NEXT);
+		}
+
+		return $caller === null || $call === null ? $out : $this->unbound($out, $call, $node, $caller);
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function body(Frame $frame, string $key, bool $vendor, array $states): Flow
+	{
+		$this->stack[] = $key;
+		$this->vendorStack[] = $vendor;
+		if ($vendor) {
+			$this->vendorEntries++;
+		}
+
+		try {
+			return $this->program($this->summaries->of($frame->getNode())->getProgram(), $frame, $states);
+		} finally {
+			array_pop($this->stack);
+			array_pop($this->vendorStack);
+		}
+	}
+
+	private function withinBudget(bool $vendor): bool
+	{
+		if (count($this->stack) >= self::MAX_DEPTH) {
+			return false;
+		}
+
+		if (!$vendor) {
+			return true;
+		}
+
+		$depth = 0;
+		foreach ($this->vendorStack as $isVendor) {
+			$depth += $isVendor ? 1 : 0;
+		}
+
+		return $depth < self::MAX_VENDOR_DEPTH && $this->vendorEntries < self::MAX_VENDOR_ENTRIES;
+	}
+
+	// What the entered body cannot see of its arguments may have changed when it returns.
+
+	/**
+	 * @param ClassMethod|Function_ $node
+	 */
+	private function unbound(Flow $flow, CallLike $call, $node, Frame $caller): Flow
+	{
+		$handed = self::unboundArguments($call, $node);
+		if ($handed === []) {
+			return $flow;
+		}
+
+		$opaque = new OpaqueCall($call, OpaqueCall::UNBOUND, null, $handed);
+		$out = new Flow();
+		foreach ($flow->buckets() as $bucket) {
+			foreach ($flow->states($bucket) as $state) {
+				$out->add($bucket, $this->hooks->opaqueCall($opaque, $caller, $state), '');
+			}
 		}
 
 		return $out;
@@ -381,21 +847,105 @@ final class Composer
 	 */
 	private function functionCall(FuncCall $call, Frame $frame, array $states): Flow
 	{
+		if (!$call->name instanceof Name) {
+			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
+		}
+
 		$function = $this->resolveFunction($call);
-		$file = $function === null ? null : $function->getFileName();
-		if ($function === null || $file === null || !$this->boundary->isFirstParty($file)) {
+		if ($function === null) {
+			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
+		}
+
+		$file = $function->getFileName();
+		$label = $function->getName() . '()';
+		if ($file !== null && $this->boundary->isFirstParty($file)) {
+			$node = $this->summaries->functionNode($file, $function->getName());
+			$refusal = null;
+			$flow = $node === null
+				? null
+				: $this->enterFunction($function->getName(), $file, $node, $states, $frame, $call, $refusal);
+
+			return $flow ?? $this->opaque(
+				$call,
+				$refusal ?? OpaqueCall::UNREADABLE,
+				$label,
+				self::handedBy($call, $frame),
+				$frame,
+				$states,
+			);
+		}
+
+		if (self::returnsNever($function)) {
 			$flow = new Flow();
-			$flow->addAll($function !== null && self::returnsNever($function) ? Flow::THROW : Flow::NEXT, $states, '');
+			$flow->addAll(Flow::THROW, $states, '');
 
 			return $flow;
 		}
 
-		$node = $this->summaries->functionNode($file, $function->getName());
-		if ($node === null) {
+		if (!$this->hooks->handsOver($call, $frame)) {
 			return Flow::of($states);
 		}
 
-		return $this->enterFunction($function->getName(), $file, $node, $states, $frame, $call);
+		if ($file === null) {
+			return $this->opaque(
+				$call,
+				OpaqueCall::UNREADABLE,
+				$label,
+				$this->nativeHanded($function, $call, $frame),
+				$frame,
+				$states,
+			);
+		}
+
+		$node = $this->boundary->isReadable($file) ? $this->summaries->functionNode($file, $function->getName()) : null;
+		$refusal = null;
+		$flow = $node === null
+			? null
+			: $this->enterFunction($function->getName(), $file, $node, $states, $frame, $call, $refusal);
+
+		return $flow ?? $this->opaque(
+			$call,
+			$refusal ?? OpaqueCall::UNREADABLE,
+			$label,
+			self::handedBy($call, $frame),
+			$frame,
+			$states,
+		);
+	}
+
+	// An internal function changes what it is handed only through a parameter taken by reference or a callable
+	// it runs; one taking a callable may hand any of its arguments to it.
+
+	/**
+	 * @return list<Expr>
+	 */
+	private function nativeHanded(FunctionReflection $function, FuncCall $call, Frame $frame): array
+	{
+		$parameters = $function->getVariants()[0]->getParameters();
+		foreach ($parameters as $parameter) {
+			if (TypeCombinator::removeNull($parameter->getType())->isCallable()->yes()) {
+				return self::handedBy($call, $frame);
+			}
+		}
+
+		$handed = [];
+		foreach ($call->getArgs() as $position => $arg) {
+			$parameter = $arg->name === null ? ($parameters[$position] ?? null) : null;
+			if ($arg->name !== null) {
+				foreach ($parameters as $candidate) {
+					$parameter = $candidate->getName() === $arg->name->toString() ? $candidate : $parameter;
+				}
+			}
+
+			$parameter ??= $parameters !== [] && $parameters[count($parameters) - 1]->isVariadic()
+				? $parameters[count($parameters) - 1]
+				: null;
+			if ($arg->unpack || ($parameter !== null && !$parameter->passedByReference()->no())) {
+				$handed[] = $arg->value;
+			}
+		}
+
+		return $handed;
 	}
 
 	private function resolveFunction(FuncCall $call): ?FunctionReflection
@@ -423,19 +973,28 @@ final class Composer
 
 	/**
 	 * @param list<PathState> $states
+	 * @param OpaqueCall::*|null $refusal
 	 */
 	private function enterFunction(
 		string $name,
 		string $file,
 		Function_ $node,
 		array $states,
-		?Frame $caller = null,
-		?CallLike $call = null
-	): Flow
+		?Frame $caller,
+		?CallLike $call,
+		?string &$refusal
+	): ?Flow
 	{
 		$key = $file . ':' . $node->getStartLine();
-		if (in_array($key, $this->stack, true) || count($this->stack) >= self::MAX_DEPTH) {
+		if (in_array($key, $this->stack, true)) {
 			return Flow::of($states);
+		}
+
+		$vendor = !$this->boundary->isFirstParty($file);
+		if (!$this->withinBudget($vendor)) {
+			$refusal = OpaqueCall::LIMIT;
+
+			return null;
 		}
 
 		$this->entered[self::functionKey($name)] = true;
@@ -446,12 +1005,7 @@ final class Composer
 		$this->readFiles[$file] = true;
 		$free = self::freeClass($this->reflectionProvider);
 		$frame = new Frame($free, $free, $name, $file, $key, $node, $caller, $call, $name . '()');
-		$this->stack[] = $key;
-		try {
-			$flow = $this->program($this->summaries->of($node)->getProgram(), $frame, $states);
-		} finally {
-			array_pop($this->stack);
-		}
+		$flow = $this->body($frame, $key, $vendor, $states);
 
 		$out = self::returning($flow, self::reasonFor($frame));
 		if ($this->reflectionProvider->hasFunction(new FullyQualified($name), null)
@@ -460,7 +1014,7 @@ final class Composer
 			$out->take(Flow::NEXT);
 		}
 
-		return $out;
+		return $caller === null || $call === null ? $out : $this->unbound($out, $call, $node, $caller);
 	}
 
 	private static function returnsNever(FunctionReflection $function): bool

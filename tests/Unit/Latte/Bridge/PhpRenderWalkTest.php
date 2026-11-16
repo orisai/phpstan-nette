@@ -125,6 +125,9 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnresolvableRhsPresent
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\VendorSurfaceDescendantFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureFactoryDefaultTemplate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\BoundaryOutsideFixture;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\GenericBaseControlReplica;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\LegacyBaseControlReplica;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\NamespacedBaseControlReplica;
 use function array_column;
 use function array_key_exists;
 use function array_keys;
@@ -169,7 +172,6 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
 			null,
-			[],
 			[],
 			[new LocatedMailerLocator()],
 		);
@@ -236,14 +238,24 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 	{
 		$facts = $this->walk()->factsFor(LegacyBaseControlDescendantFixture::class);
 
-		self::assertSame([$this->fileOf(LegacyBaseControlDescendantFixture::class)], $facts->getReadSet());
+		// The vendor createTemplate() it inherits is followed, so its file is an input of the facts.
+		self::assertSame(
+			[$this->fileOf(LegacyBaseControlDescendantFixture::class), $this->fileOf(LegacyBaseControlReplica::class)],
+			$facts->getReadSet(),
+		);
 	}
 
 	public function testNamespacedSurfaceBaseControlDescendantQualifiesStructurally(): void
 	{
 		$facts = $this->walk()->factsFor(NamespacedBaseControlDescendantFixture::class);
 
-		self::assertSame([$this->fileOf(NamespacedBaseControlDescendantFixture::class)], $facts->getReadSet());
+		// The vendor createTemplate() it inherits is followed, so its file is an input of the facts.
+		self::assertSame(
+			[$this->fileOf(NamespacedBaseControlDescendantFixture::class), $this->fileOf(
+				NamespacedBaseControlReplica::class,
+			)],
+			$facts->getReadSet(),
+		);
 		// A non-qualifying class yields the identical read-set but a null templateClass - only
 		// the resolved surface discriminates.
 		$templateClass = $facts->getTemplateClass();
@@ -256,7 +268,13 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 	{
 		$facts = $this->walk()->factsFor(GenericBaseControlDescendantFixture::class);
 
-		self::assertSame([$this->fileOf(GenericBaseControlDescendantFixture::class)], $facts->getReadSet());
+		// The vendor createTemplate() it inherits is followed, so its file is an input of the facts.
+		self::assertSame(
+			[$this->fileOf(GenericBaseControlDescendantFixture::class), $this->fileOf(
+				GenericBaseControlReplica::class,
+			)],
+			$facts->getReadSet(),
+		);
 	}
 
 	// The StatusBar gap: a plain vendor-Control descendant with no app base, no *Presenter name
