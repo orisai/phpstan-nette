@@ -326,5 +326,7 @@ When a new Latte line (e.g. 3.2) or forms bridge shape appears:
   `parseError` "Thrown exception '…'", not as an internal error.
 - Sandbox policies are not modelled; the corpus's sandbox templates are `analysed` where upstream asserts a
   violation.
-- The raw snapshots, the corpus manifests and the parity probes were produced on latte 2.11.7, 3.0.27 and 3.1.7
-  (nette/forms 3.3.1); the 3.0.26 and 3.1.6 (nette/forms 3.3.0) shapes stay covered by the eliminator unit tests.
+- The raw snapshots and the parity probes were produced on latte 2.11.7, 3.0.27 and 3.1.7 (nette/forms 3.3.1); 3.1.8
+  compiles them identically. The corpus manifests were produced on 2.11.7, 3.0.27 and 3.1.8. The 3.0.26 and 3.1.6
+  (nette/forms 3.3.0) shapes and the 3.1.8 ones stay covered by the eliminator unit tests. `CheckedLatteTest` fails on
+  a release newer than the newest one checked per line.
