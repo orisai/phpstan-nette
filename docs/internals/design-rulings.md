@@ -58,6 +58,14 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
 - **A tested model takes precedence over following** (2026-11-16). Where the library has a cheaper model of vendor
   behaviour — the presenter lifecycle — the vendor body is not entered. Such a model is backed by tests that run
   the real vendor logic, so a vendor upgrade that changes it fails a test.
+- **`never` is respected, its body is still read** (2026-11-17). A method that returns `never` — a redirect, a
+  send, an application's own error response — ends the path, and a path that renders nothing does not lower the
+  certainty of the paths that render. The called method may still change a traced value before it ends the request,
+  so its body is followed like any other. Only a modelled method known not to modify is taken as doing nothing.
+- **Whether an uncalled public method counts follows Composer's package type** (2026-11-17). In a library an unused
+  public method may be called by a package that depends on it and cannot be analysed, so it is a possible way to
+  render, as a dead-code detector treats it. In a project nothing can depend on the code, so a public method outside
+  the framework's lifecycle and conventions is a way to render only when a call to it exists in the project.
 - **Presenter lifecycle.** Constructor, inject methods, `startup`, action, signals, `beforeRender`, render,
   `afterRender`. The default path is `actionA` then `renderA`; the template file existing is the only requirement.
   Rendering files, configuring template variables and adding filters, functions and macros all follow the same
@@ -141,6 +149,11 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   class declares (`$template`) is a floor, DI metadata comes from the container's `$wiring` only, and an uninitialized
   `#[TemplateVariable]` property counts as present. A Latte 3 engine reader the harvest cannot find fails loudly
   rather than yielding an empty engine.
+
+## Compatibility
+
+- **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,
+  class or behaviour is removed or renamed outright: no deprecated alias, no option kept without effect.
 
 ## Changelog
 
