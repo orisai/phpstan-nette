@@ -75,8 +75,6 @@ final class TemplateRecognizer
 
 	private const RENDER_METHODS = ['render', 'rendertostring'];
 
-	private const GET_LATTE_METHOD = 'getlatte';
-
 	public const TEMPLATE_PROPERTY = 'template';
 
 	private const SET_VIEW_METHOD = 'setView';
@@ -332,51 +330,6 @@ final class TemplateRecognizer
 	public function isProvenancedLocal(Expr $expr, array $templateLocals): bool
 	{
 		return $expr instanceof Variable && is_string($expr->name) && isset($templateLocals[$expr->name]);
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 * @return array<string, true>
-	 */
-	public function engineProvenancedLocals(
-		ClassMethod $method,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals
-	): array
-	{
-		$engineLocals = [];
-		if ($method->stmts === null) {
-			return $engineLocals;
-		}
-
-		foreach ((new NodeFinder())->findInstanceOf($method->stmts, Assign::class) as $assign) {
-			if (
-				$assign->var instanceof Variable
-				&& is_string($assign->var->name)
-				&& $this->isTemplateEngineOf($assign->expr, $entryClass, $declaringClass, $templateLocals)
-			) {
-				$engineLocals[$assign->var->name] = true;
-			}
-		}
-
-		return $engineLocals;
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 */
-	public function isTemplateEngineOf(
-		Expr $expr,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals
-	): bool
-	{
-		return $expr instanceof MethodCall
-			&& $expr->name instanceof Identifier
-			&& strtolower($expr->name->toString()) === self::GET_LATTE_METHOD
-			&& $this->isTemplateReceiver($expr->var, $entryClass, $declaringClass, $templateLocals);
 	}
 
 	/**

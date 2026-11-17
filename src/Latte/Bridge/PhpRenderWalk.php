@@ -14,7 +14,6 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
-use OriPhpstan\Nette\Latte\Bridge\Tracing\AssignedValueTyper;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\RenderContextTracer;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplatePathResolver;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
@@ -28,7 +27,6 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
-use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\ClassConstFetch;
@@ -36,12 +34,10 @@ use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
-use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
-use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
@@ -51,10 +47,8 @@ use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
-use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
-use PHPStan\Type\TypeCombinator;
 use Throwable;
 use function array_key_exists;
 use function array_key_first;
@@ -73,7 +67,6 @@ use function is_file;
 use function is_readable;
 use function lcfirst;
 use function ltrim;
-use function preg_match;
 use function sha1_file;
 use function sort;
 use function spl_object_id;
@@ -87,7 +80,6 @@ use const SORT_STRING;
 /**
  * @phpstan-type LifecycleState array{presenter: bool, methods: array<int, array{name: string, public: bool, static: bool}>, edges: array<int, list<int>>, mutations: list<array{kind: MutationFact::KIND_SET_VIEW|MutationFact::KIND_SET_ACTION|MutationFact::KIND_SWITCH, argument: string|null, line: int, conditional: bool, methodId: int, file: string}>, signalTargets: list<array{name: string, conditional: bool}>, signalTargetIds: list<array{id: int, conditional: bool}>, closures: list<array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection}>, closureIds: list<int>}
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
- * @phpstan-type FilterBuilder array{filters: array<string, CallableFact>, functions: array<string, CallableFact>, openFilters: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, openFunctions: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>}
  * @phpstan-type SetFileSeed array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, site: array{file: string, line: int}, methodId: int, conventionMethod: string|null, renderSite: bool}
  */
 final class PhpRenderWalk
@@ -103,14 +95,6 @@ final class PhpRenderWalk
 	private const SET_FILE_METHOD = 'setFile';
 
 	private const RENDER_METHOD = 'render';
-
-	private const ADD_FILTER_METHOD = 'addfilter';
-
-	private const ADD_FILTER_LOADER_METHOD = 'addfilterloader';
-
-	private const ADD_FUNCTION_METHOD = 'addfunction';
-
-	private const CALLABLE_NAME_PATTERN = '~^[a-z_][a-z0-9_]*$~i';
 
 	private const FACTORY_STATIC_METHOD = 'create';
 
@@ -284,12 +268,6 @@ final class PhpRenderWalk
 		/** @var array<int, true> $visited */
 		$visited = [];
 
-		/** @var array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $assignmentBuilder */
-		$assignmentBuilder = [];
-
-		/** @var FilterBuilder $filterBuilder */
-		$filterBuilder = ['filters' => [], 'functions' => [], 'openFilters' => [], 'openFunctions' => []];
-
 		/** @var list<SetFileSeed> $setFileBuilder */
 		$setFileBuilder = [];
 
@@ -304,9 +282,6 @@ final class PhpRenderWalk
 			'closures' => [],
 			'closureIds' => [],
 		];
-
-		/** @var list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}> $renderSiteBuilder */
-		$renderSiteBuilder = [];
 
 		/** @var list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates */
 		$templateClassCandidates = [];
@@ -358,10 +333,7 @@ final class PhpRenderWalk
 					$file,
 					$readSet,
 					$visited,
-					$assignmentBuilder,
-					$filterBuilder,
 					$setFileBuilder,
-					$renderSiteBuilder,
 					$templateClassCandidates,
 					$controlShapes,
 					$lifecycle,
@@ -375,10 +347,7 @@ final class PhpRenderWalk
 			$classReflection,
 			$readSet,
 			$visited,
-			$assignmentBuilder,
-			$filterBuilder,
 			$setFileBuilder,
-			$renderSiteBuilder,
 			$templateClassCandidates,
 			$controlShapes,
 			$lifecycle,
@@ -515,11 +484,13 @@ final class PhpRenderWalk
 
 		$discovery = $this->withLocated($this->withRenderTargets($discovery, $lifecycle['presenter']));
 
+		$classWide = $this->tracer->getClassWide();
+
 		return new PhpRenderFacts(
-			$this->finalizeAssignments($assignmentBuilder),
+			$classWide['assignments'],
 			$setFileFacts,
 			$this->finalizeTemplateClass($templateClassCandidates),
-			$this->finalizeRenderSites($renderSiteBuilder),
+			$classWide['renderSites'],
 			$readSet,
 			self::finalizeTemplateClassCandidates($templateClassCandidates),
 			$views,
@@ -527,10 +498,10 @@ final class PhpRenderWalk
 			$finalized['open'],
 			$discovery,
 			$this->finalizeCreateTemplateControl($classReflection, $controlShapes),
-			$filterBuilder['filters'],
-			$filterBuilder['openFilters'],
-			$filterBuilder['functions'],
-			$filterBuilder['openFunctions'],
+			$classWide['filters'],
+			$classWide['openFilterSites'],
+			$classWide['functions'],
+			$classWide['openFunctionSites'],
 			$renderContexts,
 			$this->tracer->getRenderTargetOpeners(),
 		);
@@ -1040,10 +1011,7 @@ final class PhpRenderWalk
 	/**
 	 * @param list<string> $readSet
 	 * @param array<int, true> $visited
-	 * @param array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $assignmentBuilder
-	 * @param FilterBuilder $filterBuilder
 	 * @param list<SetFileSeed> $setFileBuilder
-	 * @param list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}> $renderSiteBuilder
 	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
 	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
 	 * @param LifecycleState $lifecycle
@@ -1055,10 +1023,7 @@ final class PhpRenderWalk
 		string $file,
 		array &$readSet,
 		array &$visited,
-		array &$assignmentBuilder,
-		array &$filterBuilder,
 		array &$setFileBuilder,
-		array &$renderSiteBuilder,
 		array &$templateClassCandidates,
 		array &$controlShapes,
 		array &$lifecycle
@@ -1084,16 +1049,6 @@ final class PhpRenderWalk
 
 		$templateLocals = $this->recognizer->templateProvenancedLocals($node, $entryClass, $declaringClass);
 
-		$this->extractTemplateWritesFromMethod(
-			$node,
-			$file,
-			$entryClass,
-			$declaringClass,
-			$templateLocals,
-			$readSet,
-			$assignmentBuilder,
-			$filterBuilder,
-		);
 		$this->extractSetFileFromMethod(
 			$node,
 			$key,
@@ -1103,14 +1058,13 @@ final class PhpRenderWalk
 			$templateLocals,
 			$setFileBuilder,
 		);
-		$this->extractRenderSitesFromMethod(
+		$this->extractRenderFileSeedsFromMethod(
 			$node,
 			$key,
 			$file,
 			$entryClass,
 			$declaringClass,
 			$templateLocals,
-			$renderSiteBuilder,
 			$setFileBuilder,
 		);
 		$this->extractTemplateClassCandidatesFromMethod($node, $entryClass, $declaringClass, $templateClassCandidates);
@@ -1133,10 +1087,7 @@ final class PhpRenderWalk
 				$declaringClass,
 				$readSet,
 				$visited,
-				$assignmentBuilder,
-				$filterBuilder,
 				$setFileBuilder,
-				$renderSiteBuilder,
 				$templateClassCandidates,
 				$controlShapes,
 				$lifecycle,
@@ -1235,10 +1186,7 @@ final class PhpRenderWalk
 	 * @param MethodCall|StaticCall $call
 	 * @param list<string> $readSet
 	 * @param array<int, true> $visited
-	 * @param array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $assignmentBuilder
-	 * @param FilterBuilder $filterBuilder
 	 * @param list<SetFileSeed> $setFileBuilder
-	 * @param list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}> $renderSiteBuilder
 	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
 	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
 	 * @param LifecycleState $lifecycle
@@ -1250,10 +1198,7 @@ final class PhpRenderWalk
 		ClassReflection $declaringClass,
 		array &$readSet,
 		array &$visited,
-		array &$assignmentBuilder,
-		array &$filterBuilder,
 		array &$setFileBuilder,
-		array &$renderSiteBuilder,
 		array &$templateClassCandidates,
 		array &$controlShapes,
 		array &$lifecycle
@@ -1299,10 +1244,7 @@ final class PhpRenderWalk
 			$file,
 			$readSet,
 			$visited,
-			$assignmentBuilder,
-			$filterBuilder,
 			$setFileBuilder,
-			$renderSiteBuilder,
 			$templateClassCandidates,
 			$controlShapes,
 			$lifecycle,
@@ -1319,323 +1261,6 @@ final class PhpRenderWalk
 		foreach ($summary->getLeaves() as [$stmt, $nested]) {
 			$onLeaf($stmt, $conditional || $nested);
 		}
-	}
-
-	// Variables and filters reach a template through the same receivers: the template itself, a local
-	// holding it, and for filters also its engine (getLatte(), or a local holding that).
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 * @param list<string> $readSet
-	 * @param array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $assignmentBuilder
-	 * @param FilterBuilder $filterBuilder
-	 */
-	private function extractTemplateWritesFromMethod(
-		ClassMethod $method,
-		string $file,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals,
-		array &$readSet,
-		array &$assignmentBuilder,
-		array &$filterBuilder
-	): void
-	{
-		$stmts = $method->stmts;
-		if ($stmts === null) {
-			return;
-		}
-
-		$engineLocals = $this->recognizer->engineProvenancedLocals(
-			$method,
-			$entryClass,
-			$declaringClass,
-			$templateLocals,
-		);
-		$methodLabel = $declaringClass->getName() . '::' . $method->name->toString() . '()';
-
-		/** @var array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $perMethod */
-		$perMethod = [];
-		self::walkLeaves(
-			$this->summaries->of($method),
-			false,
-			function (Stmt $stmt, bool $conditional) use ($file, $methodLabel, $entryClass, $declaringClass, $templateLocals, $engineLocals, &$perMethod, &$readSet, &$filterBuilder): void {
-				$render = $this->recognizer->templateRenderCallOf($stmt, $entryClass, $declaringClass, $templateLocals);
-				if ($render !== null) {
-					$this->recordRenderParams($render, $conditional, $file, $entryClass, $declaringClass, $perMethod);
-
-					return;
-				}
-
-				if (!$stmt instanceof Expression) {
-					return;
-				}
-
-				if ($stmt->expr instanceof Assign) {
-					$this->recordAssignIfQualifying(
-						$stmt->expr,
-						$conditional,
-						$file,
-						$entryClass,
-						$declaringClass,
-						$templateLocals,
-						$perMethod,
-					);
-
-					return;
-				}
-
-				if ($stmt->expr instanceof MethodCall) {
-					$this->recordFilterIfQualifying(
-						$stmt->expr,
-						$conditional,
-						$file,
-						$methodLabel,
-						$entryClass,
-						$declaringClass,
-						$templateLocals,
-						$engineLocals,
-						$readSet,
-						$filterBuilder,
-					);
-				}
-			},
-		);
-
-		foreach ($perMethod as $var => $found) {
-			$assignmentBuilder[$var] = self::mergeAcrossMethodsEntry($assignmentBuilder[$var] ?? null, $found);
-		}
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 * @param array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $builder
-	 */
-	private function recordAssignIfQualifying(
-		Assign $assign,
-		bool $conditional,
-		string $file,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals,
-		array &$builder
-	): void
-	{
-		$var = $assign->var;
-		if (!$var instanceof PropertyFetch || !$var->name instanceof Identifier) {
-			return;
-		}
-
-		if (!$this->recognizer->isTemplateReceiver($var->var, $entryClass, $declaringClass, $templateLocals)) {
-			return;
-		}
-
-		$type = $this->recognizer->typeOfExpr($assign->expr, $entryClass, $declaringClass) ?? new MixedType();
-		$site = ['file' => $file, 'line' => $assign->getStartLine()];
-		$name = $var->name->toString();
-
-		$builder[$name] = self::mergeAssignmentEntry($builder[$name] ?? null, $type, $conditional, $site);
-	}
-
-	// render($file, ['name' => $value]) hands the template its variables like $template->name = $value.
-
-	/**
-	 * @param array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $builder
-	 */
-	private function recordRenderParams(
-		MethodCall $call,
-		bool $conditional,
-		string $file,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array &$builder
-	): void
-	{
-		$params = TemplateRecognizer::argValue($call->args, 1, 'params');
-		if (!$params instanceof Array_) {
-			return;
-		}
-
-		foreach ($params->items as $item) {
-			if (!$item->key instanceof String_) {
-				continue;
-			}
-
-			$type = $this->recognizer->typeOfExpr($item->value, $entryClass, $declaringClass) ?? new MixedType();
-			$name = $item->key->value;
-			$builder[$name] = self::mergeAssignmentEntry(
-				$builder[$name] ?? null,
-				$type,
-				$conditional,
-				['file' => $file, 'line' => $item->getStartLine()],
-			);
-		}
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 * @param array<string, true> $engineLocals
-	 * @param list<string> $readSet
-	 * @param FilterBuilder $builder
-	 */
-	private function recordFilterIfQualifying(
-		MethodCall $call,
-		bool $conditional,
-		string $file,
-		string $methodLabel,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals,
-		array $engineLocals,
-		array &$readSet,
-		array &$builder
-	): void
-	{
-		if (!$call->name instanceof Identifier) {
-			return;
-		}
-
-		$methodName = strtolower($call->name->toString());
-		if (
-			$methodName !== self::ADD_FILTER_METHOD
-			&& $methodName !== self::ADD_FILTER_LOADER_METHOD
-			&& $methodName !== self::ADD_FUNCTION_METHOD
-		) {
-			return;
-		}
-
-		if (
-			!$this->recognizer->isTemplateReceiver($call->var, $entryClass, $declaringClass, $templateLocals)
-			&& !$this->recognizer->isTemplateEngineOf($call->var, $entryClass, $declaringClass, $templateLocals)
-			&& !$this->recognizer->isProvenancedLocal($call->var, $engineLocals)
-		) {
-			return;
-		}
-
-		$function = $methodName === self::ADD_FUNCTION_METHOD;
-		$site = ['file' => $file, 'line' => $call->getStartLine()];
-		$nameExpr = TemplateRecognizer::argValue($call->args, 0, 'name');
-		if ($methodName === self::ADD_FILTER_LOADER_METHOD || !$nameExpr instanceof String_) {
-			$builder[$function ? 'openFunctions' : 'openFilters'][] = $site + [
-				'method' => $methodLabel,
-				'reason' => $methodName === self::ADD_FILTER_LOADER_METHOD
-					? CallableFact::OPEN_LOADER
-					: CallableFact::OPEN_DYNAMIC_NAME,
-			];
-
-			return;
-		}
-
-		// A name no template can write is never called, so it registers nothing to know.
-		if (preg_match(self::CALLABLE_NAME_PATTERN, $nameExpr->value) !== 1) {
-			return;
-		}
-
-		[$kind, $target, $contentAware] = $this->recognizer->classifyFilterCallable(
-			TemplateRecognizer::argValue($call->args, 1, 'callback'),
-			$entryClass,
-			$declaringClass,
-			$readSet,
-		);
-
-		$name = $nameExpr->value;
-		$fact = new CallableFact(
-			$name,
-			$kind,
-			$target,
-			$contentAware && !$function,
-			$conditional ? Certainty::MAYBE : Certainty::HAPPENS,
-			[$site],
-		);
-
-		$key = $function ? 'functions' : 'filters';
-		$builder[$key][$name] = isset($builder[$key][$name])
-			? $builder[$key][$name]->mergedWith($fact)
-			: $fact;
-	}
-
-	/**
-	 * @param array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}|null $existing
-	 * @param array{file: string, line: int} $site
-	 * @return array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}
-	 */
-	private static function mergeAssignmentEntry(?array $existing, Type $type, bool $conditional, array $site): array
-	{
-		// Pure function (no by-ref array threading): a by-ref parameter typed with this nested
-		// array shape trips PHPStan's invariance check once the caller's array is narrowed to
-		// non-empty by a prior call in the same loop.
-		if ($existing === null) {
-			return [
-				'type' => $type,
-				'certainty' => $conditional ? Certainty::MAYBE : Certainty::HAPPENS,
-				'sites' => [$site],
-			];
-		}
-
-		$sites = $existing['sites'];
-		$sites[] = $site;
-
-		if ($conditional) {
-			/** @var Certainty::* $certainty */
-			$certainty = Certainty::join($existing['certainty'], Certainty::MAYBE);
-
-			return [
-				'type' => TypeCombinator::union($existing['type'], $type),
-				'certainty' => $certainty,
-				'sites' => $sites,
-			];
-		}
-
-		// A later unconditional write always executes, so it dominates: whatever a prior
-		// conditional branch might have produced is moot once this statement is reached.
-		return [
-			'type' => $type,
-			'certainty' => Certainty::HAPPENS,
-			'sites' => $sites,
-		];
-	}
-
-	/**
-	 * @param array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}|null $existing
-	 * @param array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>} $found
-	 * @return array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}
-	 */
-	private static function mergeAcrossMethodsEntry(?array $existing, array $found): array
-	{
-		// Unlike mergeAssignmentEntry() (sequential, last-wins within one linear body),
-		// contributions from different methods have no execution order relative to each other,
-		// so they are always unioned - this is what lets a helper method's assignment carry the
-		// helper's OWN conditionality verbatim when it is the first (or only) contributor.
-		if ($existing === null) {
-			return $found;
-		}
-
-		/** @var Certainty::* $certainty */
-		$certainty = Certainty::join($existing['certainty'], $found['certainty']);
-
-		return [
-			'type' => TypeCombinator::union($existing['type'], $found['type']),
-			'certainty' => $certainty,
-			'sites' => array_merge($existing['sites'], $found['sites']),
-		];
-	}
-
-	/**
-	 * @param array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $builder
-	 * @return array<string, AssignmentFact>
-	 */
-	private function finalizeAssignments(array $builder): array
-	{
-		$assignments = [];
-		foreach ($builder as $var => $found) {
-			$assignments[$var] = new AssignmentFact(
-				AssignedValueTyper::describe($found['type']),
-				$found['certainty'],
-				$found['sites'],
-			);
-		}
-
-		return $assignments;
 	}
 
 	/**
@@ -1695,19 +1320,19 @@ final class PhpRenderWalk
 		);
 	}
 
+	// A render with a file argument links that file like setFile().
+
 	/**
 	 * @param array<string, true> $templateLocals
-	 * @param list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}> $builder
 	 * @param list<SetFileSeed> $setFileBuilder
 	 */
-	private function extractRenderSitesFromMethod(
+	private function extractRenderFileSeedsFromMethod(
 		ClassMethod $method,
 		int $methodId,
 		string $file,
 		ClassReflection $entryClass,
 		ClassReflection $declaringClass,
 		array $templateLocals,
-		array &$builder,
 		array &$setFileBuilder
 	): void
 	{
@@ -1719,20 +1344,13 @@ final class PhpRenderWalk
 		self::walkLeaves(
 			$this->summaries->of($method),
 			false,
-			function (Stmt $stmt, bool $conditional) use ($methodId, $file, $entryClass, $declaringClass, $templateLocals, &$builder, &$setFileBuilder): void {
+			function (Stmt $stmt, bool $conditional) use ($methodId, $file, $entryClass, $declaringClass, $templateLocals, &$setFileBuilder): void {
 				$call = $this->recognizer->templateRenderCallOf($stmt, $entryClass, $declaringClass, $templateLocals);
 				if ($call === null) {
 					return;
 				}
 
 				$argExpr = TemplateRecognizer::argValue($call->args, 0, 'file');
-
-				$builder[] = [
-					'fileArgPresent' => $argExpr !== null,
-					'literalPath' => $argExpr === null ? null : $this->recognizer->resolveLiteralPath($argExpr, $file),
-					'site' => ['file' => $file, 'line' => $stmt->getStartLine()],
-				];
-
 				if (
 					$argExpr === null
 					|| (
@@ -1757,20 +1375,6 @@ final class PhpRenderWalk
 				];
 			},
 		);
-	}
-
-	/**
-	 * @param list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}> $builder
-	 * @return list<RenderSiteFact>
-	 */
-	private function finalizeRenderSites(array $builder): array
-	{
-		$facts = [];
-		foreach ($builder as $found) {
-			$facts[] = new RenderSiteFact($found['fileArgPresent'], $found['literalPath'], $found['site']);
-		}
-
-		return $facts;
 	}
 
 	/**
@@ -2329,10 +1933,7 @@ final class PhpRenderWalk
 	/**
 	 * @param list<string> $readSet
 	 * @param array<int, true> $visited
-	 * @param array<string, array{type: Type, certainty: Certainty::*, sites: list<array{file: string, line: int}>}> $assignmentBuilder
-	 * @param FilterBuilder $filterBuilder
 	 * @param list<SetFileSeed> $setFileBuilder
-	 * @param list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}> $renderSiteBuilder
 	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
 	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
 	 * @param LifecycleState $lifecycle
@@ -2341,10 +1942,7 @@ final class PhpRenderWalk
 		ClassReflection $entryClass,
 		array &$readSet,
 		array &$visited,
-		array &$assignmentBuilder,
-		array &$filterBuilder,
 		array &$setFileBuilder,
-		array &$renderSiteBuilder,
 		array &$templateClassCandidates,
 		array &$controlShapes,
 		array &$lifecycle
@@ -2399,10 +1997,7 @@ final class PhpRenderWalk
 				$file,
 				$readSet,
 				$visited,
-				$assignmentBuilder,
-				$filterBuilder,
 				$setFileBuilder,
-				$renderSiteBuilder,
 				$templateClassCandidates,
 				$controlShapes,
 				$lifecycle,

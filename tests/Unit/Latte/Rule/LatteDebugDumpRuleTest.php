@@ -848,7 +848,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		}
 	}
 
-	public function testDumpRenderFactsRendersRenderSiteWithNonLiteralFileArg(): void
+	public function testDumpRenderFactsRendersRenderSiteWithAFileArgAMethodReturns(): void
 	{
 		$dir = $this->isolatedDir('render-facts-render-non-literal');
 		FileSystem::write($dir . '/lonely.latte', "irrelevant\n");
@@ -870,7 +870,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\nassignments: (none)"
 				. "\nsetFile targets: (none)"
 				. "\nrender sites:"
-				. "\n{$file}:16 (file arg, non-literal)"
+				. "\n{$file}:16 (file: 'dynamic.latte')"
 				. "\nrender contexts:"
 				. "\n" . RenderSiteNonLiteralArgPresenter::class . "::render() -> 'dynamic.latte'",
 				$errors[0]->getMessage(),

@@ -134,7 +134,7 @@
         "assignments": {
             "x": {
                 "typeString": "int|string",
-                "certainty": "maybe",
+                "certainty": "happens",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConditionalAfterUnconditionalPresenter.php",
@@ -5778,8 +5778,8 @@
             },
             "twice": {
                 "name": "twice",
-                "kind": "untyped",
-                "target": "",
+                "kind": "function",
+                "target": "strtoupper",
                 "contentAware": false,
                 "certainty": "happens",
                 "sites": [
@@ -6945,7 +6945,7 @@
                 "kind": "function",
                 "target": "strtoupper",
                 "contentAware": false,
-                "certainty": "happens",
+                "certainty": "maybe",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/TryFilterControl.php",
@@ -8152,7 +8152,7 @@
             },
             "fromUnconditionalHelper": {
                 "typeString": "string",
-                "certainty": "happens",
+                "certainty": "maybe",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/HelperConditionalityPresenter.php",
@@ -9289,7 +9289,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LiteralAssignmentPresenter": {
         "assignments": {
             "arr": {
-                "typeString": "array<mixed>",
+                "typeString": "array<int, int>",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -9453,7 +9453,18 @@
         "renderTargetOpeners": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LocatedNotifier": {
-        "assignments": [],
+        "assignments": {
+            "name": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LocatedNotifier.php",
+                        "line": 17
+                    }
+                ]
+            }
+        },
         "setFileTargets": [],
         "templateClass": {
             "className": "Nette\\Application\\UI\\Template",
@@ -9461,7 +9472,16 @@
             "certainty": "happens",
             "sites": []
         },
-        "renderSites": [],
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/located-welcome.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LocatedNotifier.php",
+                    "line": 17
+                }
+            }
+        ],
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LocatedNotifier.php"
         ],
@@ -9839,7 +9859,18 @@
         "renderTargetOpeners": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\MissingParentVendorControl": {
-        "assignments": [],
+        "assignments": {
+            "fromMissingParent": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideMissingParentFiller.php",
+                        "line": 13
+                    }
+                ]
+            }
+        },
         "setFileTargets": [],
         "templateClass": {
             "className": "Nette\\Bridges\\ApplicationLatte\\Template",
@@ -9934,6 +9965,46 @@
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl": {
         "assignments": {
+            "constructed": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideFiller.php",
+                        "line": 14
+                    }
+                ]
+            },
+            "decorated": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHelper.php",
+                        "line": 17
+                    }
+                ]
+            },
+            "filled": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHelper.php",
+                        "line": 12
+                    }
+                ]
+            },
+            "fromClosure": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                        "line": 113
+                    }
+                ]
+            },
             "plain": {
                 "typeString": "int",
                 "certainty": "happens",
@@ -9941,6 +10012,26 @@
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
                         "line": 34
+                    }
+                ]
+            },
+            "touched": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideFiller.php",
+                        "line": 31
+                    }
+                ]
+            },
+            "vendorFilled": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideFiller.php",
+                        "line": 20
                     }
                 ]
             }
@@ -10274,10 +10365,195 @@
             ]
         },
         "createTemplateControl": "self",
-        "filters": [],
-        "openFilterSites": [],
+        "filters": {
+            "decorated": {
+                "name": "decorated",
+                "kind": "function",
+                "target": "trim",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHelper.php",
+                        "line": 18
+                    }
+                ]
+            },
+            "vendorFilter": {
+                "name": "vendorFilter",
+                "kind": "function",
+                "target": "trim",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideFiller.php",
+                        "line": 26
+                    }
+                ]
+            }
+        },
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 90,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderByReference()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 65,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCallable()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 103,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCapturedByReference()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 59,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderDynamic()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 40,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderInterface()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 132,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderInternalClass()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 126,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNativeCallback()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 71,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNested()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 77,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderRenderer()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 96,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderStored()",
+                "reason": "stored"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideChain.php",
+                "line": 47,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsideChain::a8()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 46,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderUntyped()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 52,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderUntypedEngine()",
+                "reason": "unread call"
+            }
+        ],
         "functions": [],
-        "openFunctionSites": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 90,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderByReference()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 65,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCallable()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 103,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCapturedByReference()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 59,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderDynamic()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 40,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderInterface()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 132,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderInternalClass()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 126,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNativeCallback()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 71,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNested()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 77,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderRenderer()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 96,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderStored()",
+                "reason": "stored"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideChain.php",
+                "line": 47,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsideChain::a8()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 46,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderUntyped()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
+                "line": 52,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderUntypedEngine()",
+                "reason": "unread call"
+            }
+        ],
         "renderContexts": [
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCallable()",
@@ -10992,7 +11268,18 @@
         "renderTargetOpeners": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\Php8VendorControl": {
-        "assignments": [],
+        "assignments": {
+            "fromPhp8Vendor": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsidePhp8Filler.php",
+                        "line": 16
+                    }
+                ]
+            }
+        },
         "setFileTargets": [],
         "templateClass": {
             "className": "Nette\\Bridges\\ApplicationLatte\\Template",
@@ -11513,7 +11800,16 @@
             "certainty": "happens",
             "sites": []
         },
-        "renderSites": [],
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/grid.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/FollowedGridReplica.php",
+                    "line": 17
+                }
+            }
+        ],
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/FollowedGridControl.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/FollowedGridReplica.php"
@@ -11553,6 +11849,19 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/FollowedGridControl.php",
+                        "line": 16
+                    }
+                ]
+            },
+            "vendorBuilt": {
+                "name": "vendorBuilt",
+                "kind": "function",
+                "target": "strtoupper",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/FollowedGridReplica.php",
                         "line": 16
                     }
                 ]
@@ -37726,7 +38035,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\CreateTemplateCallsControl": {
         "assignments": {
             "files": {
-                "typeString": "mixed",
+                "typeString": "list<string>",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -38081,7 +38390,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionAttachmentsControl": {
         "assignments": {
             "files": {
-                "typeString": "mixed",
+                "typeString": "list<string>",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -38537,6 +38846,26 @@
                         "line": 27
                     }
                 ]
+            },
+            "fromHandler": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionGridControl.php",
+                        "line": 20
+                    }
+                ]
+            },
+            "late": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionGridControl.php",
+                        "line": 58
+                    }
+                ]
             }
         },
         "setFileTargets": [],
@@ -38643,9 +38972,23 @@
         },
         "createTemplateControl": "self",
         "filters": [],
-        "openFilterSites": [],
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionGridControl.php",
+                "line": 57,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionGridControl::renderStoredCapture()",
+                "reason": "stored"
+            }
+        ],
         "functions": [],
-        "openFunctionSites": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionGridControl.php",
+                "line": 57,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionGridControl::renderStoredCapture()",
+                "reason": "stored"
+            }
+        ],
         "renderContexts": [
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionGridControl::renderStatic()",
@@ -38854,9 +39197,23 @@
         },
         "createTemplateControl": "self",
         "filters": [],
-        "openFilterSites": [],
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideKeeper.php",
+                "line": 14,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsideKeeper::__construct()",
+                "reason": "renderer stored"
+            }
+        ],
         "functions": [],
-        "openFunctionSites": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideKeeper.php",
+                "line": 14,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsideKeeper::__construct()",
+                "reason": "renderer stored"
+            }
+        ],
         "renderContexts": [
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter",
@@ -38943,6 +39300,96 @@
         "discovery": null,
         "createTemplateControl": null,
         "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionUnrenderedMailer": {
+        "assignments": {
+            "reminder": {
+                "typeString": "bool",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionUnrenderedMailer.php",
+                        "line": 32
+                    }
+                ]
+            },
+            "sender": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionUnrenderedMailer.php",
+                        "line": 37
+                    }
+                ]
+            },
+            "subject": {
+                "typeString": "string|null",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionUnrenderedMailer.php",
+                        "line": 21
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionUnrenderedMailer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": {
+            "trimmed": {
+                "name": "trimmed",
+                "kind": "function",
+                "target": "trim",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionUnrenderedMailer.php",
+                        "line": 26
+                    }
+                ]
+            },
+            "upper": {
+                "name": "upper",
+                "kind": "function",
+                "target": "strtoupper",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionUnrenderedMailer.php",
+                        "line": 24
+                    }
+                ]
+            }
+        },
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
@@ -39436,7 +39883,7 @@
         "renderSites": [
             {
                 "fileArgPresent": true,
-                "literalPath": null,
+                "literalPath": "dynamic.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/RenderSiteNonLiteralArgPresenter.php",
                     "line": 16
@@ -42244,7 +42691,7 @@
         "assignments": {
             "branch": {
                 "typeString": "string",
-                "certainty": "maybe",
+                "certainty": "happens",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnionAcrossBranchesPresenter.php",
@@ -42258,7 +42705,7 @@
             },
             "x": {
                 "typeString": "int|string",
-                "certainty": "maybe",
+                "certainty": "happens",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnionAcrossBranchesPresenter.php",
@@ -42665,9 +43112,23 @@
         },
         "createTemplateControl": null,
         "filters": [],
-        "openFilterSites": [],
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnresolvableRhsPresenter.php",
+                "line": 17,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnresolvableRhsPresenter::actionDefault()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "functions": [],
-        "openFunctionSites": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnresolvableRhsPresenter.php",
+                "line": 17,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnresolvableRhsPresenter::actionDefault()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "renderContexts": [],
         "renderTargetOpeners": []
     },
@@ -42730,7 +43191,21 @@
             ]
         },
         "createTemplateControl": null,
-        "filters": [],
+        "filters": {
+            "fromVendorCreate": {
+                "name": "fromVendorCreate",
+                "kind": "function",
+                "target": "trim",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideBuildingBaseControl.php",
+                        "line": 14
+                    }
+                ]
+            }
+        },
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],

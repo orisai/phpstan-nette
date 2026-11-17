@@ -15,6 +15,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionAtt
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionContentControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionGridControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionUnrenderedMailer;
 use function dirname;
 use function ksort;
 use function realpath;
@@ -174,6 +175,31 @@ final class PrecisionTest extends PHPStanTestCase
 		self::assertSame($openings, $actualOpenings);
 		self::assertSame($variables, $actualVariables);
 		self::assertSame($filters, $actualFilters);
+	}
+
+	// A renderer whose render the trace does not see: what each way into it does on every path returning from it is
+	// certain, a guard throwing before it included.
+	public function testRegistrationsOfARendererWithoutASeenRenderStayCertain(): void
+	{
+		$facts = $this->walk()->factsFor(PrecisionUnrenderedMailer::class);
+		self::assertSame([], $facts->getRenderContexts());
+
+		$variables = [];
+		foreach ($facts->getAssignments() as $name => $assignment) {
+			$variables[$name] = $assignment->getTypeString() . ' ' . $assignment->getCertainty();
+		}
+
+		$filters = [];
+		foreach ($facts->getFilters() as $name => $filter) {
+			$filters[$name] = $filter->getCertainty();
+		}
+
+		self::assertSame(
+			['reminder' => 'bool happens', 'sender' => 'string happens', 'subject' => 'string|null happens'],
+			$variables,
+		);
+		self::assertSame(['trimmed' => 'happens', 'upper' => 'happens'], $filters);
+		self::assertSame([], $facts->getOpenFilterSites());
 	}
 
 	private function walk(): PhpRenderWalk

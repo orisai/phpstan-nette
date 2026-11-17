@@ -717,7 +717,7 @@ PHP;
 		self::assertSame('float', $assignments['flt']->getTypeString());
 		self::assertSame('bool', $assignments['flag']->getTypeString());
 		self::assertSame('null', $assignments['nil']->getTypeString());
-		self::assertSame('array<mixed>', $assignments['arr']->getTypeString());
+		self::assertSame('array<int, int>', $assignments['arr']->getTypeString());
 		self::assertSame(LiteralAssignmentTarget::class, $assignments['obj']->getTypeString());
 
 		foreach ($assignments as $assignment) {
@@ -759,12 +759,12 @@ PHP;
 		self::assertSame(Certainty::MAYBE, $assignments['maybe']->getCertainty());
 	}
 
-	public function testConditionalAssignmentsInBothBranchesUnionTypesAndStayMaybe(): void
+	public function testAssignmentsInBothBranchesUnionTypesAndAreCertain(): void
 	{
 		$facts = $this->walk()->factsFor(UnionAcrossBranchesPresenter::class);
 
 		$assignment = $facts->getAssignments()['x'];
-		self::assertSame(Certainty::MAYBE, $assignment->getCertainty());
+		self::assertSame(Certainty::HAPPENS, $assignment->getCertainty());
 
 		$members = explode('|', $assignment->getTypeString());
 		sort($members);
@@ -787,28 +787,25 @@ PHP;
 		], $assignment->getSites());
 	}
 
-	public function testHelperMethodAssignmentCarriesTheHelpersOwnConditionalityNotTheCallSites(): void
+	public function testHelperMethodAssignmentIsMaybeWhereTheHelperOrItsCallIsConditional(): void
 	{
 		$facts = $this->walk()->factsFor(HelperConditionalityPresenter::class);
 		$assignments = $facts->getAssignments();
 
-		// Called only conditionally from actionDefault(), but unconditional at the top of its own
-		// body - the helper's own structure wins, not the (conditional) call site.
-		self::assertSame(Certainty::HAPPENS, $assignments['fromUnconditionalHelper']->getCertainty());
+		// Unconditional in its own body, but called only conditionally from actionDefault().
+		self::assertSame(Certainty::MAYBE, $assignments['fromUnconditionalHelper']->getCertainty());
 
 		// Called unconditionally from actionDefault(), but conditional inside its own body.
 		self::assertSame(Certainty::MAYBE, $assignments['fromConditionalHelper']->getCertainty());
 	}
 
-	// A later conditional write downgrades certainty from HAPPENS to MAYBE even though the var is
-	// unconditionally set earlier in the same linear body - safe (never falsely claims HAPPENS)
-	// though imprecise (the var is, in fact, always set); pinning the current behavior.
-	public function testConditionalWriteAfterAnEstablishedUnconditionalWriteDowngradesToMaybe(): void
+	// Set on every path, by the unconditional write or by both: certain, with both types.
+	public function testConditionalWriteAfterAnEstablishedUnconditionalWriteStaysCertain(): void
 	{
 		$facts = $this->walk()->factsFor(ConditionalAfterUnconditionalPresenter::class);
 
 		$assignment = $facts->getAssignments()['x'];
-		self::assertSame(Certainty::MAYBE, $assignment->getCertainty());
+		self::assertSame(Certainty::HAPPENS, $assignment->getCertainty());
 
 		$members = explode('|', $assignment->getTypeString());
 		sort($members);
@@ -916,14 +913,14 @@ PHP;
 		self::assertNull($sites[0]->getLiteralPath());
 	}
 
-	public function testRenderSiteWithNonLiteralArgHasFileArgPresentButNullLiteralPath(): void
+	public function testRenderSiteArgumentAMethodReturnsIsTheLiteralItReturns(): void
 	{
 		$facts = $this->walk()->factsFor(RenderSiteNonLiteralArgPresenter::class);
 		$sites = $facts->getRenderSites();
 
 		self::assertCount(1, $sites);
 		self::assertTrue($sites[0]->hasFileArg());
-		self::assertNull($sites[0]->getLiteralPath());
+		self::assertSame('dynamic.latte', $sites[0]->getLiteralPath());
 	}
 
 	// Same receiver-type filter as setFile: rendering an unrelated child (a Nette Control, not

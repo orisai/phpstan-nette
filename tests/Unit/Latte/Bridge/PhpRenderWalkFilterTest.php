@@ -56,7 +56,7 @@ final class PhpRenderWalkFilterTest extends PHPStanTestCase
 				'missingMethod' => ['untyped', '', false, Certainty::HAPPENS],
 				'phone' => ['static', self::Helpers . '::email', false, Certainty::HAPPENS],
 				'secret' => ['stub', 'static function (int $i, string ...$rest): ?\\' . $presenter . ' { /** @var ?\\' . $presenter . ' $ʟ_filterResult */ $ʟ_filterResult = \OriPhpstan\Nette\Latte\Runtime\Helpers::untypedFilter(); return $ʟ_filterResult; }', false, Certainty::HAPPENS],
-				'twice' => ['untyped', '', false, Certainty::HAPPENS],
+				'twice' => ['function', 'strtoupper', false, Certainty::HAPPENS],
 				'unresolvable' => ['untyped', '', false, Certainty::HAPPENS],
 				'untypedArrow' => ['stub', 'static function ($i) { return \OriPhpstan\Nette\Latte\Runtime\Helpers::untypedFilter(); }', false, Certainty::HAPPENS],
 				'visibleForRole' => ['stub', 'static function (?string $disableFor, int $level = \\' . FilterBasePresenter::class . '::LEVEL): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \OriPhpstan\Nette\Latte\Runtime\Helpers::untypedFilter(); return $ʟ_filterResult; }', false, Certainty::HAPPENS],
@@ -168,7 +168,7 @@ final class PhpRenderWalkFilterTest extends PHPStanTestCase
 			[
 				'inCatch' => ['function', 'strtolower', false, Certainty::MAYBE],
 				'inFinally' => ['function', 'trim', false, Certainty::HAPPENS],
-				'inTry' => ['function', 'strtoupper', false, Certainty::HAPPENS],
+				'inTry' => ['function', 'strtoupper', false, Certainty::MAYBE],
 			],
 			self::describe($this->walk()->factsFor(TryFilterControl::class)),
 		);
