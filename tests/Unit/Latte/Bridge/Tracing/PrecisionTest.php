@@ -23,10 +23,12 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionEar
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionGridControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionHomepagePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionIdentityControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionNeverPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPdfPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionStringRenderControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionUnrenderedMailer;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\OutsideNever;
 use function array_keys;
 use function dirname;
 use function implode;
@@ -376,14 +378,36 @@ final class PrecisionTest extends PHPStanTestCase
 		], $this->labelled(PrecisionIdentityControl::class));
 	}
 
+	// A method that never returns ends the path only after its body ran: what it assigns before sending the template is
+	// rendered, one only throwing renders nothing, an override of a terminating method does its work first, a vendor
+	// method rendering the template before it exits renders it - one earlyTerminatingMethodCalls names too -, and a
+	// conditional call leaves the other arm alive.
+	public function testNeverReturningMethodsRunBeforeTheyEndThePath(): void
+	{
+		self::assertSame([
+			"render action 'failed' of " . PrecisionNeverPresenter::class . ' : ; afterFail',
+			"render action 'noted' of " . PrecisionNeverPresenter::class . ' App/Precision/never/noted.latte: noted; noted',
+			"render action 'override' of " . PrecisionNeverPresenter::class . ' App/Precision/never/override.latte: '
+				. '; beforeSend, inOverride',
+			"render action 'stopped' of " . PrecisionNeverPresenter::class . ' App/Precision/never/stopped.latte: '
+				. '; stopped',
+			"render action 'vendor' of " . PrecisionNeverPresenter::class . ' App/Precision/never/vendor.latte: '
+				. '; beforeVendor, finished',
+		], $this->labelled(
+			PrecisionNeverPresenter::class,
+			self::NETTE_EARLY_TERMINATING + [OutsideNever::class => ['stop']],
+		));
+	}
+
 	/**
 	 * @param class-string $class
+	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
 	 * @return list<string>
 	 */
-	private function labelled(string $class): array
+	private function labelled(string $class, array $earlyTerminatingMethodCalls = []): array
 	{
 		$described = [];
-		foreach ($this->walk()->factsFor($class)->getRenderContexts() as $context) {
+		foreach ($this->walk($earlyTerminatingMethodCalls)->factsFor($class)->getRenderContexts() as $context) {
 			$variables = [];
 			foreach ($context->getVariables() as $name => $variable) {
 				$variables[] = $name . ($variable['always'] ? '' : ' (maybe)');
