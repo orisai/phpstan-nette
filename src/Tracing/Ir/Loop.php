@@ -10,13 +10,28 @@ final class Loop implements Node
 
 	private bool $atLeastOnce;
 
+	/** @var list<string> */
+	private array $assigned;
+
 	/**
 	 * @param list<Node> $body
+	 * @param list<string> $assigned
 	 */
-	public function __construct(array $body, bool $atLeastOnce)
+	public function __construct(array $body, bool $atLeastOnce, array $assigned = [])
 	{
 		$this->body = $body;
 		$this->atLeastOnce = $atLeastOnce;
+		$this->assigned = $assigned;
+	}
+
+	// The variables each run of the body starts by assigning: a foreach's value and key.
+
+	/**
+	 * @return list<string>
+	 */
+	public function getAssigned(): array
+	{
+		return $this->assigned;
 	}
 
 	/**

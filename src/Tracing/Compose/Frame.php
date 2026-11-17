@@ -13,10 +13,9 @@ use PHPStan\Reflection\ClassReflection;
 use function spl_object_id;
 
 // The body being composed: for which class, in which class's source, under which name for messages - and, for a body
-// entered through a call, the caller's frame and the call, which bind its parameters. A function or a script's top
-// level has no class of its own: it is composed for a class without members, and named by its label. A foreign body
-// runs on another object than the traced one: its $this is the receiver the call names, if any; a closure keeps the
-// frame it is written in, which its captured variables are read in.
+// entered through a call, the caller's frame and the call. A function or a script's top level has no class of its own:
+// it is composed for a class without members, and named by its label. A foreign body runs on another object than the
+// traced one; a closure keeps the frame it is written in.
 final class Frame
 {
 
@@ -43,14 +42,10 @@ final class Frame
 
 	private bool $foreign;
 
-	/** @var array{Expr, Frame}|null */
-	private ?array $boundThis;
-
-	private ?self $enclosing;
+	private ?string $activation = null;
 
 	/**
 	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
-	 * @param array{Expr, Frame}|null $boundThis
 	 */
 	public function __construct(
 		ClassReflection $entryClass,
@@ -63,14 +58,11 @@ final class Frame
 		?CallLike $call = null,
 		?string $label = null,
 		bool $foreign = false,
-		?array $boundThis = null,
 		?self $enclosing = null
 	)
 	{
 		$this->label = $label;
 		$this->foreign = $foreign;
-		$this->boundThis = $foreign ? $boundThis : null;
-		$this->enclosing = $enclosing;
 		$this->node = $node;
 		$this->caller = $caller;
 		$this->call = $caller === null ? null : $call;
@@ -178,21 +170,10 @@ final class Frame
 		return $this->foreign;
 	}
 
-	// What $this is in a foreign body, read in the frame given: the receiver of the call that entered it, or of the
-	// call that entered the body calling it on $this; null for an object created there or a static call.
-
-	/**
-	 * @return array{Expr, Frame}|null
-	 */
-	public function boundThis(): ?array
+	// The body as it runs on the path: its identity under the chain of calls entering it, which keys its locals.
+	public function activation(): string
 	{
-		return $this->boundThis;
-	}
-
-	// The frame a closure is written in, when it is composed where it is written.
-	public function getEnclosing(): ?self
-	{
-		return $this->enclosing;
+		return $this->activation ??= $this->callSite . '>' . $this->key;
 	}
 
 	// A function or a script's top level: no class, and no $this.

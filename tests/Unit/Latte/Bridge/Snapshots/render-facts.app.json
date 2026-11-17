@@ -40268,6 +40268,553 @@
         "endContexts": [],
         "lifecycleTraced": true
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl": {
+        "assignments": {
+            "afterReturn": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                        "line": 37
+                    }
+                ]
+            },
+            "aliased": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                        "line": 22
+                    }
+                ]
+            },
+            "built": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                        "line": 87
+                    }
+                ]
+            },
+            "carried": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                        "line": 61
+                    }
+                ]
+            },
+            "depth": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                        "line": 99
+                    }
+                ]
+            },
+            "fromHelper": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                        "line": 43
+                    }
+                ]
+            },
+            "throughRenderer": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                        "line": 30
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/alias.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 24
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/renderer.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 31
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/returned.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 38
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/own.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 44
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/recursive.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 50
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/carried.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 67
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/static.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 73
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/reference.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 80
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/Precision/identity/alias.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/identity/renderer.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/identity/own.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/identity/recursive.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/identity/carried.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/identity/static.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/identity/reference.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/alias.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/carried.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/own.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/recursive.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/reference.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/renderer.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/returned.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/static.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": {
+            "aliased": {
+                "name": "aliased",
+                "kind": "stub",
+                "target": "static function (string $value): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::untypedFilter(); return $ʟ_filterResult; }",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                        "line": 23
+                    }
+                ]
+            }
+        },
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                "line": 79,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderByReference()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                "line": 72,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderStatic()",
+                "reason": "stored"
+            }
+        ],
+        "functions": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                "line": 79,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderByReference()",
+                "reason": "unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                "line": 72,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderStatic()",
+                "reason": "stored"
+            }
+        ],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderAlias()",
+                "view": null,
+                "file": "App/Precision/identity/alias.latte",
+                "conventional": false,
+                "filters": {
+                    "aliased": {
+                        "always": true,
+                        "fact": {
+                            "name": "aliased",
+                            "kind": "stub",
+                            "target": "static function (string $value): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::untypedFilter(); return $ʟ_filterResult; }",
+                            "contentAware": false,
+                            "certainty": "happens",
+                            "sites": [
+                                {
+                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                                    "line": 23
+                                }
+                            ]
+                        },
+                        "reason": null
+                    }
+                },
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "aliased": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderStatic()",
+                "view": null,
+                "file": "App/Precision/identity/static.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [
+                    {
+                        "type": "filter",
+                        "reason": "stored",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderStatic()"
+                    },
+                    {
+                        "type": "function",
+                        "reason": "stored",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderStatic()"
+                    },
+                    {
+                        "type": "tag",
+                        "reason": "stored",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderStatic()"
+                    },
+                    {
+                        "type": "variable",
+                        "reason": "stored",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderStatic()"
+                    }
+                ],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderCarried()",
+                "view": null,
+                "file": "App/Precision/identity/carried.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "carried": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderCarried()"
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderReturned()",
+                "view": null,
+                "file": "App/Precision/identity/returned.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "afterReturn": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    },
+                    "built": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderRecursive()",
+                "view": null,
+                "file": "App/Precision/identity/recursive.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "depth": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderByReference()",
+                "view": null,
+                "file": "App/Precision/identity/reference.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [
+                    {
+                        "type": "filter",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderByReference()"
+                    },
+                    {
+                        "type": "function",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderByReference()"
+                    },
+                    {
+                        "type": "tag",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderByReference()"
+                    },
+                    {
+                        "type": "variable",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderByReference()"
+                    }
+                ],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderReturnedOwn()",
+                "view": null,
+                "file": "App/Precision/identity/own.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "fromHelper": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderRendererAlias()",
+                "view": null,
+                "file": "App/Precision/identity/renderer.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "throughRenderer": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionLoginCheck": {
         "assignments": [],
         "setFileTargets": [],

@@ -75,6 +75,16 @@ final class Flow
 		unset($this->buckets[$bucket]);
 	}
 
+	// Every path of $other joins this flow under the same bucket.
+	public function absorb(self $other, string $reason): void
+	{
+		foreach ($other->buckets as $bucket => $states) {
+			foreach ($states as $state) {
+				$this->add($bucket, $state, $reason);
+			}
+		}
+	}
+
 	// Every path of $other except those running on joins this flow under the same bucket.
 	public function absorbExits(self $other, string $reason): void
 	{

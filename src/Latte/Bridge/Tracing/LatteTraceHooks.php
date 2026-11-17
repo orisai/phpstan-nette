@@ -20,6 +20,7 @@ use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use function array_values;
 use function assert;
+use function count;
 use function is_array;
 use function is_string;
 use function spl_object_id;
@@ -72,6 +73,7 @@ final class LatteTraceHooks implements TraceHooks
 	{
 		$this->events = $events;
 		$this->effects = $effects;
+		$effects->attach($this);
 		$this->nette = $nette;
 		$this->createTemplate = $createTemplate;
 	}
@@ -86,9 +88,10 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
-		$memoKey = spl_object_id($stmt) . "\0" . $frame->getKey() . "\0" . $frame->getCallSite();
+		$memoKey = spl_object_id($stmt) . "\0" . $frame->getKey() . "\0" . $frame->getCallSite() . "\0"
+			. $state->localsKey($frame->activation());
 		/** @phpstan-var list<array<string, mixed>> $effects */
-		$effects = $this->memo[$memoKey] ??= $this->effects->of($stmt, $frame, $frame->getNode(), $this->readSet);
+		$effects = $this->memo[$memoKey] ??= self::expanded($this->effects->of($stmt, $frame, $state, $this->readSet));
 		if ($effects === []) {
 			return $state;
 		}
@@ -109,6 +112,48 @@ final class LatteTraceHooks implements TraceHooks
 		}
 
 		return $state->withDomain($domain);
+	}
+
+	// An effect on a value that may be one of several template objects is one on each that may not happen: an
+	// assignment is conditional, a registration opens what it registers, a file is unknown.
+
+	/**
+	 * @param list<array<string, mixed>> $effects
+	 * @return list<array<string, mixed>>
+	 */
+	private static function expanded(array $effects): array
+	{
+		$expanded = [];
+		foreach ($effects as $effect) {
+			$identity = $effect['identity'];
+			assert(is_string($identity));
+			$members = TemplateEffects::eitherOf($identity);
+			if (count($members) === 1) {
+				$expanded[] = $effect;
+
+				continue;
+			}
+
+			foreach ($members as $member) {
+				$each = ['identity' => $member] + $effect;
+				if ($effect['kind'] === 'callable') {
+					$each = [
+						'kind' => 'open',
+						'identity' => $member,
+						'type' => $effect['type'],
+						'reason' => CallableFact::OPEN_STORED,
+					];
+				} elseif ($effect['kind'] === 'assign') {
+					$each['maybe'] = true;
+				} elseif ($effect['kind'] === 'setFile') {
+					$each['path'] = null;
+				}
+
+				$expanded[] = $each;
+			}
+		}
+
+		return $expanded;
 	}
 
 	// The own template's file as a path variable: null for the convention template, an opaque marker for a file
@@ -306,18 +351,24 @@ final class LatteTraceHooks implements TraceHooks
 		return $this->nette->models($target) || TemplateApi::models($target);
 	}
 
-	public function handsOver(CallLike $call, Frame $frame): bool
+	public function handsOver(CallLike $call, Frame $frame, PathState $state): bool
 	{
-		return $this->handsOver[spl_object_id($call) . "\0" . $frame->getKey() . "\0" . $frame->getCallSite()]
-			??= $this->effects->handsOver($call, $frame);
+		return $this->handsOver[spl_object_id($call) . "\0" . $frame->getKey() . "\0" . $frame->getCallSite() . "\0"
+			. $state->localsKey($frame->activation())]
+			??= $this->effects->handsOver($call, $frame, $state);
+	}
+
+	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
+	{
+		return $this->effects->value($expr, $frame, $state, $assignedTo);
 	}
 
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
 	{
 		$memoKey = spl_object_id($call->getCall()) . "\0" . $call->getReason() . "\0" . $frame->getKey() . "\0"
-			. $frame->getCallSite();
+			. $frame->getCallSite() . "\0" . $state->localsKey($frame->activation());
 		/** @phpstan-var list<array<string, mixed>> $effects */
-		$effects = $this->opaque[$memoKey] ??= $this->effects->opaqueEffects($call, $frame);
+		$effects = $this->opaque[$memoKey] ??= self::expanded($this->effects->opaqueEffects($call, $frame, $state));
 		if ($effects === []) {
 			return $state;
 		}
@@ -487,7 +538,7 @@ final class LatteTraceHooks implements TraceHooks
 			return $result;
 		}
 
-		$effects = $this->effects->boundaryRenders($target, $call, $frame, $this->readSet);
+		$effects = self::expanded($this->effects->boundaryRenders($target, $call, $frame, $state, $this->readSet));
 		if ($effects === []) {
 			return $result;
 		}
