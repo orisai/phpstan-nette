@@ -34,6 +34,9 @@ use const PHP_BINARY;
 final class ScratchProject
 {
 
+	/** @var array<string, string|null> */
+	private array $tips = [];
+
 	private string $root;
 
 	private string $libraryRoot;
@@ -167,6 +170,12 @@ final class ScratchProject
 		rmdir($this->root);
 	}
 
+	// The whole tip of a message the last analysis reported, the generated-code provenance included.
+	public function tipOf(string $file, int $line, string $message): ?string
+	{
+		return $this->tips[$file . "\0" . $line . "\0" . $message] ?? null;
+	}
+
 	/**
 	 * @return array{list<array{file: string, line: int, message: string, identifier: string|null}>, list<string>}
 	 */
@@ -187,10 +196,13 @@ final class ScratchProject
 		$messages = [];
 		foreach ($decoded['files'] ?? [] as $file => $fileResult) {
 			foreach ($fileResult['messages'] ?? [] as $message) {
+				$text = OwnTip::appended($message);
+				$this->tips[$file . "\0" . (int) ($message['line'] ?? 0) . "\0" . $text] = isset($message['tip'])
+					&& is_string($message['tip']) ? $message['tip'] : null;
 				$messages[] = [
 					'file' => (string) $file,
 					'line' => (int) ($message['line'] ?? 0),
-					'message' => OwnTip::appended($message),
+					'message' => $text,
 					'identifier' => isset($message['identifier']) && is_string($message['identifier'])
 						? $message['identifier']
 						: null,

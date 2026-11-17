@@ -33,4 +33,62 @@ final class CallableFactTest extends TestCase
 		);
 	}
 
+	// One method two classes reach through a trait is one callable, under the first class by name, whichever
+	// renderer comes first; different callables are kept apart, each with the renderers registering it.
+	public function testMergingKeepsEveryDifferentCallableAndOneOfTheSame(): void
+	{
+		$project = self::method('ProjectPresenter::formatDescription', 'trait.php:5')->renderedBy('Project');
+		$download = self::method('DownloadPresenter::formatDescription', 'trait.php:5')->renderedBy('Download');
+		foreach ([$project->mergedWith($download), $download->mergedWith($project)] as $same) {
+			self::assertSame(CallableFact::KIND_INSTANCE, $same->getKind());
+			self::assertSame('DownloadPresenter::formatDescription', $same->getTarget());
+			self::assertSame([], $same->getVariants());
+		}
+
+		$closure = (new CallableFact(
+			'formatDescription',
+			CallableFact::KIND_STUB,
+			'fn ($v) => $v',
+			false,
+			Certainty::HAPPENS,
+			[],
+		))
+			->renderedBy('Other');
+		$mixed = $project->mergedWith($closure)->mergedWith($download);
+		self::assertSame(CallableFact::KIND_UNTYPED, $mixed->getKind());
+		self::assertSame(
+			[
+				[
+					'kind' => CallableFact::KIND_INSTANCE,
+					'target' => 'DownloadPresenter::formatDescription',
+					'contentAware' => false,
+					'body' => 'trait.php:5',
+					'renderers' => ['Download', 'Project'],
+				],
+				[
+					'kind' => CallableFact::KIND_STUB,
+					'target' => 'fn ($v) => $v',
+					'contentAware' => false,
+					'body' => '',
+					'renderers' => ['Other'],
+				],
+			],
+			$mixed->getVariants(),
+		);
+		self::assertEquals($mixed, CallableFact::fromArray($mixed->toArray()));
+	}
+
+	private static function method(string $target, string $body): CallableFact
+	{
+		return new CallableFact(
+			'formatDescription',
+			CallableFact::KIND_INSTANCE,
+			$target,
+			false,
+			Certainty::HAPPENS,
+			[],
+			$body,
+		);
+	}
+
 }
