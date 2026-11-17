@@ -473,3 +473,11 @@ classes of `App`'s top level with `StressPresenter`, and `Fleet`; median of 10 p
 after for `App` (about +14 %: the vendor replicas it now reads and the receivers it types), 69–80 ms before and
 70–78 ms after for `Fleet` (no change). Facts are persisted per class (`PhpFactsCache`), so a warm run pays none of it
 for an unchanged class.
+
+With object identity (per-path locals, the fields of allocations, returns), interleaved A/B ×6 against the step before
+it, PHP 8.4, the garbage collector off as PHPStan runs, a fresh `PhpRenderWalk` over every class, median of 10 passes:
+`App` without `StressPresenter` 297 ms before and 304 ms after (+2.5 %), `Fleet` 60 ms and 61 ms (+1 %),
+`StressPresenter` alone 130 ms and 141 ms (+8 %: its forty paths carry their locals and the reruns of loops whose locals
+grow); path states created over both corpora +9 %, peak memory unchanged. The Latte hooks hold their effects' back
+reference weakly (`TemplateEffects::attach()`): a reference cycle per traced class would otherwise stay in memory under
+PHPStan, which disables the collector (it did: 250 MB instead of 90 MB over the measured passes).
