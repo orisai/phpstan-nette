@@ -58,6 +58,19 @@ final class ConfigurationTest extends BaseTestCase
 		new Configuration($config);
 	}
 
+	public function testRemovedCoarseInvalidationAcceptedIsRejected(): void
+	{
+		$config = TestGuard::defaults();
+		$config['latte']['discovery']['coarseInvalidationAccepted'] = false;
+
+		$this->expectException(InvalidConfiguration::class);
+		$this->expectExceptionMessage(
+			'Unexpected item ' . self::item('latte', 'discovery', 'coarseInvalidationAccepted'),
+		);
+
+		new Configuration($config);
+	}
+
 	public function testWrongTypeIsRejected(): void
 	{
 		$config = TestGuard::defaults();
