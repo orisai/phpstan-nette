@@ -115,6 +115,13 @@ services:
 			- phpstan.broker.expressionTypeResolverExtension
 
 	-
+		class: OriPhpstan\Nette\Forms\Inference\FormExistenceCheckTypeResolver
+		arguments:
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+		tags:
+			- phpstan.broker.expressionTypeResolverExtension
+
+	-
 		class: OriPhpstan\Nette\Forms\Rule\FormWriteAccessRule
 		arguments:
 			guard: @orisai.nette.configurationGuard
