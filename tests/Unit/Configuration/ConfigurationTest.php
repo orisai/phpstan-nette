@@ -47,6 +47,17 @@ final class ConfigurationTest extends BaseTestCase
 		new Configuration($config);
 	}
 
+	public function testRemovedFollowVendorIsRejected(): void
+	{
+		$config = TestGuard::defaults();
+		$config['latte']['followVendor'] = [];
+
+		$this->expectException(InvalidConfiguration::class);
+		$this->expectExceptionMessage('Unexpected item ' . self::item('latte', 'followVendor'));
+
+		new Configuration($config);
+	}
+
 	public function testWrongTypeIsRejected(): void
 	{
 		$config = TestGuard::defaults();
