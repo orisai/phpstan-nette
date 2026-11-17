@@ -121,6 +121,7 @@ final class TestGuard
 				'reportAnyTypeWideningInVarType' => true,
 			],
 			'dic' => ['containerLoader' => null],
+			'packageType' => null,
 		];
 	}
 

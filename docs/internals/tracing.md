@@ -427,6 +427,11 @@ wiring) read the statements.
   whose `send()` is not read, opens the template it keeps.
 - A component a lazy read creates (`$this['grid']`, `getComponent()`) is not entered: the Nette model takes the read as
   changing no template, so what a `createComponent<Name>()` factory does to the renderer's template is not read.
+- Every public method no lifecycle path calls is run as a way to render (`Lifecycle::external()`), as a library's
+  method may be called by a package depending on it. The package type is known (`Support\PackageType`: the root
+  `composer.json`'s `type`, or `orisai.nette.packageType`, part of the facts' envelope), but a project still gets the
+  library treatment: telling that no call to such a method exists in the project needs a call index over the whole
+  project, which is not built yet.
 - The vendor budget is per trace: which call spends it depends on the order the lifecycle reaches the calls in, which
   is deterministic.
 

@@ -425,6 +425,7 @@ services:
 			reflectionProvider: @reflectionProvider
 			absentClassLog: @latteAbsentClassLog
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
+			packageType: @orisai.nette.packageType
 		autowired: false
 
 	# Per-run pure verdict component (see PairingJudge's own class doc); reflectionProvider is left

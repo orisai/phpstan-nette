@@ -50,6 +50,7 @@ final class ConfigReferenceCoverageTest extends BaseTestCase
 		'latte.reportWrongPhpDocTypeInVarType',
 		'latte.templateFactoryContainerLoader',
 		'latte.templateTypeRequired',
+		'packageType',
 	];
 
 	public function testDocumentedKeysMatchSchema(): void

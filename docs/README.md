@@ -261,6 +261,20 @@ declares the same loose schema for `orisai` (`orisai: arrayOf(array(), string())
 the extensions can be installed together. A key directly under `orisai` which no installed extension owns is therefore
 not reported.
 
+### General options
+
+```neon
+parameters:
+	orisai:
+		nette:
+			packageType: null
+```
+
+- `packageType` – whether the analysed code is a `project` or a `library`; `null` reads the `type` of your root
+  `composer.json` (`project` is a project, any other type or none a library). A public method of a library may be
+  called by a package depending on it, so it counts as a way to render even when nothing calls it; a project gets the
+  same treatment for now
+
 ### DI options
 
 ```neon
