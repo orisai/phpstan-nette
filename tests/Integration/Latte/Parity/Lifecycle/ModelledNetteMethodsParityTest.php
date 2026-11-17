@@ -53,6 +53,7 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 				static fn () => $p->getSignal(),
 				static fn () => $p->getLayout(),
 				static fn () => $p->getTemplate(),
+				static fn () => $p->getTemplateFactory()->createTemplate($p),
 			];
 			foreach ($calls as $call) {
 				try {

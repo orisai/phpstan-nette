@@ -3,7 +3,9 @@
 namespace OriPhpstan\Nette\Tracing\Compose;
 
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
@@ -49,5 +51,14 @@ interface TraceHooks
 
 	// The class of a receiver other than $this, self, static or parent, when the domain can type it without a scope.
 	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection;
+
+	// A call naming no method that runs the handlers an event property of the receiver holds: the handlers known, each
+	// closure with the frame it is written in; null when the call is no event.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 * @return list<array{Closure|ArrowFunction, Frame}>|null
+	 */
+	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array;
 
 }

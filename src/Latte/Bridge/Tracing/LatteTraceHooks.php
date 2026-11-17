@@ -8,8 +8,10 @@ use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Nette\NetteModel;
+use OriPhpstan\Nette\Tracing\Nette\SmartObjectEvents;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\Type;
@@ -35,6 +37,8 @@ final class LatteTraceHooks implements TraceHooks
 
 	private NetteModel $nette;
 
+	private SmartObjectEvents $events;
+
 	private ?ReflectionMethod $createTemplate;
 
 	/** @var list<string> */
@@ -51,8 +55,14 @@ final class LatteTraceHooks implements TraceHooks
 
 	private int $nextObservation = 0;
 
-	public function __construct(TemplateEffects $effects, NetteModel $nette, ?ReflectionMethod $createTemplate)
+	public function __construct(
+		TemplateEffects $effects,
+		NetteModel $nette,
+		?ReflectionMethod $createTemplate,
+		SmartObjectEvents $events
+	)
 	{
+		$this->events = $events;
 		$this->effects = $effects;
 		$this->nette = $nette;
 		$this->createTemplate = $createTemplate;
@@ -315,6 +325,13 @@ final class LatteTraceHooks implements TraceHooks
 	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection
 	{
 		return $this->effects->receiverClass($receiver, $frame, $this->readSet);
+	}
+
+	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array
+	{
+		return $call->name instanceof Identifier && $this->events->isEvent($receiver, $call->name->toString())
+			? $this->events->handlers($receiver, $call->name->toString())
+			: null;
 	}
 
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool

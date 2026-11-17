@@ -82,7 +82,22 @@ call is handed — its receiver (`$this` for a call on `self`, `static` or `pare
   vendor one).
 
 An internal function changes what it is handed only through a by-reference parameter or a callable it runs: only those
-arguments are handed, and every argument when it takes a callable (`call_user_func()`, `array_map()`). A recursive
+arguments are handed, and every argument when it takes a callable (`call_user_func()`, `array_map()`). So does a method
+or constructor of the reflection family (`new ReflectionClass($this)`), except where it writes a property, calls a
+method or creates an object (`setValue()`, `invoke()`, `newInstance()`); any other internal object may keep what it is
+handed and give it out again (`ArrayObject`), so it is handed every argument. Internal code calling back the magic
+methods of an object it is handed (`__toString()`, `count()` of a `Countable`) is not modelled.
+
+An abstract method the traced object calls on itself while it is an abstract class has no body to read; each concrete
+subclass is traced on its own with its implementation, so the call hands nothing over. A static call on an expression
+(`$grid::create($this)`) resolves on the class the domain types the expression with.
+
+A nette/utils SmartObject event (`$this->onChange($value)`: no method of that name, a public `$onChange` property;
+`SmartObjectEvents`, pinned by `SmartObjectEventsParityTest` against the real `SmartObject::__call()`) runs every handler
+the property holds with the arguments given: each closure the class's own first-party bodies append
+(`$this->onChange[] = function () {…}`) runs as an arm the path may skip, composed in the frame it is written in; the
+handlers appended by code the trace does not read are handed the arguments only, so an event called without a traced
+argument opens nothing. A handler such code appends that captured a template is open where it is stored (below). A recursive
 call (the body already on the stack) stays silent: its effects are the body's own.
 
 The Latte domain opens every template object the call is handed: the template or its engine itself, the renderer
@@ -92,7 +107,9 @@ holding its own template (`$service->setUp($this)`), one nested in an array, or 
 call, so it hands nothing. A template method the domain reads by its effect (`TemplateApi::METHODS`: `render()`,
 `addFilter()`, `setParameters()`, …) called on a template object is never opaque, whatever class the receiver is typed
 with. A template object assigned anywhere but to a local the trace tracks as holding it — a property, an array element,
-another local — is out of sight from there on and opens the same way (`CallableFact::OPEN_STORED`). Consumers then
+another local — is out of sight from there on and opens the same way (`CallableFact::OPEN_STORED`), and so is one a
+stored closure captures by value (`$this->onChange[] = function () use ($template) {…}`): the closure may run at any
+time. A stored closure capturing only the renderer is read where it runs (a signal, an event), not opened. Consumers then
 report `possibly…` instead of a certain finding: a variable is possibly undefined, a filter possibly unknown, with the
 tip `hands the template to code the trace does not read` or `stores the template where the trace does not follow it`.
 
@@ -107,7 +124,8 @@ base class declares) or a traced value is handed to it, unless a tested model an
 2. `models()` — a tested model claims the method; `boundaryCall()` gives its effect and the body is not entered. The
    Nette model (`NetteModel::models()`) claims every method declared by `NetteModel::MODELLED_CLASSES`
    (nette/component-model's `IComponent`, `IContainer`, `Component`, `Container`, nette/application's `Component`,
-   `Control`, `Presenter` and their `SignalReceiver`, `StatePersistent`, `Renderable` interfaces) and every method
+   `Control`, `Presenter`, their `SignalReceiver`, `StatePersistent`, `Renderable` interfaces and the template factory,
+   whose template is a fresh one `FactoryProvidedVars` models) and every method
    PHPStan's `earlyTerminatingMethodCalls` names: what they do to the request is `boundaryCall()`'s (below), what they
    do to a domain's objects is nothing. The Latte domain claims the template and engine methods it reads by their
    effects (`TemplateApi`); every other template method (`setTranslator()`) is followed.
@@ -217,8 +235,9 @@ writes, callables, `setFile()` and `render()` arguments, view mutations, signal 
 - `TemplateTraceState` holds a `TemplateRegistry` per object and the `TemplateObservation`s made so far; a
   registration on an object marks every earlier observation of it (shared by the paths continuing from it), which is
   how a registration after the render is told apart.
-- The resolved `createTemplate()` override is composed first: what it registers on the template it builds is the
-  start of the own template and of every created local; a call to it elsewhere is not entered again.
+- The resolved `createTemplate()` override is composed first: what it registers on the template it builds, on the paths
+  returning from it (a path leaving it by a throw creates no template), is the start of the own template and of every
+  created local; a call to it elsewhere is not entered again.
 - A presenter path renders its own template at the end (`sendTemplate`), with the view it was sent with and the file
   `setFile()` gave, or the view's convention template; a control renders at its explicit calls. The own template's
   file is a path variable (`LatteTraceHooks::VAR_FILE`), so a conditional `setFile()` forks the path instead of
@@ -244,7 +263,8 @@ writes, callables, `setFile()` and `render()` arguments, view mutations, signal 
 
 - A value a call returns is not traced as the object it may be: `$template = $this->buildTemplate()`, or
   `$this->getPresenter()` in a control, is not the traced template or renderer, so what is done to it is not read.
-- A closure handed to a call runs once, as an arm the path may skip, at the call; its parameters are bound to nothing.
+- A closure handed to a call, or appended to an event the class itself calls, runs once, as an arm the path may skip, at
+  the call; its parameters are bound to nothing. An event handler appended from another class runs nowhere.
   A callable that is not a closure literal (`[$service, 'method']`, a first-class callable, a string) handed to unread
   code is not run.
 - A local assigned a template object another local or a parameter holds (`$t = $template`) is not tracked as an

@@ -1,0 +1,152 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Tracing\Nette;
+
+use Nette\SmartObject;
+use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
+use PhpParser\Node;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\NodeFinder;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use ReflectionClass;
+use function array_shift;
+
+// nette/utils' SmartObject events: `$this->onChange(...$args)` is no method but runs every handler the public
+// `$onChange` property holds with the arguments given (SmartObject::__call(), ObjectHelpers::hasProperty()). The
+// handlers a class's own first-party bodies append (`$this->onChange[] = function () {…}`) are known; others are
+// appended by code the trace does not read and are handed only the arguments. SmartObjectEventsParityTest runs it.
+final class SmartObjectEvents
+{
+
+	private ReflectionProvider $reflectionProvider;
+
+	private MethodSummaries $summaries;
+
+	private VendorBoundary $boundary;
+
+	/** @var array<string, list<array{Closure|ArrowFunction, Frame}>> */
+	private array $handlers = [];
+
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		MethodSummaries $summaries,
+		VendorBoundary $boundary
+	)
+	{
+		$this->reflectionProvider = $reflectionProvider;
+		$this->summaries = $summaries;
+		$this->boundary = $boundary;
+	}
+
+	public function isEvent(ClassReflection $class, string $name): bool
+	{
+		$native = $class->getNativeReflection();
+		if ($name < 'onA' || $name >= 'on_' || $native->hasMethod($name) || !$native->hasProperty($name)) {
+			return false;
+		}
+
+		$property = $native->getProperty($name);
+
+		return $property->isPublic() && !$property->isStatic() && self::usesSmartObject($native);
+	}
+
+	/**
+	 * @return list<array{Closure|ArrowFunction, Frame}>
+	 */
+	public function handlers(ClassReflection $class, string $name): array
+	{
+		$key = $class->getName() . '::' . $name;
+		if (isset($this->handlers[$key])) {
+			return $this->handlers[$key];
+		}
+
+		$found = [];
+		foreach ($class->getNativeReflection()->getMethods() as $method) {
+			$file = $method->getFileName();
+			$line = $method->getStartLine();
+			$declaring = $method->getDeclaringClass()->getName();
+			if (
+				$file === false
+				|| $line === false
+				|| !$this->boundary->isFirstParty($file)
+				|| !$this->reflectionProvider->hasClass($declaring)
+			) {
+				continue;
+			}
+
+			$node = $this->summaries->methodNode($file, $line, $method->getName());
+			if ($node === null || $node->stmts === null) {
+				continue;
+			}
+
+			$frame = new Frame(
+				$class,
+				$this->reflectionProvider->getClass($declaring),
+				$method->getName(),
+				$file,
+				$file . ':' . $line,
+				$node,
+			);
+			foreach ((new NodeFinder())->find($node->stmts, static fn (Node $candidate): bool => self::appends(
+				$candidate,
+				$name,
+			)) as $append) {
+				if (
+					$append instanceof Assign
+					&& (
+						$append->expr instanceof Closure
+						|| $append->expr instanceof ArrowFunction
+					)
+				) {
+					$found[] = [$append->expr, $frame];
+				}
+			}
+		}
+
+		return $this->handlers[$key] = $found;
+	}
+
+	private static function appends(Node $node, string $name): bool
+	{
+		return $node instanceof Assign
+			&& $node->var instanceof ArrayDimFetch
+			&& $node->var->dim === null
+			&& $node->var->var instanceof PropertyFetch
+			&& $node->var->var->var instanceof Variable
+			&& $node->var->var->var->name === 'this'
+			&& $node->var->var->name instanceof Identifier
+			&& $node->var->var->name->toString() === $name;
+	}
+
+	/**
+	 * @param ReflectionClass<covariant object> $class
+	 */
+	private static function usesSmartObject(ReflectionClass $class): bool
+	{
+		for ($current = $class; $current !== false; $current = $current->getParentClass()) {
+			$traits = $current->getTraits();
+			while ($traits !== []) {
+				$trait = array_shift($traits);
+				if ($trait->getName() === SmartObject::class) {
+					return true;
+				}
+
+				foreach ($trait->getTraits() as $nested) {
+					$traits[] = $nested;
+				}
+			}
+		}
+
+		return false;
+	}
+
+}

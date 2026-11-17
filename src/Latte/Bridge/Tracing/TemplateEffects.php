@@ -1896,7 +1896,30 @@ final class TemplateEffects
 			return [];
 		}
 
-		return self::openings($this->carriers($assign->expr, $frame, $origins), CallableFact::OPEN_STORED);
+		$stored = $this->carriers($assign->expr, $frame, $origins);
+		$closure = $assign->expr;
+		if ($closure instanceof Closure) {
+			foreach ($closure->uses as $use) {
+				if (!$use->byRef) {
+					$stored = array_merge($stored, $this->carriers($use->var, $frame, $origins));
+				}
+			}
+		} elseif ($closure instanceof ArrowFunction) {
+			$parameters = [];
+			foreach ($closure->params as $param) {
+				if ($param->var instanceof Variable && is_string($param->var->name)) {
+					$parameters[$param->var->name] = true;
+				}
+			}
+
+			foreach ((new NodeFinder())->findInstanceOf([$closure->expr], Variable::class) as $variable) {
+				if (is_string($variable->name) && $variable->name !== 'this' && !isset($parameters[$variable->name])) {
+					$stored = array_merge($stored, $this->carriers($variable, $frame, $origins));
+				}
+			}
+		}
+
+		return self::openings(array_values(array_unique($stored)), CallableFact::OPEN_STORED);
 	}
 
 	/**

@@ -177,6 +177,11 @@ final class ComposerTest extends PHPStanTestCase
 					return null;
 				}
 
+				public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array
+				{
+					return null;
+				}
+
 				public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 				{
 					return null;
