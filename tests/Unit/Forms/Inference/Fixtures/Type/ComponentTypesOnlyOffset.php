@@ -159,6 +159,8 @@ final class ComponentTypesOnlyOffset
 
 		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton', $form['outer-save'] ?? null);
 		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton', $form['outer']['save'] ?? null);
+		assertType('true', isset($form['outer-save']));
+		assertType('true', isset($form['outer']['save']));
 	}
 
 	/**
@@ -175,6 +177,7 @@ final class ComponentTypesOnlyOffset
 
 		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton|null', $form['outer-save'] ?? null);
 		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton|null', $form['outer']['save'] ?? null);
+		assertType('bool', isset($form['outer']['save']));
 	}
 
 	/**
@@ -198,6 +201,7 @@ final class ComponentTypesOnlyOffset
 
 		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton', $form['rows-addNode'] ?? null);
 		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton', $form['rows']['addNode'] ?? null);
+		assertType('true', isset($form['rows']['addNode']));
 	}
 
 }
