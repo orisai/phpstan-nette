@@ -1116,8 +1116,8 @@ selected (`RenderContextSelection`): of the record's view (a context of an unkno
 carrying file, a file the walk cannot name, or — for a formula record — the view's convention template; a layout
 record takes every context of the view. When none qualifies, the template objects other than its own that the
 renderer hands on at the end of a path count instead (`getEndContexts()`, [tracing.md](tracing.md#the-latte-domain)):
-a template a presenter builds in an action, sets the file of and hands to a response its trace does not read
-(`new PdfResponse($template)`) counts in that file with what the action's paths registered on it, the set open for
+a template a presenter builds in an action, sets the file of and hands to code its trace does not read (a response
+whose `send()` is not read, stored in a property) counts in that file with what the action's paths registered on it, the set open for
 the hand-over. A presenter no path of which sends a template (every one redirects) renders no view and no layout and does not count
 at all (`RenderContextSelection::rendersNoView()`); a record of a presenter no path of which renders its template (a
 view whose action ends the request in `beforeRender()`, while another action renders the same file as a string)

@@ -98,16 +98,65 @@ name too) and a `new`. The composer binds it for the class a program is traced f
 - A call on another object — an explicit class (`Helper::decorate($template)`), a receiver the domain types without a
   scope (`receiverClass()`; the Latte domain uses `AssignedValueTyper`: a typed property, a local, a parameter, a
   `new`), a `new X(…)` constructor — is entered only when the hooks say it is handed a traced value (`handsOver()`).
-  Its body runs in a foreign frame (`Frame::isForeign()`): `$this` there is the receiver, read in the caller's frame
-  (`Frame::boundThis()`), never the traced object, and the bodies it enters are not counted as entered for the traced
-  class. A call handed nothing traced runs on; it cannot change what the trace follows.
+  Its body runs in a foreign frame (`Frame::isForeign()`): `$this` there holds what the receiver holds in the caller
+  ([Identity](#identity)), and the bodies it enters are not counted as entered for the traced class. A call handed
+  nothing traced runs on; it cannot change what the trace follows.
 - A named function resolves through PHPStan's reflection (the namespaced name first, then the global one); a `never`
   one outside the first-party paths throws.
 
 A closure (or an arrow function) passed as an argument of any call may run there, later or never: its body runs as an
 arm the path may skip before the call (`in a callback … passes to a call, which may not run it`), composed where it is
-written (`Frame::getEnclosing()`), so a variable it captures by `use`, or any variable of an arrow function, is read in
-that frame.
+written, so a variable it captures by `use`, or any variable of an arrow function, starts with what that frame's local
+holds there, and one it captures by reference holds afterwards what the closure left in it. A closure run after the
+frame it is written in returned (an event handler appended elsewhere) captures what any assignment of that frame's
+body may leave in the variable.
+
+## Identity
+
+The core follows objects, not expressions (`Values`, `ValueId`). An object is named by an abstract identity, so the
+set of them stays finite:
+
+- `ValueId::ENTRY` — the traced object itself, `$this` of every body that runs on it;
+- an allocation, `ValueId::allocation()` — an object created where a traced value is handed to its constructor, one
+  per `new` in the source, whatever path, call or loop iteration reaches it;
+- a domain's object — whatever the hooks' `value()` names for an expression the core does not read: the Latte domain
+  names the renderer's own template (`own`), the one an override of `createTemplate()` builds (`created`), a template
+  `createTemplate()` returns elsewhere (named by the local it is assigned to, or by the call when it is not), an engine
+  of a template, an engine of its own.
+
+Each path (`PathState`) carries the locals of every body live on it, by activation (`Frame::activation()`: the body
+under the chain of calls entering it): a local holds the set of objects it may hold. An assignment replaces what a local
+held, a join of paths unions; a list, `unset`, `static`, `global` or a compound assignment leaves it holding nothing
+traced; a foreach value starts each run of the body holding nothing traced, or the objects held by the property it
+iterates. Parameters start with what the caller's arguments hold (a by-reference or variadic parameter, or one after an
+unpacked argument, with nothing), `$this` of a foreign body with what its receiver holds, an alias shares the objects.
+A `return` gives the body's returned objects, which become the call's value in the caller, unless the domain names the
+object the call returns (`getTemplate()`); a body left another way returns nothing. A loop's body runs once per path;
+when a run leaves a local or a field holding an object it did not hold entering the loop, the run is repeated with
+those objects added, until nothing grows, so a value one iteration leaves for the next is seen. The domain reads a
+statement against these locals: its readings are memoized by the statement, the frame and the locals of the body
+(`PathState::localsKey()`).
+
+Fields are kept only for allocations (the heap of `PathState`): a value stored into a field of one (`$this->grid =
+$grid` in its constructor, `$column->next = $other`, an element of an array field) is added to what the field may hold,
+never replacing it; reading the field gives them back. An allocation holding a traced value is itself a value the
+domain follows: a call on it is handed what it reaches (`Values::reachable()`), so its body runs with `$this` bound to
+it and `$this->grid` there is the traced object again. A cycle of holders terminates, as reachability keeps a visited
+set and a body already on the stack is not entered again.
+
+Whatever identity cannot represent stays open, as before it existed. An object holding a traced value leaves the
+trace's sight - and every domain object it reaches opens, through the hooks' `escaped()` or the domain's own store
+handling - where it is stored anywhere but in a local or a field of an allocation (a property of the traced object, a
+static property, an array, a closure), handed to code whose body is not read (an opaque call, a by-reference parameter
+of unread code), handed to a modelled call (`addComponent()`), or returned to a caller the trace does not read. The
+traced object's own fields are not kept: a method an outside caller runs starts from no path's state, so what one path
+stores there is not what another reads. A modelled method may name calls it makes on its arguments that the trace runs
+first (`callsBack()`): Nette's `sendResponse($response)` runs the response's `send()`, so a response whose readable
+`send()` renders the template it keeps is a render of that template where it is sent.
+
+A future domain plugs in the same way: forms would name a container or a field as a child identity of its form (by
+name), the component tree a component by its parent and name; both are objects a domain's `value()` introduces and a
+store into their fields is kept like an allocation's.
 
 ## Opaque calls
 
@@ -147,13 +196,15 @@ A receiver typed nullable or with null in a union resolves on its class, and a v
 (`$this`, or a parameter bound to it through `checkAll($this)`) dispatches on the renderer's own class.
 
 The Latte domain opens every template object the call is handed: the template or its engine itself, the renderer
-holding its own template (`$service->setUp($this)`), one nested in an array, or captured by reference by a closure
-(`use (&$template)`) — each opens its variables, filters, functions and tags (`CallableFact::OPEN_UNREAD_CALL`).
+holding its own template (`$service->setUp($this)`), one nested in an array, captured by reference by a closure
+(`use (&$template)`), or reached through an object holding it — each opens its variables, filters, functions and tags
+(`CallableFact::OPEN_UNREAD_CALL`).
 `[$this, 'method']` names a method of the renderer to call, which the trace already runs as one an outside caller may
 call, so it hands nothing. A template method the domain reads by its effect (`TemplateApi::METHODS`: `render()`,
 `addFilter()`, `setParameters()`, …) called on a template object is never opaque, whatever class the receiver is typed
-with. A template object assigned anywhere but to a local the trace tracks as holding it — a property, an array element,
-another local — is out of sight from there on and opens the same way (`CallableFact::OPEN_STORED`), and so is one a
+with. A template object assigned anywhere but to a local or to a field of an object the trace keeps — a property of
+the renderer, a static property, an array element — is out of sight from there on and opens the same way
+(`CallableFact::OPEN_STORED`), and so is one a
 stored closure captures by value (`$this->onChange[] = function () use ($template) {…}`): the closure may run at any
 time. A stored closure capturing only the renderer is read where it runs (a signal, an event), not opened. Consumers then
 report `possibly…` instead of a certain finding: a variable is possibly undefined, a filter possibly unknown, with the
@@ -322,9 +373,10 @@ wiring) read the statements.
   may make any path render what it sets ([latte.md](latte.md#which-paths-render-a-candidate)).
 - What a method no path entered registers on the own template is added as maybe — `in Class::method(), which no
   lifecycle path of Class calls` — to every render of the own template that lacks it.
-- A parameter the body never reassigns is the template object the call passes (`TemplateEffects::boundReceiver()`):
-  `fill($this->template)` writes on the caller's own template, a local's template stays that local's, in a method as
-  in a function. A local array handed to a by-reference parameter of a resolvable callee may have been changed: a
+- A parameter holds the template object the call passes ([Identity](#identity)): `fill($this->template)` writes on the
+  caller's own template, a local's template stays that local's, in a method as in a function. A value that may be one
+  of several template objects on a path (`$t = $cond ? $this->template : $other`) takes an assignment as conditional,
+  a registration as opening what it registers, and `setFile()` as an unknown file, on each of them. A local array handed to a by-reference parameter of a resolvable callee may have been changed: a
   render passing it opens its variables.
 - A script (`ScriptUnit`: a renderer named by its project-relative path, which no class can be) is traced by
   `RenderContextTracer::contextsForScript()`: its top level as one path from an empty state, then every function it
@@ -350,18 +402,23 @@ wiring) read the statements.
   names and closures) and action names the trace takes as input. It walks a first-party ancestor body once per entry
   class.
 
-- A value a call returns is not traced as the object it may be: `$template = $this->buildTemplate()`, or
-  `$this->getPresenter()` in a control, is not the traced template or renderer, so what is done to it is not read.
+- A value a call whose body is not entered returns is not traced as the object it may be: `$this->getPresenter()` in
+  a control is not the traced renderer's presenter.
+- The traced object's own fields are not kept: a column stored in the grid's property (`$this->columns[] = new
+  Column($this)`) and called later through it opens the grid's template, as a method an outside caller runs starts
+  from no path's state. Objects created without a traced value handed to their constructor, arrays and clones are not
+  followed either: a template in one opens.
+- A local bound by reference (`$a = &$b`, a by-reference parameter or closure variable written by the callee) is not
+  tracked as an alias: what one of them holds after the other is assigned is not read; what a callee writes into a
+  by-reference argument of a body it enters is not read either.
+- A destructor is not run, and an allocation is one object for every iteration and call reaching its `new`.
 - A closure handed to a call, or appended to an event the class itself calls, runs once, as an arm the path may skip, at
   the call; its parameters are bound to nothing. An event handler appended from another class runs nowhere.
   A callable that is not a closure literal (`[$service, 'method']`, a first-class callable, a string) handed to unread
   code is not run.
-- A local assigned a template object another local or a parameter holds (`$t = $template`) is not tracked as an
-  alias: the template opens.
 - A template object passed as a `string` parameter is not taken as converted to a string there.
-- An object keeping a template in a property is not traced as holding it: a response other than Nette's
-  `TextResponse` (`new PdfResponse($template)`) stores the template, so its variables, filters and functions are open
-  where it renders, and what the response's `send()` does is not read.
+- A response a presenter sends is run only through `sendResponse()`; one handed to the application another way, or
+  whose `send()` is not read, opens the template it keeps.
 - A component a lazy read creates (`$this['grid']`, `getComponent()`) is not entered: the Nette model takes the read as
   changing no template, so what a `createComponent<Name>()` factory does to the renderer's template is not read.
 - The vendor budget is per trace: which call spends it depends on the order the lifecycle reaches the calls in, which
