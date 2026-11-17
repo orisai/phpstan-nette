@@ -9,6 +9,7 @@ use PHPStan\Parser\PathRoutingParser;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use ReflectionProperty;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function dirname;
 use function sprintf;
@@ -36,6 +37,8 @@ final class PharServiceWiringTest extends PHPStanTestCase
 	 */
 	public static function provideMirroredDefinitions(): iterable
 	{
+		$cachedPhp8Parser = InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=2.3.6');
+
 		yield 'defaultAnalysisParser' => ['parsers.neon', 'defaultAnalysisParser', [
 			'factory' => '@pathRoutingParser',
 			'autowired' => false,
@@ -46,7 +49,7 @@ final class PharServiceWiringTest extends PHPStanTestCase
 			'arguments' => [
 				'currentPhpVersionRichParser' => '@cachedRichParser',
 				'currentPhpVersionSimpleParser' => '@cachedSimpleParser',
-				'php8Parser' => '@php8Parser',
+				'php8Parser' => $cachedPhp8Parser ? '@cachedPhp8Parser' : '@php8Parser',
 				'singleReflectionFile' => '%singleReflectionFile%',
 			],
 			'autowired' => false,
@@ -79,6 +82,18 @@ final class PharServiceWiringTest extends PHPStanTestCase
 			'arguments' => ['parser' => '@php8PhpParser'],
 			'autowired' => false,
 		]];
+
+		if ($cachedPhp8Parser) {
+			yield 'cachedPhp8Parser' => ['parsers.neon', 'cachedPhp8Parser', [
+				'class' => 'PHPStan\Parser\CachedParser',
+				'arguments' => [
+					'originalParser' => '@php8Parser',
+					'cachedNodesByStringCountMax' => '%cache.nodesByStringCountMax%',
+					'cachedSourceBytesMax' => '%cache.nodesByStringSourceBytesMax%',
+				],
+				'autowired' => false,
+			]];
+		}
 
 		yield 'cacheStorage' => ['services.neon', 'cacheStorage', [
 			'class' => 'PHPStan\Cache\FileCacheStorage',

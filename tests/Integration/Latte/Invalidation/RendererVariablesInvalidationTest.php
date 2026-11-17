@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
 use Nette\Utils\FileSystem;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function str_replace;
 
@@ -125,9 +126,11 @@ final class RendererVariablesInvalidationTest extends LatteInvalidationMatrixCas
 						'pdf/agreement-cs.latte:1 :: property.nonObject :: Cannot access property $length on string.',
 						'pdf/agreement-sk.latte:1 :: property.nonObject :: Cannot access property $length on string.',
 					],
-					// The renderer and the created template; the other one has an error, and PHPStan re-analyses every
-					// file with an error when a file appears.
-					'reanalysed' => ['ScratchPdfRenderer.php', 'pdf/agreement-cs.latte', 'pdf/agreement-sk.latte'],
+					// The renderer and the created template. Before 2.3.6 PHPStan also re-analyses every file with an
+					// error when a file appears, here the other template.
+					'reanalysed' => InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=2.3.6')
+						? ['ScratchPdfRenderer.php', 'pdf/agreement-sk.latte']
+						: ['ScratchPdfRenderer.php', 'pdf/agreement-cs.latte', 'pdf/agreement-sk.latte'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete($matching),
