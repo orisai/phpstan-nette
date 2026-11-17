@@ -696,9 +696,6 @@ PHP);
 			'templates/grid.latte:2 variable.undefined Undefined variable: $missing',
 		];
 		self::assertSame($followed, self::withoutOrphan($this->analyse($parameters)));
-
-		$parameters['orisai'] = ['nette' => ['latte' => ['followVendor' => ['ReplicaGrid::render']]]];
-		self::assertSame($followed, self::withoutOrphan($this->analyse($parameters)), 'followVendor has no effect');
 	}
 
 	// An open variable set turns into "possibly" exactly what the closed one reports as undefined: what the renderer

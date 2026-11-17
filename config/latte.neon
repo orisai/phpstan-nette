@@ -14,7 +14,6 @@ parameters:
 				engineLoader: null
 				templateFactoryContainerLoader: null
 				firstPartyPaths: %paths%
-				followVendor: []
 				templateTypeRequired: false
 				includeIsolation: false
 				allowNarrowingOverride: false
