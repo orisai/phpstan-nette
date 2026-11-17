@@ -14,8 +14,9 @@ use const PHP_VERSION_ID;
 // A consumer as it runs: the project analysed as PHP 7.4 on a PHP 7.4 runtime (the installed vendor of a PHP 8 runtime
 // needs PHP 8 itself), its vendor holding PHP 8 code, a class whose parent the
 // installed packages do not have and an internal class, a template handed to each, and a bootstrap autoloader that
-// loads whatever is asked for at runtime. Nothing crashes, the findings are the traced ones, and a warm run over the
-// unchanged tree analyses nothing.
+// loads whatever is asked for at runtime, and a mailer whose template is rendered outside the trace. Nothing crashes,
+// the findings are the traced ones - what the mailer assigns behind a throwing guard stays certain -, and a warm run
+// over the unchanged tree analyses nothing.
 final class VendorFollowingWarmRunTest extends BaseTestCase
 {
 
@@ -23,6 +24,7 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 
 	private const EXPECTED = [
 		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
+		'mail.latte:2 :: variable.undefined :: Undefined variable: $unassigned',
 		'native.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $elsewhere might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderNative(), so the variables of this template are not known completely.',
 		'php8.latte:2 :: variable.undefined :: Undefined variable: $missing',
 	];
@@ -32,6 +34,7 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
 		'ScratchVendorControl.php:11 :: class.notFound :: Call to method fill() on an unknown class Php8Filler.',
 		'ScratchVendorControl.php:11 :: class.notFound :: Instantiated class Php8Filler not found.',
+		'mail.latte:2 :: variable.undefined :: Undefined variable: $unassigned',
 		'native.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $elsewhere might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderNative(), so the variables of this template are not known completely.',
 		'php8.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromPhp8 might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderPhp8(), so the variables of this template are not known completely.',
 		'php8.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $missing might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderPhp8(), so the variables of this template are not known completely.',
@@ -266,8 +269,12 @@ PHP);
 final class ScratchUsage
 {
 
-	public function make(Nette\Bridges\ApplicationLatte\TemplateFactory $templateFactory): int
+	public function make(
+		Nette\Bridges\ApplicationLatte\TemplateFactory $templateFactory,
+		Nette\Bridges\ApplicationLatte\Template $template
+	): int
 	{
+		(new ScratchMailer($template))->prepare('Welcome');
 		$attachments = new ScratchAttachmentsControl($templateFactory);
 		$grid = new ScratchEventGrid();
 
@@ -277,6 +284,36 @@ final class ScratchUsage
 }
 
 PHP);
+		$scenario->write('ScratchMailer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchMailer
+{
+
+	public Nette\Bridges\ApplicationLatte\Template $template;
+
+	public function __construct(Nette\Bridges\ApplicationLatte\Template $template)
+	{
+		$this->template = $template;
+	}
+
+	public function prepare(string $subject): Nette\Bridges\ApplicationLatte\Template
+	{
+		if ($subject === '') {
+			throw new InvalidArgumentException('A subject is required.');
+		}
+
+		$this->template->setFile(__DIR__ . '/mail.latte');
+		$this->template->subject = $subject;
+		$this->template->addFilter('shout', fn (string $value): string => strtoupper($value));
+
+		return $this->template;
+	}
+
+}
+
+PHP);
+		$scenario->write('mail.latte', "{\$subject|shout}\n{\$unassigned}\n");
 		$scenario->write('attachments.latte', "{\$files|stamp}\n{\$projectId}\n{\$thumbnail(1)}\n");
 		$scenario->write('grid.latte', "{\$afterEvent}\n");
 		$scenario->write('php8.latte', "{\$fromPhp8}\n{\$missing}\n");
