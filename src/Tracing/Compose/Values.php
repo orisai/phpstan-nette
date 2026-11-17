@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Tracing\Compose;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
@@ -13,8 +14,11 @@ use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\Match_;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Global_;
@@ -26,8 +30,9 @@ use function is_string;
 use function strncmp;
 
 // The objects an expression may evaluate to on a path, read off the locals of the body: a local holds what it was
-// last assigned (a join holds what either path assigned), a call what its entered body returned, `$this` the traced
-// object or the receiver a foreign body runs on. What the core cannot read the domain answers.
+// last assigned (a join holds what either path assigned), a call what its entered body returned unless the domain
+// names the object, a field what was stored into it, `$this` the traced object or the receiver a foreign body runs
+// on. What the core cannot read the domain answers.
 final class Values
 {
 
@@ -85,13 +90,85 @@ final class Values
 		}
 
 		if ($expr instanceof CallLike) {
-			$returned = $state->local($frame->activation(), ValueId::result($expr));
-			if ($returned !== []) {
-				return $returned;
+			$domain = $hooks->value($expr, $frame, $state, $assignedTo);
+
+			return $domain === [] ? $state->local($frame->activation(), ValueId::result($expr)) : $domain;
+		}
+
+		if (
+			(
+				$expr instanceof PropertyFetch
+				|| $expr instanceof NullsafePropertyFetch
+			)
+			&& $expr->name instanceof Identifier
+		) {
+			return self::field($expr, $frame, $state, $hooks) + $hooks->value($expr, $frame, $state, $assignedTo);
+		}
+
+		if ($expr instanceof ArrayDimFetch) {
+			$array = $expr->var;
+			while ($array instanceof ArrayDimFetch) {
+				$array = $array->var;
 			}
+
+			return ($array instanceof PropertyFetch || $array instanceof NullsafePropertyFetch)
+				&& $array->name instanceof Identifier
+				? self::field($array, $frame, $state, $hooks) + $hooks->value($expr, $frame, $state, $assignedTo)
+				: $hooks->value($expr, $frame, $state, $assignedTo);
 		}
 
 		return $hooks->value($expr, $frame, $state, $assignedTo);
+	}
+
+	/**
+	 * @param PropertyFetch|NullsafePropertyFetch $fetch
+	 * @return array<string, true>
+	 */
+	private static function field(Expr $fetch, Frame $frame, PathState $state, TraceHooks $hooks): array
+	{
+		if (!$fetch->name instanceof Identifier) {
+			return [];
+		}
+
+		$held = [];
+		foreach (self::of($fetch->var, $frame, $state, $hooks) as $object => $_) {
+			$held += $state->field($object, $fetch->name->toString());
+		}
+
+		return $held;
+	}
+
+	// Every object the given ones reach through the fields of the objects holding a traced value, themselves included.
+
+	/**
+	 * @param array<string, true> $ids
+	 * @return array<string, true>
+	 */
+	public static function reachable(array $ids, PathState $state): array
+	{
+		if ($state->getHeap() === []) {
+			return $ids;
+		}
+
+		$reached = $ids;
+		$queue = $ids;
+		while ($queue !== []) {
+			$next = [];
+			foreach ($queue as $object => $_) {
+				foreach ($state->fields($object) as $held) {
+					foreach ($held as $id => $__) {
+						if (!isset($reached[$id])) {
+							$reached[$id] = true;
+							$next[$id] = true;
+						}
+					}
+				}
+			}
+
+			$queue = $next;
+		}
+
+		return $reached;
 	}
 
 	/**
@@ -170,6 +247,26 @@ final class Values
 		$target = $node->var;
 		if ($target instanceof List_ || $target instanceof Expr\Array_) {
 			return self::cleared($target, $frame->activation(), $state);
+		}
+
+		$field = $target;
+		while ($field instanceof ArrayDimFetch) {
+			$field = $field->var;
+		}
+
+		if ($field instanceof PropertyFetch && $field->name instanceof Identifier) {
+			$stored = self::of($node, $frame, $state, $hooks);
+			if ($stored === []) {
+				return $state;
+			}
+
+			foreach (self::of($field->var, $frame, $state, $hooks) as $object => $_) {
+				if (ValueId::isAllocation($object)) {
+					$state = $state->withField($object, $field->name->toString(), $stored);
+				}
+			}
+
+			return $state;
 		}
 
 		if (!$target instanceof Variable || !is_string($target->name)) {

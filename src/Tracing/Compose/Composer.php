@@ -118,6 +118,9 @@ final class Composer
 	/** @var array<string, int> */
 	private array $live = [];
 
+	/** @var array<string, MethodCall> */
+	private array $callbacks = [];
+
 	/** @var array<string, array<string, array<string, true>>> */
 	private array $environments = [];
 
@@ -617,7 +620,7 @@ final class Composer
 
 			$flow = new Flow();
 			$never = $this->declaresNever($target);
-			foreach ($states as $state) {
+			foreach ($this->handedToModel($target, $call, $frame, $states) as $state) {
 				$effect = $this->hooks->boundaryCall($target, $call, $frame, $state);
 				if ($effect === null) {
 					$flow->add($never ? Flow::THROW : Flow::NEXT, $state, '');
@@ -655,6 +658,49 @@ final class Composer
 			$frame,
 			$states,
 		);
+	}
+
+	// A modelled call handed an object holding a traced value: the calls the model says it makes on its arguments run
+	// first (a response sent), and any other such object is out of sight from there on.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function handedToModel(ReflectionMethod $target, CallLike $call, Frame $frame, array $states): array
+	{
+		if ($call->isFirstClassCallable()) {
+			return $states;
+		}
+
+		$calledBack = [];
+		foreach ($this->hooks->callsBack($target, $call, $frame) as $index => [$receiver, $method]) {
+			$key = spl_object_id($call) . '#' . $index;
+			$this->callbacks[$key] ??= new MethodCall($receiver, new Identifier($method), [], $call->getAttributes());
+			$states = $this->callSite(new CallSite($this->callbacks[$key]), $frame, $states)->states(Flow::NEXT);
+			$calledBack[spl_object_id($receiver)] = true;
+		}
+
+		$escaping = [];
+		foreach ($states as $state) {
+			$holders = [];
+			foreach ($call->getArgs() as $arg) {
+				if (isset($calledBack[spl_object_id($arg->value)])) {
+					continue;
+				}
+
+				foreach (Values::of($arg->value, $frame, $state, $this->hooks) as $id => $_) {
+					if (ValueId::isAllocation($id) && $state->fields($id) !== []) {
+						$holders[$id] = true;
+					}
+				}
+			}
+
+			$escaping[] = $holders === [] ? $state : $this->hooks->escaped($holders, $frame, $state);
+		}
+
+		return $escaping;
 	}
 
 	/**
@@ -698,8 +744,14 @@ final class Composer
 		[$handing, $passing] = $this->handing($call, $frame, $states);
 		$out = Flow::of($passing);
 		if ($handing !== []) {
+			$allocated = [];
+			$object = [ValueId::allocation($frame->getFile(), $call->getStartFilePos()) => true];
+			foreach ($handing as $state) {
+				$allocated[] = $state->withLocal($frame->activation(), ValueId::result($call), $object);
+			}
+
 			$out->absorb(
-				$this->dispatch($constructor, $call, $frame, $handing, $class, true, null),
+				$this->dispatch($constructor, $call, $frame, $allocated, $class, true, $call),
 				self::reasonFor($frame),
 			);
 		}
@@ -1003,6 +1055,8 @@ final class Composer
 				$state = $state->withoutActivation($activation);
 				if ($returned !== [] && $caller !== null && $call !== null) {
 					$state = $state->withLocal($caller->activation(), ValueId::result($call), $returned);
+				} elseif ($returned !== []) {
+					$state = $this->returnedOutside($returned, $frame, $state);
 				}
 
 				$out->add($bucket, $state, '');
@@ -1010,6 +1064,23 @@ final class Composer
 		}
 
 		return $out;
+	}
+
+	// An object holding a traced value that a body returns to a caller the trace does not read is out of sight.
+
+	/**
+	 * @param array<string, true> $returned
+	 */
+	private function returnedOutside(array $returned, Frame $frame, PathState $state): PathState
+	{
+		$holders = [];
+		foreach ($returned as $id => $_) {
+			if (ValueId::isAllocation($id) && $state->fields($id) !== []) {
+				$holders[$id] = true;
+			}
+		}
+
+		return $holders === [] ? $state : $this->hooks->escaped($holders, $frame, $state);
 	}
 
 	// A closure starts with what it captures from the frame it is written in: its `use` variables, or every variable
@@ -1563,7 +1634,7 @@ final class Composer
 		$entry = $states;
 		$grew = false;
 		do {
-			$body = $this->program($node->getBody(), $frame, self::iterating($node, $frame, $entry));
+			$body = $this->program($node->getBody(), $frame, $this->iterating($node, $frame, $entry));
 			$entry = self::carried($body, $frame, $entry, $grew);
 		} while ($grew);
 
@@ -1582,25 +1653,28 @@ final class Composer
 		return $out;
 	}
 
-	// Each run of the body starts with the variables the loop assigns (a foreach value and key) holding nothing traced.
+	// Each run of the body starts with the variables the loop assigns holding nothing traced, but a foreach value
+	// one of the objects the iterated property holds.
 
 	/**
 	 * @param list<PathState> $states
 	 * @return list<PathState>
 	 */
-	private static function iterating(Loop $node, Frame $frame, array $states): array
+	private function iterating(Loop $node, Frame $frame, array $states): array
 	{
 		if ($node->getAssigned() === []) {
 			return $states;
 		}
 
+		$element = $node->getElement();
 		$iterating = [];
 		foreach ($states as $state) {
+			$elements = $element === null ? [] : Values::of($element[1], $frame, $state, $this->hooks);
 			foreach ($node->getAssigned() as $name) {
 				$state = $state->withLocal($frame->activation(), $name, []);
 			}
 
-			$iterating[] = $state;
+			$iterating[] = $element === null ? $state : $state->withLocal($frame->activation(), $element[0], $elements);
 		}
 
 		return $iterating;
@@ -1617,17 +1691,26 @@ final class Composer
 	{
 		$activation = $frame->activation();
 		$carried = [];
+		$heap = [];
 		foreach ([Flow::NEXT, self::CONTINUE_PREFIX . '1'] as $bucket) {
 			foreach ($body->states($bucket) as $state) {
 				foreach ($state->locals($activation) as $name => $ids) {
 					$carried[$name] = ($carried[$name] ?? []) + $ids;
 				}
+
+				$heap = PathState::unionLocals($heap, $state->getHeap());
 			}
 		}
 
 		$grew = false;
 		$widened = [];
 		foreach ($entry as $state) {
+			$grown = $state->withHeap($heap);
+			if ($grown !== $state && $grown->getHeap() !== $state->getHeap()) {
+				$state = $grown;
+				$grew = true;
+			}
+
 			foreach ($carried as $name => $ids) {
 				$held = $state->local($activation, $name);
 				$joined = $held + $ids;

@@ -383,6 +383,28 @@ final class LatteTraceHooks implements TraceHooks
 		return $state->withDomain($domain);
 	}
 
+	public function escaped(array $ids, Frame $frame, PathState $state): PathState
+	{
+		$effects = self::expanded($this->effects->escapedEffects($ids, $state));
+		if ($effects === []) {
+			return $state;
+		}
+
+		$domain = $state->getDomain();
+		assert($domain instanceof TemplateTraceState);
+		$site = ['file' => $frame->getFile(), 'line' => $frame->getNode()->getStartLine()];
+		foreach ($effects as $effect) {
+			$domain = $this->anywhere($this->apply($domain, $effect, $frame, $state), $effect, $frame, $site);
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	public function callsBack(ReflectionMethod $target, $call, Frame $frame): array
+	{
+		return $frame->isForeign() ? [] : $this->nette->callsBack($target, $call);
+	}
+
 	// What the class registers on any of its template objects, wherever the paths do it, with every site of it: the
 	// renderer's registrations when no render of it is seen.
 

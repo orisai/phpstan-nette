@@ -1665,7 +1665,7 @@ final class TemplateEffects
 	{
 		$identities = [];
 		foreach ($ids as $id => $_) {
-			if ($id === ValueId::ENTRY) {
+			if (ValueId::isCore($id)) {
 				continue;
 			}
 
@@ -1893,7 +1893,7 @@ final class TemplateEffects
 			return array_values(array_unique($found));
 		}
 
-		return self::carried(Values::of($expr, $frame, $state, $this->hooks));
+		return self::carried(Values::reachable(Values::of($expr, $frame, $state, $this->hooks), $state));
 	}
 
 	// The template objects the objects a value may be carry: the renderer its own template.
@@ -2008,11 +2008,18 @@ final class TemplateEffects
 	private function escapes(Expr $assign, Frame $frame, PathState $state): array
 	{
 		$var = $assign->var;
-		$held = $var instanceof Variable && is_string($var->name)
-			? self::carried(Values::of($assign, $frame, $state, $this->hooks))
+		while ($var instanceof ArrayDimFetch) {
+			$var = $var->var;
+		}
+
+		$value = Values::reachable(Values::of($assign, $frame, $state, $this->hooks), $state);
+		$held = ($assign->var instanceof Variable && is_string($assign->var->name))
+			|| ($var instanceof PropertyFetch && $this->heldByAllocations($var->var, $frame, $state))
+			? self::carried($value)
 			: [];
-		if (!in_array(TemplateTraceState::OWN, $held, true) && $this->isRenderer($assign->expr, $frame, $state)) {
-			return self::openings([TemplateTraceState::OWN], CallableFact::OPEN_RENDERER_STORED);
+		$renderer = !in_array(TemplateTraceState::OWN, $held, true) && isset($value[ValueId::ENTRY]);
+		if ($renderer) {
+			$held[] = TemplateTraceState::OWN;
 		}
 
 		$stored = $this->carriers($assign->expr, $frame, $state);
@@ -2038,7 +2045,45 @@ final class TemplateEffects
 			}
 		}
 
-		return self::openings(array_values(array_diff(array_unique($stored), $held)), CallableFact::OPEN_STORED);
+		return array_merge(
+			$renderer ? self::openings([TemplateTraceState::OWN], CallableFact::OPEN_RENDERER_STORED) : [],
+			self::openings(array_values(array_diff(array_unique($stored), $held)), CallableFact::OPEN_STORED),
+		);
+	}
+
+	// The objects holding a value stored into one of their fields are all objects the trace keeps the fields of.
+	private function heldByAllocations(Expr $holder, Frame $frame, PathState $state): bool
+	{
+		$ids = Values::of($holder, $frame, $state, $this->hooks);
+		foreach ($ids as $id => $_) {
+			if (!ValueId::isAllocation($id)) {
+				return false;
+			}
+		}
+
+		return $ids !== [];
+	}
+
+	// Every template object reached from objects leaving the trace's sight is open from there on.
+
+	/**
+	 * @param array<string, true> $ids
+	 * @return list<Effect>
+	 */
+	public function escapedEffects(array $ids, PathState $state): array
+	{
+		$reached = Values::reachable($ids, $state);
+		$identities = [];
+		foreach (self::identities($reached) as [$identity]) {
+			$identities[$identity] = true;
+		}
+
+		return array_merge(
+			self::openings(array_keys($identities), CallableFact::OPEN_STORED),
+			isset($reached[ValueId::ENTRY]) && !isset($identities[TemplateTraceState::OWN])
+				? self::openings([TemplateTraceState::OWN], CallableFact::OPEN_RENDERER_STORED)
+				: [],
+		);
 	}
 
 	/**

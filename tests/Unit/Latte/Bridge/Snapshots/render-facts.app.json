@@ -39568,6 +39568,14 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDownloadPresenter.php",
                     "line": 42
                 }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsidePdfResponse.php",
+                    "line": 22
+                }
             }
         ],
         "readSet": [
@@ -39677,24 +39685,61 @@
                 ]
             }
         },
-        "openFilterSites": [
-            {
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsidePdfResponse.php",
-                "line": 17,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()",
-                "reason": "stored"
-            }
-        ],
+        "openFilterSites": [],
         "functions": [],
-        "openFunctionSites": [
-            {
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsidePdfResponse.php",
-                "line": 17,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()",
-                "reason": "stored"
-            }
-        ],
+        "openFunctionSites": [],
         "renderContexts": [
+            {
+                "label": "action 'readHelp' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionDownloadPresenter",
+                "view": "readHelp",
+                "file": "App/Precision/templates/help-detail.latte",
+                "conventional": false,
+                "filters": {
+                    "formatDescription": {
+                        "always": true,
+                        "fact": {
+                            "name": "formatDescription",
+                            "kind": "instance",
+                            "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionDownloadPresenter::formatDescription",
+                            "contentAware": false,
+                            "certainty": "happens",
+                            "sites": [
+                                {
+                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDescriptionTrait.php",
+                                    "line": 20
+                                }
+                            ]
+                        },
+                        "reason": null
+                    }
+                },
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "download": {
+                        "always": true,
+                        "type": "bool",
+                        "reason": null
+                    },
+                    "logo": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    },
+                    "news": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
             {
                 "label": "action 'readDetail' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionDownloadPresenter",
                 "view": "readDetail",
@@ -39743,80 +39788,7 @@
             }
         ],
         "renderTargetOpeners": [],
-        "endContexts": [
-            {
-                "label": "action 'readHelp' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionDownloadPresenter",
-                "view": null,
-                "file": "App/Precision/templates/help-detail.latte",
-                "conventional": false,
-                "filters": {
-                    "formatDescription": {
-                        "always": true,
-                        "fact": {
-                            "name": "formatDescription",
-                            "kind": "instance",
-                            "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionDownloadPresenter::formatDescription",
-                            "contentAware": false,
-                            "certainty": "happens",
-                            "sites": [
-                                {
-                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDescriptionTrait.php",
-                                    "line": 20
-                                }
-                            ]
-                        },
-                        "reason": null
-                    }
-                },
-                "functions": [],
-                "openings": [
-                    {
-                        "type": "filter",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    },
-                    {
-                        "type": "function",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    },
-                    {
-                        "type": "tag",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    },
-                    {
-                        "type": "variable",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    }
-                ],
-                "lateFilters": [],
-                "lateFunctions": [],
-                "variables": {
-                    "download": {
-                        "always": true,
-                        "type": "bool",
-                        "reason": null
-                    },
-                    "logo": {
-                        "always": true,
-                        "type": "string",
-                        "reason": null
-                    },
-                    "news": {
-                        "always": true,
-                        "type": "int",
-                        "reason": null
-                    }
-                },
-                "lateVariables": [],
-                "alternatives": [],
-                "engine": false,
-                "tags": [],
-                "lateTags": []
-            }
-        ],
+        "endContexts": [],
         "lifecycleTraced": true
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionEarlySendPresenter": {
@@ -40276,7 +40248,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                        "line": 37
+                        "line": 42
                     }
                 ]
             },
@@ -40286,7 +40258,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                        "line": 22
+                        "line": 27
                     }
                 ]
             },
@@ -40296,7 +40268,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                        "line": 87
+                        "line": 114
                     }
                 ]
             },
@@ -40306,7 +40278,17 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                        "line": 61
+                        "line": 66
+                    }
+                ]
+            },
+            "column": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideColumn.php",
+                        "line": 34
                     }
                 ]
             },
@@ -40316,7 +40298,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                        "line": 99
+                        "line": 126
                     }
                 ]
             },
@@ -40326,7 +40308,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                        "line": 43
+                        "line": 48
                     }
                 ]
             },
@@ -40336,7 +40318,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                        "line": 30
+                        "line": 35
                     }
                 ]
             }
@@ -40354,7 +40336,7 @@
                 "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/alias.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                    "line": 24
+                    "line": 29
                 }
             },
             {
@@ -40362,7 +40344,7 @@
                 "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/renderer.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                    "line": 31
+                    "line": 36
                 }
             },
             {
@@ -40370,7 +40352,7 @@
                 "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/returned.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                    "line": 38
+                    "line": 43
                 }
             },
             {
@@ -40378,7 +40360,7 @@
                 "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/own.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                    "line": 44
+                    "line": 49
                 }
             },
             {
@@ -40386,7 +40368,7 @@
                 "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/recursive.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                    "line": 50
+                    "line": 55
                 }
             },
             {
@@ -40394,7 +40376,31 @@
                 "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/carried.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                    "line": 67
+                    "line": 72
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/grid.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 81
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/kept.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 87
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/unreadable.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                    "line": 94
                 }
             },
             {
@@ -40402,7 +40408,7 @@
                 "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/static.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                    "line": 73
+                    "line": 100
                 }
             },
             {
@@ -40410,12 +40416,13 @@
                 "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/reference.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                    "line": 80
+                    "line": 107
                 }
             }
         ],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideColumn.php"
         ],
         "templateClassCandidates": [
             {
@@ -40468,6 +40475,24 @@
                         "kind": "setFile"
                     },
                     {
+                        "path": "App/Precision/identity/grid.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/identity/kept.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/identity/unreadable.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
                         "path": "App/Precision/identity/static.latte",
                         "exists": false,
                         "chosen": true,
@@ -40492,6 +40517,16 @@
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/carried.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/grid.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/kept.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -40524,6 +40559,11 @@
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/static.latte",
                     "kind": "file",
                     "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/identity/unreadable.latte",
+                    "kind": "file",
+                    "result": false
                 }
             ]
         },
@@ -40538,7 +40578,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                        "line": 23
+                        "line": 28
                     }
                 ]
             }
@@ -40546,33 +40586,80 @@
         "openFilterSites": [
             {
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                "line": 79,
+                "line": 106,
                 "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderByReference()",
                 "reason": "unread call"
             },
             {
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                "line": 72,
+                "line": 86,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderGridKept()",
+                "reason": "renderer stored"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                "line": 99,
                 "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderStatic()",
                 "reason": "stored"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                "line": 92,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderUnreadableHolder()",
+                "reason": "unread call"
             }
         ],
         "functions": [],
         "openFunctionSites": [
             {
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                "line": 79,
+                "line": 106,
                 "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderByReference()",
                 "reason": "unread call"
             },
             {
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                "line": 72,
+                "line": 86,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderGridKept()",
+                "reason": "renderer stored"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                "line": 99,
                 "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderStatic()",
                 "reason": "stored"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
+                "line": 92,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderUnreadableHolder()",
+                "reason": "unread call"
             }
         ],
         "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderGrid()",
+                "view": null,
+                "file": "App/Precision/identity/grid.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "column": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderAlias()",
                 "view": null,
@@ -40590,7 +40677,7 @@
                             "sites": [
                                 {
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionIdentityControl.php",
-                                    "line": 23
+                                    "line": 28
                                 }
                             ]
                         },
@@ -40669,6 +40756,44 @@
                         "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderCarried()"
                     }
                 },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderGridKept()",
+                "view": null,
+                "file": "App/Precision/identity/kept.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [
+                    {
+                        "type": "filter",
+                        "reason": "renderer stored",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderGridKept()"
+                    },
+                    {
+                        "type": "function",
+                        "reason": "renderer stored",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderGridKept()"
+                    },
+                    {
+                        "type": "tag",
+                        "reason": "renderer stored",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderGridKept()"
+                    },
+                    {
+                        "type": "variable",
+                        "reason": "renderer stored",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderGridKept()"
+                    }
+                ],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
                 "lateVariables": [],
                 "alternatives": [],
                 "engine": false,
@@ -40804,6 +40929,44 @@
                         "reason": null
                     }
                 },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderUnreadableHolder()",
+                "view": null,
+                "file": "App/Precision/identity/unreadable.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [
+                    {
+                        "type": "filter",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderUnreadableHolder()"
+                    },
+                    {
+                        "type": "function",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderUnreadableHolder()"
+                    },
+                    {
+                        "type": "tag",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderUnreadableHolder()"
+                    },
+                    {
+                        "type": "variable",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderUnreadableHolder()"
+                    }
+                ],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
                 "lateVariables": [],
                 "alternatives": [],
                 "engine": false,
@@ -40969,6 +41132,14 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPdfPresenter.php",
                     "line": 75
                 }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsidePdfResponse.php",
+                    "line": 22
+                }
             }
         ],
         "readSet": [
@@ -41129,24 +41300,43 @@
         },
         "createTemplateControl": "self",
         "filters": [],
-        "openFilterSites": [
-            {
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsidePdfResponse.php",
-                "line": 17,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()",
-                "reason": "stored"
-            }
-        ],
+        "openFilterSites": [],
         "functions": [],
-        "openFunctionSites": [
-            {
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsidePdfResponse.php",
-                "line": 17,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()",
-                "reason": "stored"
-            }
-        ],
+        "openFunctionSites": [],
         "renderContexts": [
+            {
+                "label": "action 'help' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter",
+                "view": "help",
+                "file": "App/Precision/templates/help.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "download": {
+                        "always": true,
+                        "type": "bool",
+                        "reason": null
+                    },
+                    "extra": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter::actionHelp()"
+                    },
+                    "logo": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
             {
                 "label": "action 'mail' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter",
                 "view": "mail",
@@ -41202,93 +41392,15 @@
                 "engine": false,
                 "tags": [],
                 "lateTags": []
-            }
-        ],
-        "renderTargetOpeners": [],
-        "endContexts": [
-            {
-                "label": "action 'help' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter",
-                "view": null,
-                "file": "App/Precision/templates/help.latte",
-                "conventional": false,
-                "filters": [],
-                "functions": [],
-                "openings": [
-                    {
-                        "type": "filter",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    },
-                    {
-                        "type": "function",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    },
-                    {
-                        "type": "tag",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    },
-                    {
-                        "type": "variable",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    }
-                ],
-                "lateFilters": [],
-                "lateFunctions": [],
-                "variables": {
-                    "download": {
-                        "always": true,
-                        "type": "bool",
-                        "reason": null
-                    },
-                    "extra": {
-                        "always": false,
-                        "type": "int",
-                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter::actionHelp()"
-                    },
-                    "logo": {
-                        "always": true,
-                        "type": "string",
-                        "reason": null
-                    }
-                },
-                "lateVariables": [],
-                "alternatives": [],
-                "engine": false,
-                "tags": [],
-                "lateTags": []
             },
             {
                 "label": "action 'instruction' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter",
-                "view": null,
+                "view": "instruction",
                 "file": "App/Precision/templates/instruction.latte",
                 "conventional": false,
                 "filters": [],
                 "functions": [],
-                "openings": [
-                    {
-                        "type": "filter",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    },
-                    {
-                        "type": "function",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    },
-                    {
-                        "type": "tag",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    },
-                    {
-                        "type": "variable",
-                        "reason": "stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsidePdfResponse::__construct()"
-                    }
-                ],
+                "openings": [],
                 "lateFilters": [],
                 "lateFunctions": [],
                 "variables": {
@@ -41310,6 +41422,8 @@
                 "lateTags": []
             }
         ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
         "lifecycleTraced": true
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter": {
@@ -41320,11 +41434,15 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPresenter.php",
-                        "line": 25
+                        "line": 27
                     },
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPresenter.php",
-                        "line": 31
+                        "line": 33
+                    },
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPresenter.php",
+                        "line": 39
                     }
                 ]
             }
@@ -41350,7 +41468,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPresenter.php",
-                        "line": 28
+                        "line": 36
                     }
                 ],
                 "sources": [
@@ -41363,11 +41481,24 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPresenter.php",
-                        "line": 22
+                        "line": 24
                     }
                 ],
                 "sources": [
                     "renderKeep"
+                ]
+            },
+            "kept": {
+                "name": "kept",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPresenter.php",
+                        "line": 30
+                    }
+                ],
+                "sources": [
+                    "renderKept"
                 ]
             }
         },
@@ -41376,7 +41507,8 @@
         "discovery": {
             "viewCandidates": {
                 "default": [],
-                "keep": []
+                "keep": [],
+                "kept": []
             },
             "layoutCandidates": [],
             "opaques": [
@@ -41392,18 +41524,18 @@
         "filters": [],
         "openFilterSites": [
             {
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideKeeper.php",
-                "line": 14,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsideKeeper::__construct()",
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPresenter.php",
+                "line": 32,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter::renderKept()",
                 "reason": "renderer stored"
             }
         ],
         "functions": [],
         "openFunctionSites": [
             {
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideKeeper.php",
-                "line": 14,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsideKeeper::__construct()",
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPresenter.php",
+                "line": 32,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter::renderKept()",
                 "reason": "renderer stored"
             }
         ],
@@ -41438,26 +41570,49 @@
                 "conventional": true,
                 "filters": [],
                 "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "shown": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'kept' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter",
+                "view": "kept",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
                 "openings": [
                     {
                         "type": "filter",
                         "reason": "renderer stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsideKeeper::__construct()"
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter::renderKept()"
                     },
                     {
                         "type": "function",
                         "reason": "renderer stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsideKeeper::__construct()"
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter::renderKept()"
                     },
                     {
                         "type": "tag",
                         "reason": "renderer stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsideKeeper::__construct()"
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter::renderKept()"
                     },
                     {
                         "type": "variable",
                         "reason": "renderer stored",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Outside\\OutsideKeeper::__construct()"
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter::renderKept()"
                     }
                 ],
                 "lateFilters": [],

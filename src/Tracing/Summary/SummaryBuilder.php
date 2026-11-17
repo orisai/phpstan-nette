@@ -29,6 +29,7 @@ use PhpParser\Node\Expr\Match_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Throw_;
@@ -174,6 +175,12 @@ final class SummaryBuilder
 				self::statements($stmt->stmts, $closures),
 				false,
 				self::variableNames([$stmt->keyVar, $stmt->valueVar]),
+				$stmt->valueVar instanceof Variable
+					&& is_string($stmt->valueVar->name)
+					&& !$stmt->byRef
+					&& $stmt->expr instanceof PropertyFetch
+					? [$stmt->valueVar->name, $stmt->expr]
+					: null,
 			);
 
 			return $program;
