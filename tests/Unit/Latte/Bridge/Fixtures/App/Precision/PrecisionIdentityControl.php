@@ -2,8 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision;
 
+use ArrayObject;
 use Nette\Application\UI\Control;
 use Nette\Bridges\ApplicationLatte\Template;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\OutsideColumn;
 use function assert;
 use function settype;
 
@@ -14,6 +16,9 @@ final class PrecisionIdentityControl extends Control
 {
 
 	public static ?Template $kept = null;
+
+	/** @var list<OutsideColumn> */
+	private array $columns = [];
 
 	public function renderAlias(): void
 	{
@@ -65,6 +70,28 @@ final class PrecisionIdentityControl extends Control
 		}
 
 		$this->template->render(__DIR__ . '/identity/carried.latte');
+	}
+
+	public function renderGrid(): void
+	{
+		$first = new OutsideColumn($this, 'first');
+		$second = new OutsideColumn($this, 'second');
+		$first->link($second);
+		$first->render();
+		$this->template->render(__DIR__ . '/identity/grid.latte');
+	}
+
+	public function renderGridKept(): void
+	{
+		$this->columns[] = new OutsideColumn($this, 'kept');
+		$this->template->render(__DIR__ . '/identity/kept.latte');
+	}
+
+	public function renderUnreadableHolder(): void
+	{
+		$holder = new ArrayObject([$this->template]);
+		$holder->count();
+		$this->template->render(__DIR__ . '/identity/unreadable.latte');
 	}
 
 	public function renderStatic(): void

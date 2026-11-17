@@ -15,9 +15,10 @@ use const PHP_VERSION_ID;
 // needs PHP 8 itself), its vendor holding PHP 8 code, a class whose parent the
 // installed packages do not have and an internal class, a template handed to each, and a bootstrap autoloader that
 // loads whatever is asked for at runtime, a mailer whose template is rendered outside the trace, and a presenter
-// building a template per action and handing it to a response. Nothing crashes, the findings are the traced ones - what
-// the mailer assigns behind a throwing guard stays certain, what an action assigns on the template it builds is certain
-// in that template's file and nowhere else -, and a warm run over the unchanged tree analyses nothing.
+// building a template per action and handing it to a response whose send() renders it, and a grid whose vendor columns
+// keep it. Nothing crashes, the findings are the traced ones - what the mailer assigns behind a throwing guard stays
+// certain, what an action assigns on the template it builds is certain in that template's file and nowhere else, what
+// a column does to its grid's template is seen -, and a warm run over the unchanged tree analyses nothing.
 final class VendorFollowingWarmRunTest extends BaseTestCase
 {
 
@@ -25,9 +26,10 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 
 	private const EXPECTED = [
 		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
+		'columns.latte:2 :: variable.undefined :: Undefined variable: $notByColumn',
 		'detail.latte:3 :: variable.undefined :: Undefined variable: $download',
 		'help.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $news might not be defined. | Action \'help\' of ScratchDocumentPresenter assigns it only conditionally in ScratchDocumentPresenter::actionHelp().',
-		'help.latte:3 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $title might not be defined. | Its renderer ScratchDocumentPresenter stores the template where the trace does not follow it in ScratchPdfResponse::__construct(), so the variables of this template are not known completely.',
+		'help.latte:3 :: variable.undefined :: Undefined variable: $title',
 		'mail.latte:2 :: variable.undefined :: Undefined variable: $unassigned',
 		'native.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $elsewhere might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderNative(), so the variables of this template are not known completely.',
 		'php8.latte:2 :: variable.undefined :: Undefined variable: $missing',
@@ -39,9 +41,10 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
 		'ScratchVendorControl.php:11 :: class.notFound :: Call to method fill() on an unknown class Php8Filler.',
 		'ScratchVendorControl.php:11 :: class.notFound :: Instantiated class Php8Filler not found.',
+		'columns.latte:2 :: variable.undefined :: Undefined variable: $notByColumn',
 		'detail.latte:3 :: variable.undefined :: Undefined variable: $download',
 		'help.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $news might not be defined. | Action \'help\' of ScratchDocumentPresenter assigns it only conditionally in ScratchDocumentPresenter::actionHelp().',
-		'help.latte:3 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $title might not be defined. | Its renderer ScratchDocumentPresenter stores the template where the trace does not follow it in ScratchPdfResponse::__construct(), so the variables of this template are not known completely.',
+		'help.latte:3 :: variable.undefined :: Undefined variable: $title',
 		'mail.latte:2 :: variable.undefined :: Undefined variable: $unassigned',
 		'native.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $elsewhere might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderNative(), so the variables of this template are not known completely.',
 		'php8.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromPhp8 might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderPhp8(), so the variables of this template are not known completely.',
@@ -161,6 +164,30 @@ final class ScratchPdfResponse implements Nette\Application\Response
 
 PHP);
 
+		FileSystem::write($scratchDir . '/vendorlike/ScratchColumn.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchColumn
+{
+
+	private Nette\Application\UI\Control $grid;
+
+	public function __construct(Nette\Application\UI\Control $grid)
+	{
+		$this->grid = $grid;
+	}
+
+	public function render(): void
+	{
+		$template = $this->grid->getTemplate();
+		assert($template instanceof Nette\Bridges\ApplicationLatte\Template);
+		$template->byColumn = 1;
+	}
+
+}
+
+PHP);
+
 		FileSystem::write($scratchDir . '/vendorlike/MissingParentFiller.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -201,6 +228,25 @@ final class ScratchVendorControl extends Nette\Application\UI\Control
 	{
 		(new ArrayObject())->append($this->template);
 		$this->template->render(__DIR__ . '/native.latte');
+	}
+
+}
+
+PHP);
+		$scenario->write('ScratchColumnGrid.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\Template $template
+ */
+final class ScratchColumnGrid extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$column = new ScratchColumn($this);
+		$column->render();
+		$this->template->render(__DIR__ . '/columns.latte');
 	}
 
 }
@@ -466,6 +512,7 @@ PHP);
 		$scenario->write('mail.latte', "{\$subject|shout}\n{\$unassigned}\n");
 		$scenario->write('attachments.latte', "{\$files|stamp}\n{\$projectId}\n{\$thumbnail(1)}\n");
 		$scenario->write('grid.latte', "{\$afterEvent}\n");
+		$scenario->write('columns.latte', "{\$byColumn}\n{\$notByColumn}\n");
 		$scenario->write('php8.latte', "{\$fromPhp8}\n{\$missing}\n");
 		$scenario->write('parent.latte', "{\$fromMissingParent}\n");
 		$scenario->write('native.latte', "{\$elsewhere}\n");
