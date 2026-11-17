@@ -2,9 +2,11 @@
 
 namespace OriPhpstan\Nette\Tracing\Compose;
 
+use function explode;
 use function spl_object_id;
 use function strlen;
 use function strncmp;
+use function substr;
 
 // The objects a value may be, by abstract identity, so the set of them stays finite: the traced object itself, an
 // object created where a traced value is handed to its constructor (one per `new`, whatever path or call reaches it),
@@ -20,9 +22,15 @@ final class ValueId
 
 	public const RETURNED = "\0return";
 
-	public static function allocation(string $file, int $position): string
+	public static function allocation(string $class, string $file, int $position): string
 	{
-		return self::ALLOCATION_PREFIX . $file . ':' . $position;
+		return self::ALLOCATION_PREFIX . $class . '@' . $file . ':' . $position;
+	}
+
+	// The class an allocation creates.
+	public static function allocatedClass(string $id): string
+	{
+		return explode('@', substr($id, strlen(self::ALLOCATION_PREFIX)), 2)[0];
 	}
 
 	public static function isAllocation(string $id): bool

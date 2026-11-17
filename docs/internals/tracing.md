@@ -225,9 +225,10 @@ base class declares) or a traced value is handed to it, unless a tested model an
    `Control`, `Presenter`, their `SignalReceiver`, `StatePersistent`, `Renderable` interfaces, the template factory,
    whose template is a fresh one `FactoryProvidedVars` models, and the value objects that keep a component only to
    read it: `Link`, `LinkGenerator`, `ComponentReflection`, `MethodReflection`). Responses (`TextResponse` renders the
-   template it keeps), `Nette\Utils\Callback` (it can invoke what it is given) and forms are not modelled and every method
-   PHPStan's `earlyTerminatingMethodCalls` names: what they do to the request is `boundaryCall()`'s (below), what they
-   do to a domain's objects is nothing. The Latte domain claims the template and engine methods it reads by their
+   template it keeps), `Nette\Utils\Callback` (it can invoke what it is given) and forms are not modelled: what the
+   modelled methods do to the request is `boundaryCall()`'s (below), what they do to a domain's objects is nothing. A
+   method PHPStan's `earlyTerminatingMethodCalls` names outside those classes is followed like any other and then ends
+   the path. The Latte domain claims the template and engine methods it reads by their
    effects (`TemplateApi`); every other template method (`setTranslator()`) is followed.
 3. Otherwise the body is followed: calls inside it are late-bound like any other, so a `$this->getTemplateFile()` there
    resolves on the first-party subclass, and the file a vendor fallback computes
@@ -271,8 +272,9 @@ domain's terminating call (`abort:<kind>`):
 
 - a `Leaf` goes to the hooks; a `CallSite` is entered, modelled, followed or opaque (above) — an entered body's
   returns run on in the caller, a `never` return type makes its exit a throw, and so does the hooks' `terminates()`
-  (the Nette model: a first-party method PHPStan's `earlyTerminatingMethodCalls` lists for the traced class or an
-  ancestor of it); a call already on the stack is not entered;
+  (the Nette model: a method PHPStan's `earlyTerminatingMethodCalls` lists for the receiver's class or an ancestor of
+  it) — after the body ran, as it may change a traced value before it ends the request; a call handed nothing traced
+  is not entered but still ends the path; a call already on the stack is not entered;
 - a `Branch` runs each arm a path can take: the hooks decide an arm's condition per path (`condition()`: true,
   false, or undecided), a decided-true arm closes the later ones, a switch arm falling through feeds the next;
 - a `Loop` joins the paths skipping it with those running the body once (a `do` loop runs it), a `break` or
@@ -305,8 +307,9 @@ Its request effects apply to a call on the traced object only: in a foreign body
 follows) they run on.
 
 What ends a path, and only the arm making it: `throw`, `exit`/`die`, a call of a method whose return type (native or
-`@return never`) is `never`, a first-party method PHPStan's `earlyTerminatingMethodCalls` names for the traced class or
-an ancestor (an override such as `sendResponse()` too), and the modelled calls above (`redirect*()`, `forward()`,
+`@return never`) is `never`, a method PHPStan's `earlyTerminatingMethodCalls` names for the receiver's class or an
+ancestor (an override such as `sendResponse()` too), each after its body ran when it is read
+(`PrecisionTest::testNeverReturningMethodsRunBeforeTheyEndThePath`), and the modelled calls above (`redirect*()`, `forward()`,
 `send*()`, `terminate()`, `error()`, `switch()`). Each is a call site of its own arm: a conditional call, or one in a
 `catch` block, leaves the other paths running (`PrecisionTest::testTerminatingCallsEndOnlyTheArmsMakingThem`).
 

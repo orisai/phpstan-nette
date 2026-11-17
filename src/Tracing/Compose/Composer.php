@@ -121,6 +121,9 @@ final class Composer
 	/** @var array<string, MethodCall> */
 	private array $callbacks = [];
 
+	/** @var array<string, bool> */
+	private array $neverReturning = [];
+
 	/** @var array<string, array<string, array<string, true>>> */
 	private array $environments = [];
 
@@ -436,6 +439,10 @@ final class Composer
 
 		[$handing, $passing] = $this->handing($call, $frame, $states);
 		$out = Flow::of($passing);
+		if ($passing !== [] && $this->neverReturns($call, $frame)) {
+			$out = self::ended($out);
+		}
+
 		$groups = [];
 		foreach ($handing as $state) {
 			$receiver = $this->foreignReceiver($call, $frame, $state);
@@ -480,6 +487,38 @@ final class Composer
 			true,
 			$call instanceof StaticCall ? null : $call->var,
 		);
+	}
+
+	// A call on another object that hands nothing traced runs on, unless its method never returns.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function neverReturns($call, Frame $frame): bool
+	{
+		$key = spl_object_id($call) . "\0" . $frame->getKey();
+		if (isset($this->neverReturning[$key])) {
+			return $this->neverReturning[$key];
+		}
+
+		if ($call instanceof StaticCall) {
+			$receiver = $call->class instanceof Name
+				? ($this->reflectionProvider->hasClass($call->class->toString())
+					&& !in_array(strtolower($call->class->toString()), ['self', 'static', 'parent'], true)
+					? $this->reflectionProvider->getClass($call->class->toString())
+					: null)
+				: $this->hooks->receiverClass($call->class, $frame);
+		} else {
+			$receiver = $this->hooks->receiverClass($call->var, $frame);
+		}
+
+		$target = $receiver === null || !$call->name instanceof Identifier
+			? null
+			: $this->calls->nativeMethodOn($receiver, $call->name->toString());
+
+		return $this->neverReturning[$key] = $receiver !== null
+			&& $target !== null
+			&& ($this->declaresNever($target) || $this->hooks->terminates($target, $receiver, $frame));
 	}
 
 	// The paths on which the call hands over a traced value, and those on which it does not.
@@ -560,11 +599,29 @@ final class Composer
 		return $this->receiverClass($call->var, $frame, $state);
 	}
 
-	// A value that is the traced object dispatches on the traced class.
+	// A value that is the traced object dispatches on the traced class, one created with a traced value on the class
+	// it was created of.
 	private function receiverClass(Expr $receiver, Frame $frame, PathState $state): ?ClassReflection
 	{
-		return isset(Values::of($receiver, $frame, $state, $this->hooks)[ValueId::ENTRY])
-			? $this->entryClass
+		$ids = Values::of($receiver, $frame, $state, $this->hooks);
+		if (isset($ids[ValueId::ENTRY])) {
+			return $this->entryClass;
+		}
+
+		$allocated = null;
+		foreach ($ids as $id => $_) {
+			$class = ValueId::isAllocation($id) ? ValueId::allocatedClass($id) : null;
+			if ($class === null || ($allocated !== null && $allocated !== $class)) {
+				$allocated = null;
+
+				break;
+			}
+
+			$allocated = $class;
+		}
+
+		return $allocated !== null && $this->reflectionProvider->hasClass($allocated)
+			? $this->reflectionProvider->getClass($allocated)
 			: $this->hooks->receiverClass($receiver, $frame);
 	}
 
@@ -605,12 +662,7 @@ final class Composer
 				);
 			}
 
-			if (!$foreign && $this->hooks->terminates($target, $frame)) {
-				$flow->addAll(Flow::THROW, $flow->states(Flow::NEXT), '');
-				$flow->take(Flow::NEXT);
-			}
-
-			return $flow;
+			return $this->hooks->terminates($target, $entryClass, $frame) ? self::ended($flow) : $flow;
 		}
 
 		if ($this->hooks->models($target, $frame)) {
@@ -649,8 +701,7 @@ final class Composer
 		$flow = $file === false || !$this->boundary->isReadable($file)
 			? null
 			: $this->enter($target, $file, $states, $frame, $call, $entryClass, $foreign, $receiver, $refusal);
-
-		return $flow ?? $this->opaque(
+		$flow ??= $this->opaque(
 			$call,
 			$refusal ?? OpaqueCall::UNREADABLE,
 			self::methodLabel($target),
@@ -658,6 +709,19 @@ final class Composer
 			$frame,
 			$states,
 		);
+
+		return $this->declaresNever($target) || $this->hooks->terminates($target, $entryClass, $frame)
+			? self::ended($flow)
+			: $flow;
+	}
+
+	// The paths running on from a call that never returns leave by a throw.
+	private static function ended(Flow $flow): Flow
+	{
+		$flow->addAll(Flow::THROW, $flow->states(Flow::NEXT), '');
+		$flow->take(Flow::NEXT);
+
+		return $flow;
 	}
 
 	// A modelled call handed an object holding a traced value: the calls the model says it makes on its arguments run
@@ -745,7 +809,7 @@ final class Composer
 		$out = Flow::of($passing);
 		if ($handing !== []) {
 			$allocated = [];
-			$object = [ValueId::allocation($frame->getFile(), $call->getStartFilePos()) => true];
+			$object = [ValueId::allocation($class->getName(), $frame->getFile(), $call->getStartFilePos()) => true];
 			foreach ($handing as $state) {
 				$allocated[] = $state->withLocal($frame->activation(), ValueId::result($call), $object);
 			}
@@ -996,7 +1060,8 @@ final class Composer
 	}
 
 	// The locals a body starts with on each path: its parameters hold what the caller's arguments hold, and the $this
-	// of a foreign body what its receiver holds in the caller.
+	// of a foreign body what its receiver holds in the caller. A promoted constructor parameter is stored into its field
+	// too.
 
 	/**
 	 * @param list<PathState> $states
@@ -1031,11 +1096,17 @@ final class Composer
 					continue;
 				}
 
-				$entering = $entering->withLocal(
-					$activation,
-					$param->var->name,
-					Values::of($argument[0], $caller, $state, $this->hooks),
-				);
+				$ids = Values::of($argument[0], $caller, $state, $this->hooks);
+				$entering = $entering->withLocal($activation, $param->var->name, $ids);
+				if ($param->flags === 0 || $ids === []) {
+					continue;
+				}
+
+				foreach (Values::thisOf($frame, $entering) as $object => $_) {
+					if (ValueId::isAllocation($object)) {
+						$entering = $entering->withField($object, $param->var->name, $ids);
+					}
+				}
 			}
 
 			$bound[] = $entering;
@@ -1313,13 +1384,6 @@ final class Composer
 			);
 		}
 
-		if (self::returnsNever($function)) {
-			$flow = new Flow();
-			$flow->addAll(Flow::THROW, $states, '');
-
-			return $flow;
-		}
-
 		[$states, $passing] = $this->handing($call, $frame, $states);
 		$out = Flow::of($passing);
 		if ($states !== []) {
@@ -1329,7 +1393,7 @@ final class Composer
 			);
 		}
 
-		return $out;
+		return self::returnsNever($function) ? self::ended($out) : $out;
 	}
 
 	/**
