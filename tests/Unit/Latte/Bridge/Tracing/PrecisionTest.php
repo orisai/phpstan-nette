@@ -2,8 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing;
 
+use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
@@ -14,9 +16,12 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\CreateTempla
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionAttachmentsControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionContentControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionGridControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionHomepagePresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPdfPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionUnrenderedMailer;
 use function dirname;
+use function implode;
 use function ksort;
 use function realpath;
 use function sort;
@@ -200,6 +205,55 @@ final class PrecisionTest extends PHPStanTestCase
 		);
 		self::assertSame(['trimmed' => 'happens', 'upper' => 'happens'], $filters);
 		self::assertSame([], $facts->getOpenFilterSites());
+	}
+
+	// A presenter building a template per action and handing it on: what each action assigns on its template is certain
+	// for that template's file, a guard redirecting or throwing before the template exists takes nothing from it, and
+	// a text response or a string cast is a render.
+	public function testTemplatesAPresenterBuildsPerActionKeepTheirOwnAssignments(): void
+	{
+		$facts = $this->walk()->factsFor(PrecisionPdfPresenter::class);
+		$described = [];
+		foreach (['render' => $facts->getRenderContexts(), 'end' => $facts->getEndContexts()] as $kind => $contexts) {
+			foreach ($contexts as $context) {
+				$variables = [];
+				foreach ($context->getVariables() as $name => $variable) {
+					$variables[] = $name . ($variable['always'] ? '' : ' (maybe)');
+				}
+
+				sort($variables);
+				$described[] = $kind . ' ' . $context->getFile() . ': ' . implode(', ', $variables);
+			}
+		}
+
+		self::assertSame([
+			'render App/Precision/templates/mail.latte: greeting, logo',
+			'render App/Precision/templates/preview.latte: logo, title',
+			'end App/Precision/templates/help.latte: download, extra (maybe), logo',
+			'end App/Precision/templates/instruction.latte: logo, project',
+		], $described);
+	}
+
+	// Every path of a presenter redirects before its render: none renders a template, so a template of its view, and
+	// a layout above it, is rendered elsewhere if at all and its renderer adds no way to the templates it reaches.
+	public function testAPresenterWhosePathsAllRedirectRendersItsTemplatesOnlyElsewhere(): void
+	{
+		$facts = $this->walk()->factsFor(PrecisionHomepagePresenter::class);
+
+		self::assertSame([], $facts->getRenderContexts());
+		self::assertTrue($facts->isLifecycleTraced());
+		self::assertTrue(RenderContextSelection::isUnrendered(
+			$facts,
+			CandidatePath::KIND_FORMULA,
+			'default',
+			'App/Precision/templates/Homepage/default.latte',
+		));
+		self::assertTrue(RenderContextSelection::isUnrendered(
+			$facts,
+			CandidatePath::KIND_LAYOUT,
+			null,
+			'App/Precision/templates/@layout.latte',
+		));
 	}
 
 	private function walk(): PhpRenderWalk

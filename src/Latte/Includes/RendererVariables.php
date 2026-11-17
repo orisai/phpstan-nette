@@ -227,17 +227,23 @@ final class RendererVariables
 		string $template
 	): array
 	{
-		if ($facts->getRenderContexts() === []) {
-			return [self::classContext($className, $facts, null)];
+		$reaching = RenderContextSelection::reaching($facts, $kind, $view, $template);
+		if ($reaching !== []) {
+			return $reaching;
+		}
+
+		$ends = RenderContextSelection::endsReaching($facts, $kind, $view, $template);
+		if ($ends !== []) {
+			return $ends;
 		}
 
 		if (RenderContextSelection::isUnrendered($facts, $kind, $view, $template)) {
 			return [self::classContext($className, $facts, RenderContextSelection::unrenderedReason($className))];
 		}
 
-		$reaching = RenderContextSelection::reaching($facts, $kind, $view, $template);
-
-		return $reaching === [] ? $facts->getRenderContexts() : $reaching;
+		return $facts->getRenderContexts() === []
+			? [self::classContext($className, $facts, null)]
+			: $facts->getRenderContexts();
 	}
 
 	// A renderer whose template class declares its variables: its renders through an engine of its own still pass what

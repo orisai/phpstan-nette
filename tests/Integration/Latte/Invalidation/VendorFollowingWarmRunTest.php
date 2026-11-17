@@ -14,9 +14,10 @@ use const PHP_VERSION_ID;
 // A consumer as it runs: the project analysed as PHP 7.4 on a PHP 7.4 runtime (the installed vendor of a PHP 8 runtime
 // needs PHP 8 itself), its vendor holding PHP 8 code, a class whose parent the
 // installed packages do not have and an internal class, a template handed to each, and a bootstrap autoloader that
-// loads whatever is asked for at runtime, and a mailer whose template is rendered outside the trace. Nothing crashes,
-// the findings are the traced ones - what the mailer assigns behind a throwing guard stays certain -, and a warm run
-// over the unchanged tree analyses nothing.
+// loads whatever is asked for at runtime, a mailer whose template is rendered outside the trace, and a presenter
+// building a template per action and handing it to a response. Nothing crashes, the findings are the traced ones - what
+// the mailer assigns behind a throwing guard stays certain, what an action assigns on the template it builds is certain
+// in that template's file and nowhere else -, and a warm run over the unchanged tree analyses nothing.
 final class VendorFollowingWarmRunTest extends BaseTestCase
 {
 
@@ -24,9 +25,12 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 
 	private const EXPECTED = [
 		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
+		'help.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $news might not be defined. | Action \'help\' of ScratchDocumentPresenter assigns it only conditionally in ScratchDocumentPresenter::actionHelp().',
+		'help.latte:3 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $title might not be defined. | Its renderer ScratchDocumentPresenter stores the template where the trace does not follow it in ScratchPdfResponse::__construct(), so the variables of this template are not known completely.',
 		'mail.latte:2 :: variable.undefined :: Undefined variable: $unassigned',
 		'native.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $elsewhere might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderNative(), so the variables of this template are not known completely.',
 		'php8.latte:2 :: variable.undefined :: Undefined variable: $missing',
+		'preview.latte:2 :: variable.undefined :: Undefined variable: $download',
 	];
 
 	// On a PHP 7.4 runtime PHPStan itself does not reflect the PHP 8 class: the call is one the trace cannot resolve.
@@ -34,10 +38,13 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
 		'ScratchVendorControl.php:11 :: class.notFound :: Call to method fill() on an unknown class Php8Filler.',
 		'ScratchVendorControl.php:11 :: class.notFound :: Instantiated class Php8Filler not found.',
+		'help.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $news might not be defined. | Action \'help\' of ScratchDocumentPresenter assigns it only conditionally in ScratchDocumentPresenter::actionHelp().',
+		'help.latte:3 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $title might not be defined. | Its renderer ScratchDocumentPresenter stores the template where the trace does not follow it in ScratchPdfResponse::__construct(), so the variables of this template are not known completely.',
 		'mail.latte:2 :: variable.undefined :: Undefined variable: $unassigned',
 		'native.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $elsewhere might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderNative(), so the variables of this template are not known completely.',
 		'php8.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromPhp8 might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderPhp8(), so the variables of this template are not known completely.',
 		'php8.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $missing might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderPhp8(), so the variables of this template are not known completely.',
+		'preview.latte:2 :: variable.undefined :: Undefined variable: $download',
 	];
 
 	public function testFollowedVendorCodeNeverCrashesAndAWarmRunAnalysesNothing(): void
@@ -124,6 +131,28 @@ final class Php8Filler
 		};
 
 		return $this;
+	}
+
+}
+
+PHP);
+
+		FileSystem::write($scratchDir . '/vendorlike/ScratchPdfResponse.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchPdfResponse implements Nette\Application\Response
+{
+
+	private Nette\Application\UI\Template $template;
+
+	public function __construct(Nette\Application\UI\Template $template)
+	{
+		$this->template = $template;
+	}
+
+	public function send(Nette\Http\IRequest $httpRequest, Nette\Http\IResponse $httpResponse): void
+	{
+		echo $this->template->renderToString();
 	}
 
 }
@@ -313,6 +342,53 @@ final class ScratchMailer
 }
 
 PHP);
+		$scenario->write('ScratchDocumentPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchDocumentPresenter extends Nette\Application\UI\Presenter
+{
+
+	public bool $signedIn = false;
+
+	protected function startup(): void
+	{
+		parent::startup();
+		if (!$this->signedIn) {
+			$this->redirect('Sign:in');
+		}
+	}
+
+	public function actionHelp(int $id): void
+	{
+		$template = $this->createTemplate();
+		assert($template instanceof Nette\Bridges\ApplicationLatte\Template);
+		$template->setFile(__DIR__ . '/help.latte');
+		$template->download = true;
+		if ($id > 1) {
+			$template->news = $id;
+		}
+
+		$this->sendResponse(new ScratchPdfResponse($template));
+	}
+
+	public function actionPreview(int $id): void
+	{
+		$template = $this->createTemplate();
+		assert($template instanceof Nette\Bridges\ApplicationLatte\Template);
+		$template->setFile(__DIR__ . '/preview.latte');
+		if ($id === 0) {
+			$this->error();
+		}
+
+		$template->title = 'preview';
+		$this->sendResponse(new Nette\Application\Responses\TextResponse($template));
+	}
+
+}
+
+PHP);
+		$scenario->write('help.latte', "{\$download}\n{\$news}\n{\$title}\n");
+		$scenario->write('preview.latte', "{\$title}\n{\$download}\n");
 		$scenario->write('mail.latte', "{\$subject|shout}\n{\$unassigned}\n");
 		$scenario->write('attachments.latte', "{\$files|stamp}\n{\$projectId}\n{\$thumbnail(1)}\n");
 		$scenario->write('grid.latte', "{\$afterEvent}\n");

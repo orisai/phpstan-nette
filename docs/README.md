@@ -897,6 +897,11 @@ calls and in its traits, on `$this->template`, `$this->getTemplate()`, a local h
   after a redirect or a `throw` is not rendered at all. A template that exists by convention but that no path of its
   renderer renders any more (an action whose method changes the view, a file set only after a redirect) is still
   analysed and may be included or rendered from elsewhere: what the renderer registers anywhere might exist there.
+- A template you create (`$template = $this->createTemplate()`), set the file of and send — `sendTemplate($template)`,
+  `sendResponse(new TextResponse($template))`, `(string) $template`, `$template->renderToString()` — is rendered there
+  with what that path assigned. Handed to another response (`new PdfResponse($template)`), it counts in its file with
+  what the action's paths assigned on it, and since what that response does with it is not read, a variable or filter
+  missing there might still exist; what another action assigns on its own template does not count there.
 - A filter or function registered with a dynamic name (`addFilter($name, …)`, `addFunction($name, …)`) or a filter
   loader added on the template's engine (`addFilterLoader()`) can be any name. An otherwise unknown filter or function
   in the templates that renderer reaches is then reported as one which might not exist

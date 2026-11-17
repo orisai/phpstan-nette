@@ -21,8 +21,17 @@ final class RenderContextSelection
 	 */
 	public static function reaching(PhpRenderFacts $facts, string $kind, ?string $view, string $template): array
 	{
+		return self::among($facts->getRenderContexts(), $kind, $view, $template);
+	}
+
+	/**
+	 * @param list<RenderContextFact> $contexts
+	 * @return list<RenderContextFact>
+	 */
+	private static function among(array $contexts, string $kind, ?string $view, string $template): array
+	{
 		$reaching = [];
-		foreach ($facts->getRenderContexts() as $context) {
+		foreach ($contexts as $context) {
 			$contextView = $context->getView();
 			if ($view !== null && $contextView !== null && $contextView !== $view) {
 				continue;
@@ -80,9 +89,21 @@ final class RenderContextSelection
 
 	public static function isUnrendered(PhpRenderFacts $facts, string $kind, ?string $view, string $template): bool
 	{
-		return $facts->getRenderContexts() !== []
+		return ($facts->getRenderContexts() !== [] || $facts->isLifecycleTraced())
 			&& $facts->getRenderTargetOpeners() === []
-			&& self::reaching($facts, $kind, $view, $template) === [];
+			&& self::reaching($facts, $kind, $view, $template) === []
+			&& self::endsReaching($facts, $kind, $view, $template) === [];
+	}
+
+	// Where no traced render reaches the template: the template objects the renderer hands on at the end of its paths
+	// whose file may be it.
+
+	/**
+	 * @return list<RenderContextFact>
+	 */
+	public static function endsReaching(PhpRenderFacts $facts, string $kind, ?string $view, string $template): array
+	{
+		return self::among($facts->getEndContexts(), $kind, $view, $template);
 	}
 
 	// Why a render lacks a name, without repeating the render: a branch in the very method the render is named by is

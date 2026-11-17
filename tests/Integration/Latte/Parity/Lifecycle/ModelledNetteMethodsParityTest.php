@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle;
 
+use Latte\Engine;
 use Nette\Application\AbortException;
 use Nette\Application\BadRequestException;
 use Nette\Application\Response;
@@ -11,14 +12,24 @@ use Nette\Application\Responses\TextResponse;
 use Nette\Application\UI\Link;
 use Nette\Application\UI\Presenter;
 use Nette\Application\UI\Template;
+use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
+use Nette\Http\Request;
+use Nette\Http\Response as HttpResponse;
+use Nette\Http\UrlScript;
 use OriPhpstan\Nette\Tracing\Nette\NetteModel;
 use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\LifecycleProbePresenter;
 use Throwable;
+use function file_put_contents;
 use function in_array;
+use function ob_get_clean;
+use function ob_start;
 use function sort;
 use function sprintf;
+use function sys_get_temp_dir;
+use function uniqid;
+use function unlink;
 
 /**
  * The tracing core does not follow a method NetteModel claims: what it does to the request is the model's, and what it
@@ -157,6 +168,30 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 
 		self::assertInstanceOf(TextResponse::class, $response);
 		self::assertNotSame($other->getTemplate(), $response->getSource());
+	}
+
+	// The trace takes `sendResponse(new TextResponse($template))` as the render of the template, and the response's
+	// constructor as keeping nothing else of it.
+	public function testATextResponseRendersTheTemplateItIsGivenWhenSent(): void
+	{
+		$file = sys_get_temp_dir() . '/' . uniqid('text-response-', true) . '.latte';
+		file_put_contents($file, 'rendered {$name}');
+		$template = new DefaultTemplate(new Engine());
+		$template->setFile($file);
+		$template->setParameters(['name' => 'once']);
+
+		$response = new TextResponse($template);
+		self::assertSame($template, $response->getSource());
+
+		ob_start();
+		try {
+			$response->send(new Request(new UrlScript('http://localhost/')), new HttpResponse());
+		} finally {
+			$output = ob_get_clean();
+			unlink($file);
+		}
+
+		self::assertSame('rendered once', $output);
 	}
 
 	public function testAnAbortStopsTheRunWhereverItIsRaised(): void

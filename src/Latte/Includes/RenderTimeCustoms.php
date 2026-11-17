@@ -279,17 +279,23 @@ final class RenderTimeCustoms
 	 */
 	private static function contextsReaching(string $className, PhpRenderFacts $facts, array $record): array
 	{
-		if ($facts->getRenderContexts() === []) {
-			return [self::classContext($className, $facts, null)];
+		$reaching = RenderContextSelection::reaching($facts, $record['kind'], $record['view'], $record['template']);
+		if ($reaching !== []) {
+			return $reaching;
+		}
+
+		$ends = RenderContextSelection::endsReaching($facts, $record['kind'], $record['view'], $record['template']);
+		if ($ends !== []) {
+			return $ends;
 		}
 
 		if (RenderContextSelection::isUnrendered($facts, $record['kind'], $record['view'], $record['template'])) {
 			return [self::classContext($className, $facts, RenderContextSelection::unrenderedReason($className))];
 		}
 
-		$reaching = RenderContextSelection::reaching($facts, $record['kind'], $record['view'], $record['template']);
-
-		return $reaching === [] ? $facts->getRenderContexts() : $reaching;
+		return $facts->getRenderContexts() === []
+			? [self::classContext($className, $facts, null)]
+			: $facts->getRenderContexts();
 	}
 
 	// A renderer without a render the walk sees: its registrations anywhere, a conditional one as maybe - every one

@@ -48,6 +48,14 @@ final class TemplateTraceState implements DomainState
 			?? ($identity === self::OWN || $identity === self::ANYWHERE ? $this->creation : TemplateRegistry::empty());
 	}
 
+	/**
+	 * @return array<string, TemplateRegistry>
+	 */
+	public function getRegistries(): array
+	{
+		return $this->registries;
+	}
+
 	public function withRegistry(string $identity, TemplateRegistry $registry): self
 	{
 		$registries = $this->registries;
@@ -72,17 +80,28 @@ final class TemplateTraceState implements DomainState
 		return $this->observations;
 	}
 
+	// The renderer's own template and what the path registered anywhere exist on every path; a template object a path
+	// creates does not exist on a path joining it that never created it, which therefore takes nothing from it.
+	private static function isRenderers(string $identity): bool
+	{
+		return $identity === self::OWN || $identity === self::ANYWHERE || $identity === self::CREATED;
+	}
+
 	public function joinedWith(DomainState $other, string $reason): DomainState
 	{
 		assert($other instanceof self);
 		$registries = [];
 		foreach ($this->registries as $identity => $registry) {
-			$registries[$identity] = $registry->joinedWith($other->registries[$identity] ?? null, $reason);
+			$registries[$identity] = isset($other->registries[$identity]) || self::isRenderers($identity)
+				? $registry->joinedWith($other->registries[$identity] ?? null, $reason)
+				: $registry;
 		}
 
 		foreach ($other->registries as $identity => $registry) {
 			if (!isset($this->registries[$identity])) {
-				$registries[$identity] = $registry->joinedWith(null, $reason);
+				$registries[$identity] = self::isRenderers($identity)
+					? $registry->joinedWith(null, $reason)
+					: $registry;
 			}
 		}
 

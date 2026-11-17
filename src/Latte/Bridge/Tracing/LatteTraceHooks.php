@@ -477,7 +477,23 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
-		return $frame->isForeign() ? null : $this->nette->boundaryCall($target, $call, $state);
+		if ($frame->isForeign()) {
+			return null;
+		}
+
+		$effects = $this->effects->boundaryRenders($target, $call, $frame, $this->readSet);
+		if ($effects !== []) {
+			$domain = $state->getDomain();
+			assert($domain instanceof TemplateTraceState);
+			$site = ['file' => $frame->getFile(), 'line' => $call->getStartLine()];
+			foreach ($effects as $effect) {
+				$domain = $this->anywhere($this->apply($domain, $effect, $frame, $state), $effect, $frame, $site);
+			}
+
+			$state = $state->withDomain($domain);
+		}
+
+		return $this->nette->boundaryCall($target, $call, $state);
 	}
 
 	public function terminates(ReflectionMethod $target, Frame $frame): bool

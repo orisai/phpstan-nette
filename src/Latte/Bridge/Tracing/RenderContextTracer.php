@@ -37,12 +37,15 @@ use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use function array_values;
+use function in_array;
 use function is_array;
+use function is_string;
 use function ksort;
 use function lcfirst;
 use function preg_match;
 use function serialize;
 use function sort;
+use function spl_object_id;
 use function sprintf;
 use function strlen;
 use function strtolower;
@@ -101,6 +104,11 @@ final class RenderContextTracer
 	/** @var ClassWide */
 	private array $classWide = self::NO_CLASS_WIDE;
 
+	/** @var list<RenderContextFact> */
+	private array $endContexts = [];
+
+	private bool $lifecycleTraced = false;
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
@@ -152,6 +160,8 @@ final class RenderContextTracer
 		$this->openedFiles = [];
 		$this->renderTargets = [];
 		$this->classWide = self::NO_CLASS_WIDE;
+		$this->endContexts = [];
+		$this->lifecycleTraced = false;
 		$free = Composer::freeClass($this->reflectionProvider);
 		$effects = $this->effects();
 		$hooks = new LatteTraceHooks($effects, $this->nette, null, $this->events);
@@ -251,6 +261,8 @@ final class RenderContextTracer
 		$this->openedFiles = [];
 		$this->renderTargets = [];
 		$this->classWide = self::NO_CLASS_WIDE;
+		$this->endContexts = [];
+		$this->lifecycleTraced = false;
 		$native = $class->getNativeReflection();
 		$methods = $native->getMethods();
 		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
@@ -306,6 +318,7 @@ final class RenderContextTracer
 		$signals = $this->signalArms($composer, $methods, $wiredTargets, $wiredClosures);
 		$presenter = $class->is(UiPresenter::class);
 		$anywhere = null;
+		$failed = [];
 
 		if ($presenter) {
 			$final = Lifecycle::presenter(
@@ -314,9 +327,10 @@ final class RenderContextTracer
 				$actions,
 				$signals,
 				PhpClosure::fromCallable([$hooks, 'sendTemplate']),
+				$failed,
 			);
 		} elseif ($class->is(UiControl::class)) {
-			$final = Lifecycle::control($composer, $initial, self::renderMethods($methods), $signals);
+			$final = Lifecycle::control($composer, $initial, self::renderMethods($methods), $signals, $failed);
 		} else {
 			$final = [];
 			$anywhere = [];
@@ -332,7 +346,8 @@ final class RenderContextTracer
 			}
 		}
 
-		$anywhere ??= $final;
+		$this->lifecycleTraced = $presenter && $final !== [];
+		$anywhere ??= self::withoutFailed($final, $failed);
 
 		$contexts = [];
 		foreach (self::observations($final) as $observation) {
@@ -404,8 +419,171 @@ final class RenderContextTracer
 
 		$this->located = $effects->getLocated();
 		$this->classWide = self::classWide($anywhere, $creation, $hooks);
+		$this->endContexts = $this->endContexts($class, $presenter, $anywhere, $relativize);
 
 		return $this->facts($contexts, $external, $relativize);
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 * @param list<PathState> $failed
+	 * @return list<PathState>
+	 */
+	private static function withoutFailed(array $states, array $failed): array
+	{
+		$ids = [];
+		foreach ($failed as $state) {
+			$ids[spl_object_id($state)] = true;
+		}
+
+		$kept = [];
+		foreach ($states as $state) {
+			if (!isset($ids[spl_object_id($state)])) {
+				$kept[] = $state;
+			}
+		}
+
+		return $kept;
+	}
+
+	// The template objects other than its own a path of the renderer hands on to be rendered outside the trace - stores
+	// or hands to code the trace does not read - as they are where the path ends. One per way into the class and file,
+	// what each path of the way holding the object registered on it joined; a path that never created the object takes
+	// nothing from it. The renderer's own template has the render contexts and the class-wide registrations.
+
+	/**
+	 * @param list<PathState> $states
+	 * @param PhpClosure(string): string $relativize
+	 * @return list<RenderContextFact>
+	 */
+	private function endContexts(ClassReflection $class, bool $presenter, array $states, PhpClosure $relativize): array
+	{
+		/** @var array<string, array{label: string, file: string|false, registry: TemplateRegistry}> $groups */
+		$groups = [];
+		foreach ($states as $state) {
+			$domain = $state->getDomain();
+			if (!$domain instanceof TemplateTraceState) {
+				continue;
+			}
+
+			$label = $this->endLabel($class, $presenter, $state);
+			/** @var array<string, array{label: string, file: string|false, registry: TemplateRegistry}> $held */
+			$held = [];
+			foreach ($domain->getRegistries() as $identity => $registry) {
+				if (
+					in_array(
+						$identity,
+						[TemplateTraceState::OWN, TemplateTraceState::ANYWHERE, TemplateTraceState::CREATED],
+						true,
+					)
+					|| TemplateEffects::isEngine($identity)
+					|| !self::isHandedOn($registry)
+				) {
+					continue;
+				}
+
+				$file = $registry->getFile() ?? TemplateRegistry::FILE_OPAQUE;
+				$key = serialize([$label, $file]);
+				$held[$key] = isset($held[$key])
+					? ['registry' => self::eitherOf($held[$key]['registry'], $registry)] + $held[$key]
+					: ['label' => $label, 'file' => $file, 'registry' => $registry];
+			}
+
+			foreach ($held as $key => $entry) {
+				$groups[$key] = isset($groups[$key])
+					? ['registry' => $groups[$key]['registry']->joinedWith($entry['registry'], 'conditionally')]
+						+ $groups[$key]
+					: $entry;
+			}
+		}
+
+		ksort($groups, SORT_STRING);
+		$contexts = [];
+		foreach ($groups as $entry) {
+			$registry = $entry['registry'];
+			$file = $entry['file'];
+			$alternatives = [];
+			if (is_string($file) && TemplateFiles::isAlternatives($file)) {
+				foreach (TemplateFiles::decode($file) as $alternative) {
+					$alternatives[] = [
+						'kind' => $alternative['kind'],
+						'path' => $alternative['path'] === '' ? '' : $relativize($alternative['path']),
+					];
+				}
+
+				$file = TemplateRegistry::FILE_OPAQUE;
+			}
+
+			$contexts[] = new RenderContextFact(
+				$entry['label'],
+				null,
+				is_string($file) ? $relativize($file) : null,
+				false,
+				$registry->getCallables(TemplateRegistry::FILTER),
+				$registry->getCallables(TemplateRegistry::FUNCTION),
+				array_values($registry->getOpenings()),
+				[],
+				[],
+				self::describedVariables($registry),
+				[],
+				$alternatives,
+				false,
+				$registry->getCallables(TemplateRegistry::TAG),
+				[],
+			);
+		}
+
+		return $contexts;
+	}
+
+	private static function isHandedOn(TemplateRegistry $registry): bool
+	{
+		foreach ($registry->getOpenings() as $opening) {
+			if (in_array(
+				$opening['reason'],
+				[CallableFact::OPEN_STORED, CallableFact::OPEN_UNREAD_CALL, CallableFact::OPEN_INCLUDE],
+				true,
+			)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function endLabel(ClassReflection $class, bool $presenter, PathState $state): string
+	{
+		$entry = (string) $state->getVar(NetteModel::VAR_ENTRY);
+		if ($presenter && $state->hasVar(NetteModel::VAR_ACTION)) {
+			$view = $state->getVar(NetteModel::VAR_VIEW);
+
+			return sprintf("action '%s' of %s", $entry, $class->getName())
+				. ($view !== null && $view !== $entry ? sprintf(" (view '%s')", $view) : '');
+		}
+
+		$native = $class->getNativeReflection();
+		$declaring = $native->hasMethod($entry)
+			? $native->getMethod($entry)->getDeclaringClass()->getName()
+			: $class->getName();
+
+		return $declaring . '::' . $entry . '()';
+	}
+
+	// The template objects each way into the last traced class hands on at its end (endContexts()).
+
+	/**
+	 * @return list<RenderContextFact>
+	 */
+	public function getEndContexts(): array
+	{
+		return $this->endContexts;
+	}
+
+	// Whether the last traced class is a presenter whose lifecycle has paths: its own template is rendered only by the
+	// sends the trace observes, so a template no traced render reaches is rendered elsewhere if at all.
+	public function isLifecycleTraced(): bool
+	{
+		return $this->lifecycleTraced;
 	}
 
 	// What the class registers on its template objects wherever its paths do it: certain when every path of one way
