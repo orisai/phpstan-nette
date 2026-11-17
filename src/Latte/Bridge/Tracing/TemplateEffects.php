@@ -3,6 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Latte\Engine as LatteEngine;
+use Nette\Application\Responses\TextResponse;
+use Nette\Application\UI\Presenter as UiPresenter;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
 use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
@@ -61,6 +63,7 @@ use function count;
 use function get_class;
 use function in_array;
 use function is_string;
+use function ltrim;
 use function preg_match;
 use function spl_object_id;
 use function strlen;
@@ -148,7 +151,8 @@ final class TemplateEffects
 		if ($stmt instanceof Echo_) {
 			$effects = [];
 			foreach ($stmt->exprs as $echoed) {
-				$render = $this->render($echoed, $frame, $origins, $readSet);
+				$render = $this->render($echoed, $frame, $origins, $readSet)
+					?? $this->stringRender($echoed, $frame, $origins);
 				foreach ($render === null ? $this->locatedRenders($echoed, $frame, $readSet) : [$render] as $effect) {
 					$effects[] = $effect;
 				}
@@ -1306,6 +1310,10 @@ final class TemplateEffects
 	 */
 	private function render(Expr $expr, Frame $frame, array $origins, array &$readSet): ?array
 	{
+		if ($expr instanceof Expr\Cast\String_) {
+			return $this->stringRender($expr->expr, $frame, $origins);
+		}
+
 		if (
 			!$expr instanceof MethodCall
 			|| !$expr->name instanceof Identifier
@@ -1333,6 +1341,103 @@ final class TemplateEffects
 			'path' => $argument === null ? null : $this->filePath($argument, $frame, $readSet),
 			'params' => $params === null ? [] : $this->parameters($params, $frame, $readSet),
 		];
+	}
+
+	// A template object turned into a string renders it (Template::__toString()).
+
+	/**
+	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
+	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null}|null
+	 */
+	private function stringRender(Expr $expr, Frame $frame, array $origins): ?array
+	{
+		$receiver = $this->receiver($expr, $frame, $origins);
+		if ($receiver === null || $receiver[1]) {
+			return null;
+		}
+
+		return ['kind' => 'render', 'identity' => $receiver[0], 'hasFile' => false, 'path' => null, 'params' => []];
+	}
+
+	// The renders a call the model answers for makes before it returns or ends the request: the template a presenter
+	// sends (`sendTemplate($template)`, `sendResponse(new TextResponse($template))`, which renders it when sent) and a
+	// template rendered in its arguments (`sendJson(['html' => (string) $template])`).
+
+	/**
+	 * @param MethodCall|Expr\NullsafeMethodCall|StaticCall $call
+	 * @param list<string> $readSet
+	 * @return list<Effect>
+	 */
+	public function boundaryRenders(ReflectionMethod $target, $call, Frame $frame, array &$readSet): array
+	{
+		if ($call->isFirstClassCallable()) {
+			return [];
+		}
+
+		$origins = $this->originsOf($frame, $frame->getNode());
+		$effects = [];
+		$argument = $call->getArgs()[0]->value ?? null;
+		if ($target->getDeclaringClass()->getName() === UiPresenter::class && $argument !== null) {
+			$method = strtolower($target->getName());
+			$sent = null;
+			if ($method === 'sendtemplate') {
+				$sent = $argument;
+			} elseif ($method === 'sendresponse' && $argument instanceof New_ && $this->isTextResponse($argument)) {
+				$sent = $argument->isFirstClassCallable() ? null : ($argument->getArgs()[0]->value ?? null);
+			}
+
+			$render = $sent === null ? null : $this->stringRender($sent, $frame, $origins);
+			if ($render !== null) {
+				$effects[] = $render;
+			}
+		}
+
+		foreach ($call->getArgs() as $arg) {
+			foreach ((new NodeFinder())->find(
+				[$arg->value],
+				static fn (Node $node): bool => $node instanceof Expr\Cast\String_ || $node instanceof MethodCall,
+			) as $nested) {
+				$render = $nested instanceof Expr ? $this->render($nested, $frame, $origins, $readSet) : null;
+				if ($render !== null) {
+					$effects[] = $render;
+				}
+			}
+		}
+
+		return $effects;
+	}
+
+	private function isTextResponse(New_ $new): bool
+	{
+		return $new->class instanceof Name && ltrim($new->class->toString(), '\\') === TextResponse::class;
+	}
+
+	// A text response a presenter sends at once is the send of the template it is given, not a store of it.
+	private function sentAtOnce(New_ $new, Frame $frame): bool
+	{
+		if (!$this->isTextResponse($new)) {
+			return false;
+		}
+
+		$node = $frame->getNode();
+		$stmts = $node instanceof ArrowFunction ? [$node->expr] : ($node->stmts ?? []);
+		foreach (BodyNodes::find(
+			$stmts,
+			static fn (Node $candidate): bool => $candidate instanceof MethodCall
+				&& $candidate->name instanceof Identifier
+				&& strtolower($candidate->name->toString()) === 'sendresponse',
+		) as $call) {
+			if (
+				$call instanceof MethodCall
+				&& !$call->isFirstClassCallable()
+				&& ($call->getArgs()[0]->value ?? null) === $new
+				&& $this->isRenderer($call->var, $frame)
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	// The file argument as one value: a literal path, the encoded alternatives, or null when nothing names it.
@@ -1814,6 +1919,10 @@ final class TemplateEffects
 
 	public function handsOver(Expr\CallLike $call, Frame $frame): bool
 	{
+		if ($call instanceof New_ && $this->sentAtOnce($call, $frame)) {
+			return false;
+		}
+
 		$origins = $this->originsOf($frame, $frame->getNode());
 		$values = [];
 		if ($call instanceof MethodCall || $call instanceof Expr\NullsafeMethodCall) {

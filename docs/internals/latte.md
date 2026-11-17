@@ -1114,7 +1114,11 @@ kind, view and carrying template): an included partial or a layout knows the reg
 includer. Only qualifying facts count. Per record, the renderer's contexts that may render the carrying template are
 selected (`RenderContextSelection`): of the record's view (a context of an unknown view qualifies), rendering the
 carrying file, a file the walk cannot name, or — for a formula record — the view's convention template; a layout
-record takes every context of the view. When none qualifies, no path of the renderer renders the template: it exists
+record takes every context of the view. When none qualifies, the template objects other than its own that the
+renderer hands on at the end of a path count instead (`getEndContexts()`, [tracing.md](tracing.md#the-latte-domain)):
+a template a presenter builds in an action, sets the file of and hands to a response its trace does not read
+(`new PdfResponse($template)`) counts in that file with what the action's paths registered on it, the set open for
+the hand-over. When none of those qualifies either, no path of the renderer renders the template: it exists
 by convention (a view whose action changes the view, a `setFile()` after a redirect) and only a caller outside the
 lifecycle may render it, so the renderer counts with its class-wide registrations, each `maybe` with the reason
 `elsewhere, as no lifecycle path of X renders this template` — possibly unknown, never certainly, the level of the

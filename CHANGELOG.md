@@ -57,7 +57,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   providers reported
 - Latte: template variables, files, filters, functions and tags a renderer assigns or registers in PHP are traced
   along its render paths — the presenter lifecycle, terminators, `earlyTerminatingMethodCalls`, conditions on the
-  action, traits, called functions, procedural scripts, renders through an engine of its own — and what only some
+  action, traits, called functions, procedural scripts, renders through an engine of its own, templates sent in a response or cast to a string — and what only some
   paths provide is reported as possibly undefined or unknown; vendor code a renderer runs or hands its template to is
   followed without configuration, and a template handed to code the analysis does not read is possibly changed
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services telling the tracer which template a library call

@@ -504,6 +504,8 @@ final class PhpRenderWalk
 			$classWide['openFunctionSites'],
 			$renderContexts,
 			$this->tracer->getRenderTargetOpeners(),
+			$this->tracer->getEndContexts(),
+			$this->tracer->isLifecycleTraced(),
 		);
 	}
 

@@ -30,10 +30,13 @@ final class Lifecycle
 
 	private const MAX_SWITCHES = 5;
 
+	// The paths leaving by a throw or an exit are also handed back on their own.
+
 	/**
 	 * @param list<string> $actions
 	 * @param list<SignalArm> $signals
 	 * @param Closure(PathState): PathState $sendTemplate
+	 * @param list<PathState> $failed
 	 * @return list<PathState>
 	 */
 	public static function presenter(
@@ -41,7 +44,8 @@ final class Lifecycle
 		PathState $initial,
 		array $actions,
 		array $signals,
-		Closure $sendTemplate
+		Closure $sendTemplate,
+		array &$failed = []
 	): array
 	{
 		$final = [];
@@ -55,16 +59,25 @@ final class Lifecycle
 
 			$sent = [];
 			$shutdown = [];
-			$live = self::constructed($composer, [$state], $injects, $final);
+			$live = self::constructed($composer, [$state], $injects, $final, $failed);
 			foreach (['checkRequirements', 'startup'] as $hook) {
-				$live = self::phase($composer->invokeNamed($hook, $live), $sent, $shutdown, $final);
+				$live = self::phase($composer->invokeNamed($hook, $live), $sent, $shutdown, $final, $failed);
 			}
 
-			$live = self::dispatch($composer, 'action', NetteModel::VAR_ACTION, $live, $sent, $shutdown, $final);
-			$live = self::phase(self::signal($signals, $live), $sent, $shutdown, $final);
-			$live = self::phase($composer->invokeNamed('beforeRender', $live), $sent, $shutdown, $final);
-			$live = self::dispatch($composer, 'render', NetteModel::VAR_VIEW, $live, $sent, $shutdown, $final);
-			$live = self::phase($composer->invokeNamed('afterRender', $live), $sent, $shutdown, $final);
+			$live = self::dispatch(
+				$composer,
+				'action',
+				NetteModel::VAR_ACTION,
+				$live,
+				$sent,
+				$shutdown,
+				$final,
+				$failed,
+			);
+			$live = self::phase(self::signal($signals, $live), $sent, $shutdown, $final, $failed);
+			$live = self::phase($composer->invokeNamed('beforeRender', $live), $sent, $shutdown, $final, $failed);
+			$live = self::dispatch($composer, 'render', NetteModel::VAR_VIEW, $live, $sent, $shutdown, $final, $failed);
+			$live = self::phase($composer->invokeNamed('afterRender', $live), $sent, $shutdown, $final, $failed);
 			foreach ($live as $done) {
 				$sent[] = $done;
 			}
@@ -91,19 +104,32 @@ final class Lifecycle
 	/**
 	 * @param list<string> $renderMethods
 	 * @param list<SignalArm> $signals
+	 * @param list<PathState> $failed
 	 * @return list<PathState>
 	 */
-	public static function control(Composer $composer, PathState $initial, array $renderMethods, array $signals): array
+	public static function control(
+		Composer $composer,
+		PathState $initial,
+		array $renderMethods,
+		array $signals,
+		array &$failed = []
+	): array
 	{
 		$final = [];
 		$injects = self::injectMethods($composer);
 		foreach ($renderMethods as $method) {
-			$live = self::constructed($composer, [$initial->withVar(NetteModel::VAR_ENTRY, $method)], [], $final);
-			$live = self::maybeInjected($composer, $live, $injects, $final);
+			$live = self::constructed(
+				$composer,
+				[$initial->withVar(NetteModel::VAR_ENTRY, $method)],
+				[],
+				$final,
+				$failed,
+			);
+			$live = self::maybeInjected($composer, $live, $injects, $final, $failed);
 			$flow = self::signal($signals, $live);
-			self::collect($flow, $final);
+			self::collect($flow, $final, $failed);
 			$flow = $composer->invokeNamed($method, $flow->states(Flow::NEXT));
-			self::collect($flow, $final);
+			self::collect($flow, $final, $failed);
 			foreach ($flow->states(Flow::NEXT) as $end) {
 				$final[] = $end;
 			}
@@ -120,9 +146,16 @@ final class Lifecycle
 	 * @param list<PathState> $states
 	 * @param list<ReflectionMethod> $injects
 	 * @param list<PathState> $final
+	 * @param list<PathState> $failed
 	 * @return list<PathState>
 	 */
-	private static function maybeInjected(Composer $composer, array $states, array $injects, array &$final): array
+	private static function maybeInjected(
+		Composer $composer,
+		array $states,
+		array $injects,
+		array &$final,
+		array &$failed
+	): array
 	{
 		if ($injects === [] || $states === []) {
 			return $states;
@@ -133,7 +166,7 @@ final class Lifecycle
 		foreach ($injects as $inject) {
 			$names[] = $inject->getDeclaringClass()->getName() . '::' . $inject->getName() . '()';
 			$flow = $composer->invoke($inject, $live);
-			self::collect($flow, $final);
+			self::collect($flow, $final, $failed);
 			$live = $flow->states(Flow::NEXT);
 		}
 
@@ -163,14 +196,16 @@ final class Lifecycle
 	): array
 	{
 		$final = [];
+		$failed = [];
 		$live = self::constructed(
 			$composer,
 			[$initial->withVar(NetteModel::VAR_ENTRY, $method->getName())],
 			[],
 			$final,
+			$failed,
 		);
 		$flow = $composer->invoke($method, $live);
-		self::collect($flow, $final);
+		self::collect($flow, $final, $failed);
 		$returned = $flow->states(Flow::NEXT);
 		foreach ($returned as $end) {
 			$final[] = $end;
@@ -210,16 +245,23 @@ final class Lifecycle
 	 * @param list<PathState> $states
 	 * @param list<ReflectionMethod> $injects
 	 * @param list<PathState> $final
+	 * @param list<PathState> $failed
 	 * @return list<PathState>
 	 */
-	private static function constructed(Composer $composer, array $states, array $injects, array &$final): array
+	private static function constructed(
+		Composer $composer,
+		array $states,
+		array $injects,
+		array &$final,
+		array &$failed
+	): array
 	{
 		$flow = $composer->invokeNamed('__construct', $states);
-		self::collect($flow, $final);
+		self::collect($flow, $final, $failed);
 		$live = $flow->states(Flow::NEXT);
 		foreach ($injects as $inject) {
 			$flow = $composer->invoke($inject, $live);
-			self::collect($flow, $final);
+			self::collect($flow, $final, $failed);
 			$live = $flow->states(Flow::NEXT);
 		}
 
@@ -248,6 +290,7 @@ final class Lifecycle
 	 * @param list<PathState> $sent
 	 * @param list<PathState> $shutdown
 	 * @param list<PathState> $final
+	 * @param list<PathState> $failed
 	 * @return list<PathState>
 	 */
 	private static function dispatch(
@@ -257,7 +300,8 @@ final class Lifecycle
 		array $states,
 		array &$sent,
 		array &$shutdown,
-		array &$final
+		array &$final,
+		array &$failed
 	): array
 	{
 		$live = [];
@@ -277,7 +321,7 @@ final class Lifecycle
 				}
 
 				$flow->take(NetteModel::ABORT_SWITCH);
-				$live = array_merge($live, self::phase($flow, $sent, $shutdown, $final));
+				$live = array_merge($live, self::phase($flow, $sent, $shutdown, $final, $failed));
 			}
 
 			$queue = $next;
@@ -290,9 +334,10 @@ final class Lifecycle
 	 * @param list<PathState> $sent
 	 * @param list<PathState> $shutdown
 	 * @param list<PathState> $final
+	 * @param list<PathState> $failed
 	 * @return list<PathState>
 	 */
-	private static function phase(Flow $flow, array &$sent, array &$shutdown, array &$final): array
+	private static function phase(Flow $flow, array &$sent, array &$shutdown, array &$final, array &$failed): array
 	{
 		foreach ($flow->buckets() as $bucket) {
 			if ($bucket === Flow::NEXT) {
@@ -306,6 +351,7 @@ final class Lifecycle
 					$shutdown[] = $state;
 				} else {
 					$final[] = $state;
+					self::failed($bucket, $state, $failed);
 				}
 			}
 		}
@@ -315,8 +361,9 @@ final class Lifecycle
 
 	/**
 	 * @param list<PathState> $final
+	 * @param list<PathState> $failed
 	 */
-	private static function collect(Flow $flow, array &$final): void
+	private static function collect(Flow $flow, array &$final, array &$failed): void
 	{
 		foreach ($flow->buckets() as $bucket) {
 			if ($bucket === Flow::NEXT) {
@@ -325,7 +372,18 @@ final class Lifecycle
 
 			foreach ($flow->states($bucket) as $state) {
 				$final[] = $state;
+				self::failed($bucket, $state, $failed);
 			}
+		}
+	}
+
+	/**
+	 * @param list<PathState> $failed
+	 */
+	private static function failed(string $bucket, PathState $state, array &$failed): void
+	{
+		if ($bucket === Flow::THROW || $bucket === Flow::EXIT) {
+			$failed[] = $state;
 		}
 	}
 

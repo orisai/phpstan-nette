@@ -288,6 +288,16 @@ wiring) read the statements.
 - The resolved `createTemplate()` override is composed first: what it registers on the template it builds, on the paths
   returning from it (a path leaving it by a throw creates no template), is the start of the own template and of every
   created local; a call to it elsewhere is not entered again.
+- `sendTemplate($template)`, `sendResponse(new TextResponse($template))` (whose constructor is then not followed: the
+  response is sent at once and renders the template, `ModelledNetteMethodsParityTest`), a template cast to a string or
+  echoed, and a render in the arguments of a call the model answers for (`sendJson(['html' => (string) $template])`)
+  render that template object where the call is made.
+- A template object other than the renderer's own that a path hands on — stores, or hands to code the trace does not
+  read — is kept as it is where the path ends (`getEndContexts()`): one per way into the class and file, joined over
+  the paths of the way that hold it, never over a path that ends by a throw or an exit. A path that never created the
+  object takes nothing from it when paths join (`TemplateTraceState::joinedWith()`): only the renderer's own template,
+  the one `createTemplate()` builds and the `anywhere` registry exist on every path. A presenter whose lifecycle has
+  paths is `isLifecycleTraced()`: a template no render or end of it reaches is rendered elsewhere if at all.
 - A presenter path renders its own template at the end (`sendTemplate`), with the view it was sent with and the file
   `setFile()` gave, or the view's convention template; a control renders at its explicit calls. The own template's
   file is a path variable (`LatteTraceHooks::VAR_FILE`), so a conditional `setFile()` forks the path instead of
@@ -306,7 +316,8 @@ wiring) read the statements.
   a local of the body holds (`CallableFact::OPEN_INCLUDE`): the included file runs in that scope and is not followed.
 - Every effect on a template object of the renderer other than an engine of its own is also applied to the path's
   `anywhere` registry (`TemplateTraceState::ANYWHERE`, seeded with the `createTemplate()` override's registrations).
-  Joined per way into the class over the paths returning from it, then across the ways (`happens` where one way
+  Joined per way into the class over the paths returning from it (a lifecycle path ending by a throw or an exit
+  excluded, `Lifecycle::presenter()`'s `$failed`), then across the ways (`happens` where one way
   always registers), it is the class-wide registration set a consumer falls back to where no render of the renderer
   reaches a template ([latte.md](latte.md#render-time-filters-and-functions)); `LatteTraceHooks` keeps every site an
   effect is applied at and every render it observes.
@@ -331,6 +342,9 @@ wiring) read the statements.
   code is not run.
 - A local assigned a template object another local or a parameter holds (`$t = $template`) is not tracked as an
   alias: the template opens.
+- An object keeping a template in a property is not traced as holding it: a response other than Nette's
+  `TextResponse` (`new PdfResponse($template)`) stores the template, so its variables, filters and functions are open
+  where it renders, and what the response's `send()` does is not read.
 - A component a lazy read creates (`$this['grid']`, `getComponent()`) is not entered: the Nette model takes the read as
   changing no template, so what a `createComponent<Name>()` factory does to the renderer's template is not read.
 - The vendor budget is per trace: which call spends it depends on the order the lifecycle reaches the calls in, which
