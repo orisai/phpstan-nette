@@ -99,6 +99,24 @@ final class LayeringTest
 			->because('Latte shares only the presence certainty and the component path syntax with components');
 	}
 
+	public function testTheConfigurationBaseKnowsNoArea(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Configuration'))
+			->shouldNotDependOn()
+			->classes(...self::areas(
+				'Component',
+				'Dic',
+				'Forms',
+				'Latte',
+				'LatteForms',
+				'NetteTracing',
+				'Support',
+				'Tracing',
+			))
+			->because('each area contributes its own configuration checks to the base');
+	}
+
 	public function testTheLibraryNeverDependsOnItsTests(): Rule
 	{
 		return PHPat::rule()

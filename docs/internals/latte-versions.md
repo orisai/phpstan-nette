@@ -142,7 +142,7 @@ Selection rules:
   `ProjectInstalledVersions` (the project's own install data, never the Composer view PHPStan's phar merges in).
 - Nothing version-dependent runs while the DI container is built. `LatteVersionAdapterAccessor::get()` resolves the
   adapter on the first `.latte` parse, and `CustomsHarvester` asks the factory for the reader on its first harvest. An
-  unsupported install is therefore inert with `orisai.nette.latte.enabled` off, and with it on `ConfigurationGuard`
+  unsupported install is therefore inert with `orisai.nette.latte.enabled` off, and with it on `LatteConfigurationCheck`
   rejects it with its own message before any parse. `LatteVersionSelectionTest` pins this with spawns whose
   `orisai.nette.installedVersions` service is overridden through `ProjectInstalledVersions::fromRawData()`.
 - The Latte 3 classes (`src/Latte/Version/Latte3/`) are never referenced by a type: the factory constructs them by
@@ -304,7 +304,7 @@ When a new Latte line (e.g. 3.2) or forms bridge shape appears:
 
 1. `ShapeFamily`: a line constant, `detect()`, `supports()`, `all()` and `lineMarkerPattern()`.
 2. `composer.json`: lift the `latte/latte` conflict to the next unsupported line.
-3. `ConfigurationGuard`: the supported-version message and the version-pair rows for the bridges the line needs.
+3. `LatteConfigurationCheck`: the supported-version message and the version-pair rows for the bridges the line needs.
 4. A profile (`tools/profiles/<name>.json`), a version group in `InstalledVersionsGuard`, the CI rows
    (`tests-profile`, `static-analysis-profile`, `corpus`), a harvested and reviewed
    `tests/Corpus/manifest.<name>.json`. When the new line becomes the newest one, the primary set moves to it: the

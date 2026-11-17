@@ -14,7 +14,7 @@ use ReflectionMethod;
 
 // The one version switch. It holds nothing but the installed versions and is only ever asked at
 // first use (LatteVersionAdapterAccessor::get(), CustomsHarvester::harvest()), never at container
-// build, so an unsupported install is the ConfigurationGuard's message rather than a crash.
+// build, so an unsupported install is LatteConfigurationCheck's message rather than a crash.
 final class LatteVersionAdapterFactory
 {
 

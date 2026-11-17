@@ -5,6 +5,11 @@ parameters:
 				containerLoader: null
 
 services:
+	orisai.nette.dic.configurationCheck:
+		class: OriPhpstan\Nette\Dic\Configuration\DicConfigurationCheck
+		tags: [orisai.nette.configurationCheck]
+		autowired: false
+
 	dicContainerRegistry:
 		class: OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry
 		arguments:

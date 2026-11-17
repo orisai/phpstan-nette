@@ -34,7 +34,7 @@ versions). Nothing asks it while the container is built: the adapter is resolved
 `LatteVersionAdapterAccessor::get()` on the first `.latte` parse and the reader inside
 `CustomsHarvester::harvest()` (first harvest; asked outside the containment window, so a missing
 reader is a loud `LogicException` rather than an empty harvest). With `orisai.nette.latte.enabled` off no template is parsed and no
-salt harvested, so an unsupported install is inert; with it on, `ConfigurationGuard` rejects the
+salt harvested, so an unsupported install is inert; with it on, `LatteConfigurationCheck` rejects the
 install with its own message before any parse. `ExtractedFacts` resolves each fact on first
 access, so the routing parser's `compile()` pays only for the declarations it reads. `Latte2Adapter` wraps the
 classes described below (`FormSiteScanner` holds the Latte 2 form-macro token scan). The compile
@@ -721,7 +721,7 @@ already in the signature using the call's real argument type instead of a generi
 ### Opt-in flag
 
 Narrowing is gated by `orisai.nette.latte.narrowing.enabled`, which requires `orisai.nette.latte.enabled`
-(`ConfigurationGuard` rejects the flag on its own). The library default (`config/latte.neon`) ships it
+(`LatteConfigurationCheck` rejects the flag on its own). The library default (`config/latte.neon`) ships it
 **off**: off reproduces pre-narrowing behavior exactly (no anchors emitted, no collector captures, no
 store reads or writes), because narrowing depends on a committed store (below) that a consumer
 hasn't necessarily generated — a consumer that only turns on `.latte` analysis should get the safe,

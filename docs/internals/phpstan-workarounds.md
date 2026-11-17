@@ -101,7 +101,7 @@ with the code.
 - **Does.** `BootstrapFilesLoader` (`src/Support/`, service `orisai.nette.bootstrapFilesLoader`) runs
   `%bootstrapFiles%` itself before the first `.latte` parse and before the readers of the container loaders
   (`TemplateFactoryDefaultResolver`, `DiscoveryResolver`, `EngineSource`, `MultiContainerRegistry`) and the Forms
-  catalog classes (`CatalogIdentity`, the configuration guard's catalog check), then publishes the new autoloaders
+  catalog classes (`CatalogIdentity`, `FormsConfigurationCheck`), then publishes the new autoloaders
   through `BootstrapFilesRunner::mergeNewAutoloadFunctions()` (`phpstanApi.classConstant` ignore, capability-checked with
   `method_exists()`). See [result-cache dependency tracking](README.md#result-cache-dependency-tracking) and
   [bootstrap files](latte.md#bootstrap-files-and-the-parse-time-templatetype-lookup).

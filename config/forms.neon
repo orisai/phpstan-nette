@@ -18,6 +18,14 @@ parameters:
 		- ../src/Forms/Testing/assertFormValues.php
 
 services:
+	orisai.nette.forms.configurationCheck:
+		class: OriPhpstan\Nette\Forms\Configuration\FormsConfigurationCheck
+		arguments:
+			reflectionProvider: @reflectionProvider
+			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+		tags: [orisai.nette.configurationCheck]
+		autowired: false
+
 	formShapeDependencyRecorder:
 		class: OriPhpstan\Nette\Forms\Cache\DependencyRecorder
 		arguments:
