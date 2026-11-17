@@ -360,6 +360,10 @@ final class FactoryProvidedVars
 	private function waysOf(string $className, string $kind, ?string $view, string $template): array
 	{
 		$facts = $this->recordSource()->factsFor($className);
+		if (RenderContextSelection::rendersNoView($facts, $kind, $view, $template)) {
+			return ['engine' => [], 'factory' => false];
+		}
+
 		$contexts = $facts->getRenderContexts();
 		if ($contexts === [] || RenderContextSelection::isUnrendered($facts, $kind, $view, $template)) {
 			return ['engine' => [], 'factory' => true];

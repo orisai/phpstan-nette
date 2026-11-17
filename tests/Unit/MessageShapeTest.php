@@ -65,6 +65,26 @@ final class MessageShapeTest extends PHPStanTestCase
 		'a line number' => '~\b(on )?line \d+|\bline %d|\.(php|latte):\d+|:%d\b~i',
 	];
 
+	// A tip says why: a space before its stop or a comma, an empty quoted name or a double space is a value that went
+	// missing on the way.
+	public function testTipsNameTheirReason(): void
+	{
+		$violations = [];
+		$root = dirname(__DIR__, 2);
+		foreach (self::phpFiles($root . '/tests') as $file) {
+			foreach (self::joinedStrings($file) as $string) {
+				preg_match_all('~orisai\.nette\.[a-zA-Z.]+(?: :: | )[^|\x01]*\| ([^\x01]*)~', $string, $matches);
+				foreach ($matches[1] as $tip) {
+					if (preg_match('~ [.,]|\'\'|  ~', $tip) === 1) {
+						$violations[] = str_replace($root . '/', '', $file) . ': ' . $tip;
+					}
+				}
+			}
+		}
+
+		self::assertSame([], $violations);
+	}
+
 	public function testMessagesStateTheClaimOnly(): void
 	{
 		$violations = [];

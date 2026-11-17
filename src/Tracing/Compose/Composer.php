@@ -806,7 +806,10 @@ final class Composer
 	): ?Flow
 	{
 		$startLine = $target->getStartLine();
-		$node = $startLine === false ? null : $this->summaries->methodNode($file, $startLine, $target->getName());
+		$node = $startLine === false
+			? null
+			: $this->summaries->methodNode($file, $startLine, $target->getName())
+				?? $this->summaries->methodNode($file, $startLine, CallResolver::bodyName($target));
 		$key = $file . ':' . (string) $startLine;
 		if ($node === null || $node->stmts === null) {
 			$refusal = OpaqueCall::UNREADABLE;

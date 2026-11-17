@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
@@ -481,19 +482,25 @@ final class LatteTraceHooks implements TraceHooks
 			return null;
 		}
 
-		$effects = $this->effects->boundaryRenders($target, $call, $frame, $this->readSet);
-		if ($effects !== []) {
-			$domain = $state->getDomain();
-			assert($domain instanceof TemplateTraceState);
-			$site = ['file' => $frame->getFile(), 'line' => $call->getStartLine()];
-			foreach ($effects as $effect) {
-				$domain = $this->anywhere($this->apply($domain, $effect, $frame, $state), $effect, $frame, $site);
-			}
-
-			$state = $state->withDomain($domain);
+		$result = $this->nette->boundaryCall($target, $call, $state);
+		if ($result === null || $result[0] === Flow::NEXT) {
+			return $result;
 		}
 
-		return $this->nette->boundaryCall($target, $call, $state);
+		$effects = $this->effects->boundaryRenders($target, $call, $frame, $this->readSet);
+		if ($effects === []) {
+			return $result;
+		}
+
+		[$bucket, $ended] = $result;
+		$domain = $ended->getDomain();
+		assert($domain instanceof TemplateTraceState);
+		$site = ['file' => $frame->getFile(), 'line' => $call->getStartLine()];
+		foreach ($effects as $effect) {
+			$domain = $this->anywhere($this->apply($domain, $effect, $frame, $ended), $effect, $frame, $site);
+		}
+
+		return [$bucket, $ended->withDomain($domain)];
 	}
 
 	public function terminates(ReflectionMethod $target, Frame $frame): bool

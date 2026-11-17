@@ -15,7 +15,7 @@ ordered program of `Ir` nodes, built from the syntax alone — no `Scope`, no as
 
 | Node | From |
 | --- | --- |
-| `Leaf` | a statement a domain may read an effect off (an expression, `return`, `echo`, `unset`, `static`) |
+| `Leaf` | a statement a domain may read an effect off (an expression, `return`, `echo`, `unset`, `static`), and a condition or loop header (`if`, `elseif`, `switch`, `while`, `do`, `for`, `foreach`) as an expression statement after its calls |
 | `CallSite` | a method, static or named function call, in evaluation order: receiver and arguments first, so `$this->c($this->b())` is `b` then `c`, and every call of a statement precedes its `Leaf` |
 | `Branch` | `if`/`elseif`/`else` (each arm with its condition, a missing `else` an empty arm), `switch` (each case an arm with the condition `subject == case`, falling through until a `break`, `continue`, `return`, `throw` or `exit` ends it, a missing `default` an empty arm), and in expressions a `?:`, `??`, `??=`, `&&`, `\|\|`, `and`, `or` operand or a `match` arm that may not run |
 | `Loop` | `for`, `foreach`, `while` (zero or more runs), `do` (at least one) |
@@ -89,6 +89,8 @@ wired summaries compute the same render facts as summaries over their own parses
 `SummaryBuilder` makes every call a `CallSite`: a method call (nullsafe too), a static call, a function call (a dynamic
 name too) and a `new`. The composer binds it for the class a program is traced for:
 
+- A trait method a class uses under an alias (`use T { m as n; }`, also through a trait using a trait) is read from
+  its body under the original name (`CallResolver::bodyName()`).
 - `CallResolver` resolves `$this->m()` and `static::m()` on that class — an override, or the implementation of an
   abstract hook in the asking subclass, answers, traits included through native reflection — while `self::m()` and
   `parent::m()` stay with the class whose source holds the call. Such a call is always entered or followed (below):
@@ -288,16 +290,24 @@ wiring) read the statements.
 - The resolved `createTemplate()` override is composed first: what it registers on the template it builds, on the paths
   returning from it (a path leaving it by a throw creates no template), is the start of the own template and of every
   created local; a call to it elsewhere is not entered again.
-- `sendTemplate($template)`, `sendResponse(new TextResponse($template))` (whose constructor is then not followed: the
-  response is sent at once and renders the template, `ModelledNetteMethodsParityTest`), a template cast to a string or
-  echoed, and a render in the arguments of a call the model answers for (`sendJson(['html' => (string) $template])`)
-  render that template object where the call is made.
+- `sendTemplate($template)` and `sendResponse(new TextResponse($template))` (whose constructor is then not followed:
+  the response is sent at once and renders the template, `ModelledNetteMethodsParityTest`) render that template object
+  where the call is made, and so does a render in the arguments of a call the model answers for that ends the request
+  (`sendJson(['html' => (string) $template])`). Elsewhere a template object converted to a string renders wherever the
+  expression stands — `(string) $template`, `"{$template}"`, `'' . $template`, `$template->__toString()`,
+  `renderToString()`, `echo` — in an assignment to any target, an array, an argument, a `return` or a condition, never
+  inside a closure, which runs where it is called. A template object `createTemplate()` returns carries what the
+  override registers, a trait method it calls under an alias and its `parent::createTemplate()` included: a body
+  named `createTemplate` is the template's creation whatever name it is called by.
 - A template object other than the renderer's own that a path hands on — stores, or hands to code the trace does not
   read — is kept as it is where the path ends (`getEndContexts()`): one per way into the class and file, joined over
   the paths of the way that hold it, never over a path that ends by a throw or an exit. A path that never created the
   object takes nothing from it when paths join (`TemplateTraceState::joinedWith()`): only the renderer's own template,
   the one `createTemplate()` builds and the `anywhere` registry exist on every path. A presenter whose lifecycle has
-  paths is `isLifecycleTraced()`: a template no render or end of it reaches is rendered elsewhere if at all.
+  paths is `isLifecycleTraced()`: a template no render or end of it reaches is rendered elsewhere if at all, and one
+  no path of which sends a template renders no view and no layout, so it is no renderer of the templates its discovery
+  links to it (`RenderContextSelection::rendersNoView()`). Paths joining where no construct of the code decides
+  between them (the paths entering `shutdown()`) give the reason `conditionally`: a reason is never empty.
 - A presenter path renders its own template at the end (`sendTemplate`), with the view it was sent with and the file
   `setFile()` gave, or the view's convention template; a control renders at its explicit calls. The own template's
   file is a path variable (`LatteTraceHooks::VAR_FILE`), so a conditional `setFile()` forks the path instead of
@@ -342,6 +352,7 @@ wiring) read the statements.
   code is not run.
 - A local assigned a template object another local or a parameter holds (`$t = $template`) is not tracked as an
   alias: the template opens.
+- A template object passed as a `string` parameter is not taken as converted to a string there.
 - An object keeping a template in a property is not traced as holding it: a response other than Nette's
   `TextResponse` (`new PdfResponse($template)`) stores the template, so its variables, filters and functions are open
   where it renders, and what the response's `send()` does is not read.

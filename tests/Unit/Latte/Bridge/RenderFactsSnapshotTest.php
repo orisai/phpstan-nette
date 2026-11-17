@@ -95,6 +95,25 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 		}
 
 		self::assertSame([], $differing, 'Render facts differ from the snapshot; UPDATE_SNAPSHOTS=1 rewrites it.');
+		self::assertSame([], self::emptyReasons($actual, ''), 'A reason a tip names is never empty.');
+	}
+
+	/**
+	 * @param array<mixed> $facts
+	 * @return list<string>
+	 */
+	private static function emptyReasons(array $facts, string $path): array
+	{
+		$found = [];
+		foreach ($facts as $key => $value) {
+			if ($key === 'reason' && $value === '') {
+				$found[] = $path;
+			} elseif (is_array($value)) {
+				$found = array_merge($found, self::emptyReasons($value, $path . '/' . $key));
+			}
+		}
+
+		return $found;
 	}
 
 	/**

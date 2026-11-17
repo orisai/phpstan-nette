@@ -90,6 +90,9 @@ final class TemplateTraceState implements DomainState
 	public function joinedWith(DomainState $other, string $reason): DomainState
 	{
 		assert($other instanceof self);
+		// Paths joining where no construct of the code decides between them (entering a lifecycle hook) differ by
+		// conditions earlier on them.
+		$reason = $reason === '' ? 'conditionally' : $reason;
 		$registries = [];
 		foreach ($this->registries as $identity => $registry) {
 			$registries[$identity] = isset($other->registries[$identity]) || self::isRenderers($identity)

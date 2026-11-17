@@ -381,6 +381,42 @@ PHP);
 		);
 	}
 
+	// A presenter renders its layout only with a view: one whose every path redirects renders none, so what it would
+	// register is no way to the shared layout another presenter renders.
+	public function testAPresenterRenderingNoViewIsNoRendererOfTheLayout(): void
+	{
+		$this->project->write('src/DevPresenter.php', self::presenter('DevPresenter', <<<'PHP'
+	public function actionDefault(): void
+	{
+	}
+
+	protected function beforeRender(): void
+	{
+		parent::beforeRender();
+		$this->template->addFilter('menu', 'strtoupper');
+	}
+PHP));
+		$this->project->write('src/HomepagePresenter.php', self::presenter('HomepagePresenter', <<<'PHP'
+	protected function startup(): void
+	{
+		parent::startup();
+		if ($this->getAction() !== 'logout') {
+			$this->redirectUrl('/content/main.php');
+		}
+	}
+
+	protected function beforeRender(): void
+	{
+		parent::beforeRender();
+	}
+PHP));
+		$this->project->write('src/templates/@layout.latte', "{='x'|menu}\n{include content}\n");
+		$this->project->write('src/templates/Dev/default.latte', "{block content}dev{/block}\n");
+		$this->project->write('src/templates/Homepage/default.latte', "{block content}home{/block}\n");
+
+		self::assertSame([], $this->analyse());
+	}
+
 	public function testTemplateFilesFollowThePaths(): void
 	{
 		$this->project->write('src/FilePresenter.php', self::presenter('FilePresenter', <<<'PHP'
