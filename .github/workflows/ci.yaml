@@ -159,6 +159,10 @@ jobs:
         with:
           command: "make profile PROFILE=${{ matrix.profile }} PRE_PHP=php"
 
+      # PHPStan scans the benchmarks' Tally in tools/tally.
+      - name: "Tally"
+        run: "make update-tally PRE_PHP=php"
+
       - name: "PHPStan"
         uses: "orisai/github-workflows/.github/actions/phpstan@v1"
         with:

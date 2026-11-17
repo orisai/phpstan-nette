@@ -1,0 +1,25 @@
+includes:
+	- ../../../extension.neon
+parameters:
+	customRulesetUsed: true
+	level: 8
+	fileExtensions:
+		- php
+		- latte
+	bootstrapFiles:
+		- ../../../tests/autoload.php
+	scanFiles:
+		- ../../../tests/Doubles/Forms/functions.php
+	ignoreErrors:
+		-
+			identifier: classConstant.deprecated
+			reportUnmatched: false
+	reportUnmatchedIgnoredErrors: false
+	orisai:
+		nette:
+			latte:
+				enabled: true
+			forms:
+				defaultContainerClass: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
+			dic:
+				containerLoader: %currentWorkingDirectory%/tests/Unit/Latte/Bridge/Fixtures/presenter-mapping-container-loader.php

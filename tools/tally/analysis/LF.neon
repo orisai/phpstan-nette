@@ -1,0 +1,5 @@
+includes:
+	- base.neon
+parameters:
+	paths:
+		- ../../../tests/Unit/LatteForms/Fixtures

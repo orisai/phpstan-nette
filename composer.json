@@ -43,7 +43,6 @@
 		"nikic/php-parser": "^5.9.0",
 		"orisai/coding-standard": "^3.0.0",
 		"phpat/phpat": "^0.11.10",
-		"phpbench/phpbench": "^1.0.0",
 		"phpstan/extension-installer": "^1.0.0",
 		"phpstan/phpstan-deprecation-rules": "^2.0.5",
 		"phpstan/phpstan-nette": "^2.0.15",

@@ -1,0 +1,9 @@
+<h1>{$title}</h1>
+<p n:if="$id > 0">{$id|number}</p>
+<form n:name="form">
+	<input n:name="name">
+	{formContainer address}
+		<input n:name="street">
+	{/formContainer}
+	<input n:name="save">
+</form>

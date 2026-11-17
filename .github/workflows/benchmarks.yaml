@@ -1,0 +1,109 @@
+name: "Benchmarks"
+
+on:
+  pull_request:
+    types: [ "opened", "synchronize", "edited", "reopened" ]
+    paths-ignore:
+      - "docs/**"
+  push:
+    branches:
+      - "**"
+    paths-ignore:
+      - "docs/**"
+  workflow_dispatch:
+    inputs: {}
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+permissions:
+  contents: "read"
+
+jobs:
+  run:
+    name: "Benchmarks - shard ${{ matrix.shard }}"
+    # Pinned, like the PHP setup below: the counted instructions depend on the PHP build and the system libraries.
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 45
+
+    if: |
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
+
+    # The suite takes about 37 CPU minutes under the simulation, its longest case about 9; tally run --shard balances
+    # the shards by the expected instructions, and Valgrind runs each case on one CPU.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ 1, 2 ]
+
+    steps:
+      - name: "Checkout"
+        uses: "actions/checkout@v7"
+
+      - name: "PHP"
+        uses: "shivammathur/setup-php@v2"
+        with:
+          php-version: "8.4"
+          coverage: "none"
+          extensions: "posix"
+          ini-values: "memory_limit=-1"
+
+      # The primary set and Tally in tools/tally; Tally brings CodSpeed's Valgrind and its tally_hooks extension.
+      - name: "Composer"
+        run: "make update PRE_PHP=php"
+
+      - name: "Tally"
+        run: "make bench PRE_PHP=php BENCH_OUT=var/tally/results ARGS='--shard=${{ matrix.shard }}/${{ strategy.job-total }}'"
+
+      - name: "Upload results"
+        if: "${{ always() }}"
+        uses: "actions/upload-artifact@v7"
+        with:
+          name: "tally-results-${{ matrix.shard }}"
+          path: "var/tally/results"
+          if-no-files-found: "ignore"
+
+  compare:
+    name: "Benchmarks - compare"
+    needs: "run"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 15
+
+    if: "${{ !cancelled() && needs.run.result != 'skipped' }}"
+
+    steps:
+      - name: "Checkout"
+        uses: "actions/checkout@v7"
+
+      - name: "PHP"
+        uses: "shivammathur/setup-php@v2"
+        with:
+          php-version: "8.4"
+          coverage: "none"
+          extensions: "posix"
+
+      - name: "Composer"
+        run: "make update PRE_PHP=php"
+
+      - name: "Download results"
+        uses: "actions/download-artifact@v8"
+        with:
+          pattern: "tally-results-*"
+          merge-multiple: true
+          path: "var/tally/results"
+
+      # A case slower than its committed expectation, or not measured, fails; a new or faster case passes and asks
+      # for its numbers to be accepted. Tally writes the report into the job summary.
+      - name: "Compare"
+        run: "php tools/tally/vendor/bin/tally compare --config=tools/tally/tally.php --table var/tally/results"
+
+      # make bench-accept RESULTS=<this artifact, downloaded> writes the counts into tests/Benchmark.
+      - name: "Upload results of all shards"
+        if: "${{ always() }}"
+        uses: "actions/upload-artifact@v7"
+        with:
+          name: "tally-results"
+          path: "var/tally/results"
+          if-no-files-found: "ignore"

@@ -1,0 +1,6 @@
+includes:
+	- base.neon
+parameters:
+	paths:
+		- ../../../tests/Unit/Latte/Bridge/Fixtures/App
+		- ../../../tests/Unit/Latte/Bridge/Fixtures/Fleet

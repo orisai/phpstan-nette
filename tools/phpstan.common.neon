@@ -8,6 +8,10 @@ includes:
 parameters:
 	level: 8
 
+	# The benchmarks' Tally lives in a Composer project of its own (make update-tally).
+	scanDirectories:
+		- ../tools/tally/vendor/phpstan/tally/src
+
 	excludePaths:
 		analyseAndScan:
 			- ../tests/Fixtures
@@ -188,6 +192,24 @@ parameters:
 		-
 			identifier: phpstanApi.method
 			path: ../src/Forms/Index/RegistrationIndex.php
+
+		# The benchmarks drive PHPStan in-process the way bin/phpstan does, with its internal services and the
+		# pre-analysis hook Latte's discovery build runs in; Tally calls their constructors, hooks and data providers.
+		-
+			identifiers:
+				- phpstanApi.class
+				- phpstanApi.classConstant
+				- phpstanApi.method
+				- classConstant.deprecatedInterface
+				- method.deprecatedInterface
+				- classConstant.internalClass
+			path: ../tests/Benchmark/*
+		-
+			identifier: shipmonk.deadMethod
+			path: ../tests/Benchmark/*Bench.php
+		-
+			identifier: phpstanApi.method
+			path: ../tools/tally/tally.php
 
 		# The template locator API is called by applications' locators, not by the library.
 		-

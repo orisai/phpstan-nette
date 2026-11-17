@@ -6,7 +6,9 @@ _: list
 SMOKE_PATHS=tools/smoke/dmonitor.php tools/smoke/dmonitor-bootstrap.php
 
 PHPUNIT_CONFIG=tools/phpunit.xml
-PHPBENCH_CONFIG=tools/phpbench.json
+TALLY=tools/tally/vendor/bin/tally
+TALLY_CONFIG=tools/tally/tally.php
+BENCH_OUT ?= var/tally/current
 
 LINT_PHP ?= php7.4
 
@@ -30,15 +32,19 @@ else
 PHPSTAN_CONFIG=tools/phpstan.neon
 PHPSTAN_BASELINE_CONFIG=tools/phpstan.baseline.neon
 endif
-PHPSTAN_PATHS=src tests tools/corpus $(SMOKE_PATHS)
+PHPSTAN_PATHS=src tests tools/corpus tools/tally/tally.php tools/tally/compare.php $(SMOKE_PATHS)
 
 ## Install
 
 update: ## Update all dependencies
 	make update-php
+	make update-tally
 
 update-php: ## Update PHP dependencies to the newest set composer.json allows
 	$(PRE_PHP) "$(shell command -v composer)" update --no-interaction --no-progress --prefer-dist $(ARGS)
+
+update-tally: ## Update Tally in its own Composer project, tools/tally (benchmarks and static analysis need it)
+	$(PRE_PHP) "$(shell command -v composer)" update --working-dir=tools/tally --no-interaction --no-progress --prefer-dist $(ARGS)
 
 profile: ## Install a dependency profile into vendor-<name>: make profile PROFILE=latte2 PRE_PHP="php8.4"
 	test -n "$(PROFILE)" || { echo "PROFILE is required, one of: $(basename $(notdir $(wildcard tools/profiles/*.json)))"; exit 1; }
@@ -50,12 +56,12 @@ profile: ## Install a dependency profile into vendor-<name>: make profile PROFIL
 cs: ## Check PHP files coding style
 	mkdir -p var/tools/PHP_CodeSniffer
 	$(PHPCS_PREPARE)
-	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcs" src tests tools/corpus $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
+	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcs" src tests tools/corpus tools/tally/tally.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
 
 csf: ## Fix PHP files coding style
 	mkdir -p var/tools/PHP_CodeSniffer
 	$(PHPCS_PREPARE)
-	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcbf" src tests tools/corpus $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
+	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcbf" src tests tools/corpus tools/tally/tally.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
 
 lint: ## Check src parses on PHP 7.4, the oldest supported version (the Latte 3 adapter needs PHP 8): make lint LINT_PHP=php7.4
 	find src -name '*.php' -not -path 'src/Latte/Version/Latte3/*' -print0 | xargs -0 -n1 -P$(LOGICAL_CORES) $(LINT_PHP) -d display_errors=stderr -l > /dev/null
@@ -80,8 +86,18 @@ coverage-clover: ## Generate code coverage in XML format
 coverage-html: ## Generate code coverage in HTML format
 	$(PROFILE_ENV) $(PRE_PHP) $(PHPUNIT_COVERAGE) --coverage-html=var/coverage/html $(ARGS)
 
-bench: ## Run the benchmarks, by hand only: make bench [PROFILE=latte2] [ARGS="--tag=before"]
-	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpbench" run --config $(PHPBENCH_CONFIG) tests/Benchmark --report=default $(ARGS)
+
+## Benchmarks
+
+bench: ## Count the benchmarks' instructions with Tally on the primary vendor, PHP 8.4: make bench [BENCH_OUT=var/tally/<name>] [ARGS="--filter=AnalysisBench"]
+	rm -rf $(BENCH_OUT)
+	$(PRE_PHP) $(TALLY) run --config=$(TALLY_CONFIG) --output=$(BENCH_OUT) $(ARGS)
+
+bench-compare: ## Compare two runs of make bench case by case: make bench-compare BASE=var/tally/before HEAD=var/tally/after
+	$(PRE_PHP) tools/tally/compare.php $(BASE) $(HEAD)
+
+bench-accept: ## Write the counts of a run into the benchmarks' expectations, from CI only: make bench-accept RESULTS=<downloaded artifact>
+	$(PRE_PHP) $(TALLY) accept --config=$(TALLY_CONFIG) $(RESULTS)
 
 ## Corpus
 

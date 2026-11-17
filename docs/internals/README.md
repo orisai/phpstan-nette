@@ -289,6 +289,9 @@ the code and the vendor it calls use; PHP 7.4 compatibility is covered by the `l
 - `tools/phpstan.latte2.neon` (`phpVersion` 8.3, `make phpstan PROFILE=latte2|latte2-nette32|php74`; CI analyses
   `latte2` and `latte2-nette32` only) analyses the same paths against Latte 2 and excludes `src/Latte/Version/Latte3/`
   and the `tests/**/Latte3/` directories.
+- Both analyse the benchmarks and Tally's two scripts (`tools/tally/tally.php`, `tools/tally/compare.php`) and scan
+  Tally's sources in `tools/tally/vendor` (`scanDirectories`), so `make update-tally` must have run in every profile;
+  CI's profile jobs run it next to `make profile`.
 - Both include `tools/phpstan.common.neon` (level, excluded fixtures, shared ignores) and their own baseline
   (`phpstan.baseline.neon`, `phpstan.latte2.baseline.neon`; `make phpstan-baseline [PROFILE=…]` writes the matching
   one). A finding only one set of a config reports (e.g. a deprecation only nette/forms 3.3 declares) is an ignore with
@@ -341,22 +344,11 @@ make smoke-dmonitor PRE_PHP="XDEBUG_MODE=off php8.4"
 
 ### Benchmarks
 
-`tests/Benchmark/` holds phpbench benchmarks. They are informational: run them by hand, CI does not, and nothing fails
-on a slower machine. `make bench` runs them on the primary vendor, `make bench PROFILE=latte2` on a profile.
-`FormShapeCacheBench` times a cold and a warm `FormShapeCache` pass over the `tests/Doubles/Forms/MatrixAssert`
-corpus. `LatteSpawnBench` is the slow one: it times a cold and a warm `phpstan analyse` spawn over the Latte
-integration fixtures, one revolution of a few seconds each, with the installed Latte line as the parameter set.
-`ColdWarmSpawnAgreementTest` keeps the correctness half of those spawns, that a warm run reports what the cold one did.
-`InferenceSeamBench` times a cold analysis of the Forms inference corpus with Forms off and on (`seam: off`,
-`seam: on`), so the cost of the seam reads off the report.
-
-Compare two runs by tagging the first and referencing it from the second; the runs are stored in
-`var/tools/phpbench`:
-
-```
-make bench ARGS="--tag=before"
-make bench ARGS="--ref=before"
-```
+`tests/Benchmark/` holds [Tally](https://github.com/phpstan/tally) benchmarks, which count instructions instead of
+measuring time. Tally lives in a Composer project of its own, `tools/tally` (`make update-tally`, part of
+`make update`), and runs on PHP 8.4 against the primary vendor only. `make bench` runs them, `make bench-compare`
+compares two runs, and the `Benchmarks` workflow checks them on every push. The cases, the local A/B workflow and how
+the expected counts get committed are in [performance.md](performance.md#benchmarks).
 
 Run a single test class through make, e.g. `make tests ARGS=tests/Unit/Toolkit/ScratchProjectVendorTest.php`, or
 `make tests PROFILE=latte2 ARGS=tests/Unit/Toolkit/ScratchProjectVendorTest.php` for a profile: the target sets

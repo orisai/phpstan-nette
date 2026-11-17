@@ -1,8 +1,0 @@
-includes:
-	- integration-snapshot.neon
-
-parameters:
-	orisai:
-		nette:
-			forms:
-				enabled: true
