@@ -8,6 +8,8 @@ use Nette\Application\UI\Presenter;
 use Nette\Application\UI\Renderable;
 use Nette\Application\UI\SignalReceiver;
 use Nette\Application\UI\StatePersistent;
+use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
+use Nette\Bridges\ApplicationLatte\TemplateFactory as BridgeTemplateFactory;
 use Nette\ComponentModel\Component as ModelComponent;
 use Nette\ComponentModel\Container;
 use Nette\ComponentModel\IComponent;
@@ -66,7 +68,8 @@ final class NetteModel
 	// switch() (3.2+): the action or render method of another action runs instead.
 	public const ABORT_SWITCH = Flow::ABORT_PREFIX . 'switch';
 
-	// The nette/application and nette/component-model classes the model answers for: a method they declare is never
+	// The nette/application and nette/component-model classes the model answers for, the template factory included (a
+	// template it creates is a fresh one, its variables FactoryProvidedVars' model): a method they declare is never
 	// followed. What it does to the request is boundaryCall()'s; what it does to a domain's objects is nothing, which
 	// NetteModelParityTest pins by running them.
 	public const MODELLED_CLASSES = [
@@ -80,6 +83,8 @@ final class NetteModel
 		SignalReceiver::class,
 		StatePersistent::class,
 		Renderable::class,
+		UiTemplateFactory::class,
+		BridgeTemplateFactory::class,
 	];
 
 	private const RESPONSES = [

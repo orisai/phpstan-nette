@@ -45,6 +45,16 @@ final class NetteModelFreshnessTest extends BaseTestCase
 		'Nette\Application\UI\Presenter::run',
 		'Nette\Application\UI\Presenter::sendTemplate',
 		'Nette\Application\UI\Presenter::completeTemplate',
+		// The template factory: what it does is to a template it creates, which FactoryProvidedVars models.
+		'Nette\Bridges\ApplicationLatte\TemplateFactory::__construct',
+		'Nette\Bridges\ApplicationLatte\TemplateFactory::createTemplate',
+		'Nette\Bridges\ApplicationLatte\TemplateFactory::injectDefaultVariables',
+		'Nette\Bridges\ApplicationLatte\TemplateFactory::setupLatte2',
+		// nette/utils' SmartObject magic of the factory (nette/application 3.1).
+		'Nette\Bridges\ApplicationLatte\TemplateFactory::__call',
+		'Nette\Bridges\ApplicationLatte\TemplateFactory::__get',
+		'Nette\Bridges\ApplicationLatte\TemplateFactory::__isset',
+		'Nette\Bridges\ApplicationLatte\TemplateFactory::__set',
 		// Attachment callbacks, component factories and persistent state: what they run is a component's own.
 		'Nette\ComponentModel\Component::monitor',
 		'Nette\ComponentModel\Component::notify',

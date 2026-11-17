@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Nette\Lifecycle;
 use OriPhpstan\Nette\Tracing\Nette\NetteModel;
 use OriPhpstan\Nette\Tracing\Nette\SignalArm;
+use OriPhpstan\Nette\Tracing\Nette\SmartObjectEvents;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
@@ -64,6 +65,8 @@ final class RenderContextTracer
 
 	private AssignedValueTyper $typer;
 
+	private SmartObjectEvents $events;
+
 	/** @var list<string> */
 	private array $renderTargetOpeners = [];
 
@@ -96,6 +99,7 @@ final class RenderContextTracer
 		$this->boundary = $boundary;
 		$this->recognizer = $recognizer;
 		$this->nette = $nette;
+		$this->events = new SmartObjectEvents($reflectionProvider, $summaries, $boundary);
 		$this->typer = new AssignedValueTyper(
 			$reflectionProvider,
 			$recognizer,
@@ -129,7 +133,7 @@ final class RenderContextTracer
 		$this->renderTargets = [];
 		$free = Composer::freeClass($this->reflectionProvider);
 		$effects = $this->effects();
-		$hooks = new LatteTraceHooks($effects, $this->nette, null);
+		$hooks = new LatteTraceHooks($effects, $this->nette, null, $this->events);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -231,7 +235,7 @@ final class RenderContextTracer
 			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			: null;
 		$effects = $this->effects();
-		$hooks = new LatteTraceHooks($effects, $this->nette, $createTemplate);
+		$hooks = new LatteTraceHooks($effects, $this->nette, $createTemplate, $this->events);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -249,21 +253,21 @@ final class RenderContextTracer
 			);
 			$flow = $composer->invoke($createTemplate, [new PathState([], $built)]);
 			$joined = null;
-			foreach ($flow->buckets() as $bucket) {
-				foreach ($flow->states($bucket) as $state) {
-					$domain = $state->getDomain();
-					if (!$domain instanceof TemplateTraceState) {
-						continue;
-					}
-
-					$registry = $domain->registry(TemplateTraceState::CREATED);
-					$joined = $joined === null
-						? $registry
-						: $joined->joinedWith(
-							$registry,
-							'conditionally in ' . $class->getName() . '::createTemplate()',
-						);
+			// Only a path returning from createTemplate() creates a template; one leaving it by a throw or an
+			// abort creates none.
+			foreach ($flow->states(Flow::NEXT) as $state) {
+				$domain = $state->getDomain();
+				if (!$domain instanceof TemplateTraceState) {
+					continue;
 				}
+
+				$registry = $domain->registry(TemplateTraceState::CREATED);
+				$joined = $joined === null
+					? $registry
+					: $joined->joinedWith(
+						$registry,
+						'conditionally in ' . $class->getName() . '::createTemplate()',
+					);
 			}
 
 			$creation = $joined ?? $creation;

@@ -33,6 +33,8 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
+use ReflectionNamedType;
+use ReflectionUnionType;
 use stdClass;
 use function array_pop;
 use function count;
@@ -60,6 +62,19 @@ final class Composer
 	public const MAX_VENDOR_DEPTH = 8;
 
 	public const MAX_VENDOR_ENTRIES = 512;
+
+	private const REFLECTION_WRITES = [
+		'setvalue',
+		'setstaticpropertyvalue',
+		'setrawvalue',
+		'invoke',
+		'invokeargs',
+		'newinstance',
+		'newinstanceargs',
+		'newlazyghost',
+		'newlazyproxy',
+		'getclosure',
+	];
 
 	private const BREAK_PREFIX = 'break:';
 
@@ -392,6 +407,17 @@ final class Composer
 			);
 		}
 
+		$onThis = !$call instanceof StaticCall
+			&& $call->var instanceof Variable
+			&& $call->var->name === 'this'
+			&& !$frame->isFree();
+		if ($onThis) {
+			$event = $this->event($call, $frame->getEntryClass(), $frame, $states);
+			if ($event !== null) {
+				return $event;
+			}
+		}
+
 		if (!$this->hooks->handsOver($call, $frame)) {
 			return Flow::of($states);
 		}
@@ -400,6 +426,13 @@ final class Composer
 		$target = $receiver === null || !$call->name instanceof Identifier
 			? null
 			: $this->calls->nativeMethodOn($receiver, $call->name->toString());
+		if ($receiver !== null && $target === null && !$call instanceof StaticCall) {
+			$event = $this->event($call, $receiver, $frame, $states);
+			if ($event !== null) {
+				return $event;
+			}
+		}
+
 		if ($receiver === null || $target === null) {
 			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
 		}
@@ -415,6 +448,39 @@ final class Composer
 		);
 	}
 
+	// An event of the receiver: each handler known runs as an arm the path may skip, and the handlers appended by code
+	// the trace does not read are handed the arguments - the receiver only when an argument is it.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 * @param list<PathState> $states
+	 */
+	private function event($call, ClassReflection $receiver, Frame $frame, array $states): ?Flow
+	{
+		$handlers = $this->hooks->eventHandlers($call, $receiver, $frame);
+		if ($handlers === null) {
+			return null;
+		}
+
+		$reason = sprintf('in a handler of %s, which the event may not run', $frame->label());
+		foreach ($handlers as [$closure, $written]) {
+			$flow = $this->invokeClosure($closure, $written->getLexicalClass(), $written->getFile(), $states, $written);
+			$joined = Flow::of($states);
+			foreach ($flow->buckets() as $bucket) {
+				$joined->addAll(Flow::NEXT, $flow->states($bucket), $reason);
+			}
+
+			$states = $joined->states(Flow::NEXT);
+		}
+
+		$arguments = [];
+		foreach ($call->getArgs() as $arg) {
+			$arguments[] = $arg->value;
+		}
+
+		return $this->opaque($call, OpaqueCall::UNRESOLVED, null, $arguments, $frame, $states);
+	}
+
 	// The class a call on another object than $this names: an explicit class of a static call, or the receiver's
 	// class as the domain types it.
 
@@ -425,7 +491,7 @@ final class Composer
 	{
 		if ($call instanceof StaticCall) {
 			if (!$call->class instanceof Name) {
-				return null;
+				return $this->hooks->receiverClass($call->class, $frame);
 			}
 
 			$name = $call->class->toString();
@@ -456,6 +522,10 @@ final class Composer
 	{
 		if ($this->hooks->skipsCall($target, $frame)) {
 			return Flow::of($states);
+		}
+
+		if ($target->isAbstract() && !$foreign && $entryClass->isAbstract()) {
+			return $this->runOn($target, $states);
 		}
 
 		$file = $target->getFileName();
@@ -500,6 +570,17 @@ final class Composer
 			}
 
 			return $flow;
+		}
+
+		if ($target->isInternal()) {
+			return $this->opaque(
+				$call,
+				OpaqueCall::UNREADABLE,
+				self::methodLabel($target),
+				self::internalHanded($target, $call, $frame),
+				$frame,
+				$states,
+			);
 		}
 
 		$refusal = null;
@@ -946,6 +1027,64 @@ final class Composer
 		}
 
 		return $handed;
+	}
+
+	// A method of an internal class changes what it is handed through a by-reference parameter or a callable it runs,
+	// or by keeping it: an object of the reflection family keeps only what it reads, except where it writes a property,
+	// calls a method or creates an object; any other internal object (`ArrayObject`) may hand it out again.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall|New_ $call
+	 * @return list<Expr>
+	 */
+	private static function internalHanded(ReflectionMethod $target, CallLike $call, Frame $frame): array
+	{
+		$reflection = strncmp($target->getDeclaringClass()->getName(), 'Reflection', 10) === 0
+			&& !in_array(strtolower($target->getName()), self::REFLECTION_WRITES, true);
+		$parameters = $target->getParameters();
+		foreach ($parameters as $parameter) {
+			$type = $parameter->getType();
+			$names = [];
+			foreach ($type instanceof ReflectionUnionType ? $type->getTypes() : [$type] as $member) {
+				if ($member instanceof ReflectionNamedType) {
+					$names[] = $member->getName();
+				}
+			}
+
+			if (in_array('callable', $names, true) || in_array('Closure', $names, true)) {
+				return self::handedBy($call, $frame);
+			}
+		}
+
+		if (!$reflection) {
+			return $call instanceof New_ ? self::handedBy($call, $frame) : self::argumentsOf($call);
+		}
+
+		$handed = [];
+		$last = $parameters[count($parameters) - 1] ?? null;
+		foreach ($call->getArgs() as $position => $arg) {
+			$parameter = $parameters[$position] ?? ($last !== null && $last->isVariadic() ? $last : null);
+			if ($arg->unpack || ($parameter !== null && $parameter->isPassedByReference())) {
+				$handed[] = $arg->value;
+			}
+		}
+
+		return $handed;
+	}
+
+	/**
+	 * @return list<Expr>
+	 */
+	private static function argumentsOf(CallLike $call): array
+	{
+		$arguments = [];
+		if (!$call->isFirstClassCallable()) {
+			foreach ($call->getArgs() as $arg) {
+				$arguments[] = $arg->value;
+			}
+		}
+
+		return $arguments;
 	}
 
 	private function resolveFunction(FuncCall $call): ?FunctionReflection

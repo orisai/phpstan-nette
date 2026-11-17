@@ -956,6 +956,12 @@ public function actionDetail(int $id): void
   functions and tags.
 - A callback the renderer hands to a call (`$grid->setRenderer(function () { … })`) may run there, later or never: what
   it assigns is possibly defined.
+- A SmartObject event the renderer calls (`$this->onRedraw()`) runs the handlers the renderer's own class appends
+  (`$this->onRedraw[] = function () { … }`): what they assign is possibly defined. Handlers other code appends get only
+  the event's arguments, so an event called without the template leaves it as it is.
+- Reflection and PHP functions that only read what they are given (`new ReflectionClass($this)`, `get_class()`,
+  `in_array()`) leave the template as it is; one running a callback (`call_user_func()`) or keeping the value
+  (`ArrayObject`) leaves it open.
 - A PHP file outside classes — a procedural script, a file of functions — renders as a way of its own when it calls a
   [template locator](#latte-template-locators)'s method, creates a Latte engine or creates a template: its top-level
   statements are the way named by the file (`content/send.php`), each function it declares that they do not call is
