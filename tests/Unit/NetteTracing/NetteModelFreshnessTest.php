@@ -1,8 +1,8 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Tracing;
+namespace Tests\OriPhpstan\Nette\Unit\NetteTracing;
 
-use OriPhpstan\Nette\Tracing\Nette\NetteModel;
+use OriPhpstan\Nette\NetteTracing\NetteModel;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;

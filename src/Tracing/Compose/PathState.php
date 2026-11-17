@@ -6,8 +6,8 @@ use function array_key_exists;
 use function count;
 use function serialize;
 
-// One path through the traced code: the lifecycle's own variables (an action, a view), which keep two paths
-// apart, the values each live body's locals may hold, what the fields of the objects holding a traced value may
+// One path through the traced code: the path variables an extension sets (a framework's request state), which keep
+// two paths apart, the values each live body's locals may hold, what the fields of the objects holding a traced value may
 // hold, and the domain's state; locals, fields and the domain join.
 final class PathState
 {

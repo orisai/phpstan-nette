@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Tracing\Nette;
+namespace OriPhpstan\Nette\NetteTracing;
 
 use Nette\Application\LinkGenerator;
 use Nette\Application\UI\Component;

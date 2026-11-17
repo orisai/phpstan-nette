@@ -54,7 +54,7 @@ use function substr;
 // Runs summarised programs for one class over a set of paths. A call on $this, self, static or parent enters the
 // first-party method it resolves to; a call outside the first-party paths is answered by a tested model when one
 // claims it, and otherwise followed into its body - for a call on another object only when it is handed a traced
-// value. A call whose body is not read is the hooks' opaque call. Paths forking on the lifecycle variables stay
+// value. A call whose body is not read is the hooks' opaque call. Paths forking on the path variables stay
 // apart; the rest joins at the end of every branch, loop and try.
 final class Composer
 {
@@ -242,7 +242,7 @@ final class Composer
 		return $this->invoke($native->getMethod($methodName), $states);
 	}
 
-	// A method of the traced object run by the lifecycle: entered when first-party, answered by a model, followed
+	// A method of the traced object run by the driver of the trace: entered when first-party, answered by a model, followed
 	// outside the first-party paths, and opaque - handed the traced object - when it cannot be read.
 
 	/**
@@ -258,7 +258,7 @@ final class Composer
 				$this->entryClass,
 				$target->getName(),
 				'',
-				'lifecycle',
+				'entry',
 				new ClassMethod($target->getName()),
 			);
 			if ($this->hooks->models($target, $frame)) {
@@ -280,7 +280,7 @@ final class Composer
 			$this->entryClass,
 			$target->getName(),
 			$file === false ? '' : $file,
-			'lifecycle',
+			'entry',
 			new ClassMethod($target->getName()),
 		);
 

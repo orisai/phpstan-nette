@@ -10,7 +10,7 @@ use function substr;
 
 // The objects a value may be, by abstract identity, so the set of them stays finite: the traced object itself, an
 // object created where a traced value is handed to its constructor (one per `new`, whatever path or call reaches it),
-// or an object a domain introduces (a template it creates), named by the domain without the core's prefix.
+// or an object a domain introduces, named by the domain without the core's prefix.
 final class ValueId
 {
 
