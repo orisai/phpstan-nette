@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
+use OriPhpstan\Nette\Support\PackageType;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
 use function get_class;
@@ -56,7 +57,7 @@ final class PhpFactsCache
 	// keys fromArray() now requires. Version 15: the functions registered on it, and the sites opening
 	// either set. Version 16: an opening site names its registering method. Version 17: the renders of the class's
 	// templates, path by path.
-	public const FORMAT_VERSION = 36;
+	public const FORMAT_VERSION = 37;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
@@ -87,6 +88,8 @@ final class PhpFactsCache
 	/** @var list<string> */
 	private array $templateLocators;
 
+	private ?string $packageType;
+
 	/** @var array<string, PhpRenderFacts> */
 	private array $inProcessCache = [];
 
@@ -106,9 +109,11 @@ final class PhpFactsCache
 		array $firstPartyPaths,
 		?ReflectionProvider $reflectionProvider = null,
 		?AbsentClassLog $absentClassLog = null,
-		array $templateLocators = []
+		array $templateLocators = [],
+		?PackageType $packageType = null
 	)
 	{
+		$this->packageType = $packageType === null ? null : $packageType->get();
 		$locators = [];
 		foreach ($templateLocators as $locator) {
 			$locators[] = get_class($locator);
@@ -167,6 +172,7 @@ final class PhpFactsCache
 				'formulas' => $this->discoveryResolver->getFormulas(),
 				'firstPartyPaths' => $this->firstPartyPaths,
 				'templateLocators' => $this->templateLocators,
+				'packageType' => $this->packageType,
 				'existenceSet' => $discovery === null ? [] : $discovery->getExistenceSet(),
 				'absentClasses' => $absentClasses,
 			]);
@@ -207,6 +213,11 @@ final class PhpFactsCache
 		}
 
 		if (($stored['templateLocators'] ?? null) !== $this->templateLocators) {
+			return false;
+		}
+
+		// Whether an uncalled public method is a way to render follows the package type, which no read-set file reflects.
+		if (!array_key_exists('packageType', $stored) || $stored['packageType'] !== $this->packageType) {
 			return false;
 		}
 

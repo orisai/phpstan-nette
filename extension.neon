@@ -5,6 +5,11 @@ includes:
 	- config/latte.neon
 	- config/latteForms.neon
 
+parameters:
+	orisai:
+		nette:
+			packageType: null
+
 parametersSchema:
 	orisai: arrayOf(array(), string())
 
@@ -42,6 +47,13 @@ services:
 			parser: OriPhpstan\Nette\Tracing\Parse\RetainingParser(@orisai.nette.tracing.sharedRichParser)
 			foreignParser: @php8Parser
 			analysedPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+		autowired: false
+
+	orisai.nette.packageType:
+		class: OriPhpstan\Nette\Support\PackageType
+		arguments:
+			configured: @orisai.nette.configuration::get(packageType)
+			installed: @orisai.nette.installedVersions
 		autowired: false
 
 	orisai.nette.configuration:

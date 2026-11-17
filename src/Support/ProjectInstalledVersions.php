@@ -22,6 +22,8 @@ final class ProjectInstalledVersions
 
 	private ?string $rootPackage;
 
+	private ?string $rootType;
+
 	/** @var array<string, string>|null */
 	private ?array $packageRoots = null;
 
@@ -30,10 +32,11 @@ final class ProjectInstalledVersions
 	/**
 	 * @param array<string, array<string, mixed>> $versions
 	 */
-	private function __construct(array $versions, ?string $rootPackage)
+	private function __construct(array $versions, ?string $rootPackage, ?string $rootType = null)
 	{
 		$this->versions = $versions;
 		$this->rootPackage = $rootPackage;
+		$this->rootType = $rootType;
 	}
 
 	public static function get(): self
@@ -49,12 +52,23 @@ final class ProjectInstalledVersions
 		foreach ($rawData as $install) {
 			if (isset($install['versions'][self::PACKAGE])) {
 				$rootPackage = $install['root']['name'] ?? null;
+				$rootType = $install['root']['type'] ?? null;
 
-				return new self($install['versions'], is_string($rootPackage) ? $rootPackage : null);
+				return new self(
+					$install['versions'],
+					is_string($rootPackage) ? $rootPackage : null,
+					is_string($rootType) ? $rootType : null,
+				);
 			}
 		}
 
 		return new self([], null);
+	}
+
+	// The `type` of the root composer.json, null when it declares none.
+	public function getRootType(): ?string
+	{
+		return $this->rootType;
 	}
 
 	public function getVersion(string $package): ?string

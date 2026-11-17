@@ -41,6 +41,7 @@ use function sprintf;
  *         reportAnyTypeWideningInVarType: bool,
  *     },
  *     dic: array{containerLoader: string|null},
+ *     packageType: 'project'|'library'|null,
  * }
  */
 final class Configuration
@@ -107,6 +108,7 @@ final class Configuration
 			'dic' => Expect::structure([
 				'containerLoader' => Expect::string()->nullable()->required(),
 			])->required(),
+			'packageType' => Expect::anyOf('project', 'library')->nullable()->required(),
 		])->required();
 	}
 
