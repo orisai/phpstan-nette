@@ -67,8 +67,6 @@ final class CallResolver
 		return null;
 	}
 
-	// The name a method is declared with: a trait method a class uses under an alias (`use T { m as n; }`), in a trait
-	// used by a trait too, keeps its original name in the trait's source.
 	public static function bodyName(ReflectionMethod $method): string
 	{
 		$name = $method->getName();
