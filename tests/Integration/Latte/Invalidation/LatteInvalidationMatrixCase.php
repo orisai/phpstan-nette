@@ -177,13 +177,19 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 				$tmpDir,
 				[
 					'orisai.nette.latte.discovery.enabled' => true,
-					'orisai.nette.latte.discovery.storePath' => $paths[0] . '/discovery',
+					'orisai.nette.latte.discovery.storePath' => $this->discoveryStorePath($paths[0]),
 					'orisai.nette.latte.firstPartyPaths' => [$paths[0]],
 				] + $this->scratchParameters(dirname($paths[0])) + $this->extraParameters,
 				[dirname($paths[0]) . '/corpus-autoload.php'],
 				$this->scratchServices(),
 			)->getConfigPath(),
 		);
+	}
+
+	// Outside the analysed paths, as the default under %tmpDir% is.
+	protected function discoveryStorePath(string $sourceDir): string
+	{
+		return dirname($sourceDir) . '/discovery';
 	}
 
 	protected function seed(InvalidationScenario $scenario): void
@@ -196,7 +202,7 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 		$scenario->write('shared.latte', $this->templateFileSource(self::BASE_TEMPLATE));
 
 		DiscoveryStore::bootstrap(
-			$scenario->getSourceDir() . '/discovery',
+			$this->discoveryStorePath($scenario->getSourceDir()),
 			[$scenario->projectRelative('shared.latte')],
 		);
 	}
