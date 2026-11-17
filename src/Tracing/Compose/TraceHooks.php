@@ -54,6 +54,23 @@ interface TraceHooks
 	 */
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array;
 
+	// Objects holding a traced value that leave the trace's sight - returned to a caller it does not read, handed to
+	// a modelled call - with every object they reach.
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	public function escaped(array $ids, Frame $frame, PathState $state): PathState;
+
+	// The calls a modelled method makes on its arguments that the trace follows before the method's own effect: the
+	// receiver and the method name.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return list<array{Expr, string}>
+	 */
+	public function callsBack(ReflectionMethod $target, $call, Frame $frame): array;
+
 	// A call whose body is not read: what it is handed may have changed in any way.
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState;
 

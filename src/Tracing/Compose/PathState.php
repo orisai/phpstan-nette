@@ -3,10 +3,12 @@
 namespace OriPhpstan\Nette\Tracing\Compose;
 
 use function array_key_exists;
+use function count;
 use function serialize;
 
 // One path through the traced code: the lifecycle's own variables (an action, a view), which keep two paths
-// apart, the values each live body's locals may hold, and the domain's state; locals and the domain join.
+// apart, the values each live body's locals may hold, what the fields of the objects holding a traced value may
+// hold, and the domain's state; locals, fields and the domain join.
 final class PathState
 {
 
@@ -18,7 +20,12 @@ final class PathState
 	/** @var array<string, array<string, array<string, true>>> */
 	private array $locals;
 
+	/** @var array<string, array<string, array<string, true>>> */
+	private array $heap;
+
 	private ?string $key = null;
+
+	private ?string $heapKey = null;
 
 	/** @var array<string, string> */
 	private array $localsKeys = [];
@@ -26,12 +33,14 @@ final class PathState
 	/**
 	 * @param array<string, string|null> $vars
 	 * @param array<string, array<string, array<string, true>>> $locals
+	 * @param array<string, array<string, array<string, true>>> $heap
 	 */
-	public function __construct(array $vars, DomainState $domain, array $locals = [])
+	public function __construct(array $vars, DomainState $domain, array $locals = [], array $heap = [])
 	{
 		$this->vars = $vars;
 		$this->domain = $domain;
 		$this->locals = $locals;
+		$this->heap = $heap;
 	}
 
 	public function key(): string
@@ -54,7 +63,7 @@ final class PathState
 		$vars = $this->vars;
 		$vars[$name] = $value;
 
-		return new self($vars, $this->domain, $this->locals);
+		return new self($vars, $this->domain, $this->locals, $this->heap);
 	}
 
 	public function withoutVar(string $name): self
@@ -62,7 +71,7 @@ final class PathState
 		$vars = $this->vars;
 		unset($vars[$name]);
 
-		return new self($vars, $this->domain, $this->locals);
+		return new self($vars, $this->domain, $this->locals, $this->heap);
 	}
 
 	public function getDomain(): DomainState
@@ -72,7 +81,7 @@ final class PathState
 
 	public function withDomain(DomainState $domain): self
 	{
-		return new self($this->vars, $domain, $this->locals);
+		return new self($this->vars, $domain, $this->locals, $this->heap);
 	}
 
 	/**
@@ -110,7 +119,7 @@ final class PathState
 			$locals[$activation][$name] = $ids;
 		}
 
-		return new self($this->vars, $this->domain, $locals);
+		return new self($this->vars, $this->domain, $locals, $this->heap);
 	}
 
 	public function withoutActivation(string $activation): self
@@ -122,14 +131,66 @@ final class PathState
 		$locals = $this->locals;
 		unset($locals[$activation]);
 
-		return new self($this->vars, $this->domain, $locals);
+		return new self($this->vars, $this->domain, $locals, $this->heap);
 	}
 
 	public function localsKey(string $activation): string
 	{
-		return $this->localsKeys[$activation] ??= isset($this->locals[$activation])
+		return $this->localsKeys[$activation] ??= (isset($this->locals[$activation])
 			? serialize($this->locals[$activation])
-			: '';
+			: '') . ($this->heap === [] ? '' : "\0" . ($this->heapKey ??= serialize($this->heap)));
+	}
+
+	/**
+	 * @return array<string, true>
+	 */
+	public function field(string $object, string $name): array
+	{
+		return $this->heap[$object][$name] ?? [];
+	}
+
+	/**
+	 * @return array<string, array<string, true>>
+	 */
+	public function fields(string $object): array
+	{
+		return $this->heap[$object] ?? [];
+	}
+
+	/**
+	 * @return array<string, array<string, array<string, true>>>
+	 */
+	public function getHeap(): array
+	{
+		return $this->heap;
+	}
+
+	// A field may hold what it held and what is stored into it: an object is not followed precisely enough to tell
+	// one store replacing another.
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	public function withField(string $object, string $name, array $ids): self
+	{
+		$held = $this->heap[$object][$name] ?? [];
+		$joined = $held + $ids;
+		if (count($joined) === count($held)) {
+			return $this;
+		}
+
+		$heap = $this->heap;
+		$heap[$object][$name] = $joined;
+
+		return new self($this->vars, $this->domain, $this->locals, $heap);
+	}
+
+	/**
+	 * @param array<string, array<string, array<string, true>>> $heap
+	 */
+	public function withHeap(array $heap): self
+	{
+		return new self($this->vars, $this->domain, $this->locals, self::unionLocals($this->heap, $heap));
 	}
 
 	public function joinedWith(self $other, string $reason): self
@@ -138,6 +199,7 @@ final class PathState
 			$this->vars,
 			$this->domain->joinedWith($other->domain, $reason),
 			self::unionLocals($this->locals, $other->locals),
+			self::unionLocals($this->heap, $other->heap),
 		);
 	}
 

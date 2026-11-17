@@ -131,6 +131,23 @@ final class NetteModel
 			|| isset($this->earlyTerminating[strtolower($class) . '::' . strtolower($target->getName())]);
 	}
 
+	// A response a presenter sends is sent once the request ends (`Application::run()`): its send() runs.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return list<array{Expr, string}>
+	 */
+	public function callsBack(ReflectionMethod $target, $call): array
+	{
+		$response = $call->isFirstClassCallable() ? null : ($call->getArgs()[0]->value ?? null);
+
+		return $response !== null
+			&& $target->getDeclaringClass()->getName() === Presenter::class
+			&& strtolower($target->getName()) === 'sendresponse'
+			? [[$response, 'send']]
+			: [];
+	}
+
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @return array{string, PathState}|null

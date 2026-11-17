@@ -2,6 +2,8 @@
 
 namespace OriPhpstan\Nette\Tracing\Ir;
 
+use PhpParser\Node\Expr;
+
 final class Loop implements Node
 {
 
@@ -13,15 +15,30 @@ final class Loop implements Node
 	/** @var list<string> */
 	private array $assigned;
 
+	/** @var array{string, Expr}|null */
+	private ?array $element;
+
 	/**
 	 * @param list<Node> $body
 	 * @param list<string> $assigned
+	 * @param array{string, Expr}|null $element
 	 */
-	public function __construct(array $body, bool $atLeastOnce, array $assigned = [])
+	public function __construct(array $body, bool $atLeastOnce, array $assigned = [], ?array $element = null)
 	{
 		$this->body = $body;
 		$this->atLeastOnce = $atLeastOnce;
 		$this->assigned = $assigned;
+		$this->element = $element;
+	}
+
+	// The variable a foreach assigns each element of a property to, and the property.
+
+	/**
+	 * @return array{string, Expr}|null
+	 */
+	public function getElement(): ?array
+	{
+		return $this->element;
 	}
 
 	// The variables each run of the body starts by assigning: a foreach's value and key.

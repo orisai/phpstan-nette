@@ -194,6 +194,16 @@ final class ComposerTest extends PHPStanTestCase
 					return false;
 				}
 
+				public function escaped(array $ids, Frame $frame, PathState $state): PathState
+				{
+					return $state;
+				}
+
+				public function callsBack(ReflectionMethod $target, $call, Frame $frame): array
+				{
+					return [];
+				}
+
 				public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
 				{
 					$domain = $state->getDomain();
