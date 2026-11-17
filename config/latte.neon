@@ -108,6 +108,14 @@ parameters:
 		- ../src/Latte/Testing/dumpLatteDiscovery.php
 
 services:
+	orisai.nette.latte.configurationCheck:
+		class: OriPhpstan\Nette\Latte\Configuration\LatteConfigurationCheck
+		arguments:
+			fileExtensions: %fileExtensions%
+			installedVersions: @orisai.nette.installedVersions
+		tags: [orisai.nette.configurationCheck]
+		autowired: false
+
 	# The phar's defaultAnalysisParser under a delegate-able name, defined as the phar defines it
 	# (PharServiceWiringTest pins that definition).
 	latteInnerAnalysisParser:

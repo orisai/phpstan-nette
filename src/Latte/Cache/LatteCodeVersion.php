@@ -70,7 +70,7 @@ final class LatteCodeVersion
 
 	// The cached shapes are the family's (line marker, forms bridge, eliminator pattern set), so the
 	// family joins the identity next to the raw versions it is derived from. An unsupported line
-	// never compiles a template (ConfigurationGuard), but the cache directory is still named before
+	// never compiles a template (LatteConfigurationCheck), but the cache directory is still named before
 	// the guard reports.
 	private static function familyId(string $latteVersion, ?string $formsVersion): string
 	{

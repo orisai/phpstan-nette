@@ -3,7 +3,11 @@
 namespace Tests\OriPhpstan\Nette\Toolkit;
 
 use OriPhpstan\Nette\Configuration\Configuration;
+use OriPhpstan\Nette\Configuration\ConfigurationCheck;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Dic\Configuration\DicConfigurationCheck;
+use OriPhpstan\Nette\Forms\Configuration\FormsConfigurationCheck;
+use OriPhpstan\Nette\Latte\Configuration\LatteConfigurationCheck;
 use OriPhpstan\Nette\Support\ProjectInstalledVersions;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Reflection\ReflectionProvider;
@@ -37,9 +41,11 @@ final class TestGuard
 
 		return new ConfigurationGuard(
 			new Configuration($config),
-			$fileExtensions, // @phpstan-ignore argument.type
-			$container->getByType(ReflectionProvider::class),
-			ProjectInstalledVersions::get(),
+			self::checks(
+				$fileExtensions, // @phpstan-ignore argument.type
+				$container->getByType(ReflectionProvider::class),
+				ProjectInstalledVersions::get(),
+			),
 		);
 	}
 
@@ -82,10 +88,29 @@ final class TestGuard
 	{
 		return new ConfigurationGuard(
 			new Configuration($config),
-			['php', 'latte'],
-			PHPStanTestCase::getContainer()->getByType(ReflectionProvider::class),
-			$installedVersions ?? ProjectInstalledVersions::get(),
+			self::checks(
+				['php', 'latte'],
+				PHPStanTestCase::getContainer()->getByType(ReflectionProvider::class),
+				$installedVersions ?? ProjectInstalledVersions::get(),
+			),
 		);
+	}
+
+	/**
+	 * @param list<string> $fileExtensions
+	 * @return list<ConfigurationCheck>
+	 */
+	private static function checks(
+		array $fileExtensions,
+		ReflectionProvider $reflectionProvider,
+		ProjectInstalledVersions $installedVersions
+	): array
+	{
+		return [
+			new FormsConfigurationCheck($reflectionProvider),
+			new DicConfigurationCheck(),
+			new LatteConfigurationCheck($fileExtensions, $installedVersions),
+		];
 	}
 
 	/**

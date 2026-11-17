@@ -66,9 +66,7 @@ services:
 		class: OriPhpstan\Nette\Configuration\ConfigurationGuard
 		arguments:
 			configuration: @orisai.nette.configuration
-			fileExtensions: %fileExtensions%
-			installedVersions: @orisai.nette.installedVersions
-			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+			checks: tagged(orisai.nette.configurationCheck)
 		autowired: false
 
 	-

@@ -7,7 +7,7 @@ parameters:
 			'''
 			identifier: classConstant.deprecated
 			count: 1
-			path: ../src/Configuration/ConfigurationGuard.php
+			path: ../src/Latte/Configuration/LatteConfigurationCheck.php
 
 		-
 			rawMessage: Unused OriPhpstan\Nette\Configuration\ConfigurationGuard::isComponentEnabled

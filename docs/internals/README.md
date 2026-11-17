@@ -44,10 +44,13 @@ an invalid subtree before any value is used. Defaults stay in the `parameters:` 
 
 ### Configuration guard
 
-`ConfigurationGuard` (`src/Configuration/`, service `orisai.nette.configurationGuard`) holds the cross-field checks the
-schema cannot express; the user guide lists their messages. It is also the one place services ask
-whether an area is on (`isFormsEnabled()`, `isLatteDiscoveryEnabled()`, `isBridgeEnabled()`, …), so a new switch
-belongs there rather than in a service argument.
+`ConfigurationGuard` (`src/Configuration/`, service `orisai.nette.configurationGuard`) runs the cross-field checks the
+schema cannot express; the user guide lists their messages. The base knows no area: each area contributes its checks as a
+`ConfigurationCheck` service tagged `orisai.nette.configurationCheck`, and the guard runs them
+in definition order — `FormsConfigurationCheck` (catalog classes and their methods), `DicConfigurationCheck` (the
+container loader), `LatteConfigurationCheck` (the file extension, narrowing, the Latte version rows, the loaders, the
+discovery formulas). The guard is also the one place services ask whether an area is on (`isFormsEnabled()`,
+`isLatteDiscoveryEnabled()`, `isBridgeEnabled()`, …), so a new switch belongs there rather than in a service argument.
 
 - `validate()` runs in rule constructors (`ConfigurationGuardRule` exists only for that). PHPStan builds rules when
   analysis starts, so an invalid config surfaces as an internal error on the first analysed file — and a run answered
@@ -60,7 +63,7 @@ belongs there rather than in a service argument.
 - The Latte version rows (a supported `latte/latte` line, then the nette/forms and nette/application releases Latte 3
   and 3.1 need) run only with `orisai.nette.latte.enabled` on and read the installed versions through
   `ProjectInstalledVersions` (service `orisai.nette.installedVersions`), which tests override with
-  `ProjectInstalledVersions::fromRawData()`.
+  `ProjectInstalledVersions::fromRawData()`; `TestGuard` builds a guard with the three area checks.
 - The routing parser and the template source locator take plain `orisai.nette.latte.*` options instead of the guard.
   Injecting the guard there created a DI cycle through the reflection provider.
 
@@ -100,7 +103,7 @@ Value extensions are asked for their values in the coordinator before bootstrap 
 file is analysed; both must answer alike, or the file is analysed on every run. A value read off a service a container
 loader creates is the trap: its classes may be loadable only through a bootstrap-registered autoloader, so the
 readers of the loaders (`TemplateFactoryDefaultResolver`, `DiscoveryResolver`, `EngineSource`, the DI
-`MultiContainerRegistry`) and the configuration guard's check of the Forms catalog classes run `%bootstrapFiles%`
+`MultiContainerRegistry`) and the Forms configuration check of the catalog classes run `%bootstrapFiles%`
 first (`BootstrapFilesLoader`, service `orisai.nette.bootstrapFilesLoader`). Without it a container class only
 the bootstrap autoloader loads made every DI answer `unavailable:*` in the coordinator, and such a catalog class failed
 the guard there, which fails a run with spawned workers outright. Forked workers inherit what the coordinator memoised and hide such a disagreement —
