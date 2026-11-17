@@ -42,6 +42,9 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
   `stat()` is the first thing `restore()` does, before the meta extensions run, so every file the pre-analysis build
   rewrites in `%paths%` costs one more run; 2.3.5 hashed a cold run's files after the build and did not notice. Keep
   generated files the coordinator rewrites outside `%paths%` (the discovery store's default is under `%tmpDir%`).
+- Since 2.3.6 (`603c305a6`) the files of the project's Composer autoload entries are tracked like scanned files, in
+  every analysis run from the project root: `tests/` of this repository too. A file vanishing between being listed
+  and being hashed aborts the run with `CouldNotReadFileException`.
 - Since 2.3.6 (`2decb5fe8`) a file appearing re-analyses only the files whose class, function or constant lookups it may
   answer; 2.3.5 also re-analysed every file with an error. An exact re-analysed set in a test differs between them.
 - `Composer\InstalledVersions` can answer with the phar's bundled packages once a container boots in-process. Versions

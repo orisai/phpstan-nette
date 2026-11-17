@@ -59,6 +59,10 @@ a test whose name claims the shape is closed.
   shape store.
 - A fixture inside the analysed paths cannot prove vendor behaviour: its base class is analysed. Only a spawn over a
   real target or a `ScratchProject` with the class outside the paths proves the vendor arm.
+- A spawned analysis writes its scratch files under `var/tmp/`, never under `tests/`: PHPStan 2.3.6 hashes the
+  files of the Composer autoload paths in every spawn, so a probe written and deleted there aborts the analyses
+  running meanwhile. A probe class the analysis loads at runtime comes with its own autoloader as a bootstrap file
+  (`TemplateTypeCustomsInvalidationTest`).
 - The supported PHPStan releases differ in behaviour a test may pin (an exact re-analysed set, a phar service
   definition). Such an expectation branches on `InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=X')` and
   states both answers, so the `lowest` profile keeps checking the old one. `CheckedPhpstanTest` fails on a PHPStan

@@ -10,7 +10,6 @@ use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_pop;
 use function dirname;
 use function explode;
-use function glob;
 use function implode;
 use function str_replace;
 use function uniqid;
@@ -35,27 +34,16 @@ final class TemplateTypeCustomsInvalidationTest extends BaseTestCase
 
 	private const REAL_CONFIG_PATH = __DIR__ . '/Fixtures/integration.neon';
 
-	private const FIXTURES_DIR = __DIR__ . '/../../../Unit/Latte/Customs/Fixtures';
-
 	private const PROBE_PREFIX = 'InvalidationProbe';
-
-	// A fatal in an earlier run skips the `finally` below and leaves its probe behind.
-	protected function setUp(): void
-	{
-		parent::setUp();
-		foreach ((array) glob(self::FIXTURES_DIR . '/' . self::PROBE_PREFIX . '*.php') as $stale) {
-			FileSystem::delete((string) $stale);
-		}
-	}
 
 	public function testAddingAFilterDocblockTagToAnAlreadyTypedMethodInvalidatesTheUneditedConsumingTemplate(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
 		$className = self::PROBE_PREFIX . str_replace('.', '', uniqid('', true));
 		$fqcn = 'Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\\' . $className;
-		$classFile = self::FIXTURES_DIR . '/' . $className . '.php';
 		$scratch = $projectRoot . '/var/tmp/latte-template-type-invalidation-test-' . uniqid('', true);
 		$srcDir = $scratch . '/src';
+		$classFile = $scratch . '/probe/' . $className . '.php';
 		FileSystem::createDir($srcDir);
 
 		try {
@@ -96,7 +84,6 @@ final class TemplateTypeCustomsInvalidationTest extends BaseTestCase
 				. 'against: ' . $run3,
 			);
 		} finally {
-			FileSystem::delete($classFile);
 			FileSystem::delete($scratch);
 		}
 	}
@@ -122,7 +109,27 @@ final class TemplateTypeCustomsInvalidationTest extends BaseTestCase
 
 	private function spawn(string $projectRoot, string $srcDir, string $classFile, string $tmpDir): string
 	{
-		$isolated = LattePhpstanConfig::create(self::REAL_CONFIG_PATH, [$srcDir, $classFile], $tmpDir);
+		// Outside tests/: since 2.3.6 PHPStan tracks the files of the project's Composer autoload entries, and a probe
+		// written and deleted there races every analysis spawned meanwhile.
+		$autoloader = dirname($classFile) . '/autoload.php';
+		FileSystem::write($autoloader, <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	$file = __DIR__ . '/' . substr($class, (int) strrpos($class, '\\') + 1) . '.php';
+	if (is_file($file)) {
+		require_once $file;
+	}
+});
+
+PHP);
+		$isolated = LattePhpstanConfig::create(
+			self::REAL_CONFIG_PATH,
+			[$srcDir, $classFile],
+			$tmpDir,
+			[],
+			[$autoloader],
+		);
 
 		$process = new Process(
 			[
