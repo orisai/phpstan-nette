@@ -61,11 +61,19 @@ final class FilterRewriter extends NodeVisitorAbstract
 	// This marker is checked BEFORE that fallback, short-circuiting it unconditionally.
 	public const FUNCTION_NO_TIP_ATTRIBUTE = 'latte.functionNoTip';
 
+	// The renderers registering the callable a call checks, on each call made for a name the renderers reaching the
+	// template register with different callables; a function's call carries its name too.
+	public const VARIANT_RENDERERS_ATTRIBUTE = 'latte.variantRenderers';
+
+	public const VARIANT_FUNCTION_ATTRIBUTE = 'latte.variantFunction';
+
 	public const POSSIBLY_UNKNOWN_FILTER = 'orisai.nette.latte.possiblyUnknownFilter';
 
 	public const POSSIBLY_UNKNOWN_FUNCTION = 'orisai.nette.latte.possiblyUnknownFunction';
 
 	private const FILTER_INFO_TEMP = "\u{29F}_fi";
+
+	private const VARIANT_ARGUMENT_TEMP = "\u{29F}_fv";
 
 	private const CAPTURED_STRING_TEMP = "\u{29F}_tmp";
 
@@ -94,6 +102,8 @@ final class FilterRewriter extends NodeVisitorAbstract
 	private ?RenderTimeCallableSet $renderTimeFilters = null;
 
 	private ?RenderTimeCallableSet $renderTimeFunctions = null;
+
+	private int $variantCalls = 0;
 
 	/** @var array<Diagnostic> */
 	private array $diagnostics = [];
@@ -488,7 +498,15 @@ final class FilterRewriter extends NodeVisitorAbstract
 			}
 		}
 
-		[$class, $method, $isContentAware, , $isStatic] = $resolved;
+		[$class, $method, $isContentAware, $scoped, $isStatic] = $resolved;
+
+		$renderTime = $kind === 'filter' ? $this->renderTimeFilters : $this->renderTimeFunctions;
+		$variants = $renderTime !== null && !$scoped && $class === Helpers::class && $method === 'untypedFilter'
+			? $renderTime->variants($name)
+			: [];
+		if (count($variants) > 1) {
+			return $this->variantCalls($name, $kind, $variants, $args, $line);
+		}
 
 		$finalArgs = $isContentAware
 			? array_merge([new Arg($this->filterInfoCall())], $args)
@@ -520,6 +538,70 @@ final class FilterRewriter extends NodeVisitorAbstract
 		}
 
 		return $call;
+	}
+
+	// One call per callable the renderers register, each checked on its own, the arguments evaluated once into
+	// temporaries the later calls read; the value is any of their results.
+
+	/**
+	 * @param non-empty-list<array{array{string, string, bool, bool, Closure|null}, list<string>}> $variants
+	 * @param array<Arg|VariadicPlaceholder> $args
+	 */
+	private function variantCalls(string $name, string $kind, array $variants, array $args, int $line): Expr
+	{
+		$attributes = ['startLine' => $line, 'endLine' => $line];
+		$first = [];
+		$later = [];
+		$index = $this->variantCalls++;
+		foreach ($args as $position => $arg) {
+			if (!$arg instanceof Arg) {
+				$first[] = $arg;
+				$later[] = $arg;
+
+				continue;
+			}
+
+			$temp = self::VARIANT_ARGUMENT_TEMP . $index . '_' . $position;
+			$first[] = new Arg(
+				new Assign(new Variable($temp, $attributes), $arg->value, $attributes),
+				$arg->byRef,
+				$arg->unpack,
+				$arg->getAttributes(),
+				$arg->name,
+			);
+			$later[] = new Arg(
+				new Variable($temp, $attributes),
+				$arg->byRef,
+				$arg->unpack,
+				$arg->getAttributes(),
+				$arg->name,
+			);
+		}
+
+		$calls = [];
+		foreach ($variants as $position => [[$class, $method, $isContentAware, $isStatic, $stub], $renderers]) {
+			$callArgs = $position === 0 ? $first : $later;
+			$finalArgs = $isContentAware ? array_merge([new Arg($this->filterInfoCall())], $callArgs) : $callArgs;
+			if ($stub !== null) {
+				$call = new FuncCall(self::stubAt($stub, $line), $finalArgs, $attributes);
+			} elseif ($isStatic) {
+				$call = $this->staticOrFunctionCall($class, $method, $finalArgs, $attributes);
+			} else {
+				$call = $this->instanceCall($class, $method, $finalArgs, $attributes);
+			}
+
+			if ($kind === 'filter') {
+				$call->setAttribute(self::FILTER_PROVENANCE_ATTRIBUTE, $name);
+			} else {
+				$call->setAttribute(self::FUNCTION_NO_TIP_ATTRIBUTE, true);
+				$call->setAttribute(self::VARIANT_FUNCTION_ATTRIBUTE, $name);
+			}
+
+			$call->setAttribute(self::VARIANT_RENDERERS_ATTRIBUTE, $renderers);
+			$calls[] = new Arg($call);
+		}
+
+		return new StaticCall(new FullyQualified(Helpers::class), new Identifier('oneOf'), $calls, $attributes);
 	}
 
 	private function engineWayDiagnostic(string $name, string $kind, int $line): ?Diagnostic

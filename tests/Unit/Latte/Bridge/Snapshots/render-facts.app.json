@@ -5526,7 +5526,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedFilterControl.php",
                         "line": 16
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
             },
             "shout": {
                 "name": "shout",
@@ -5562,7 +5563,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedFilterControl.php",
                         "line": 22
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
             }
         },
         "openFunctionSites": [],
@@ -5627,7 +5629,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterBasePresenter.php",
                         "line": 19
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
             },
             "visibleForRole": {
                 "name": "visibleForRole",
@@ -5760,7 +5763,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterPresenter.php",
                         "line": 40
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:15"
             },
             "email": {
                 "name": "email",
@@ -5773,7 +5777,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterBasePresenter.php",
                         "line": 19
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
             },
             "fmt": {
                 "name": "fmt",
@@ -5786,7 +5791,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterPresenter.php",
                         "line": 39
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:20"
             },
             "formatDescription": {
                 "name": "formatDescription",
@@ -5799,7 +5805,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DescriptionTrait.php",
                         "line": 22
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DescriptionTrait.php:8"
             },
             "instanceAsStatic": {
                 "name": "instanceAsStatic",
@@ -5825,7 +5832,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterPresenter.php",
                         "line": 38
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:25"
             },
             "isSlideType": {
                 "name": "isSlideType",
@@ -5877,7 +5885,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterPresenter.php",
                         "line": 37
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
             },
             "secret": {
                 "name": "secret",
@@ -5989,7 +5998,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterPresenter.php",
                                     "line": 40
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:15"
                         },
                         "reason": null
                     },
@@ -6006,7 +6016,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterBasePresenter.php",
                                     "line": 19
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
                         },
                         "reason": null
                     },
@@ -6023,7 +6034,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterPresenter.php",
                                     "line": 39
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:20"
                         },
                         "reason": null
                     },
@@ -6040,7 +6052,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DescriptionTrait.php",
                                     "line": 22
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DescriptionTrait.php:8"
                         },
                         "reason": null
                     },
@@ -6074,7 +6087,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterPresenter.php",
                                     "line": 38
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:25"
                         },
                         "reason": null
                     },
@@ -6142,7 +6156,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterPresenter.php",
                                     "line": 37
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
                         },
                         "reason": null
                     },
@@ -6359,7 +6374,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FirstClassCallableControl.php",
                         "line": 25
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:20"
             },
             "own": {
                 "name": "own",
@@ -6385,7 +6401,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FirstClassCallableControl.php",
                         "line": 24
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
             }
         },
         "openFilterSites": [],
@@ -6428,7 +6445,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FirstClassCallableControl.php",
                                     "line": 25
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:20"
                         },
                         "reason": null
                     },
@@ -6462,7 +6480,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FirstClassCallableControl.php",
                                     "line": 24
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
                         },
                         "reason": null
                     }
@@ -6571,7 +6590,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FunctionControl.php",
                         "line": 16
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
             },
             "twice": {
                 "name": "twice",
@@ -38419,7 +38439,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php",
                         "line": 19
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php:10"
             }
         },
         "openFilterSites": [],
@@ -38445,7 +38466,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php",
                                     "line": 19
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php:10"
                         },
                         "reason": null
                     }
@@ -38915,7 +38937,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/CreateTemplateClosureControl.php",
                         "line": 25
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/CreateTemplateClosureControl.php:39"
             }
         },
         "openFilterSites": [],
@@ -38975,7 +38998,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/CreateTemplateClosureControl.php",
                                     "line": 25
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/CreateTemplateClosureControl.php:39"
                         },
                         "reason": null
                     }
@@ -39682,7 +39706,8 @@
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDescriptionTrait.php",
                         "line": 20
                     }
-                ]
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDescriptionTrait.php:11"
             }
         },
         "openFilterSites": [],
@@ -39708,7 +39733,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDescriptionTrait.php",
                                     "line": 20
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDescriptionTrait.php:11"
                         },
                         "reason": null
                     }
@@ -39759,7 +39785,8 @@
                                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDescriptionTrait.php",
                                     "line": 20
                                 }
-                            ]
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDescriptionTrait.php:11"
                         },
                         "reason": null
                     }

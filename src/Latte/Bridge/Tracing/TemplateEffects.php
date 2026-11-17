@@ -386,6 +386,9 @@ final class TemplateEffects
 				$contentAware && $type === TemplateRegistry::FILTER,
 				Certainty::HAPPENS,
 				[['file' => $frame->getFile(), 'line' => $call->getStartLine()]],
+				$kind === CallableFact::KIND_STATIC || $kind === CallableFact::KIND_INSTANCE
+					? $this->recognizer->methodBody($target)
+					: '',
 			),
 		]];
 	}

@@ -2,7 +2,6 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge;
 
-use OriPhpstan\Nette\Forms\Shape\Certainty;
 use function array_map;
 use function ksort;
 use function sort;
@@ -15,8 +14,9 @@ use const SORT_STRING;
  * @phpstan-type Assignment array{always: bool, type: string, reason: string|null}
  * @phpstan-type FileAlternative array{kind: 'literal'|'pattern'|'unknown', path: string}
  * @phpstan-type Opening array{type: 'filter'|'function'|'tag'|'variable', reason: CallableFact::OPEN_*, method: string}
- * @phpstan-type RegistrationShape array{always: bool, fact: array{name: string, kind: CallableFact::KIND_*, target: string, contentAware: bool, certainty: Certainty::*, sites: list<array{file: string, line: int}>}, reason: string|null}
+ * @phpstan-type RegistrationShape array{always: bool, fact: CallableShape, reason: string|null}
  * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool, tags: array<string, RegistrationShape>, lateTags: list<string>}
+ * @phpstan-import-type CallableShape from CallableFact
  */
 final class RenderContextFact
 {
