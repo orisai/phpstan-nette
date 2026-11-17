@@ -701,6 +701,65 @@ PHP);
 		self::assertSame($followed, self::withoutOrphan($this->analyse($parameters)), 'followVendor has no effect');
 	}
 
+	// An open variable set turns into "possibly" exactly what the closed one reports as undefined: what the template
+	// defines itself ({var}, a {foreach} variable) stays defined in both. An argument an {include} passes to a {define}
+	// declaring no parameters is reported in both alike.
+	public function testAnOpenSetWeakensOnlyWhatTheClosedOneReports(): void
+	{
+		$this->project->write('src/BlockControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\Template $template
+ */
+final class BlockControl extends Nette\Application\UI\Control
+{
+
+	/** @var mixed */
+	private $service;
+
+	/**
+	 * @param mixed $service
+	 */
+	public function __construct($service)
+	{
+		$this->service = $service;
+	}
+
+	public function render(): void
+	{
+		$this->template->columns = [1, 2];
+		$this->template->render(__DIR__ . '/closed.latte');
+	}
+
+	public function renderOpen(): void
+	{
+		$this->template->columns = [1, 2];
+		$this->service->decorate($this->template);
+		$this->template->render(__DIR__ . '/open.latte');
+	}
+
+}
+
+PHP);
+		$body = "{foreach \$columns as \$key => \$column}\n{include column-value, column => \$column, key => \$key}\n{/foreach}\n{define column-value}\n{var \$col = 'col-' . \$key}\n{\$column}{\$col}{\$row}\n{/define}\n";
+		$this->project->write('src/closed.latte', $body);
+		$this->project->write('src/open.latte', $body);
+		$open = 'might not be defined. | Its renderer BlockControl hands the template to code the trace does not read in '
+			. 'BlockControl::renderOpen(), so the variables of this template are not known completely.';
+		self::assertSame(
+			[
+				'closed.latte:5 variable.undefined Undefined variable: $key',
+				'closed.latte:6 variable.undefined Undefined variable: $column',
+				'closed.latte:6 variable.undefined Undefined variable: $row',
+				'open.latte:5 orisai.nette.latte.possiblyUndefinedVariable Variable $key ' . $open,
+				'open.latte:6 orisai.nette.latte.possiblyUndefinedVariable Variable $column ' . $open,
+				'open.latte:6 orisai.nette.latte.possiblyUndefinedVariable Variable $row ' . $open,
+			],
+			self::withoutOrphan($this->analyse()),
+		);
+	}
+
 	// A template handed to code the trace does not read may have any variable afterwards: a variable it lacks is
 	// possibly undefined. A vendor body the template is handed to is followed, and what it assigns is defined; a
 	// variable nothing assigns stays undefined.
