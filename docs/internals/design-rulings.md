@@ -154,6 +154,18 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   `#[TemplateVariable]` property counts as present. A Latte 3 engine reader the harvest cannot find fails loudly
   rather than yielding an empty engine.
 
+## Architecture
+
+The directions below are requirements (2026-11-17); architecture tests (phpat) pin each one once the code follows it.
+
+- **Tracing is the base.** See "The tracing core is framework-neutral" above.
+- **Forms depend on components, never the opposite.** Forms are an extension built on top of components. What both
+  need — presence certainty, component paths — belongs to components.
+- **Latte and forms are independent of each other.** The bridge connecting them is referred to by neither and uses
+  the extension points of both. If a simpler arrangement is needed, the bridge lives in forms.
+- **Configuration has a base layer.** The base knows no area; each area — forms, Latte, the bridge — contributes its
+  own configuration and checks to it.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,
