@@ -352,6 +352,11 @@ parameters:
 		-
 			identifier: phpstanApi.interface
 			path: ../tests/Toolkit/TrackingScope.php
+		# PHPStan 2.3.6 marks DependencyTracker @api-do-not-implement; the recording double implements it anyway.
+		-
+			identifier: phpstanApi.interface
+			path: ../tests/Toolkit/RecordingDependencyTracker.php
+			reportUnmatched: false
 		-
 			identifiers: [phpstanApi.constructor, phpstanApi.classConstant]
 			path: ../tests/Unit/Latte/Rule/LatteTemplateGraphRuleTest.php

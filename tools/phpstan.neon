@@ -39,10 +39,11 @@ parameters:
 			message: '#^Access to undefined constant Latte\\Feature::ScopedLoopVariables\.$#'
 			path: ../tests/Unit/Latte/Customs/Latte3/Fixtures/engine-loader-scoped-loops.php
 			reportUnmatched: false
-		# Deprecated by nette/forms 3.3 only; the latte30 profile analyses these files too.
+		# Deprecated by nette/forms 3.3 only; the latte30 profile analyses these files too. PHPStan 2.3.6 reports
+		# CsrfProtection::class too, as a fetch of the constant `class`.
 		-
 			identifier: classConstant.deprecatedClass
-			message: '#^Access to constant on deprecated class Nette\\Forms\\Controls\\CsrfProtection:#'
+			message: '#^(Access to constant on|Fetching class constant class of) deprecated class Nette\\Forms\\Controls\\CsrfProtection:#'
 			paths:
 				- ../tests/Unit/Forms/CatalogTest.php
 				- ../tests/Unit/LatteForms/MacroSuitabilityTest.php

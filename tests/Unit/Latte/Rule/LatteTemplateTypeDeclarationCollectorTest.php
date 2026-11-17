@@ -6,6 +6,7 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteTemplateTypeDeclarationCollector;
+use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\FileNode;
@@ -13,6 +14,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 use function getmypid;
 use function sys_get_temp_dir;
 use function uniqid;
@@ -76,12 +78,12 @@ final class LatteTemplateTypeDeclarationCollectorTest extends BaseTestCase
 	}
 
 	/**
-	 * @return Scope&DependencyTracker
+	 * @return Scope&CollectedDataEmitter&DependencyTracker
 	 */
 	private function scope(string $file): Scope
 	{
-		/** @var Scope&DependencyTracker&Stub $scope */
-		$scope = $this->createStub(Scope::class);
+		/** @var TrackingScope&Stub $scope */
+		$scope = $this->createStub(TrackingScope::class);
 		$scope->method('getFile')->willReturn($file);
 
 		return $scope;

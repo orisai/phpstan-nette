@@ -14,6 +14,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
+use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\TrinaryLogic;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use RuntimeException;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 use function getmypid;
 use function sha1;
 use function str_repeat;
@@ -65,8 +67,8 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 	public function testSkipsWhenClassDoesNotResolveToHelpers(): void
 	{
 		$node = $this->edgeScopeCall('k', []);
-		/** @var Scope&DependencyTracker&Stub $scope */
-		$scope = $this->createStub(Scope::class);
+		/** @var TrackingScope&Stub $scope */
+		$scope = $this->createStub(TrackingScope::class);
 		$scope->method('getFile')->willReturn('/project/a.latte');
 		$scope->method('resolveName')->willReturn('Some\\Other\\Class');
 
@@ -207,8 +209,8 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 	public function testNeverThrowsWhenScopeCooperationFailsUnexpectedly(): void
 	{
 		$node = $this->edgeScopeCall('k', [], ['x']);
-		/** @var Scope&DependencyTracker&Stub $scope */
-		$scope = $this->createStub(Scope::class);
+		/** @var TrackingScope&Stub $scope */
+		$scope = $this->createStub(TrackingScope::class);
 		$scope->method('getFile')->willReturn('/project/a.latte');
 		$scope->method('resolveName')->willReturn(Helpers::class);
 		$scope->method('hasVariableType')->willThrowException(new RuntimeException('boom'));
@@ -239,12 +241,12 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 	/**
 	 * @param array<string, string> $variableTypes
 	 * @param list<array{Expr, string}> $exprTypes
-	 * @return Scope&DependencyTracker
+	 * @return Scope&CollectedDataEmitter&DependencyTracker
 	 */
 	private function scope(string $file, array $variableTypes, array $exprTypes): Scope
 	{
-		/** @var Scope&DependencyTracker&Stub $scope */
-		$scope = $this->createStub(Scope::class);
+		/** @var TrackingScope&Stub $scope */
+		$scope = $this->createStub(TrackingScope::class);
 		$scope->method('getFile')->willReturn($file);
 		$scope->method('resolveName')->willReturn(Helpers::class);
 		$scope->method('hasVariableType')->willReturnCallback(
