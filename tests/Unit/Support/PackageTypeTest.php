@@ -4,9 +4,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Support;
 
 use OriPhpstan\Nette\Support\PackageType;
 use OriPhpstan\Nette\Support\ProjectInstalledVersions;
-use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
-final class PackageTypeTest extends TestCase
+final class PackageTypeTest extends BaseTestCase
 {
 
 	/**
