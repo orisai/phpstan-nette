@@ -141,9 +141,17 @@ final class PrecisionTest extends PHPStanTestCase
 			[],
 		];
 
-		yield 'an object the trace does not model storing the renderer opens it as the renderer' => [
+		yield 'an object a readable constructor keeps the renderer in, dropped at once, keeps it closed' => [
 			PrecisionPresenter::class,
 			"action 'keep' of " . PrecisionPresenter::class,
+			[],
+			['shown' => 'always'],
+			[],
+		];
+
+		yield 'an object keeping the renderer stored where nothing follows it opens it as the renderer' => [
+			PrecisionPresenter::class,
+			"action 'kept' of " . PrecisionPresenter::class,
 			['filter:renderer stored', 'function:renderer stored', 'tag:renderer stored', 'variable:renderer stored'],
 			['shown' => 'always'],
 			[],
@@ -232,7 +240,7 @@ final class PrecisionTest extends PHPStanTestCase
 
 	// A presenter building a template per action and handing it on: what each action assigns on its template is certain
 	// for that template's file, a guard redirecting or throwing before the template exists takes nothing from it, and
-	// a text response or a string cast is a render.
+	// a text response, a string cast and a response whose send() the trace reads rendering it are renders.
 	public function testTemplatesAPresenterBuildsPerActionKeepTheirOwnAssignments(): void
 	{
 		$facts = $this->walk()->factsFor(PrecisionPdfPresenter::class);
@@ -250,10 +258,10 @@ final class PrecisionTest extends PHPStanTestCase
 		}
 
 		self::assertSame([
+			'render App/Precision/templates/help.latte: download, extra (maybe), logo',
 			'render App/Precision/templates/mail.latte: greeting, logo',
 			'render App/Precision/templates/preview.latte: logo, title',
-			'end App/Precision/templates/help.latte: download, extra (maybe), logo',
-			'end App/Precision/templates/instruction.latte: logo, project',
+			'render App/Precision/templates/instruction.latte: logo, project',
 		], $described);
 	}
 
@@ -296,8 +304,8 @@ final class PrecisionTest extends PHPStanTestCase
 	public function testATemplateFromAnAliasedCreateTemplateChainCarriesItsRegistrations(): void
 	{
 		self::assertSame([
+			'render App/Precision/templates/help-detail.latte: formatDescription; download, logo, news',
 			'render App/Precision/templates/detail.latte: formatDescription; logo, news',
-			'end App/Precision/templates/help-detail.latte: formatDescription; download, logo, news',
 		], $this->described(PrecisionDownloadPresenter::class));
 	}
 
@@ -338,7 +346,9 @@ final class PrecisionTest extends PHPStanTestCase
 
 	// A value is followed through locals: an alias of a template or of the renderer is the same object, a template a
 	// helper returns is the one it built, a parameter is what the caller passes, and a value a loop leaves in a local
-	// for its next run reaches it there. A template stored where nothing follows it stays open.
+	// for its next run reaches it there. Objects created with the renderer keep it in their fields, a cycle of them
+	// included, and a call on one runs on it. A template stored where nothing follows it - a static property, the
+	// renderer's own property, an object whose code is not read - stays open.
 	public function testIdentityFollowsValuesThroughLocals(): void
 	{
 		self::assertSame([
@@ -347,6 +357,9 @@ final class PrecisionTest extends PHPStanTestCase
 				. '; ; filter:unread call, function:unread call, tag:unread call, variable:unread call',
 			'render ' . PrecisionIdentityControl::class . '::renderCarried() App/Precision/identity/carried.latte: '
 				. '; carried (maybe)',
+			'render ' . PrecisionIdentityControl::class . '::renderGrid() App/Precision/identity/grid.latte: ; column',
+			'render ' . PrecisionIdentityControl::class . '::renderGridKept() App/Precision/identity/kept.latte: ; ; '
+				. 'filter:renderer stored, function:renderer stored, tag:renderer stored, variable:renderer stored',
 			'render ' . PrecisionIdentityControl::class . '::renderRecursive() App/Precision/identity/recursive.latte: '
 				. '; depth',
 			'render ' . PrecisionIdentityControl::class . '::renderRendererAlias() App/Precision/identity/renderer.latte: '
@@ -357,6 +370,9 @@ final class PrecisionTest extends PHPStanTestCase
 				. '; fromHelper',
 			'render ' . PrecisionIdentityControl::class . '::renderStatic() App/Precision/identity/static.latte: '
 				. '; ; filter:stored, function:stored, tag:stored, variable:stored',
+			'render ' . PrecisionIdentityControl::class . '::renderUnreadableHolder() '
+				. 'App/Precision/identity/unreadable.latte: ; ; '
+				. 'filter:unread call, function:unread call, tag:unread call, variable:unread call',
 		], $this->labelled(PrecisionIdentityControl::class));
 	}
 

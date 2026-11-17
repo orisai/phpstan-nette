@@ -13,6 +13,8 @@ final class PrecisionPresenter extends Presenter
 
 	public ?Link $exportLink = null;
 
+	public ?OutsideKeeper $keeper = null;
+
 	protected function startup(): void
 	{
 		parent::startup();
@@ -22,6 +24,12 @@ final class PrecisionPresenter extends Presenter
 	public function renderKeep(): void
 	{
 		new OutsideKeeper($this);
+		$this->template->shown = 1;
+	}
+
+	public function renderKept(): void
+	{
+		$this->keeper = new OutsideKeeper($this);
 		$this->template->shown = 1;
 	}
 
