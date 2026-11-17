@@ -48,6 +48,10 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   templates. A separate per-area walker is a deviation to migrate, not a design to extend. Data from the same paths
   is collected once and shared by the areas that need it; Latte consumes form shapes, so collecting them twice is
   also a performance cost.
+- **The tracing core is framework-neutral** (2026-11-17). `src/Tracing` knows nothing of Nette, Latte, forms or
+  components. It offers extension points, and framework support — the Nette lifecycle and models, Latte, forms —
+  lives outside it and extends it, never the opposite way. A project can extend the tracer the same way for its own
+  concepts that work across methods. Architecture tests (phpat) enforce the direction.
 - **Types are traced across files by default** (2026-11-15). Template variables assigned in PHP are typed without a
   flag. Tracing stops only at a declared interface, such as a template class.
 - **Nested values are traced** (2026-11-16): form containers and fields, objects assigned to template properties,
