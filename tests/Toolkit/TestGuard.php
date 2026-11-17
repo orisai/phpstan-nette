@@ -108,7 +108,6 @@ final class TestGuard
 				'discovery' => [
 					'enabled' => false,
 					'storePath' => 'latte-discovery',
-					'coarseInvalidationAccepted' => false,
 					'formulas' => [],
 				],
 				'engineLoader' => null,

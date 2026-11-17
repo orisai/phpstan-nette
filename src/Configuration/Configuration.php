@@ -28,7 +28,6 @@ use function sprintf;
  *         discovery: array{
  *             enabled: bool,
  *             storePath: string,
- *             coarseInvalidationAccepted: bool,
  *             formulas: array<string, string|array<string, string>>,
  *         },
  *         engineLoader: string|null,
@@ -84,7 +83,6 @@ final class Configuration
 				'discovery' => Expect::structure([
 					'enabled' => Expect::bool()->required(),
 					'storePath' => Expect::string()->required(),
-					'coarseInvalidationAccepted' => Expect::bool()->required(),
 					'formulas' => Expect::arrayOf(
 						Expect::anyOf(
 							Expect::string()->required(),

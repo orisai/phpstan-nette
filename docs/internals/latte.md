@@ -1917,7 +1917,6 @@ analysed `%paths%`, and that costs nothing: a template's dependency on the store
 node of an analysed file. A store placed inside `%paths%` additionally sweeps its generated files into the analysed set,
 where PHPStan re-analyses each rewritten one ("changed during the analysis") on the following run; they contribute no
 finding of their own (apart from dead-constant reports a dead-code detector may raise on their `RECORDS_HASH` constants).
-`orisai.nette.latte.discovery.coarseInvalidationAccepted` no longer has any effect.
 
 Class resolution does not depend on the location either: `LatteTemplateSourceLocator` reflects the store's generated
 classes straight out of the store directory.
