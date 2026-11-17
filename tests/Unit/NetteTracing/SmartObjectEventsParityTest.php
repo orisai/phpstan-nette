@@ -1,15 +1,15 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Tracing;
+namespace Tests\OriPhpstan\Nette\Unit\NetteTracing;
 
 use Nette\Application\UI\Control;
-use OriPhpstan\Nette\Tracing\Nette\SmartObjectEvents;
+use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
-use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\EventsReplica;
+use Tests\OriPhpstan\Nette\Unit\NetteTracing\Fixtures\EventsReplica;
 use function assert;
 
 /**

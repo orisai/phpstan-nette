@@ -40,6 +40,7 @@ parameters:
 			- ../tests/Integration/Latte/RuntimeParity/Fixtures
 			- ../tests/Unit/LatteForms/Fixtures
 			- ../tests/Unit/Tracing/Fixtures
+			- ../tests/Unit/NetteTracing/Fixtures
 
 	checkBenevolentUnionTypes: true
 	checkMissingCallableSignature: true

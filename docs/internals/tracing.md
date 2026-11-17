@@ -3,9 +3,33 @@ Maintainer documentation; the user-facing guide is ../README.md.
 # Path tracing
 
 `src/Tracing/` reads what first-party PHP code does to an object across methods and files, in the order it runs. The
-core (`Ir`, `Summary`, `Dispatch`, `Compose`, `VendorBoundary`) knows control flow and calls, nothing of Nette or
-Latte; `src/Tracing/Nette/` adds the nette/application lifecycle and the vendor calls it models, and a domain (the
-Latte render contexts, `src/Latte/Bridge/Tracing/`) says which statements are effects on its objects.
+core (`Ir`, `Summary`, `Dispatch`, `Compose`, `Parse`, `VendorBoundary`) knows control flow, calls and the identity
+of objects, nothing of a framework: it offers extension points ([Extending the tracer](#extending-the-tracer)), and
+framework support lives outside and implements them. `src/NetteTracing/` adds the nette/application lifecycle and the
+vendor calls it models, and a domain (the Latte render contexts, `src/Latte/Bridge/Tracing/`) says which statements
+are effects on its objects.
+
+## Extending the tracer
+
+A tracer extension is the code driving a `Composer` over a class, with the hooks it needs:
+
+- `TraceHooks` — everything a domain or a framework model adds to control flow: the effects of a statement
+  (`leaf()`), the objects an expression names (`value()`), whether a call hands over a traced value (`handsOver()`), a
+  tested model of vendor methods (`models()`, `boundaryCall()`, `callsBack()`), terminating methods (`terminates()`,
+  `mayTerminate()`), branch conditions it decides (`condition()`), event handlers (`eventHandlers()`), and what
+  happens to values the trace loses sight of (`opaqueCall()`, `escaped()`);
+- `DomainState` — what the extension knows on one path, joined where paths meet;
+- `PathState` variables — the extension's own state that keeps paths apart (a presenter's action and view);
+- `ValueId` — the core's identities (the traced object, allocations); an extension names its own objects by any
+  string without the core's `@` prefix.
+
+The core never names a framework concept: the Nette lifecycle (`NetteTracing\Lifecycle`) drives the composer
+through `invoke()`/`invokeNamed()`, the Nette model (`NetteTracing\NetteModel`) answers `models()`, `boundaryCall()`,
+`callsBack()`, `terminates()` and `condition()` for the Latte hooks, and SmartObject events
+(`NetteTracing\SmartObjectEvents`) answer `eventHandlers()`. An extension is composed in code by the area that
+needs it, as the Latte domain composes `LatteTraceHooks` over the Nette model; there is no registry of extensions
+through DI yet, so another cross-method concept (forms, the component tree) is added the same way, by its own hooks
+over the same core.
 
 ## Method summaries
 

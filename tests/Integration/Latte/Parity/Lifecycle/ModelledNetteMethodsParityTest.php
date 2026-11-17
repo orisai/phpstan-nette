@@ -17,7 +17,7 @@ use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
 use Nette\Http\Request;
 use Nette\Http\Response as HttpResponse;
 use Nette\Http\UrlScript;
-use OriPhpstan\Nette\Tracing\Nette\NetteModel;
+use OriPhpstan\Nette\NetteTracing\NetteModel;
 use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\LifecycleProbePresenter;
 use Throwable;

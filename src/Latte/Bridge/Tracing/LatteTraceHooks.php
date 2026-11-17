@@ -3,13 +3,13 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
-use OriPhpstan\Nette\Tracing\Nette\NetteModel;
-use OriPhpstan\Nette\Tracing\Nette\SmartObjectEvents;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Identifier;

@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Tracing\Nette;
+namespace OriPhpstan\Nette\NetteTracing;
 
 use Closure;
 use OriPhpstan\Nette\Tracing\Compose\Composer;

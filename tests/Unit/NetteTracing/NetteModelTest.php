@@ -1,10 +1,10 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Tracing;
+namespace Tests\OriPhpstan\Nette\Unit\NetteTracing;
 
+use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\DomainState;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
-use OriPhpstan\Nette\Tracing\Nette\NetteModel;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\ParserFactory;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;

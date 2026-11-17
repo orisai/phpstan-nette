@@ -13,7 +13,7 @@ use PhpParser\Node\Stmt;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
 
-// What a domain and a lifecycle model add to plain control flow.
+// What the extensions of the core - a domain and a model of a framework - add to plain control flow.
 interface TraceHooks
 {
 
