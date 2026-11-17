@@ -22,12 +22,14 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 	private const REAL_CONFIG_PATH = __DIR__ . '/../Integration/Fixtures/integration.neon';
 
 	private const EXPECTED = [
+		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
 		'native.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $elsewhere might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderNative(), so the variables of this template are not known completely.',
 		'php8.latte:2 :: variable.undefined :: Undefined variable: $missing',
 	];
 
 	// On a PHP 7.4 runtime PHPStan itself does not reflect the PHP 8 class: the call is one the trace cannot resolve.
 	private const EXPECTED_ON_PHP7 = [
+		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
 		'ScratchVendorControl.php:11 :: class.notFound :: Call to method fill() on an unknown class Php8Filler.',
 		'ScratchVendorControl.php:11 :: class.notFound :: Instantiated class Php8Filler not found.',
 		'native.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $elsewhere might not be defined. | Its renderer ScratchVendorControl hands the template to code the trace does not read in ScratchVendorControl::renderNative(), so the variables of this template are not known completely.',
@@ -170,6 +172,113 @@ final class ScratchVendorControl extends Nette\Application\UI\Control
 }
 
 PHP);
+		$scenario->write('ScratchContentControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+abstract class ScratchContentControl extends Nette\Application\UI\Control
+{
+
+	private Nette\Bridges\ApplicationLatte\TemplateFactory $templateFactory;
+
+	public function __construct(Nette\Bridges\ApplicationLatte\TemplateFactory $templateFactory)
+	{
+		$this->templateFactory = $templateFactory;
+	}
+
+	protected function createTemplate(?string $class = null): Nette\Application\UI\Template
+	{
+		$template = $this->templateFactory->createTemplate($this);
+		is_file((string) (new ReflectionClass($this))->getFileName());
+
+		return $template;
+	}
+
+	public function render(): void
+	{
+		$this->getTemplate()->render();
+	}
+
+}
+
+PHP);
+		$scenario->write('ScratchAttachmentsControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchAttachmentsControl extends ScratchContentControl
+{
+
+	public int $projectId = 1;
+
+	protected function createTemplate(?string $class = null): Nette\Application\UI\Template
+	{
+		$template = parent::createTemplate();
+		assert($template instanceof Nette\Bridges\ApplicationLatte\Template);
+		$template->setFile(__DIR__ . '/attachments.latte');
+		$files = $this->files();
+		$template->files = $files[$this->projectId];
+		$template->projectId = $this->projectId;
+		$template->getLatte()->addFilter('stamp', fn (string $value): string => strtoupper($value));
+		$template->thumbnail = fn (int $id): string => (string) $id;
+
+		return $template;
+	}
+
+	/**
+	 * @return array<int, string>
+	 */
+	private function files(): array
+	{
+		return [1 => 'a'];
+	}
+
+}
+
+PHP);
+		$scenario->write('ScratchEventGrid.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\Template $template
+ */
+final class ScratchEventGrid extends Nette\Application\UI\Control
+{
+
+	/** @var list<callable(): void> */
+	public array $onRedraw = [];
+
+	public function render(): void
+	{
+		if ($this->getPresenter()->isAjax()) {
+			$this->redrawControl('tbody');
+			$this->onRedraw();
+		}
+
+		$this->template->afterEvent = 1;
+		$this->template->render(__DIR__ . '/grid.latte');
+	}
+
+}
+
+PHP);
+		$scenario->write('ScratchUsage.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchUsage
+{
+
+	public function make(Nette\Bridges\ApplicationLatte\TemplateFactory $templateFactory): int
+	{
+		$attachments = new ScratchAttachmentsControl($templateFactory);
+		$grid = new ScratchEventGrid();
+
+		return $attachments->projectId + count($grid->onRedraw);
+	}
+
+}
+
+PHP);
+		$scenario->write('attachments.latte', "{\$files|stamp}\n{\$projectId}\n{\$thumbnail(1)}\n");
+		$scenario->write('grid.latte', "{\$afterEvent}\n");
 		$scenario->write('php8.latte', "{\$fromPhp8}\n{\$missing}\n");
 		$scenario->write('parent.latte', "{\$fromMissingParent}\n");
 		$scenario->write('native.latte', "{\$elsewhere}\n");
