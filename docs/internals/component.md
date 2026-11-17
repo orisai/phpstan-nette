@@ -19,7 +19,8 @@ syntax (split on `IComponent::NameSeparator`, a segment valid by `Container::Nam
 of such a path over a form shape is Forms' `ShapePath`. The `LayeringTest` phpat rules pin the
 direction. `FormsCodeVersion` digests `src/Component/Attachment/` and `src/Component/Shape/`
 together with `src/Forms/`, and `LatteCodeVersion` salts `src/Component/Shape/`, so an edit there
-rotates the persisted Forms shape cache and the Latte analysis cache.
+rotates the persisted Forms shape cache and the Latte analysis cache (`CodeVersionSaltReachTest`
+derives which areas each salt must cover).
 
 Three classes are read by code outside the library. `FixSupport` lives in `src/Latte/` and is the
 only public helper. Beyond it, a consuming application's own component rules may read the node

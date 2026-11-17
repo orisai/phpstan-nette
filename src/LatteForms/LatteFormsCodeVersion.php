@@ -3,10 +3,22 @@
 namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Support\SourceTreeDigest;
+use function dirname;
 use function sha1;
 
 final class LatteFormsCodeVersion
 {
+
+	// Every area the bridge code can load (CodeVersionSaltReachTest).
+	public const SALTED_PACKAGES = [
+		'Component/Attachment',
+		'Component/Shape',
+		'Configuration',
+		'Forms',
+		'Latte',
+		'LatteForms',
+		'Support',
+	];
 
 	private static ?string $version = null;
 
@@ -17,7 +29,12 @@ final class LatteFormsCodeVersion
 
 	public static function filesDigest(): string
 	{
-		return SourceTreeDigest::of(['LatteForms' => __DIR__]);
+		$roots = [];
+		foreach (self::SALTED_PACKAGES as $package) {
+			$roots[$package] = dirname(__DIR__) . '/' . $package;
+		}
+
+		return SourceTreeDigest::of($roots);
 	}
 
 }

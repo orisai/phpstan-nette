@@ -2,28 +2,27 @@
 
 namespace OriPhpstan\Nette\Forms\Cache;
 
-use FilesystemIterator;
 use OriPhpstan\Nette\Support\ProjectInstalledVersions;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use SplFileInfo;
+use OriPhpstan\Nette\Support\SourceTreeDigest;
 use function array_unique;
 use function array_values;
-use function assert;
 use function dirname;
 use function implode;
-use function is_dir;
-use function ksort;
 use function realpath;
 use function sha1;
-use function sha1_file;
 use function sort;
-use function strlen;
-use function substr;
 use const SORT_STRING;
 
 final class FormsCodeVersion
 {
+
+	/**
+	 * Every area the Forms code can load (CodeVersionSaltReachTest). It is not the Forms tree alone:
+	 * component-model machinery the walk consumes lives outside it, and a cache keyed on the Forms
+	 * digest would keep serving entries an edit to that machinery has invalidated. Adding an area costs
+	 * a single full invalidation.
+	 */
+	public const SALTED_PACKAGES = ['Component/Attachment', 'Component/Shape', 'Configuration', 'Forms', 'Support'];
 
 	private static ?string $filesDigest = null;
 
@@ -74,59 +73,18 @@ final class FormsCodeVersion
 		return sha1(implode("\0", $bases));
 	}
 
-	/**
-	 * Every source tree a persisted shape can have been derived by. It is not the Forms tree alone:
-	 * component-model machinery the walk consumes lives outside it, and a cache keyed on the Forms
-	 * digest would keep serving entries an edit to that machinery has invalidated. A tree named here
-	 * must therefore be one this extension READS, and adding one costs a single full invalidation.
-	 *
-	 * @return array<string, string> label => absolute directory
-	 */
-	private static function roots(): array
-	{
-		return [
-			'forms' => dirname(__DIR__),
-			'attachment' => dirname(__DIR__, 2) . '/Component/Attachment',
-			'componentShape' => dirname(__DIR__, 2) . '/Component/Shape',
-		];
-	}
-
-	private static function filesDigest(): string
+	public static function filesDigest(): string
 	{
 		if (self::$filesDigest !== null) {
 			return self::$filesDigest;
 		}
 
-		$parts = [];
-		foreach (self::roots() as $label => $root) {
-			if (!is_dir($root)) {
-				continue;
-			}
-
-			$iterator = new RecursiveIteratorIterator(
-				new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
-			);
-
-			foreach ($iterator as $info) {
-				assert($info instanceof SplFileInfo);
-				if (!$info->isFile() || substr($info->getFilename(), -4) !== '.php') {
-					continue;
-				}
-
-				$parts[$label . '/' . substr($info->getPathname(), strlen($root) + 1)] = (string) sha1_file(
-					$info->getPathname(),
-				);
-			}
+		$roots = [];
+		foreach (self::SALTED_PACKAGES as $package) {
+			$roots[$package] = dirname(__DIR__, 2) . '/' . $package;
 		}
 
-		ksort($parts);
-
-		$serialized = '';
-		foreach ($parts as $relativePath => $hash) {
-			$serialized .= $relativePath . ':' . $hash . '|';
-		}
-
-		return self::$filesDigest = $serialized;
+		return self::$filesDigest = SourceTreeDigest::of($roots);
 	}
 
 	// Serialized Type layouts change across phpstan/phpstan releases, so a persisted entry

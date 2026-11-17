@@ -1424,14 +1424,16 @@ invalidation in either cache. Per-template customs use the separate direct depen
 described above, not this salt.
 
 `LatteCodeVersion` digests every `.php` file under the packages listed in
-`LatteCodeVersion::SALTED_PACKAGES` (`['Component/Shape', 'Latte', 'Tracing']`, i.e. the component shape vocabulary
-`src/Component/Shape/`, `src/Latte/` and the tracing core `src/Tracing/`, which shapes the persisted render facts)
+`LatteCodeVersion::SALTED_PACKAGES` (`src/Latte/`, the component shape vocabulary `src/Component/Shape/`, the tracing
+core `src/Tracing/` and the Nette lifecycle model `src/NetteTracing/`, which shape the persisted render facts, and the
+`src/Configuration/` base and `src/Support/`)
 plus the installed `phpstan/phpstan`, `latte/latte`, `nette/application`, `nette/forms` and `nette/caching`
 (`absent` when not installed; its bridge prints the Latte 3 `{cache}` code) versions.
-Every package whose code produces what Latte writes into `LatteAnalysisCache` must be listed, or its bug fixes never
-invalidate those entries. A consumer outside Latte that writes entries of its own salts their keys itself: the bridge's
-`FormMacroCollector` appends `LatteFormsCodeVersion` (the digest of `src/LatteForms/`) to its node id, so Latte names
-no bridge directory. A listed directory that does not exist throws rather than hashing to an empty digest
+Every area the Latte code can load must be listed, or its bug fixes never invalidate those entries;
+`CodeVersionSaltReachTest` derives that set from the class references in `src/` (code and PHPDoc, transitively) and
+fails on an area missing from the salt. A consumer outside Latte that writes entries of its own salts their keys
+itself: the bridge's `FormMacroCollector` appends `LatteFormsCodeVersion` (the digest of every area the bridge can
+load, `src/LatteForms/` included) to its node id, so Latte names no bridge directory. A listed directory that does not exist throws rather than hashing to an empty digest
 (`SourceTreeDigest`), so a rename cannot silently drop it from the salt.
 
 ### `dumpLatteRenderFacts()` — PHP-side render facts dump
