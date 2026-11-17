@@ -22,6 +22,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionDow
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionEarlySendPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionGridControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionHomepagePresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionIdentityControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPdfPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionStringRenderControl;
@@ -333,6 +334,65 @@ final class PrecisionTest extends PHPStanTestCase
 		}
 
 		self::assertSame(['early' => 'conditionally', 'late' => 'conditionally'], $reasons);
+	}
+
+	// A value is followed through locals: an alias of a template or of the renderer is the same object, a template a
+	// helper returns is the one it built, a parameter is what the caller passes, and a value a loop leaves in a local
+	// for its next run reaches it there. A template stored where nothing follows it stays open.
+	public function testIdentityFollowsValuesThroughLocals(): void
+	{
+		self::assertSame([
+			'render ' . PrecisionIdentityControl::class . '::renderAlias() App/Precision/identity/alias.latte: aliased; aliased',
+			'render ' . PrecisionIdentityControl::class . '::renderByReference() App/Precision/identity/reference.latte: '
+				. '; ; filter:unread call, function:unread call, tag:unread call, variable:unread call',
+			'render ' . PrecisionIdentityControl::class . '::renderCarried() App/Precision/identity/carried.latte: '
+				. '; carried (maybe)',
+			'render ' . PrecisionIdentityControl::class . '::renderRecursive() App/Precision/identity/recursive.latte: '
+				. '; depth',
+			'render ' . PrecisionIdentityControl::class . '::renderRendererAlias() App/Precision/identity/renderer.latte: '
+				. '; throughRenderer',
+			'render ' . PrecisionIdentityControl::class . '::renderReturned() App/Precision/identity/returned.latte: '
+				. '; afterReturn, built',
+			'render ' . PrecisionIdentityControl::class . '::renderReturnedOwn() App/Precision/identity/own.latte: '
+				. '; fromHelper',
+			'render ' . PrecisionIdentityControl::class . '::renderStatic() App/Precision/identity/static.latte: '
+				. '; ; filter:stored, function:stored, tag:stored, variable:stored',
+		], $this->labelled(PrecisionIdentityControl::class));
+	}
+
+	/**
+	 * @param class-string $class
+	 * @return list<string>
+	 */
+	private function labelled(string $class): array
+	{
+		$described = [];
+		foreach ($this->walk()->factsFor($class)->getRenderContexts() as $context) {
+			$variables = [];
+			foreach ($context->getVariables() as $name => $variable) {
+				$variables[] = $name . ($variable['always'] ? '' : ' (maybe)');
+			}
+
+			$filters = [];
+			foreach ($context->getRegistrations('filter') as $name => $registration) {
+				$filters[] = $name . ($registration['always'] ? '' : ' (maybe)');
+			}
+
+			$openings = [];
+			foreach ($context->getOpenings() as $opening) {
+				$openings[] = $opening['type'] . ':' . $opening['reason'];
+			}
+
+			sort($variables);
+			sort($filters);
+			sort($openings);
+			$described[] = 'render ' . $context->getLabel() . ' ' . $context->getFile() . ': ' . implode(', ', $filters)
+				. '; ' . implode(', ', $variables) . ($openings === [] ? '' : '; ' . implode(', ', $openings));
+		}
+
+		sort($described);
+
+		return $described;
 	}
 
 	/**
