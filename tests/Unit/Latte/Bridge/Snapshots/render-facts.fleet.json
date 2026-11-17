@@ -1,0 +1,4837 @@
+{
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional01Presenter": {
+        "assignments": {
+            "always1": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional01Presenter.php",
+                        "line": 19
+                    }
+                ]
+            },
+            "sometimes1": {
+                "typeString": "string",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional01Presenter.php",
+                        "line": 22
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional01Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional02Presenter": {
+        "assignments": {
+            "always2": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional02Presenter.php",
+                        "line": 19
+                    }
+                ]
+            },
+            "sometimes2": {
+                "typeString": "string",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional02Presenter.php",
+                        "line": 22
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional02Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional03Presenter": {
+        "assignments": {
+            "always3": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional03Presenter.php",
+                        "line": 19
+                    }
+                ]
+            },
+            "sometimes3": {
+                "typeString": "string",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional03Presenter.php",
+                        "line": 22
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional03Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional04Presenter": {
+        "assignments": {
+            "always4": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional04Presenter.php",
+                        "line": 19
+                    }
+                ]
+            },
+            "sometimes4": {
+                "typeString": "string",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional04Presenter.php",
+                        "line": 22
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional04Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional05Presenter": {
+        "assignments": {
+            "always5": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional05Presenter.php",
+                        "line": 19
+                    }
+                ]
+            },
+            "sometimes5": {
+                "typeString": "string",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional05Presenter.php",
+                        "line": 22
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConditional05Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConvention01Control": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConvention01Control.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate01",
+                "channel": "convention",
+                "certainty": "happens",
+                "sites": [
+                    16
+                ]
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConvention02Control": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConvention02Control.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate02",
+                "channel": "convention",
+                "certainty": "happens",
+                "sites": [
+                    16
+                ]
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConvention03Control": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConvention03Control.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate03",
+                "channel": "convention",
+                "certainty": "happens",
+                "sites": [
+                    16
+                ]
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConvention04Control": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConvention04Control.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate04",
+                "channel": "convention",
+                "certainty": "happens",
+                "sites": [
+                    16
+                ]
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConvention05Control": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetConvention05Control.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate05",
+                "channel": "convention",
+                "certainty": "happens",
+                "sites": [
+                    16
+                ]
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery01Presenter": {
+        "assignments": {
+            "headline1": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery01Presenter.php",
+                        "line": 12
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery01Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery01Presenter.php",
+                        "line": 10
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "extra": {
+                "name": "extra",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery01Presenter.php",
+                        "line": 15
+                    }
+                ],
+                "sources": [
+                    "renderExtra"
+                ]
+            }
+        },
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "templates/FleetDiscovery01/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "templates/FleetDiscovery01.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "extra": [
+                    {
+                        "path": "templates/FleetDiscovery01/extra.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "templates/FleetDiscovery01.extra.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "templates/FleetDiscovery01/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/FleetDiscovery01.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/templates",
+                    "kind": "dir",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery01",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery01.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery01.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery01.extra.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery01/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery01/default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery01/extra.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery01Presenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "headline1": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery01Presenter",
+                "view": "extra",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery02Presenter": {
+        "assignments": {
+            "headline2": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery02Presenter.php",
+                        "line": 12
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery02Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery02Presenter.php",
+                        "line": 10
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "extra": {
+                "name": "extra",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery02Presenter.php",
+                        "line": 15
+                    }
+                ],
+                "sources": [
+                    "renderExtra"
+                ]
+            }
+        },
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "templates/FleetDiscovery02/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "templates/FleetDiscovery02.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "extra": [
+                    {
+                        "path": "templates/FleetDiscovery02/extra.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "templates/FleetDiscovery02.extra.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "templates/FleetDiscovery02/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/FleetDiscovery02.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/templates",
+                    "kind": "dir",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery02",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery02.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery02.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery02.extra.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery02/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery02/default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery02/extra.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery02Presenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "headline2": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery02Presenter",
+                "view": "extra",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery03Presenter": {
+        "assignments": {
+            "headline3": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery03Presenter.php",
+                        "line": 12
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery03Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery03Presenter.php",
+                        "line": 10
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "extra": {
+                "name": "extra",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery03Presenter.php",
+                        "line": 15
+                    }
+                ],
+                "sources": [
+                    "renderExtra"
+                ]
+            }
+        },
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "templates/FleetDiscovery03/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "templates/FleetDiscovery03.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "extra": [
+                    {
+                        "path": "templates/FleetDiscovery03/extra.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "templates/FleetDiscovery03.extra.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "templates/FleetDiscovery03/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/FleetDiscovery03.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/templates",
+                    "kind": "dir",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery03",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery03.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery03.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery03.extra.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery03/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery03/default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery03/extra.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery03Presenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "headline3": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery03Presenter",
+                "view": "extra",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery04Presenter": {
+        "assignments": {
+            "headline4": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery04Presenter.php",
+                        "line": 12
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery04Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery04Presenter.php",
+                        "line": 10
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "extra": {
+                "name": "extra",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery04Presenter.php",
+                        "line": 15
+                    }
+                ],
+                "sources": [
+                    "renderExtra"
+                ]
+            }
+        },
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "templates/FleetDiscovery04/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "templates/FleetDiscovery04.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "extra": [
+                    {
+                        "path": "templates/FleetDiscovery04/extra.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "templates/FleetDiscovery04.extra.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "templates/FleetDiscovery04/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/FleetDiscovery04.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/templates",
+                    "kind": "dir",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery04",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery04.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery04.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery04.extra.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery04/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery04/default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery04/extra.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery04Presenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "headline4": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery04Presenter",
+                "view": "extra",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery05Presenter": {
+        "assignments": {
+            "headline5": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery05Presenter.php",
+                        "line": 12
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery05Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery05Presenter.php",
+                        "line": 10
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "extra": {
+                "name": "extra",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetDiscovery05Presenter.php",
+                        "line": 15
+                    }
+                ],
+                "sources": [
+                    "renderExtra"
+                ]
+            }
+        },
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "templates/FleetDiscovery05/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "templates/FleetDiscovery05.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "extra": [
+                    {
+                        "path": "templates/FleetDiscovery05/extra.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "templates/FleetDiscovery05.extra.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "templates/FleetDiscovery05/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/FleetDiscovery05.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/templates",
+                    "kind": "dir",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery05",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery05.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery05.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery05.extra.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery05/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery05/default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/FleetDiscovery05/extra.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery05Presenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "headline5": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery05Presenter",
+                "view": "extra",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback01Control": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback01Control.php",
+                    "line": 17
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback01Control.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "convention method getTemplateFilePath declared by Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback01Control has no assigned discovery formula",
+                    "line": 17
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback02Control": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback02Control.php",
+                    "line": 17
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback02Control.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "convention method getTemplateFilePath declared by Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback02Control has no assigned discovery formula",
+                    "line": 17
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback03Control": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback03Control.php",
+                    "line": 17
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback03Control.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "convention method getTemplateFilePath declared by Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback03Control has no assigned discovery formula",
+                    "line": 17
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback04Control": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback04Control.php",
+                    "line": 17
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback04Control.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "convention method getTemplateFilePath declared by Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback04Control has no assigned discovery formula",
+                    "line": 17
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback05Control": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback05Control.php",
+                    "line": 17
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback05Control.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "convention method getTemplateFilePath declared by Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback05Control has no assigned discovery formula",
+                    "line": 17
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control": {
+        "assignments": {
+            "caption1": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate01Control.php",
+                        "line": 23
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate01",
+            "channel": "genericBinding",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate01Control.php",
+                    "line": 17
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate01Control.php",
+                    "line": 24
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate01Control.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate01",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control::render()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control::renderCaption()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "caption1": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control": {
+        "assignments": {
+            "caption2": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate02Control.php",
+                        "line": 23
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate02",
+            "channel": "genericBinding",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate02Control.php",
+                    "line": 17
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate02Control.php",
+                    "line": 24
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate02Control.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate02",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control::render()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control::renderCaption()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "caption2": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control": {
+        "assignments": {
+            "caption3": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate03Control.php",
+                        "line": 23
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate03",
+            "channel": "genericBinding",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate03Control.php",
+                    "line": 17
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate03Control.php",
+                    "line": 24
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate03Control.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate03",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control::render()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control::renderCaption()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "caption3": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control": {
+        "assignments": {
+            "caption4": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate04Control.php",
+                        "line": 23
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate04",
+            "channel": "genericBinding",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate04Control.php",
+                    "line": 17
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate04Control.php",
+                    "line": 24
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate04Control.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate04",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control::render()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control::renderCaption()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "caption4": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control": {
+        "assignments": {
+            "caption5": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate05Control.php",
+                        "line": 23
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate05",
+            "channel": "genericBinding",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate05Control.php",
+                    "line": 17
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate05Control.php",
+                    "line": 24
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate05Control.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate05",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control::render()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control::renderCaption()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "caption5": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper01Presenter": {
+        "assignments": {
+            "fromExtras1": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper01Presenter.php",
+                        "line": 27
+                    }
+                ]
+            },
+            "fromHelper1": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper01Presenter.php",
+                        "line": 21
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper01Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper02Presenter": {
+        "assignments": {
+            "fromExtras2": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper02Presenter.php",
+                        "line": 27
+                    }
+                ]
+            },
+            "fromHelper2": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper02Presenter.php",
+                        "line": 21
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper02Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper03Presenter": {
+        "assignments": {
+            "fromExtras3": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper03Presenter.php",
+                        "line": 27
+                    }
+                ]
+            },
+            "fromHelper3": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper03Presenter.php",
+                        "line": 21
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper03Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper04Presenter": {
+        "assignments": {
+            "fromExtras4": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper04Presenter.php",
+                        "line": 27
+                    }
+                ]
+            },
+            "fromHelper4": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper04Presenter.php",
+                        "line": 21
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper04Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper05Presenter": {
+        "assignments": {
+            "fromExtras5": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper05Presenter.php",
+                        "line": 27
+                    }
+                ]
+            },
+            "fromHelper5": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper05Presenter.php",
+                        "line": 21
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetHelper05Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral01Presenter": {
+        "assignments": {
+            "active1": {
+                "typeString": "bool",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral01Presenter.php",
+                        "line": 19
+                    }
+                ]
+            },
+            "count1": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral01Presenter.php",
+                        "line": 17
+                    }
+                ]
+            },
+            "ratio1": {
+                "typeString": "float",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral01Presenter.php",
+                        "line": 18
+                    }
+                ]
+            },
+            "title1": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral01Presenter.php",
+                        "line": 16
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral01Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral02Presenter": {
+        "assignments": {
+            "active2": {
+                "typeString": "bool",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral02Presenter.php",
+                        "line": 19
+                    }
+                ]
+            },
+            "count2": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral02Presenter.php",
+                        "line": 17
+                    }
+                ]
+            },
+            "ratio2": {
+                "typeString": "float",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral02Presenter.php",
+                        "line": 18
+                    }
+                ]
+            },
+            "title2": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral02Presenter.php",
+                        "line": 16
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral02Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral03Presenter": {
+        "assignments": {
+            "active3": {
+                "typeString": "bool",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral03Presenter.php",
+                        "line": 19
+                    }
+                ]
+            },
+            "count3": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral03Presenter.php",
+                        "line": 17
+                    }
+                ]
+            },
+            "ratio3": {
+                "typeString": "float",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral03Presenter.php",
+                        "line": 18
+                    }
+                ]
+            },
+            "title3": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral03Presenter.php",
+                        "line": 16
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral03Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral04Presenter": {
+        "assignments": {
+            "active4": {
+                "typeString": "bool",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral04Presenter.php",
+                        "line": 19
+                    }
+                ]
+            },
+            "count4": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral04Presenter.php",
+                        "line": 17
+                    }
+                ]
+            },
+            "ratio4": {
+                "typeString": "float",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral04Presenter.php",
+                        "line": 18
+                    }
+                ]
+            },
+            "title4": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral04Presenter.php",
+                        "line": 16
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral04Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral05Presenter": {
+        "assignments": {
+            "active5": {
+                "typeString": "bool",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral05Presenter.php",
+                        "line": 19
+                    }
+                ]
+            },
+            "count5": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral05Presenter.php",
+                        "line": 17
+                    }
+                ]
+            },
+            "ratio5": {
+                "typeString": "float",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral05Presenter.php",
+                        "line": 18
+                    }
+                ]
+            },
+            "title5": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral05Presenter.php",
+                        "line": 16
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetLiteral05Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc01Presenter": {
+        "assignments": {
+            "headline1": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc01Presenter.php",
+                        "line": 13
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate01",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc01Presenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate01",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate01",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc02Presenter": {
+        "assignments": {
+            "headline2": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc02Presenter.php",
+                        "line": 13
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate02",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc02Presenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate02",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate02",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc03Presenter": {
+        "assignments": {
+            "headline3": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc03Presenter.php",
+                        "line": 13
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate03",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc03Presenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate03",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate03",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc04Presenter": {
+        "assignments": {
+            "headline4": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc04Presenter.php",
+                        "line": 13
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate04",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc04Presenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate04",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate04",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc05Presenter": {
+        "assignments": {
+            "headline5": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc05Presenter.php",
+                        "line": 13
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate05",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc05Presenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate05",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate05",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPlain01Service": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPlain01Service.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPlain02Service": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPlain02Service.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPlain03Service": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPlain03Service.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPlain04Service": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPlain04Service.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPlain05Service": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPlain05Service.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender01Presenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-render-01.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender01Presenter.php",
+                    "line": 16
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender01Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-render-01.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-render-01.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender01Presenter::actionDefault()",
+                "view": null,
+                "file": "Fleet/fleet-render-01.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender02Presenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender02Presenter.php",
+                    "line": 16
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender02Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender02Presenter::actionDefault()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender03Presenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender03Presenter.php",
+                    "line": 16
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender03Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "fleet-picked-03.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "convention"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "fleet-picked-03.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender03Presenter::actionDefault()",
+                "view": null,
+                "file": "fleet-picked-03.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender04Presenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-render-04.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender04Presenter.php",
+                    "line": 16
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender04Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-render-04.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-render-04.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender04Presenter::actionDefault()",
+                "view": null,
+                "file": "Fleet/fleet-render-04.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender05Presenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender05Presenter.php",
+                    "line": 16
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender05Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender05Presenter::actionDefault()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileConvention01Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileConvention01Presenter.php",
+                    "line": 16
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileConvention01Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-convention-01.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "convention"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-convention-01.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileConvention02Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileConvention02Presenter.php",
+                    "line": 16
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileConvention02Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-convention-02.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "convention"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-convention-02.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileConvention03Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileConvention03Presenter.php",
+                    "line": 16
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileConvention03Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-convention-03.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "convention"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-convention-03.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileConvention04Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileConvention04Presenter.php",
+                    "line": 16
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileConvention04Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-convention-04.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "convention"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-convention-04.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileConvention05Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileConvention05Presenter.php",
+                    "line": 16
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileConvention05Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-convention-05.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "convention"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-convention-05.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileLiteral01Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-01.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileLiteral01Presenter.php",
+                    "line": 16
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileLiteral01Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-01.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-01.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-01.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileLiteral02Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-02.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileLiteral02Presenter.php",
+                    "line": 16
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileLiteral02Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-02.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-02.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-02.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileLiteral03Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-03.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileLiteral03Presenter.php",
+                    "line": 16
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileLiteral03Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-03.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-03.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-03.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileLiteral04Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-04.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileLiteral04Presenter.php",
+                    "line": 16
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileLiteral04Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-04.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-04.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-04.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileLiteral05Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-05.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileLiteral05Presenter.php",
+                    "line": 16
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileLiteral05Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-05.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "Fleet/fleet-05.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/fleet-05.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileOpaque01Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "opaque",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileOpaque01Presenter.php",
+                    "line": 17
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileOpaque01Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "setFile argument is not statically resolvable",
+                    "line": 17
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileOpaque02Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "opaque",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileOpaque02Presenter.php",
+                    "line": 17
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileOpaque02Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "setFile argument is not statically resolvable",
+                    "line": 17
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileOpaque03Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "opaque",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileOpaque03Presenter.php",
+                    "line": 17
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileOpaque03Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "setFile argument is not statically resolvable",
+                    "line": 17
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileOpaque04Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "opaque",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileOpaque04Presenter.php",
+                    "line": 17
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileOpaque04Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "setFile argument is not statically resolvable",
+                    "line": 17
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileOpaque05Presenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "opaque",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileOpaque05Presenter.php",
+                    "line": 17
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetSetFileOpaque05Presenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "setFile argument is not statically resolvable",
+                    "line": 17
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate01": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate01.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate02": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate02.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate03": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate03.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate04": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate04.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate05": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate05.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    }
+}
