@@ -43,6 +43,22 @@ from 39.6 s to 33.4 s, peak memory 730 → 738 MB; the remaining second parses a
 after its cache evicted the file), and the shared parse's own limit did not change them or the peak (64, 256, 1024 files
 or unbounded all measured the same), which is why it keeps PHPStan's limits rather than a larger one.
 
+## The class-wide walk beside the path trace
+
+Latte's class-wide walk (`PhpRenderWalk::walkMethod()`) still runs beside the path trace for the facts only it
+produces ([tracing](tracing.md#known-limitations)). Taking the class-wide variables, filters, functions, their openings
+and the render sites from the trace removed their extraction from the walk, not the walk: it still visits every body
+it visited (in one process over the `App`, `Fleet` and `LatteForms` fixture corpora, 449 bodies walked 501 times
+before, the same bodies 1.12 times each after, at most 7 for an ancestor body), and cold wall time did not move
+measurably. Measured cold with `--debug`, PHP 8.4 with OPcache, load average below 1.1, A (before) and B (after)
+interleaved, 5 runs each, median and range; findings byte-identical:
+
+| corpus | wall ms A | wall ms B |
+|---|---:|---:|
+| F: Forms `DumpType` | 5047 (4821–5334) | 4930 (4477–5409) |
+| L: Latte `App` + `Fleet` | 3078 (3031–3234) | 3152 (3093–3452) |
+| LF: `LatteForms` | 2681 (2531–2725) | 2593 (2566–2739) |
+
 ## Profiling with php-spx
 
 - `analyse <dir>` runs workers, so SPX sees only the idle main process. Add `--debug` for a single-process profile, and
