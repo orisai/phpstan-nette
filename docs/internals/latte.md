@@ -1424,15 +1424,15 @@ invalidation in either cache. Per-template customs use the separate direct depen
 described above, not this salt.
 
 `LatteCodeVersion` digests every `.php` file under the packages listed in
-`LatteCodeVersion::SALTED_PACKAGES` (`['Component/Shape', 'Latte', 'LatteForms', 'Tracing']`, i.e. the component
-shape vocabulary `src/Component/Shape/`, `src/Latte/`, `src/LatteForms/` and the tracing core `src/Tracing/`, which shapes
-the persisted render facts)
+`LatteCodeVersion::SALTED_PACKAGES` (`['Component/Shape', 'Latte', 'Tracing']`, i.e. the component shape vocabulary
+`src/Component/Shape/`, `src/Latte/` and the tracing core `src/Tracing/`, which shapes the persisted render facts)
 plus the installed `phpstan/phpstan`, `latte/latte`, `nette/application`, `nette/forms` and `nette/caching`
 (`absent` when not installed; its bridge prints the Latte 3 `{cache}` code) versions.
-Every package that writes into `LatteAnalysisCache` must be listed — the bridge's `FormMacroCollector`
-does — or its bug fixes never invalidate the entries it produced. A listed directory that does not
-exist throws rather than hashing to an empty digest, so a rename of `src/LatteForms/` cannot silently
-drop it from the salt.
+Every package whose code produces what Latte writes into `LatteAnalysisCache` must be listed, or its bug fixes never
+invalidate those entries. A consumer outside Latte that writes entries of its own salts their keys itself: the bridge's
+`FormMacroCollector` appends `LatteFormsCodeVersion` (the digest of `src/LatteForms/`) to its node id, so Latte names
+no bridge directory. A listed directory that does not exist throws rather than hashing to an empty digest
+(`SourceTreeDigest`), so a rename cannot silently drop it from the salt.
 
 ### `dumpLatteRenderFacts()` — PHP-side render facts dump
 

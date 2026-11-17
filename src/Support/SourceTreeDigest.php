@@ -1,0 +1,55 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Support;
+
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+use function assert;
+use function ksort;
+use function sha1_file;
+use function strlen;
+use function substr;
+
+final class SourceTreeDigest
+{
+
+	private function __construct()
+	{
+	}
+
+	/**
+	 * @param array<string, string> $roots label => absolute directory, which must exist
+	 */
+	public static function of(array $roots): string
+	{
+		$parts = [];
+		foreach ($roots as $label => $root) {
+			$iterator = new RecursiveIteratorIterator(
+				new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+			);
+
+			foreach ($iterator as $info) {
+				assert($info instanceof SplFileInfo);
+				if (!$info->isFile() || substr($info->getFilename(), -4) !== '.php') {
+					continue;
+				}
+
+				$parts[$label . '/' . substr($info->getPathname(), strlen($root) + 1)] = (string) sha1_file(
+					$info->getPathname(),
+				);
+			}
+		}
+
+		ksort($parts);
+
+		$serialized = '';
+		foreach ($parts as $relativePath => $hash) {
+			$serialized .= $relativePath . ':' . $hash . '|';
+		}
+
+		return $serialized;
+	}
+
+}

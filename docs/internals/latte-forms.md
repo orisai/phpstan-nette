@@ -538,7 +538,22 @@ And from the type checks in particular:
   `relativePath()` and `projectRoot()`; `LatteAnalysisCache::rememberContentAddressed()`; and
   `LatteAnalyzedFileMarkerCollector`'s per-file markers for the reportable template set — and nothing
   else of either extension. Keep it that way: it is what keeps both extensions independently
-  extractable.
+  extractable. The classes it names are the extension points the two areas offer it, and the
+  `LayeringTest` phpat rules allow exactly these. Latte: `DiscoveryStore`, `ScriptUnit`,
+  `LatteAnalysisCache`, `LatteUniverse`, `LatteAnalyzedFileMarkerCollector`, `LatteVersionAdapterAccessor` (the
+  adapter's `ExtractedFacts::getFormSites()`), the site values `FormSite` and `ControlReference`, the eliminator's
+  call target `Runtime\Helpers` and `TemplatePath`. Forms: `IndexShapeResolver`, `FormShape`, `UnknownReason`,
+  `FormShapeType`, `FormReplicatorType`, `FormShapeProjector` and `ReturnShapeSupport`. Components: `Certainty` and
+  `ComponentPath`. A new reach is a new extension point: add it to the rule deliberately. The bridge salts its own
+  `LatteAnalysisCache` entries (`LatteFormsCodeVersion`, the digest of `src/LatteForms/`, in `FormMacroCollector`'s
+  node id), so Latte's salt names no bridge directory.
+- **The form-macro sites stay in Latte** (`src/Latte/Forms/`, extracted by `Latte2\FormSiteScanner` and
+  `Latte3\NodeFormSiteCollector`). They are written against each Latte line's own tokens and node tree, run in the
+  version adapter's one traversal next to the declaration and include facts, are cached with the Latte 3 compile
+  result and pinned by the Latte facts snapshots (`tests/Unit/Latte/Fixtures/__facts__/`). They read nothing of
+  Forms — the component name syntax comes from `Component\Shape\ComponentPath` — and no Latte class outside
+  `Latte\Version` reads them (a phpat rule). Moving them into the bridge needs a per-line fact extension point in
+  both adapters; see [follow-ups](follow-ups.md).
 - **`ResolvedForm::isClosed()` is a ROOT-level answer, not a whole-tree one.** Use `lookup()` as the
   absence oracle; `isClosed()` alone is wrong for a nested reference, and the rule never calls it.
 - **`identify()` is NOT `lookup()` with a different return type.** They answer different questions
