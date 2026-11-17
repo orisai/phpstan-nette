@@ -89,8 +89,12 @@ wired summaries compute the same render facts as summaries over their own parses
 `SummaryBuilder` makes every call a `CallSite`: a method call (nullsafe too), a static call, a function call (a dynamic
 name too) and a `new`. The composer binds it for the class a program is traced for:
 
-- A trait method a class uses under an alias (`use T { m as n; }`, also through a trait using a trait) is read from
-  its body under the original name (`CallResolver::bodyName()`).
+- A trait method a class uses under an alias is read from its body under the original name
+  (`CallResolver::bodyName()`): reflection names the method by its alias, while the trait's source declares it under
+  the name the alias stands for, so the alias is resolved through the class's and its traits' alias tables. This holds
+  for every alias form — `use T { m as n; }`, with a visibility change (`m as protected n`), the method `insteadof`
+  leaves out aliased (`B::m as otherM`), an alias in a trait another trait uses, and a static method
+  (`PrecisionTest::testTraitMethodsCalledUnderAnAliasAreFollowed`).
 - `CallResolver` resolves `$this->m()` and `static::m()` on that class — an override, or the implementation of an
   abstract hook in the asking subclass, answers, traits included through native reflection — while `self::m()` and
   `parent::m()` stay with the class whose source holds the call. Such a call is always entered or followed (below):
