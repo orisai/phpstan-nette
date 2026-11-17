@@ -37,11 +37,25 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
   during the run does not cascade. Transitive dependencies need direct edges.
 - Changing extension source inside the analysed project, or changing `ignoreErrors`, does not invalidate the result
   cache (errors are cached unfiltered). Clear it before every before/after comparison.
+- Since 2.3.6 (`2087ab9c5`) an analysed file written to after `restore()` took its `stat()` (size, mtime, ctime,
+  inode) is saved as "changed during the analysis": the next run re-analyses it and the files depending on it. The
+  `stat()` is the first thing `restore()` does, before the meta extensions run, so every file the pre-analysis build
+  rewrites in `%paths%` costs one more run; 2.3.5 hashed a cold run's files after the build and did not notice. Keep
+  generated files the coordinator rewrites outside `%paths%` (the discovery store's default is under `%tmpDir%`).
+- Since 2.3.6 (`2decb5fe8`) a file appearing re-analyses only the files whose class, function or constant lookups it may
+  answer; 2.3.5 also re-analysed every file with an error. An exact re-analysed set in a test differs between them.
 - `Composer\InstalledVersions` can answer with the phar's bundled packages once a container boots in-process. Versions
   are read from the project's own install data (`ProjectInstalledVersions`).
 
 ## Rules and extensions
 
+- Since 2.3.6 a collector's `processNode()` scope is `Scope&CollectedDataEmitter&DependencyTracker`, and
+  `DependencyTracker` and `CollectedDataEmitter` are `@api-do-not-implement`. A test double is built from
+  `TrackingScope`, which extends all of them.
+- Since 2.3.6 (`7c155a9dc`) `Foo::class` goes through the restricted class constant usage extensions, so
+  phpstan-deprecation-rules reports it on a deprecated class (`classConstant.deprecatedClass`).
+- Since 2.3.6 the receiver of a nested `isset()`/`??` link is read from the scope state, skipping expression type
+  resolvers ([workaround](phpstan-workarounds.md#nested-isset-and--links-skip-expression-type-resolvers-236)).
 - A `fixNode()` fix is rendered eagerly when the error is created, with the format-preserving printer over the real
   token stream ([fixes on template files](phpstan-workarounds.md#fixes-on-template-files)).
 - Core marks `continue.outOfLoop`, `break.outOfLoop`, `parameter.this` and `parameter.duplicate` as non-ignorable, so

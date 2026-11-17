@@ -3,9 +3,11 @@ Maintainer documentation; the user-facing guide is ../README.md.
 # PHPStan workarounds
 
 Every place where the library works around a limitation of PHPStan (or of another extension). When PHPStan changes,
-this is the list of what to re-check and what to delete. Verified against PHPStan 2.3.5 (`composer.json` requires
-`^2.3.5`); the PHPStan classes, lines and `conf/*.neon` definitions named are those of the 2.3.5 phar. Where a
-statement was checked by reading code only and not by running it, it is marked *(inferred)*.
+this is the list of what to re-check and what to delete. Verified against PHPStan 2.3.5 and 2.3.6 (`composer.json`
+requires `^2.3.5`); the PHPStan classes, lines and `conf/*.neon` definitions named are those of the 2.3.5 phar unless a
+2.3.6 difference is named. `CheckedPhpstanTest` fails on a release newer than the newest one checked, and its message
+lists what to re-check before its `NEWEST` constant is raised. Where a statement was checked by reading code only and
+not by running it, it is marked *(inferred)*.
 
 Each entry states:
 
@@ -268,7 +270,7 @@ steps 3 to 6 above are the evidence that matters.
 
   | Replaced | By | Delegating to |
   |---|---|---|
-  | `defaultAnalysisParser!` | `LatteRoutingParser` | `latteInnerAnalysisParser`, defined as the phar defines `defaultAnalysisParser`: `factory: @pathRoutingParser` (the phar's `PathRoutingParser`, which since 2.3.5 holds one `CachedParser` per routed parser, `cachedRichParser` and `cachedSimpleParser`) |
+  | `defaultAnalysisParser!` | `LatteRoutingParser` | `latteInnerAnalysisParser`, defined as the phar defines `defaultAnalysisParser`: `factory: @pathRoutingParser` (the phar's `PathRoutingParser`, which since 2.3.5 holds one `CachedParser` per routed parser, `cachedRichParser` and `cachedSimpleParser`, and since 2.3.6 `cachedPhp8Parser` for stubs as well) |
   | `betterReflectionSourceLocator!` | `AggregateSourceLocator([LatteTemplateSourceLocator, …])` | `latteInnerBetterReflectionSourceLocator`, built by `InnerSourceLocatorFactory` from the phar's `BetterReflectionSourceLocatorFactory`, or PHPStan's `TestCaseSourceLocatorFactory` under `TestCase.neon` |
   | `cacheStorage!` | `LatteReflectionCacheBypass` ([above](#persistent-reflection-caches-keyed-by-the-templates-raw-bytes)) | `latteInnerCacheStorage`, the phar's `FileCacheStorage(%tmpDir%/cache/PHPStan)` |
   | `registry!` | `LatteProvenanceTipRegistry` over `LatteFixStrippingRegistry` ([below](#fixes-on-template-files)) | `latteInnerRuleRegistry`, the phar's `LazyRegistry` |
@@ -341,7 +343,9 @@ steps 3 to 6 above are the evidence that matters.
     `defaultAnalysisParser` was a `CachedParser` over `pathRoutingParser`; 2.3.5 made it `pathRoutingParser` itself
     with a cache per routed parser, and our copy kept the old outer cache until it was re-synced.
     `PharServiceWiringTest` now pins the phar definitions we mirror and that the routing parser's delegate is the
-    phar's `pathRoutingParser`, and names what to re-sync when either moves.
+    phar's `pathRoutingParser`, and names what to re-sync when either moves. Where a definition differs between the
+    supported releases, it expects each release's own (2.3.6 routes stubs through the new `cachedPhp8Parser`, so
+    stub ASTs are shared nodes too; nothing of ours mirrors that argument).
   - `FileTypeMapper::returnsSimplifiedAst()` is `$this->phpParser instanceof PathRoutingParser && …`, its parser
     being `defaultAnalysisParser`. With the replacement the check is always false, for every PHP file, Latte on or
     off, so PHPStan itself no longer tells name-scope maps built from the simplified AST (function bodies stripped,
@@ -496,6 +500,27 @@ steps 3 to 6 above are the evidence that matters.
 - **Gone when.** `IssetOffsetControl`/`IssetOffsetPresenter` (`tests/Unit/Forms/Inference/Fixtures/Type/`) pass with
   `offsetGetType()` removed.
 
+### Nested `isset()` and `??` links skip expression type resolvers (2.3.6)
+
+- **Does.** `FormExistenceCheckTypeResolver` (`src/Forms/Inference/`, an `ExpressionTypeResolverExtension`) answers
+  `$form['a']['b'] ?? …` with the left side's type and `isset($form['a']['b'])` with `true` when every link of the
+  chain has the offset (`hasOffsetValueType()` yes) and is not nullable, each link typed through `Scope::getType()`,
+  and some receiver on the way is a form or replicator shape type. Otherwise it answers nothing and core decides.
+- **Because.** 2.3.6 (`1cc0ba80b`, "Read untracked fetch links of an isset chain from the asking scope's state")
+  types an untracked `ArrayDimFetch` receiver of an isset chain through `MutatingScope::getStateType()`, which is
+  `$scope->getVariableType('form')->getOffsetValueType('a')` and deliberately skips the extension hooks. The variable
+  holds the plain `new` type; its shape comes from `FormAccessExpressionTypeResolver`, so the second link was asked
+  of a bare `ObjectType` and answered maybe: `CustomSubmitButton|null` and `bool` where 2.3.5 said
+  `CustomSubmitButton` and `true`. A single link (`$form['a-b']`) still reads its receiver through the stored
+  expression result and was never affected.
+- **Needs.** The scope state reading a variable's expression type resolvers, or a shape type in the variable's own
+  state.
+- **Cost.** The rule-facing verdict (`IssetabilityDescriptor` for core's `isset`/`??` rules) still sees maybe on 2.3.6,
+  so core does not report such a nested check as always set, as it may on 2.3.5.
+- **Gone when.** `ComponentTypesOnlyOffset::unconditionalSubmitInContainerIsDefinite()` and
+  `::unconditionalReplicatorOwnChildIsDefinite()` (`tests/Unit/Forms/Inference/Fixtures/Type/`) pass with the
+  resolver removed from `config/forms.neon`.
+
 ### Re-entrant event-callback resolution
 
 - **Does.** `ContainerModel` keeps `$eventCallbackShapesComputing`, a per-closure guard around
@@ -620,7 +645,7 @@ assumptions about argv or command names, so the rows for those are kept by hand.
 | `SharedRichParser` | `PathRoutingParser::returnsSimplifiedAst()`, `cachedRichParser`'s content-keyed node sharing | which files PHPStan analyses, so their AST is the one PHPStan cached ([tracing](tracing.md#parses)) | none: the routing parser and `CachedParser` are internal |
 | `config/latte.neon`, `config/forms.neon` | replaced services `defaultAnalysisParser!`, `betterReflectionSourceLocator!`, `cacheStorage!`, `registry!`; hand-copied phar definitions (`latteInnerAnalysisParser` = `factory: @pathRoutingParser`, `latteInnerCacheStorage` = `FileCacheStorage(%tmpDir%/cache/PHPStan)`, `latteInnerRuleRegistry` = `LazyRegistry`, `AggregateSourceLocator`); service names `pathRoutingParser`, `cachedRichParser`, `php8Parser`, `currentPhpVersionSimpleDirectParser`, `currentPhpVersionRichParser`, parameters `cache.nodesByStringCountMax`, `cache.nodesByStringSourceBytesMax` | [service replacements](#service-replacements); re-check against the phar's `conf/parsers.neon` and `conf/services.neon` on every PHPStan minor, `PharServiceWiringTest` fails when they move | none: service names and definitions are not part of the BC promise |
 | `LatteAnalysisCache` | `($_SERVER['argv'][1] ?? null) === 'worker'` | prune old code versions only in the coordinator | none: PHPStan's `worker` command name is internal (Bladestan's rewrite uses the internal `WorkerRunner` class names instead); near-miss: moving the pruning into `LatteResultCacheMeta::getHash()`, which runs only in the coordinator, would drop the assumption |
-| tests (`TrackingScope`, rule tests, `TestFileFinder`, `PharServiceWiringTest`, …) | constructors of `CollectedDataNode`, `InClassNode`, `CleaningParser`, `PathRoutingParser::class`, … | build or pin PHPStan internals by hand | not applicable |
+| tests (`TrackingScope`, rule tests, `TestFileFinder`, `PharServiceWiringTest`, …) | constructors of `CollectedDataNode`, `InClassNode`, `CleaningParser`, `PathRoutingParser::class`, …; `RecordingDependencyTracker` implements `DependencyTracker` (`@api-do-not-implement` since 2.3.6) | build or pin PHPStan internals by hand | not applicable |
 
 ## Seen, not worked around in code
 
@@ -656,3 +681,4 @@ Ordered by value to this library.
 | 9 | Per-member stub merging | the reflection-read catalogs (in part) |
 | 10 | A scope factory usable before analysis, or a post-collect round for template files | `AssignedValueTyper` |
 | 11 | `@api` on `VarTagTypeRuleHelper`, `FileFinder`, `FileExcluder`, `BootstrapFilesRunner`, `ExtensionsCollection` | the remaining `phpstanApi.*` ignores |
+| 12 | Scope state (`getStateType()`) that honours expression type resolvers for a variable | `FormExistenceCheckTypeResolver` |
