@@ -55,7 +55,7 @@ final class SharedParseParityTest extends PHPStanTestCase
 	private function classNames(array $roots): array
 	{
 		$names = [];
-		foreach (Finder::findFiles('*.php')->from($roots) as $file) {
+		foreach (Finder::findFiles('*.php')->from(...$roots) as $file) {
 			foreach ((new NodeFinder())->findInstanceOf(
 				$this->parser('currentPhpVersionRichParser')->parseFile((string) $file),
 				Class_::class,
