@@ -417,6 +417,60 @@ PHP));
 		self::assertSame([], $this->analyse());
 	}
 
+	// The view template of an action no path of which renders (every view ends the request in beforeRender()) is no way
+	// to the template another action of the same presenter renders as a string: what that action assigns and the
+	// filters its createTemplate() registers are certain there.
+	public function testAViewNoPathRendersIsNoWayToATemplateAnActionRenders(): void
+	{
+		$this->project->write('src/DescriptionHelper.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+trait DescriptionHelper
+{
+
+	public function formatDescription(string $description): string
+	{
+		return $description;
+	}
+
+	protected function createTemplate(?string $class = null): Nette\Application\UI\Template
+	{
+		/** @var Nette\Bridges\ApplicationLatte\Template $template */
+		$template = parent::createTemplate();
+		$template->addFilter('formatDescription', [$this, 'formatDescription']);
+
+		return $template;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/HelpPresenter.php', self::presenter('HelpPresenter', <<<'PHP'
+	use DescriptionHelper;
+
+	protected function beforeRender(): void
+	{
+		$this->sendPayload();
+	}
+
+	public function actionReadDetail(int $id): void
+	{
+		$template = $this->createTemplate();
+		assert($template instanceof Nette\Bridges\ApplicationLatte\Template);
+		$template->setFile(__DIR__ . '/templates/Help/detail.latte');
+		$template->news = (string) $id;
+		$this->getPayload()->result = (string) $template;
+		$this->sendPayload();
+	}
+PHP));
+		$this->project->write('src/templates/Help/detail.latte', "{\$news|formatDescription}\n{\$missing}\n");
+
+		self::assertSame(
+			['templates/Help/detail.latte:2 variable.undefined Undefined variable: $missing'],
+			$this->analyse(),
+		);
+	}
+
 	public function testTemplateFilesFollowThePaths(): void
 	{
 		$this->project->write('src/FilePresenter.php', self::presenter('FilePresenter', <<<'PHP'

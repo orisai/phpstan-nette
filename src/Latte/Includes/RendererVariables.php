@@ -154,7 +154,9 @@ final class RendererVariables
 
 				// A template above that no path of its renderer renders is a way down to this one only when no
 				// known one is.
-				$elsewhere = $template !== $projectRelativePath
+				// A presenter renders only on its lifecycle paths, so one no path of which renders this template counts
+				// like a template above that none renders.
+				$elsewhere = ($template !== $projectRelativePath || $facts->isLifecycleTraced())
 					&& RenderContextSelection::isUnrendered($facts, $record['kind'], $record['view'], $template);
 				foreach ($contexts as $context) {
 					$key = $className . "\0" . $context->getLabel() . "\0" . sha1(serialize($context->toArray()));

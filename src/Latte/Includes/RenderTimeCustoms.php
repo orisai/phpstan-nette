@@ -242,6 +242,8 @@ final class RenderTimeCustoms
 
 		/** @var array<string, array{string, RenderContextFact}> $selected */
 		$selected = [];
+		/** @var array<string, array{string, RenderContextFact}> $unrendered */
+		$unrendered = [];
 		foreach ($this->neighbourhood->renderingRecordsReaching($projectRelativePath) as $record) {
 			$className = $record['class'];
 			$facts = $this->recordSource()->factsFor($className);
@@ -257,9 +259,26 @@ final class RenderTimeCustoms
 				continue;
 			}
 
+			// A presenter renders only on its lifecycle paths: a record of one no path of which renders the template is
+			// a way to it only when no rendered one is.
+			$elsewhere = $facts->isLifecycleTraced()
+				&& RenderContextSelection::isUnrendered(
+					$facts,
+					$record['kind'],
+					$record['view'],
+					$record['template'],
+				);
 			foreach (self::contextsReaching($className, $facts, $record) as $context) {
-				$selected[serialize([$className, $context->toArray()])] = [$className, $context];
+				if ($elsewhere) {
+					$unrendered[serialize([$className, $context->toArray()])] = [$className, $context];
+				} else {
+					$selected[serialize([$className, $context->toArray()])] = [$className, $context];
+				}
 			}
+		}
+
+		if ($selected === []) {
+			$selected = $unrendered;
 		}
 
 		ksort($selected, SORT_STRING);
