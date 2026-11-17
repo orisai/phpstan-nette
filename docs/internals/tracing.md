@@ -278,7 +278,8 @@ domain's terminating call (`abort:<kind>`):
   returns run on in the caller, a `never` return type makes its exit a throw, and so does the hooks' `terminates()`
   (the Nette model: a method PHPStan's `earlyTerminatingMethodCalls` lists for the receiver's class or an ancestor of
   it) — after the body ran, as it may change a traced value before it ends the request; a call handed nothing traced
-  is not entered but still ends the path; a call already on the stack is not entered;
+  is not entered but still ends the path when it is a static call on a named class or its name is one
+  `mayTerminate()` admits (a never-returning instance method of another object handed nothing runs on); a call already on the stack is not entered;
 - a `Branch` runs each arm a path can take: the hooks decide an arm's condition per path (`condition()`: true,
   false, or undecided), a decided-true arm closes the later ones, a switch arm falling through feeds the next;
 - a `Loop` joins the paths skipping it with those running the body once (a `do` loop runs it), a `break` or

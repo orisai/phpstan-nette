@@ -38347,7 +38347,6 @@
             }
         ],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiAuthentication.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiHelpPresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiInput.php",
@@ -38546,7 +38545,6 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiAuthentication.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php"
         ],
@@ -44184,8 +44182,7 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SetFileReceiverFilterPresenter.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedSetFileServiceFixture.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SetFileReceiverFilterPresenter.php"
         ],
         "templateClassCandidates": [],
         "views": [],

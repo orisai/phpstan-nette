@@ -229,6 +229,11 @@ final class ComposerTest extends PHPStanTestCase
 					return null;
 				}
 
+				public function mayTerminate(string $methodName): bool
+				{
+					return $methodName === 'deny';
+				}
+
 				public function terminates(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 				{
 					return $target->getName() === 'deny';

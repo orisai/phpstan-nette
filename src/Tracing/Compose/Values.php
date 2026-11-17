@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Tracing\Compose;
 
+use OriPhpstan\Nette\Tracing\Ir\Leaf;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -19,13 +20,12 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
-use PhpParser\Node\Stmt;
+use PhpParser\Node\Scalar;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Unset_;
-use function is_array;
 use function is_string;
 use function strncmp;
 
@@ -87,6 +87,10 @@ final class Values
 			}
 
 			return $ids;
+		}
+
+		if (self::isNoObject($expr)) {
+			return [];
 		}
 
 		if ($expr instanceof CallLike) {
@@ -171,6 +175,31 @@ final class Values
 		return $reached;
 	}
 
+	// A value that is never an object the hooks name: a scalar, an array, an operation's result, a closure (which the
+	// domain reads by its syntax).
+	private static function isNoObject(Expr $expr): bool
+	{
+		return $expr instanceof Scalar
+			|| ($expr instanceof Expr\BinaryOp && !$expr instanceof Coalesce)
+			|| ($expr instanceof Expr\Cast && !$expr instanceof Expr\Cast\Object_)
+			|| $expr instanceof Expr\Array_
+			|| $expr instanceof Expr\ConstFetch
+			|| $expr instanceof Expr\ClassConstFetch
+			|| $expr instanceof Expr\Isset_
+			|| $expr instanceof Expr\Empty_
+			|| $expr instanceof Expr\Instanceof_
+			|| $expr instanceof Expr\BooleanNot
+			|| $expr instanceof Expr\UnaryMinus
+			|| $expr instanceof Expr\UnaryPlus
+			|| $expr instanceof Expr\BitwiseNot
+			|| $expr instanceof Expr\PreInc
+			|| $expr instanceof Expr\PreDec
+			|| $expr instanceof Expr\PostInc
+			|| $expr instanceof Expr\PostDec
+			|| $expr instanceof Closure
+			|| $expr instanceof ArrowFunction;
+	}
+
 	/**
 	 * @return array<string, true>
 	 */
@@ -186,12 +215,13 @@ final class Values
 	// The locals a statement assigns, after the domain read it: an assignment replaces what a local held, a list,
 	// `unset`, `static` or `global` leave it holding nothing traced, and a `return` gives the body's returned value.
 	// The results of the statement's calls are consumed.
-	public static function assigned(Stmt $stmt, Frame $frame, PathState $state, TraceHooks $hooks): PathState
+	public static function assigned(Leaf $leaf, Frame $frame, PathState $state, TraceHooks $hooks): PathState
 	{
+		$stmt = $leaf->getStmt();
 		$activation = $frame->activation();
 		if ($stmt instanceof Expression || $stmt instanceof Return_) {
-			if ($stmt->expr !== null) {
-				$state = self::assignments($stmt->expr, $frame, $state, $hooks);
+			foreach ($leaf->getAssignments() as $assignment) {
+				$state = self::assignment($assignment, $frame, $state, $hooks);
 			}
 
 			if ($stmt instanceof Return_) {
@@ -224,26 +254,11 @@ final class Values
 		return $state;
 	}
 
-	private static function assignments(Node $node, Frame $frame, PathState $state, TraceHooks $hooks): PathState
+	/**
+	 * @param Assign|AssignRef|AssignOp $node
+	 */
+	private static function assignment(Expr $node, Frame $frame, PathState $state, TraceHooks $hooks): PathState
 	{
-		if ($node instanceof Closure || $node instanceof ArrowFunction || $node instanceof Stmt\ClassLike) {
-			return $state;
-		}
-
-		foreach ($node->getSubNodeNames() as $name) {
-			// @phpstan-ignore property.dynamicName
-			$sub = $node->$name;
-			foreach (is_array($sub) ? $sub : [$sub] as $child) {
-				if ($child instanceof Node) {
-					$state = self::assignments($child, $frame, $state, $hooks);
-				}
-			}
-		}
-
-		if (!$node instanceof Assign && !$node instanceof AssignRef && !$node instanceof AssignOp) {
-			return $state;
-		}
-
 		$target = $node->var;
 		if ($target instanceof List_ || $target instanceof Expr\Array_) {
 			return self::cleared($target, $frame->activation(), $state);

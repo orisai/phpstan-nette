@@ -197,6 +197,11 @@ final class NetteModel
 		return null;
 	}
 
+	public function mayTerminate(string $methodName): bool
+	{
+		return isset($this->earlyTerminatingByMethod[strtolower($methodName)]);
+	}
+
 	// A method PHPStan's earlyTerminatingMethodCalls lists for the receiver's class: PHPStan applies an entry to the class
 	// it names and to its descendants.
 	public function terminates(ClassReflection $receiver, ReflectionMethod $target): bool

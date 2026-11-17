@@ -576,6 +576,11 @@ final class LatteTraceHooks implements TraceHooks
 		return [$bucket, $ended->withDomain($domain)];
 	}
 
+	public function mayTerminate(string $methodName): bool
+	{
+		return $this->nette->mayTerminate($methodName);
+	}
+
 	public function terminates(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return $this->nette->terminates($receiver, $target);
