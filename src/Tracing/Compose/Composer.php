@@ -358,7 +358,7 @@ final class Composer
 				$next = [];
 				$stmt = $node->getStmt();
 				foreach ($states as $state) {
-					$next[] = Values::assigned($stmt, $frame, $this->hooks->leaf($stmt, $frame, $state), $this->hooks);
+					$next[] = Values::assigned($node, $frame, $this->hooks->leaf($stmt, $frame, $state), $this->hooks);
 				}
 
 				$states = $next;
@@ -489,7 +489,8 @@ final class Composer
 		);
 	}
 
-	// A call on another object that hands nothing traced runs on, unless its method never returns.
+	// A call on another object that hands nothing traced runs on, unless its method never returns: a static call on a
+	// named class, or a call of a name the hooks may take as terminating, is resolved to tell.
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
@@ -501,20 +502,26 @@ final class Composer
 			return $this->neverReturning[$key];
 		}
 
+		if (
+			!$call->name instanceof Identifier
+			|| (!$call instanceof StaticCall && !$this->hooks->mayTerminate($call->name->toString()))
+			|| ($call instanceof StaticCall && !$call->class instanceof Name)
+		) {
+			return $this->neverReturning[$key] = false;
+		}
+
+		$name = $call->name->toString();
 		if ($call instanceof StaticCall) {
-			$receiver = $call->class instanceof Name
-				? ($this->reflectionProvider->hasClass($call->class->toString())
-					&& !in_array(strtolower($call->class->toString()), ['self', 'static', 'parent'], true)
-					? $this->reflectionProvider->getClass($call->class->toString())
-					: null)
-				: $this->hooks->receiverClass($call->class, $frame);
+			$class = $call->class->toString();
+			$receiver = $this->reflectionProvider->hasClass($class)
+				&& !in_array(strtolower($class), ['self', 'static', 'parent'], true)
+				? $this->reflectionProvider->getClass($class)
+				: null;
 		} else {
 			$receiver = $this->hooks->receiverClass($call->var, $frame);
 		}
 
-		$target = $receiver === null || !$call->name instanceof Identifier
-			? null
-			: $this->calls->nativeMethodOn($receiver, $call->name->toString());
+		$target = $receiver === null ? null : $this->calls->nativeMethodOn($receiver, $name);
 
 		return $this->neverReturning[$key] = $receiver !== null
 			&& $target !== null

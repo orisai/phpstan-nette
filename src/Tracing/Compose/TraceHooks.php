@@ -39,6 +39,10 @@ interface TraceHooks
 	// earlyTerminatingMethodCalls). The body is still read first: it may change a traced value before it ends.
 	public function terminates(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool;
 
+	// False when no method of that name is one terminates() answers true for, so a call of it on an object the
+	// trace is not handing anything need not be resolved.
+	public function mayTerminate(string $methodName): bool;
+
 	// Whether a branch condition holds on a path: true, false, or null when that path does not decide it.
 	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool;
 
@@ -47,7 +51,8 @@ interface TraceHooks
 	public function handsOver(CallLike $call, Frame $frame, PathState $state): bool;
 
 	// The objects of the domain an expression the core does not read may evaluate to on the path (`Values`): a
-	// property, a call nothing entered, an object created in place. A local it is assigned to is named.
+	// property, a call nothing entered, an object created in place. A local it is assigned to is named. Never asked
+	// for a value that cannot be an object (a scalar, an array, an operation's result) or a closure.
 
 	/**
 	 * @return array<string, true>

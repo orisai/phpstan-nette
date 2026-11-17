@@ -57,6 +57,7 @@ use ReflectionMethod;
 use ReflectionParameter;
 use ReflectionProperty;
 use Throwable;
+use WeakReference;
 use function array_diff;
 use function array_filter;
 use function array_flip;
@@ -65,6 +66,7 @@ use function array_merge;
 use function array_shift;
 use function array_unique;
 use function array_values;
+use function assert;
 use function count;
 use function explode;
 use function get_class;
@@ -117,7 +119,14 @@ final class TemplateEffects
 
 	private MethodSummaries $summaries;
 
-	private TraceHooks $hooks;
+	/** @var WeakReference<TraceHooks> */
+	private WeakReference $hooks;
+
+	/** @var array<string, bool> */
+	private array $engineValues = [];
+
+	/** @var array<string, array{bool, bool}> */
+	private array $origins = [];
 
 	private ?TemplateLocators $locators;
 
@@ -145,10 +154,19 @@ final class TemplateEffects
 		$this->summaries = $summaries;
 	}
 
-	// The hooks whose value() reads the objects an expression may be, `Values` asking them back.
+	// The hooks whose value() reads the objects an expression may be, `Values` asking them back; held weakly, as they
+	// hold this.
 	public function attach(TraceHooks $hooks): void
 	{
-		$this->hooks = $hooks;
+		$this->hooks = WeakReference::create($hooks);
+	}
+
+	private function hooks(): TraceHooks
+	{
+		$hooks = $this->hooks->get();
+		assert($hooks !== null);
+
+		return $hooks;
 	}
 
 	/**
@@ -1614,7 +1632,7 @@ final class TemplateEffects
 	 */
 	private function receiver(Expr $expr, Frame $frame, PathState $state): ?array
 	{
-		$identities = self::identities(Values::of($expr, $frame, $state, $this->hooks));
+		$identities = self::identities(Values::of($expr, $frame, $state, $this->hooks()));
 		if ($identities === []) {
 			return null;
 		}
@@ -1696,7 +1714,7 @@ final class TemplateEffects
 			&& strtolower($expr->name->toString()) === 'getlatte'
 		) {
 			$ids = [];
-			foreach (self::identities(Values::of($expr->var, $frame, $state, $this->hooks)) as [$identity, $engine]) {
+			foreach (self::identities(Values::of($expr->var, $frame, $state, $this->hooks())) as [$identity, $engine]) {
 				if (!$engine) {
 					$ids[self::LATTE_OF_PREFIX . $identity] = true;
 				}
@@ -1717,7 +1735,7 @@ final class TemplateEffects
 			}
 
 			$ids = [];
-			foreach (self::identities(Values::of($expr->var, $frame, $state, $this->hooks)) as [$identity, $engine]) {
+			foreach (self::identities(Values::of($expr->var, $frame, $state, $this->hooks())) as [$identity, $engine]) {
 				if (!$engine) {
 					$ids[self::LATTE_OF_PREFIX . $identity] = true;
 				}
@@ -1745,6 +1763,14 @@ final class TemplateEffects
 	}
 
 	private function isEngineValue(Expr $expr, Frame $frame): bool
+	{
+		return $this->engineValues[spl_object_id(
+			$expr,
+		) . "\0" . $frame->getKey() . "\0" . $frame->getEntryClass()->getName()]
+			??= $this->typesEngine($expr, $frame);
+	}
+
+	private function typesEngine(Expr $expr, Frame $frame): bool
 	{
 		if (
 			!$expr instanceof New_
@@ -1794,11 +1820,18 @@ final class TemplateEffects
 			}
 		}
 
-		if (!$this->recognizer->isTemplateOrigin($expr, $entry, $lexical)) {
+		[$origin, $created] = $this->origins[spl_object_id(
+			$expr,
+		) . "\0" . $entry->getName() . "\0" . $lexical->getName()]
+			??= [
+				$this->recognizer->isTemplateOrigin($expr, $entry, $lexical),
+				$this->recognizer->isTrustedCreateTemplateCall($expr, $entry, $lexical),
+			];
+		if (!$origin) {
 			return null;
 		}
 
-		if ($this->recognizer->isTrustedCreateTemplateCall($expr, $entry, $lexical)) {
+		if ($created) {
 			if (self::isCreateTemplateFrame($frame)) {
 				return TemplateTraceState::CREATED;
 			}
@@ -1819,7 +1852,7 @@ final class TemplateEffects
 	// The traced renderer itself: $this of a body the trace runs on it, or a value holding it.
 	private function isRenderer(Expr $expr, Frame $frame, PathState $state): bool
 	{
-		return isset(Values::of($expr, $frame, $state, $this->hooks)[ValueId::ENTRY]);
+		return isset(Values::of($expr, $frame, $state, $this->hooks())[ValueId::ENTRY]);
 	}
 
 	// The template objects a value may be or hold: a template or engine, the renderer holding its own template, an
@@ -1896,7 +1929,7 @@ final class TemplateEffects
 			return array_values(array_unique($found));
 		}
 
-		return self::carried(Values::reachable(Values::of($expr, $frame, $state, $this->hooks), $state));
+		return self::carried(Values::reachable(Values::of($expr, $frame, $state, $this->hooks()), $state));
 	}
 
 	// The template objects the objects a value may be carry: the renderer its own template.
@@ -2015,7 +2048,7 @@ final class TemplateEffects
 			$var = $var->var;
 		}
 
-		$value = Values::reachable(Values::of($assign, $frame, $state, $this->hooks), $state);
+		$value = Values::reachable(Values::of($assign, $frame, $state, $this->hooks()), $state);
 		$held = ($assign->var instanceof Variable && is_string($assign->var->name))
 			|| ($var instanceof PropertyFetch && $this->heldByAllocations($var->var, $frame, $state))
 			? self::carried($value)
@@ -2057,7 +2090,7 @@ final class TemplateEffects
 	// The objects holding a value stored into one of their fields are all objects the trace keeps the fields of.
 	private function heldByAllocations(Expr $holder, Frame $frame, PathState $state): bool
 	{
-		$ids = Values::of($holder, $frame, $state, $this->hooks);
+		$ids = Values::of($holder, $frame, $state, $this->hooks());
 		foreach ($ids as $id => $_) {
 			if (!ValueId::isAllocation($id)) {
 				return false;
