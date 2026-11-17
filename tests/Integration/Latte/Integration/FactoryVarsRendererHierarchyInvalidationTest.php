@@ -48,7 +48,8 @@ final class FactoryVarsRendererHierarchyInvalidationTest extends BaseTestCase
 		$scratch = $this->createScratchDir($projectRoot);
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
-		$storeDir = $srcDir . '/discovery';
+		// Outside the analysed paths, as the default under %tmpDir% is.
+		$storeDir = $scratch . '/discovery';
 		$tmpDir = $scratch . '/pstmp';
 
 		try {
