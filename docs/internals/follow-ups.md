@@ -6,6 +6,22 @@ Known open work and accepted residuals, by area. Sites are named by method becau
 against the code before acting on it. User-visible gaps are in the known-limitations sections of each area doc, not
 here.
 
+## Architecture
+
+The allowed directions and the rules pinning them are in the [architecture overview](README.md#architecture).
+
+- **The form-macro sites live in Latte.** `src/Latte/Forms/` and their extractors `Latte2\FormSiteScanner` and
+  `Latte3\NodeFormSiteCollector` are the bridge's data, produced by the Latte version adapters
+  (`ExtractedFacts::getFormSites()`, the Latte 3 compile cache entry, the Latte facts snapshots). Moving them into
+  `src/LatteForms/` needs a per-line fact extension point in both adapters: a Latte 2 source scanner and a Latte 3
+  node collector fed by the one traversal of `NodeFactsExtractor`, extension facts carried and cached generically by
+  `ExtractedFacts` and `Latte3Adapter`, and the Latte 3 lint and analysis exclusions for the bridge's own `Latte3/`
+  directory. Until then a phpat rule keeps every Latte class outside `Latte\Version` from reading them.
+- **The configuration schema and the area switches are still in the base.** `Configuration::schema()` declares every
+  area's options and `ConfigurationGuard` answers `isFormsEnabled()`, `isLatteDiscoveryEnabled()`, … by key. Neither
+  names an area class; contributing the schema per area means splitting the `NetteConfig` type the checks and
+  `TestGuard` read.
+
 ## Forms
 
 - **Shapes still closing empty.** Each was left for its own reason, and no test pins any of them

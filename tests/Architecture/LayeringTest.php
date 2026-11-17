@@ -2,6 +2,23 @@
 
 namespace Tests\OriPhpstan\Nette\Architecture;
 
+use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
+use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
+use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
+use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
+use OriPhpstan\Nette\Forms\Type\FormShapeType;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
+use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
+use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Latte\Forms\ControlReference;
+use OriPhpstan\Nette\Latte\Forms\FormSite;
+use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
+use OriPhpstan\Nette\Latte\Runtime\Helpers;
+use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use PHPat\Selector\Selector;
 use PHPat\Selector\SelectorInterface;
 use PHPat\Test\Builder\Rule;
@@ -97,6 +114,69 @@ final class LayeringTest
 			->classes(...self::areas('Component'))
 			->excluding(Selector::inNamespace(self::ROOT . '\Component\Shape'))
 			->because('Latte shares only the presence certainty and the component path syntax with components');
+	}
+
+	public function testOnlyTheVersionAdaptersReadTheFormMacroSites(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Latte'))
+			->excluding(
+				Selector::inNamespace(self::ROOT . '\Latte\Forms'),
+				Selector::inNamespace(self::ROOT . '\Latte\Version'),
+			)
+			->shouldNotDependOn()
+			->classes(Selector::inNamespace(self::ROOT . '\Latte\Forms'))
+			->because(
+				'the form-macro sites are the bridge\'s, extracted in the version adapters\' own traversal; Latte reads none of them',
+			);
+	}
+
+	public function testTheBridgeDependsOnNoOtherFeature(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\LatteForms'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Dic', 'NetteTracing', 'Tracing'))
+			->because('the bridge joins Latte templates and form shapes only');
+	}
+
+	public function testTheBridgeReachesLatteOnlyThroughItsExtensionPoints(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\LatteForms'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Latte'))
+			->excluding(
+				Selector::classname(ControlReference::class),
+				Selector::classname(DiscoveryStore::class),
+				Selector::classname(FormSite::class),
+				Selector::classname(Helpers::class),
+				Selector::classname(LatteAnalysisCache::class),
+				Selector::classname(LatteAnalyzedFileMarkerCollector::class),
+				Selector::classname(LatteUniverse::class),
+				Selector::classname(LatteVersionAdapterAccessor::class),
+				Selector::classname(ScriptUnit::class),
+				Selector::classname(TemplatePath::class),
+			)
+			->because('the bridge uses the services and facts Latte offers, never its internals');
+	}
+
+	public function testTheBridgeReachesFormsOnlyThroughItsExtensionPoints(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\LatteForms'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Forms'))
+			->excluding(
+				Selector::classname(FormReplicatorType::class),
+				Selector::classname(FormShape::class),
+				Selector::classname(FormShapeProjector::class),
+				Selector::classname(FormShapeType::class),
+				Selector::classname(IndexShapeResolver::class),
+				Selector::classname(ReturnShapeSupport::class),
+				Selector::classname(UnknownReason::class),
+			)
+			->because('the bridge uses the shapes and the resolver Forms offers, never its internals');
 	}
 
 	public function testTheConfigurationBaseKnowsNoArea(): Rule

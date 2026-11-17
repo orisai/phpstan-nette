@@ -9,7 +9,7 @@ use function trim;
 
 // Vendor Latte never states on a token whether it opens a body: {tag/} sets Token::$empty, but
 // AUTO_EMPTY tags and CoreMacros' {_ '...'} shorthand are resolved inside the compiler instead.
-// Both TemplateFactExtractor's depth tracker and the LatteForms form-scope walk depend on the
+// Both TemplateFactExtractor's depth tracker and FormSiteScanner's form-scope walk depend on the
 // same answer, so it lives here once rather than in each walk.
 final class MacroPairing
 {

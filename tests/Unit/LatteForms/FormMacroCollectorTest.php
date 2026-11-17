@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\LatteForms\FormMacroCollector;
+use OriPhpstan\Nette\LatteForms\LatteFormsCodeVersion;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
@@ -316,7 +317,8 @@ final class FormMacroCollectorTest extends BaseTestCase
 			],
 			$cache->readContentAddressed(
 				sha1(FileSystem::read($root . '/' . $relPath)),
-				'latteforms-macros-v2|' . TestAdapter::accessor()->get()->family()->id(),
+				'latteforms-macros-v2|' . TestAdapter::accessor()->get()->family()->id() . '|'
+				. LatteFormsCodeVersion::get(),
 			),
 		);
 		self::assertNull(
