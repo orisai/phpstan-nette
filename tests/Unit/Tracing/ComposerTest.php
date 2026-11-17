@@ -229,7 +229,7 @@ final class ComposerTest extends PHPStanTestCase
 					return null;
 				}
 
-				public function terminates(ReflectionMethod $target, Frame $frame): bool
+				public function terminates(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 				{
 					return $target->getName() === 'deny';
 				}

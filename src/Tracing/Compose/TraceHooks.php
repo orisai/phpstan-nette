@@ -35,9 +35,9 @@ interface TraceHooks
 	 */
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array;
 
-	// True when an entered call never returns although its declaration does not say so (PHPStan's
-	// earlyTerminatingMethodCalls naming a first-party method).
-	public function terminates(ReflectionMethod $target, Frame $frame): bool;
+	// True when a call on the receiver never returns although its declaration does not say so (PHPStan's
+	// earlyTerminatingMethodCalls). The body is still read first: it may change a traced value before it ends.
+	public function terminates(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool;
 
 	// Whether a branch condition holds on a path: true, false, or null when that path does not decide it.
 	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool;

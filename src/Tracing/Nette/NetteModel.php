@@ -127,8 +127,7 @@ final class NetteModel
 	{
 		$class = $target->getDeclaringClass()->getName();
 
-		return in_array($class, self::MODELLED_CLASSES, true)
-			|| isset($this->earlyTerminating[strtolower($class) . '::' . strtolower($target->getName())]);
+		return in_array($class, self::MODELLED_CLASSES, true);
 	}
 
 	// A response a presenter sends is sent once the request ends (`Application::run()`): its send() runs.
@@ -198,8 +197,8 @@ final class NetteModel
 		return null;
 	}
 
-	// A first-party method PHPStan's earlyTerminatingMethodCalls lists, called on the traced object: PHPStan applies
-	// an entry to the class it names and to its descendants.
+	// A method PHPStan's earlyTerminatingMethodCalls lists for the receiver's class: PHPStan applies an entry to the class
+	// it names and to its descendants.
 	public function terminates(ClassReflection $receiver, ReflectionMethod $target): bool
 	{
 		foreach ($this->earlyTerminatingByMethod[strtolower($target->getName())] ?? [] as $class) {

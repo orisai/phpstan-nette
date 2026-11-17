@@ -38347,6 +38347,7 @@
             }
         ],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiAuthentication.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiHelpPresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiInput.php",
@@ -38545,6 +38546,7 @@
         },
         "renderSites": [],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiAuthentication.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php"
         ],
@@ -41000,6 +41002,562 @@
         "renderTargetOpeners": [],
         "endContexts": [],
         "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter": {
+        "assignments": {
+            "afterFail": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 32
+                    }
+                ]
+            },
+            "afterStop": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 53
+                    }
+                ]
+            },
+            "beforeSend": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 38
+                    }
+                ]
+            },
+            "inOverride": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 58
+                    }
+                ]
+            },
+            "noted": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 68
+                    }
+                ]
+            },
+            "stopped": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideNever.php",
+                        "line": 22
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/override.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                    "line": 37
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/vendor.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                    "line": 44
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/stopped.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                    "line": 51
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/noted.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                    "line": 67
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideNever.php",
+                    "line": 16
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideNever.php",
+                    "line": 23
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/vendor/composer/../nette/application/src/Application/Responses/TextResponse.php",
+                    "line": 36
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/vendor/composer/../nette/application/src/Application/Responses/TextResponse.php",
+                    "line": 39
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideNever.php",
+            "%root%/vendor/composer/../nette/application/src/Application/Responses/TextResponse.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": {
+            "failed": {
+                "name": "failed",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 26
+                    }
+                ],
+                "sources": [
+                    "actionFailed"
+                ]
+            },
+            "noted": {
+                "name": "noted",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 21
+                    }
+                ],
+                "sources": [
+                    "actionNoted"
+                ]
+            },
+            "override": {
+                "name": "override",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 35
+                    }
+                ],
+                "sources": [
+                    "actionOverride"
+                ]
+            },
+            "stopped": {
+                "name": "stopped",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 49
+                    }
+                ],
+                "sources": [
+                    "actionStopped"
+                ]
+            },
+            "vendor": {
+                "name": "vendor",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 42
+                    }
+                ],
+                "sources": [
+                    "actionVendor"
+                ]
+            }
+        },
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 37,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/override.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 44,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/vendor.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 51,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/stopped.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 67,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/noted.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "failed": [
+                    {
+                        "path": "App/Precision/never/noted.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    }
+                ],
+                "noted": [
+                    {
+                        "path": "App/Precision/never/noted.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    }
+                ],
+                "override": [
+                    {
+                        "path": "App/Precision/never/noted.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/never/override.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ],
+                "stopped": [
+                    {
+                        "path": "App/Precision/never/noted.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/never/stopped.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ],
+                "vendor": [
+                    {
+                        "path": "App/Precision/never/noted.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/Precision/never/vendor.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
+                    "line": null
+                }
+            ],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/noted.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/override.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/stopped.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/never/vendor.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": {
+            "noted": {
+                "name": "noted",
+                "kind": "stub",
+                "target": "static function (string $value): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::untypedFilter(); return $ʟ_filterResult; }",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                        "line": 69
+                    }
+                ]
+            }
+        },
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'noted' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
+                "view": "noted",
+                "file": "App/Precision/never/noted.latte",
+                "conventional": false,
+                "filters": {
+                    "noted": {
+                        "always": true,
+                        "fact": {
+                            "name": "noted",
+                            "kind": "stub",
+                            "target": "static function (string $value): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::untypedFilter(); return $ʟ_filterResult; }",
+                            "contentAware": false,
+                            "certainty": "happens",
+                            "sites": [
+                                {
+                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
+                                    "line": 69
+                                }
+                            ]
+                        },
+                        "reason": null
+                    }
+                },
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "noted": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'failed' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
+                "view": "failed",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "afterFail": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'vendor' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
+                "view": "vendor",
+                "file": "App/Precision/never/vendor.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "beforeVendor": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    },
+                    "finished": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'stopped' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
+                "view": "stopped",
+                "file": "App/Precision/never/stopped.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "stopped": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [
+                    "afterStop"
+                ],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'stopped' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
+                "view": "stopped",
+                "file": "App/Precision/never/stopped.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "afterStop": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    },
+                    "stopped": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'override' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
+                "view": "override",
+                "file": "App/Precision/never/override.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "beforeSend": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    },
+                    "inOverride": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter": {
         "assignments": {
@@ -43472,7 +44030,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SetFileReceiverFilterPresenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SetFileReceiverFilterPresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedSetFileServiceFixture.php"
         ],
         "templateClassCandidates": [],
         "views": [],

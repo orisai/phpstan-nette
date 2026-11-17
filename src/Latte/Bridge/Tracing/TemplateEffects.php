@@ -1514,7 +1514,8 @@ final class TemplateEffects
 		return $new->class instanceof Name && ltrim($new->class->toString(), '\\') === TextResponse::class;
 	}
 
-	// A text response a presenter sends at once is the send of the template it is given, not a store of it.
+	// A text response a presenter sends at once through Nette's sendResponse() is the send of the template it is given,
+	// not a store of it; an override of sendResponse() runs first, so the response is followed into it.
 	private function sentAtOnce(New_ $new, Frame $frame, PathState $state): bool
 	{
 		if (!$this->isTextResponse($new)) {
@@ -1535,7 +1536,9 @@ final class TemplateEffects
 				&& ($call->getArgs()[0]->value ?? null) === $new
 				&& $this->isRenderer($call->var, $frame, $state)
 			) {
-				return true;
+				$sent = $this->calls->resolve($call, $frame->getEntryClass(), $frame->getLexicalClass());
+
+				return $sent === null || $sent->getDeclaringClass()->getName() === UiPresenter::class;
 			}
 		}
 
