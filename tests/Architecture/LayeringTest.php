@@ -62,22 +62,41 @@ final class LayeringTest
 			->because('the DI analysis stands alone');
 	}
 
-	public function testFormsDependOnNeitherLatteNorTheTracing(): Rule
+	public function testFormsDependNeitherOnLatteNorOnTheBridgeNorOnTheTracing(): Rule
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
 			->shouldNotDependOn()
 			->classes(...self::areas('Dic', 'Latte', 'LatteForms', 'NetteTracing', 'Tracing'))
-			->because('Latte consumes form shapes, not the opposite way');
+			->because('forms build on components and are independent of Latte; the bridge builds on both');
 	}
 
-	public function testLatteDependsNeitherOnTheBridgeNorOnDiNorOnComponents(): Rule
+	public function testComponentsDependOnNoOtherFeature(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Component'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Dic', 'Forms', 'Latte', 'LatteForms', 'NetteTracing', 'Tracing'))
+			->because('forms are built on components, never the opposite way');
+	}
+
+	public function testLatteDependsNeitherOnFormsNorOnTheBridgeNorOnDi(): Rule
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Latte'))
 			->shouldNotDependOn()
-			->classes(...self::areas('Component', 'Dic', 'LatteForms'))
-			->because('the Latte and Forms bridge builds on Latte, not the opposite way');
+			->classes(...self::areas('Dic', 'Forms', 'LatteForms'))
+			->because('Latte and forms are independent of each other, the bridge builds on both');
+	}
+
+	public function testLatteUsesOnlyTheSharedShapeOfComponents(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Latte'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Component'))
+			->excluding(Selector::inNamespace(self::ROOT . '\Component\Shape'))
+			->because('Latte shares only the presence certainty and the component path syntax with components');
 	}
 
 	public function testTheLibraryNeverDependsOnItsTests(): Rule

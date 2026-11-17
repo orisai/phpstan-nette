@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Unit;
 
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use PHPStan\Type\StringType;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;

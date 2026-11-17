@@ -2,12 +2,12 @@
 
 namespace OriPhpstan\Nette\Forms\Component;
 
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Catalog\ControlValueResolution;
 use OriPhpstan\Nette\Forms\Catalog\ControlValueTypeResolver;
 use OriPhpstan\Nette\Forms\Graph\FirstClassCallableDetector;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;

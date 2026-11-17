@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\Attachment;
 
 use OriPhpstan\Nette\Component\Attachment\AttachmentState;
 use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use PhpParser\Node;
 use PhpParser\ParserFactory;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;

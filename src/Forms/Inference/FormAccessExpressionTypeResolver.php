@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Inference;
 
 use Nette\Forms\Container as NetteContainer;
 use Nette\Utils\ArrayHash;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Analyzer\AnalyzerStackFactory;
 use OriPhpstan\Nette\Forms\Analyzer\FormShapeAnalyzer;
@@ -11,7 +12,6 @@ use OriPhpstan\Nette\Forms\Analyzer\MappedTypeDetector;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Type\FormControlType;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
@@ -242,7 +242,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			// Nette's Container::getComponent() splits a name on IComponent::NameSeparator and descends
 			// recursively (vendor/nette/component-model/src/ComponentModel/Container.php:116), so
 			// $form['filter']['rep-addNode'] is the SAME lookup as $form['filter']['rep']['addNode'] at
-			// runtime. Both spellings go through the shared ComponentPath walk here; a name with no
+			// runtime. Both spellings go through the shared ShapePath walk here; a name with no
 			// separator is a one-segment path, which the projector resolves with plain offset().
 			if (count($strings) === 1) {
 				return FormShapeProjector::offsetPath(

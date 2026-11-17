@@ -2,20 +2,22 @@
 
 namespace OriPhpstan\Nette\Forms\Shape;
 
-use Nette\ComponentModel\IComponent;
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use PHPStan\TrinaryLogic;
 use PHPStan\Type\Type;
 use function array_key_exists;
 use function array_slice;
 use function count;
-use function explode;
 use function preg_match;
 
 /**
- * THE one place that knows what a Nette component-name path means. Every consumer that resolves
- * `$form['bar-baz']`, `$form['bar']['baz']`, `getComponent('bar-baz')` or
+ * THE one place that knows what a Nette component-name path means over a form shape. Every consumer
+ * that resolves `$form['bar-baz']`, `$form['bar']['baz']`, `getComponent('bar-baz')` or
  * `getComponent('bar')->getComponent('baz')` goes through here, because all four are the SAME
- * runtime lookup and disagreeing about that is how this extension grew four separate walks.
+ * runtime lookup and disagreeing about that is how this extension grew four separate walks. The
+ * name syntax itself - splitting a path, which segment is a name - is the component model's,
+ * ComponentPath.
  *
  * THE VENDOR (vendor/nette/component-model/src/ComponentModel/Container.php:116):
  *
@@ -48,45 +50,11 @@ use function preg_match;
  *   of what the shape knows. ComponentPathWalk::OUTCOME_INVALID_NAME is therefore multi-segment
  *   only.
  */
-final class ComponentPath
+final class ShapePath
 {
-
-	/**
-	 * Nette\ComponentModel\Container::NameRegexp, which is private there. addComponent() applies it
-	 * to every name it stores and getComponent() to every segment it fails to find, so it is the
-	 * boundary between "a name that could exist" and "a name that throws".
-	 */
-	private const NAME_PATTERN = '#^[a-zA-Z0-9_]+$#D';
 
 	/** A replicator row key - Kdyby names each replica by its integer index, cast to a string key. */
 	private const ROW_KEY_PATTERN = '~^\d++$~';
-
-	/**
-	 * @return non-empty-list<string>
-	 */
-	public static function split(string $name): array
-	{
-		return explode(IComponent::NameSeparator, $name);
-	}
-
-	public static function isValidSegment(string $segment): bool
-	{
-		return preg_match(self::NAME_PATTERN, $segment) === 1;
-	}
-
-	/**
-	 * Whether addComponent() would accept this name rather than throwing
-	 * `Nette\InvalidArgumentException: Component name must be non-empty alphanumeric string`. It is
-	 * the SAME regexp isValidSegment() applies, deliberately: Nette checks NameRegexp once on the
-	 * way in and once per unfound segment on the way out, so a registerable name and a walkable
-	 * segment are one and the same predicate. The two are separate methods only because a whole
-	 * PATH may legitimately contain the `-` separator that neither of them accepts — split() first,
-	 * then ask this per segment, never ask it about a path.
-	 */
-	public static function isValidRegistrationName(string $name): bool
-	{
-		return self::isValidSegment($name);
-	}
 
 	/**
 	 * A purely-decimal segment, which under a replicator is indistinguishable from a dynamically
@@ -274,7 +242,7 @@ final class ComponentPath
 		// fail on first - the verdict is the same either way.
 		if ($count > 1) {
 			foreach ($segments as $segment) {
-				if (!self::isValidSegment($segment)) {
+				if (!ComponentPath::isValidSegment($segment)) {
 					return ComponentPathWalk::stopped(
 						ComponentPathWalk::OUTCOME_INVALID_NAME,
 						$shape,

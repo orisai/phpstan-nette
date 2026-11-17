@@ -35,7 +35,7 @@ final class HeaderExpressionAdds
 		// classless container whose children are UNKNOWN. It used to stand closed and empty here
 		// instead, which reads as a positive claim that the container has none — the C1
 		// false-positive class, and the exact value CompositionState::openContainerPlaceholder()'s
-		// probe caught reaching FormShapeUnknownAccessRule and ComponentPath::hasDefiniteChild()
+		// probe caught reaching FormShapeUnknownAccessRule and ShapePath::hasDefiniteChild()
 		// through this very shape. Open is the honest answer for a container this walk never
 		// composed.
 		assertComponent($form, <<<'OUTPUT'

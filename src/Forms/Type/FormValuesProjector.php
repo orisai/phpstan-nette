@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Type;
 
 use Nette\Utils\ArrayHash;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use PHPStan\Type\ArrayType;

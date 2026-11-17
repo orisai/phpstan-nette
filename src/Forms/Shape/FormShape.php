@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Shape;
 
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
 use function array_keys;
@@ -168,7 +169,7 @@ final class FormShape
 	 * For a KIND_UNKNOWN_TYPE slot, a KIND_REPLICATOR or a ContainerModel factory child, the entry is
 	 * a class-name COMPANION to a name that the slots/containers/replicators channel already owns and
 	 * already answers presence for. One map cannot mean both things at the READ site, so the read
-	 * order settles it: ComponentPath::hasDefiniteChild() asks the three shaped channels first and
+	 * order settles it: ShapePath::hasDefiniteChild() asks the three shaped channels first and
 	 * only reaches this when none of them holds the name. The two answers therefore never compete -
 	 * they are written from the same certainty in the same applySequential() arm, and where they
 	 * could still drift the shaped channel wins by construction.

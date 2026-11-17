@@ -3,13 +3,14 @@
 namespace OriPhpstan\Nette\Forms\Component;
 
 use Nette\Forms\Container as NetteContainer;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Analyzer\AnalyzerStackFactory;
 use OriPhpstan\Nette\Forms\Analyzer\FormShapeAnalyzer;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Inference\EnclosingFunctionLikeLocator;
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
@@ -83,13 +84,13 @@ final class ComponentClassResolver
 
 	/**
 	 * $childName is a component PATH, not necessarily a single name - $this['form']['a-b'] is the
-	 * same runtime lookup as $this['form']['a']['b'], so the shared ComponentPath walk descends the
+	 * same runtime lookup as $this['form']['a']['b'], so the shared ShapePath walk descends the
 	 * intermediate segments before the leaf is read off a channel. A walk that cannot reach a leaf
 	 * (or a leaf in neither channel) is null, which leaves the caller on the native stub's answer.
 	 */
 	private function lookupChild(FormShape $shape, string $childName): ?string
 	{
-		$walk = ComponentPath::walk($shape, ComponentPath::split($childName));
+		$walk = ShapePath::walk($shape, ComponentPath::split($childName));
 		if (!$walk->isLeaf()) {
 			return null;
 		}

@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Includes;
 
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;

@@ -12,11 +12,14 @@ a child, to decide whether an
 (both in [Forms](forms.md#whether-a-call-registers-a-component-at-all)), and for the diagnostic
 below.
 
-The Component area imports exactly one Forms class, `OriPhpstan\Nette\Forms\Shape\Certainty`, the
-vocabulary its answers are expressed in; `ComponentDependsOnFormsOnlyThroughCertaintyTest` pins that
-no other Forms import creeps in. `FormsCodeVersion` digests
-`src/Component/Attachment/` together with `src/Forms/`, so an edit to the attachment machinery
-rotates the persisted Forms shape cache.
+The Component area depends on no other area (only the configuration base); Forms builds on it, never
+the opposite. `src/Component/Shape/` holds what Forms and Latte share with it: `Certainty`, the
+presence vocabulary its answers are expressed in, and `ComponentPath`, the component model's name
+syntax (split on `IComponent::NameSeparator`, a segment valid by `Container::NameRegexp`). The walk
+of such a path over a form shape is Forms' `ShapePath`. The `LayeringTest` phpat rules pin the
+direction. `FormsCodeVersion` digests `src/Component/Attachment/` and `src/Component/Shape/`
+together with `src/Forms/`, and `LatteCodeVersion` salts `src/Component/Shape/`, so an edit there
+rotates the persisted Forms shape cache and the Latte analysis cache.
 
 Three classes are read by code outside the library. `FixSupport` lives in `src/Latte/` and is the
 only public helper. Beyond it, a consuming application's own component rules may read the node

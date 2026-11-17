@@ -3,7 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;

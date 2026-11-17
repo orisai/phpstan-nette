@@ -3,10 +3,11 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use PhpParser\Node;
@@ -38,7 +39,7 @@ use function count;
  *   *neither held nor buildable*, not "not held".
  *
  * `ContainerLazyRead::holdsChildAfterRead()` owns that table; this rule supplies the two inputs it
- * needs and nothing else. The presence comes from `ComponentPath::childPresence()`, whose NEVER is
+ * needs and nothing else. The presence comes from `ShapePath::childPresence()`, whose NEVER is
  * the same closed-and-absent proof `FormShapeUnknownAccessRule` reports absence from - so the two
  * rules can never disagree about a name, and they can never both speak about one either:
  * `ExistenceCheckMarkingNodeVisitor` marks an isset chain precisely so the absence rule stays
@@ -234,7 +235,7 @@ final class FormExistenceCheckConstantRule implements Rule
 			$name,
 			ContainerLazyRead::holdsChildAfterRead(
 				$name,
-				ComponentPath::childPresence($shape, $name),
+				ShapePath::childPresence($shape, $name),
 				$declaresFactory,
 			),
 		];

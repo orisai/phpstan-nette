@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Pairing;
 
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 
 final class PairingVerdict

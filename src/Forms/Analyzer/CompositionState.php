@@ -3,9 +3,9 @@
 namespace OriPhpstan\Nette\Forms\Analyzer;
 
 use OriPhpstan\Nette\Component\Attachment\AttachmentState;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Catalog\ControlValueResolution;
 use OriPhpstan\Nette\Forms\Graph\NodeContributionSummary;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
@@ -1073,7 +1073,7 @@ final class CompositionState
 	 * of joinBranch(), and TypeCanonicalizer::canonicalizeShape()) saw it created 664 times across
 	 * the Forms fixture suite, and reach toFormShape() 5 times and a consumer read 20 times —
 	 * still closed and still empty at every one of them. The reads include
-	 * FormShapeUnknownAccessRule::classifyLeaf() and ComponentPath::hasDefiniteChild(), i.e. the
+	 * FormShapeUnknownAccessRule::classifyLeaf() and ShapePath::hasDefiniteChild(), i.e. the
 	 * presence authority itself.
 	 *
 	 * What reaches it is a container added inside an `if`/loop HEADER expression

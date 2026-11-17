@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Shape;
 
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use PHPStan\Type\Accessory\AccessoryNonEmptyStringType;
 use PHPStan\Type\Accessory\NonEmptyArrayType;
 use PHPStan\Type\ObjectType;

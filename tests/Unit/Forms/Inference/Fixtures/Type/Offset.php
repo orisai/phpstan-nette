@@ -221,7 +221,7 @@ final class Offset
 	/**
 	 * The presence axis on the CONTAINER channel, which g1_13()'s rule leaves as the only encoding
 	 * of it there. The null arm on `?? null` comes from FormShapeType::hasOffsetValueType(), which
-	 * asks ComponentPath::hasDefiniteChild() and gets Maybe for a conditionally-added container -
+	 * asks ShapePath::hasDefiniteChild() and gets Maybe for a conditionally-added container -
 	 * nothing about it went through offset()'s value answer, so dropping the value-axis union did
 	 * not touch it.
 	 */

@@ -2,8 +2,9 @@
 
 namespace OriPhpstan\Nette\Forms\Type;
 
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use PHPStan\TrinaryLogic;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\MixedType;
@@ -43,7 +44,7 @@ final class FormShapeType extends ObjectType
 	/**
 	 * Yes for a name the shape can prove DEFINITELY exists - a slot or nested container/replicator
 	 * whose presence is Certainty::HAPPENS on every path - with separator descent for a path name
-	 * (`'a-b'`), through the shared ComponentPath walk that owns Nette's own
+	 * (`'a-b'`), through the shared ShapePath walk that owns Nette's own
 	 * Container::getComponent() semantics. This is the one consumer that walks with
 	 * $requireDefinitePresence on: core's issetCheck() takes a Yes literally, so a hop through a
 	 * container that might not be attached must not produce one. Everything else delegates to
@@ -71,7 +72,7 @@ final class FormShapeType extends ObjectType
 		$strings = $offsetType->getConstantStrings();
 		if (
 			count($strings) === 1
-			&& ComponentPath::hasDefinitePath($this->shape, ComponentPath::split($strings[0]->getValue()))
+			&& ShapePath::hasDefinitePath($this->shape, ComponentPath::split($strings[0]->getValue()))
 		) {
 			return TrinaryLogic::createYes();
 		}

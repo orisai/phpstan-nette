@@ -7,7 +7,7 @@ use Nette\Application\IPresenterFactory;
 use Nette\Application\PresenterFactory;
 use Nette\Application\UI\Presenter as UiPresenter;
 use Nette\DI\Container;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Support\BootstrapFilesLoader;

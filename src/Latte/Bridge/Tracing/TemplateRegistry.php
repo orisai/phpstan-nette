@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;

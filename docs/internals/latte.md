@@ -1424,8 +1424,9 @@ invalidation in either cache. Per-template customs use the separate direct depen
 described above, not this salt.
 
 `LatteCodeVersion` digests every `.php` file under the packages listed in
-`LatteCodeVersion::SALTED_PACKAGES` (`['Latte', 'LatteForms', 'Tracing']`, i.e. `src/Latte/`, `src/LatteForms/` and the
-tracing core `src/Tracing/`, which shapes the persisted render facts)
+`LatteCodeVersion::SALTED_PACKAGES` (`['Component/Shape', 'Latte', 'LatteForms', 'Tracing']`, i.e. the component
+shape vocabulary `src/Component/Shape/`, `src/Latte/`, `src/LatteForms/` and the tracing core `src/Tracing/`, which shapes
+the persisted render facts)
 plus the installed `phpstan/phpstan`, `latte/latte`, `nette/application`, `nette/forms` and `nette/caching`
 (`absent` when not installed; its bridge prints the Latte 3 `{cache}` code) versions.
 Every package that writes into `LatteAnalysisCache` must be listed — the bridge's `FormMacroCollector`

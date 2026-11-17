@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge;
 
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use function array_merge;
 use function array_unique;
 use function array_values;

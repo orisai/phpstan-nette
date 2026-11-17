@@ -14,9 +14,10 @@ described in the [library-wide notes](README.md#benchmarks).
   including phpstan-nette twice ("included multiple times") exits in about 0.35 s without analysing anything.
 - Absolute cold numbers swing with host load (one baseline measured 173, 221 and 231 s on different days). Trust only
   back-to-back A/B runs on the same machine.
-- The first cold run after any edit under `src/Forms/` or `src/Component/Attachment/` is slower, deterministically:
-  `FormsCodeVersion` rotates the shape store and thousands of entries are recomputed (about 25 s and 4854 entries
-  against a steady 325 on a large application). Take the second run, or clear the shape store on both sides.
+- The first cold run after any edit under `src/Forms/`, `src/Component/Attachment/` or `src/Component/Shape/` is
+  slower, deterministically: `FormsCodeVersion` rotates the shape store and thousands of entries are recomputed (about
+  25 s and 4854 entries against a steady 325 on a large application). Take the second run, or clear the shape store on
+  both sides.
 - A single-file run reports phantom errors a whole-project run does not (another analysed set, another store). Use
   single files for timing only, never as a correctness gate.
 

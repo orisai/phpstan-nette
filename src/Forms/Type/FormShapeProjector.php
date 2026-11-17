@@ -3,9 +3,9 @@
 namespace OriPhpstan\Nette\Forms\Type;
 
 use Nette\Forms\Container as NetteContainer;
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
@@ -19,7 +19,7 @@ final class FormShapeProjector
 
 	/**
 	 * The separator-joined path form of offset() below (`$form['filter']['rep-addNode']`), resolved
-	 * through the shared ComponentPath::walk() every consumer of Nette's component-path semantics
+	 * through the shared ShapePath::walk() every consumer of Nette's component-path semantics
 	 * uses — this one asks it for a TYPE, FormShapeUnknownAccessRule asks it about ABSENCE and
 	 * FormShapeType about DEFINITE existence, over the same one walk.
 	 *
@@ -44,7 +44,7 @@ final class FormShapeProjector
 	 */
 	public static function offsetPath(FormShape $shape, array $segments): ?Type
 	{
-		$walk = ComponentPath::walk($shape, $segments);
+		$walk = ShapePath::walk($shape, $segments);
 
 		$hop = $walk->getReplicatorHop();
 		if ($hop !== null) {
@@ -72,7 +72,7 @@ final class FormShapeProjector
 	 * A TYPE resolution only, and it stays presence-blind on purpose: a name any branch recorded
 	 * resolves to its class here, whether or not every branch attached it. The presence question is
 	 * answered one layer up, off FormShape::componentTypePresence(), by
-	 * ComponentPath::hasDefiniteChild() and the two hasOffsetValueType() implementations that call it.
+	 * ShapePath::hasDefiniteChild() and the two hasOffsetValueType() implementations that call it.
 	 * Do not fold the two together — a conditionally-added button must still resolve its own class
 	 * (that is what makes a method call on it check) while still widening through `?? null`.
 	 *
@@ -82,7 +82,7 @@ final class FormShapeProjector
 	 */
 	public static function childType(FormShape $shape, string $name): ?Type
 	{
-		if (ComponentPath::hasShapedChild($shape, $name)) {
+		if (ShapePath::hasShapedChild($shape, $name)) {
 			return self::offset($shape, $name);
 		}
 

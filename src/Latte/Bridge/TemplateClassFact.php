@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge;
 
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 
 // Channels are provenance labels for where the resolved class came from, not competing
 // resolution mechanisms. Class-level (conflict-judged): phpdoc is the entry class's own

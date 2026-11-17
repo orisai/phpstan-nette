@@ -9,6 +9,8 @@ use Nette\Forms\Form as NetteForm;
 use Nette\IOException;
 use Nette\Utils\ArrayHash;
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Analyzer\AnalyzerStackFactory;
 use OriPhpstan\Nette\Forms\Analyzer\CompositionState;
 use OriPhpstan\Nette\Forms\Analyzer\FormShapeAnalyzer;
@@ -24,8 +26,6 @@ use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
 use OriPhpstan\Nette\Forms\Inference\EnclosingFunctionLikeLocator;
 use OriPhpstan\Nette\Forms\Inference\EventContextLocator;
 use OriPhpstan\Nette\Forms\Inference\EventPropertyName;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
@@ -1635,7 +1635,7 @@ final class ContainerModel
 				if ($childShape->getClassName() !== null) {
 					$componentTypes[$childName] = $childShape->getClassName();
 					// Every entry here is a class-name COMPANION to the $containers entry written one
-					// line up, so this axis is never the one that answers for it (ComponentPath::
+					// line up, so this axis is never the one that answers for it (ShapePath::
 					// hasDefiniteChild() reaches the containers arm first and returns there). It is
 					// recorded anyway, at the certainty the container itself gets - a createComponent<X>
 					// factory is a declared method, so Nette creates the child on first access and it

@@ -2,11 +2,12 @@
 
 namespace OriPhpstan\Nette\Forms\Rule;
 
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Graph\ExistenceCheckMarkingNodeVisitor;
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\ComponentPathWalk;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
@@ -184,7 +185,7 @@ final class FormShapeUnknownAccessRule implements Rule
 	}
 
 	/**
-	 * The component-side entry point splits the name and hands it to the shared ComponentPath walk;
+	 * The component-side entry point splits the name and hands it to the shared ShapePath walk;
 	 * the $values side never does, because $values is a data hash rather than a component tree and a
 	 * '-' in a field name means nothing there.
 	 *
@@ -302,7 +303,7 @@ final class FormShapeUnknownAccessRule implements Rule
 	}
 
 	/**
-	 * Maps the shared ComponentPath walk onto this rule's ABSENCE question. The walk itself is the
+	 * Maps the shared ShapePath walk onto this rule's ABSENCE question. The walk itself is the
 	 * same one FormShapeProjector::offsetPath() asks for a TYPE and FormShapeType asks about
 	 * DEFINITE existence; only the mapping below is this rule's.
 	 *
@@ -325,7 +326,7 @@ final class FormShapeUnknownAccessRule implements Rule
 	 */
 	private function classifyPath(FormShape $shape, array $segments, Expr $node, string $displayName): array
 	{
-		$walk = ComponentPath::walk($shape, $segments);
+		$walk = ShapePath::walk($shape, $segments);
 
 		$hop = $walk->getReplicatorHop();
 		if ($hop !== null) {
@@ -376,7 +377,7 @@ final class FormShapeUnknownAccessRule implements Rule
 		string $displayName
 	): array
 	{
-		if (ComponentPath::isRowKey($segments[0])) {
+		if (ShapePath::isRowKey($segments[0])) {
 			return [];
 		}
 
