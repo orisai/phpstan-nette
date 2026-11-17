@@ -5,13 +5,18 @@ namespace OriPhpstan\Nette\Latte\Postprocess\Eliminator;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name\FullyQualified;
 use function count;
+use function is_string;
 use function strlen;
 use function substr;
 
@@ -34,6 +39,10 @@ final class EscapingEliminator extends EliminatorVisitor
 	// URL-check filters applied as ($this->filters->name)($url).
 	public const ROLE_UNWRAP_FILTER = 'unwrapFilter';
 
+	// The temporary of a null-safe filter, (($tmp = $value) === null ? null : filter($tmp)): once the filter is
+	// unwrapped, the guard is the identity of $value.
+	public const ROLE_NULL_SAFE_TEMP = 'nullSafeTemp';
+
 	public function describePattern(): string
 	{
 		return 'unwrap escaping/URL-check calls to their argument, recursively; escapeJs kept (JSON-encodes any value); '
@@ -54,7 +63,33 @@ final class EscapingEliminator extends EliminatorVisitor
 			return $this->isUnwrappedFilter($node->name) ? $this->argValue($node, 0) : null;
 		}
 
-		return null;
+		return $node instanceof Ternary ? $this->unwrapNullSafeIdentity($node) : null;
+	}
+
+	private function unwrapNullSafeIdentity(Ternary $node): ?Expr
+	{
+		$condition = $node->cond;
+		if (
+			!$condition instanceof Identical
+			|| !$condition->left instanceof Assign
+			|| !$condition->left->var instanceof Variable
+			|| !is_string($condition->left->var->name)
+			|| !$this->patterns()->hasName(self::ROLE_NULL_SAFE_TEMP, $condition->left->var->name)
+			|| !self::isNull($condition->right)
+			|| $node->if === null
+			|| !self::isNull($node->if)
+			|| !$node->else instanceof Variable
+			|| $node->else->name !== $condition->left->var->name
+		) {
+			return null;
+		}
+
+		return $condition->left->expr;
+	}
+
+	private static function isNull(Expr $expr): bool
+	{
+		return $expr instanceof ConstFetch && $expr->name->toLowerString() === 'null';
 	}
 
 	private function unwrapStaticCall(StaticCall $node): ?Expr

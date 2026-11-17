@@ -122,10 +122,13 @@ final class FamilyPatterns
 			]);
 		}
 
+		// escapeRcData, escapeHtmlAttr and formatSrcdocAttribute since 3.1.8.
 		return new PatternSet([
 			EscapingEliminator::ROLE_UNWRAP_VALUE => self::calls(self::LATTE_RUNTIME_HTML_HELPERS, [
 				'escapeText',
+				'escapeRcData',
 				'escapeAttr',
+				'escapeHtmlAttr',
 				'escapeTag',
 				'escapeComment',
 				'escapeQuotes',
@@ -134,7 +137,7 @@ final class FamilyPatterns
 				+ self::calls(self::LATTE_RUNTIME_HELPERS, ['escapeCss', 'escapeICal']),
 			EscapingEliminator::ROLE_UNWRAP_ATTRIBUTE_VALUE => self::calls(
 				self::LATTE_RUNTIME_HTML_HELPERS,
-				['formatAttribute'],
+				['formatAttribute', 'formatSrcdocAttribute'],
 			)
 				+ self::calls(self::LATTE_RUNTIME_XML_HELPERS, ['formatAttribute']),
 			EscapingEliminator::ROLE_ATTRIBUTE_STAND_IN => self::calls(self::LATTE_RUNTIME_HTML_HELPERS, [
@@ -147,6 +150,8 @@ final class FamilyPatterns
 			]),
 		], [
 			EscapingEliminator::ROLE_UNWRAP_FILTER => ['checkUrl'],
+			// 3.1.8 applies the URL check null-safely: (($ʟ_tmp = $url) === null ? null : checkUrl($ʟ_tmp)).
+			EscapingEliminator::ROLE_NULL_SAFE_TEMP => $line === ShapeFamily::LATTE_31 ? ["\u{29F}_tmp"] : [],
 		]);
 	}
 

@@ -120,7 +120,13 @@ The compiled PHP then goes through post-compile passes (`src/Latte/Postprocess/`
   through `HtmlHelpers`/`XmlHelpers`/`Helpers` and prints an attribute whole
   (`formatAttribute(' title', $a)` reduces to `$a`; the list/style/data/json/aria/bool formatters
   accept arrays, so their value goes through a typed `Helpers::html*Attribute()` stand-in instead of
-  a bare echo); 3.x iterates with
+  a bare echo). 3.1.8 escapes `<title>` and `<textarea>` content with `escapeRcData()`, an attribute holding an
+  HTML document (`srcdoc`, or one an extension declares through `getAttributeContentTypes()`) with
+  `formatSrcdocAttribute()` and `escapeHtmlAttr()`, all reduced to the value, and applies the URL check null-safely,
+  `(($ʟ_tmp = $url) === null ? null : checkUrl($ʟ_tmp))`: with `checkUrl` unwrapped the guard is the identity and
+  goes too, while a null-safe filter the template writes (`{$s?|upper}`) keeps its guard
+  (`EchoEscapingPositionsSpawnTest` pins the echoed types, `CheckedLatteTest` the newest release checked per line);
+  3.x iterates with
   `Latte\Essential\CachingIterator`, opens capturing shells with `ob_start(fn() => '')`, drops
   `{templatePrint}`'s `printClass(...); exit;`, and 3.1 minifies `{spaceless}` through
   `WhitespaceMinifier::start()/end()` and re-wraps a filtered `{capture}` in `Html` behind a
