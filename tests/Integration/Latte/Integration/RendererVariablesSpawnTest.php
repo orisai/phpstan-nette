@@ -701,9 +701,9 @@ PHP);
 		self::assertSame($followed, self::withoutOrphan($this->analyse($parameters)), 'followVendor has no effect');
 	}
 
-	// An open variable set turns into "possibly" exactly what the closed one reports as undefined: what the template
-	// defines itself ({var}, a {foreach} variable) stays defined in both. An argument an {include} passes to a {define}
-	// declaring no parameters is reported in both alike.
+	// An open variable set turns into "possibly" exactly what the closed one reports as undefined: what the renderer
+	// assigns ($columns) and what the template defines itself ({var}, a {foreach} variable, the arguments an {include}
+	// passes to a {define} declaring no parameters, its name holding a hyphen) stay defined in both.
 	public function testAnOpenSetWeakensOnlyWhatTheClosedOneReports(): void
 	{
 		$this->project->write('src/BlockControl.php', <<<'PHP'
@@ -742,19 +742,15 @@ final class BlockControl extends Nette\Application\UI\Control
 }
 
 PHP);
-		$body = "{foreach \$columns as \$key => \$column}\n{include column-value, column => \$column, key => \$key}\n{/foreach}\n{define column-value}\n{var \$col = 'col-' . \$key}\n{\$column}{\$col}{\$row}\n{/define}\n";
+		$body = "{foreach \$columns as \$key => \$column}\n{include column-value, column => \$column, key => \$key}\n{include #column-header, column => \$column}\n{/foreach}\n{define column-header}\n{\$column}\n{/define}\n{define column-value}\n{var \$col = 'col-' . \$key}\n{\$column}{\$col}{\$row}\n{/define}\n";
 		$this->project->write('src/closed.latte', $body);
 		$this->project->write('src/open.latte', $body);
 		$open = 'might not be defined. | Its renderer BlockControl hands the template to code the trace does not read in '
 			. 'BlockControl::renderOpen(), so the variables of this template are not known completely.';
 		self::assertSame(
 			[
-				'closed.latte:5 variable.undefined Undefined variable: $key',
-				'closed.latte:6 variable.undefined Undefined variable: $column',
-				'closed.latte:6 variable.undefined Undefined variable: $row',
-				'open.latte:5 orisai.nette.latte.possiblyUndefinedVariable Variable $key ' . $open,
-				'open.latte:6 orisai.nette.latte.possiblyUndefinedVariable Variable $column ' . $open,
-				'open.latte:6 orisai.nette.latte.possiblyUndefinedVariable Variable $row ' . $open,
+				'closed.latte:10 variable.undefined Undefined variable: $row',
+				'open.latte:10 orisai.nette.latte.possiblyUndefinedVariable Variable $row ' . $open,
 			],
 			self::withoutOrphan($this->analyse()),
 		);

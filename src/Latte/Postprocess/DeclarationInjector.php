@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Postprocess;
 
+use OriPhpstan\Nette\Latte\Compile\BlockMethodName;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
@@ -85,7 +86,6 @@ use function strlen;
 use function strpos;
 use function strtolower;
 use function substr;
-use function ucfirst;
 use function usort;
 use const SORT_STRING;
 
@@ -759,7 +759,7 @@ final class DeclarationInjector
 	{
 		$map = [];
 		foreach ($defineParams as $name => $params) {
-			$map['block' . ucfirst($name)] = $params;
+			$map[BlockMethodName::of($name)] = $params;
 		}
 
 		return $map;
@@ -777,7 +777,7 @@ final class DeclarationInjector
 	{
 		$map = [];
 		foreach ($defineParams as $name => $params) {
-			$map['block' . ucfirst($name)] = $name;
+			$map[BlockMethodName::of($name)] = $name;
 		}
 
 		return $map;
