@@ -185,7 +185,8 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 		$scratch = $projectRoot . '/var/tmp/latte-factory-vars-integration-' . uniqid('', true);
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
-		$storeDir = $srcDir . '/discovery';
+		// Outside the analysed paths, as the default under %tmpDir% is.
+		$storeDir = $scratch . '/discovery';
 
 		try {
 			FileSystem::write(

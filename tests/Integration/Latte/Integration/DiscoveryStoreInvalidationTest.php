@@ -11,9 +11,6 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
-use function array_diff;
-use function array_filter;
-use function array_values;
 use function dirname;
 use function explode;
 use function implode;
@@ -47,7 +44,8 @@ final class DiscoveryStoreInvalidationTest extends BaseTestCase
 		$scratch = $this->createScratchDir($projectRoot);
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
-		$storeDir = $srcDir . '/discovery';
+		// Outside the analysed paths, as the default under %tmpDir% is.
+		$storeDir = $scratch . '/discovery';
 		$tmpDir = $scratch . '/pstmp';
 
 		try {
@@ -159,14 +157,12 @@ final class DiscoveryStoreInvalidationTest extends BaseTestCase
 			);
 
 			// Run 4: the edited helper, the renderer whose render facts it moved and the two templates
-			// whose records moved - never the unrelated template. The store files the build rewrote sit
-			// inside the analysed paths here, and PHPStan re-analyses them on this run or the next one
-			// depending on whether the rewrite landed in the second it hashed them; they are left out.
+			// whose records moved - never the unrelated template.
 			$run4 = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir);
 			self::assertSame($run1['output'], $run4['output']);
 			self::assertSame(
 				['ScratchRenderer.php', 'ScratchTemplateBase.php', 'tpl-a.latte', 'tpl-b.latte'],
-				self::withoutStoreFiles($run4['analysed']),
+				$run4['analysed'],
 				'run 4 must reanalyse exactly what the edit reaches: ' . $run4['diagnostics'],
 			);
 			$storeB = new DiscoveryStore($storeDir);
@@ -177,13 +173,12 @@ final class DiscoveryStoreInvalidationTest extends BaseTestCase
 				'the helper body edit must move the records to tpl-b through the envelope-driven writer',
 			);
 
-			// Run 5: at most PHPStan's own pass over the rewritten store files and their native
-			// dependents, the templates referencing them; nothing else.
+			// Run 5: the settled fixpoint.
 			$run5 = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir);
 			self::assertSame($run1['output'], $run5['output']);
 			self::assertSame(
 				[],
-				array_values(array_diff(self::withoutStoreFiles($run5['analysed']), ['tpl-a.latte', 'tpl-b.latte'])),
+				$run5['analysed'],
 				$run5['diagnostics'],
 			);
 
@@ -201,17 +196,6 @@ final class DiscoveryStoreInvalidationTest extends BaseTestCase
 		} finally {
 			FileSystem::delete($scratch);
 		}
-	}
-
-	/**
-	 * @param list<string> $analysed
-	 * @return list<string>
-	 */
-	private static function withoutStoreFiles(array $analysed): array
-	{
-		return array_values(
-			array_filter($analysed, static fn (string $file): bool => strpos($file, 'discovery/') !== 0),
-		);
 	}
 
 	private function createScratchDir(string $projectRoot): string

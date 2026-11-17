@@ -9,9 +9,6 @@ use Tests\OriPhpstan\Nette\Toolkit\AnalysedFileLog;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
-use function array_diff;
-use function array_filter;
-use function array_values;
 use function dirname;
 use function explode;
 use function implode;
@@ -47,7 +44,8 @@ final class DiscoveryLayoutLinkInvalidationTest extends BaseTestCase
 		$scratch = $this->createScratchDir($projectRoot);
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
-		$storeDir = $srcDir . '/discovery';
+		// Outside the analysed paths, as the default under %tmpDir% is.
+		$storeDir = $scratch . '/discovery';
 		$tmpDir = $scratch . '/pstmp';
 
 		try {
@@ -156,7 +154,7 @@ PHP);
 			self::assertSame($run1['output'], $run4['output']);
 			self::assertSame(
 				['SpawnLayoutPresenter.php', 'templates/@layout.latte'],
-				self::withoutStoreFiles($run4['analysed']),
+				$run4['analysed'],
 				'run 4 must reanalyse the previously linked layout: ' . $run4['diagnostics'],
 			);
 			$store4 = new DiscoveryStore($storeDir);
@@ -166,13 +164,12 @@ PHP);
 				'the dropped view must empty the layout link through the gated writer',
 			);
 
-			// Run 5: at most PHPStan's own pass over the rewritten store files and their native
-			// dependents, the templates referencing them; nothing else.
+			// Run 5: the settled fixpoint.
 			$run5 = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir, $mappingLoader);
 			self::assertSame($run1['output'], $run5['output']);
 			self::assertSame(
 				[],
-				array_values(array_diff(self::withoutStoreFiles($run5['analysed']), ['templates/@layout.latte'])),
+				$run5['analysed'],
 				$run5['diagnostics'],
 			);
 			$store5 = new DiscoveryStore($storeDir);
@@ -180,17 +177,6 @@ PHP);
 		} finally {
 			FileSystem::delete($scratch);
 		}
-	}
-
-	/**
-	 * @param list<string> $analysed
-	 * @return list<string>
-	 */
-	private static function withoutStoreFiles(array $analysed): array
-	{
-		return array_values(
-			array_filter($analysed, static fn (string $file): bool => strpos($file, 'discovery/') !== 0),
-		);
 	}
 
 	private function createScratchDir(string $projectRoot): string
