@@ -1,0 +1,1390 @@
+{
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\AliasReachedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/AliasReachedRenderer.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ArrayReachedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ArrayReachedRenderer.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ArrayReadOnlyReachedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ArrayReadOnlyReachedRenderer.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\BareRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/BareRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ChainReachedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ChainReachedRenderer.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ClosedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ClosedRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ConditionalRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ConditionalRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\CopyReachedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/CopyReachedRenderer.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\DynamicNameRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/DynamicNameRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\EventReachedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/EventReachedRenderer.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ExternallyMutatedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ExternallyMutatedRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\FreeReachedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/FreeReachedRenderer.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\GetterReachedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/GetterReachedRenderer.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\HelperReachedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/HelperReachedRenderer.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\HookBaseControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/HookBaseControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\HookChildControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/HookBaseControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/HookChildControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\IndirectMutator": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/IndirectMutator.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\InheritedBaseControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/InheritedBaseControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\InheritedChildControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/InheritedBaseControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/InheritedChildControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\InheritedSiblingControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/InheritedBaseControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/InheritedSiblingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\LabelledButton": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/LabelledButton.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\LostFieldRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/LostFieldRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NestedMutatedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/NestedMutatedRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NestedOutsideMutator": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/NestedOutsideMutator.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NewsManageRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/NewsManageRenderer.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NonFormComponent": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/NonFormComponent.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NonFormRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/NonFormRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NotAFormRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/NotAFormRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\OpaqueContainerRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/OpaqueContainerRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\OpenRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/OpenRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\OpenSimpleRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/OpenSimpleRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\OutsideMutator": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/OutsideMutator.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\OverridingRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/OverridingRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\PairingContainer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingContainer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\PairingControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\PairingForm": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ParentPresenterReplica": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ParentPresenterReplica.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ReadOnlyReachedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ReadOnlyReachedRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\SecondRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/SecondRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\SelfMutatingRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/SelfMutatingRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\SharedPartialRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/SharedPartialRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\SubtypedBaseControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/SubtypedBaseControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\SubtypedChildControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/SubtypedBaseControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/SubtypedChildControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypeAgreeingRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/TypeAgreeingRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypeDivergentRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/TypeDivergentRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypeMutatedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/TypeMutatedRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypeOutsideMutator": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/TypeOutsideMutator.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypedNoFormRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/TypedNoFormRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypedOtherRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/TypedOtherRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/TypedRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\UnscannedCalleeRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/UnscannedCalleeRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\UntouchedRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/UntouchedRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\WrapperConfiguredRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/WrapperConfiguredRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\WrapperConfiguringFormRenderer": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/WrapperConfiguringFormRenderer.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": []
+    }
+}

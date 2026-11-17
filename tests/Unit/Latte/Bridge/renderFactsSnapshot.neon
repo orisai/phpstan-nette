@@ -1,0 +1,11 @@
+parameters:
+	customRulesetUsed: true
+	bootstrapFiles:
+		- ../../../autoload.php
+	paths:
+		- Fixtures/App
+		- Fixtures/Fleet
+		- ../../LatteForms/Fixtures
+
+includes:
+	- ../../../../extension.neon
