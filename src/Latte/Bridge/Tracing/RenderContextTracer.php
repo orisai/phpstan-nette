@@ -631,14 +631,9 @@ final class RenderContextTracer
 		foreach ($callables as $type => $facts) {
 			foreach ($joined->getCallables($type) as $name => $registration) {
 				$fact = $registration['fact'];
-				$facts[$name] = new CallableFact(
-					$fact->getName(),
-					$fact->getKind(),
-					$fact->getTarget(),
-					$fact->isContentAware(),
-					$registration['always'] ? Certainty::HAPPENS : Certainty::MAYBE,
-					$sites[LatteTraceHooks::anywhereKey($type, $name)] ?? $fact->getSites(),
-				);
+				$facts[$name] = $fact
+					->withCertainty($registration['always'] ? Certainty::HAPPENS : Certainty::MAYBE)
+					->withSites($sites[LatteTraceHooks::anywhereKey($type, $name)] ?? $fact->getSites());
 			}
 
 			$callables[$type] = $facts;

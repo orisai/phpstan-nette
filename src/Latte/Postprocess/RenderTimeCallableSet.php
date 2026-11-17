@@ -33,6 +33,9 @@ final class RenderTimeCallableSet
 	/** @var array<string, string> */
 	private array $late = [];
 
+	/** @var array<string, list<array{array{string, string, bool, bool, Closure|null}, list<string>}>> */
+	private array $variants = [];
+
 	/** @var (BaseClosure(string): bool)|null */
 	private ?BaseClosure $functionExists;
 
@@ -48,6 +51,7 @@ final class RenderTimeCallableSet
 	 * @param array<string, string> $witnesses
 	 * @param array<string, string> $late
 	 * @param (BaseClosure(string): (array{certain: bool, reason: string|null}|null))|null $configuredAvailability
+	 * @param array<string, list<array{array{string, string, bool, bool, Closure|null}, list<string>}>> $variants
 	 */
 	public function __construct(
 		array $entries,
@@ -56,9 +60,17 @@ final class RenderTimeCallableSet
 		?BaseClosure $functionExists = null,
 		array $witnesses = [],
 		array $late = [],
-		?BaseClosure $configuredAvailability = null
+		?BaseClosure $configuredAvailability = null,
+		array $variants = []
 	)
 	{
+		foreach ($variants as $name => $callables) {
+			$key = $caseSensitive ? $name : strtolower($name);
+			$this->variants[$key] = isset($this->variants[$key]) && $this->variants[$key] !== $callables
+				? []
+				: $callables;
+		}
+
 		$this->configuredAvailability = $configuredAvailability;
 		foreach ($witnesses as $name => $witness) {
 			$this->witnesses[$caseSensitive ? $name : strtolower($name)] ??= $witness;
@@ -91,6 +103,17 @@ final class RenderTimeCallableSet
 	public function resolve(string $writtenName): ?array
 	{
 		return $this->entries[$this->caseSensitive ? $writtenName : strtolower($writtenName)] ?? null;
+	}
+
+	// The callables a name is registered with when the renderers reaching the template register different ones, each
+	// with the renderers registering it: the call is checked against every one.
+
+	/**
+	 * @return list<array{array{string, string, bool, bool, Closure|null}, list<string>}>
+	 */
+	public function variants(string $writtenName): array
+	{
+		return $this->variants[$this->caseSensitive ? $writtenName : strtolower($writtenName)] ?? [];
 	}
 
 	public function registeredSpelling(string $writtenName): ?string

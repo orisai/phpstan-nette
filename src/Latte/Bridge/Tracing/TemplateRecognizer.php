@@ -552,6 +552,29 @@ final class TemplateRecognizer
 			);
 	}
 
+	// The declaration a `Class::method` target runs, `file:line`: a trait method is one declaration for every class
+	// using it.
+	public function methodBody(string $target): string
+	{
+		$pos = strpos($target, '::');
+		$className = $pos === false ? '' : substr($target, 0, $pos);
+		if ($pos === false || !$this->hasClass($className)) {
+			return '';
+		}
+
+		$native = $this->reflectionProvider->getClass($className)->getNativeReflection();
+		$methodName = substr($target, $pos + 2);
+		if (!$native->hasMethod($methodName)) {
+			return '';
+		}
+
+		$method = $native->getMethod($methodName);
+		$file = $method->getFileName();
+		$line = $method->getStartLine();
+
+		return $file === false || $line === false ? '' : $file . ':' . $line;
+	}
+
 	/**
 	 * @param list<string> $readSet
 	 * @return array{CallableFact::KIND_*, string, bool}

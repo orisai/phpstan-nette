@@ -922,6 +922,10 @@ calls and in its traits, on `$this->template`, `$this->getTemplate()`, a local h
   instead of as unknown — ignore the identifier to accept such names.
 - A registered filter or function replaces one of the same name from your engine, Latte or PHP, as at runtime; one of
   the template's `{templateType}` class replaces both.
+- Renderers of one template registering a name with different callables (one a method, another a closure) each have
+  the call checked against their callable: an error one of them gives is reported with a tip naming the renderer
+  registering that callable. One method several renderers reach through a shared trait is one callable, its errors
+  reported once.
 - Editing the registration, or the file declaring the callable, analyses the affected templates again.
 
 ### Latte template variables assigned in PHP

@@ -405,7 +405,8 @@ final class RenderTimeCustoms
 				}
 
 				$defining ??= $context;
-				$fact = $fact === null ? $registration['fact'] : $fact->mergedWith($registration['fact']);
+				$registered = $registration['fact']->renderedBy($context->getLabel());
+				$fact = $fact === null ? $registered : $fact->mergedWith($registered);
 				if (!$registration['always']) {
 					$maybe ??= [$context, $registration['reason'] ?? 'conditionally'];
 				}

@@ -291,14 +291,7 @@ final class TemplateRegistry
 	 */
 	private static function withCertainty(CallableFact $fact, string $certainty): CallableFact
 	{
-		return new CallableFact(
-			$fact->getName(),
-			$fact->getKind(),
-			$fact->getTarget(),
-			$fact->isContentAware(),
-			$certainty,
-			$fact->getSites(),
-		);
+		return $fact->withCertainty($certainty);
 	}
 
 }

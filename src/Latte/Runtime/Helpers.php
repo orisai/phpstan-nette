@@ -135,6 +135,16 @@ final class Helpers
 		throw new LogicException('never executed');
 	}
 
+	/**
+	 * @template T
+	 * @param T ...$values
+	 * @return T
+	 */
+	public static function oneOf(...$values)
+	{
+		throw new LogicException('never executed');
+	}
+
 	public static function filterInfo(): FilterInfo
 	{
 		throw new LogicException('never executed');

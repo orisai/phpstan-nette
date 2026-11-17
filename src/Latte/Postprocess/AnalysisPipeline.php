@@ -260,10 +260,12 @@ final class AnalysisPipeline
 
 		$caseSensitive = $this->adapterAccessor->get()->family()->latteLine !== ShapeFamily::LATTE_2;
 		$bare = $this->adapterAccessor->get()->bareEngineCallables();
+		$filters = $this->renderTimeCustoms->filtersFor($relativePath);
+		$functions = $this->renderTimeCustoms->functionsFor($relativePath);
 
 		return [
 			new RenderTimeCallableSet(
-				$this->renderTimeEntries($this->renderTimeCustoms->filtersFor($relativePath)),
+				$this->renderTimeEntries($filters),
 				$this->renderTimeCustoms->openFilterSitesFor($relativePath),
 				$caseSensitive,
 				null,
@@ -272,9 +274,10 @@ final class AnalysisPipeline
 				fn (string $name): ?array => isset($bare['filter'][strtolower($name)])
 					? null
 					: $this->renderTimeCustoms->availability('filter', $relativePath, $name, true),
+				$this->renderTimeVariants($filters),
 			),
 			new RenderTimeCallableSet(
-				$this->renderTimeEntries($this->renderTimeCustoms->functionsFor($relativePath)),
+				$this->renderTimeEntries($functions),
 				$this->renderTimeCustoms->openFunctionSitesFor($relativePath),
 				$caseSensitive,
 				Closure::fromCallable([$this->renderTimeCustoms, 'functionExists']),
@@ -283,6 +286,7 @@ final class AnalysisPipeline
 				fn (string $name): ?array => isset($bare['function'][strtolower($name)])
 					? null
 					: $this->renderTimeCustoms->availability('function', $relativePath, $name, true),
+				$this->renderTimeVariants($functions),
 			),
 		];
 	}
@@ -299,6 +303,32 @@ final class AnalysisPipeline
 		}
 
 		return $entries;
+	}
+
+	/**
+	 * @param array<string, CallableFact> $facts
+	 * @return array<string, list<array{array{string, string, bool, bool, ClosureExpr|null}, list<string>}>>
+	 */
+	private function renderTimeVariants(array $facts): array
+	{
+		$variants = [];
+		foreach ($facts as $name => $fact) {
+			foreach ($fact->getVariants() as $variant) {
+				$variants[$name][] = [
+					$this->renderTimeEntry(new CallableFact(
+						$fact->getName(),
+						$variant['kind'],
+						$variant['target'],
+						$variant['contentAware'],
+						$fact->getCertainty(),
+						[],
+					)),
+					$variant['renderers'],
+				];
+			}
+		}
+
+		return $variants;
 	}
 
 	/**
