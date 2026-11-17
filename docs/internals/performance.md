@@ -20,6 +20,29 @@ described in the [library-wide notes](README.md#benchmarks).
 - A single-file run reports phantom errors a whole-project run does not (another analysed set, another store). Use
   single files for timing only, never as a correctness gate.
 
+## Counting parses
+
+Count real parses by replacing `currentPhpVersionRichParser!` and `php8Parser!` with a counting decorator over a fresh
+`RichParser`/`SimpleParser` (`tests/Unit/Tracing/Parse/parse-count.neon`, `CountingParser`): PHPStan's
+`cachedRichParser` wraps the same service, so its misses are counted too and a hit is not. `OneParsePerFileTest` keeps
+the result: one parse per file and parser in one process across PHPStan, Forms and the tracing core.
+
+The shared rich parse ([tracing](tracing.md#parses)), measured cold with `--debug` (one process), PHP 8.4 with OPcache,
+load average below 1.1, A (before) and B (after) interleaved, 7 runs each, median and range; findings byte-identical in
+every run, cold equal to warm:
+
+| corpus | rich parses of a corpus file, A → B (max) | wall ms A | wall ms B | peak MB A | peak MB B |
+|---|---|---:|---:|---:|---:|
+| F: Forms `DumpType`, 243 files | 6.28 → 1.00 (17 → 1) | 5477 (5435–5773) | 4827 (4563–5057) | 180 | 150 |
+| L: Latte `App` + `Fleet`, 255 files | 2.00 → 1.00 (3 → 1) | 3185 (3035–3243) | 2999 (2853–3328) | 142 | 134 |
+| LF: `LatteForms`, 94 files | 2.82 → 1.00 (15 → 1) | 2637 (2503–2749) | 2619 (2392–2784) | 146 | 142 |
+
+Outside the corpus, Forms' rich parses of vendor files fell from 70 to 13 on F (one per file). On a corpus larger than
+PHPStan's AST cache (`src` + `tests/Unit/Forms`, 986 files, single run) rich parses fell from 4812 to 2010 and wall time
+from 39.6 s to 33.4 s, peak memory 730 → 738 MB; the remaining second parses are PHPStan's own (reflection and analysis
+after its cache evicted the file), and the shared parse's own limit did not change them or the peak (64, 256, 1024 files
+or unbounded all measured the same), which is why it keeps PHPStan's limits rather than a larger one.
+
 ## Profiling with php-spx
 
 - `analyse <dir>` runs workers, so SPX sees only the idle main process. Add `--debug` for a single-process profile, and

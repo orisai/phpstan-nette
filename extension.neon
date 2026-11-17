@@ -20,13 +20,26 @@ services:
 			files: %bootstrapFiles%
 		autowired: false
 
-	# The tracing core's parses and method summaries, one per process for every consumer tracing bodies. First-party
-	# files are parsed by the phar's RichParser for the configured PHP version (the CleaningParser-wrapped simple parser
-	# would strip the statements tracing reads), every other file by its PHP 8 parser, as PHPStan reads vendor code.
+	# One rich parse of a file per process, shared by the tracing core and Forms (docs/internals/tracing.md#parses). A file
+	# PHPStan analyses in this run comes from its own AST cache (cachedRichParser behind pathRoutingParser), every other
+	# file from the uncached rich parser (the CleaningParser-wrapped simple parser would strip the statements read).
+	orisai.nette.tracing.sharedRichParser:
+		class: OriPhpstan\Nette\Tracing\Parse\SharedRichParser
+		arguments:
+			richParser: @currentPhpVersionRichParser
+			limit: %cache.nodesByStringCountMax%
+			sourceBytesLimit: %cache.nodesByStringSourceBytesMax%
+			analysedFilesParser: @cachedRichParser
+			pathRoutingParser: @pathRoutingParser
+		autowired: false
+
+	# The tracing core's method summaries, one per process for every consumer tracing bodies. First-party files come from
+	# the shared rich parse, kept for the process as the summaries are, every other file from PHPStan's PHP 8 parser, as
+	# PHPStan reads vendor code.
 	orisai.nette.tracing.methodSummaries:
 		class: OriPhpstan\Nette\Tracing\Summary\MethodSummaries
 		arguments:
-			parser: @currentPhpVersionRichParser
+			parser: OriPhpstan\Nette\Tracing\Parse\RetainingParser(@orisai.nette.tracing.sharedRichParser)
 			foreignParser: @php8Parser
 			analysedPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 		autowired: false
