@@ -70,3 +70,22 @@ into mixed tabs and spaces, which no longer parse.
 
 With the right ruleset, `csf` still corrupts a docblock with a double-quoted phrase wrapped across two prose lines
 (Slevomat `DocCommentSpacing`). Remove the quotes. This matters in Forms, where prose docblocks are the local style.
+
+## Architecture rules
+
+`tests/Architecture/LayeringTest.php` holds [phpat](https://github.com/carlosas/phpat) rules (0.11, the line running on
+PHP 7.4 and PHPStan 2), registered in `tools/phpstan.common.neon` as services tagged `phpat.test`: `make phpstan` reports
+a violation like any other error, in every profile with static analysis. The rules pin the directions that hold:
+
+- the tracing core (`Tracing`) depends only on itself, PHPStan, PhpParser and PHP's own classes (the global namespace);
+- `NetteTracing` depends on no area but the core: not on `Latte`, `LatteForms`, `Forms`, `Component`, `Dic`,
+  `Configuration` or `Support`;
+- `Support` depends on no area;
+- `Dic` depends on no other feature (`Component`, `Forms`, `Latte`, `LatteForms`, the tracing);
+- `Forms` depends neither on `Latte`, `LatteForms`, `Dic` nor the tracing;
+- `Latte` depends neither on `LatteForms`, `Dic` nor `Component`;
+- no library class depends on `Tests\`.
+
+Directions that do not hold today have no rule: `Component` and `Forms` depend on each other, `Latte` reads `Forms`
+(`Shape\Certainty`, `Shape\ComponentPath`) directly rather than through `LatteForms`, and `Configuration` reads `Forms`,
+`Latte` and `Support`. Each rule was proven to bite by a class adding a forbidden reference in the area.
