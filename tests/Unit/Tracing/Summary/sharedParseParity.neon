@@ -1,0 +1,10 @@
+parameters:
+	customRulesetUsed: true
+	bootstrapFiles:
+		- ../../../autoload.php
+	paths:
+		- ../../Latte/Bridge/Fixtures/App
+		- ../../Latte/Bridge/Fixtures/Fleet
+
+includes:
+	- ../../../../extension.neon
