@@ -17,6 +17,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
+use function array_values;
 use function assert;
 use function is_array;
 use function is_string;
@@ -53,6 +54,12 @@ final class LatteTraceHooks implements TraceHooks
 	/** @var array<string, bool> */
 	private array $handsOver = [];
 
+	/** @var array<string, array<string, array{file: string, line: int}>> */
+	private array $anywhereSites = [];
+
+	/** @var array<string, array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}> */
+	private array $renderSites = [];
+
 	private int $nextObservation = 0;
 
 	public function __construct(
@@ -87,6 +94,7 @@ final class LatteTraceHooks implements TraceHooks
 
 		$domain = $state->getDomain();
 		assert($domain instanceof TemplateTraceState);
+		$site = ['file' => $frame->getFile(), 'line' => $stmt->getStartLine()];
 		foreach ($effects as $effect) {
 			if ($effect['kind'] === 'setFile' && $effect['identity'] === TemplateTraceState::OWN) {
 				$path = $effect['path'];
@@ -96,7 +104,7 @@ final class LatteTraceHooks implements TraceHooks
 				continue;
 			}
 
-			$domain = $this->apply($domain, $effect, $frame, $state);
+			$domain = $this->anywhere($this->apply($domain, $effect, $frame, $state), $effect, $frame, $site);
 		}
 
 		return $state->withDomain($domain);
@@ -315,11 +323,137 @@ final class LatteTraceHooks implements TraceHooks
 
 		$domain = $state->getDomain();
 		assert($domain instanceof TemplateTraceState);
+		$site = ['file' => $frame->getFile(), 'line' => $call->getCall()->getStartLine()];
 		foreach ($effects as $effect) {
-			$domain = $this->apply($domain, $effect, $frame, $state);
+			$domain = $this->anywhere($this->apply($domain, $effect, $frame, $state), $effect, $frame, $site);
 		}
 
 		return $state->withDomain($domain);
+	}
+
+	// What the class registers on any of its template objects, wherever the paths do it, with every site of it: the
+	// renderer's registrations when no render of it is seen.
+
+	/**
+	 * @return array<string, list<array{file: string, line: int}>>
+	 */
+	public function getAnywhereSites(): array
+	{
+		$sites = [];
+		foreach ($this->anywhereSites as $key => $byLine) {
+			$sites[$key] = array_values($byLine);
+		}
+
+		return $sites;
+	}
+
+	public static function anywhereKey(string $type, string $name): string
+	{
+		return $type . "\0" . $name;
+	}
+
+	/**
+	 * @return list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}>
+	 */
+	public function getRenderSites(): array
+	{
+		return array_values($this->renderSites);
+	}
+
+	/**
+	 * @param array<string, mixed> $effect
+	 * @param array{file: string, line: int} $site
+	 */
+	private function anywhere(TemplateTraceState $domain, array $effect, Frame $frame, array $site): TemplateTraceState
+	{
+		$identity = $effect['identity'];
+		assert(is_string($identity));
+		if (TemplateEffects::isEngine($identity)) {
+			return $domain;
+		}
+
+		$registry = $domain->registry(TemplateTraceState::ANYWHERE);
+		$siteKey = $site['file'] . "\0" . $site['line'];
+		switch ($effect['kind']) {
+			case 'callable':
+				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG $type */
+				$type = $effect['type'];
+				$name = $effect['name'];
+				$fact = $effect['fact'];
+				assert(is_string($name) && $fact instanceof CallableFact);
+				foreach ($fact->getSites() as $factSite) {
+					$this->anywhereSites[self::anywhereKey(
+						$type,
+						$name,
+					)][$factSite['file'] . "\0" . $factSite['line']] = $factSite;
+				}
+
+				return $domain->withRegistry(
+					TemplateTraceState::ANYWHERE,
+					$registry->withCallable($type, $name, $fact),
+				);
+			case 'assign':
+				$name = $effect['name'];
+				$type = $effect['type'];
+				assert(is_string($name) && $type instanceof Type);
+				$this->anywhereSites[self::anywhereKey(TemplateRegistry::VARIABLE, $name)][$siteKey] = $site;
+
+				return $domain->withRegistry(
+					TemplateTraceState::ANYWHERE,
+					self::assigned(
+						$domain,
+						TemplateTraceState::ANYWHERE,
+						$registry,
+						$name,
+						$type,
+						$effect['part'] === true,
+						($effect['maybe'] ?? false) === true ? $frame->label() : null,
+					),
+				);
+			case 'open':
+				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE $type */
+				$type = $effect['type'];
+				/** @var CallableFact::OPEN_* $reason */
+				$reason = $effect['reason'];
+				$this->anywhereSites[self::anywhereKey(
+					'open:' . $type,
+					$frame->label() . "\0" . $reason,
+				)][$siteKey] = $site;
+
+				return $domain->withRegistry(
+					TemplateTraceState::ANYWHERE,
+					$registry->withOpening($type, $reason, $frame->label()),
+				);
+			case 'render':
+				$path = $effect['path'];
+				assert(is_string($path) || $path === null);
+				$this->renderSites[$siteKey] ??= [
+					'fileArgPresent' => $effect['hasFile'] === true,
+					'literalPath' => is_string($path) && !TemplateFiles::isAlternatives($path) ? $path : null,
+					'site' => $site,
+				];
+				$params = $effect['params'];
+				if (!is_array($params)) {
+					return $domain;
+				}
+
+				foreach ($params as [$name, $type, $maybe]) {
+					$this->anywhereSites[self::anywhereKey(TemplateRegistry::VARIABLE, $name)][$siteKey] = $site;
+					$registry = self::assigned(
+						$domain,
+						TemplateTraceState::ANYWHERE,
+						$registry,
+						$name,
+						$type,
+						false,
+						$maybe === true ? $frame->label() : null,
+					);
+				}
+
+				return $domain->withRegistry(TemplateTraceState::ANYWHERE, $registry);
+			default:
+				return $domain;
+		}
 	}
 
 	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection

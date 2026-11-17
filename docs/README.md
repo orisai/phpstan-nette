@@ -887,7 +887,9 @@ calls and in its traits, on `$this->template`, `$this->getTemplate()`, a local h
   PHPStan's `earlyTerminatingMethodCalls`. Conditions in the template itself
   (`{if $presenter->getAction() === 'add'}`) are not related to the paths.
 - A method no lifecycle path of the renderer calls (a public helper called by another class) may run before the
-  render: what it registers might exist. A control's `inject*()` methods run only when the container creates the
+  render: what it registers might exist. A renderer whose render the analysis does not see (a class handing its template to a
+  mailer, a control rendered only by a vendor base class) counts with what it registers anywhere: known where one of
+  its methods registers it on every path returning from it, possibly unknown otherwise. A control's `inject*()` methods run only when the container creates the
   control as a service with inject enabled, not when a `createComponent*()` factory does, so what they register might
   exist too.
 - `setFile()`, `render($file)` and `renderToString($file)` follow the paths too: a file set conditionally is rendered

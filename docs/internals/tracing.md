@@ -269,10 +269,13 @@ at a time nothing proves.
 
 ## The Latte domain
 
-The render walk (`PhpRenderWalk`, [latte.md](latte.md)) reads every reached method's leaves and calls through its
-summary for the class-wide facts; its recognizers (`TemplateRecognizer`: template and engine receivers, template
-writes, callables, `setFile()` and `render()` arguments, view mutations, signal wiring) read the statements.
-`RenderContextTracer` composes the lifecycles over the same summaries for the render contexts:
+`RenderContextTracer` composes the lifecycles over the method summaries for the render contexts and for the class-wide
+registrations: the template variables, filters, functions, the sites opening those sets and the render sites. The
+render walk (`PhpRenderWalk`, [latte.md](latte.md)) still reads every reached method's leaves through its summary for
+the facts the trace does not produce yet — `setFile()` targets, views and view mutations, template-class candidates,
+the `createTemplate()` control and the signal wiring the trace takes as input (*Known limitations*); its recognizers
+(`TemplateRecognizer`: template receivers, callables, `setFile()` and `render()` arguments, view mutations, signal
+wiring) read the statements.
 
 - `TemplateEffects` reads a statement's effects on template objects, named by origin: `own` (`$this->template`,
   `$this->getTemplate()` and locals assigned from them), `created` (inside a `createTemplate()` body), a local assigned
@@ -301,12 +304,24 @@ writes, callables, `setFile()` and `render()` arguments, view mutations, signal 
   `RenderContextTracer::contextsForScript()`: its top level as one path from an empty state, then every function it
   declares that the top level did not enter, from outside. An `include`/`require` statement opens every template object
   a local of the body holds (`CallableFact::OPEN_INCLUDE`): the included file runs in that scope and is not followed.
+- Every effect on a template object of the renderer other than an engine of its own is also applied to the path's
+  `anywhere` registry (`TemplateTraceState::ANYWHERE`, seeded with the `createTemplate()` override's registrations).
+  Joined per way into the class over the paths returning from it, then across the ways (`happens` where one way
+  always registers), it is the class-wide registration set a consumer falls back to where no render of the renderer
+  reaches a template ([latte.md](latte.md#render-time-filters-and-functions)); `LatteTraceHooks` keeps every site an
+  effect is applied at and every render it observes.
 - Template variables ride the same registries: an assignment (`$template->x = …`, `setParameters()`, `add()`, a
   render's parameters) sets the variable with the type `AssignedValueTyper` reads off the expression without a
   scope; joins keep `always` where every path assigns it and union the types, an assignment after a render is late
   for it, a dynamic name or an unreadable array opens the variable set ([latte.md](latte.md#template-variables-assigned-in-php)).
 
 ## Known limitations
+
+- Latte's class-wide walk (`PhpRenderWalk::walkMethod()`) still runs beside the trace for the facts above it
+  produces alone: `setFile()` targets and the discovery entries they give, views and view mutations with their
+  lifecycle phase, template-class candidates, the `createTemplate()` control, and the signal wiring (wired callback
+  names and closures) and action names the trace takes as input. It walks a first-party ancestor body once per entry
+  class.
 
 - A value a call returns is not traced as the object it may be: `$template = $this->buildTemplate()`, or
   `$this->getPresenter()` in a control, is not the traced template or renderer, so what is done to it is not read.

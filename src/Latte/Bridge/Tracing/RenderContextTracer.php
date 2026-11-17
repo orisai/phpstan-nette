@@ -5,7 +5,11 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 use Closure as PhpClosure;
 use Nette\Application\UI\Control as UiControl;
 use Nette\Application\UI\Presenter as UiPresenter;
+use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Latte\Bridge\AssignmentFact;
+use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
+use OriPhpstan\Nette\Latte\Bridge\RenderSiteFact;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
@@ -30,6 +34,7 @@ use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
+use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use function array_values;
 use function is_array;
@@ -48,8 +53,20 @@ use const SORT_STRING;
 // The renders of a renderer, path by path: the presenter or control lifecycle composed over the method
 // summaries, or a script's top level and its functions, every observed render of a template object with what is
 // registered on it at that moment.
+/**
+ * @phpstan-type ClassWide array{assignments: array<string, AssignmentFact>, filters: array<string, CallableFact>, functions: array<string, CallableFact>, openFilterSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, openFunctionSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, renderSites: list<RenderSiteFact>}
+ */
 final class RenderContextTracer
 {
+
+	private const NO_CLASS_WIDE = [
+		'assignments' => [],
+		'filters' => [],
+		'functions' => [],
+		'openFilterSites' => [],
+		'openFunctionSites' => [],
+		'renderSites' => [],
+	];
 
 	private ReflectionProvider $reflectionProvider;
 
@@ -80,6 +97,9 @@ final class RenderContextTracer
 
 	/** @var list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}> */
 	private array $located = [];
+
+	/** @var ClassWide */
+	private array $classWide = self::NO_CLASS_WIDE;
 
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -131,6 +151,7 @@ final class RenderContextTracer
 		$this->renderTargetOpeners = [];
 		$this->openedFiles = [];
 		$this->renderTargets = [];
+		$this->classWide = self::NO_CLASS_WIDE;
 		$free = Composer::freeClass($this->reflectionProvider);
 		$effects = $this->effects();
 		$hooks = new LatteTraceHooks($effects, $this->nette, null, $this->events);
@@ -229,6 +250,7 @@ final class RenderContextTracer
 		$this->renderTargetOpeners = [];
 		$this->openedFiles = [];
 		$this->renderTargets = [];
+		$this->classWide = self::NO_CLASS_WIDE;
 		$native = $class->getNativeReflection();
 		$methods = $native->getMethods();
 		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
@@ -276,10 +298,14 @@ final class RenderContextTracer
 		$initialFile = LatteTraceHooks::initialFile($creation);
 		$initial = new PathState(
 			[LatteTraceHooks::VAR_FILE => $initialFile],
-			new TemplateTraceState([TemplateTraceState::OWN => $creation], $creation),
+			new TemplateTraceState(
+				[TemplateTraceState::OWN => $creation, TemplateTraceState::ANYWHERE => $creation],
+				$creation,
+			),
 		);
 		$signals = $this->signalArms($composer, $methods, $wiredTargets, $wiredClosures);
 		$presenter = $class->is(UiPresenter::class);
+		$anywhere = null;
 
 		if ($presenter) {
 			$final = Lifecycle::presenter(
@@ -293,12 +319,20 @@ final class RenderContextTracer
 			$final = Lifecycle::control($composer, $initial, self::renderMethods($methods), $signals);
 		} else {
 			$final = [];
+			$anywhere = [];
 			foreach ($this->publicMethods($methods) as $method) {
-				foreach (Lifecycle::external($composer, $initial, $method) as $state) {
+				$returned = [];
+				foreach (Lifecycle::external($composer, $initial, $method, $returned) as $state) {
 					$final[] = $state;
+				}
+
+				foreach ($returned as $state) {
+					$anywhere[] = $state;
 				}
 			}
 		}
+
+		$anywhere ??= $final;
 
 		$contexts = [];
 		foreach (self::observations($final) as $observation) {
@@ -309,16 +343,22 @@ final class RenderContextTracer
 		$entered = $composer->getEntered();
 		$runs = [];
 		foreach ($this->unreachedMethods($methods, $entered, $createTemplate) as $method) {
+			$returned = [];
 			$runs[] = [
 				$method,
-				Lifecycle::external($composer, $initial->withVar(NetteModel::VAR_SENT, null), $method),
+				Lifecycle::external($composer, $initial->withVar(NetteModel::VAR_SENT, null), $method, $returned),
+				$returned,
 			];
 		}
 
 		$called = $composer->getCalled();
-		foreach ($runs as [$method, $states]) {
+		foreach ($runs as [$method, $states, $returned]) {
 			if ($this->runsOnlyThroughItsCalls($method, $called)) {
 				continue;
+			}
+
+			foreach ($returned as $state) {
+				$anywhere[] = $state;
 			}
 
 			$reason = sprintf(
@@ -363,8 +403,152 @@ final class RenderContextTracer
 		}
 
 		$this->located = $effects->getLocated();
+		$this->classWide = self::classWide($anywhere, $creation, $hooks);
 
 		return $this->facts($contexts, $external, $relativize);
+	}
+
+	// What the class registers on its template objects wherever its paths do it: certain when every path of one way
+	// into the class's code - an action, a render method, a method called from outside - returning from it does, maybe
+	// otherwise. The renderer's registrations where no render of it is seen.
+
+	/**
+	 * @param list<PathState> $states
+	 * @return ClassWide
+	 */
+	private static function classWide(array $states, TemplateRegistry $creation, LatteTraceHooks $hooks): array
+	{
+		$byEntry = [];
+		foreach ($states as $state) {
+			$domain = $state->getDomain();
+			if (!$domain instanceof TemplateTraceState) {
+				continue;
+			}
+
+			$entry = (string) $state->getVar(NetteModel::VAR_ENTRY);
+			$registry = $domain->registry(TemplateTraceState::ANYWHERE);
+			$byEntry[$entry] = isset($byEntry[$entry])
+				? $byEntry[$entry]->joinedWith($registry, 'conditionally')
+				: $registry;
+		}
+
+		$joined = null;
+		foreach ($byEntry as $registry) {
+			$joined = $joined === null ? $registry : self::eitherOf($joined, $registry);
+		}
+
+		$joined ??= $creation;
+		$sites = $hooks->getAnywhereSites();
+
+		$assignments = [];
+		foreach ($joined->getVariables() as $name => $assignment) {
+			$assignments[$name] = new AssignmentFact(
+				AssignedValueTyper::describe($assignment['type']),
+				$assignment['always'] ? Certainty::HAPPENS : Certainty::MAYBE,
+				self::sortedSites($sites[LatteTraceHooks::anywhereKey(TemplateRegistry::VARIABLE, $name)] ?? []),
+			);
+		}
+
+		$callables = [TemplateRegistry::FILTER => [], TemplateRegistry::FUNCTION => []];
+		foreach ($callables as $type => $facts) {
+			foreach ($joined->getCallables($type) as $name => $registration) {
+				$fact = $registration['fact'];
+				$facts[$name] = new CallableFact(
+					$fact->getName(),
+					$fact->getKind(),
+					$fact->getTarget(),
+					$fact->isContentAware(),
+					$registration['always'] ? Certainty::HAPPENS : Certainty::MAYBE,
+					$sites[LatteTraceHooks::anywhereKey($type, $name)] ?? $fact->getSites(),
+				);
+			}
+
+			$callables[$type] = $facts;
+		}
+
+		$open = [TemplateRegistry::FILTER => [], TemplateRegistry::FUNCTION => []];
+		foreach ($joined->getOpenings() as $opening) {
+			if ($opening['type'] !== TemplateRegistry::FILTER && $opening['type'] !== TemplateRegistry::FUNCTION) {
+				continue;
+			}
+
+			$key = LatteTraceHooks::anywhereKey(
+				'open:' . $opening['type'],
+				$opening['method'] . "\0" . $opening['reason'],
+			);
+			foreach (self::sortedSites($sites[$key] ?? []) as $site) {
+				$open[$opening['type']][] = $site + ['method' => $opening['method'], 'reason' => $opening['reason']];
+			}
+		}
+
+		$renderSites = [];
+		foreach ($hooks->getRenderSites() as $found) {
+			$renderSites[] = new RenderSiteFact($found['fileArgPresent'], $found['literalPath'], $found['site']);
+		}
+
+		return [
+			'assignments' => $assignments,
+			'filters' => $callables[TemplateRegistry::FILTER],
+			'functions' => $callables[TemplateRegistry::FUNCTION],
+			'openFilterSites' => $open[TemplateRegistry::FILTER],
+			'openFunctionSites' => $open[TemplateRegistry::FUNCTION],
+			'renderSites' => $renderSites,
+		];
+	}
+
+	// What either registry has: always where one of them always has it.
+	private static function eitherOf(TemplateRegistry $left, TemplateRegistry $right): TemplateRegistry
+	{
+		foreach ([TemplateRegistry::FILTER, TemplateRegistry::FUNCTION, TemplateRegistry::TAG] as $type) {
+			$own = $left->getCallables($type);
+			foreach ($right->getCallables($type) as $name => $registration) {
+				$existing = $own[$name] ?? null;
+				$left = $left->withRegistration($type, $name, $existing === null ? $registration : [
+					'always' => $existing['always'] || $registration['always'],
+					'fact' => $existing['fact']->mergedWith($registration['fact']),
+					'reason' => $existing['always'] || $registration['always']
+						? null
+						: $existing['reason'] ?? $registration['reason'],
+				]);
+			}
+		}
+
+		$own = $left->getVariables();
+		foreach ($right->getVariables() as $name => $assignment) {
+			$existing = $own[$name] ?? null;
+			$left = $left->withAssignment($name, $existing === null ? $assignment : [
+				'always' => $existing['always'] || $assignment['always'],
+				'type' => TypeCombinator::union($existing['type'], $assignment['type']),
+				'reason' => $existing['always'] || $assignment['always']
+					? null
+					: $existing['reason'] ?? $assignment['reason'],
+			]);
+		}
+
+		foreach ($right->getOpenings() as $opening) {
+			$left = $left->withOpening($opening['type'], $opening['reason'], $opening['method']);
+		}
+
+		return $left;
+	}
+
+	/**
+	 * @param list<array{file: string, line: int}> $sites
+	 * @return list<array{file: string, line: int}>
+	 */
+	private static function sortedSites(array $sites): array
+	{
+		usort($sites, static fn (array $a, array $b): int => [$a['file'], $a['line']] <=> [$b['file'], $b['line']]);
+
+		return $sites;
+	}
+
+	/**
+	 * @return ClassWide
+	 */
+	public function getClassWide(): array
+	{
+		return $this->classWide;
 	}
 
 	/**

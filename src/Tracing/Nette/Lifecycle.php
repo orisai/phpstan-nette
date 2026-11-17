@@ -148,12 +148,19 @@ final class Lifecycle
 		return $flow->states(Flow::NEXT);
 	}
 
-	// A method called from outside the class, at a time nothing proves: it runs after the constructor only.
+	// A method called from outside the class, at a time nothing proves: it runs after the constructor only. The paths
+	// returning from the method are also handed back on their own.
 
 	/**
+	 * @param list<PathState> $returned
 	 * @return list<PathState>
 	 */
-	public static function external(Composer $composer, PathState $initial, ReflectionMethod $method): array
+	public static function external(
+		Composer $composer,
+		PathState $initial,
+		ReflectionMethod $method,
+		array &$returned
+	): array
 	{
 		$final = [];
 		$live = self::constructed(
@@ -164,7 +171,8 @@ final class Lifecycle
 		);
 		$flow = $composer->invoke($method, $live);
 		self::collect($flow, $final);
-		foreach ($flow->states(Flow::NEXT) as $end) {
+		$returned = $flow->states(Flow::NEXT);
+		foreach ($returned as $end) {
 			$final[] = $end;
 		}
 

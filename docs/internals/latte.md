@@ -1028,19 +1028,24 @@ it as a registered function. A function taking the template as its first paramet
 `FunctionExecutor` passes it in) is checked without it. Every supported Latte line has `Engine::addFunction()`
 (Latte 2 since 2.6; the supported Latte 2 line is 2.11).
 
-**Harvest — the variable walk.** `PhpRenderWalk::extractTemplateWritesFromMethod()` is one leaf pass
-for both template writes: a `$receiver->x = …` assignment and a `$receiver->addFilter(…)` statement are
-recorded when the receiver passes the same `TemplateRecognizer::isTemplateReceiver()` predicate (the trusted
-`isTemplateOrigin()` boundary or a template-provenanced local) that `setFile()` and `render()` sites
-use; filters also accept the engine (`isTemplateEngineOf()`: `getLatte()` on such a receiver, or a local
-assigned from one). The leaves are the statements of the method's summary ([tracing.md](tracing.md)), so a
-statement in a `try`, `catch` or `finally` block, or in a bare `{ … }` block, is read like any other: a
-`catch` lowers it to `maybe` like a branch does. Every method the walk reaches is walked — the class's ancestors, the helpers it
-calls, overridden `createTemplate()` bodies, lifecycle hooks — and so are the methods first-party traits
-give each class of the chain (`declaredMethodNodes()`): a trait's `createTemplate()` override or
-lifecycle hook is called by the vendor, never by a walked method. The result is `PhpRenderFacts`'
-`filters` (one `CallableFact` per name) and `hasOpenFilterSet`, persisted with the facts
-(`PhpFactsCache::FORMAT_VERSION` 18, with the render contexts below).
+**Harvest — the class-wide registrations.** The class-wide `filters`, `functions`, their open sites, the
+`assignments` and the render sites come from the path trace ([tracing.md](tracing.md#the-latte-domain)), not from a
+walk of their own: every effect a path applies to a template object of the renderer — its own template, the one a
+`createTemplate()` override builds, a local holding one, a fresh one, the engine of any of them, but not an engine of
+its own — is also applied to the path's `anywhere` registry (`TemplateTraceState::ANYWHERE`, seeded with what the
+`createTemplate()` override registers). The registries of the paths returning from one way into the class — an
+action, a render method, a method called from outside, a method no lifecycle path calls — join as every path does
+(a registration one path lacks is `maybe`); a way leaving by a throw, an exit or an abort renders nothing and does
+not count. Across the ways a registration is `happens` when one way always makes it: a renderer whose render the
+trace does not see is rendered after one of them. Every statement the trace reads counts, so a registration in a
+helper called conditionally is `maybe`, one in a followed vendor body, a foreign body or a closure handed to a call
+counts like the others, and a template handed to code the trace does not read opens the set
+(`CallableFact::OPEN_UNREAD_CALL`, `OPEN_STORED`, …) as it does in the render contexts. Within one path a later
+registration of a name replaces the earlier one, as Latte's `addFilter()` does. The sites are every statement any
+path applied the registration at. A statement in a `try`, `catch` or `finally` block is read where its paths run: a
+registration in a `try` body with a `catch` is `maybe`, because the path through the `catch` lacks it. The result is
+`PhpRenderFacts`' `filters` (one `CallableFact` per name) and `hasOpenFilterSet`, persisted with the facts
+(`PhpFactsCache::FORMAT_VERSION` 31).
 
 **Callables** (`TemplateRecognizer::classifyFilterCallable()`), all resolved through PHPStan reflection, never runtime
 autoloading:
@@ -1438,8 +1443,8 @@ The dump lists the facts by domain, one line each:
   site,
 - **setFile targets** — kind (`literal` with the resolved path, `convention`, `opaque`) plus
   certainty and site,
-- **render sites** — `render()`/`renderToString()` calls: site plus the literal file argument, `(file arg, non-literal)` or
-  `(no file arg)`,
+- **render sites** — `render()`/`renderToString()` calls the path trace observes: site plus the file argument when it
+  resolves to one literal (a method returning a literal included), `(file arg, non-literal)` or `(no file arg)`,
 - **filters** — only when the class registers any: `name: kind target (certainty) @ file:line` per
   filter (a stub prints its kind only), the header marked `(open: …)` for a dynamic name or a filter
   loader,

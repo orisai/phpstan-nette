@@ -3569,7 +3569,7 @@
         "renderSites": [
             {
                 "fileArgPresent": true,
-                "literalPath": null,
+                "literalPath": "fleet-picked-03.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetRender03Presenter.php",
                     "line": 16

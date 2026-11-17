@@ -6,14 +6,16 @@ use OriPhpstan\Nette\Tracing\Compose\DomainState;
 use function assert;
 
 // The Latte domain on one path: the registries of the template objects it holds - the renderer's own template
-// ('own'), the one a createTemplate() override builds ('created'), templates held in locals or created in place -
-// and the renders observed so far.
+// ('own'), the one a createTemplate() override builds ('created'), templates held in locals or created in place -,
+// what the path registered on any of them ('anywhere') and the renders observed so far.
 final class TemplateTraceState implements DomainState
 {
 
 	public const OWN = 'own';
 
 	public const CREATED = 'created';
+
+	public const ANYWHERE = '*';
 
 	/** @var array<string, TemplateRegistry> */
 	private array $registries;
@@ -42,7 +44,8 @@ final class TemplateTraceState implements DomainState
 
 	public function registry(string $identity): TemplateRegistry
 	{
-		return $this->registries[$identity] ?? ($identity === self::OWN ? $this->creation : TemplateRegistry::empty());
+		return $this->registries[$identity]
+			?? ($identity === self::OWN || $identity === self::ANYWHERE ? $this->creation : TemplateRegistry::empty());
 	}
 
 	public function withRegistry(string $identity, TemplateRegistry $registry): self
