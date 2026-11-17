@@ -26,8 +26,34 @@ Architecture, invariants, cache design, test layout and known limitations, for s
 - [performance.md](performance.md) – measuring and profiling without fooling yourself, debugging a segfault
 - [follow-ups.md](follow-ups.md) – known open work and accepted residuals
 
-The [library-wide notes](#library-wide-notes) below cover the configuration guard, result-cache dependency tracking,
-test layout, dependency profiles, static analysis and running the gates.
+The [library-wide notes](#library-wide-notes) below cover the architecture, the configuration guard, result-cache
+dependency tracking, test layout, dependency profiles, static analysis and running the gates.
+
+## Architecture
+
+The areas are namespaces under `OriPhpstan\Nette` (`src/<Area>/`). The directions follow the owner's
+[architecture rulings](design-rulings.md#architecture); the phpat rules in `tests/Architecture/LayeringTest.php` pin
+every one of them ([testing.md](testing.md#architecture-rules)).
+
+| Area | May depend on | Never on |
+|---|---|---|
+| `Tracing` (core) | itself, PHPStan, PhpParser, PHP | any area |
+| `NetteTracing` | `Tracing` | any other area |
+| `Support` | – | any area |
+| `Configuration` (base) | – | any area, `Support` included |
+| `Component` | `Configuration` | `Forms`, `Latte`, `LatteForms`, `Dic`, the tracing |
+| `Dic` | `Configuration`, `Support` | `Component`, `Forms`, `Latte`, `LatteForms`, the tracing |
+| `Forms` | `Component`, `Configuration`, `Support` | `Latte`, `LatteForms`, `Dic`, the tracing |
+| `Latte` | `Tracing`, `NetteTracing`, `Component\Shape`, `Configuration`, `Support` | `Forms`, `LatteForms`, `Dic`, the rest of `Component` |
+| `LatteForms` (bridge) | the extension points of `Latte` and `Forms`, `Component\Shape`, `Configuration`, `Support` | `Dic`, the tracing, any other class of `Latte` or `Forms` |
+
+- What Forms and Latte share with components lives in `Component\Shape`: `Certainty` and the name syntax of
+  `ComponentPath` ([component.md](component.md)).
+- The bridge's extension points — the classes of Latte and Forms it may name — are listed in
+  [latte-forms.md](latte-forms.md#for-maintainers). The form-macro sites it reads (`Latte\Forms`) are extracted by
+  the Latte version adapters and read by no other Latte class ([follow-ups](follow-ups.md#architecture)).
+- Each area contributes its own configuration checks to the base (see [configuration guard](#configuration-guard)).
+- No library class depends on `Tests\`.
 
 ## Library-wide notes
 

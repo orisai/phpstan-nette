@@ -75,17 +75,23 @@ With the right ruleset, `csf` still corrupts a docblock with a double-quoted phr
 
 `tests/Architecture/LayeringTest.php` holds [phpat](https://github.com/carlosas/phpat) rules (0.11, the line running on
 PHP 7.4 and PHPStan 2), registered in `tools/phpstan.common.neon` as services tagged `phpat.test`: `make phpstan` reports
-a violation like any other error, in every profile with static analysis. The rules pin the directions that hold:
+a violation like any other error, in every profile with static analysis. The rules pin the directions of the
+[architecture overview](README.md#architecture):
 
 - the tracing core (`Tracing`) depends only on itself, PHPStan, PhpParser and PHP's own classes (the global namespace);
 - `NetteTracing` depends on no area but the core: not on `Latte`, `LatteForms`, `Forms`, `Component`, `Dic`,
   `Configuration` or `Support`;
 - `Support` depends on no area;
+- the `Configuration` base depends on no area, `Support` included;
 - `Dic` depends on no other feature (`Component`, `Forms`, `Latte`, `LatteForms`, the tracing);
-- `Forms` depends neither on `Latte`, `LatteForms`, `Dic` nor the tracing;
-- `Latte` depends neither on `LatteForms`, `Dic` nor `Component`;
+- `Component` depends on no other feature (`Dic`, `Forms`, `Latte`, `LatteForms`, the tracing);
+- `Forms` depends neither on `Latte`, `LatteForms`, `Dic` nor the tracing (`Component` is allowed);
+- `Latte` depends neither on `Forms`, `LatteForms` nor `Dic`, and of `Component` only on `Component\Shape`;
+- no `Latte` class outside `Latte\Version` and `Latte\Forms` reads the form-macro sites (`Latte\Forms`);
+- `LatteForms` depends neither on `Dic` nor the tracing, and of `Latte` and `Forms` only on the classes listed as
+  their extension points in [latte-forms.md](latte-forms.md#for-maintainers);
 - no library class depends on `Tests\`.
 
-Directions that do not hold today have no rule: `Component` and `Forms` depend on each other, `Latte` reads `Forms`
-(`Shape\Certainty`, `Shape\ComponentPath`) directly rather than through `LatteForms`, and `Configuration` reads `Forms`,
-`Latte` and `Support`. Each rule was proven to bite by a class adding a forbidden reference in the area.
+Each rule was proven to bite by a class adding a forbidden reference in the area, and the allowed directions
+(`Forms` to `Component`, `Latte` to `Component\Shape`, the bridge to an extension point) by a reference staying silent.
+A new reach of the bridge into Latte or Forms is a new extension point: add it to the rule's exclusions deliberately.
