@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures;
 
 use Closure;
 use Exception;
+use stdClass;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Outside\ComposerOutside;
 use Throwable;
 
@@ -157,6 +158,27 @@ abstract class ComposerBase
 	private function byReference(&$value): void
 	{
 		mark('byReferenceEntered');
+	}
+
+	public function values(): void
+	{
+		$made = new stdClass();
+		$alias = $made;
+		mark('alias', $alias);
+		mark('returned', $this->give($alias));
+		$replaced = $made;
+		$replaced = 1;
+		mark('replaced', $replaced);
+		$carried = null;
+		foreach ([1, 2] as $item) {
+			mark('carried', $carried);
+			$carried = $made;
+		}
+	}
+
+	private function give(object $value): object
+	{
+		return $value;
 	}
 
 }

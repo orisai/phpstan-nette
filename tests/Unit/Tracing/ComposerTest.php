@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
+use OriPhpstan\Nette\Tracing\Compose\Values;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
@@ -16,6 +17,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
@@ -28,9 +30,12 @@ use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\ComposerChild;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Outside\ComposerOutside;
+use function array_keys;
 use function assert;
+use function implode;
 use function in_array;
 use function realpath;
+use function sort;
 use function strlen;
 use function strncmp;
 use function strtolower;
@@ -75,6 +80,21 @@ final class ComposerTest extends PHPStanTestCase
 	public function testSwitchFallsThroughUntilABreak(): void
 	{
 		self::assertSame(['one' => 'maybe', 'other' => 'maybe', 'two' => 'maybe'], $this->marks('switches'));
+	}
+
+	// A local holds what it was last assigned, an alias and a returned value the same object, and a value a loop's run
+	// leaves for the next one is held there.
+	public function testLocalsHoldTheObjectsAssignedToThem(): void
+	{
+		self::assertSame(
+			[
+				'alias:made' => 'always',
+				'carried:made' => 'maybe',
+				'replaced:' => 'always',
+				'returned:made' => 'always',
+			],
+			$this->marks('values'),
+		);
 	}
 
 	public function testRecursionStopsAndCallsBindForTheTracedClass(): void
@@ -134,8 +154,15 @@ final class ComposerTest extends PHPStanTestCase
 					) {
 						$domain = $state->getDomain();
 						assert($domain instanceof MarkState);
+						$mark = $stmt->expr->args[0]->value->value;
+						$held = $stmt->expr->args[1] ?? null;
+						if ($held instanceof Arg) {
+							$ids = array_keys(Values::of($held->value, $frame, $state, $this));
+							sort($ids);
+							$mark .= ':' . implode(',', $ids);
+						}
 
-						return $state->withDomain($domain->with($stmt->expr->args[0]->value->value));
+						return $state->withDomain($domain->with($mark));
 					}
 
 					return $state;
@@ -151,7 +178,12 @@ final class ComposerTest extends PHPStanTestCase
 					return $target->getName() === 'modelled';
 				}
 
-				public function handsOver(CallLike $call, Frame $frame): bool
+				public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
+				{
+					return $expr instanceof New_ ? ['made' => true] : [];
+				}
+
+				public function handsOver(CallLike $call, Frame $frame, PathState $state): bool
 				{
 					foreach ($call->getArgs() as $arg) {
 						if ($arg->value instanceof Variable && in_array($arg->value->name, ['traced', 'value'], true)) {

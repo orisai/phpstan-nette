@@ -42,9 +42,17 @@ interface TraceHooks
 	// Whether a branch condition holds on a path: true, false, or null when that path does not decide it.
 	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool;
 
-	// Whether the call hands a value the domain traces over: as its receiver, as an argument, nested in one, or
-	// captured by reference by a closure it is passed. Only then is a body of another object followed.
-	public function handsOver(CallLike $call, Frame $frame): bool;
+	// Whether the call hands a value the domain traces over on the path: as its receiver, as an argument, nested in
+	// one, or captured by reference by a closure it is passed. Only then is a body of another object followed.
+	public function handsOver(CallLike $call, Frame $frame, PathState $state): bool;
+
+	// The objects of the domain an expression the core does not read may evaluate to on the path (`Values`): a
+	// property, a call nothing entered, an object created in place. A local it is assigned to is named.
+
+	/**
+	 * @return array<string, true>
+	 */
+	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array;
 
 	// A call whose body is not read: what it is handed may have changed in any way.
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState;

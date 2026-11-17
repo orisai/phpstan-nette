@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Tracing\Ir\Node;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
 use PhpParser\Node as AstNode;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\AssignOp\Coalesce as AssignCoalesce;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
@@ -23,6 +24,7 @@ use PhpParser\Node\Expr\BinaryOp\LogicalOr;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Exit_;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\Match_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
@@ -30,6 +32,7 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Throw_;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Stmt;
@@ -58,6 +61,7 @@ use PhpParser\NodeFinder;
 use function array_merge;
 use function count;
 use function is_array;
+use function is_string;
 
 final class SummaryBuilder
 {
@@ -166,7 +170,11 @@ final class SummaryBuilder
 
 		if ($stmt instanceof Foreach_) {
 			$program = self::evaluated($stmt->expr, $closures);
-			$program[] = new Loop(self::statements($stmt->stmts, $closures), false);
+			$program[] = new Loop(
+				self::statements($stmt->stmts, $closures),
+				false,
+				self::variableNames([$stmt->keyVar, $stmt->valueVar]),
+			);
 
 			return $program;
 		}
@@ -238,6 +246,29 @@ final class SummaryBuilder
 		}
 
 		return $program;
+	}
+
+	/**
+	 * @param array<AstNode|null> $targets
+	 * @return list<string>
+	 */
+	private static function variableNames(array $targets): array
+	{
+		$names = [];
+		foreach ($targets as $target) {
+			if ($target instanceof Variable && is_string($target->name)) {
+				$names[] = $target->name;
+			} elseif ($target instanceof List_ || $target instanceof Array_) {
+				$items = [];
+				foreach ($target->items as $item) {
+					$items[] = $item === null ? null : $item->value;
+				}
+
+				$names = array_merge($names, self::variableNames($items));
+			}
+		}
+
+		return $names;
 	}
 
 	// A condition or a loop header: its calls, then the expression itself as a statement a domain reads, as it is

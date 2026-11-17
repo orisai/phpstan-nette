@@ -10,10 +10,13 @@ use OriPhpstan\Nette\Tracing\Ir\Leaf;
 use OriPhpstan\Nette\Tracing\Ir\Loop;
 use OriPhpstan\Nette\Tracing\Ir\Node;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
+use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
+use PhpParser\Node as AstNode;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
@@ -112,6 +115,12 @@ final class Composer
 	/** @var array<string, bool> */
 	private array $never = [];
 
+	/** @var array<string, int> */
+	private array $live = [];
+
+	/** @var array<string, array<string, array<string, true>>> */
+	private array $environments = [];
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
@@ -207,7 +216,7 @@ final class Composer
 		$key = $file . ':' . $node->name->toString();
 		$this->readFiles[$file] = true;
 		$frame = new Frame($free, $free, $node->name->toString(), $file, $key, $node, null, null, $label);
-		$flow = $this->body($frame, $key, false, $states);
+		$flow = $this->leaving($this->body($frame, $key, false, $states), $frame, null, null);
 
 		return self::returning($flow, self::reasonFor($frame));
 	}
@@ -310,12 +319,15 @@ final class Composer
 			null,
 			null,
 			$enclosing !== null && $enclosing->isForeign(),
-			$enclosing === null ? null : $enclosing->boundThis(),
 			$enclosing,
 		);
+		$states = $enclosing === null ? $states : $this->captured($closure, $frame, $enclosing, $states);
 		$flow = $this->body($frame, $key, !$this->boundary->isFirstParty($file), $states);
+		if ($enclosing !== null) {
+			$flow = self::capturedBack($closure, $frame, $enclosing, $flow);
+		}
 
-		return self::returning($flow, self::reasonFor($frame));
+		return self::returning($this->leaving($flow, $frame, null, null), self::reasonFor($frame));
 	}
 
 	private static function methodLabel(ReflectionMethod $target): string
@@ -338,8 +350,9 @@ final class Composer
 
 			if ($node instanceof Leaf) {
 				$next = [];
+				$stmt = $node->getStmt();
 				foreach ($states as $state) {
-					$next[] = $this->hooks->leaf($node->getStmt(), $frame, $state);
+					$next[] = Values::assigned($stmt, $frame, $this->hooks->leaf($stmt, $frame, $state), $this->hooks);
 				}
 
 				$states = $next;
@@ -403,7 +416,7 @@ final class Composer
 				$states,
 				$frame->getEntryClass(),
 				$frame->isForeign(),
-				$frame->boundThis(),
+				$call instanceof StaticCall ? new Variable('this') : $call->var,
 			);
 		}
 
@@ -418,11 +431,29 @@ final class Composer
 			}
 		}
 
-		if (!$this->hooks->handsOver($call, $frame)) {
-			return Flow::of($states);
+		[$handing, $passing] = $this->handing($call, $frame, $states);
+		$out = Flow::of($passing);
+		$groups = [];
+		foreach ($handing as $state) {
+			$receiver = $this->foreignReceiver($call, $frame, $state);
+			$group = $receiver === null ? '' : $receiver->getName();
+			$groups[$group][0] = $receiver;
+			$groups[$group][1][] = $state;
 		}
 
-		$receiver = $this->foreignReceiver($call, $frame);
+		foreach ($groups as [$receiver, $group]) {
+			$out->absorb($this->foreignCall($call, $frame, $group, $receiver), self::reasonFor($frame));
+		}
+
+		return $out;
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @param list<PathState> $states
+	 */
+	private function foreignCall($call, Frame $frame, array $states, ?ClassReflection $receiver): Flow
+	{
 		$target = $receiver === null || !$call->name instanceof Identifier
 			? null
 			: $this->calls->nativeMethodOn($receiver, $call->name->toString());
@@ -444,8 +475,29 @@ final class Composer
 			$states,
 			$receiver,
 			true,
-			$call instanceof StaticCall ? null : [$call->var, $frame],
+			$call instanceof StaticCall ? null : $call->var,
 		);
+	}
+
+	// The paths on which the call hands over a traced value, and those on which it does not.
+
+	/**
+	 * @param list<PathState> $states
+	 * @return array{list<PathState>, list<PathState>}
+	 */
+	private function handing(CallLike $call, Frame $frame, array $states): array
+	{
+		$handing = [];
+		$passing = [];
+		foreach ($states as $state) {
+			if ($this->hooks->handsOver($call, $frame, $state)) {
+				$handing[] = $state;
+			} else {
+				$passing[] = $state;
+			}
+		}
+
+		return [$handing, $passing];
 	}
 
 	// An event of the receiver: each handler known runs as an arm the path may skip, and the handlers appended by code
@@ -487,11 +539,11 @@ final class Composer
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
-	private function foreignReceiver($call, Frame $frame): ?ClassReflection
+	private function foreignReceiver($call, Frame $frame, PathState $state): ?ClassReflection
 	{
 		if ($call instanceof StaticCall) {
 			if (!$call->class instanceof Name) {
-				return $this->hooks->receiverClass($call->class, $frame);
+				return $this->receiverClass($call->class, $frame, $state);
 			}
 
 			$name = $call->class->toString();
@@ -502,13 +554,20 @@ final class Composer
 			return $this->reflectionProvider->hasClass($name) ? $this->reflectionProvider->getClass($name) : null;
 		}
 
-		return $this->hooks->receiverClass($call->var, $frame);
+		return $this->receiverClass($call->var, $frame, $state);
+	}
+
+	// A value that is the traced object dispatches on the traced class.
+	private function receiverClass(Expr $receiver, Frame $frame, PathState $state): ?ClassReflection
+	{
+		return isset(Values::of($receiver, $frame, $state, $this->hooks)[ValueId::ENTRY])
+			? $this->entryClass
+			: $this->hooks->receiverClass($receiver, $frame);
 	}
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall|New_ $call
 	 * @param list<PathState> $states
-	 * @param array{Expr, Frame}|null $boundThis
 	 */
 	private function dispatch(
 		ReflectionMethod $target,
@@ -517,7 +576,7 @@ final class Composer
 		array $states,
 		ClassReflection $entryClass,
 		bool $foreign,
-		?array $boundThis
+		?Expr $receiver
 	): Flow
 	{
 		if ($this->hooks->skipsCall($target, $frame)) {
@@ -531,7 +590,7 @@ final class Composer
 		$file = $target->getFileName();
 		if ($file !== false && $this->boundary->isFirstParty($file)) {
 			$refusal = null;
-			$flow = $this->enter($target, $file, $states, $frame, $call, $entryClass, $foreign, $boundThis, $refusal);
+			$flow = $this->enter($target, $file, $states, $frame, $call, $entryClass, $foreign, $receiver, $refusal);
 			if ($flow === null) {
 				return $this->opaque(
 					$call,
@@ -586,7 +645,7 @@ final class Composer
 		$refusal = null;
 		$flow = $file === false || !$this->boundary->isReadable($file)
 			? null
-			: $this->enter($target, $file, $states, $frame, $call, $entryClass, $foreign, $boundThis, $refusal);
+			: $this->enter($target, $file, $states, $frame, $call, $entryClass, $foreign, $receiver, $refusal);
 
 		return $flow ?? $this->opaque(
 			$call,
@@ -632,11 +691,20 @@ final class Composer
 		}
 
 		$constructor = $class->getNativeReflection()->getConstructor();
-		if ($constructor === null || !$this->hooks->handsOver($call, $frame)) {
+		if ($constructor === null) {
 			return Flow::of($states);
 		}
 
-		return $this->dispatch($constructor, $call, $frame, $states, $class, true, null);
+		[$handing, $passing] = $this->handing($call, $frame, $states);
+		$out = Flow::of($passing);
+		if ($handing !== []) {
+			$out->absorb(
+				$this->dispatch($constructor, $call, $frame, $handing, $class, true, null),
+				self::reasonFor($frame),
+			);
+		}
+
+		return $out;
 	}
 
 	// A closure handed to a call may run there, later, or never: its body runs as an arm the path may skip.
@@ -684,14 +752,20 @@ final class Composer
 		array $states
 	): Flow
 	{
-		if ($handed === [] || ($reason !== OpaqueCall::UNBOUND && !$this->hooks->handsOver($call, $frame))) {
+		if ($handed === []) {
 			return Flow::of($states);
 		}
 
 		$opaque = new OpaqueCall($call, $reason, $callee, $handed);
 		$flow = new Flow();
 		foreach ($states as $state) {
-			$flow->add(Flow::NEXT, $this->hooks->opaqueCall($opaque, $frame, $state), '');
+			$flow->add(
+				Flow::NEXT,
+				$reason === OpaqueCall::UNBOUND || $this->hooks->handsOver($call, $frame, $state)
+					? $this->hooks->opaqueCall($opaque, $frame, $state)
+					: $state,
+				'',
+			);
 		}
 
 		return $flow;
@@ -790,7 +864,6 @@ final class Composer
 
 	/**
 	 * @param list<PathState> $states
-	 * @param array{Expr, Frame}|null $boundThis
 	 * @param OpaqueCall::*|null $refusal
 	 */
 	private function enter(
@@ -801,7 +874,7 @@ final class Composer
 		?CallLike $call,
 		ClassReflection $entryClass,
 		bool $foreign,
-		?array $boundThis,
+		?Expr $receiver,
 		?string &$refusal
 	): ?Flow
 	{
@@ -853,9 +926,13 @@ final class Composer
 			$call,
 			null,
 			$foreign,
-			$boundThis,
 		);
-		$flow = $this->body($frame, $key, $vendor, $states);
+		$flow = $this->leaving(
+			$this->body($frame, $key, $vendor, $this->bound($frame, $caller, $receiver, $states)),
+			$frame,
+			$caller,
+			$call,
+		);
 
 		$out = self::returning($flow, self::reasonFor($frame));
 		if ($this->declaresNever($target)) {
@@ -866,6 +943,206 @@ final class Composer
 		return $caller === null || $call === null ? $out : $this->unbound($out, $call, $node, $caller);
 	}
 
+	// The locals a body starts with on each path: its parameters hold what the caller's arguments hold, and the $this
+	// of a foreign body what its receiver holds in the caller.
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function bound(Frame $frame, ?Frame $caller, ?Expr $receiver, array $states): array
+	{
+		if ($caller === null) {
+			return $states;
+		}
+
+		$node = $frame->getNode();
+		$activation = $frame->activation();
+		$bound = [];
+		foreach ($states as $state) {
+			$entering = $state;
+			if ($frame->isForeign() && $receiver !== null) {
+				$entering = $entering->withLocal(
+					$activation,
+					ValueId::THIS,
+					Values::of($receiver, $caller, $state, $this->hooks),
+				);
+			}
+
+			foreach ($node->params as $param) {
+				if (!$param->var instanceof Variable || !is_string($param->var->name)) {
+					continue;
+				}
+
+				$argument = $frame->boundParameter($param->var->name);
+				if ($argument === null || $argument[1] !== $caller) {
+					continue;
+				}
+
+				$entering = $entering->withLocal(
+					$activation,
+					$param->var->name,
+					Values::of($argument[0], $caller, $state, $this->hooks),
+				);
+			}
+
+			$bound[] = $entering;
+		}
+
+		return $bound;
+	}
+
+	// The paths leaving a body drop its locals; what a returning path's body returned is the result of the call.
+	private function leaving(Flow $flow, Frame $frame, ?Frame $caller, ?CallLike $call): Flow
+	{
+		$activation = $frame->activation();
+		$out = new Flow();
+		foreach ($flow->buckets() as $bucket) {
+			foreach ($flow->states($bucket) as $state) {
+				$returned = $bucket === Flow::RETURN ? $state->local($activation, ValueId::RETURNED) : [];
+				$state = $state->withoutActivation($activation);
+				if ($returned !== [] && $caller !== null && $call !== null) {
+					$state = $state->withLocal($caller->activation(), ValueId::result($call), $returned);
+				}
+
+				$out->add($bucket, $state, '');
+			}
+		}
+
+		return $out;
+	}
+
+	// A closure starts with what it captures from the frame it is written in: its `use` variables, or every variable
+	// of an arrow function that is not its parameter, and the $this of that frame. A closure run after that frame
+	// returned (an event handler) captures what any assignment of the frame's body may have left in a variable.
+
+	/**
+	 * @param Closure|ArrowFunction $closure
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function captured($closure, Frame $frame, Frame $enclosing, array $states): array
+	{
+		$activation = $frame->activation();
+		$outer = $enclosing->activation();
+		$live = isset($this->live[$outer]);
+		$parameters = [];
+		foreach ($closure->params as $param) {
+			if ($param->var instanceof Variable && is_string($param->var->name)) {
+				$parameters[$param->var->name] = true;
+			}
+		}
+
+		$bound = [];
+		foreach ($states as $state) {
+			$entering = $frame->isForeign()
+				? $state->withLocal($activation, ValueId::THIS, $state->local($outer, ValueId::THIS))
+				: $state;
+			$locals = $live ? $state->locals($outer) : $this->environment($enclosing, $state);
+			if ($closure instanceof ArrowFunction) {
+				foreach ($locals as $name => $ids) {
+					if (!isset($parameters[$name]) && strncmp($name, "\0", 1) !== 0) {
+						$entering = $entering->withLocal($activation, $name, $ids);
+					}
+				}
+			} else {
+				foreach ($closure->uses as $use) {
+					if (is_string($use->var->name)) {
+						$entering = $entering->withLocal($activation, $use->var->name, $locals[$use->var->name] ?? []);
+					}
+				}
+			}
+
+			$bound[] = $entering;
+		}
+
+		return $bound;
+	}
+
+	/**
+	 * @return array<string, array<string, true>>
+	 */
+	private function environment(Frame $frame, PathState $state): array
+	{
+		$activation = $frame->activation();
+		if (isset($this->environments[$activation])) {
+			return $this->environments[$activation];
+		}
+
+		$node = $frame->getNode();
+		$assigns = [];
+		foreach (BodyNodes::find(
+			$node instanceof ArrowFunction ? [$node->expr] : ($node->stmts ?? []),
+			static fn (AstNode $candidate): bool => $candidate instanceof Assign
+				&& $candidate->var instanceof Variable
+				&& is_string($candidate->var->name),
+		) as $assign) {
+			if ($assign instanceof Assign && $assign->var instanceof Variable && is_string($assign->var->name)) {
+				$assigns[] = [$assign->var->name, $assign];
+			}
+		}
+
+		$environment = [];
+		do {
+			$probe = $state->withoutActivation($activation);
+			foreach ($environment as $name => $ids) {
+				$probe = $probe->withLocal($activation, $name, $ids);
+			}
+
+			$grew = false;
+			foreach ($assigns as [$name, $assign]) {
+				$held = $environment[$name] ?? [];
+				$joined = $held + Values::of($assign, $frame, $probe, $this->hooks);
+				if (count($joined) !== count($held)) {
+					$environment[$name] = $joined;
+					$grew = true;
+				}
+			}
+		} while ($grew);
+
+		return $this->environments[$activation] = $environment;
+	}
+
+	// What a closure assigns to a variable it captures by reference is what the enclosing frame's variable holds after.
+
+	/**
+	 * @param Closure|ArrowFunction $closure
+	 */
+	private static function capturedBack($closure, Frame $frame, Frame $enclosing, Flow $flow): Flow
+	{
+		if (!$closure instanceof Closure) {
+			return $flow;
+		}
+
+		$byReference = [];
+		foreach ($closure->uses as $use) {
+			if ($use->byRef && is_string($use->var->name)) {
+				$byReference[] = $use->var->name;
+			}
+		}
+
+		if ($byReference === []) {
+			return $flow;
+		}
+
+		$out = new Flow();
+		foreach ($flow->buckets() as $bucket) {
+			foreach ($flow->states($bucket) as $state) {
+				foreach ($byReference as $name) {
+					$state = $state->withLocal(
+						$enclosing->activation(),
+						$name,
+						$state->local($frame->activation(), $name),
+					);
+				}
+
+				$out->add($bucket, $state, '');
+			}
+		}
+
+		return $out;
+	}
+
 	/**
 	 * @param list<PathState> $states
 	 */
@@ -873,6 +1150,8 @@ final class Composer
 	{
 		$this->stack[] = $key;
 		$this->vendorStack[] = $vendor;
+		$activation = $frame->activation();
+		$this->live[$activation] = ($this->live[$activation] ?? 0) + 1;
 		if ($vendor) {
 			$this->vendorEntries++;
 		}
@@ -882,6 +1161,10 @@ final class Composer
 		} finally {
 			array_pop($this->stack);
 			array_pop($this->vendorStack);
+			$this->live[$activation]--;
+			if ($this->live[$activation] === 0) {
+				unset($this->live[$activation]);
+			}
 		}
 	}
 
@@ -966,10 +1249,30 @@ final class Composer
 			return $flow;
 		}
 
-		if (!$this->hooks->handsOver($call, $frame)) {
-			return Flow::of($states);
+		[$states, $passing] = $this->handing($call, $frame, $states);
+		$out = Flow::of($passing);
+		if ($states !== []) {
+			$out->absorb(
+				$this->foreignFunction($function, $call, $file, $label, $frame, $states),
+				self::reasonFor($frame),
+			);
 		}
 
+		return $out;
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function foreignFunction(
+		FunctionReflection $function,
+		FuncCall $call,
+		?string $file,
+		string $label,
+		Frame $frame,
+		array $states
+	): Flow
+	{
 		if ($file === null) {
 			return $this->opaque(
 				$call,
@@ -1147,7 +1450,12 @@ final class Composer
 		$this->readFiles[$file] = true;
 		$free = self::freeClass($this->reflectionProvider);
 		$frame = new Frame($free, $free, $name, $file, $key, $node, $caller, $call, $name . '()');
-		$flow = $this->body($frame, $key, $vendor, $states);
+		$flow = $this->leaving(
+			$this->body($frame, $key, $vendor, $this->bound($frame, $caller, null, $states)),
+			$frame,
+			$caller,
+			$call,
+		);
 
 		$out = self::returning($flow, self::reasonFor($frame));
 		if ($this->reflectionProvider->hasFunction(new FullyQualified($name), null)
@@ -1252,7 +1560,13 @@ final class Composer
 	private function loop(Loop $node, Frame $frame, array $states): Flow
 	{
 		$reason = self::reasonFor($frame);
-		$body = $this->program($node->getBody(), $frame, $states);
+		$entry = $states;
+		$grew = false;
+		do {
+			$body = $this->program($node->getBody(), $frame, self::iterating($node, $frame, $entry));
+			$entry = self::carried($body, $frame, $entry, $grew);
+		} while ($grew);
+
 		$out = new Flow();
 		if (!$node->runsAtLeastOnce()) {
 			$out->addAll(Flow::NEXT, $states, $reason);
@@ -1266,6 +1580,67 @@ final class Composer
 		}
 
 		return $out;
+	}
+
+	// Each run of the body starts with the variables the loop assigns (a foreach value and key) holding nothing traced.
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private static function iterating(Loop $node, Frame $frame, array $states): array
+	{
+		if ($node->getAssigned() === []) {
+			return $states;
+		}
+
+		$iterating = [];
+		foreach ($states as $state) {
+			foreach ($node->getAssigned() as $name) {
+				$state = $state->withLocal($frame->activation(), $name, []);
+			}
+
+			$iterating[] = $state;
+		}
+
+		return $iterating;
+	}
+
+	// The body runs once, so a value a run leaves in a local for the next one is added to what the locals hold entering
+	// it, and the body runs again, until no local gains a value.
+
+	/**
+	 * @param list<PathState> $entry
+	 * @return list<PathState>
+	 */
+	private static function carried(Flow $body, Frame $frame, array $entry, bool &$grew): array
+	{
+		$activation = $frame->activation();
+		$carried = [];
+		foreach ([Flow::NEXT, self::CONTINUE_PREFIX . '1'] as $bucket) {
+			foreach ($body->states($bucket) as $state) {
+				foreach ($state->locals($activation) as $name => $ids) {
+					$carried[$name] = ($carried[$name] ?? []) + $ids;
+				}
+			}
+		}
+
+		$grew = false;
+		$widened = [];
+		foreach ($entry as $state) {
+			foreach ($carried as $name => $ids) {
+				$held = $state->local($activation, $name);
+				$joined = $held + $ids;
+				if (count($joined) !== count($held)) {
+					$state = $state->withLocal($activation, $name, $joined);
+					$grew = true;
+				}
+			}
+
+			$widened[] = $state;
+		}
+
+		return $widened;
 	}
 
 	private static function outerJump(string $bucket): string
