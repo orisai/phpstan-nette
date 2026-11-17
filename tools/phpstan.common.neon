@@ -268,6 +268,17 @@ parameters:
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Cache/SimplifiedAstNameScopeCache.php
+		# The shared rich parse asks PHPStan's path routing which files it analyses, and its tests build that routing and
+		# PHPStan's AST cache.
+		-
+			identifier: phpstanApi.method
+			path: ../src/Tracing/Parse/SharedRichParser.php
+		-
+			identifiers: [phpstanApi.constructor, phpstanApi.method]
+			path: ../tests/Unit/Tracing/Parse/SharedRichParserTest.php
+		-
+			identifier: phpstanApi.classConstant
+			path: ../tests/Unit/Forms/UnparsableBodyFileTest.php
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Rule/LatteFixStrippingRegistry.php

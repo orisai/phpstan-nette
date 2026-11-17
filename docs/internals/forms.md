@@ -2107,6 +2107,11 @@ Preserve exactly:
   them;
 - the `aliasTried` and `$hopped` flags;
 - the `phar://` and `is_file()` guards before parsing a vendor file ([engine](phpstan-engine.md#parsing-a-file-other-than-the-scopes));
+- the rich parser every analyzer holds: `formShapeRecordingRichParser`, a `RecordingParser` over the shared rich parse
+  ([tracing](tracing.md#parses)). A parse site handed `currentPhpVersionRichParser` itself parses the file again for
+  every caller (once per helper call and trait lookup, up to 17 times a file before the shared parse) and crashes on a
+  file it cannot parse, where the shared parse answers no statements; recording stays above the shared parse so a read
+  served from memory is still a dependency;
 - `TraitAwareMethodLocator`, which matches trait bodies by start line;
 - the skip list of the debugging functions (`dumpComponent()`, `assertComponent()`, …) in `FormShapeAnalyzer`.
 

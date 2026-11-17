@@ -27,21 +27,62 @@ its own. `getAllCalls()` lists every call of the body, closures included, in sou
 program into its statements with whether a branch, a loop or a `catch` holds them (a `try` body and `finally` keep the
 surrounding certainty).
 
-`MethodSummaries` parses each file once and summarises each body once (keyed by the node, whose file and start line
-the per-file method index names). It is one service per analysed process (`orisai.nette.tracing.methodSummaries`), and every consumer tracing bodies reads it — the render walk, its recognizers and the
-composer — so a body several consumers or entry classes reach is parsed and summarised once. Its API names nodes and
-files only, nothing of a domain. A file inside the first-party paths is parsed by PHPStan's rich parser for the
-configured PHP version, every other file by PHPStan's PHP 8 parser (`php8Parser`, the one PHPStan reads vendor code
-with), so a project analysed as PHP 7.4 follows vendor bodies written in PHP 8. A file its parser rejects, or one that
-cannot be read, holds no bodies: a call into it is an opaque call (`unreadable`), never a crash — a first-party file
-included, whose syntax error PHPStan reports itself (`ForeignParserTest`). A file's summaries live as long as the process, as the walk's own did: a run analyses
-one state of the files, and what is persisted across runs is the consumers' facts with their read sets
-(`PhpFactsCache`), never the summaries.
+`MethodSummaries` reads each file once and summarises each body once (keyed by the node, whose file and start line
+the per-file method index names). It is one service per analysed process (`orisai.nette.tracing.methodSummaries`), and
+every consumer tracing bodies reads it — the render walk, its recognizers and the composer — so a body several consumers
+or entry classes reach is parsed and summarised once. Its API names nodes and files only, nothing of a domain. A file
+inside the first-party paths is the shared rich parse ([below](#parses)), every other file is parsed by PHPStan's PHP 8
+parser (`php8Parser`), so a project analysed as PHP 7.4 follows vendor bodies written in PHP 8. A file its parser
+rejects, or one that cannot be read, holds no bodies: a call into it is an opaque call (`unreadable`), never a crash — a
+first-party file included, whose syntax error PHPStan reports itself (`ForeignParserTest`). A file's summaries live as
+long as the process, as the walk's own did: a run analyses one state of the files, and what is persisted across runs is
+the consumers' facts with their read sets (`PhpFactsCache`), never the summaries.
 It also indexes a file's functions by fully qualified name (a conditional declaration included, the first one of a
 name winning) and builds a script's top level (`scriptNode()`): the statements outside namespaces' and declares'
 declarations, as a synthetic `{main}` function, null for a file that only declares. `BodyNodes` finds the nodes of a
 body without descending into a function or class declared inside it, so a script's locals are not a nested
 function's.
+
+## Parses
+
+`SharedRichParser` (`orisai.nette.tracing.sharedRichParser`) is the one rich parse of a file per process for every
+consumer reading bodies: the summaries above and Forms (`formShapeRecordingRichParser`, through which
+`CalleeShapeResolver`, `FileFactIndex`, `TraitAwareMethodLocator`, `ContainerModel` and `IndexShapeResolver` parse).
+What it returns, for any file, first-party or not:
+
+- the AST `currentPhpVersionRichParser` returns: the configured PHP version's grammar, names resolved, every
+  `phpstan.parser.richParserNodeVisitor` applied (Forms' tagging visitors, the component visitors);
+- the same node objects for the same file (by real path) while it is kept;
+- no statements for a file no parser reads (a syntax error, unreadable), never an exception: a body there is one that
+  is not read — an opaque call for tracing, an unresolved callee or method for Forms (`UnparsableBodyFileTest`), never a
+  body that adds nothing.
+
+A file PHPStan analyses in this run (`PathRoutingParser::returnsSimplifiedAst()` is false) comes from PHPStan's own
+`cachedRichParser`, so its body is parsed once together with PHPStan's analysis of it; every other file from the
+uncached `currentPhpVersionRichParser`. PHPStan's cache keys an AST by its source, so two files of one source share
+nodes there; a consumer keying a fact by node identity would then attribute it to the wrong file, so the second file is
+parsed on its own (`SharedRichParserTest`). Reusing PHPStan's nodes is safe because nothing mutates them: the rich
+visitors set their attributes while parsing, Forms clones a method before it rewrites one (`PropertyFormAccess`,
+`ExternalComponentAccess`), and the Latte postprocessors change only the compiled template's own AST, which
+`currentPhpVersionSimpleDirectParser` parses apart. Forms already read the analysed file of its scope from that cache.
+
+A file is kept until it is the least recently used past the limits of PHPStan's own AST cache
+(`cache.nodesByStringCountMax` files and `cache.nodesByStringSourceBytesMax` bytes of source, never below 32 files),
+then parsed again when asked for. The summaries keep every file they read for the process, as they always did; they
+read through `RetainingParser`, which keeps the file in the service too, so Forms gets the same nodes for no extra
+memory. Each process — a worker, the coordinator — has its own service; nothing is shared across processes or runs, and
+no persisted format changed.
+
+Forms' `RecordingParser` sits above the service and records every read file, a parse served from memory included, so
+what a shape depends on is recorded as before.
+
+The tracing core and Forms read a file outside the first-party paths differently: tracing with `php8Parser` (PHP 8
+grammar, no rich visitors), Forms with the shared rich parse (the configured grammar). Such a file is parsed once per
+parser. One rich PHP 8 parse for both would change what Forms reads on a project analysed below PHP 8, so it is not done.
+
+`OneParsePerFileTest` analyses a corpus Forms and the Latte tracing both read in one process with counting parsers and
+asserts that no file is parsed twice by one parser, PHPStan's analysis included; `SharedParseParityTest` pins that the
+wired summaries compute the same render facts as summaries over their own parses (`App` and `Fleet`).
 
 ## Calls
 

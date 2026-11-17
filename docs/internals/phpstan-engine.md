@@ -8,11 +8,13 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
 
 ## Parsing a file other than the scope's
 
-- `defaultAnalysisParser` (`PathRoutingParser`) returns a body-less AST for a file outside the analysed paths. Use
-  `currentPhpVersionRichParser` for full bodies with the `phpstan.parser.richParserNodeVisitor` attributes;
-  `currentPhpVersionSimpleParser` strips bodies. The Latte pipeline uses `currentPhpVersionSimpleDirectParser`
+- `defaultAnalysisParser` (`PathRoutingParser`) returns a body-less AST for a file outside the analysed paths. Read
+  full bodies with the `phpstan.parser.richParserNodeVisitor` attributes through the shared rich parse
+  (`orisai.nette.tracing.sharedRichParser`, [tracing](tracing.md#parses)), never `currentPhpVersionRichParser` itself,
+  which parses again on every call; `currentPhpVersionSimpleParser` strips bodies. The Latte pipeline uses `currentPhpVersionSimpleDirectParser`
   (uncached, names resolved, bodies kept).
-- `CachedParser::parseString()` returns shared nodes for byte-identical source. Never mutate a cached AST in place.
+- `CachedParser` returns shared nodes for byte-identical source, from `parseFile()` of two files as from
+  `parseString()`. Never mutate a cached AST in place.
 - Never hand a `phar://…phpstan.phar/…` stub path to a parser pinned to a PHP version or to `FileSystem::read()`:
   modern stub syntax yields "Result is incomplete because of severe errors", and `realpath()` is false for `phar://`.
   Every read or parse site guards with `strncmp($f, 'phar://', 7) !== 0 && is_file($f)`.

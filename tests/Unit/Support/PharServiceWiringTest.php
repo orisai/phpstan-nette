@@ -19,7 +19,8 @@ final class PharServiceWiringTest extends PHPStanTestCase
 	use VersionGroupGate;
 
 	private const Resync = 'The %s service of PHPStan\'s conf/%s is not the one this library mirrors. Re-sync config/latte.neon and config/forms.neon'
-		. ' (latteInnerAnalysisParser, latteInnerCacheStorage, latteInnerSourceLocatorFactory, the parsers the compile pipeline and Forms use)'
+		. ' (latteInnerAnalysisParser, latteInnerCacheStorage, latteInnerSourceLocatorFactory,'
+		. ' the parsers the compile pipeline, the shared rich parse and Forms use)'
 		. ' and docs/internals/phpstan-workarounds.md#service-replacements, then update this test.';
 
 	/**
@@ -60,6 +61,22 @@ final class PharServiceWiringTest extends PHPStanTestCase
 		yield 'currentPhpVersionRichParser' => ['parsers.neon', 'currentPhpVersionRichParser', [
 			'class' => 'PHPStan\Parser\RichParser',
 			'arguments' => ['parser' => '@currentPhpVersionPhpParser'],
+			'autowired' => false,
+		]];
+
+		yield 'cachedRichParser' => ['parsers.neon', 'cachedRichParser', [
+			'class' => 'PHPStan\Parser\CachedParser',
+			'arguments' => [
+				'originalParser' => '@currentPhpVersionRichParser',
+				'cachedNodesByStringCountMax' => '%cache.nodesByStringCountMax%',
+				'cachedSourceBytesMax' => '%cache.nodesByStringSourceBytesMax%',
+			],
+			'autowired' => false,
+		]];
+
+		yield 'php8Parser' => ['parsers.neon', 'php8Parser', [
+			'class' => 'PHPStan\Parser\SimpleParser',
+			'arguments' => ['parser' => '@php8PhpParser'],
 			'autowired' => false,
 		]];
 

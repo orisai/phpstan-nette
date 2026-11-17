@@ -35,10 +35,11 @@ services:
 			delegate: @defaultAnalysisParser
 			recorder: @formShapeDependencyRecorder
 
+	# Every read records the file, a shared parse served from memory included.
 	formShapeRecordingRichParser:
 		class: OriPhpstan\Nette\Forms\Cache\RecordingParser
 		arguments:
-			delegate: @currentPhpVersionRichParser
+			delegate: @orisai.nette.tracing.sharedRichParser
 			recorder: @formShapeDependencyRecorder
 
 	formCatalogIdentity:
