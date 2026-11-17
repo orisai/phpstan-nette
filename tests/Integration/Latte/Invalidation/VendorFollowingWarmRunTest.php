@@ -395,6 +395,9 @@ PHP);
 		$scenario->write('ScratchProjectPresenter.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\Template $template
+ */
 final class ScratchProjectPresenter extends Nette\Application\UI\Presenter
 {
 
