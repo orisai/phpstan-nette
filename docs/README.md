@@ -330,7 +330,6 @@ parameters:
 				discovery:
 					enabled: true
 					storePath: %tmpDir%/orisai-nette/latte-discovery
-					coarseInvalidationAccepted: false
 					formulas: []
 				engineLoader: null
 				templateFactoryContainerLoader: null
@@ -350,8 +349,6 @@ parameters:
 - `discovery.enabled` – links templates to the presenters and controls rendering them; it does nothing while Latte is
   off
 - `discovery.storePath` – derived store of those links; it is rebuilt before every run and never committed
-- `discovery.coarseInvalidationAccepted` – no longer has any effect and is kept so existing configs stay valid; the
-  store is tracked per template wherever it lives (see [result cache](#result-cache))
 - `discovery.formulas` – assigns a formula to your own template locators (see
   [Latte discovery formulas](#latte-discovery-formulas))
 - `engineLoader` – PHP file returning a `Latte\Engine` with your filters, functions and macros (see

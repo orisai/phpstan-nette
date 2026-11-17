@@ -9,7 +9,6 @@ parameters:
 				discovery:
 					enabled: true
 					storePath: %tmpDir%/orisai-nette/latte-discovery
-					coarseInvalidationAccepted: false
 					formulas: []
 				engineLoader: null
 				templateFactoryContainerLoader: null
