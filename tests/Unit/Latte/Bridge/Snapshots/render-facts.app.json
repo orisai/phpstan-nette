@@ -38258,6 +38258,391 @@
         "endContexts": [],
         "lifecycleTraced": false
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiAuthentication": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiAuthentication.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiException": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiException.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiHelpPresenter": {
+        "assignments": {
+            "news": {
+                "typeString": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiInput",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiHelpPresenter.php",
+                        "line": 32
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/templates/api-detail.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiHelpPresenter.php",
+                    "line": 31
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiHelpPresenter.php",
+                    "line": 33
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiHelpPresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiInput.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "readDetail": {
+                "name": "readDetail",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiHelpPresenter.php",
+                        "line": 25
+                    }
+                ],
+                "sources": [
+                    "actionReadDetail"
+                ]
+            }
+        },
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 31,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/templates/api-detail.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "readDetail": [
+                    {
+                        "path": "App/Precision/Api/templates/api-detail.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiHelpPresenter",
+                    "line": null
+                }
+            ],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/templates/api-detail.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": {
+            "formatDescription": {
+                "name": "formatDescription",
+                "kind": "instance",
+                "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiHelpPresenter::formatDescription",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php",
+                        "line": 19
+                    }
+                ]
+            }
+        },
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'readDetail' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiHelpPresenter",
+                "view": "readDetail",
+                "file": "App/Precision/Api/templates/api-detail.latte",
+                "conventional": false,
+                "filters": {
+                    "formatDescription": {
+                        "always": true,
+                        "fact": {
+                            "name": "formatDescription",
+                            "kind": "instance",
+                            "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiHelpPresenter::formatDescription",
+                            "contentAware": false,
+                            "certainty": "happens",
+                            "sites": [
+                                {
+                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php",
+                                    "line": 19
+                                }
+                            ]
+                        },
+                        "reason": null
+                    }
+                },
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "news": {
+                        "always": true,
+                        "type": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiInput",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiInput": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiInput.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter",
+                    "line": null
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiSecuredPresenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiSecuredPresenter",
+                    "line": null
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiSecurityUser": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecurityUser.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiToken": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiToken.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiUserRepository": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiUserRepository.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\CreateTemplateCallsControl": {
         "assignments": {
             "files": {

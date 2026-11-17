@@ -1119,7 +1119,9 @@ renderer hands on at the end of a path count instead (`getEndContexts()`, [traci
 a template a presenter builds in an action, sets the file of and hands to a response its trace does not read
 (`new PdfResponse($template)`) counts in that file with what the action's paths registered on it, the set open for
 the hand-over. A presenter no path of which sends a template (every one redirects) renders no view and no layout and does not count
-at all (`RenderContextSelection::rendersNoView()`). When none of those qualifies either, no path of the renderer renders
+at all (`RenderContextSelection::rendersNoView()`); a record of a presenter no path of which renders its template (a
+view whose action ends the request in `beforeRender()`, while another action renders the same file as a string)
+counts only when no rendered way reaches the template, as a template above does. When none of those qualifies either, no path of the renderer renders
 the template: it exists
 by convention (a view whose action changes the view, a `setFile()` after a redirect) and only a caller outside the
 lifecycle may render it, so the renderer counts with its class-wide registrations, each `maybe` with the reason

@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing;
 
+use Nette\Application\UI\Component;
+use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
@@ -11,6 +13,7 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\Api\PrecisionApiHelpPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\CreateTemplateCallsControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\CreateTemplateClosureControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionAttachmentsControl;
@@ -23,6 +26,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPdf
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionStringRenderControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionUnrenderedMailer;
+use function array_keys;
 use function dirname;
 use function implode;
 use function ksort;
@@ -36,6 +40,21 @@ final class PrecisionTest extends PHPStanTestCase
 {
 
 	use VersionGroupGate;
+
+	// phpstan/phpstan-nette's list.
+	private const NETTE_EARLY_TERMINATING = [
+		Component::class => ['error'],
+		Presenter::class => [
+			'redirect',
+			'redirectUrl',
+			'sendJson',
+			'sendPayload',
+			'sendResponse',
+			'sendTemplate',
+			'terminate',
+			'forward',
+		],
+	];
 
 	/**
 	 * @return iterable<string, array{class-string, string, list<string>, array<string, string>, array<string, string>}>
@@ -346,7 +365,31 @@ final class PrecisionTest extends PHPStanTestCase
 		return $described;
 	}
 
-	private function walk(): PhpRenderWalk
+	// The terminating calls of an API presenter end only the arms that make them: a catch arm calling a `@return never`
+	// method, a guard sending an error, a sendResponse() override PHPStan's earlyTerminatingMethodCalls name. The action
+	// still renders its template as a string, with what its trait's createTemplate() registers.
+	public function testTerminatingCallsEndOnlyTheArmsMakingThem(): void
+	{
+		$facts = $this->walk(self::NETTE_EARLY_TERMINATING)->factsFor(PrecisionApiHelpPresenter::class);
+		$described = [];
+		foreach ($facts->getRenderContexts() as $context) {
+			$described[] = $context->getLabel() . ' -> ' . $context->getFile() . ': '
+				. implode(', ', array_keys($context->getRegistrations('filter'))) . '; '
+				. implode(', ', array_keys($context->getVariables()))
+				. ($context->getVariables()['news']['always'] ?? false ? '' : ' (news maybe)');
+		}
+
+		self::assertSame(
+			["action 'readDetail' of " . PrecisionApiHelpPresenter::class
+				. ' -> App/Precision/Api/templates/api-detail.latte: formatDescription; news'],
+			$described,
+		);
+	}
+
+	/**
+	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
+	 */
+	private function walk(array $earlyTerminatingMethodCalls = []): PhpRenderWalk
 	{
 		$appRoot = realpath(__DIR__ . '/../Fixtures/App');
 		self::assertNotFalse($appRoot);
@@ -360,6 +403,8 @@ final class PrecisionTest extends PHPStanTestCase
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
+			null,
+			$earlyTerminatingMethodCalls,
 		);
 	}
 

@@ -254,6 +254,12 @@ list, `!`, `&&`, `||` — and `true`/`false`; every other condition is undecided
 Its request effects apply to a call on the traced object only: in a foreign body (a call on another object the trace
 follows) they run on.
 
+What ends a path, and only the arm making it: `throw`, `exit`/`die`, a call of a method whose return type (native or
+`@return never`) is `never`, a first-party method PHPStan's `earlyTerminatingMethodCalls` names for the traced class or
+an ancestor (an override such as `sendResponse()` too), and the modelled calls above (`redirect*()`, `forward()`,
+`send*()`, `terminate()`, `error()`, `switch()`). Each is a call site of its own arm: a conditional call, or one in a
+`catch` block, leaves the other paths running (`PrecisionTest::testTerminatingCallsEndOnlyTheArmsMakingThem`).
+
 `Lifecycle::presenter()` runs one path per action — every method-derived view, every literal view target and every
 view a template file gives (an action needs no method): the constructor, the public `inject*()` methods (name
 order), `checkRequirements()`, `startup()`, `action<Action>()` of the path's action (a `switch()` re-dispatches, up to
