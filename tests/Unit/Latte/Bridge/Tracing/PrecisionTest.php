@@ -15,10 +15,13 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\CreateTempla
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\CreateTemplateClosureControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionAttachmentsControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionContentControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionDownloadPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionEarlySendPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionGridControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionHomepagePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPdfPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionStringRenderControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionUnrenderedMailer;
 use function dirname;
 use function implode;
@@ -234,8 +237,8 @@ final class PrecisionTest extends PHPStanTestCase
 		], $described);
 	}
 
-	// Every path of a presenter redirects before its render: none renders a template, so a template of its view, and
-	// a layout above it, is rendered elsewhere if at all and its renderer adds no way to the templates it reaches.
+	// Every path of a presenter redirects before its render: it renders no view and no layout, and is no renderer of
+	// the templates its discovery links to it; one that renders a template is.
 	public function testAPresenterWhosePathsAllRedirectRendersItsTemplatesOnlyElsewhere(): void
 	{
 		$facts = $this->walk()->factsFor(PrecisionHomepagePresenter::class);
@@ -254,6 +257,93 @@ final class PrecisionTest extends PHPStanTestCase
 			null,
 			'App/Precision/templates/@layout.latte',
 		));
+		self::assertTrue(RenderContextSelection::rendersNoView(
+			$facts,
+			CandidatePath::KIND_LAYOUT,
+			null,
+			'App/Precision/templates/@layout.latte',
+		));
+		self::assertFalse(RenderContextSelection::rendersNoView(
+			$this->walk()->factsFor(PrecisionPdfPresenter::class),
+			CandidatePath::KIND_LAYOUT,
+			null,
+			'App/Precision/templates/@layout.latte',
+		));
+	}
+
+	// A template a presenter creates carries what its createTemplate() chain registers: the override, the trait method
+	// it calls under an alias, and the parent factory that one calls.
+	public function testATemplateFromAnAliasedCreateTemplateChainCarriesItsRegistrations(): void
+	{
+		self::assertSame([
+			'render App/Precision/templates/detail.latte: formatDescription; logo, news',
+			'end App/Precision/templates/help-detail.latte: formatDescription; download, logo, news',
+		], $this->described(PrecisionDownloadPresenter::class));
+	}
+
+	// A template converted to a string renders, wherever the expression stands.
+	public function testAStringConversionAnywhereIsARender(): void
+	{
+		$files = [];
+		foreach ($this->walk()->factsFor(PrecisionStringRenderControl::class)->getRenderContexts() as $context) {
+			$files[] = $context->getFile() . ': ' . ($context->getVariables()['position']['always'] ?? false ? 'always' : '?');
+		}
+
+		sort($files);
+		self::assertSame([
+			'App/Precision/templates/positions/argument.latte: always',
+			'App/Precision/templates/positions/concatenated.latte: always',
+			'App/Precision/templates/positions/condition.latte: always',
+			'App/Precision/templates/positions/echoed.latte: always',
+			'App/Precision/templates/positions/interpolated.latte: always',
+			'App/Precision/templates/positions/item.latte: always',
+			'App/Precision/templates/positions/property.latte: always',
+			'App/Precision/templates/positions/returned.latte: always',
+		], $files);
+	}
+
+	// Paths joining where the code decides nothing, a send ending the action early and the action's end entering
+	// shutdown(), still give why one lacks a variable.
+	public function testPathsJoiningOutsideABranchNameTheirReason(): void
+	{
+		$reasons = [];
+		foreach ($this->walk()->factsFor(PrecisionEarlySendPresenter::class)->getRenderContexts() as $context) {
+			foreach ($context->getVariables() as $name => $variable) {
+				$reasons[$name] = $variable['reason'];
+			}
+		}
+
+		self::assertSame(['early' => 'conditionally', 'late' => 'conditionally'], $reasons);
+	}
+
+	/**
+	 * @param class-string $class
+	 * @return list<string>
+	 */
+	private function described(string $class): array
+	{
+		$facts = $this->walk()->factsFor($class);
+		$described = [];
+		foreach (['render' => $facts->getRenderContexts(), 'end' => $facts->getEndContexts()] as $kind => $contexts) {
+			foreach ($contexts as $context) {
+				$variables = [];
+				foreach ($context->getVariables() as $name => $variable) {
+					$variables[] = $name . ($variable['always'] ? '' : ' (maybe)');
+				}
+
+				$filters = [];
+				foreach ($context->getRegistrations('filter') as $name => $registration) {
+					$filters[] = $name . ($registration['always'] ? '' : ' (maybe)');
+				}
+
+				sort($variables);
+				sort($filters);
+				$described[] = $kind . ' ' . $context->getFile() . ': ' . implode(', ', $filters) . '; '
+					. implode(', ', $variables);
+			}
+		}
+
+		return $described;
 	}
 
 	private function walk(): PhpRenderWalk

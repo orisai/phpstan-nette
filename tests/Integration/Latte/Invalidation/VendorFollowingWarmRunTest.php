@@ -25,6 +25,7 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 
 	private const EXPECTED = [
 		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
+		'detail.latte:3 :: variable.undefined :: Undefined variable: $download',
 		'help.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $news might not be defined. | Action \'help\' of ScratchDocumentPresenter assigns it only conditionally in ScratchDocumentPresenter::actionHelp().',
 		'help.latte:3 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $title might not be defined. | Its renderer ScratchDocumentPresenter stores the template where the trace does not follow it in ScratchPdfResponse::__construct(), so the variables of this template are not known completely.',
 		'mail.latte:2 :: variable.undefined :: Undefined variable: $unassigned',
@@ -38,6 +39,7 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
 		'ScratchVendorControl.php:11 :: class.notFound :: Call to method fill() on an unknown class Php8Filler.',
 		'ScratchVendorControl.php:11 :: class.notFound :: Instantiated class Php8Filler not found.',
+		'detail.latte:3 :: variable.undefined :: Undefined variable: $download',
 		'help.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $news might not be defined. | Action \'help\' of ScratchDocumentPresenter assigns it only conditionally in ScratchDocumentPresenter::actionHelp().',
 		'help.latte:3 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $title might not be defined. | Its renderer ScratchDocumentPresenter stores the template where the trace does not follow it in ScratchPdfResponse::__construct(), so the variables of this template are not known completely.',
 		'mail.latte:2 :: variable.undefined :: Undefined variable: $unassigned',
@@ -387,6 +389,78 @@ final class ScratchDocumentPresenter extends Nette\Application\UI\Presenter
 }
 
 PHP);
+		$scenario->write('ScratchDescriptionHelper.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+trait ScratchDescriptionHelper
+{
+
+	public function formatDescription(string $description): string
+	{
+		return $description;
+	}
+
+	protected function createTemplate(?string $class = null): Nette\Application\UI\Template
+	{
+		$template = parent::createTemplate();
+		assert($template instanceof Nette\Bridges\ApplicationLatte\Template);
+		$template->addFilter('formatDescription', [$this, 'formatDescription']);
+
+		return $template;
+	}
+
+}
+
+PHP);
+		$scenario->write('ScratchDownloadPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchDownloadPresenter extends Nette\Application\UI\Presenter
+{
+
+	use ScratchDescriptionHelper {
+		createTemplate as public traitCreateTemplate;
+	}
+
+	protected function createTemplate(?string $class = null): Nette\Application\UI\Template
+	{
+		$template = $this->traitCreateTemplate();
+		assert($template instanceof Nette\Bridges\ApplicationLatte\Template);
+		$template->logo = 'logo';
+
+		return $template;
+	}
+
+	public function actionReadHelp(int $id): void
+	{
+		$template = $this->createTemplate();
+		assert($template instanceof Nette\Bridges\ApplicationLatte\Template);
+		$template->setFile(__DIR__ . '/download.latte');
+		$template->news = (string) $id;
+		$this->sendPdf($template);
+	}
+
+	public function actionReadDetail(int $id): void
+	{
+		$template = $this->createTemplate();
+		assert($template instanceof Nette\Bridges\ApplicationLatte\Template);
+		$template->setFile(__DIR__ . '/detail.latte');
+		$template->news = (string) $id;
+		$this->getPayload()->result = (string) $template;
+		$this->sendPayload();
+	}
+
+	private function sendPdf(Nette\Application\UI\Template $template): void
+	{
+		$pdf = new ScratchPdfResponse($template);
+		$this->sendResponse($pdf);
+	}
+
+}
+
+PHP);
+		$scenario->write('download.latte', "{\$logo}\n{\$news|formatDescription}\n");
+		$scenario->write('detail.latte', "{\$logo}\n{\$news|formatDescription}\n{\$download}\n");
 		$scenario->write('help.latte', "{\$download}\n{\$news}\n{\$title}\n");
 		$scenario->write('preview.latte', "{\$title}\n{\$download}\n");
 		$scenario->write('mail.latte', "{\$subject|shout}\n{\$unassigned}\n");

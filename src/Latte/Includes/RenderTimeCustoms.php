@@ -245,7 +245,15 @@ final class RenderTimeCustoms
 		foreach ($this->neighbourhood->renderingRecordsReaching($projectRelativePath) as $record) {
 			$className = $record['class'];
 			$facts = $this->recordSource()->factsFor($className);
-			if (!Qualification::qualifies($facts)) {
+			if (
+				!Qualification::qualifies($facts)
+				|| RenderContextSelection::rendersNoView(
+					$facts,
+					$record['kind'],
+					$record['view'],
+					$record['template'],
+				)
+			) {
 				continue;
 			}
 

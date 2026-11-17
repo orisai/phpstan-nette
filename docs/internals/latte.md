@@ -1118,7 +1118,9 @@ record takes every context of the view. When none qualifies, the template object
 renderer hands on at the end of a path count instead (`getEndContexts()`, [tracing.md](tracing.md#the-latte-domain)):
 a template a presenter builds in an action, sets the file of and hands to a response its trace does not read
 (`new PdfResponse($template)`) counts in that file with what the action's paths registered on it, the set open for
-the hand-over. When none of those qualifies either, no path of the renderer renders the template: it exists
+the hand-over. A presenter no path of which sends a template (every one redirects) renders no view and no layout and does not count
+at all (`RenderContextSelection::rendersNoView()`). When none of those qualifies either, no path of the renderer renders
+the template: it exists
 by convention (a view whose action changes the view, a `setFile()` after a redirect) and only a caller outside the
 lifecycle may render it, so the renderer counts with its class-wide registrations, each `maybe` with the reason
 `elsewhere, as no lifecycle path of X renders this template` — possibly unknown, never certainly, the level of the

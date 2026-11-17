@@ -107,10 +107,10 @@ final class SummaryBuilder
 	private static function statement(Stmt $stmt, array &$closures): array
 	{
 		if ($stmt instanceof If_) {
-			$program = self::calls($stmt->cond, $closures);
+			$program = self::evaluated($stmt->cond, $closures);
 			$arms = [new Arm($stmt->cond, self::statements($stmt->stmts, $closures))];
 			foreach ($stmt->elseifs as $elseif) {
-				$program = array_merge($program, self::calls($elseif->cond, $closures));
+				$program = array_merge($program, self::evaluated($elseif->cond, $closures));
 				$arms[] = new Arm($elseif->cond, self::statements($elseif->stmts, $closures));
 			}
 
@@ -121,7 +121,7 @@ final class SummaryBuilder
 		}
 
 		if ($stmt instanceof Switch_) {
-			$program = self::calls($stmt->cond, $closures);
+			$program = self::evaluated($stmt->cond, $closures);
 			$arms = [];
 			$default = null;
 			$caseCount = count($stmt->cases);
@@ -151,7 +151,7 @@ final class SummaryBuilder
 		if ($stmt instanceof For_) {
 			$program = [];
 			foreach (array_merge($stmt->init, $stmt->cond) as $expr) {
-				$program = array_merge($program, self::calls($expr, $closures));
+				$program = array_merge($program, self::evaluated($expr, $closures));
 			}
 
 			$body = self::statements($stmt->stmts, $closures);
@@ -165,21 +165,21 @@ final class SummaryBuilder
 		}
 
 		if ($stmt instanceof Foreach_) {
-			$program = self::calls($stmt->expr, $closures);
+			$program = self::evaluated($stmt->expr, $closures);
 			$program[] = new Loop(self::statements($stmt->stmts, $closures), false);
 
 			return $program;
 		}
 
 		if ($stmt instanceof While_) {
-			$program = self::calls($stmt->cond, $closures);
+			$program = self::evaluated($stmt->cond, $closures);
 			$program[] = new Loop(self::statements($stmt->stmts, $closures), false);
 
 			return $program;
 		}
 
 		if ($stmt instanceof Do_) {
-			$body = array_merge(self::statements($stmt->stmts, $closures), self::calls($stmt->cond, $closures));
+			$body = array_merge(self::statements($stmt->stmts, $closures), self::evaluated($stmt->cond, $closures));
 
 			return [new Loop($body, true)];
 		}
@@ -236,6 +236,21 @@ final class SummaryBuilder
 		} elseif ($stmt instanceof Expression && $stmt->expr instanceof Exit_) {
 			$program[] = new Jump(Jump::EXIT);
 		}
+
+		return $program;
+	}
+
+	// A condition or a loop header: its calls, then the expression itself as a statement a domain reads, as it is
+	// evaluated before the code it decides.
+
+	/**
+	 * @param list<Closure|ArrowFunction> $closures
+	 * @return list<Node>
+	 */
+	private static function evaluated(Expr $expr, array &$closures): array
+	{
+		$program = self::calls($expr, $closures);
+		$program[] = new Leaf(new Expression($expr, $expr->getAttributes()));
 
 		return $program;
 	}

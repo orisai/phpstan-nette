@@ -95,6 +95,15 @@ final class RenderContextSelection
 			&& self::endsReaching($facts, $kind, $view, $template) === [];
 	}
 
+	// A presenter no path of which sends a template renders no view and so no layout: it is no renderer of a template
+	// its discovery links to it, unless it hands one on.
+	public static function rendersNoView(PhpRenderFacts $facts, string $kind, ?string $view, string $template): bool
+	{
+		return $facts->isLifecycleTraced()
+			&& $facts->getRenderContexts() === []
+			&& self::isUnrendered($facts, $kind, $view, $template);
+	}
+
 	// Where no traced render reaches the template: the template objects the renderer hands on at the end of its paths
 	// whose file may be it.
 

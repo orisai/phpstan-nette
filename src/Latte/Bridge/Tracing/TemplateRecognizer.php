@@ -242,20 +242,29 @@ final class TemplateRecognizer
 		ClassReflection $declaringClass
 	): bool
 	{
-		if (
-			(!$expr instanceof MethodCall && !$expr instanceof StaticCall)
-			|| !$expr->name instanceof Identifier
-			|| $expr->name->toString() !== $methodName
-		) {
+		if ((!$expr instanceof MethodCall && !$expr instanceof StaticCall) || !$expr->name instanceof Identifier) {
 			return false;
 		}
 
+		$name = $expr->name->toString();
 		$receiver = $expr instanceof MethodCall
 			? $this->classOfReceiverExpr($expr->var, $entryClass, $declaringClass)
 			: $this->staticCallReceiverClass($expr, $entryClass, $declaringClass);
+		if ($receiver === null) {
+			return false;
+		}
 
-		return $receiver !== null
-			&& $this->isTemplateIshType($this->methodReturnType($receiver, $methodName));
+		if ($name !== $methodName) {
+			$native = $receiver->getNativeReflection();
+			if (
+				!$native->hasMethod($name)
+				|| strtolower(CallResolver::bodyName($native->getMethod($name))) !== strtolower($methodName)
+			) {
+				return false;
+			}
+		}
+
+		return $this->isTemplateIshType($this->methodReturnType($receiver, $name));
 	}
 
 	public function staticCallReceiverClass(

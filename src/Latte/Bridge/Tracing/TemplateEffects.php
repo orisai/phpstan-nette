@@ -57,11 +57,13 @@ use function array_filter;
 use function array_flip;
 use function array_keys;
 use function array_merge;
+use function array_shift;
 use function array_unique;
 use function array_values;
 use function count;
 use function get_class;
 use function in_array;
+use function is_array;
 use function is_string;
 use function ltrim;
 use function preg_match;
@@ -183,6 +185,90 @@ final class TemplateEffects
 			return $located;
 		}
 
+		$nested = $this->nestedRenders(
+			$stmt instanceof Expression ? $stmt->expr : $expr,
+			$expr,
+			$frame,
+			$origins,
+			$readSet,
+		);
+
+		return $nested === []
+			? $this->statementEffects($stmt, $expr, $frame, $origins, $readSet)
+			: array_merge($nested, $this->statementEffects($stmt, $expr, $frame, $origins, $readSet));
+	}
+
+	// A template object rendered inside the statement, wherever the expression stands: cast or converted to a string
+	// (`(string) $template`, `"{$template}"`, `'' . $template`), or rendered (`$template->renderToString()`) in an
+	// assignment, an array, an argument, a condition. Not inside a closure, which runs where it is called.
+
+	/**
+	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
+	 * @param list<string> $readSet
+	 * @return list<Effect>
+	 */
+	private function nestedRenders(Expr $root, Expr $top, Frame $frame, array $origins, array &$readSet): array
+	{
+		$effects = [];
+		$queue = [$root];
+		while ($queue !== []) {
+			$node = array_shift($queue);
+			if ($node instanceof Closure || $node instanceof ArrowFunction || $node instanceof Node\Stmt\Class_) {
+				continue;
+			}
+
+			if ($node instanceof Expr && $node !== $top) {
+				$render = $this->render($node, $frame, $origins, $readSet);
+				if ($render !== null) {
+					$effects[] = $render;
+
+					continue;
+				}
+			}
+
+			$converted = [];
+			if ($node instanceof Expr\Cast\String_) {
+				$converted[] = $node->expr;
+			} elseif ($node instanceof Node\Scalar\Encapsed) {
+				$converted = $node->parts;
+			} elseif ($node instanceof BinaryOp\Concat || $node instanceof AssignOp\Concat) {
+				$converted = $node instanceof BinaryOp\Concat ? [$node->left, $node->right] : [$node->expr];
+			} elseif (
+				$node instanceof MethodCall
+				&& $node->name instanceof Identifier
+				&& $node->name->toLowerString() === '__tostring'
+			) {
+				$converted[] = $node->var;
+			}
+
+			foreach ($converted as $part) {
+				$render = $part instanceof Expr ? $this->stringRender($part, $frame, $origins) : null;
+				if ($render !== null && !($node instanceof Expr\Cast\String_ && $node === $top)) {
+					$effects[] = $render;
+				}
+			}
+
+			foreach ($node->getSubNodeNames() as $name) {
+				// @phpstan-ignore property.dynamicName
+				$sub = $node->$name;
+				foreach (is_array($sub) ? $sub : [$sub] as $child) {
+					if ($child instanceof Node) {
+						$queue[] = $child;
+					}
+				}
+			}
+		}
+
+		return $effects;
+	}
+
+	/**
+	 * @param array{templates: array<string, string>, engines: array<string, string>} $origins
+	 * @param list<string> $readSet
+	 * @return list<Effect>
+	 */
+	private function statementEffects(Stmt $stmt, Expr $expr, Frame $frame, array $origins, array &$readSet): array
+	{
 		$tags = $this->tagRegistrations($stmt, $expr, $frame, $origins, $readSet);
 		if ($tags !== null) {
 			return $tags;
@@ -1359,9 +1445,9 @@ final class TemplateEffects
 		return ['kind' => 'render', 'identity' => $receiver[0], 'hasFile' => false, 'path' => null, 'params' => []];
 	}
 
-	// The renders a call the model answers for makes before it returns or ends the request: the template a presenter
-	// sends (`sendTemplate($template)`, `sendResponse(new TextResponse($template))`, which renders it when sent) and a
-	// template rendered in its arguments (`sendJson(['html' => (string) $template])`).
+	// The renders of a call the model answers for that ends the request, whose statement then runs no further: the
+	// template a presenter sends (`sendTemplate($template)`, `sendResponse(new TextResponse($template))`, which renders
+	// it when sent) and a template rendered in its arguments (`sendJson(['html' => (string) $template])`).
 
 	/**
 	 * @param MethodCall|Expr\NullsafeMethodCall|StaticCall $call
@@ -2097,7 +2183,9 @@ final class TemplateEffects
 
 	private static function isCreateTemplateFrame(Frame $frame): bool
 	{
-		return strtolower($frame->getMethodName()) === 'createtemplate';
+		$node = $frame->getNode();
+
+		return $node instanceof ClassMethod && $node->name->toLowerString() === 'createtemplate';
 	}
 
 	private static function local(Frame $frame, string $name): string

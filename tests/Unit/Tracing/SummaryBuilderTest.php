@@ -42,7 +42,9 @@ final class SummaryBuilderTest extends BaseTestCase
 		self::assertSame(
 			[
 				'call $this->cond()',
+				'leaf $this->cond();',
 				'call $this->other()',
+				'leaf $this->other();',
 				'branch if',
 				'  arm $this->cond()',
 				'    leaf $a = 1;',
@@ -50,6 +52,7 @@ final class SummaryBuilderTest extends BaseTestCase
 				'    leaf $b = 1;',
 				'  arm else',
 				'    leaf $c = 1;',
+				'leaf $x;',
 				'branch if',
 				'  arm $x',
 				'  arm else',
@@ -64,6 +67,7 @@ final class SummaryBuilderTest extends BaseTestCase
 	{
 		self::assertSame(
 			[
+				'leaf $x;',
 				'branch switch',
 				'  arm $x == 1 (falls through)',
 				'    leaf $a = 1;',
@@ -76,7 +80,7 @@ final class SummaryBuilderTest extends BaseTestCase
 			self::program('switch ($x) { case 1: $a = 1; case 2: $b = 1; break; default: $c = 1; }'),
 		);
 		self::assertSame(
-			['branch switch', '  arm $x == 1', '    leaf return;', '    jump return 1', '  arm else'],
+			['leaf $x;', 'branch switch', '  arm $x == 1', '    leaf return;', '    jump return 1', '  arm else'],
 			self::program('switch ($x) { case 1: return; }'),
 		);
 	}
@@ -86,15 +90,20 @@ final class SummaryBuilderTest extends BaseTestCase
 		self::assertSame(
 			[
 				'call $this->items()',
+				'leaf $this->items();',
 				'loop',
 				'  leaf $a = 1;',
 				'  jump continue 2',
+				'leaf $x;',
 				'loop',
 				'  leaf $b = 1;',
 				'loop at least once',
 				'  leaf $c = 1;',
 				'  call $this->more()',
+				'  leaf $this->more();',
 				'call $this->init()',
+				'leaf $this->init();',
+				'leaf $i < 1;',
 				'loop',
 				'  leaf $d = 1;',
 				'  call $this->step()',
@@ -196,7 +205,17 @@ final class SummaryBuilderTest extends BaseTestCase
 		)->getLeaves();
 
 		self::assertSame(
-			['$a = 1; no', '$b = 1; yes', '$c = 1; no', '$d = 1; yes', '$e = 1; no', '$f = 1; yes', '$g = 1; no'],
+			[
+				'$a = 1; no',
+				'$x; no',
+				'$b = 1; yes',
+				'$c = 1; no',
+				'$d = 1; yes',
+				'$e = 1; no',
+				'$l; no',
+				'$f = 1; yes',
+				'$g = 1; no',
+			],
 			array_map(
 				static fn (array $leaf): string => (new Standard())->prettyPrint(
 					[$leaf[0]],

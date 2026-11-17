@@ -10,6 +10,9 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
+use function array_shift;
+use function strpos;
+use function substr;
 
 // Binds a call of a summarised body to a method for the class the body is composed for: $this-> and static::
 // dispatch on that class, so an override or the implementation of an abstract hook in the asking subclass
@@ -62,6 +65,28 @@ final class CallResolver
 		}
 
 		return null;
+	}
+
+	// The name a method is declared with: a trait method a class uses under an alias (`use T { m as n; }`), in a trait
+	// used by a trait too, keeps its original name in the trait's source.
+	public static function bodyName(ReflectionMethod $method): string
+	{
+		$name = $method->getName();
+		$queue = [$method->getDeclaringClass()];
+		while ($queue !== []) {
+			$class = array_shift($queue);
+			$original = $class->getTraitAliases()[$name] ?? null;
+			if ($original !== null) {
+				$separator = strpos($original, '::');
+				$name = $separator === false ? $original : substr($original, $separator + 2);
+			}
+
+			foreach ($class->getTraits() as $trait) {
+				$queue[] = $trait;
+			}
+		}
+
+		return $name;
 	}
 
 	public function nativeMethodOn(ClassReflection $class, string $methodName): ?ReflectionMethod
