@@ -4162,7 +4162,9 @@
         "setFileTargets": [],
         "templateClass": null,
         "renderSites": [],
-        "readSet": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryStoreTrailingRendererControl.php"
+        ],
         "templateClassCandidates": [],
         "views": [],
         "mutations": [],

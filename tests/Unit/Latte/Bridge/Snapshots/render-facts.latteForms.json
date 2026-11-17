@@ -479,7 +479,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/IndirectMutator.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/IndirectMutator.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/freeDecorator.php"
         ],
         "templateClassCandidates": [],
         "views": [],
