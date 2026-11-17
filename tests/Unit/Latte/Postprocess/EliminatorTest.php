@@ -78,6 +78,49 @@ final class EliminatorTest extends BaseTestCase
 		self::assertStringContainsString('echo $url', $php);
 	}
 
+	// Latte 3.1.8 escapes the content of <title> and <textarea> with escapeRcData() and an attribute holding an HTML
+	// document (srcdoc) with formatSrcdocAttribute() and escapeHtmlAttr(); earlier releases with escapeText(),
+	// formatAttribute() and escapeAttr().
+	public function testRcDataAndHtmlDocumentAttributeEscapingUnwrapped(): void
+	{
+		InstalledVersionsGuard::requireLatteMajor(3);
+
+		$php = $this->process(
+			"{varType string \$t}\n{varType string \$h}\n<title>{\$t}</title>\n<textarea>{\$t|upper}</textarea>\n"
+			. "<iframe srcdoc={\$h}></iframe>\n<iframe srcdoc=\"<b>{\$h}</b>\"></iframe>\n",
+		);
+
+		self::assertStringNotContainsString('HtmlHelpers', $php);
+		self::assertStringNotContainsString('Filters::escape', $php);
+		self::assertStringContainsString('echo $t;', $php);
+		self::assertSame(2, substr_count($php, 'echo $h;'));
+	}
+
+	// Latte 3.1.8 applies the URL check null-safely: (($ʟ_tmp = $url) === null ? null : checkUrl($ʟ_tmp)).
+	public function testNullSafeUrlCheckUnwrapped(): void
+	{
+		InstalledVersionsGuard::requireLatteMajor(3);
+
+		$php = $this->process("{varType string \$url}\n<a href={\$url}>x</a>\n<a href={\$url|upper}>y</a>\n");
+
+		self::assertStringNotContainsString('checkUrl', $php);
+		self::assertStringNotContainsString("\u{29F}_tmp", $php);
+		self::assertStringContainsString('echo $url;', $php);
+	}
+
+	// A null-safe filter the template writes keeps its guard: only the identity left by an unwrapped URL check goes.
+	public function testNullSafeTemplateFilterKeepsItsGuard(): void
+	{
+		if (InstalledVersionsGuard::latteLine() !== '3.1') {
+			self::markTestSkipped('Null-safe filters need Latte 3.1.');
+		}
+
+		$php = $this->process("{varType string|null \$s}\n{\$s?|upper}\n");
+
+		self::assertStringContainsString("\u{29F}_tmp", $php);
+		self::assertStringContainsString('upper', $php);
+	}
+
 	public function testEscapeJsStaysWrapped(): void
 	{
 		$php = $this->process(

@@ -1,0 +1,9 @@
+{varType array<int> $list}
+{varType string|null $url}
+<title>{$list}</title>
+<textarea>{$list}</textarea>
+<iframe srcdoc={$list}></iframe>
+<iframe srcdoc="<b>{$list}</b>"></iframe>
+<a href={$list}>x</a>
+<a href={$url}>y</a>
+<a href="{$url|upper}">z</a>
