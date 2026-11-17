@@ -38,7 +38,13 @@ final class OpaqueCallTracingTest extends PHPStanTestCase
 		yield 'a dynamic method name' => ['renderDynamic', $unread, [], []];
 		yield 'a callable value' => ['renderCallable', $unread, [], []];
 		yield 'the template nested in an array' => ['renderNested', $unread, [], []];
-		yield 'the renderer holding the template' => ['renderRenderer', $unread, [], []];
+		yield 'the renderer holding the template' => [
+			'renderRenderer',
+			['filter:renderer in unread call', 'function:renderer in unread call', 'tag:renderer in unread call', 'variable:renderer in unread call'],
+			[],
+			[],
+		];
+
 		yield 'a callable naming a method of the renderer' => ['renderCallableArray', [], [], []];
 		yield 'a local passed by reference' => ['renderByReference', $unread, [], []];
 		yield 'a template stored in a property' => ['renderStored', $stored, [], []];

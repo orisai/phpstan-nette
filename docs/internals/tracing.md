@@ -100,6 +100,9 @@ handlers appended by code the trace does not read are handed the arguments only,
 argument opens nothing. A handler such code appends that captured a template is open where it is stored (below). A recursive
 call (the body already on the stack) stays silent: its effects are the body's own.
 
+A receiver typed nullable or with null in a union resolves on its class, and a value that is the traced renderer
+(`$this`, or a parameter bound to it through `checkAll($this)`) dispatches on the renderer's own class.
+
 The Latte domain opens every template object the call is handed: the template or its engine itself, the renderer
 holding its own template (`$service->setUp($this)`), one nested in an array, or captured by reference by a closure
 (`use (&$template)`) — each opens its variables, filters, functions and tags (`CallableFact::OPEN_UNREAD_CALL`).
@@ -111,7 +114,8 @@ another local — is out of sight from there on and opens the same way (`Callabl
 stored closure captures by value (`$this->onChange[] = function () use ($template) {…}`): the closure may run at any
 time. A stored closure capturing only the renderer is read where it runs (a signal, an event), not opened. Consumers then
 report `possibly…` instead of a certain finding: a variable is possibly undefined, a filter possibly unknown, with the
-tip `hands the template to code the trace does not read` or `stores the template where the trace does not follow it`.
+tip `hands the template to code the trace does not read` or `stores the template where the trace does not follow it`,
+and `hands itself …` or `stores itself …` (`CallableFact::OPEN_RENDERER_*`) when it is the renderer that is handed or stored.
 
 ## Vendor bodies
 
@@ -124,8 +128,10 @@ base class declares) or a traced value is handed to it, unless a tested model an
 2. `models()` — a tested model claims the method; `boundaryCall()` gives its effect and the body is not entered. The
    Nette model (`NetteModel::models()`) claims every method declared by `NetteModel::MODELLED_CLASSES`
    (nette/component-model's `IComponent`, `IContainer`, `Component`, `Container`, nette/application's `Component`,
-   `Control`, `Presenter`, their `SignalReceiver`, `StatePersistent`, `Renderable` interfaces and the template factory,
-   whose template is a fresh one `FactoryProvidedVars` models) and every method
+   `Control`, `Presenter`, their `SignalReceiver`, `StatePersistent`, `Renderable` interfaces, the template factory,
+   whose template is a fresh one `FactoryProvidedVars` models, and the value objects that keep a component only to
+   read it: `Link`, `LinkGenerator`, `ComponentReflection`, `MethodReflection`). Responses (`TextResponse` renders the
+   template it keeps), `Nette\Utils\Callback` (it can invoke what it is given) and forms are not modelled and every method
    PHPStan's `earlyTerminatingMethodCalls` names: what they do to the request is `boundaryCall()`'s (below), what they
    do to a domain's objects is nothing. The Latte domain claims the template and engine methods it reads by their
    effects (`TemplateApi`); every other template method (`setTranslator()`) is followed.

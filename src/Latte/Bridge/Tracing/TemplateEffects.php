@@ -1689,37 +1689,43 @@ final class TemplateEffects
 	// body entered on it from another object's.
 	private function isRenderer(Expr $expr, Frame $frame): bool
 	{
+		return $this->rendererClass($expr, $frame) !== null;
+	}
+
+	// The class of the traced renderer an expression is, read in the body the trace runs on it.
+	private function rendererClass(Expr $expr, Frame $frame): ?ClassReflection
+	{
 		if (!$expr instanceof Variable || !is_string($expr->name)) {
-			return false;
+			return null;
 		}
 
 		if ($expr->name === 'this') {
 			if ($frame->isFree()) {
-				return false;
+				return null;
 			}
 
 			if (!$frame->isForeign()) {
-				return true;
+				return $frame->getEntryClass();
 			}
 
 			$bound = $frame->boundThis();
 
-			return $bound !== null && $this->isRenderer($bound[0], $bound[1]);
+			return $bound === null ? null : $this->rendererClass($bound[0], $bound[1]);
 		}
 
 		$captured = $this->captured($expr->name, $frame);
 		if ($captured !== null) {
-			return $this->isRenderer($captured, $frame->getEnclosing() ?? $frame);
+			return $this->rendererClass($captured, $frame->getEnclosing() ?? $frame);
 		}
 
 		$node = $frame->getNode();
 		if ((!$node instanceof ClassMethod && !$node instanceof Function_) || $this->reassigns($node, $expr->name)) {
-			return false;
+			return null;
 		}
 
 		$bound = $frame->boundParameter($expr->name);
 
-		return $bound !== null && $this->isRenderer($bound[0], $bound[1]);
+		return $bound === null ? null : $this->rendererClass($bound[0], $bound[1]);
 	}
 
 	// The template objects a value may be or hold: a template or engine, the renderer holding its own template, an
@@ -1860,6 +1866,7 @@ final class TemplateEffects
 		$origins = $this->originsOf($frame, $frame->getNode());
 		$call = $opaque->getCall();
 		$identities = [];
+		$renderer = false;
 		foreach ($opaque->getHanded() as $value) {
 			if (
 				($call instanceof MethodCall || $call instanceof Expr\NullsafeMethodCall)
@@ -1869,12 +1876,23 @@ final class TemplateEffects
 				continue;
 			}
 
+			if ($this->isRenderer($value, $frame)) {
+				$renderer = true;
+
+				continue;
+			}
+
 			foreach ($this->carriers($value, $frame, $origins) as $identity) {
 				$identities[$identity] = true;
 			}
 		}
 
-		return self::openings(array_keys($identities), CallableFact::OPEN_UNREAD_CALL);
+		return array_merge(
+			self::openings(array_keys($identities), CallableFact::OPEN_UNREAD_CALL),
+			$renderer && !isset($identities[TemplateTraceState::OWN])
+				? self::openings([TemplateTraceState::OWN], CallableFact::OPEN_RENDERER_UNREAD_CALL)
+				: [],
+		);
 	}
 
 	// A template object assigned anywhere but to a local the trace tracks as holding it - a property, an array
@@ -1894,6 +1912,10 @@ final class TemplateEffects
 			&& (isset($origins['templates'][$var->name]) || isset($origins['engines'][$var->name]))
 		) {
 			return [];
+		}
+
+		if ($this->isRenderer($assign->expr, $frame)) {
+			return self::openings([TemplateTraceState::OWN], CallableFact::OPEN_RENDERER_STORED);
 		}
 
 		$stored = $this->carriers($assign->expr, $frame, $origins);
@@ -1949,7 +1971,14 @@ final class TemplateEffects
 	 */
 	public function receiverClass(Expr $receiver, Frame $frame, array &$readSet): ?ClassReflection
 	{
-		$classNames = $this->typer->typeOf($receiver, $frame, $readSet)->getObjectClassNames();
+		$renderer = $this->rendererClass($receiver, $frame);
+		if ($renderer !== null) {
+			return $renderer;
+		}
+
+		$classNames = TypeCombinator::removeNull(
+			$this->typer->typeOf($receiver, $frame, $readSet),
+		)->getObjectClassNames();
 		if (count($classNames) !== 1 || !$this->recognizer->hasClass($classNames[0])) {
 			return null;
 		}
