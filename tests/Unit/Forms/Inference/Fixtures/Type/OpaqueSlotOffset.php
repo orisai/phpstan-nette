@@ -13,7 +13,7 @@ use function PHPStan\Testing\assertType;
  * class is recorded in the shape's componentTypes.
  *
  * FormShapeProjector::offset() used to answer mixed for every such name. The slots channel already
- * held it, so ComponentPath::hasShapedChild() was true and childType()'s componentTypes arm could
+ * held it, so ShapePath::hasShapedChild() was true and childType()'s componentTypes arm could
  * never be reached - the class was shadowed and thrown away. ContainerModel's leaf arm, the channel
  * every .latte goes through, has always declined an opaque slot and fallen to componentTypes, so
  * the same expression answered with the real control class in a template and with mixed in the

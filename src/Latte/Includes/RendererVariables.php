@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use LogicException;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;

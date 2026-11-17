@@ -6,7 +6,7 @@ use Latte\Engine as LatteEngine;
 use Nette\Application\Responses\TextResponse;
 use Nette\Application\UI\Presenter as UiPresenter;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;

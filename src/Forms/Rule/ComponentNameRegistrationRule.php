@@ -4,8 +4,8 @@ namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\ComponentModel\Container as ComponentContainer;
 use Nette\ComponentModel\IComponent;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\MethodCall;

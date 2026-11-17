@@ -2,8 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;

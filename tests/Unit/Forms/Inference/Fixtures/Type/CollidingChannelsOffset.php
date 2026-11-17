@@ -49,7 +49,7 @@ final class CollidingChannelsOffset
 	/**
 	 * The union is minted by offset(), so every leaf that goes through it carries the same one: the
 	 * nested spelling and the '-'-joined spelling are one runtime Container::getComponent() lookup and
-	 * both reach it through ComponentPath::walk().
+	 * both reach it through ShapePath::walk().
 	 */
 	public function unionSurvivesAPathHop(bool $flag): void
 	{
@@ -155,7 +155,7 @@ final class CollidingChannelsOffset
 
 	/**
 	 * Presence is a separate axis and this change does not touch it: the union carries no null arm of
-	 * its own, and `?? null` stays nullable off ComponentPath::hasDefiniteChild() alone, which reads
+	 * its own, and `?? null` stays nullable off ShapePath::hasDefiniteChild() alone, which reads
 	 * the slot channel's MAYBE for this name.
 	 */
 	public function theUnionCarriesNoPresenceOfItsOwn(bool $flag): void

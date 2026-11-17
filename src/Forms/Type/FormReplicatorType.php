@@ -2,8 +2,9 @@
 
 namespace OriPhpstan\Nette\Forms\Type;
 
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use PHPStan\TrinaryLogic;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\ObjectType;
@@ -79,9 +80,9 @@ final class FormReplicatorType extends ObjectType
 		// when it is an integer OR a string PHPStan proves is a decimal integer - `$rep[(string) $i]`,
 		// or a variable inside a ctype_digit() guard, both of which reach that proof with no
 		// annotation. The no-constant gate keeps every offset that HAS a constant with the
-		// split()/isRowKey() arm above; see ComponentPath::isRowKeyType() for why the segment-string
+		// split()/isRowKey() arm above; see ShapePath::isRowKeyType() for why the segment-string
 		// and offset-type predicates must not be merged into one.
-		if ($strings === [] && ComponentPath::isRowKeyType($offsetType)->yes()) {
+		if ($strings === [] && ShapePath::isRowKeyType($offsetType)->yes()) {
 			return $this->innerRow;
 		}
 
@@ -115,13 +116,13 @@ final class FormReplicatorType extends ObjectType
 		// non-nullable through `?? null` with an earlier draft that skipped this check). An
 		// addSubmit() straight onto the replicator holder - the "addNode" button every Kdyby
 		// replicator template references - is a componentTypes-only own child, and it reaches Yes
-		// through the same ComponentPath::hasDefiniteChild() arm every other channel does, gated on the
+		// through the same ShapePath::hasDefiniteChild() arm every other channel does, gated on the
 		// certainty CompositionState met for it. pathType() below resolves such a name for the
 		// POSITIVE case regardless of the answer here, since core only takes the "always exists"
 		// shortcut when this method itself says Yes.
 		$strings = $offsetType->getConstantStrings();
 		$isChild = count($strings) === 1
-			&& ComponentPath::replicatorHasDefinitePath(
+			&& ShapePath::replicatorHasDefinitePath(
 				$this->innerRowShape,
 				$this->own,
 				ComponentPath::split($strings[0]->getValue()),
@@ -162,7 +163,7 @@ final class FormReplicatorType extends ObjectType
 	 */
 	public function pathType(array $segments): ?Type
 	{
-		if (ComponentPath::isRowKey($segments[0])) {
+		if (ShapePath::isRowKey($segments[0])) {
 			$belowRow = array_slice($segments, 1);
 			if ($belowRow === []) {
 				return $this->innerRow;
@@ -171,7 +172,7 @@ final class FormReplicatorType extends ObjectType
 			return self::usable(FormShapeProjector::offsetPath($this->innerRowShape, $belowRow));
 		}
 
-		$walk = ComponentPath::walk($this->own, $segments);
+		$walk = ShapePath::walk($this->own, $segments);
 		if ($walk->getReplicatorHop() !== null) {
 			return self::usable(FormShapeProjector::offsetPath($this->own, $segments));
 		}

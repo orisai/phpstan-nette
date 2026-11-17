@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use LogicException;
 use Nette\Application\Attributes\TemplateVariable;
 use Nette\Application\UI\Presenter;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;

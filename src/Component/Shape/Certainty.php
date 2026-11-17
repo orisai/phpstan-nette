@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Forms\Shape;
+namespace OriPhpstan\Nette\Component\Shape;
 
 final class Certainty
 {

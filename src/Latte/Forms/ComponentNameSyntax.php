@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Forms;
 
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use function strlen;
 use function substr;
 use function trim;

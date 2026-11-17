@@ -2,8 +2,8 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
-use OriPhpstan\Nette\Forms\Shape\Certainty;
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use function array_intersect;

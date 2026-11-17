@@ -14,7 +14,7 @@ use function PHPStan\dumpType;
  *
  * - PRESENCE. An unconditionally added child is Yes, so `?? null` keeps no null of its own. There is
  *   no |null redundancy behind this - a wrong Yes has no backstop - and the answer comes from
- *   ComponentPath::hasDefiniteChild()'s precedence, never from a second opinion.
+ *   ShapePath::hasDefiniteChild()'s precedence, never from a second opinion.
  * - VALUES. getValues() projects the shape into the crate rather than answering a flat ArrayHash.
  * - ABSENCE. A name the CLOSED shape proves absent is the projector's ErrorType, reported once by
  *   FormShapeUnknownAccessRule off this same receiver; UnknownNameOnFormLevelShape.php runs the real

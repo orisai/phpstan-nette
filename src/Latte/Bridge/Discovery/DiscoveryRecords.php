@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use function strncmp;

@@ -3,10 +3,10 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Cache\FormsCodeVersion;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;

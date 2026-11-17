@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\LatteForms;
 
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
@@ -11,7 +12,6 @@ use OriPhpstan\Nette\Forms\Index\FileFactIndex;
 use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;

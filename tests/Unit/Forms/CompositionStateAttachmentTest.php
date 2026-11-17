@@ -3,9 +3,9 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
 use OriPhpstan\Nette\Component\Attachment\AttachmentState;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Analyzer\CompositionState;
 use OriPhpstan\Nette\Forms\Graph\NodeContributionSummary;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;

@@ -1,8 +1,8 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms;
+namespace Tests\OriPhpstan\Nette\Unit\Component\Shape;
 
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
 final class CertaintyTest extends BaseTestCase

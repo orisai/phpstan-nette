@@ -5,6 +5,8 @@ namespace OriPhpstan\Nette\Forms\Analyzer;
 use Nette\Forms\Container as NetteContainer;
 use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use OriPhpstan\Nette\Forms\Catalog\ControlValueResolution;
@@ -26,10 +28,9 @@ use OriPhpstan\Nette\Forms\Graph\TaggedNode;
 use OriPhpstan\Nette\Forms\Graph\VariableBindingCounter;
 use OriPhpstan\Nette\Forms\Graph\VariableEscapeDetector;
 use OriPhpstan\Nette\Forms\Inference\EnclosingFunctionLikeLocator;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use PhpParser\Node;
 use PhpParser\Node\ArrayItem;
@@ -3890,14 +3891,14 @@ final class FormShapeAnalyzer
 
 	/**
 	 * What this state says about the container holding $childName, in the vocabulary
-	 * ContainerLazyRead asks for. The answer itself is ComponentPath::childPresence()'s — the sole
+	 * ContainerLazyRead asks for. The answer itself is ShapePath::childPresence()'s — the sole
 	 * authority on definite presence, and on the closed-and-absent proof FormShapeUnknownAccessRule
 	 * reports absence from — so a call this refuses to descend into can never be one that would have
 	 * saved a report the rule then makes. All this adds is the state's own shape.
 	 */
 	private function childPresence(CompositionState $state, string $childName): string
 	{
-		return ComponentPath::childPresence($state->toFormShape(null), $childName);
+		return ShapePath::childPresence($state->toFormShape(null), $childName);
 	}
 
 	/**

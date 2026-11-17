@@ -2,8 +2,8 @@
 
 namespace OriPhpstan\Nette\Forms\Analyzer;
 
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Graph\TaggedNode;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use function array_merge;

@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Catalog;
 
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use PHPStan\Type\Accessory\AccessoryNonEmptyStringType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\Type;

@@ -21,7 +21,7 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;

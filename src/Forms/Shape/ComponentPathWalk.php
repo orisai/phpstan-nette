@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Shape;
 
 /**
- * The outcome of walking a component-name path through a FormShape - what ComponentPath::walk()
+ * The outcome of walking a component-name path through a FormShape - what ShapePath::walk()
  * proved, in the vocabulary every consumer of that walk needs. The consumers answer three different
  * questions (a TYPE, a DEFINITE-existence trinary, an ABSENCE classification) and each maps these
  * outcomes to its own answer, so the walk itself commits to none of them: it reports what it found

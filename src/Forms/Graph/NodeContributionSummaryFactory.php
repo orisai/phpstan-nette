@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Graph;
 
 use Nette\Forms\Container as NetteContainer;
 use Nette\Forms\Form;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceItemKeyResolver;
@@ -13,7 +14,6 @@ use OriPhpstan\Nette\Forms\Catalog\FormAddsSpec;
 use OriPhpstan\Nette\Forms\Catalog\RuleCastType;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\LiteralNameResolver;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use PhpParser\Node;
 use PhpParser\Node\Arg;

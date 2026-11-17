@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Component\Attachment;
 
 use Nette\Application\UI\Component as UiComponent;
 use Nette\ComponentModel\Container;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use ReflectionClass;
 use function in_array;
 use function strpos;

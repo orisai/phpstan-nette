@@ -87,6 +87,7 @@ final class FormsCodeVersion
 		return [
 			'forms' => dirname(__DIR__),
 			'attachment' => dirname(__DIR__, 2) . '/Component/Attachment',
+			'componentShape' => dirname(__DIR__, 2) . '/Component/Shape',
 		];
 	}
 

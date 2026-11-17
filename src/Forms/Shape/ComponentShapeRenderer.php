@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Shape;
 
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Catalog\ControlAcceptedTypeResolver;
 use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;

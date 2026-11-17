@@ -66,5 +66,5 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
 - shipmonk's `ReflectionBasedMemberUsageProvider::getUsages()` is public, so a subclass names its helpers differently.
 - A docblock tag regex is anchored to the start of a docblock line; otherwise the extension's own prose docblocks
   match it (the `@form-*` tags hit this twice).
-- `Type::isDecimalIntegerString()` (PHPStan 2.2.2+) is used yes-only (`ComponentPath::isRowKeyType()`). Offset existence
+- `Type::isDecimalIntegerString()` (PHPStan 2.2.2+) is used yes-only (`ShapePath::isRowKeyType()`). Offset existence
   is never answered `No`: core would report it a second time beside `FormShapeUnknownAccessRule`.

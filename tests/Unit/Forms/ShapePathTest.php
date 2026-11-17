@@ -2,13 +2,12 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
-use Nette\ComponentModel\IComponent;
-use OriPhpstan\Nette\Forms\Shape\Certainty;
-use OriPhpstan\Nette\Forms\Shape\ComponentPath;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\ComponentPathWalk;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use PHPStan\Type\Accessory\AccessoryDecimalIntegerStringType;
 use PHPStan\Type\Accessory\AccessoryNumericStringType;
@@ -21,7 +20,6 @@ use PHPStan\Type\UnionType;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\PathContainer;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Throwable;
-use function sprintf;
 
 /**
  * The shared component-path semantics, pinned against the vendor they are derived from rather than
@@ -29,77 +27,10 @@ use function sprintf;
  * REAL Nette\ComponentModel\Container to establish what the runtime does, then assert the walk
  * agrees - the vendor is the oracle, not this extension's own history.
  */
-final class ComponentPathTest extends BaseTestCase
+final class ShapePathTest extends BaseTestCase
 {
 
 	private const CLASS_NAME = 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm';
-
-	/**
-	 * @return iterable<string, array{string, list<string>}>
-	 */
-	public static function splitProvider(): iterable
-	{
-		yield 'single' => ['bar', ['bar']];
-		yield 'pair' => ['bar-baz', ['bar', 'baz']];
-		yield 'triple' => ['a-b-c', ['a', 'b', 'c']];
-		yield 'trailing separator' => ['bar-', ['bar', '']];
-		yield 'leading separator' => ['-baz', ['', 'baz']];
-		yield 'doubled separator' => ['bar--baz', ['bar', '', 'baz']];
-		yield 'only separator' => ['-', ['', '']];
-		yield 'empty' => ['', ['']];
-		yield 'numeric' => ['0-field', ['0', 'field']];
-		yield 'underscores are one segment' => ['a_b', ['a_b']];
-	}
-
-	/**
-	 * @param list<string> $expected
-	 *
-	 * @dataProvider splitProvider
-	 */
-	public function testSplit(string $name, array $expected): void
-	{
-		self::assertSame($expected, ComponentPath::split($name));
-	}
-
-	public function testSplitUsesTheVendorSeparator(): void
-	{
-		self::assertSame(['a', 'b'], ComponentPath::split('a' . IComponent::NameSeparator . 'b'));
-	}
-
-	// ---------------------------------------------------------------- segment validity
-
-	/**
-	 * @return iterable<string, array{string, bool}>
-	 */
-	public static function segmentProvider(): iterable
-	{
-		yield 'alphanumeric' => ['bar', true];
-		yield 'digits' => ['0', true];
-		yield 'underscore' => ['a_b', true];
-		yield 'mixed case and digits' => ['Bar9', true];
-		yield 'empty' => ['', false];
-		yield 'space' => ['a b', false];
-		yield 'dot' => ['a.b', false];
-		yield 'separator itself' => ['-', false];
-	}
-
-	/** @dataProvider segmentProvider */
-	public function testIsValidSegmentMatchesTheVendorNameRegexp(string $segment, bool $valid): void
-	{
-		self::assertSame($valid, ComponentPath::isValidSegment($segment));
-
-		// The vendor is the oracle: addComponent() applies the SAME private NameRegexp, so a name it
-		// accepts is exactly a name that could ever be found by getComponent().
-		$container = new PathContainer();
-		$accepted = true;
-		try {
-			$container[$segment] = new PathContainer();
-		} catch (Throwable $e) {
-			$accepted = false;
-		}
-
-		self::assertSame($valid, $accepted, sprintf("vendor disagreed about segment '%s'", $segment));
-	}
 
 	/**
 	 * @return iterable<string, array{string, bool}>
@@ -118,7 +49,7 @@ final class ComponentPathTest extends BaseTestCase
 	/** @dataProvider rowKeyProvider */
 	public function testIsRowKey(string $segment, bool $expected): void
 	{
-		self::assertSame($expected, ComponentPath::isRowKey($segment));
+		self::assertSame($expected, ShapePath::isRowKey($segment));
 	}
 
 	/**
@@ -143,7 +74,7 @@ final class ComponentPathTest extends BaseTestCase
 	/** @dataProvider rowKeyTypeProvider */
 	public function testIsRowKeyType(Type $offsetType, string $expected): void
 	{
-		self::assertSame($expected, ComponentPath::isRowKeyType($offsetType)->describe());
+		self::assertSame($expected, ShapePath::isRowKeyType($offsetType)->describe());
 	}
 
 	/**
@@ -155,11 +86,11 @@ final class ComponentPathTest extends BaseTestCase
 	 */
 	public function testIsRowKeyTypeDivergesFromIsRowKeyOnNamesAReplicatorNeverGenerates(): void
 	{
-		self::assertFalse(ComponentPath::isRowKey('-1'));
-		self::assertSame('Yes', ComponentPath::isRowKeyType(new ConstantStringType('-1'))->describe());
+		self::assertFalse(ShapePath::isRowKey('-1'));
+		self::assertSame('Yes', ShapePath::isRowKeyType(new ConstantStringType('-1'))->describe());
 
-		self::assertTrue(ComponentPath::isRowKey('007'));
-		self::assertSame('No', ComponentPath::isRowKeyType(new ConstantStringType('007'))->describe());
+		self::assertTrue(ShapePath::isRowKey('007'));
+		self::assertSame('No', ShapePath::isRowKeyType(new ConstantStringType('007'))->describe());
 	}
 
 	// ---------------------------------------------------------------- the walk
@@ -167,7 +98,7 @@ final class ComponentPathTest extends BaseTestCase
 	public function testSingleSegmentIsAlreadyTheLeaf(): void
 	{
 		$shape = self::shapeWithSlot('a');
-		$walk = ComponentPath::walk($shape, ['a']);
+		$walk = ShapePath::walk($shape, ['a']);
 
 		self::assertSame(ComponentPathWalk::OUTCOME_LEAF, $walk->getOutcome());
 		self::assertSame('a', $walk->getSegment());
@@ -179,7 +110,7 @@ final class ComponentPathTest extends BaseTestCase
 		$inner = self::shapeWithSlot('b');
 		$shape = new FormShape(self::CLASS_NAME, [], ['a' => $inner], [], new UnknownInfo(), []);
 
-		$walk = ComponentPath::walk($shape, ['a', 'b']);
+		$walk = ShapePath::walk($shape, ['a', 'b']);
 
 		self::assertSame(ComponentPathWalk::OUTCOME_LEAF, $walk->getOutcome());
 		self::assertSame($inner, $walk->getShape());
@@ -192,7 +123,7 @@ final class ComponentPathTest extends BaseTestCase
 		$middle = new FormShape(null, [], ['b' => $innermost], [], new UnknownInfo(), []);
 		$shape = new FormShape(self::CLASS_NAME, [], ['a' => $middle], [], new UnknownInfo(), []);
 
-		$walk = ComponentPath::walk($shape, ['a', 'b', 'c']);
+		$walk = ShapePath::walk($shape, ['a', 'b', 'c']);
 
 		self::assertSame(ComponentPathWalk::OUTCOME_LEAF, $walk->getOutcome());
 		self::assertSame($innermost, $walk->getShape());
@@ -202,7 +133,7 @@ final class ComponentPathTest extends BaseTestCase
 	public function testMissingIntermediateSegment(): void
 	{
 		$shape = self::shapeWithSlot('a');
-		$walk = ComponentPath::walk($shape, ['nope', 'x']);
+		$walk = ShapePath::walk($shape, ['nope', 'x']);
 
 		self::assertSame(ComponentPathWalk::OUTCOME_MISSING, $walk->getOutcome());
 		self::assertSame('nope', $walk->getSegment());
@@ -217,7 +148,7 @@ final class ComponentPathTest extends BaseTestCase
 	public function testKnownButNonTraversableIntermediateSegment(): void
 	{
 		$shape = self::shapeWithSlot('a');
-		$walk = ComponentPath::walk($shape, ['a', 'x']);
+		$walk = ShapePath::walk($shape, ['a', 'x']);
 
 		self::assertSame(ComponentPathWalk::OUTCOME_NOT_CONTAINER, $walk->getOutcome());
 		self::assertSame('a', $walk->getSegment());
@@ -237,7 +168,7 @@ final class ComponentPathTest extends BaseTestCase
 			['save' => 'Nette\Forms\Controls\SubmitButton'],
 		);
 
-		$walk = ComponentPath::walk($shape, ['save', 'x']);
+		$walk = ShapePath::walk($shape, ['save', 'x']);
 
 		self::assertSame(ComponentPathWalk::OUTCOME_NOT_CONTAINER, $walk->getOutcome());
 	}
@@ -252,14 +183,14 @@ final class ComponentPathTest extends BaseTestCase
 		$replicator = new ReplicatorShape(FormShape::empty(), $own);
 		$shape = new FormShape(self::CLASS_NAME, [], [], ['rep' => $replicator], new UnknownInfo(), []);
 
-		$walk = ComponentPath::walk($shape, ['rep', 'addNode']);
+		$walk = ShapePath::walk($shape, ['rep', 'addNode']);
 
 		self::assertSame(ComponentPathWalk::OUTCOME_REPLICATOR, $walk->getOutcome());
 		self::assertSame('rep', $walk->getSegment());
 		self::assertSame($shape, $walk->getShape());
 		self::assertSame([$replicator, ['addNode']], $walk->getReplicatorHop());
 
-		$deeper = ComponentPath::walk($shape, ['rep', '0', 'x']);
+		$deeper = ShapePath::walk($shape, ['rep', '0', 'x']);
 
 		self::assertSame(ComponentPathWalk::OUTCOME_REPLICATOR, $deeper->getOutcome());
 		self::assertSame([$replicator, ['0', 'x']], $deeper->getReplicatorHop());
@@ -267,8 +198,8 @@ final class ComponentPathTest extends BaseTestCase
 
 	public function testOnlyTheReplicatorOutcomeCarriesAHop(): void
 	{
-		self::assertNull(ComponentPath::walk(self::shapeWithSlot('a'), ['a'])->getReplicatorHop());
-		self::assertNull(ComponentPath::walk(self::shapeWithSlot('a'), ['nope', 'x'])->getReplicatorHop());
+		self::assertNull(ShapePath::walk(self::shapeWithSlot('a'), ['a'])->getReplicatorHop());
+		self::assertNull(ShapePath::walk(self::shapeWithSlot('a'), ['nope', 'x'])->getReplicatorHop());
 	}
 
 	/**
@@ -290,7 +221,7 @@ final class ComponentPathTest extends BaseTestCase
 	 */
 	public function testInvalidSegmentStopsAMultiSegmentWalk(array $segments, string $offending): void
 	{
-		$walk = ComponentPath::walk(self::shapeWithSlot('a'), $segments);
+		$walk = ShapePath::walk(self::shapeWithSlot('a'), $segments);
 
 		self::assertSame(ComponentPathWalk::OUTCOME_INVALID_NAME, $walk->getOutcome());
 		self::assertSame($offending, $walk->getSegment());
@@ -330,7 +261,7 @@ final class ComponentPathTest extends BaseTestCase
 	 */
 	public function testSingleInvalidSegmentIsStillALeaf(): void
 	{
-		$walk = ComponentPath::walk(self::shapeWithSlot('a'), ['a b']);
+		$walk = ShapePath::walk(self::shapeWithSlot('a'), ['a b']);
 
 		self::assertSame(ComponentPathWalk::OUTCOME_LEAF, $walk->getOutcome());
 		self::assertSame('a b', $walk->getSegment());
@@ -353,11 +284,11 @@ final class ComponentPathTest extends BaseTestCase
 
 		self::assertSame(
 			ComponentPathWalk::OUTCOME_LEAF,
-			ComponentPath::walk($shape, ['a', 'b'])->getOutcome(),
+			ShapePath::walk($shape, ['a', 'b'])->getOutcome(),
 		);
 		self::assertSame(
 			ComponentPathWalk::OUTCOME_MAYBE_PRESENT,
-			ComponentPath::walk($shape, ['a', 'b'], true)->getOutcome(),
+			ShapePath::walk($shape, ['a', 'b'], true)->getOutcome(),
 		);
 	}
 
@@ -377,11 +308,11 @@ final class ComponentPathTest extends BaseTestCase
 
 		self::assertSame(
 			ComponentPathWalk::OUTCOME_REPLICATOR,
-			ComponentPath::walk($shape, ['rep', 'addNode'])->getOutcome(),
+			ShapePath::walk($shape, ['rep', 'addNode'])->getOutcome(),
 		);
 		self::assertSame(
 			ComponentPathWalk::OUTCOME_MAYBE_PRESENT,
-			ComponentPath::walk($shape, ['rep', 'addNode'], true)->getOutcome(),
+			ShapePath::walk($shape, ['rep', 'addNode'], true)->getOutcome(),
 		);
 	}
 
@@ -392,11 +323,11 @@ final class ComponentPathTest extends BaseTestCase
 		$inner = self::shapeWithSlot('b');
 		$shape = new FormShape(self::CLASS_NAME, [], ['a' => $inner], [], new UnknownInfo(), []);
 
-		self::assertTrue(ComponentPath::hasDefinitePath($shape, ['a', 'b']));
-		self::assertTrue(ComponentPath::hasDefinitePath($shape, ['a']));
-		self::assertFalse(ComponentPath::hasDefinitePath($shape, ['a', 'nope']));
-		self::assertFalse(ComponentPath::hasDefinitePath($shape, ['nope', 'b']));
-		self::assertFalse(ComponentPath::hasDefinitePath($shape, ['a', '']));
+		self::assertTrue(ShapePath::hasDefinitePath($shape, ['a', 'b']));
+		self::assertTrue(ShapePath::hasDefinitePath($shape, ['a']));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['a', 'nope']));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['nope', 'b']));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['a', '']));
 	}
 
 	public function testHasDefinitePathIntoAReplicatorOwnChild(): void
@@ -404,9 +335,9 @@ final class ComponentPathTest extends BaseTestCase
 		$replicator = new ReplicatorShape(FormShape::empty(), self::shapeWithSlot('addNode'));
 		$shape = new FormShape(self::CLASS_NAME, [], [], ['rep' => $replicator], new UnknownInfo(), []);
 
-		self::assertTrue(ComponentPath::hasDefinitePath($shape, ['rep', 'addNode']));
-		self::assertFalse(ComponentPath::hasDefinitePath($shape, ['rep', 'nope']));
-		self::assertFalse(ComponentPath::hasDefinitePath($shape, ['rep', 'addNode', 'deeper']));
+		self::assertTrue(ShapePath::hasDefinitePath($shape, ['rep', 'addNode']));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', 'nope']));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', 'addNode', 'deeper']));
 	}
 
 	/**
@@ -419,15 +350,15 @@ final class ComponentPathTest extends BaseTestCase
 		$replicator = new ReplicatorShape(self::shapeWithSlot('x'), self::shapeWithSlot('addNode'));
 		$shape = new FormShape(self::CLASS_NAME, [], [], ['rep' => $replicator], new UnknownInfo(), []);
 
-		self::assertTrue(ComponentPath::hasDefinitePath($shape, ['rep', '0']));
-		self::assertTrue(ComponentPath::hasDefinitePath($shape, ['rep', '12']));
-		self::assertTrue(ComponentPath::hasDefinitePath($shape, ['rep', '0', 'x']));
-		self::assertFalse(ComponentPath::hasDefinitePath($shape, ['rep', '0', 'nope']));
+		self::assertTrue(ShapePath::hasDefinitePath($shape, ['rep', '0']));
+		self::assertTrue(ShapePath::hasDefinitePath($shape, ['rep', '12']));
+		self::assertTrue(ShapePath::hasDefinitePath($shape, ['rep', '0', 'x']));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', '0', 'nope']));
 
 		// The row shape and the own shape are different name sets, and a decimal segment picks the
 		// row one - an own child's name is never looked for in a row and vice versa.
-		self::assertFalse(ComponentPath::hasDefinitePath($shape, ['rep', '0', 'addNode']));
-		self::assertFalse(ComponentPath::hasDefinitePath($shape, ['rep', 'x']));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', '0', 'addNode']));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', 'x']));
 	}
 
 	public function testHasDefinitePathRefusesAMaybePresentLeaf(): void
@@ -441,7 +372,7 @@ final class ComponentPathTest extends BaseTestCase
 			[],
 		);
 
-		self::assertFalse(ComponentPath::hasDefinitePath($shape, ['a']));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['a']));
 	}
 
 	/**
@@ -460,8 +391,8 @@ final class ComponentPathTest extends BaseTestCase
 			['a' => Certainty::MAYBE],
 		);
 
-		self::assertFalse(ComponentPath::hasDefiniteChild($container, 'a'));
-		self::assertFalse(ComponentPath::hasDefinitePath($container, ['a']));
+		self::assertFalse(ShapePath::hasDefiniteChild($container, 'a'));
+		self::assertFalse(ShapePath::hasDefinitePath($container, ['a']));
 
 		$replicator = new FormShape(
 			self::CLASS_NAME,
@@ -474,8 +405,8 @@ final class ComponentPathTest extends BaseTestCase
 			['rep' => Certainty::MAYBE],
 		);
 
-		self::assertFalse(ComponentPath::hasDefiniteChild($replicator, 'rep'));
-		self::assertFalse(ComponentPath::hasDefinitePath($replicator, ['rep']));
+		self::assertFalse(ShapePath::hasDefiniteChild($replicator, 'rep'));
+		self::assertFalse(ShapePath::hasDefinitePath($replicator, ['rep']));
 	}
 
 	/**
@@ -493,10 +424,10 @@ final class ComponentPathTest extends BaseTestCase
 	{
 		$shape = self::submitOnly(null);
 
-		self::assertTrue(ComponentPath::hasChild($shape, 'save'));
-		self::assertFalse(ComponentPath::hasShapedChild($shape, 'save'));
-		self::assertFalse(ComponentPath::hasDefiniteChild($shape, 'save'));
-		self::assertFalse(ComponentPath::hasDefinitePath($shape, ['save']));
+		self::assertTrue(ShapePath::hasChild($shape, 'save'));
+		self::assertFalse(ShapePath::hasShapedChild($shape, 'save'));
+		self::assertFalse(ShapePath::hasDefiniteChild($shape, 'save'));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['save']));
 	}
 
 	/**
@@ -513,13 +444,13 @@ final class ComponentPathTest extends BaseTestCase
 	public function testComponentTypesPresenceDecidesTheDefiniteAnswer(): void
 	{
 		$definite = self::submitOnly(Certainty::HAPPENS);
-		self::assertTrue(ComponentPath::hasDefiniteChild($definite, 'save'));
-		self::assertTrue(ComponentPath::hasDefinitePath($definite, ['save']));
+		self::assertTrue(ShapePath::hasDefiniteChild($definite, 'save'));
+		self::assertTrue(ShapePath::hasDefinitePath($definite, ['save']));
 
 		$conditional = self::submitOnly(Certainty::MAYBE);
-		self::assertTrue(ComponentPath::hasChild($conditional, 'save'));
-		self::assertFalse(ComponentPath::hasDefiniteChild($conditional, 'save'));
-		self::assertFalse(ComponentPath::hasDefinitePath($conditional, ['save']));
+		self::assertTrue(ShapePath::hasChild($conditional, 'save'));
+		self::assertFalse(ShapePath::hasDefiniteChild($conditional, 'save'));
+		self::assertFalse(ShapePath::hasDefinitePath($conditional, ['save']));
 	}
 
 	/**
@@ -543,7 +474,7 @@ final class ComponentPathTest extends BaseTestCase
 			['save' => 'Nette\Forms\Controls\SubmitButton'],
 			['save' => Certainty::MAYBE],
 		);
-		self::assertTrue(ComponentPath::hasDefiniteChild($slotDefinite, 'save'));
+		self::assertTrue(ShapePath::hasDefiniteChild($slotDefinite, 'save'));
 
 		$slotConditional = new FormShape(
 			self::CLASS_NAME,
@@ -557,7 +488,7 @@ final class ComponentPathTest extends BaseTestCase
 			['save' => 'Nette\Forms\Controls\SubmitButton'],
 			['save' => Certainty::HAPPENS],
 		);
-		self::assertFalse(ComponentPath::hasDefiniteChild($slotConditional, 'save'));
+		self::assertFalse(ShapePath::hasDefiniteChild($slotConditional, 'save'));
 	}
 
 	private static function submitOnly(?string $presence): FormShape
