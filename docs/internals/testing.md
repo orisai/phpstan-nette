@@ -59,6 +59,10 @@ a test whose name claims the shape is closed.
   shape store.
 - A fixture inside the analysed paths cannot prove vendor behaviour: its base class is analysed. Only a spawn over a
   real target or a `ScratchProject` with the class outside the paths proves the vendor arm.
+- The supported PHPStan releases differ in behaviour a test may pin (an exact re-analysed set, a phar service
+  definition). Such an expectation branches on `InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=X')` and
+  states both answers, so the `lowest` profile keeps checking the old one. `CheckedPhpstanTest` fails on a PHPStan
+  newer than the newest release checked and on a floor differing from `composer.json`'s.
 - At level 8 with bleeding edge, an `object{count: int}` PHPDoc shape is read-only (`assign.propertyReadOnly`); use
   `stdClass` for a mutable holder in tests.
 

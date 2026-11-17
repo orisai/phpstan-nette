@@ -1918,8 +1918,12 @@ The default `orisai.nette.latte.discovery.storePath` (`%tmpDir%/orisai-nette/lat
 analysed `%paths%`, and that costs nothing: a template's dependency on the store is a value
 (`LatteTemplateValueExtension`'s `neighbourhood`), which PHPStan compares wherever the store lives, not an exported
 node of an analysed file. A store placed inside `%paths%` additionally sweeps its generated files into the analysed set,
-where PHPStan re-analyses each rewritten one ("changed during the analysis") on the following run; they contribute no
-finding of their own (apart from dead-constant reports a dead-code detector may raise on their `RECORDS_HASH` constants).
+where PHPStan re-analyses each rewritten one and the templates referencing it on the following run: since 2.3.6
+PHPStan saves a file written after it took its `stat()` as "changed during the analysis", and the build rewrites the
+store after that ([engine behaviour](phpstan-engine.md#result-cache)), on a cold run too. A warm run after a run
+that changed the store then re-analyses those files once more; the error sets stay equal. The files contribute no
+finding of their own (apart from dead-constant reports a dead-code detector may raise on their `RECORDS_HASH`
+constants). The invalidation tests keep the store outside the scratch `%paths%`, as the default does.
 
 Class resolution does not depend on the location either: `LatteTemplateSourceLocator` reflects the store's generated
 classes straight out of the store directory.
