@@ -2,10 +2,106 @@ Maintainer documentation; the user-facing guide is ../README.md.
 
 # Performance and debugging
 
-How to measure and profile the extensions without fooling yourself, and how to debug a crash. The benchmarks are
-described in the [library-wide notes](README.md#benchmarks).
+How to measure and profile the extensions without fooling yourself, and how to debug a crash.
 
-## Measuring
+## Benchmarks
+
+`tests/Benchmark/` holds [Tally](https://github.com/phpstan/tally) benchmarks. Tally runs each case once under
+CodSpeed's CPU simulation (a Valgrind build bundled in its releases, with its `tally_hooks` PHP extension for PHP 8.2
+to 8.6) and counts instructions, estimated cycles and memory instead of measuring time. The counts do not move with
+the load of the machine, so they can be compared between commits and checked in CI.
+
+Tally needs PHP 8.2 or newer with POSIX on Linux x86_64 or aarch64, so it is not a `require-dev` of the library (which
+installs on PHP 7.4). It is a Composer project of its own in `tools/tally` (`make update-tally`, also run by
+`make update`; its `vendor/` and lock are not committed), and its configuration, `tools/tally/tally.php`, loads the
+cases from the primary `vendor/`. It runs on PHP 8.4 only, against the primary dependency set; the profiles have no
+benchmarks. The cases run with PHPStan's OPcache settings, without the garbage collector, as `bin/phpstan` does, and
+without Xdebug and PCOV, which Tally strips.
+
+### The cases
+
+| Case | What is counted |
+|---|---|
+| `RenderWalkBench::benchWalk@App`, `@Fleet` | the render walk of the tracing core (`PhpRenderWalk` over `RenderContextTracer`, Latte's composition per class) over every class of the `App` (without `StressPresenter`) and `Fleet` fixture sets, without scope analysis; the warm-up call walks the same classes with a walk of its own, so files are parsed and classes reflected before the counted call |
+| `RenderWalkBench::benchWalk@StressPresenter` | the same for `StressPresenter` alone: forty actions sharing a deep `beforeRender()` |
+| `FormShapeBench::benchShapes@cold`, `@warm` | the scope analysis of the Forms `DumpType` corpus with every `dumpType()` argument resolved, without rules and collectors: the shapes Forms infers, with an empty shape store and with the store the same pass wrote |
+| `AnalysisBench::benchAnalyse@L`, `@F`, `@LF` | a whole in-process analysis of a corpus as `phpstan analyse --debug` runs it, with the configs in `tools/tally/analysis` (`L`: Latte `App` + `Fleet`, `F`: Forms `DumpType`, `LF`: `LatteForms`): the pre-analysis hooks (Latte's discovery build), every file, the rules on collected data and the ignored errors; it reports the same errors the CLI does over the same config |
+| `AnalysisBench::benchAnalyse@F-forms-off` | `F` with Forms off: the cost of Forms reads off `F` minus this |
+
+The analysis cases load the extensions `phpstan/extension-installer` registers, like the CLI. Before the counted call,
+an analysis of another project (`tests/Benchmark/Warmup`, `tools/tally/analysis/warmup.neon`) in a container of its
+own loads and compiles the code every analysis goes through, so no memo of the corpus is warm, and everything the
+extension and PHPStan persisted in the case's scratch directory is removed except the compiled container: the counted
+analysis is cold. The parse sharing has no case of its own, a parse count is not a Tally metric:
+`OneParsePerFileTest` keeps one parse per file, and a second parse shows up in the instructions of the analysis cases.
+The warm half of a `phpstan analyse` spawn is not counted either; its correctness, that a warm run reports what the
+cold one did, is `ColdWarmSpawnAgreementTest`.
+
+### Running and comparing locally
+
+```
+make bench                                         # all cases, results in var/tally/current
+make bench ARGS="--filter=AnalysisBench"           # a subset; ARGS goes to tally run
+make bench ARGS="--jobs=4"                         # Valgrind runs each case on one CPU, Tally as many as there are CPUs
+```
+
+The counts depend on the PHP build and the system libraries, so the numbers of one machine are compared only with
+numbers of the same machine. To compare two commits, run both and compare the result directories:
+
+```
+make bench BENCH_OUT=var/tally/before              # on the base commit
+make bench BENCH_OUT=var/tally/after               # on the change
+make bench-compare BASE=var/tally/before HEAD=var/tally/after
+```
+
+`make bench` fails only when a case is slower than a committed expectation or is not measured; without expectations
+every case is new and passes. Run `make bench` at low load anyway: the counts do not care, but the suite takes every
+CPU.
+
+On this machine (PHP 8.4, 32 CPUs) the whole suite took 8.5 minutes wall-clock, 37 CPU minutes; each case runs
+natively first and then under the simulation, about 50 times slower. One run's counts (local, not expectations):
+
+| Case | Instructions | Cycles | Memory |
+|---|---:|---:|---:|
+| `AnalysisBench@L` | 20.08 B | 24.44 B | 99.90 MiB |
+| `AnalysisBench@F` | 31.13 B | 37.84 B | 95.16 MiB |
+| `AnalysisBench@F-forms-off` | 20.37 B | 24.73 B | 83.43 MiB |
+| `AnalysisBench@LF` | 11.38 B | 13.63 B | 84.09 MiB |
+| `FormShapeBench@cold` | 20.98 B | 25.29 B | 74.51 MiB |
+| `FormShapeBench@warm` | 8.027 B | 10.19 B | 57.59 MiB |
+| `RenderWalkBench@App` | 1.642 B | 2.009 B | 8.516 MiB |
+| `RenderWalkBench@Fleet` | 295.7 M | 363.5 M | 1.739 MiB |
+| `RenderWalkBench@StressPresenter` | 1.145 B | 1.470 B | 6.943 MiB |
+
+### Expected counts and CI
+
+The `Benchmarks` workflow (`.github/workflows/benchmarks.yaml`) runs `make bench` in two shards
+(`ARGS=--shard=N/2`) on `ubuntu-24.04` with `shivammathur/setup-php` PHP 8.4; a compare job merges the shards'
+results with `tally compare`, prints Tally's report in the job summary and uploads them as the `tally-results`
+artifact. A case slower than its expectation by more than Tally's default tolerance (±2 % instructions, ±5 %
+cycles but at least 2,000, ±5 % memory) fails the job; a faster or a new case passes and asks for its numbers to be
+accepted.
+
+Expectations are `#[ExpectedFor]` attributes on the benchmark methods, written by `tally accept`. They come from CI
+only, never from a laptop. Until the first ones are committed every case is new. To commit them (and later, to accept
+a deliberate change):
+
+1. Push the branch and let the `Benchmarks` workflow finish.
+2. Download its `tally-results` artifact, e.g. `gh run download <run id> -n tally-results -D var/tally/ci`.
+3. `make bench-accept RESULTS=var/tally/ci`, which rewrites the attributes in `tests/Benchmark/`.
+4. Review the diff and commit it.
+
+Re-accept every case when the runner image, the PHP minor or patch release `setup-php` installs, or the dependency
+set changes enough to move the counts: the primary set is resolved at every run (`composer.lock` is not committed),
+so a release of PHPStan or Latte can move them too. The report names the slower and faster cases and prints the
+accept command.
+
+## Measuring wall-clock time
+
+The benchmarks above decide whether a change costs work. Wall-clock time on a whole real project is still measured
+occasionally, for what instruction counts cannot show (I/O, memory pressure, the parallel workers): at low load only,
+the before and after runs interleaved (A, B, A, B), never back to back in blocks.
+
 
 - Measure cold. A warm result cache skips the code under test, so a warm ratio is trivially 1. Before every timed
   pass clear PHPStan's result cache (`clear-result-cache -c <config>`, failing loudly when it fails), and with Forms
@@ -14,7 +110,8 @@ described in the [library-wide notes](README.md#benchmarks).
   including phpstan-nette twice ("included multiple times") exits in about 0.35 s without analysing anything.
 - Absolute cold numbers swing with host load (one baseline measured 173, 221 and 231 s on different days). Trust only
   back-to-back A/B runs on the same machine.
-- The first cold run after any edit under an area `FormsCodeVersion::SALTED_PACKAGES` lists is slower, deterministically: `FormsCodeVersion` rotates the shape store and thousands of entries are recomputed (about
+- The first cold run after any edit under an area `FormsCodeVersion::SALTED_PACKAGES` lists is slower,
+  deterministically: `FormsCodeVersion` rotates the shape store and thousands of entries are recomputed (about
   25 s and 4854 entries against a steady 325 on a large application). Take the second run, or clear the shape store on
   both sides.
 - A single-file run reports phantom errors a whole-project run does not (another analysed set, another store). Use

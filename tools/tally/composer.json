@@ -1,0 +1,9 @@
+{
+	"require": {
+		"php": "^8.2",
+		"phpstan/tally": "^1.0.1"
+	},
+	"config": {
+		"sort-packages": true
+	}
+}
