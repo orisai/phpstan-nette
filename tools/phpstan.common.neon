@@ -176,10 +176,12 @@ parameters:
 			path: ../src/Forms/Graph/NodeContributionSummaryFactory.php
 			reportUnmatched: false
 		# ILatteFactory is declared deprecated under `if (false)` and class_alias()ed at runtime; which of the two
-		# PHPStan 2.3 reflects depends on the run (cold or from the result cache), so it is reported only sometimes.
+		# PHPStan 2.3 reflects depends on which file a process analyses first (the parallel job split, a single-file
+		# run), so it is reported only sometimes. PHPStan 2.3.6 reports ILatteFactory::class too, as a fetch of the
+		# constant `class`.
 		-
 			identifier: classConstant.deprecatedInterface
-			message: '#^Access to constant on deprecated interface Nette\\Bridges\\ApplicationLatte\\ILatteFactory:#'
+			message: '#^(Access to constant on|Fetching class constant class of) deprecated interface Nette\\Bridges\\ApplicationLatte\\ILatteFactory:#'
 			path: ../src/Latte/Customs/EngineSource.php
 			reportUnmatched: false
 
