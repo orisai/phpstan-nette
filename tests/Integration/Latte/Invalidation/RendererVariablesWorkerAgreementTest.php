@@ -67,7 +67,7 @@ final class RendererVariablesWorkerAgreementTest extends BaseTestCase
 				$tmpDir,
 				[
 					'orisai.nette.latte.discovery.enabled' => true,
-					'orisai.nette.latte.discovery.storePath' => $paths[0] . '/discovery',
+					'orisai.nette.latte.discovery.storePath' => dirname($paths[0]) . '/discovery',
 					'orisai.nette.latte.firstPartyPaths' => [$paths[0]],
 					'parallel.jobSize' => 1,
 					'parallel.maximumNumberOfProcesses' => $processes,
@@ -142,7 +142,7 @@ PHP);
 		$scenario->write('open.latte', "{\$anything}\n");
 
 		DiscoveryStore::bootstrap(
-			$scenario->getSourceDir() . '/discovery',
+			$scenario->getScratchDir() . '/discovery',
 			[
 				$scenario->projectRelative('card.latte'),
 				$scenario->projectRelative('line.latte'),

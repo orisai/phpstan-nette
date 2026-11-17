@@ -36,7 +36,7 @@ final class BootstrapDependentWarmRunTest extends BaseTestCase
 					'orisai.nette.dic.containerLoader' => dirname($paths[0]) . '/loader.php',
 					'orisai.nette.latte.templateFactoryContainerLoader' => dirname($paths[0]) . '/loader.php',
 					'orisai.nette.latte.discovery.enabled' => true,
-					'orisai.nette.latte.discovery.storePath' => $paths[0] . '/discovery',
+					'orisai.nette.latte.discovery.storePath' => dirname($paths[0]) . '/discovery',
 					'orisai.nette.latte.firstPartyPaths' => [$paths[0]],
 				],
 				[dirname($paths[0]) . '/bootstrap.php'],
@@ -148,7 +148,7 @@ PHP);
 		$scenario->write('scratch.latte', "{control form}\n");
 
 		DiscoveryStore::bootstrap(
-			$scenario->getSourceDir() . '/discovery',
+			$scenario->getScratchDir() . '/discovery',
 			[$scenario->projectRelative('scratch.latte')],
 		);
 	}
