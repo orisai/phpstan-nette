@@ -42777,6 +42777,160 @@
         "endContexts": [],
         "lifecycleTraced": false
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionTraitAliasControl": {
+        "assignments": {
+            "deep": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDeepFill.php",
+                        "line": 10
+                    }
+                ]
+            },
+            "other": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionOtherFill.php",
+                        "line": 10
+                    }
+                ]
+            },
+            "plain": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionAliasedFill.php",
+                        "line": 12
+                    }
+                ]
+            },
+            "stamped": {
+                "typeString": "int",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionAliasedFill.php",
+                        "line": 17
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/aliases.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionTraitAliasControl.php",
+                    "line": 28
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionAliasedFill.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDeepFill.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionOtherFill.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionTraitAliasControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/Precision/aliases.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/aliases.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionTraitAliasControl::render()",
+                "view": null,
+                "file": "App/Precision/aliases.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "deep": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    },
+                    "other": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    },
+                    "plain": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    },
+                    "stamped": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionUnrenderedMailer": {
         "assignments": {
             "reminder": {

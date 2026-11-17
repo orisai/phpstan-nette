@@ -27,6 +27,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionNev
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPdfPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionStringRenderControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionTraitAliasControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionUnrenderedMailer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\OutsideNever;
 use function array_keys;
@@ -397,6 +398,16 @@ final class PrecisionTest extends PHPStanTestCase
 			PrecisionNeverPresenter::class,
 			self::NETTE_EARLY_TERMINATING + [OutsideNever::class => ['stop']],
 		));
+	}
+
+	// A trait method called under any alias is followed: renamed with a visibility change, chosen with insteadof and
+	// the other one aliased, aliased in a trait another trait uses, and a static one.
+	public function testTraitMethodsCalledUnderAnAliasAreFollowed(): void
+	{
+		self::assertSame([
+			'render ' . PrecisionTraitAliasControl::class . '::render() App/Precision/aliases.latte: '
+				. '; deep, other, plain, stamped',
+		], $this->labelled(PrecisionTraitAliasControl::class));
 	}
 
 	/**
