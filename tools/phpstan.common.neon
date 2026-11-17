@@ -377,3 +377,9 @@ parameters:
 		-
 			identifier: shipmonk.deadMethod
 			path: ../tests/Integration/Configuration/ParameterProbeRule.php
+
+services:
+	-
+		class: Tests\OriPhpstan\Nette\Architecture\LayeringTest
+		tags:
+			- phpat.test
