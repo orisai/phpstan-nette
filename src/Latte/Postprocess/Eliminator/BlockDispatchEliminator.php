@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Postprocess\Eliminator;
 
+use OriPhpstan\Nette\Latte\Compile\BlockMethodName;
 use OriPhpstan\Nette\Latte\Postprocess\GlobalPropertyFetchMatcher;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node;
@@ -34,7 +35,6 @@ use function array_slice;
 use function count;
 use function in_array;
 use function is_string;
-use function ucfirst;
 
 final class BlockDispatchEliminator extends EliminatorVisitor
 {
@@ -528,7 +528,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			return null;
 		}
 
-		$methodName = 'block' . ucfirst($nameArg->value->value);
+		$methodName = BlockMethodName::of($nameArg->value->value);
 		$calleeMethod = $this->methodsByName[$methodName] ?? null;
 		if ($calleeMethod === null) {
 			return null;

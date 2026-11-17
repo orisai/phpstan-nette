@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Postprocess;
 
+use OriPhpstan\Nette\Latte\Compile\BlockMethodName;
 use OriPhpstan\Nette\Latte\Includes\ArgTyper;
 use OriPhpstan\Nette\Latte\Includes\DeclaredVarsResolver;
 use OriPhpstan\Nette\Latte\Includes\EdgeScope;
@@ -42,7 +43,6 @@ use function preg_match;
 use function rtrim;
 use function sort;
 use function strcmp;
-use function ucfirst;
 use function usort;
 use const SORT_STRING;
 
@@ -305,7 +305,7 @@ final class EdgeAnchorInjector
 		array $methodsByName
 	): ?Expression
 	{
-		$calleeMethod = $methodsByName['block' . ucfirst($site->getRawTarget())] ?? null;
+		$calleeMethod = $methodsByName[BlockMethodName::of($site->getRawTarget())] ?? null;
 		$ownParams = $calleeMethod !== null
 			? $this->ownDefineParamsFor($includerAbsolute, $site->getRawTarget())
 			: [];
