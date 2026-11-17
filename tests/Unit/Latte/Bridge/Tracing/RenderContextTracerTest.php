@@ -13,7 +13,6 @@ use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\PatternRenderer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\StressPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\FollowedGridReplica;
 use function array_map;
@@ -24,7 +23,9 @@ use function realpath;
 use function serialize;
 use function sort;
 use function sprintf;
+use function str_replace;
 use function strlen;
+use function uniqid;
 
 final class RenderContextTracerTest extends PHPStanTestCase
 {
@@ -97,34 +98,54 @@ final class RenderContextTracerTest extends PHPStanTestCase
 	}
 
 	// A pattern links the templates it matches, each a candidate of the render, up to a bound: beyond it the pattern
-	// names nothing.
+	// names nothing. The renderer and its templates are written under var/tmp, never under tests/: PHPStan 2.3.6
+	// hashes the files of the Composer autoload paths in every analysis spawned meanwhile.
 	public function testAPathPatternLinksTheTemplatesItMatchesUpToABound(): void
 	{
-		$directory = __DIR__ . '/../Fixtures/App/Paths/patterned';
+		$id = str_replace('.', '', uniqid('', true));
+		$scratch = dirname(__DIR__, 5) . '/var/tmp/pattern-renderer-' . $id;
+		$className = 'PatternRenderer' . $id;
+		$directory = $scratch . '/App/patterned';
 		FileSystem::createDir($directory);
 		try {
+			FileSystem::write($scratch . '/App/' . $className . '.php', sprintf(<<<'PHP'
+<?php declare(strict_types = 1);
+
+final class %s
+{
+
+	public function render(string $name): string
+	{
+		return (new \Latte\Engine())->renderToString(__DIR__ . '/patterned/page-' . $name . '.latte', ['title' => 'x']);
+	}
+
+}
+
+PHP, $className));
+			require_once $scratch . '/App/' . $className . '.php';
+
 			foreach (['page-a', 'page-b', 'other'] as $name) {
 				FileSystem::write($directory . '/' . $name . '.latte', '');
 			}
 
-			self::assertSame(['page-a.latte', 'page-b.latte'], $this->linked());
+			self::assertSame(['page-a.latte', 'page-b.latte'], $this->linked($className, $scratch . '/App'));
 
 			for ($i = 0; $i < PhpRenderWalk::MAX_PATTERN_FILES; $i++) {
 				FileSystem::write($directory . '/page-' . $i . '.latte', '');
 			}
 
-			self::assertSame([], $this->linked());
+			self::assertSame([], $this->linked($className, $scratch . '/App'));
 		} finally {
-			FileSystem::delete($directory);
+			FileSystem::delete($scratch);
 		}
 	}
 
 	/**
 	 * @return list<string>
 	 */
-	private function linked(): array
+	private function linked(string $className, string $appRoot): array
 	{
-		$discovery = $this->walk()->factsFor(PatternRenderer::class)->getDiscovery();
+		$discovery = $this->walk($appRoot)->factsFor($className)->getDiscovery();
 		self::assertNotNull($discovery);
 		$linked = [];
 		foreach ($discovery->getViewCandidates() as $candidates) {
@@ -156,9 +177,9 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		);
 	}
 
-	private function walk(): PhpRenderWalk
+	private function walk(?string $appRoot = null): PhpRenderWalk
 	{
-		$appRoot = realpath(__DIR__ . '/../Fixtures/App');
+		$appRoot = realpath($appRoot ?? __DIR__ . '/../Fixtures/App');
 		self::assertNotFalse($appRoot);
 
 		/** @var Parser $parser */

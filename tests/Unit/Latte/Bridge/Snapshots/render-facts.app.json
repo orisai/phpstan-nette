@@ -12166,64 +12166,6 @@
         "endContexts": [],
         "lifecycleTraced": false
     },
-    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\PatternRenderer": {
-        "assignments": [],
-        "setFileTargets": [],
-        "templateClass": {
-            "className": "Nette\\Application\\UI\\Template",
-            "channel": "templateFloor",
-            "certainty": "happens",
-            "sites": []
-        },
-        "renderSites": [],
-        "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/PatternRenderer.php"
-        ],
-        "templateClassCandidates": [],
-        "views": [],
-        "mutations": [],
-        "hasOpenViewSet": false,
-        "discovery": {
-            "viewCandidates": [],
-            "layoutCandidates": [],
-            "opaques": [],
-            "missing": [],
-            "existenceSet": []
-        },
-        "createTemplateControl": null,
-        "filters": [],
-        "openFilterSites": [],
-        "functions": [],
-        "openFunctionSites": [],
-        "renderContexts": [
-            {
-                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\PatternRenderer::render()",
-                "view": null,
-                "file": null,
-                "conventional": false,
-                "filters": [],
-                "functions": [],
-                "openings": [],
-                "lateFilters": [],
-                "lateFunctions": [],
-                "variables": {
-                    "title": {
-                        "always": true,
-                        "type": "string",
-                        "reason": null
-                    }
-                },
-                "lateVariables": [],
-                "alternatives": [],
-                "engine": true,
-                "tags": [],
-                "lateTags": []
-            }
-        ],
-        "renderTargetOpeners": [],
-        "endContexts": [],
-        "lifecycleTraced": false
-    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter": {
         "assignments": {
             "action1": {
