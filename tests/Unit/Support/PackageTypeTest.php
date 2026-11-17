@@ -1,0 +1,40 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Support;
+
+use OriPhpstan\Nette\Support\PackageType;
+use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use PHPUnit\Framework\TestCase;
+
+final class PackageTypeTest extends TestCase
+{
+
+	/**
+	 * @return iterable<string, array{array<string, mixed>, 'project'|'library'|null, string}>
+	 */
+	public static function provideTypes(): iterable
+	{
+		yield 'a project' => [['name' => 'app/app', 'type' => 'project'], null, PackageType::PROJECT];
+		yield 'a library' => [['name' => 'lib/lib', 'type' => 'library'], null, PackageType::LIBRARY];
+		yield 'any other type' => [['name' => 'lib/lib', 'type' => 'phpstan-extension'], null, PackageType::LIBRARY];
+		yield 'no type' => [['name' => 'lib/lib'], null, PackageType::LIBRARY];
+		yield 'a configured library' => [['type' => 'project'], PackageType::LIBRARY, PackageType::LIBRARY];
+		yield 'a configured project' => [['type' => 'library'], PackageType::PROJECT, PackageType::PROJECT];
+	}
+
+	/**
+	 * @param array<string, mixed> $root
+	 * @param 'project'|'library'|null $configured
+	 *
+	 * @dataProvider provideTypes
+	 */
+	public function testTheRootComposerTypeUnlessConfigured(array $root, ?string $configured, string $expected): void
+	{
+		$installed = ProjectInstalledVersions::fromRawData([
+			['root' => $root, 'versions' => [ProjectInstalledVersions::PACKAGE => ['version' => '1.0.0.0']]],
+		]);
+
+		self::assertSame($expected, (new PackageType($configured, $installed))->get());
+	}
+
+}
