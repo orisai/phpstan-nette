@@ -40,6 +40,12 @@ final class CallableFact
 	// The template object stored where the trace does not follow it: a property, an array, a local it does not track.
 	public const OPEN_STORED = 'stored';
 
+	// The renderer holding its template handed to code the trace does not read.
+	public const OPEN_RENDERER_UNREAD_CALL = 'renderer in unread call';
+
+	// The renderer holding its template stored where the trace does not follow it.
+	public const OPEN_RENDERER_STORED = 'renderer stored';
+
 	private string $name;
 
 	/** @var self::KIND_* */

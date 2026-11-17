@@ -45,6 +45,21 @@ final class NetteModelFreshnessTest extends BaseTestCase
 		'Nette\Application\UI\Presenter::run',
 		'Nette\Application\UI\Presenter::sendTemplate',
 		'Nette\Application\UI\Presenter::completeTemplate',
+		// Links and component reflection: static caches, persistent parameters read off the component, the modelled
+		// component API (getComponent(), saveState(), getAction()) and the attribute list of #[TemplateVariable].
+		'Nette\\Application\\LinkGenerator::createRequest',
+		'Nette\\Application\\LinkGenerator::link',
+		'Nette\\Application\\LinkGenerator::__set',
+		'Nette\\Application\\UI\\ComponentReflection::getActionRenderMethod',
+		'Nette\\Application\\UI\\ComponentReflection::getParameters',
+		'Nette\\Application\\UI\\ComponentReflection::getPersistentComponents',
+		'Nette\\Application\\UI\\ComponentReflection::getTemplateVariables',
+		'Nette\\Application\\UI\\ComponentReflection::convertType',
+		'Nette\\Application\\UI\\ComponentReflection::getClassesAndTraits',
+		'Nette\\Application\\UI\\ComponentReflection::hasCallableMethod',
+		'Nette\\Application\\UI\\ComponentReflection::saveState',
+		'Nette\\Application\\UI\\ComponentReflection::__call',
+		'Nette\\Application\\UI\\ComponentReflection::__set',
 		// The template factory: what it does is to a template it creates, which FactoryProvidedVars models.
 		'Nette\Bridges\ApplicationLatte\TemplateFactory::__construct',
 		'Nette\Bridges\ApplicationLatte\TemplateFactory::createTemplate',

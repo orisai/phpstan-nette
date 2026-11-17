@@ -412,6 +412,14 @@ final class RendererVariables
 			return 'stores the template where the trace does not follow it';
 		}
 
+		if ($reason === CallableFact::OPEN_RENDERER_UNREAD_CALL) {
+			return 'hands itself to code the trace does not read';
+		}
+
+		if ($reason === CallableFact::OPEN_RENDERER_STORED) {
+			return 'stores itself where the trace does not follow it';
+		}
+
 		return $reason === CallableFact::OPEN_INCLUDE
 			? 'includes a file the trace does not follow'
 			: 'assigns template variables with a dynamic name';

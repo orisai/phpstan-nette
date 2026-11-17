@@ -14,6 +14,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\CreateTempla
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionAttachmentsControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionContentControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionGridControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionPresenter;
 use function dirname;
 use function ksort;
 use function realpath;
@@ -100,6 +101,22 @@ final class PrecisionTest extends PHPStanTestCase
 			PrecisionGridControl::class . '::renderStatic()',
 			[],
 			[],
+			[],
+		];
+
+		yield 'a nullable parameter bound to the renderer dispatches on it, and a link keeps it without opening' => [
+			PrecisionPresenter::class,
+			"action 'default' of " . PrecisionPresenter::class,
+			[],
+			['shown' => 'always'],
+			[],
+		];
+
+		yield 'an object the trace does not model storing the renderer opens it as the renderer' => [
+			PrecisionPresenter::class,
+			"action 'keep' of " . PrecisionPresenter::class,
+			['filter:renderer stored', 'function:renderer stored', 'tag:renderer stored', 'variable:renderer stored'],
+			['shown' => 'always'],
 			[],
 		];
 

@@ -2,8 +2,12 @@
 
 namespace OriPhpstan\Nette\Tracing\Nette;
 
+use Nette\Application\LinkGenerator;
 use Nette\Application\UI\Component;
+use Nette\Application\UI\ComponentReflection;
 use Nette\Application\UI\Control;
+use Nette\Application\UI\Link;
+use Nette\Application\UI\MethodReflection;
 use Nette\Application\UI\Presenter;
 use Nette\Application\UI\Renderable;
 use Nette\Application\UI\SignalReceiver;
@@ -69,8 +73,9 @@ final class NetteModel
 	public const ABORT_SWITCH = Flow::ABORT_PREFIX . 'switch';
 
 	// The nette/application and nette/component-model classes the model answers for, the template factory included (a
-	// template it creates is a fresh one, its variables FactoryProvidedVars' model): a method they declare is never
-	// followed. What it does to the request is boundaryCall()'s; what it does to a domain's objects is nothing, which
+	// template it creates is a fresh one, its variables FactoryProvidedVars' model) and the value objects keeping a
+	// component only to read it (a link, the link generator, the component reflections): a method they declare is
+	// never followed. What it does to the request is boundaryCall()'s; what it does to a domain's objects is nothing, which
 	// NetteModelParityTest pins by running them.
 	public const MODELLED_CLASSES = [
 		IComponent::class,
@@ -85,6 +90,10 @@ final class NetteModel
 		Renderable::class,
 		UiTemplateFactory::class,
 		BridgeTemplateFactory::class,
+		Link::class,
+		LinkGenerator::class,
+		ComponentReflection::class, // @phpstan-ignore classConstant.internalClass (the component API's own reflection)
+		MethodReflection::class, // @phpstan-ignore classConstant.internalClass (the component API's own reflection)
 	];
 
 	private const RESPONSES = [

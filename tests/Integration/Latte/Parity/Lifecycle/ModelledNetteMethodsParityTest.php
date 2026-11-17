@@ -8,6 +8,7 @@ use Nette\Application\Response;
 use Nette\Application\Responses\JsonResponse;
 use Nette\Application\Responses\RedirectResponse;
 use Nette\Application\Responses\TextResponse;
+use Nette\Application\UI\Link;
 use Nette\Application\UI\Presenter;
 use Nette\Application\UI\Template;
 use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
@@ -54,6 +55,9 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 				static fn () => $p->getLayout(),
 				static fn () => $p->getTemplate(),
 				static fn () => $p->getTemplateFactory()->createTemplate($p),
+				static fn () => (string) new Link($p, 'this'),
+				static fn () => (new Link($p, 'this', ['a' => 1]))->isLinkCurrent(),
+				static fn () => Presenter::getReflection(),
 			];
 			foreach ($calls as $call) {
 				try {
