@@ -60,6 +60,9 @@ final class NetteModelFreshnessTest extends BaseTestCase
 		'Nette\\Application\\UI\\ComponentReflection::saveState',
 		'Nette\\Application\\UI\\ComponentReflection::__call',
 		'Nette\\Application\\UI\\ComponentReflection::__set',
+		'Nette\\Application\\UI\\ComponentReflection::__get',
+		'Nette\\Application\\UI\\ComponentReflection::__isset',
+		'Nette\\Application\\UI\\ComponentReflection::__unset',
 		// The template factory: what it does is to a template it creates, which FactoryProvidedVars models.
 		'Nette\Bridges\ApplicationLatte\TemplateFactory::__construct',
 		'Nette\Bridges\ApplicationLatte\TemplateFactory::createTemplate',
