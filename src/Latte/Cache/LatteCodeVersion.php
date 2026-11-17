@@ -11,10 +11,10 @@ use function sha1;
 final class LatteCodeVersion
 {
 
-	// Every package whose sources shape what Latte writes into LatteAnalysisCache. A producer left out
-	// here would go on serving entries its own bug fixes never invalidate. A consumer outside Latte
-	// writing entries of its own salts their keys itself.
-	public const SALTED_PACKAGES = ['Component/Shape', 'Latte', 'Tracing'];
+	// Every area the Latte code can load (CodeVersionSaltReachTest). An area left out here would go on
+	// serving entries its own bug fixes never invalidate. A consumer outside Latte writing entries of
+	// its own salts their keys itself.
+	public const SALTED_PACKAGES = ['Component/Shape', 'Configuration', 'Latte', 'NetteTracing', 'Support', 'Tracing'];
 
 	private static ?string $version = null;
 

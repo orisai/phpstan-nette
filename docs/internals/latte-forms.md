@@ -545,8 +545,8 @@ And from the type checks in particular:
   call target `Runtime\Helpers` and `TemplatePath`. Forms: `IndexShapeResolver`, `FormShape`, `UnknownReason`,
   `FormShapeType`, `FormReplicatorType`, `FormShapeProjector` and `ReturnShapeSupport`. Components: `Certainty` and
   `ComponentPath`. A new reach is a new extension point: add it to the rule deliberately. The bridge salts its own
-  `LatteAnalysisCache` entries (`LatteFormsCodeVersion`, the digest of `src/LatteForms/`, in `FormMacroCollector`'s
-  node id), so Latte's salt names no bridge directory.
+  `LatteAnalysisCache` entries (`LatteFormsCodeVersion`, the digest of every area the bridge can load, in
+  `FormMacroCollector`'s node id), so Latte's salt names no bridge directory.
 - **The form-macro sites stay in Latte** (`src/Latte/Forms/`, extracted by `Latte2\FormSiteScanner` and
   `Latte3\NodeFormSiteCollector`). They are written against each Latte line's own tokens and node tree, run in the
   version adapter's one traversal next to the declaration and include facts, are cached with the Latte 3 compile
