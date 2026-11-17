@@ -254,7 +254,6 @@ so nothing about vendor is reported and no vendor class is loaded at runtime. Wh
 runtime on purpose — a `{templateType}` class, a template factory's class — it goes through `Support\RuntimeClasses`,
 which answers a class whose file fails to load (a parent another version of a package provides) as one that does not
 exist instead of aborting (`VendorFollowingWarmRunTest` runs a consumer-like project cold and warm).
-`orisai.nette.latte.followVendor` is accepted and has no effect.
 
 The class-wide walk follows the same way for the template class: a `createTemplate()` a class inherits from outside the
 first-party paths and the Nette model does not claim is read for the class it creates

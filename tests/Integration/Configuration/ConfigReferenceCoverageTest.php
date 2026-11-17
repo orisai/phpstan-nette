@@ -43,7 +43,6 @@ final class ConfigReferenceCoverageTest extends BaseTestCase
 		'latte.enabled',
 		'latte.engineLoader',
 		'latte.firstPartyPaths',
-		'latte.followVendor',
 		'latte.includeIsolation',
 		'latte.narrowing.enabled',
 		'latte.narrowing.storePath',

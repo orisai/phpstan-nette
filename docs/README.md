@@ -321,7 +321,6 @@ parameters:
 				engineLoader: null
 				templateFactoryContainerLoader: null
 				firstPartyPaths: %paths%
-				followVendor: []
 				templateTypeRequired: false
 				includeIsolation: false
 				allowNarrowingOverride: false
@@ -347,8 +346,6 @@ parameters:
   factory's default template class and the variables it provides (`$user`, `$baseUrl`, `$basePath`, `$flashes`); it
   may be the same file as `orisai.nette.dic.containerLoader`
 - `firstPartyPaths` – classes and templates checked by the template-linking rules; code outside is used, never reported
-- `followVendor` – no longer has any effect and is kept so existing configs stay valid: vendor code your renderer runs
-  or hands a template to is followed without it (see [Latte vendor code](#latte-vendor-code))
 - `templateTypeRequired` – reports a linked template without `{templateType}` whose renderer uses the default template
   class
 - `includeIsolation` – analyses file includes with explicit arguments only; a local measurement aid, not a gate. Latte
