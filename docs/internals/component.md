@@ -80,9 +80,9 @@ Nette **overrides** several of these to stop throwing — `Nette\Forms\Form::get
 `Presenter::getPresenter()` / `getPresenterIfExists()` / `getUniqueId()` all answer themselves — and
 resolving by declaring class is what keeps those, and any override of your own, out of the rule.
 
-`Nette\Application\UI\Component::getPresenter()` is the awkward one: as installed it **declares no
+`Nette\Application\UI\Component::getPresenter()` is the awkward one: nette/application 3.1 **declares no
 parameters and takes one anyway**, through `func_get_arg(0)`, so `getPresenter(false)` is legal (with
-a deprecation) while reading like an arity error. The whole table is therefore a vendor fact *with a
+a deprecation) while reading like an arity error; 3.2 declares `bool $throw = true` again. The whole table is therefore a vendor fact *with a
 version*, and every entry is re-derived behaviourally by `ComponentModelApiFreshnessTest`
 (`tests/Unit/Component/Attachment/`, part of the ordinary test suite): it detaches a real component,
 calls the accessor and asserts it raises. The same test scans the accessor classes for any public

@@ -65,8 +65,8 @@ final class Latte3Compiler
 
 	private const FUNCTION_CASE_MISMATCH_PATTERN = "~^Case mismatch on function name '([^']+)', correct name is '([^']+)'\\.$~";
 
-	// Latte 2 core/bridge tags Latte 3 dropped: their "Unexpected tag" is a migration error, never a
-	// custom tag worth a passthrough.
+	// Latte 2 core/bridge tags Latte 3 dropped ({ifCurrent} only with nette/application 3.3): their
+	// "Unexpected tag" is a migration error, never a custom tag worth a passthrough.
 	private const LATTE2_ONLY_TAGS = [
 		'includeblock' => true,
 		'ifCurrent' => true,

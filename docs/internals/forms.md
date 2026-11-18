@@ -908,7 +908,8 @@ analysis could not read carries no shape and stays flat: there is nothing to pro
 `$form->values` is SmartObject's read of `getValues()` and is typed exactly as the call, wherever the call is typed - on
 a tracked local, on an event handler's form parameter, in a template.
 
-`getValues(true)` (and `getUntrustedValues()` / the deprecated `getUnsafeValues()`) give you a typed array instead:
+`getValues(true)` (and `getUntrustedValues()` / the deprecated `getUnsafeValues()`) give you a typed array instead;
+nette/forms 3.3 removed the `true` spelling, `getValues('array')` is the same call on every version:
 
 ```php
 $form->getValues(true); // => array{name: string, agree: bool}
