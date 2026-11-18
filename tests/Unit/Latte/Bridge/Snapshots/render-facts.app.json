@@ -1924,6 +1924,126 @@
         "endContexts": [],
         "lifecycleTraced": true
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DeadOverrideBaseControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DeadOverrideBaseControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DeadOverrideControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\TemplateClassChannelTargetThree",
+            "channel": "factoryStatic",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/dead-override.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DeadOverrideControl.php",
+                    "line": 27
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DeadOverrideBaseControl.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DeadOverrideControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\TemplateClassChannelTargetThree",
+                "channel": "factoryStatic",
+                "certainty": "happens",
+                "sites": [
+                    20
+                ]
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/dead-override.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/dead-override.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "other",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DeadOverrideControl::render()",
+                "view": null,
+                "file": "App/dead-override.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DefaultTemplateSurfaceDescendantControl": {
         "assignments": [],
         "setFileTargets": [],

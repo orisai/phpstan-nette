@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\RenderContextTracer;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateClassSites;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplatePathResolver;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
@@ -70,6 +71,7 @@ use function strlen;
 use function strncmp;
 use function strtolower;
 use function substr;
+use function usort;
 use const SORT_STRING;
 
 /**
@@ -130,6 +132,10 @@ final class PhpRenderWalk
 
 	private TemplateLocators $locators;
 
+	private TemplateClassSites $templateClassSites;
+
+	private bool $bodiesFromTrace = false;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -148,6 +154,7 @@ final class PhpRenderWalk
 	)
 	{
 		$this->locators = new TemplateLocators($templateLocators);
+		$this->templateClassSites = new TemplateClassSites();
 		$this->reflectionProvider = $reflectionProvider;
 		$this->templateFactoryDefault = $templateFactoryDefault;
 		$this->discoveryResolver = $discoveryResolver;
@@ -172,6 +179,14 @@ final class PhpRenderWalk
 			$this->locators,
 			$fileTypeMapper,
 		);
+	}
+
+	public function withBodiesFromTrace(): self
+	{
+		$walk = clone $this;
+		$walk->bodiesFromTrace = true;
+
+		return $walk;
 	}
 
 	// The renderer name of a script: its path as the discovery store names files.
@@ -248,6 +263,10 @@ final class PhpRenderWalk
 					$readSet[] = $file;
 				}
 
+				if ($this->bodiesFromTrace) {
+					continue;
+				}
+
 				$this->walkMethod(
 					$node,
 					$classReflection,
@@ -260,7 +279,9 @@ final class PhpRenderWalk
 			}
 		}
 
-		$this->followVendorCreateTemplate($classReflection, $readSet, $templateClassCandidates);
+		if (!$this->bodiesFromTrace) {
+			$this->followVendorCreateTemplate($classReflection, $readSet, $templateClassCandidates);
+		}
 
 		return $this->tracedFacts(
 			$classReflection,
@@ -318,6 +339,12 @@ final class PhpRenderWalk
 			static fn (string $path): string => $discoveryResolver->relativize($path),
 			$readSet,
 		);
+
+		if ($this->bodiesFromTrace) {
+			foreach ($this->runBodies($classReflection) as [$node, $declaringClass]) {
+				$this->observeBody($node, $classReflection, $declaringClass, $templateClassCandidates, $controlShapes);
+			}
+		}
 
 		$boundary = $this->boundary;
 		$sites = LifecycleSiteFacts::of(
@@ -923,6 +950,70 @@ final class PhpRenderWalk
 		}
 	}
 
+	// The methods of the class the trace ran that may name its template class: first-party ones, and the resolved
+	// createTemplate() wherever it is declared (the Nette model's own is not run). In the order of the class chain, then
+	// of the files and lines, so the first candidate of a channel is the nearest one.
+
+	/**
+	 * @return list<array{ClassMethod, ClassReflection}>
+	 */
+	private function runBodies(ClassReflection $entryClass): array
+	{
+		$depth = [];
+		foreach ($this->appAncestorChain($entryClass) as $index => $ancestor) {
+			$depth[$ancestor->getName()] = $index;
+		}
+
+		$createTemplate = $this->calls->nativeMethodOn($entryClass, self::CREATE_TEMPLATE_METHOD);
+		$bodies = [];
+		foreach ($this->tracer->getBodies() as [$node, $declaringClass, $file]) {
+			$resolvedCreate = $createTemplate !== null
+				&& $node->name->toString() === $createTemplate->getName()
+				&& $createTemplate->getFileName() === $file
+				&& $createTemplate->getStartLine() === $node->getStartLine();
+			if (!$this->isUnderAppRoot($file) && !$resolvedCreate) {
+				continue;
+			}
+
+			$bodies[] = [$depth[$declaringClass->getName()] ?? count(
+				$depth,
+			), $file, $node->getStartLine(), $node, $declaringClass];
+		}
+
+		usort($bodies, static fn (array $a, array $b): int => [$a[0], $a[1], $a[2]] <=> [$b[0], $b[1], $b[2]]);
+		$ordered = [];
+		foreach ($bodies as [, , , $node, $declaringClass]) {
+			$ordered[] = [$node, $declaringClass];
+		}
+
+		return $ordered;
+	}
+
+	// What one method the trace ran says of the template class and of the control createTemplate() is given, read off
+	// the statements and calls the per-body pass keeps (TemplateClassSites).
+
+	/**
+	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $candidates
+	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
+	 */
+	private function observeBody(
+		ClassMethod $node,
+		ClassReflection $entryClass,
+		ClassReflection $declaringClass,
+		array &$candidates,
+		array &$controlShapes
+	): void
+	{
+		$sites = $this->summaries->collected($this->templateClassSites, $node);
+		$this->candidatesOfLeaves($sites['leaves'], $node, $entryClass, $declaringClass, $candidates);
+		foreach ($sites['calls'] as $call) {
+			$shape = $this->createTemplateControlShape($call, $entryClass, $declaringClass);
+			if ($shape !== null) {
+				$controlShapes[] = $shape;
+			}
+		}
+	}
+
 	// createTemplate()'s first argument, resolved through whichever of the three shapes the call
 	// really is. Null means "this call says nothing", which is NOT the OTHER verdict: a call
 	// delegating to an app-level createTemplate() override is silent here precisely because the
@@ -1089,80 +1180,98 @@ final class PhpRenderWalk
 		array &$candidates
 	): void
 	{
-		$stmts = $method->stmts;
-		if ($stmts === null) {
+		if ($method->stmts === null) {
 			return;
 		}
 
-		$isCreateTemplateOverride = $this->isResolvedCreateTemplateOverride($method, $entryClass, $declaringClass);
-		$isConventionHook = $this->isResolvedConventionHook($method, $entryClass, $declaringClass);
-
+		$leaves = [];
 		self::walkLeaves(
 			$this->summaries->of($method),
 			false,
-			function (Stmt $stmt, bool $conditional) use ($entryClass, $declaringClass, $isCreateTemplateOverride, $isConventionHook, &$candidates): void {
-				$certainty = $conditional ? Certainty::MAYBE : Certainty::HAPPENS;
-				$site = $stmt->getStartLine();
-
-				$methodCall = $this->methodCallExprOf($stmt) ?? $this->staticCallExprOf($stmt);
-				if (
-					$methodCall !== null
-					&& $this->recognizer->isTrustedCreateTemplateCall($methodCall, $entryClass, $declaringClass)
-				) {
-					$className = $this->classConstArgClassName($methodCall->args);
-					if ($className !== null) {
-						self::recordTemplateClassCandidate(
-							$candidates,
-							// The own createTemplate override IS the class's creation (spec §2
-							// class-level): its trusted factory call pairs the class, never one
-							// call site.
-							$isCreateTemplateOverride
-								? TemplateClassFact::CHANNEL_NEW
-								: TemplateClassFact::CHANNEL_CREATE_TEMPLATE,
-							$className,
-							$certainty,
-							$site,
-						);
-					}
-				}
-
-				if ($isConventionHook && $stmt instanceof Return_ && $stmt->expr !== null) {
-					$this->recordConventionReturn($stmt, $certainty, $candidates);
-				}
-
-				$staticCall = $this->staticCallExprOf($stmt);
-				if ($staticCall !== null) {
-					$className = $this->factoryStaticClassName($staticCall);
-					if ($className !== null) {
-						self::recordTemplateClassCandidate(
-							$candidates,
-							TemplateClassFact::CHANNEL_FACTORY_STATIC,
-							$className,
-							$certainty,
-							$site,
-						);
-					}
-				}
-
-				if (
-					$isCreateTemplateOverride
-					&& $stmt instanceof Return_
-					&& $stmt->expr instanceof New_
-					&& $stmt->expr->class instanceof Name
-				) {
-					$fqcn = ltrim($stmt->expr->class->toString(), '\\');
-					if ($this->recognizer->hasClass($fqcn)) {
-						self::recordTemplateClassCandidate(
-							$candidates,
-							TemplateClassFact::CHANNEL_NEW,
-							$fqcn,
-							$certainty,
-							$site,
-						);
-					}
-				}
+			static function (Stmt $stmt, bool $conditional) use (&$leaves): void {
+				$leaves[] = [$stmt, $conditional];
 			},
 		);
+		$this->candidatesOfLeaves($leaves, $method, $entryClass, $declaringClass, $candidates);
+	}
+
+	/**
+	 * @param list<array{Stmt, bool}> $leaves
+	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $candidates
+	 */
+	private function candidatesOfLeaves(
+		array $leaves,
+		ClassMethod $method,
+		ClassReflection $entryClass,
+		ClassReflection $declaringClass,
+		array &$candidates
+	): void
+	{
+		$isCreateTemplateOverride = $this->isResolvedCreateTemplateOverride($method, $entryClass, $declaringClass);
+		$isConventionHook = $this->isResolvedConventionHook($method, $entryClass, $declaringClass);
+
+		foreach ($leaves as [$stmt, $conditional]) {
+			$certainty = $conditional ? Certainty::MAYBE : Certainty::HAPPENS;
+			$site = $stmt->getStartLine();
+
+			$methodCall = $this->methodCallExprOf($stmt) ?? $this->staticCallExprOf($stmt);
+			if (
+				$methodCall !== null
+				&& $this->recognizer->isTrustedCreateTemplateCall($methodCall, $entryClass, $declaringClass)
+			) {
+				$className = $this->classConstArgClassName($methodCall->args);
+				if ($className !== null) {
+					self::recordTemplateClassCandidate(
+						$candidates,
+						// The own createTemplate override IS the class's creation (spec §2
+						// class-level): its trusted factory call pairs the class, never one
+						// call site.
+						$isCreateTemplateOverride
+							? TemplateClassFact::CHANNEL_NEW
+							: TemplateClassFact::CHANNEL_CREATE_TEMPLATE,
+						$className,
+						$certainty,
+						$site,
+					);
+				}
+			}
+
+			if ($isConventionHook && $stmt instanceof Return_ && $stmt->expr !== null) {
+				$this->recordConventionReturn($stmt, $certainty, $candidates);
+			}
+
+			$staticCall = $this->staticCallExprOf($stmt);
+			if ($staticCall !== null) {
+				$className = $this->factoryStaticClassName($staticCall);
+				if ($className !== null) {
+					self::recordTemplateClassCandidate(
+						$candidates,
+						TemplateClassFact::CHANNEL_FACTORY_STATIC,
+						$className,
+						$certainty,
+						$site,
+					);
+				}
+			}
+
+			if (
+				$isCreateTemplateOverride
+				&& $stmt instanceof Return_
+				&& $stmt->expr instanceof New_
+				&& $stmt->expr->class instanceof Name
+			) {
+				$fqcn = ltrim($stmt->expr->class->toString(), '\\');
+				if ($this->recognizer->hasClass($fqcn)) {
+					self::recordTemplateClassCandidate(
+						$candidates,
+						TemplateClassFact::CHANNEL_NEW,
+						$fqcn,
+						$certainty,
+						$site,
+					);
+				}
+			}
+		}
 	}
 
 	private function methodCallExprOf(Stmt $stmt): ?MethodCall
