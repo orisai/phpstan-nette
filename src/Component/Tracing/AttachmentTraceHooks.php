@@ -47,7 +47,6 @@ use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Unset_;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
-use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
 use function array_key_first;
@@ -529,12 +528,9 @@ final class AttachmentTraceHooks implements TraceHooks
 	}
 
 	// A class with a magic accessor and no property of that name in its hierarchy.
-
-	/**
-	 * @param ReflectionClass<object> $class
-	 */
-	private static function runsMagic(ReflectionClass $class, string $property): bool
+	private static function runsMagic(ClassReflection $classReflection, string $property): bool
 	{
+		$class = $classReflection->getNativeReflection();
 		if (!$class->hasMethod('__get') && !$class->hasMethod('__set')) {
 			return false;
 		}
