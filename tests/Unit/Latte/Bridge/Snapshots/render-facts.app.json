@@ -10962,7 +10962,36 @@
                 "openings": [],
                 "lateFilters": [],
                 "lateFunctions": [],
-                "variables": [],
+                "variables": {
+                    "plain": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "in a callback Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCallableArray() passes to a call, which may not run it"
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCallableArray()",
+                "view": null,
+                "file": "App/Opaque/opaque.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "plain": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
                 "lateVariables": [],
                 "alternatives": [],
                 "engine": false,

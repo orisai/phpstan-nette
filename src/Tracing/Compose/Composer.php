@@ -59,6 +59,8 @@ use function substr;
 final class Composer
 {
 
+	use CallableComposition;
+
 	private const MAX_DEPTH = 64;
 
 	// Vendor bodies nested in one another, and vendor bodies entered in one trace: past either, a call is opaque.
@@ -82,6 +84,8 @@ final class Composer
 	private const BREAK_PREFIX = 'break:';
 
 	private const CONTINUE_PREFIX = 'continue:';
+
+	private const BOUND = "\0bound";
 
 	private ReflectionProvider $reflectionProvider;
 
@@ -360,7 +364,12 @@ final class Composer
 			if ($node instanceof Leaf) {
 				$next = [];
 				$stmt = $node->getStmt();
+				$created = $node->getCreated();
 				foreach ($states as $state) {
+					if ($created !== []) {
+						$state = $this->created($created, $frame, $state);
+					}
+
 					$next[] = Values::assigned($node, $frame, $this->hooks->leaf($stmt, $frame, $state), $this->hooks);
 				}
 
@@ -405,7 +414,11 @@ final class Composer
 	private function callSite(CallSite $node, Frame $frame, array $states): Flow
 	{
 		$call = $node->getCall();
-		$states = $this->closureArms($call, $frame, $states);
+		$states = $this->callableArms($call, $frame, $this->closureArms(
+			$call,
+			$frame,
+			$this->createdInArguments($call, $frame, $states),
+		));
 		if ($states === []) {
 			return new Flow();
 		}
@@ -654,11 +667,33 @@ final class Composer
 		}
 
 		$reason = sprintf('in a handler of %s, which the event may not run', $frame->label());
-		foreach ($handlers as [$closure, $written]) {
-			$flow = $this->invokeClosure($closure, $written->getLexicalClass(), $written->getFile(), $states, $written);
+		foreach ($handlers as [$handler, $written]) {
 			$joined = Flow::of($states);
-			foreach ($flow->buckets() as $bucket) {
-				$joined->addAll(Flow::NEXT, $flow->states($bucket), $reason);
+			if ($handler instanceof Closure || $handler instanceof ArrowFunction) {
+				$flow = $this->invokeClosure(
+					$handler,
+					$written->getLexicalClass(),
+					$written->getFile(),
+					$states,
+					$written,
+				);
+				foreach ($flow->buckets() as $bucket) {
+					$joined->addAll(Flow::NEXT, $flow->states($bucket), $reason);
+				}
+			} else {
+				foreach ($states as $state) {
+					$target = $this->creationTarget($handler, $written, $state, null);
+					$flow = $target === null ? new Flow() : $this->runTarget(
+						$target,
+						$call,
+						$call->getArgs(),
+						$frame,
+						[$state],
+					);
+					foreach ($flow->buckets() as $bucket) {
+						$joined->addAll(Flow::NEXT, $flow->states($bucket), $reason);
+					}
+				}
 			}
 
 			$states = $joined->states(Flow::NEXT);
@@ -1044,7 +1079,7 @@ final class Composer
 	// variadic parameter, or unpacked.
 
 	/**
-	 * @param ClassMethod|Function_ $node
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
 	 * @return list<Expr>
 	 */
 	private static function unboundArguments(CallLike $call, $node): array
@@ -1257,7 +1292,7 @@ final class Composer
 	{
 		$holders = [];
 		foreach ($returned as $id => $_) {
-			if (ValueId::isAllocation($id) && $state->fields($id) !== []) {
+			if (ValueId::isHolder($id) && $state->fields($id) !== []) {
 				$holders[$id] = true;
 			}
 		}
@@ -1442,7 +1477,7 @@ final class Composer
 	// What the entered body cannot see of its arguments may have changed when it returns.
 
 	/**
-	 * @param ClassMethod|Function_ $node
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
 	 */
 	private function unbound(Flow $flow, CallLike $call, $node, Frame $caller): Flow
 	{
@@ -1468,7 +1503,15 @@ final class Composer
 	private function functionCall(FuncCall $call, Frame $frame, array $states): Flow
 	{
 		if (!$call->name instanceof Name) {
-			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
+			return $this->runCallableValue(
+				$call->name,
+				$call,
+				$call->getArgs(),
+				true,
+				sprintf('in a callable %s calls, which may be another one', $frame->label()),
+				$frame,
+				$states,
+			);
 		}
 
 		$function = $this->resolveFunction($call);

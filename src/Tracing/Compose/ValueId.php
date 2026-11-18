@@ -18,6 +18,8 @@ final class ValueId
 
 	private const ALLOCATION_PREFIX = '@new:';
 
+	private const CALLABLE_PREFIX = '@fn:';
+
 	public const THIS = "\0this";
 
 	public const RETURNED = "\0return";
@@ -36,6 +38,24 @@ final class ValueId
 	public static function isAllocation(string $id): bool
 	{
 		return strncmp($id, self::ALLOCATION_PREFIX, strlen(self::ALLOCATION_PREFIX)) === 0;
+	}
+
+	// A callable created where it is written - a closure, a first-class callable, a callable array - holding what it
+	// captures and the object it is bound to as its fields.
+	public static function callable(string $file, int $position): string
+	{
+		return self::CALLABLE_PREFIX . $file . ':' . $position;
+	}
+
+	public static function isCallable(string $id): bool
+	{
+		return strncmp($id, self::CALLABLE_PREFIX, strlen(self::CALLABLE_PREFIX)) === 0;
+	}
+
+	// An object whose fields the trace keeps: an allocation or a callable.
+	public static function isHolder(string $id): bool
+	{
+		return self::isAllocation($id) || self::isCallable($id);
 	}
 
 	// An object of the core rather than a domain's.

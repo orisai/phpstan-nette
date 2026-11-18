@@ -25,6 +25,7 @@
 	<exclude-pattern>tests/Unit/Latte/*/Fixtures/*</exclude-pattern>
 	<exclude-pattern>tests/Integration/Latte/*/Fixtures/*</exclude-pattern>
 	<exclude-pattern>tests/Unit/LatteForms/Fixtures/*</exclude-pattern>
+	<exclude-pattern>tests/Unit/Tracing/Fixtures/*</exclude-pattern>
 
 	<!-- Configure PSR-4 rule -->
 	<rule ref="SlevomatCodingStandard.Files.TypeNameMatchesFileName">

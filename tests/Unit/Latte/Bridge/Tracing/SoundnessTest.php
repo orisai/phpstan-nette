@@ -1,0 +1,92 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing;
+
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
+use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use PHPStan\Parser\Parser;
+use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallableControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
+use function dirname;
+use function implode;
+use function realpath;
+use function sort;
+
+// The render contexts of renderers using each construct the tracing core reads: every context, its variables, the
+// variables assigned after it (late) and what opens it.
+final class SoundnessTest extends PHPStanTestCase
+{
+
+	use VersionGroupGate;
+
+	/**
+	 * @requires PHP >= 8.1
+	 */
+	public function testAFirstClassCallableRunsWhereItIsInvokedOrHandedOver(): void
+	{
+		self::assertSame([
+			"action 'edit' of " . FirstClassCallablePresenter::class . ' : item',
+		], $this->described(FirstClassCallablePresenter::class));
+		self::assertSame([
+			FirstClassCallableControl::class . '::renderEvent() Soundness/t.latte: filled (maybe)',
+			FirstClassCallableControl::class . '::renderInvoked() Soundness/t.latte: assigned',
+			FirstClassCallableControl::class . '::renderLater() Soundness/t.latte: ; late: late',
+		], $this->described(FirstClassCallableControl::class));
+	}
+
+	/**
+	 * @param class-string $class
+	 * @return list<string>
+	 */
+	public function described(string $class): array
+	{
+		$root = realpath(__DIR__ . '/../Fixtures/Soundness');
+		self::assertNotFalse($root);
+
+		/** @var Parser $parser */
+		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
+		$walk = new PhpRenderWalk(
+			self::createReflectionProvider(),
+			new MethodSummaries($parser),
+			[$root],
+			new TemplateFactoryDefaultResolver(null),
+			new DiscoveryResolver(null, [], dirname($root)),
+			null,
+			[],
+		);
+
+		$described = [];
+		foreach ($walk->factsFor($class)->getRenderContexts() as $context) {
+			$variables = [];
+			foreach ($context->getVariables() as $name => $variable) {
+				$variables[] = $name . ($variable['always'] ? '' : ' (maybe)');
+			}
+
+			$late = [];
+			foreach ($context->getLateVariables() as $name) {
+				$late[] = $name;
+			}
+
+			$openings = [];
+			foreach ($context->getOpenings() as $opening) {
+				$openings[] = $opening['type'] . ':' . $opening['reason'];
+			}
+
+			sort($variables);
+			sort($late);
+			sort($openings);
+			$described[] = $context->getLabel() . ' ' . $context->getFile() . ': ' . implode(', ', $variables)
+				. ($late === [] ? '' : '; late: ' . implode(', ', $late))
+				. ($openings === [] ? '' : '; open: ' . implode(', ', $openings));
+		}
+
+		sort($described);
+
+		return $described;
+	}
+
+}

@@ -45,7 +45,13 @@ final class OpaqueCallTracingTest extends PHPStanTestCase
 			[],
 		];
 
-		yield 'a callable naming a method of the renderer' => ['renderCallableArray', [], [], []];
+		yield 'a callable naming a method of the renderer runs as an arm' => [
+			'renderCallableArray',
+			[],
+			['plain' => 'maybe'],
+			[],
+		];
+
 		yield 'a local passed by reference' => ['renderByReference', $unread, [], []];
 		yield 'a template stored in a property' => ['renderStored', $stored, [], []];
 		yield 'a closure capturing it by reference' => ['renderCapturedByReference', $unread, [], []];
@@ -87,7 +93,7 @@ final class OpaqueCallTracingTest extends PHPStanTestCase
 	{
 		$found = null;
 		foreach ($this->walk()->factsFor(OpaqueHandOverControl::class)->getRenderContexts() as $context) {
-			if ($context->getLabel() === OpaqueHandOverControl::class . '::' . $render . '()') {
+			if ($found === null && $context->getLabel() === OpaqueHandOverControl::class . '::' . $render . '()') {
 				$found = $context;
 			}
 		}
