@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Tracing\Ir\CallSite;
 use OriPhpstan\Nette\Tracing\Ir\Jump;
 use OriPhpstan\Nette\Tracing\Ir\Leaf;
 use OriPhpstan\Nette\Tracing\Ir\Loop;
+use OriPhpstan\Nette\Tracing\Ir\MagicCall;
 use OriPhpstan\Nette\Tracing\Ir\Node;
 use OriPhpstan\Nette\Tracing\Ir\PropertyAccess;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
@@ -22,6 +23,7 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
@@ -32,6 +34,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
@@ -152,6 +155,9 @@ final class Composer
 
 	/** @var array<int, int> */
 	private array $scopeAccess = [];
+
+	/** @var array<string, MagicCall> */
+	private array $magicAccesses = [];
 
 	/** @var array<string, ReflectionMethod|null> */
 	private array $hookMethods = [];
@@ -442,6 +448,8 @@ final class Composer
 				$flow = $this->tryNode($node, $frame, $states);
 			} elseif ($node instanceof PropertyAccess) {
 				$flow = $this->propertyAccess($node, $frame, $states);
+			} elseif ($node instanceof MagicCall) {
+				$flow = $this->magicCall($node, $frame, $states);
 			} else {
 				continue;
 			}
@@ -958,6 +966,13 @@ final class Composer
 			$class = $onThis ? $frame->getEntryClass() : $this->receiverClass($fetch->var, $frame, $state);
 			$hook = $class === null ? null : $this->hook($class, $name, $kind);
 			if ($hook === null) {
+				$magic = $class === null ? null : $this->magicAccess($class, $node, $name);
+				if ($magic !== null) {
+					$out->absorb($this->magicCall($magic, $frame, [$state]), self::reasonFor($frame));
+
+					continue;
+				}
+
 				$out->add(Flow::NEXT, $state, '');
 
 				continue;
@@ -977,6 +992,72 @@ final class Composer
 		}
 
 		return $out;
+	}
+
+	// A method PHP calls by itself runs on the objects of the trace whose class declares it (the traced object, an
+	// allocation): a call on any other object is handed nothing the trace follows.
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function magicCall(MagicCall $node, Frame $frame, array $states): Flow
+	{
+		$call = $node->getCall();
+		$method = $call->name instanceof Identifier ? $call->name->toString() : '';
+		$out = new Flow();
+		foreach ($states as $state) {
+			$ids = Values::of($call->var, $frame, $state, $this->hooks);
+			$class = null;
+			foreach ($ids as $id => $_) {
+				if ($id === ValueId::ENTRY || ValueId::isAllocation($id)) {
+					$class = $this->receiverClass($call->var, $frame, $state);
+
+					break;
+				}
+			}
+
+			if ($class === null || !$class->getNativeReflection()->hasMethod($method)) {
+				$out->add(Flow::NEXT, $state, '');
+
+				continue;
+			}
+
+			$out->absorb($this->callSite(new CallSite($call), $frame, [$state]), self::reasonFor($frame));
+		}
+
+		return $out;
+	}
+
+	// A property the class does not declare, read or written on an object of a class declaring `__get()` or
+	// `__set()`, runs it.
+	private function magicAccess(ClassReflection $class, PropertyAccess $node, string $name): ?MagicCall
+	{
+		$method = $node->isWrite() ? '__set' : '__get';
+		if (!$class->getNativeReflection()->hasMethod($method)) {
+			return null;
+		}
+
+		for ($declaring = $class; $declaring !== null; $declaring = $declaring->getParentClass()) {
+			if ($declaring->getNativeReflection()->hasProperty($name)) {
+				return null;
+			}
+		}
+
+		$fetch = $node->getFetch();
+		$key = spl_object_id($fetch) . "\0" . $method;
+		$args = [new Arg(new String_($name), false, false, $fetch->getAttributes())];
+		if ($node->isWrite()) {
+			$args[] = new Arg(
+				$node->getValue() ?? new ConstFetch(new Name('null')),
+				false,
+				false,
+				$fetch->getAttributes(),
+			);
+		}
+
+		return $this->magicAccesses[$key] ??= new MagicCall(
+			new MethodCall($fetch->var, new Identifier($method), $args, $fetch->getAttributes()),
+		);
 	}
 
 	private function hook(ClassReflection $class, string $property, string $kind): ?ReflectionMethod

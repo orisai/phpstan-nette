@@ -12,6 +12,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallab
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GeneratorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GotoControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\MagicControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\PropertyHooksControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\RebindingControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ReferencesControl;
@@ -158,6 +159,16 @@ final class SoundnessTest extends PHPStanTestCase
 			RebindingControl::class . '::renderBoundToAnother() Soundness/t.latte: ',
 			RebindingControl::class . '::renderScoped() Soundness/t.latte: ',
 		], $this->described(RebindingControl::class));
+	}
+
+	// A method PHP calls by itself on an object the trace keeps runs: a string conversion runs __toString(); keeping
+	// the object runs nothing.
+	public function testAMagicMethodRunsWherePhpCallsIt(): void
+	{
+		self::assertSame([
+			MagicControl::class . '::renderConverted() Soundness/t.latte: stringified',
+			MagicControl::class . '::renderKept() Soundness/t.latte: ',
+		], $this->described(MagicControl::class));
 	}
 
 	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.

@@ -81,7 +81,8 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 	}
 
 	// An exception no catch of the inner try matches leaves by a throw, which the outer catch takes: the component the
-	// inner catch would attach is detached there, attached only on the paths the catch widening adds.
+	// inner catch would attach is detached there, attached only on the paths the catch widening adds. A closure bound to
+	// another object is not run as written, and a string conversion runs __toString().
 	public function testAnUncaughtThrowKeepsItsWayOut(): void
 	{
 		$this->analyse(
@@ -93,6 +94,14 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 					self::possibly(),
 					30,
 					self::possiblyTip('it is handed to or reachable by code the analysis does not read'),
+				],
+				// aStringConversionRunsToString(): __toString() attaches the component it holds
+				[
+					self::possibly(),
+					38,
+					self::possiblyTip(
+						'it is attached on some paths reaching it; it is handed to or reachable by code the analysis does not read',
+					),
 				],
 			],
 		);
