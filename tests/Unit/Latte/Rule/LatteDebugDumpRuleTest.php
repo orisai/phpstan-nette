@@ -1806,7 +1806,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			. "\nviews:"
 			. "\ndefault (happens) @ {$file}:10 from actionDefault"
 			. "\nfinal (happens) @ {$file}:19 from setView:19"
-			. "\nswitched (happens) @ {$file}:13 from changeAction:13"
+			. "\nswitched (maybe) @ {$file}:13 from changeAction:13"
 			. "\nview candidates:"
 			. "\ndefault: (none)"
 			. "\nfinal: (none)"
@@ -1847,7 +1847,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	public function testDumpDiscoveryRendersPerViewCertaintyIncludingAConditionalWrite(): void
+	public function testDumpDiscoveryRendersOnlyTheWrittenViewEveryPathSends(): void
 	{
 		$file = self::fixtureFile(LifecycleViewsPresenter::class);
 
@@ -1865,21 +1865,13 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			. "\nopen view set: no"
 			. "\nviews:"
 			. "\nafterR (happens) @ {$file}:44 from setView:44"
-			. "\naltBefore (happens) @ {$file}:39 from setView:39"
-			. "\nconditional (maybe) @ {$file}:29 from setView:29"
 			. "\ndefault (happens) @ {$file}:22 from actionDefault"
 			. "\ndetail (happens) @ {$file}:33 from renderDetail"
-			. "\nfromCheck (happens) @ {$file}:19 from setView:19"
-			. "\nfromStartup (happens) @ {$file}:14 from setView:14"
 			. "\nother (happens) @ {$file}:26 from actionOther"
 			. "\nview candidates:"
 			. "\nafterR: (none)"
-			. "\naltBefore: (none)"
-			. "\nconditional: (none)"
 			. "\ndefault: (none)"
 			. "\ndetail: (none)"
-			. "\nfromCheck: (none)"
-			. "\nfromStartup: (none)"
 			. "\nother: (none)"
 			. "\nlayout candidates: (none)"
 			. "\nopaques:"
@@ -1911,8 +1903,8 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			. "\nopaques:"
 			. "\npresenter name unresolved: no mapping reverse-maps class " . ShutdownOnlyViewPresenter::class
 			. "\nineffective mutations:"
-			. "\nsetView (outside) @ 13"
-			. "\nchangeAction (outside) @ 19",
+			. "\nsetView (shutdown) @ 13"
+			. "\nchangeAction (shutdown) @ 19",
 			$errors[0]->getMessage(),
 		);
 	}

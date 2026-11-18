@@ -355,7 +355,14 @@ final class RenderContextTracer
 			$anywhere = [];
 			foreach ($this->publicMethods($methods) as $method) {
 				$returned = [];
-				foreach (Lifecycle::external($composer, $initial, $method, $returned) as $state) {
+				foreach (Lifecycle::external(
+					$composer,
+					$initial,
+					$method,
+					$returned,
+					Lifecycle::PHASE_EXTERNAL,
+					$failed,
+				) as $state) {
 					$final[] = $state;
 				}
 
@@ -379,6 +386,7 @@ final class RenderContextTracer
 		$runs = [];
 		foreach ($this->unreachedMethods($methods, $entered, $createTemplate) as $method) {
 			$returned = [];
+			$runFailed = [];
 			$runs[] = [
 				$method,
 				Lifecycle::external(
@@ -387,20 +395,22 @@ final class RenderContextTracer
 					$method,
 					$returned,
 					$presenter ? Lifecycle::presenterPhaseOf($method->getName()) : Lifecycle::PHASE_EXTERNAL,
+					$runFailed,
 				),
 				$returned,
+				$runFailed,
 			];
 		}
 
 		$called = $composer->getCalled();
-		foreach ($runs as [$method, $states, $returned]) {
+		foreach ($runs as [$method, $states, $returned, $runFailed]) {
 			if ($this->runsOnlyThroughItsCalls($method, $called)) {
 				continue;
 			}
 
 			$this->lifecycleStatesOf(
 				$states,
-				[],
+				$runFailed,
 				true,
 				null,
 				false,

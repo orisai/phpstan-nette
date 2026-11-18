@@ -249,7 +249,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConstructorViewPresenter.php",
                     "line": 27
                 },
-                "phase": "outside",
+                "phase": "construct",
                 "effectiveness": "yes"
             }
         ],
@@ -303,64 +303,26 @@
                 "sources": [
                     "actionEdit"
                 ]
-            },
-            "fromConstructor": {
-                "name": "fromConstructor",
-                "certainty": "maybe",
-                "sites": [
-                    {
-                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConstructorViewPresenter.php",
-                        "line": 17
-                    }
-                ],
-                "sources": [
-                    {
-                        "kind": "setView",
-                        "phase": "outside",
-                        "effectiveness": "maybe",
-                        "line": 17,
-                        "argument": "fromConstructor"
-                    }
-                ]
-            },
-            "fromInject": {
-                "name": "fromInject",
-                "certainty": "maybe",
-                "sites": [
-                    {
-                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConstructorViewPresenter.php",
-                        "line": 22
-                    }
-                ],
-                "sources": [
-                    {
-                        "kind": "changeAction",
-                        "phase": "outside",
-                        "effectiveness": "maybe",
-                        "line": 22,
-                        "argument": "fromInject"
-                    }
-                ]
             }
         },
         "mutations": [
             {
                 "kind": "setView",
-                "phase": "outside",
-                "effectiveness": "maybe",
+                "phase": "construct",
+                "effectiveness": "no",
                 "line": 17,
                 "argument": "fromConstructor"
             },
             {
                 "kind": "changeAction",
-                "phase": "outside",
-                "effectiveness": "maybe",
+                "phase": "construct",
+                "effectiveness": "no",
                 "line": 22,
                 "argument": "fromInject"
             },
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "construct",
                 "effectiveness": "yes",
                 "line": 27,
                 "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/constructor-view.latte"
@@ -373,80 +335,16 @@
                     {
                         "path": "App/constructor-view.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
-                    },
-                    {
-                        "path": "App/templates/ConstructorView/default.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    },
-                    {
-                        "path": "App/templates/ConstructorView.default.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
                     }
                 ],
                 "edit": [
                     {
                         "path": "App/constructor-view.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
-                    },
-                    {
-                        "path": "App/templates/ConstructorView/edit.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    },
-                    {
-                        "path": "App/templates/ConstructorView.edit.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    }
-                ],
-                "fromConstructor": [
-                    {
-                        "path": "App/constructor-view.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "setFile"
-                    },
-                    {
-                        "path": "App/templates/ConstructorView/fromConstructor.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    },
-                    {
-                        "path": "App/templates/ConstructorView.fromConstructor.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    }
-                ],
-                "fromInject": [
-                    {
-                        "path": "App/constructor-view.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "setFile"
-                    },
-                    {
-                        "path": "App/templates/ConstructorView/fromInject.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    },
-                    {
-                        "path": "App/templates/ConstructorView.fromInject.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
                     }
                 ]
             },
@@ -1094,7 +992,7 @@
             {
                 "kind": "literal",
                 "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/control-refresh.latte",
-                "certainty": "happens",
+                "certainty": "maybe",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ControlSetFilePhaseFixture.php",
                     "line": 18
@@ -1153,7 +1051,7 @@
                     {
                         "path": "App/control-refresh.latte",
                         "exists": false,
-                        "chosen": true,
+                        "chosen": false,
                         "kind": "setFile"
                     }
                 ]
@@ -1691,7 +1589,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixtureTemplatesPathControlBase.php",
                     "line": 24
                 },
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -1728,7 +1626,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 24,
                 "argument": null
@@ -1788,7 +1686,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixtureTemplatesPathControlBase.php",
                     "line": 24
                 },
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -1825,7 +1723,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 24,
                 "argument": null
@@ -1885,7 +1783,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixtureTemplatesPathControlBase.php",
                     "line": 24
                 },
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -1922,7 +1820,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 24,
                 "argument": null
@@ -2934,7 +2832,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixtureLegacyPathControlBase.php",
                     "line": 25
                 },
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -2970,7 +2868,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 25,
                 "argument": null
@@ -3293,7 +3191,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixturePropertyNameControlBase.php",
                     "line": 29
                 },
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -3329,7 +3227,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 29,
                 "argument": null
@@ -3389,7 +3287,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixturePropertyNameControlBase.php",
                     "line": 29
                 },
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -3425,7 +3323,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 29,
                 "argument": null
@@ -3628,12 +3526,22 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileAction.foo.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileAction/@layout.latte",
                     "kind": "file",
                     "result": false
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileAction/bar.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileAction/foo.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -3791,9 +3699,19 @@
                     "result": true
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
                     "kind": "file",
                     "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileBeforeRender",
+                    "kind": "listing",
+                    "result": "d32470bdd5dc24c8f5d194faa4be307c36b4f279"
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileBeforeRender.@layout.latte",
@@ -3801,9 +3719,29 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileBeforeRender.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileBeforeRender.other.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileBeforeRender/@layout.latte",
                     "kind": "file",
                     "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileBeforeRender/default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileBeforeRender/other.latte",
+                    "kind": "file",
+                    "result": true
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
@@ -3818,6 +3756,23 @@
         "functions": [],
         "openFunctionSites": [],
         "renderContexts": [
+            {
+                "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoverySetFileBeforeRenderPresenter",
+                "view": "other",
+                "file": "App/custom-shared.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoverySetFileBeforeRenderPresenter",
                 "view": "default",
@@ -4155,7 +4110,17 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileOpaque.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileOpaque/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoverySetFileOpaque/default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -4604,7 +4569,17 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryStoreAction.detail.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryStoreAction/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryStoreAction/detail.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -4967,7 +4942,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixtureTemplatesPathControlBase.php",
                     "line": 24
                 },
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -5003,7 +4978,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 24,
                 "argument": null
@@ -7684,7 +7659,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixtureTemplatesPathControlBase.php",
                     "line": 24
                 },
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -7711,7 +7686,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 24,
                 "argument": null
@@ -7753,7 +7728,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixtureTemplatesPathControlBase.php",
                     "line": 24
                 },
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -7780,7 +7755,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 24,
                 "argument": null
@@ -7822,7 +7797,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixtureLegacyPathControlBase.php",
                     "line": 25
                 },
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -7848,7 +7823,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 25,
                 "argument": null
@@ -7890,7 +7865,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixturePropertyNameControlBase.php",
                     "line": 29
                 },
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -7916,7 +7891,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 29,
                 "argument": null
@@ -7992,7 +7967,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixtureTemplatesPathControlBase.php",
                     "line": 24
                 },
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -8018,7 +7993,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 24,
                 "argument": null
@@ -8066,7 +8041,7 @@
         "views": {
             "closureSaved": {
                 "name": "closureSaved",
-                "certainty": "happens",
+                "certainty": "maybe",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FormCallbackViewPresenter.php",
@@ -8077,7 +8052,7 @@
                     {
                         "kind": "setView",
                         "phase": "signal",
-                        "effectiveness": "yes",
+                        "effectiveness": "maybe",
                         "line": 16,
                         "argument": "closureSaved"
                     }
@@ -8085,7 +8060,7 @@
             },
             "saved": {
                 "name": "saved",
-                "certainty": "happens",
+                "certainty": "maybe",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FormCallbackViewPresenter.php",
@@ -8107,7 +8082,7 @@
             {
                 "kind": "setView",
                 "phase": "signal",
-                "effectiveness": "yes",
+                "effectiveness": "maybe",
                 "line": 16,
                 "argument": "closureSaved"
             },
@@ -9319,48 +9294,10 @@
                 "sources": [
                     {
                         "kind": "setView",
-                        "phase": "outside",
+                        "phase": "afterRender",
                         "effectiveness": "yes",
                         "line": 44,
                         "argument": "afterR"
-                    }
-                ]
-            },
-            "altBefore": {
-                "name": "altBefore",
-                "certainty": "happens",
-                "sites": [
-                    {
-                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LifecycleViewsPresenter.php",
-                        "line": 39
-                    }
-                ],
-                "sources": [
-                    {
-                        "kind": "setView",
-                        "phase": "beforeRender",
-                        "effectiveness": "yes",
-                        "line": 39,
-                        "argument": "altBefore"
-                    }
-                ]
-            },
-            "conditional": {
-                "name": "conditional",
-                "certainty": "maybe",
-                "sites": [
-                    {
-                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LifecycleViewsPresenter.php",
-                        "line": 29
-                    }
-                ],
-                "sources": [
-                    {
-                        "kind": "setView",
-                        "phase": "action",
-                        "effectiveness": "yes",
-                        "line": 29,
-                        "argument": "conditional"
                     }
                 ]
             },
@@ -9388,44 +9325,6 @@
                 ],
                 "sources": [
                     "renderDetail"
-                ]
-            },
-            "fromCheck": {
-                "name": "fromCheck",
-                "certainty": "happens",
-                "sites": [
-                    {
-                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LifecycleViewsPresenter.php",
-                        "line": 19
-                    }
-                ],
-                "sources": [
-                    {
-                        "kind": "setView",
-                        "phase": "startup",
-                        "effectiveness": "yes",
-                        "line": 19,
-                        "argument": "fromCheck"
-                    }
-                ]
-            },
-            "fromStartup": {
-                "name": "fromStartup",
-                "certainty": "happens",
-                "sites": [
-                    {
-                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LifecycleViewsPresenter.php",
-                        "line": 14
-                    }
-                ],
-                "sources": [
-                    {
-                        "kind": "setView",
-                        "phase": "startup",
-                        "effectiveness": "yes",
-                        "line": 14,
-                        "argument": "fromStartup"
-                    }
                 ]
             },
             "other": {
@@ -9473,7 +9372,7 @@
             },
             {
                 "kind": "setView",
-                "phase": "outside",
+                "phase": "afterRender",
                 "effectiveness": "yes",
                 "line": 44,
                 "argument": "afterR"
@@ -9491,34 +9390,6 @@
                     },
                     {
                         "path": "App/templates/LifecycleViews.afterR.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    }
-                ],
-                "altBefore": [
-                    {
-                        "path": "App/templates/LifecycleViews/altBefore.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    },
-                    {
-                        "path": "App/templates/LifecycleViews.altBefore.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    }
-                ],
-                "conditional": [
-                    {
-                        "path": "App/templates/LifecycleViews/conditional.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    },
-                    {
-                        "path": "App/templates/LifecycleViews.conditional.latte",
                         "exists": false,
                         "chosen": false,
                         "kind": "formula"
@@ -9547,34 +9418,6 @@
                     },
                     {
                         "path": "App/templates/LifecycleViews.detail.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    }
-                ],
-                "fromCheck": [
-                    {
-                        "path": "App/templates/LifecycleViews/fromCheck.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    },
-                    {
-                        "path": "App/templates/LifecycleViews.fromCheck.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    }
-                ],
-                "fromStartup": [
-                    {
-                        "path": "App/templates/LifecycleViews/fromStartup.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    },
-                    {
-                        "path": "App/templates/LifecycleViews.fromStartup.latte",
                         "exists": false,
                         "chosen": false,
                         "kind": "formula"
@@ -12003,7 +11846,7 @@
             },
             "switched": {
                 "name": "switched",
-                "certainty": "happens",
+                "certainty": "maybe",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OverwriteOrderViewPresenter.php",
@@ -12152,12 +11995,22 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/OverwriteOrderView.alt.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/OverwriteOrderView.default.latte",
                     "kind": "file",
                     "result": false
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/OverwriteOrderView.final.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/OverwriteOrderView.other.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -12172,12 +12025,22 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/OverwriteOrderView/alt.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/OverwriteOrderView/default.latte",
                     "kind": "file",
                     "result": false
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/OverwriteOrderView/final.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/OverwriteOrderView/other.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -12202,6 +12065,40 @@
             {
                 "label": "action 'switched' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OverwriteOrderViewPresenter",
                 "view": "switched",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'alt' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OverwriteOrderViewPresenter (view 'final')",
+                "view": "final",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OverwriteOrderViewPresenter (view 'final')",
+                "view": "final",
                 "file": null,
                 "conventional": true,
                 "filters": [],
@@ -12268,8 +12165,42 @@
                 "lateTags": []
             },
             {
+                "label": "action 'alt' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OverwriteOrderViewPresenter",
+                "view": "alt",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
                 "label": "action 'final' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OverwriteOrderViewPresenter",
                 "view": "final",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OverwriteOrderViewPresenter",
+                "view": "other",
                 "file": null,
                 "conventional": true,
                 "filters": [],
@@ -12311,7 +12242,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ParentCreateTemplateConventionFixture.php",
                     "line": 20
                 },
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -12338,7 +12269,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 20,
                 "argument": null
@@ -39019,7 +38950,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/CreateTemplateCallsControl.php",
                     "line": 28
                 },
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -39048,7 +38979,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 28,
                 "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/precision.latte"
@@ -39450,7 +39381,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionContentControl.php",
                     "line": 28
                 },
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -39495,7 +39426,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 28,
                 "argument": null
@@ -39667,7 +39598,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionContentControl.php",
                     "line": 28
                 },
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes"
             }
         ],
@@ -39710,7 +39641,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "createTemplate",
                 "effectiveness": "yes",
                 "line": 28,
                 "argument": null
@@ -40776,6 +40707,12 @@
                         "kind": "setFile"
                     },
                     {
+                        "path": "App/Precision/identity/returned.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
                         "path": "App/Precision/identity/own.latte",
                         "exists": false,
                         "chosen": true,
@@ -41588,29 +41525,16 @@
         "hasOpenViewSet": false,
         "discovery": {
             "viewCandidates": {
-                "failed": [
-                    {
-                        "path": "App/Precision/never/noted.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "setFile"
-                    }
-                ],
+                "failed": [],
                 "noted": [
                     {
                         "path": "App/Precision/never/noted.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     }
                 ],
                 "override": [
-                    {
-                        "path": "App/Precision/never/noted.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "setFile"
-                    },
                     {
                         "path": "App/Precision/never/override.latte",
                         "exists": false,
@@ -41620,12 +41544,6 @@
                 ],
                 "stopped": [
                     {
-                        "path": "App/Precision/never/noted.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "setFile"
-                    },
-                    {
                         "path": "App/Precision/never/stopped.latte",
                         "exists": false,
                         "chosen": true,
@@ -41633,12 +41551,6 @@
                     }
                 ],
                 "vendor": [
-                    {
-                        "path": "App/Precision/never/noted.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "setFile"
-                    },
                     {
                         "path": "App/Precision/never/vendor.latte",
                         "exists": false,
@@ -43435,7 +43347,7 @@
                 "sources": [
                     {
                         "kind": "changeAction",
-                        "phase": "outside",
+                        "phase": "shutdown",
                         "effectiveness": "maybe",
                         "line": 24,
                         "argument": "inner"
@@ -43454,7 +43366,7 @@
                 "sources": [
                     {
                         "kind": "setView",
-                        "phase": "outside",
+                        "phase": "shutdown",
                         "effectiveness": "maybe",
                         "line": 18,
                         "argument": "late"
@@ -43465,14 +43377,14 @@
         "mutations": [
             {
                 "kind": "setView",
-                "phase": "outside",
+                "phase": "shutdown",
                 "effectiveness": "maybe",
                 "line": 18,
                 "argument": "late"
             },
             {
                 "kind": "changeAction",
-                "phase": "outside",
+                "phase": "shutdown",
                 "effectiveness": "maybe",
                 "line": 24,
                 "argument": "inner"
@@ -44280,7 +44192,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SetFilePhasePresenter.php",
                     "line": 18
                 },
-                "phase": "outside",
+                "phase": "shutdown",
                 "effectiveness": "yes"
             }
         ],
@@ -44306,7 +44218,7 @@
             },
             {
                 "kind": "setFile",
-                "phase": "outside",
+                "phase": "shutdown",
                 "effectiveness": "yes",
                 "line": 18,
                 "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/phase-shutdown.latte"
@@ -44319,13 +44231,13 @@
                     {
                         "path": "App/phase-before.latte",
                         "exists": false,
-                        "chosen": true,
+                        "chosen": false,
                         "kind": "setFile"
                     },
                     {
                         "path": "App/phase-shutdown.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     }
                 ]
@@ -44375,9 +44287,19 @@
                     "result": true
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
                     "kind": "file",
                     "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/SetFilePhase",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/SetFilePhase.@layout.latte",
@@ -44566,14 +44488,14 @@
         "mutations": [
             {
                 "kind": "setView",
-                "phase": "outside",
+                "phase": "shutdown",
                 "effectiveness": "no",
                 "line": 13,
                 "argument": "never"
             },
             {
                 "kind": "changeAction",
-                "phase": "outside",
+                "phase": "shutdown",
                 "effectiveness": "no",
                 "line": 19,
                 "argument": "late"
@@ -44637,7 +44559,27 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ShutdownOnlyView.late.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ShutdownOnlyView.never.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ShutdownOnlyView/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ShutdownOnlyView/late.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ShutdownOnlyView/never.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -44653,12 +44595,45 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
-        "renderTargetOpeners": [
-            "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ShutdownOnlyViewPresenter::shutdown()"
+        "renderContexts": [
+            {
+                "label": "action 'late' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ShutdownOnlyViewPresenter",
+                "view": "late",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'never' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ShutdownOnlyViewPresenter",
+                "view": "never",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
         ],
+        "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": true
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SubModule\\DiscoveryDeepPresenter": {
         "assignments": [],
@@ -46561,7 +46536,7 @@
         "views": {
             "contested": {
                 "name": "contested",
-                "certainty": "maybe",
+                "certainty": "happens",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TwoPhaseHelperViewPresenter.php",

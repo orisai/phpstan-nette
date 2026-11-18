@@ -127,10 +127,10 @@ final class LifecycleParityTest extends PHPStanTestCase
 				[],
 				[new LocatedMailerLocator()],
 			);
-			$traced = $walk->withLifecycleFromTrace();
+			$phaseWalk = $walk->withPhaseWalk();
 			foreach ($this->classNames($root) as $className) {
-				$old = self::described($walk->factsFor($className));
-				$new = self::described($traced->factsFor($className));
+				$old = self::described($phaseWalk->factsFor($className));
+				$new = self::described($walk->factsFor($className));
 				foreach ($old as $part => $value) {
 					if ($value !== $new[$part]) {
 						$differences[$className][$part] = $value . ' -> ' . $new[$part];
