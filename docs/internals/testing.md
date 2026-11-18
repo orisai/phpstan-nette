@@ -65,8 +65,9 @@ a test whose name claims the shape is closed.
   (`TemplateTypeCustomsInvalidationTest`).
 - The supported PHPStan releases differ in behaviour a test may pin (an exact re-analysed set, a phar service
   definition). Such an expectation branches on `InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=X')` and
-  states both answers, so the `lowest` profile keeps checking the old one. `CheckedPhpstanTest` fails on a PHPStan
-  newer than the newest release checked and on a floor differing from `composer.json`'s.
+  states both answers, so the `lowest` profile keeps checking the old one. `SupportedVersionsTest` fails on a release
+  newer than the newest one checked ([supported-versions.md](supported-versions.md)) and on a floor differing from
+  `composer.json`'s.
 - At level 8 with bleeding edge, an `object{count: int}` PHPDoc shape is read-only (`assign.propertyReadOnly`); use
   `stdClass` for a mutable holder in tests.
 

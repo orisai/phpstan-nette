@@ -5,8 +5,8 @@ Maintainer documentation; the user-facing guide is ../README.md.
 Every place where the library works around a limitation of PHPStan (or of another extension). When PHPStan changes,
 this is the list of what to re-check and what to delete. Verified against PHPStan 2.3.5 and 2.3.6 (`composer.json`
 requires `^2.3.5`); the PHPStan classes, lines and `conf/*.neon` definitions named are those of the 2.3.5 phar unless a
-2.3.6 difference is named. `CheckedPhpstanTest` fails on a release newer than the newest one checked, and its message
-lists what to re-check before its `NEWEST` constant is raised. Where a statement was checked by reading code only and
+2.3.6 difference is named. `SupportedVersionsTest` fails on a release newer than the newest one checked in
+[supported-versions.md](supported-versions.md), which lists what to re-check before the number is raised. Where a statement was checked by reading code only and
 not by running it, it is marked *(inferred)*.
 
 Each entry states:

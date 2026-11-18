@@ -125,7 +125,7 @@ The compiled PHP then goes through post-compile passes (`src/Latte/Postprocess/`
   `formatSrcdocAttribute()` and `escapeHtmlAttr()`, all reduced to the value, and applies the URL check null-safely,
   `(($ʟ_tmp = $url) === null ? null : checkUrl($ʟ_tmp))`: with `checkUrl` unwrapped the guard is the identity and
   goes too, while a null-safe filter the template writes (`{$s?|upper}`) keeps its guard
-  (`EchoEscapingPositionsSpawnTest` pins the echoed types, `CheckedLatteTest` the newest release checked per line);
+  (`EchoEscapingPositionsSpawnTest` pins the echoed types, `SupportedVersionsTest` the newest release checked per line);
   3.x iterates with
   `Latte\Essential\CachingIterator`, opens capturing shells with `ob_start(fn() => '')`, drops
   `{templatePrint}`'s `printClass(...); exit;`, and 3.1 minifies `{spaceless}` through
