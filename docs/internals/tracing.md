@@ -50,6 +50,7 @@ ordered program of `Ir` nodes, built from the syntax alone — no `Scope`, no as
 | `Loop` | `for`, `foreach`, `while` (zero or more runs), `do` (at least one) |
 | `TryNode` | `try` with its `catch` blocks and `finally` |
 | `Jump` | `return`, `throw`, `exit`, `break n`, `continue n` |
+| `MagicCall` | a method PHP calls on a value by itself: `__toString()` of a string conversion (a cast, a concatenation, an interpolation, `echo`, `print`), `count()` of `count()`, the iterator methods of a `foreach` (`getIterator()`, `rewind()`, `valid()`, and maybe `current()`, `key()`, `next()`), `offsetGet()`/`offsetSet()`/`offsetExists()`/`offsetUnset()` of an element access; run, as a call would be, on the traced object or an allocation whose class declares it — `__get()`/`__set()` run the same way for a property no class of the chain declares (`PropertyAccess`) |
 | `PropertyAccess` | a property read or written by name (`$x->p`, `$x->p = …`, a compound assignment reading first), where its hook runs when it has one |
 
 A body yielding is a generator (`MethodSummary::isGenerator()`): calling it runs nothing, its value is the generator,
@@ -296,7 +297,8 @@ arguments are handed, and every argument when it takes a callable (`array_map()`
 or constructor of the reflection family (`new ReflectionClass($this)`), except where it writes a property, calls a
 method or creates an object (`setValue()`, `invoke()`, `newInstance()`); any other internal object may keep what it is
 handed and give it out again (`ArrayObject`), so it is handed every argument. Internal code calling back the magic
-methods of an object it is handed (`__toString()`, `count()` of a `Countable`) is not modelled.
+methods of an object it is handed (`strlen($object)` converting it, `array_map()` iterating it) is not modelled; PHP's
+own conversions and accesses are (`MagicCall`).
 
 An abstract method the traced object calls on itself while it is an abstract class has no body to read; each concrete
 subclass is traced on its own with its implementation, so the call hands nothing over. A static call on an expression
@@ -572,6 +574,10 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 - A name a reference binds (`$a = &$b`) only gains what the other is assigned: a later assignment does not replace it.
   What a callee writes into a by-reference argument that is not a local (`$this->items`, `$list['x']`) is not read.
 - A destructor is not run, and an allocation is one object for every iteration and call reaching its `new`.
+- A `throw` or `exit` nested in an expression (`$a ?: throw …`, `$ok or die()`) ends no path: the paths taking it run
+  on, which only adds paths. A closure handed to `new Fiber()` runs as an arm where the fiber is created, not where it
+  is started or resumed. A closure in a constant expression (a parameter's default) is no callable the trace created:
+  invoking it is an opaque call handed its arguments.
 - A body using `goto` is not read: its effects open what it is handed, and its own calls are not judged.
 - A generator whose value is not iterated where it is created is not run where it is iterated later: what it is handed
   opens instead.

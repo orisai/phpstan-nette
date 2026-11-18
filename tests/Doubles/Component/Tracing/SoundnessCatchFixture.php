@@ -30,6 +30,14 @@ final class SoundnessCatchFixture extends Control
 		$input->getForm();
 	}
 
+	public function aStringConversionRunsToString(): void
+	{
+		$input = new TextInput();
+		$attacher = new StringableAttacher($this, $input);
+		$string = (string) $attacher;
+		$input->getForm();
+	}
+
 	private function inner(TextInput $input): void
 	{
 		try {

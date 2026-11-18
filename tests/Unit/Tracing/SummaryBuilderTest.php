@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Tracing\Ir\CallSite;
 use OriPhpstan\Nette\Tracing\Ir\Jump;
 use OriPhpstan\Nette\Tracing\Ir\Leaf;
 use OriPhpstan\Nette\Tracing\Ir\Loop;
+use OriPhpstan\Nette\Tracing\Ir\MagicCall;
 use OriPhpstan\Nette\Tracing\Ir\Node;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
@@ -87,11 +88,21 @@ final class SummaryBuilderTest extends BaseTestCase
 		);
 	}
 
+	// A foreach header runs the iterator methods of an object it iterates, when its class declares them.
 	public function testLoopsRunZeroOrMoreTimesAndDoAtLeastOnce(): void
 	{
 		self::assertSame(
 			[
 				'call $this->items()',
+				'magic $this->items()->getIterator()',
+				'magic $this->items()->rewind()',
+				'magic $this->items()->valid()',
+				'branch expression',
+				'  arm else',
+				'    magic $this->items()->current()',
+				'    magic $this->items()->key()',
+				'    magic $this->items()->next()',
+				'  arm else',
 				'leaf $this->items();',
 				'loop',
 				'  leaf $a = 1;',
@@ -287,6 +298,8 @@ final class SummaryBuilderTest extends BaseTestCase
 				$lines[] = $indent . 'leaf ' . $printer->prettyPrint([$node->getStmt()]);
 			} elseif ($node instanceof CallSite) {
 				$lines[] = $indent . 'call ' . $printer->prettyPrintExpr($node->getCall());
+			} elseif ($node instanceof MagicCall) {
+				$lines[] = $indent . 'magic ' . $printer->prettyPrintExpr($node->getCall());
 			} elseif ($node instanceof Jump) {
 				$lines[] = $indent . 'jump ' . $node->getKind() . ' ' . $node->getLevels();
 			} elseif ($node instanceof Branch) {

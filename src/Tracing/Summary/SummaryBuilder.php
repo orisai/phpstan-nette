@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Tracing\Ir\CallSite;
 use OriPhpstan\Nette\Tracing\Ir\Jump;
 use OriPhpstan\Nette\Tracing\Ir\Leaf;
 use OriPhpstan\Nette\Tracing\Ir\Loop;
+use OriPhpstan\Nette\Tracing\Ir\MagicCall;
 use OriPhpstan\Nette\Tracing\Ir\Node;
 use OriPhpstan\Nette\Tracing\Ir\PropertyAccess;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
@@ -73,6 +74,7 @@ use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeFinder;
 use function array_merge;
 use function array_slice;
+use function array_splice;
 use function count;
 use function in_array;
 use function is_array;
@@ -195,7 +197,20 @@ final class SummaryBuilder
 		}
 
 		if ($stmt instanceof Foreach_) {
-			$program = self::iterated(self::evaluated($stmt->expr, $closures), $stmt->expr);
+			$program = self::iterated(self::calls($stmt->expr, $closures), $stmt->expr);
+			$program[] = self::magic($stmt->expr, 'getIterator');
+			$program[] = self::magic($stmt->expr, 'rewind');
+			$program[] = self::magic($stmt->expr, 'valid');
+			$program[] = self::maybe([
+				self::magic($stmt->expr, 'current'),
+				self::magic($stmt->expr, 'key'),
+				self::magic($stmt->expr, 'next'),
+			], []);
+			if (self::yields($stmt->expr)) {
+				$program[] = self::mayStop();
+			}
+
+			$program[] = new Leaf(new Expression($stmt->expr, $stmt->expr->getAttributes()));
 			$program[] = new Loop(
 				self::statements($stmt->stmts, $closures),
 				false,
@@ -274,6 +289,11 @@ final class SummaryBuilder
 		$program = [];
 		foreach (self::expressionsOf($stmt) as $expr) {
 			$program = array_merge($program, self::calls($expr, $closures));
+			if ($stmt instanceof Echo_) {
+				$program[] = self::magic($expr, '__toString');
+			} elseif ($stmt instanceof Unset_ && $expr instanceof Expr\ArrayDimFetch) {
+				$program[] = self::magic($expr->var, 'offsetUnset', [$expr->dim]);
+			}
 		}
 
 		if (self::yields($stmt)) {
@@ -523,6 +543,35 @@ final class SummaryBuilder
 			return $program;
 		}
 
+		if ($expr instanceof Assign && $expr->var instanceof Expr\ArrayDimFetch) {
+			$program = array_merge(
+				self::calls($expr->var->var, $closures),
+				self::calls($expr->var->dim, $closures),
+				self::calls($expr->expr, $closures),
+			);
+			$program[] = self::magic($expr->var->var, 'offsetSet', [$expr->var->dim, $expr->expr]);
+
+			return $program;
+		}
+
+		if ($expr instanceof Expr\Isset_) {
+			$program = [];
+			foreach ($expr->vars as $var) {
+				if ($var instanceof Expr\ArrayDimFetch) {
+					$program = array_merge(
+						$program,
+						self::calls($var->var, $closures),
+						self::calls($var->dim, $closures),
+					);
+					$program[] = self::magic($var->var, 'offsetExists', [$var->dim]);
+				} else {
+					$program = array_merge($program, self::calls($var, $closures));
+				}
+			}
+
+			return $program;
+		}
+
 		if ($expr instanceof NullsafeMethodCall || (($expr instanceof MethodCall) && self::shortCircuits($expr->var))) {
 			$guarded = self::calls($expr->name, $closures);
 			$guarded = array_merge($guarded, self::callsOfList($expr->args, $closures));
@@ -568,9 +617,49 @@ final class SummaryBuilder
 			&& $expr->name instanceof Identifier
 		) {
 			$program[] = new PropertyAccess($expr, false);
+		} elseif ($expr instanceof Expr\ArrayDimFetch) {
+			$program[] = self::magic($expr->var, 'offsetGet', [$expr->dim]);
+		} elseif ($expr instanceof Expr\Cast\String_ || $expr instanceof Expr\Print_) {
+			$program[] = self::magic($expr->expr, '__toString');
+		} elseif ($expr instanceof Expr\BinaryOp\Concat) {
+			$program[] = self::magic($expr->left, '__toString');
+			$program[] = self::magic($expr->right, '__toString');
+		} elseif ($expr instanceof Expr\AssignOp\Concat) {
+			$program[] = self::magic($expr->expr, '__toString');
+		} elseif ($expr instanceof AstNode\Scalar\InterpolatedString) {
+			foreach ($expr->parts as $part) {
+				if ($part instanceof Expr) {
+					$program[] = self::magic($part, '__toString');
+				}
+			}
+		}
+
+		if (
+			$expr instanceof FuncCall
+			&& $expr->name instanceof Name
+			&& in_array(strtolower($expr->name->toString()), ['count', 'sizeof'], true)
+			&& !$expr->isFirstClassCallable()
+			&& isset($expr->getArgs()[0])
+		) {
+			array_splice($program, count($program) - 1, 0, [self::magic($expr->getArgs()[0]->value, 'count')]);
 		}
 
 		return $program;
+	}
+
+	// A method PHP calls on the value by itself, run when its class declares it.
+
+	/**
+	 * @param array<Expr|null> $arguments
+	 */
+	private static function magic(Expr $receiver, string $method, array $arguments = []): MagicCall
+	{
+		$args = [];
+		foreach ($arguments as $argument) {
+			$args[] = new Arg($argument ?? new ConstFetch(new Name('null')), false, false, $receiver->getAttributes());
+		}
+
+		return new MagicCall(new MethodCall($receiver, new Identifier($method), $args, $receiver->getAttributes()));
 	}
 
 	// `$value |> $callable` calls the callable with the value: a first-class callable as the call it names, anything
