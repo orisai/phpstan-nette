@@ -137,7 +137,7 @@ final class PhpRenderWalk
 
 	private SignalWiring $wiring;
 
-	private bool $wiringFromPass = false;
+	private bool $signalQueues = false;
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -184,10 +184,10 @@ final class PhpRenderWalk
 		);
 	}
 
-	public function withWiringFromPass(): self
+	public function withSignalQueues(): self
 	{
 		$walk = clone $this;
-		$walk->wiringFromPass = true;
+		$walk->signalQueues = true;
 
 		return $walk;
 	}
@@ -348,7 +348,7 @@ final class PhpRenderWalk
 
 		$targets = array_values(array_unique($targets));
 		$actionNames = [];
-		if ($this->wiringFromPass) {
+		if (!$this->signalQueues) {
 			$offeredProbes = [];
 			if ($presenter) {
 				$offered = $this->discoveryResolver->offeredViews($classReflection);

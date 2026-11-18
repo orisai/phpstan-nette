@@ -1336,7 +1336,7 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 		self::assertInstanceOf(MutationFact::class, $switchedSources[0]);
 		self::assertSame(MutationFact::KIND_SET_ACTION, $switchedSources[0]->getKind());
 		self::assertSame(Certainty::MAYBE, $views['switched']->getCertainty());
-		self::assertSame(Certainty::HAPPENS, $views['final']->getCertainty());
+		self::assertSame(Certainty::MAYBE, $views['final']->getCertainty());
 
 		self::assertSame([
 			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_ACTION, MutationFact::EFFECTIVE_YES, 12, 'alt'],

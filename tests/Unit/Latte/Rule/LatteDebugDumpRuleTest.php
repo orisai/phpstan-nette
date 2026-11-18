@@ -1806,7 +1806,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			. "\nopen view set: no"
 			. "\nviews:"
 			. "\ndefault (happens) @ {$file}:10 from actionDefault"
-			. "\nfinal (happens) @ {$file}:19 from setView:19"
+			. "\nfinal (maybe) @ {$file}:19 from setView:19"
 			. "\nswitched (maybe) @ {$file}:13 from changeAction:13"
 			. "\nview candidates:"
 			. "\ndefault: (none)"
