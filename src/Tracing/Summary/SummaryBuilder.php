@@ -42,6 +42,8 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Expr\Yield_;
+use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
@@ -69,9 +71,12 @@ use PhpParser\Node\Stmt\Unset_;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeFinder;
 use function array_merge;
+use function array_slice;
 use function count;
+use function in_array;
 use function is_array;
 use function is_string;
+use function strtolower;
 
 final class SummaryBuilder
 {
@@ -96,7 +101,9 @@ final class SummaryBuilder
 			static fn (AstNode $candidate): bool => $candidate instanceof MethodCall || $candidate instanceof StaticCall,
 		);
 
-		return new MethodSummary($program, $closures, $calls);
+		return new MethodSummary($program, $closures, $calls, self::yields($node instanceof ArrowFunction
+			? $node->expr
+			: new Block($stmts)));
 	}
 
 	/**
@@ -181,7 +188,7 @@ final class SummaryBuilder
 		}
 
 		if ($stmt instanceof Foreach_) {
-			$program = self::evaluated($stmt->expr, $closures);
+			$program = self::iterated(self::evaluated($stmt->expr, $closures), $stmt->expr);
 			$program[] = new Loop(
 				self::statements($stmt->stmts, $closures),
 				false,
@@ -253,6 +260,10 @@ final class SummaryBuilder
 			$program = array_merge($program, self::calls($expr, $closures));
 		}
 
+		if (self::yields($stmt)) {
+			$program[] = self::mayStop();
+		}
+
 		$program[] = new Leaf($stmt);
 
 		if ($stmt instanceof Return_) {
@@ -299,6 +310,10 @@ final class SummaryBuilder
 	private static function evaluated(Expr $expr, array &$closures): array
 	{
 		$program = self::calls($expr, $closures);
+		if (self::yields($expr)) {
+			$program[] = self::mayStop();
+		}
+
 		$program[] = new Leaf(new Expression($expr, $expr->getAttributes()));
 
 		return $program;
@@ -459,6 +474,32 @@ final class SummaryBuilder
 			return $program;
 		}
 
+		if ($expr instanceof YieldFrom) {
+			return self::iterated(self::calls($expr->expr, $closures), $expr->expr);
+		}
+
+		if (
+			$expr instanceof FuncCall
+			&& $expr->name instanceof Name
+			&& in_array(
+				strtolower($expr->name->toString()),
+				['iterator_to_array', 'iterator_count', 'iterator_apply'],
+				true,
+			)
+			&& !$expr->isFirstClassCallable()
+			&& isset($expr->getArgs()[0])
+		) {
+			$iterated = $expr->getArgs()[0]->value;
+			$program = self::iterated(self::calls($iterated, $closures), $iterated);
+			foreach (array_slice($expr->getArgs(), 1) as $arg) {
+				$program = array_merge($program, self::calls($arg->value, $closures));
+			}
+
+			$program[] = new CallSite($expr);
+
+			return $program;
+		}
+
 		if ($expr instanceof Pipe) {
 			$program = array_merge(self::calls($expr->left, $closures), self::calls($expr->right, $closures));
 			$program[] = new CallSite(self::piped($expr));
@@ -545,6 +586,38 @@ final class SummaryBuilder
 		$pipe->setAttribute(self::PIPED_CALL, $piped);
 
 		return $piped;
+	}
+
+	// A generator suspended at a yield may never be resumed: the statement holding the yield may be where it stops.
+	private static function mayStop(): Branch
+	{
+		return self::maybe([new Jump(Jump::RETURN)], []);
+	}
+
+	private static function yields(AstNode $node): bool
+	{
+		return BodyNodes::find(
+			[$node],
+			static fn (AstNode $candidate): bool => $candidate instanceof Yield_ || $candidate instanceof YieldFrom,
+			true,
+		) !== [];
+	}
+
+	// The call a program evaluating an iterated expression ends with is iterated there.
+
+	/**
+	 * @param list<Node> $program
+	 * @return list<Node>
+	 */
+	private static function iterated(array $program, Expr $expr): array
+	{
+		foreach ($program as $index => $node) {
+			if ($node instanceof CallSite && $node->getCall() === $expr) {
+				$program[$index] = new CallSite($node->getCall(), true);
+			}
+		}
+
+		return $program;
 	}
 
 	// A chain a nullsafe operator may cut short before it reaches the call.

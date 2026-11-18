@@ -87,6 +87,11 @@ The allowed directions and the rules pinning them are in the [architecture overv
   correct while the package type affects no finding, but once the call index uses it the package type must reach the
   PHPStan result cache key too (cold equals warm), with an invalidation test.
 
+- A generator kept in a local and iterated later in the same body opens what it is handed (`deferred`). Running it
+  where the local is iterated needs the generator value to keep its call's bound arguments (as a callable value keeps
+  its captures) and the iteration sites (`foreach`, `iterator_to_array()`, `yield from`, `current()`/`next()`/`send()`)
+  to run it with them.
+
 ## Latte
 
 - A `LatteUsageProvider` modelled on shipmonk's `TwigUsageProvider` (extension point `MemberUsageProvider`) could report

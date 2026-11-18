@@ -29,13 +29,16 @@ final class MethodSummary
 	/** @var list<array{Stmt, bool}>|null */
 	private ?array $leaves = null;
 
+	private bool $generator;
+
 	/**
 	 * @param list<Node> $program
 	 * @param list<Closure|ArrowFunction> $closures
 	 * @param list<MethodCall|StaticCall> $allCalls
 	 */
-	public function __construct(array $program, array $closures, array $allCalls)
+	public function __construct(array $program, array $closures, array $allCalls, bool $generator = false)
 	{
+		$this->generator = $generator;
 		$this->program = $program;
 		$this->closures = $closures;
 		$this->allCalls = $allCalls;
@@ -47,6 +50,12 @@ final class MethodSummary
 	public function getProgram(): array
 	{
 		return $this->program;
+	}
+
+	// The body yields: calling it creates a generator, which runs the body as it is iterated.
+	public function isGenerator(): bool
+	{
+		return $this->generator;
 	}
 
 	/**

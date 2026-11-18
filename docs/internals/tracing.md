@@ -52,6 +52,13 @@ ordered program of `Ir` nodes, built from the syntax alone — no `Scope`, no as
 | `Jump` | `return`, `throw`, `exit`, `break n`, `continue n` |
 | `PropertyAccess` | a property read or written by name (`$x->p`, `$x->p = …`, a compound assignment reading first), where its hook runs when it has one |
 
+A body yielding is a generator (`MethodSummary::isGenerator()`): calling it runs nothing, its value is the generator,
+not what the body returns. It runs where the value is iterated in place — the expression of a `foreach`, `yield from`,
+the first argument of `iterator_to_array()`, `iterator_count()`, `iterator_apply()` (`CallSite::isIterated()`) — up to
+any statement holding a `yield`, before which it may stop (an arm returning), as an iteration may end there. A call
+whose value is kept or dropped instead is an opaque call (`deferred`) handed what the call is; a closure generator
+lets what it captured out of sight.
+
 A closure or arrow function is not part of the flow: the summary lists it (`getClosures()`), and it has a summary of
 its own. `getAllCalls()` lists every call of the body, closures included, in source order; `getLeaves()` flattens the
 program into its statements with whether a branch, a loop or a `catch` holds them (a `try` body and `finally` keep the
@@ -246,6 +253,8 @@ call is handed — its receiver (`$this` for a call on `self`, `static` or `pare
 - `unbound`: the body is entered, but these arguments are not bound to a parameter it traces — passed by reference,
   collected by a variadic parameter, unpacked — so they may have changed when it returns (a first-party callee as a
   vendor one);
+- `deferred`: the body is a generator whose value is not iterated where the call is made (below), so it runs later,
+  if at all;
 - `overridable`: the body is entered, but the hooks' `mayOverride()` says an override the trace does not read may
   run instead — a call on `$this` or `static::` in a body of the traced object, or on a receiver the domain typed
   (`receiverClass()`) rather than one the trace created; the paths running the read body and those handing the
@@ -530,6 +539,8 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   tracked as an alias: what one of them holds after the other is assigned is not read; what a callee writes into a
   by-reference argument of a body it enters is not read either.
 - A destructor is not run, and an allocation is one object for every iteration and call reaching its `new`.
+- A generator whose value is not iterated where it is created is not run where it is iterated later: what it is handed
+  opens instead.
 - A closure handed to a call, or appended to an event the class itself calls, runs once, as an arm the path may skip, at
   the call; its parameters are bound to nothing. An event handler appended from another class runs nowhere.
   A callable handed to unread code runs there once, as an arm the path may skip, never at a later point: an effect it

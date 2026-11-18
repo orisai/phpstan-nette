@@ -16,12 +16,22 @@ final class CallSite implements Node
 	/** @var MethodCall|NullsafeMethodCall|StaticCall|FuncCall|New_ */
 	private $call;
 
+	private bool $iterated;
+
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall|FuncCall|New_ $call
 	 */
-	public function __construct($call)
+	public function __construct($call, bool $iterated = false)
 	{
 		$this->call = $call;
+		$this->iterated = $iterated;
+	}
+
+	// The call's value is iterated where it is made (`foreach ($this->rows() as …)`, `yield from`,
+	// `iterator_to_array()`), so a generator it returns runs there.
+	public function isIterated(): bool
+	{
+		return $this->iterated;
 	}
 
 	/**

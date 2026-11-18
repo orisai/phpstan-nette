@@ -727,6 +727,7 @@ trait CallableComposition
 
 		if ($closure !== null && $creation !== null) {
 			$call = $this->synthesized[$key] ??= new FuncCall(new Variable("\0callable"), $args, $attributes);
+			$this->iteratedAs($site, $call);
 			$flow = $this->runClosure($closure, $creation, $target->getId(), $call, $frame, $states);
 		} elseif ($method !== null) {
 			$call = $this->synthesized[$key] ??= new MethodCall(
@@ -736,6 +737,7 @@ trait CallableComposition
 				$attributes,
 			);
 			assert($call instanceof MethodCall);
+			$this->iteratedAs($site, $call);
 			$flow = $this->dispatch($method, $call, $frame, $states, $this->entryClass, false, $call->var);
 			if (!$frame->isForeign() && !$frame->isFree()) {
 				$flow = $this->overridden($method, $this->entryClass, $call, $frame, $states, $flow);
@@ -749,6 +751,7 @@ trait CallableComposition
 				$attributes,
 			);
 			assert($call instanceof MethodCall);
+			$this->iteratedAs($site, $call);
 			$receiving = [];
 			foreach ($states as $state) {
 				$receiving[] = $state->withLocal($frame->activation(), $hidden, $target->getReceiver());
@@ -765,10 +768,17 @@ trait CallableComposition
 				)
 				: new FuncCall(new FullyQualified($target->getName()), $args, $attributes);
 			assert($call instanceof StaticCall || $call instanceof FuncCall);
-			$flow = $this->callSite(new CallSite($call), $frame, $states);
+			$flow = $this->callSite(new CallSite($call, isset($this->iterated[spl_object_id($site)])), $frame, $states);
 		}
 
 		return $this->resultOf($flow, $call, $site, $frame);
+	}
+
+	private function iteratedAs(CallLike $site, CallLike $call): void
+	{
+		if (isset($this->iterated[spl_object_id($site)])) {
+			$this->iterated[spl_object_id($call)] = true;
+		}
 	}
 
 	/**
@@ -834,6 +844,20 @@ trait CallableComposition
 		$key = 'closure:' . spl_object_id($closure);
 		if (in_array($key, $this->stack, true)) {
 			return Flow::of($states);
+		}
+
+		if ($this->deferred($closure, $call)) {
+			$held = [];
+			foreach ($states as $state) {
+				$ids = [];
+				foreach (self::captures($closure) as $name => $_) {
+					$ids += $id === null ? $state->local($creation->activation(), $name) : $state->field($id, $name);
+				}
+
+				$held[] = $ids === [] ? $state : $this->hooks->escaped($ids, $frame, $state);
+			}
+
+			return Flow::of($held);
 		}
 
 		$closureFrame = new Frame(

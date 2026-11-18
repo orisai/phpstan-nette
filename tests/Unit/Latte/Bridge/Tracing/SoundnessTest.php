@@ -9,6 +9,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ConditionsContro
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FinallyControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallableControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GeneratorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\PropertyHooksControl;
 
 // The render contexts of renderers using each construct the tracing core reads: every context, its variables, the
@@ -43,6 +44,19 @@ final class SoundnessTest extends PHPStanTestCase
 			ConditionsControl::class . '::renderMatch() Soundness/t.latte: second (maybe)',
 			ConditionsControl::class . '::renderSwitch() Soundness/t.latte: second (maybe)',
 		], $this->described(ConditionsControl::class));
+	}
+
+	// A generator runs where its value is iterated, a statement holding a yield being where it may stop; one whose
+	// value is kept runs later, if at all, so what it is handed opens.
+	public function testAGeneratorRunsWhereItIsIterated(): void
+	{
+		self::assertSame([
+			"action 'iterated' of " . GeneratorPresenter::class
+				. ' : afterLoop, afterYield (maybe), beforeYield, fromGenerator (maybe), row (maybe)',
+			"action 'kept' of " . GeneratorPresenter::class . ' : fromGenerator (maybe), kept; open: '
+				. 'filter:renderer in unread call, function:renderer in unread call, tag:renderer in unread call, '
+				. 'variable:renderer in unread call',
+		], $this->described(GeneratorPresenter::class));
 	}
 
 	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.
