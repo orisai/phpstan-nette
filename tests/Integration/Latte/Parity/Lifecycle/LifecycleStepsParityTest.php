@@ -7,6 +7,7 @@ use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\Lifecycle
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\LifecycleProbePresenter;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Throwable;
+use function array_slice;
 
 // The lifecycle steps ViewMutationParityTest and SetFileParityTest leave out: the constructor and the inject methods,
 // which run before Presenter::run() sets the action and the view of the request, checkRequirements(), afterRender(),
@@ -237,6 +238,55 @@ final class LifecycleStepsParityTest extends LifecycleParityTestCase
 
 		self::assertSame(['handleProbe', 'render'], $control->log);
 		self::assertSame($this->customTemplatePath(), $control->renderedFile);
+	}
+
+	public function testASignalOfANestedControlRunsBeforeItsRender(): void
+	{
+		$presenter = $this->createPresenter();
+		$control = $presenter->getComponent('probeControl');
+		$inner = $control->getComponent('inner');
+		$inner->hooks['signal'] = static function (LifecycleProbeControl $c): void {
+			$c->getTemplate()->setFile(__DIR__ . '/Fixtures/templates/custom.latte');
+		};
+		$this->runPresenter($presenter, ['do' => 'probeControl-inner-probe']);
+		$inner->render();
+
+		self::assertSame([], $control->log);
+		self::assertSame(['handleProbe', 'render'], $inner->log);
+		self::assertSame($this->customTemplatePath(), $inner->renderedFile);
+	}
+
+	public function testAControlSignalChangingThePresenterViewSelectsTheFile(): void
+	{
+		$presenter = $this->createPresenter();
+		$control = $presenter->getComponent('probeControl');
+		$control->hooks['signal'] = static function (LifecycleProbeControl $c): void {
+			$c->getPresenter()->setView('alt');
+		};
+		$response = $this->runPresenter($presenter, ['do' => 'probeControl-probe']);
+
+		self::assertTrue($this->renderMethodDispatched($presenter, 'renderAlt'));
+		self::assertSame($this->templatePath('alt'), $this->resolvedFile($response));
+	}
+
+	public function testAMethodWiredAsAFormCallbackRunsInTheSignalStepAndChangesTheView(): void
+	{
+		$presenter = $this->createPresenter();
+		$presenter->hooks['formSucceeded'] = static function (LifecycleProbePresenter $p): void {
+			$p->setView('alt');
+		};
+		$response = $this->runPresenter(
+			$presenter,
+			[],
+			['_do' => 'probeArrayForm-submit', 'val' => 'x', 'send' => 'Save'],
+		);
+
+		self::assertSame(
+			['checkRequirements(class)', 'startup', 'checkRequirements(actionProbe)', 'actionProbe', 'probeArrayFormSucceeded', 'beforeRender'],
+			array_slice($presenter->log, 0, 6),
+		);
+		self::assertTrue($this->renderMethodDispatched($presenter, 'renderAlt'));
+		self::assertSame($this->templatePath('alt'), $this->resolvedFile($response));
 	}
 
 	public function testSetFileInAControlRenderMethodIsWhatItRenders(): void

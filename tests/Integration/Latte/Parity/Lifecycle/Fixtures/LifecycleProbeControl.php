@@ -15,6 +15,11 @@ final class LifecycleProbeControl extends Control
 
 	public ?string $renderedFile = null;
 
+	protected function createComponentInner(): self
+	{
+		return new self();
+	}
+
 	public function handleProbe(): void
 	{
 		$this->log[] = 'handleProbe';
