@@ -122,6 +122,11 @@ final class SignalWiring implements BodyCollector
 		$entry = $class->getNativeReflection();
 		$queue = [];
 		for ($current = $entry; $current !== false; $current = $current->getParentClass()) {
+			$file = $current->getFileName();
+			if ($file === false || !$this->boundary->isFirstParty($file)) {
+				continue;
+			}
+
 			foreach ($current->getMethods() as $method) {
 				if (
 					$method->getDeclaringClass()->getName() === $current->getName()
