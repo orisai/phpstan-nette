@@ -7910,7 +7910,9 @@
                 "lateTags": []
             }
         ],
-        "renderTargetOpeners": [],
+        "renderTargetOpeners": [
+            "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\FormCallbackViewPresenter::createComponentEditForm()"
+        ],
         "endContexts": [],
         "lifecycleTraced": true
     },
@@ -38257,7 +38259,8 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiHelpPresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiInput.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiUserRepository.php"
         ],
         "templateClassCandidates": [],
         "views": {
@@ -38454,7 +38457,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiUserRepository.php"
         ],
         "templateClassCandidates": [],
         "views": [],

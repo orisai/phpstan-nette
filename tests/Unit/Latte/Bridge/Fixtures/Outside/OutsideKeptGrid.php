@@ -5,12 +5,35 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside;
 class OutsideKeptGrid
 {
 
-	/** @var list<OutsideKeptAction> */
-	private array $actions = [];
+	/** @var list<object> */
+	private array $components = [];
 
-	public function addActionHref(string $name, string $href): OutsideKeptAction
+	/** @var object|null */
+	private $parent;
+
+	/**
+	 * @param object|null $parent
+	 */
+	public function __construct($parent = null)
 	{
-		return $this->actions[] = new OutsideKeptAction($name, $href);
+		$this->parent = $parent;
+	}
+
+	/**
+	 * @param array<string, mixed> $arguments
+	 * @return OutsideKeptAction
+	 */
+	public function addActionHref(string $name, string $label, ?string $destination = null, array $arguments = [])
+	{
+		return $this->components[] = new OutsideKeptAction($this, $name, $label, $destination, $arguments);
+	}
+
+	/**
+	 * @return OutsideKeptColumn
+	 */
+	public function addColumnText(string $name, string $label)
+	{
+		return $this->components[] = new OutsideKeptColumn($this, $name, $label);
 	}
 
 }

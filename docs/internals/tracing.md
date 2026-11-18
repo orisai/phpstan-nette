@@ -192,13 +192,21 @@ hold what it captures by value and the object it is bound to when that is not th
   a method's parameter by default) — the callable lets out of sight only what it captures by reference, which may
   change at any later point (`releasedBy()`). A callable whose body is not read (a vendor or internal method, an
   unresolvable name, a body using `goto`) lets everything it holds out of sight;
+- where it is stored where the trace does not follow it — a property of an object it does not keep, a static or a
+  global, an element of such, a value a body entered from outside returns — as an arm the path may skip, like one
+  unread code keeps (`storedCallables()`). A callable whose body the trace reads is marked so (`Values::READABLE`), and
+  what it captures by value and the object it is bound to are held in fields `Values::reachable()` does not follow
+  (`Values::HELD`): such a store lets out only what it captures by reference. A store into a property of the traced
+  object runs nothing there: its class runs what it keeps there (its events, its signals), and the Latte domain keeps
+  opening a template a closure stored there captures. A callable whose body is not read is reached whole;
 - as a handler of an event the class appends it to (`$this->onChange[] = $this->m(...)`).
 
 A method of the traced object runs as its own call would (`own`: entered, late-bound, its `never` and the model's
 effects applied); a method of another object runs on what the callable is bound to, followed when it is handed a
 traced value; a closure runs with what it captured where it was created, by reference with what the creating frame
-holds while that frame runs. A callable returned to a caller the trace does not read lets what it holds out of sight,
-as an allocation does; one handed to a modelled call runs there as an arm, as it does at any call.
+holds while that frame runs. A callable returned to a caller the trace does not read runs as an arm there and lets out
+of sight only what the code holding it could change (above); one handed to a modelled call runs there as an arm, as it
+does at any call.
 
 A closure handed where its `$this` may be bound to another object — the closure of `Closure::bind()` to anything but
 `$this`, an argument of a parameter PHPStan knows binds it (`@param-closure-this`,

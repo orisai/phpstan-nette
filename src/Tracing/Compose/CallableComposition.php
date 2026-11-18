@@ -4,12 +4,14 @@ namespace OriPhpstan\Nette\Tracing\Compose;
 
 use OriPhpstan\Nette\Tracing\Ir\CallableCreation;
 use OriPhpstan\Nette\Tracing\Ir\CallSite;
+use OriPhpstan\Nette\Tracing\Ir\Leaf;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
@@ -26,15 +28,18 @@ use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Catch_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
@@ -77,6 +82,9 @@ trait CallableComposition
 	/** @var array<string, bool> */
 	private array $assignedOnce = [];
 
+	/** @var array<string, FuncCall> */
+	private array $storeSites = [];
+
 	/**
 	 * @param list<Expr> $created
 	 */
@@ -86,9 +94,17 @@ trait CallableComposition
 		foreach ($created as $expr) {
 			$id = ValueId::callable($frame->getFile(), $expr->getStartFilePos());
 			$this->callables[$id] = [$expr, $frame];
+			if ($this->readsTarget($this->creationTarget($expr, $frame, $state, null), $frame)) {
+				$state = $state->withField($id, Values::READABLE, [Values::READABLE => true]);
+			}
+
 			if ($expr instanceof Closure || $expr instanceof ArrowFunction) {
-				foreach (self::captures($expr) as $name => $_) {
-					$state = $state->withField($id, $name, $state->local($activation, $name));
+				foreach (self::captures($expr) as $name => $byReference) {
+					$state = $state->withField(
+						$id,
+						$byReference ? $name : Values::HELD . $name,
+						$state->local($activation, $name),
+					);
 				}
 
 				if (!$expr->static && $frame->isForeign()) {
@@ -428,8 +444,14 @@ trait CallableComposition
 		foreach ($states as $state) {
 			$ids = [];
 			foreach (Values::of($closure, $frame, $state, $this->hooks) as $id => $_) {
-				if (ValueId::isCallable($id) && $state->fields($id) !== []) {
-					$ids[$id] = true;
+				if (!ValueId::isCallable($id)) {
+					continue;
+				}
+
+				foreach ($state->fields($id) as $name => $held) {
+					if ($name !== Values::READABLE) {
+						$ids += $held;
+					}
 				}
 			}
 
@@ -637,54 +659,159 @@ trait CallableComposition
 	 */
 	private function releasedBy(string $id, PathState $state): array
 	{
-		$known = $this->callables[$id] ?? null;
-		$target = $known === null ? null : $this->creationTarget($known[0], $known[1], $state, $id);
-		$closure = $target === null ? null : $target->getClosure();
-		if ($closure !== null && $this->readsBody($closure, $known[1]->getFile())) {
-			$released = [];
-			foreach (self::captures($closure) as $name => $byReference) {
-				if ($byReference) {
-					$released += $state->field($id, $name);
-				}
-			}
-
-			return $released;
+		if ($state->field($id, Values::READABLE) === []) {
+			return $state->fields($id) === [] ? [] : [$id => true];
 		}
 
-		$method = $target === null ? null : $target->getMethod();
-		if ($method === null && $target !== null && $target->getKind() !== CallableTarget::CLOSURE) {
-			$class = $target->getKind() === CallableTarget::OBJECT ? $target->getClass() : null;
-			$method = $class === null ? null : $this->calls->nativeMethodOn($class, $target->getName());
-			if (
-				$target->getKind() === CallableTarget::STATIC
-				&& $this->reflectionProvider->hasClass($target->getClassName())
-			) {
-				$method = $this->calls->nativeMethodOn(
-					$this->reflectionProvider->getClass($target->getClassName()),
-					$target->getName(),
-				);
+		$known = $this->callables[$id] ?? null;
+		$closure = $known !== null && ($known[0] instanceof Closure || $known[0] instanceof ArrowFunction)
+			? $known[0]
+			: null;
+		$released = [];
+		foreach ($closure === null ? [] : self::captures($closure) as $name => $byReference) {
+			if ($byReference) {
+				$released += $state->field($id, $name);
 			}
+		}
+
+		return $released;
+	}
+
+	// The body of what a callable runs is one the trace reads: a first-party closure without `goto`, a first-party
+	// method or function with a body.
+	private function readsTarget(?CallableTarget $target, Frame $creation): bool
+	{
+		if ($target === null) {
+			return false;
+		}
+
+		$closure = $target->getClosure();
+		if ($closure !== null) {
+			return $this->readsBody($closure, $creation->getFile());
+		}
+
+		$method = $target->getMethod();
+		if ($target->getKind() === CallableTarget::OBJECT) {
+			$class = $target->getClass();
+			$method = $class === null ? null : $this->calls->nativeMethodOn($class, $target->getName());
+		} elseif (
+			$target->getKind() === CallableTarget::STATIC
+			&& $this->reflectionProvider->hasClass($target->getClassName())
+		) {
+			$method = $this->calls->nativeMethodOn(
+				$this->reflectionProvider->getClass($target->getClassName()),
+				$target->getName(),
+			);
 		}
 
 		$file = $method === null ? false : $method->getFileName();
-		if ($method !== null && !$method->isAbstract() && $file !== false && $this->boundary->isFirstParty($file)) {
-			return [];
+		if ($method !== null) {
+			return !$method->isAbstract() && $file !== false && $this->boundary->isFirstParty($file);
 		}
 
-		if ($target !== null && $target->getKind() === CallableTarget::FUNCTION) {
-			$function = $this->resolveFunction(new FuncCall(new FullyQualified($target->getName())));
-			$file = $function === null ? null : $function->getFileName();
-			if ($file !== null && $this->boundary->isFirstParty($file)) {
-				return [];
+		if ($target->getKind() !== CallableTarget::FUNCTION) {
+			return false;
+		}
+
+		$function = $this->resolveFunction(new FuncCall(new FullyQualified($target->getName())));
+		$file = $function === null ? null : $function->getFileName();
+
+		return $file !== null && $this->boundary->isFirstParty($file);
+	}
+
+	// A store into a property of the traced object, whose class runs what it keeps there (its events, its signals), or
+	// of objects whose fields the trace keeps.
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function followsStoresInto(Expr $holder, Frame $frame, array $states): bool
+	{
+		if ($holder instanceof Variable && $holder->name === 'this' && !$frame->isForeign() && !$frame->isFree()) {
+			return true;
+		}
+
+		foreach ($states as $state) {
+			$ids = Values::of($holder, $frame, $state, $this->hooks);
+			if ($ids === [] || Values::allocations($ids) !== $ids) {
+				return false;
 			}
 		}
 
-		$held = [];
-		foreach ($state->fields($id) as $ids) {
-			$held += $ids;
+		return true;
+	}
+
+	// A callable whose body the trace reads, stored where the trace does not follow it (a property of an object it
+	// does not keep, a static or global, an element, a value returned to code it does not read), is kept like one
+	// unread code holds: it may run at any later point, approximated by an arm where it is stored.
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function storedCallables(Stmt $stmt, Leaf $leaf, Frame $frame, array $states): array
+	{
+		$stored = [];
+		foreach ($leaf->getAssignments() as $assignment) {
+			$target = $assignment->var;
+			while ($target instanceof ArrayDimFetch) {
+				$target = $target->var;
+			}
+
+			if (
+				!$target instanceof Variable
+				&& !$target instanceof List_
+				&& !$target instanceof Array_
+				&& !$assignment instanceof AssignOp
+				&& !($target instanceof PropertyFetch && $this->followsStoresInto($target->var, $frame, $states))
+			) {
+				$stored[] = $assignment->expr;
+			}
 		}
 
-		return $held === [] ? [] : [$id => true];
+		if ($stmt instanceof Return_ && $stmt->expr !== null && $frame->getCaller() === null) {
+			$stored[] = $stmt->expr;
+		}
+
+		if ($stored === []) {
+			return $states;
+		}
+
+		$reason = sprintf('in a callback %s stores, which may run later', $frame->label());
+		$hidden = "\0stored:" . spl_object_id($stmt);
+		$site = $this->storeSites[$hidden] ??= new FuncCall(new Variable($hidden), [], $stmt->getAttributes());
+		$out = [];
+		foreach ($states as $state) {
+			$ids = [];
+			foreach ($stored as $expr) {
+				foreach ($this->held($expr, $frame, $state) as $id => $_) {
+					if (ValueId::isCallable($id) && $state->field($id, Values::READABLE) !== []) {
+						$ids[$id] = true;
+					}
+				}
+			}
+
+			if ($ids === []) {
+				$out[] = $state;
+
+				continue;
+			}
+
+			$flow = $this->runCallableValue(
+				new Variable($hidden),
+				$site,
+				[],
+				false,
+				$reason,
+				$frame,
+				[$state->withLocal($frame->activation(), $hidden, $ids)],
+			);
+			foreach ($flow->states(Flow::NEXT) as $ran) {
+				$out[] = $ran->withLocal($frame->activation(), $hidden, []);
+			}
+		}
+
+		return $out;
 	}
 
 	// A callable value handed to code the trace does not read is handed as what it lets out of sight (`releasedBy()`):
@@ -1058,8 +1185,10 @@ trait CallableComposition
 			$held = [];
 			foreach ($states as $state) {
 				$ids = [];
-				foreach (self::captures($closure) as $name => $_) {
-					$ids += $id === null ? $state->local($creation->activation(), $name) : $state->field($id, $name);
+				foreach (self::captures($closure) as $name => $byReference) {
+					$ids += $id === null
+						? $state->local($creation->activation(), $name)
+						: $state->field($id, $byReference ? $name : Values::HELD . $name);
 				}
 
 				$held[] = $ids === [] ? $state : $this->hooks->escaped($ids, $frame, $state);
@@ -1089,7 +1218,7 @@ trait CallableComposition
 		} else {
 			foreach ($states as $state) {
 				foreach (self::captures($closure) as $name => $byReference) {
-					$ids = $state->field($id, $name);
+					$ids = $state->field($id, $byReference ? $name : Values::HELD . $name);
 					if ($byReference && $live) {
 						$ids += $state->local($outer, $name);
 					}

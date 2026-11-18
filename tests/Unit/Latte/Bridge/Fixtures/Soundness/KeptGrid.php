@@ -5,16 +5,30 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness;
 use Nette\Application\UI\Presenter;
 use Nette\Utils\Html;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\OutsideKeptGrid;
+use function is_callable;
 
 final class KeptGrid extends OutsideKeptGrid
 {
 
-	public static function addSignalAction(Presenter $presenter, OutsideKeptGrid $grid, string $signal): void
+	/**
+	 * @param bool|callable $condition
+	 */
+	public static function addSignalAction(Presenter $presenter, OutsideKeptGrid $grid, string $signal, $condition = true): void
 	{
-		$grid->addActionHref($signal, '')
-			->setCustomRender(static function (object $item, Html $element) use ($presenter, $signal): Html {
-				return $element->href($presenter->link($signal));
-			});
+		$render = function ($item, Html $el) use ($condition, $presenter, $signal) {
+				if (is_callable($condition)) {
+					$condition = $condition($item);
+				}
+
+				if ($condition) {
+					$el->addAttributes(['href' => $presenter->link($signal, ['id' => $item['id']])]);
+
+					return $el;
+				}
+
+				return null;
+		};
+		$act = $grid->addActionHref($signal, '')->setCustomRender($render);
 	}
 
 	/**

@@ -93,7 +93,7 @@ The allowed directions and the rules pinning them are in the [architecture overv
 - **Cost out typing traced values through PHPStan's Scope** (ruling 2026-11-18). `AssignedValueTyper` re-implements
   generics inference, narrowing and dynamic return types; measure what reading PHPStan's own types for the traced
   expressions would cost (the trace runs scope-free, before or outside the analysis of the file).
-- A later-invoked callable handed to a call runs there once, as an arm; "at any later point" would run it before every
+- A later-invoked callable handed to a call, or stored where the trace does not follow it, runs there once, as an arm; "at any later point" would run it before every
   later observation (a render, a call the domain judges) of the path, or as a deferred arm the domains join where the
   path ends. PHPStan's `isImmediatelyInvokedCallable()` already tells the two apart (`keptCallables()`).
 - A component a closure captures, or a by-reference parameter writes, is not exact in the attachment domain, so an

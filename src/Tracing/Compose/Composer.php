@@ -95,7 +95,7 @@ final class Composer
 
 	private const CONTINUE_PREFIX = 'continue:';
 
-	private const BOUND = "\0bound";
+	private const BOUND = Values::HELD . 'bound';
 
 	// The class a path leaving by a throw throws, when it is known.
 	private const THROWN = "\0thrown";
@@ -411,7 +411,15 @@ final class Composer
 						$state = $this->exposedScope($stmt, $access, $frame, $state);
 					}
 
-					$next[] = Values::assigned($node, $frame, $this->hooks->leaf($stmt, $frame, $state), $this->hooks);
+					$assigned = Values::assigned(
+						$node,
+						$frame,
+						$this->hooks->leaf($stmt, $frame, $state),
+						$this->hooks,
+					);
+					foreach ($this->storedCallables($stmt, $node, $frame, [$assigned]) as $ran) {
+						$next[] = $ran;
+					}
 				}
 
 				$states = $next;

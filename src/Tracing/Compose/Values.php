@@ -36,6 +36,13 @@ use function strncmp;
 final class Values
 {
 
+	// A field of a callable whose body the trace reads holding what it captures by value or the object it is bound to,
+	// and the field marking such a callable: code holding the callable can only run the body, so what it holds this way
+	// is not reached through it.
+	public const HELD = "\0held:";
+
+	public const READABLE = "\0readable";
+
 	// The names a local is one variable with (`$a = &$b`), kept as a local of its own.
 	private const REFERENCE = "\0ref:";
 
@@ -198,7 +205,13 @@ final class Values
 		while ($queue !== []) {
 			$next = [];
 			foreach ($queue as $object => $_) {
-				foreach ($state->fields($object) as $held) {
+				$fields = $state->fields($object);
+				$sealed = isset($fields[self::READABLE]);
+				foreach ($fields as $name => $held) {
+					if ($name === self::READABLE || ($sealed && strncmp($name, self::HELD, 6) === 0)) {
+						continue;
+					}
+
 					foreach ($held as $id => $__) {
 						if (!isset($reached[$id])) {
 							$reached[$id] = true;

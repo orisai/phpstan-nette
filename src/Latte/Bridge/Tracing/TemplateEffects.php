@@ -2022,7 +2022,7 @@ final class TemplateEffects
 		}
 
 		$stored = $this->carriers($assign->expr, $frame, $state);
-		$closure = $assign->expr;
+		$closure = $assign->var instanceof Variable ? null : $assign->expr;
 		if ($closure instanceof Closure) {
 			foreach ($closure->uses as $use) {
 				if (!$use->byRef) {

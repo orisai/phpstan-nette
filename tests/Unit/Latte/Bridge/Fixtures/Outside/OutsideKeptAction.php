@@ -5,22 +5,31 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside;
 final class OutsideKeptAction
 {
 
-	private string $name;
+	/** @var OutsideKeptGrid */
+	private $grid;
 
-	private string $href;
+	/** @var string */
+	private $name;
 
-	/** @var callable|null */
-	private $renderer = null;
+	/** @var mixed */
+	private $customRender;
 
-	public function __construct(string $name, string $href)
+	/**
+	 * @param array<string, mixed> $arguments
+	 */
+	public function __construct(OutsideKeptGrid $grid, string $name, string $label, ?string $destination, array $arguments)
 	{
+		$this->grid = $grid;
 		$this->name = $name;
-		$this->href = $href;
 	}
 
-	public function setCustomRender(callable $renderer): self
+	/**
+	 * @param callable $callback
+	 * @return self
+	 */
+	public function setCustomRender($callback)
 	{
-		$this->renderer = $renderer;
+		$this->customRender = $callback;
 
 		return $this;
 	}
