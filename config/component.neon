@@ -28,6 +28,16 @@ services:
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
+	# The component attachment domain on the tracing core: what each parent accessor call may find its receiver
+	# attached to, traced across methods, classes and files (docs/internals/component.md).
+	orisai.nette.component.attachmentTracer:
+		class: OriPhpstan\Nette\Component\Tracing\AttachmentTracer
+		arguments:
+			summaries: @orisai.nette.tracing.methodSummaries
+			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
+		autowired: false
+
 	# `?Presenter` and `?Form` are lies on the default path: with $throw left true the lookup
 	# behind each throws instead of answering null, so a no-argument call never returns null.
 	-

@@ -93,8 +93,29 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Component'))
 			->shouldNotDependOn()
-			->classes(...self::areas('Dic', 'Forms', 'Latte', 'LatteForms', 'NetteTracing', 'Tracing'))
+			->classes(...self::areas('Dic', 'Forms', 'Latte', 'LatteForms'))
 			->because('forms are built on components, never the opposite way');
+	}
+
+	public function testOnlyTheAttachmentDomainOfComponentsExtendsTheTracing(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Component'))
+			->excluding(Selector::inNamespace(self::ROOT . '\Component\Tracing'))
+			->shouldNotDependOn()
+			->classes(...self::areas('NetteTracing', 'Tracing'))
+			->because(
+				'the attachment domain extends the tracing core; the rest of the component area reads its answers',
+			);
+	}
+
+	public function testFormsDoNotReachTheAttachmentDomain(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Component\Tracing'))
+			->because('forms build on the component model, the attachment domain is the rule\'s');
 	}
 
 	public function testLatteDependsNeitherOnFormsNorOnTheBridgeNorOnDi(): Rule

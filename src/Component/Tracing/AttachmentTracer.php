@@ -1,0 +1,308 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Component\Tracing;
+
+use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
+use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
+use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Tracing\Compose\Composer;
+use OriPhpstan\Nette\Tracing\Compose\PathState;
+use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Function_;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use ReflectionMethod;
+use function in_array;
+use function is_array;
+use function realpath;
+use function strtolower;
+
+// Traces a body on its own, from a state in which nothing is known of its parameters, as the component attachment
+// domain over the tracing core: what each parent accessor called in it may find its receiver attached to.
+final class AttachmentTracer
+{
+
+	private ReflectionProvider $reflectionProvider;
+
+	private MethodSummaries $summaries;
+
+	private CallResolver $calls;
+
+	private VendorBoundary $boundary;
+
+	private NetteModel $nette;
+
+	/** @var array<string, AttachmentTrace> */
+	private array $traces = [];
+
+	/** @var array<string, bool> */
+	private array $judged = [];
+
+	/**
+	 * @param list<string> $firstPartyPaths
+	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
+	 */
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		MethodSummaries $summaries,
+		array $firstPartyPaths,
+		array $earlyTerminatingMethodCalls = []
+	)
+	{
+		$this->reflectionProvider = $reflectionProvider;
+		$this->summaries = $summaries;
+		$this->calls = new CallResolver();
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
+		$this->nette = new NetteModel($earlyTerminatingMethodCalls);
+	}
+
+	public function isFirstParty(string $file): bool
+	{
+		return $this->boundary->isFirstParty($file);
+	}
+
+	// A body whose accessor calls may find a receiver detached: one is called on another object than $this, or the
+	// body names a call detaching one.
+	public function judges(FunctionLike $node, string $file): bool
+	{
+		$key = $file . "\0" . $node->getStartFilePos();
+		if (isset($this->judged[$key])) {
+			return $this->judged[$key];
+		}
+
+		$judges = false;
+		foreach (self::calls($node->getStmts() ?? []) as $call) {
+			if (!$call instanceof MethodCall || !$call->name instanceof Identifier) {
+				continue;
+			}
+
+			$name = $call->name->toString();
+			if (
+				in_array($name, [AttachmentTransitions::SET_PARENT, AttachmentTransitions::REMOVE_COMPONENT], true)
+				|| (
+					isset(ParentAccessors::methodNames()[$name])
+					&& !($call->var instanceof Variable && $call->var->name === 'this')
+				)
+			) {
+				$judges = true;
+
+				break;
+			}
+		}
+
+		return $this->judged[$key] = $judges;
+	}
+
+	public function trace(?ClassReflection $class, FunctionLike $node, string $file): AttachmentTrace
+	{
+		$key = ($class === null ? '' : $class->getName()) . "\0" . $file . "\0" . $node->getStartFilePos();
+		if (isset($this->traces[$key])) {
+			return $this->traces[$key];
+		}
+
+		$entryClass = $class ?? Composer::freeClass($this->reflectionProvider);
+		$method = $node instanceof ClassMethod && $class !== null ? $this->method($class, $node, $file) : null;
+		$entryFile = $method === null ? $file : (string) $method->getFileName();
+		$hooks = new AttachmentTraceHooks(
+			$this->reflectionProvider,
+			$this->nette,
+			$this->calls,
+			$this->boundary,
+			$entryFile,
+			$node->getStartFilePos(),
+			self::statementsOfCalls(
+				$node->getStmts() ?? ($node instanceof ArrowFunction ? [new Expression($node->expr)] : []),
+			),
+		);
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			$entryClass,
+		);
+		$initial = [new PathState([], AttachmentTraceState::initial())];
+
+		if ($method !== null) {
+			$composer->invoke($method, $initial);
+		} elseif ($node instanceof Function_) {
+			$name = $node->namespacedName === null ? $node->name->toString() : $node->namespacedName->toString();
+			$composer->invokeFunction($name, $file, $node, $initial);
+		} elseif ($node instanceof Closure || $node instanceof ArrowFunction) {
+			$composer->invokeClosure($node, $entryClass, $file, $initial);
+		}
+
+		return $this->traces[$key] = new AttachmentTrace($hooks->getVerdicts(), $composer->getReadFiles());
+	}
+
+	// The method of the class whose body is the node: under its own name, a trait's alias, in the file holding it.
+	private function method(ClassReflection $class, ClassMethod $node, string $file): ?ReflectionMethod
+	{
+		$real = realpath($file);
+		foreach ($class->getNativeReflection()->getMethods() as $method) {
+			$methodFile = $method->getFileName();
+			if (
+				$methodFile !== false
+				&& ($methodFile === $file || realpath($methodFile) === $real)
+				&& $method->getStartLine() === $node->getStartLine()
+				&& strtolower(CallResolver::bodyName($method)) === $node->name->toLowerString()
+			) {
+				return $method;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param array<mixed> $nodes
+	 * @return list<Expr\CallLike>
+	 */
+	private static function calls(array $nodes): array
+	{
+		$calls = [];
+		foreach ($nodes as $node) {
+			if (!$node instanceof Node) {
+				continue;
+			}
+
+			if ($node instanceof FunctionLike && !$node instanceof Closure && !$node instanceof ArrowFunction) {
+				continue;
+			}
+
+			if ($node instanceof Stmt\ClassLike) {
+				continue;
+			}
+
+			if ($node instanceof Expr\CallLike) {
+				$calls[] = $node;
+			}
+
+			if ($node instanceof Closure || $node instanceof ArrowFunction) {
+				continue;
+			}
+
+			foreach ($node->getSubNodeNames() as $name) {
+				// @phpstan-ignore property.dynamicName
+				$sub = $node->$name;
+				foreach (self::calls(is_array($sub) ? $sub : [$sub]) as $call) {
+					$calls[] = $call;
+				}
+			}
+		}
+
+		return $calls;
+	}
+
+	// The statement each call of the body belongs to, as the tracing core reads it: a condition or a loop header is a
+	// statement of its own.
+
+	/**
+	 * @param array<Stmt> $stmts
+	 * @return array<int, Stmt>
+	 */
+	private static function statementsOfCalls(array $stmts): array
+	{
+		$map = [];
+		foreach ($stmts as $stmt) {
+			foreach (self::evaluatedOf($stmt) as [$evaluated, $inner]) {
+				foreach (self::calls([$evaluated instanceof Expression ? $evaluated->expr : $evaluated]) as $call) {
+					$map[$call->getStartFilePos()] = $evaluated;
+				}
+
+				$map += self::statementsOfCalls($inner);
+			}
+		}
+
+		return $map;
+	}
+
+	/**
+	 * @return list<array{Stmt, array<Stmt>}>
+	 */
+	private static function evaluatedOf(Stmt $stmt): array
+	{
+		if ($stmt instanceof Stmt\If_) {
+			$parts = [[new Expression($stmt->cond), $stmt->stmts]];
+			foreach ($stmt->elseifs as $elseif) {
+				$parts[] = [new Expression($elseif->cond), $elseif->stmts];
+			}
+
+			if ($stmt->else !== null) {
+				$parts[] = [new Stmt\Nop(), $stmt->else->stmts];
+			}
+
+			return $parts;
+		}
+
+		if ($stmt instanceof Stmt\While_ || $stmt instanceof Stmt\Do_) {
+			return [[new Expression($stmt->cond), $stmt->stmts]];
+		}
+
+		if ($stmt instanceof Stmt\Foreach_) {
+			return [[new Expression($stmt->expr), $stmt->stmts]];
+		}
+
+		if ($stmt instanceof Stmt\For_) {
+			$parts = [];
+			foreach ([...$stmt->init, ...$stmt->cond, ...$stmt->loop] as $expr) {
+				$parts[] = [new Expression($expr), []];
+			}
+
+			$parts[] = [new Stmt\Nop(), $stmt->stmts];
+
+			return $parts;
+		}
+
+		if ($stmt instanceof Stmt\Switch_) {
+			$parts = [[new Expression($stmt->cond), []]];
+			foreach ($stmt->cases as $case) {
+				$parts[] = [$case->cond === null ? new Stmt\Nop() : new Expression($case->cond), $case->stmts];
+			}
+
+			return $parts;
+		}
+
+		if ($stmt instanceof Stmt\TryCatch) {
+			$parts = [[new Stmt\Nop(), $stmt->stmts]];
+			foreach ($stmt->catches as $catch) {
+				$parts[] = [new Stmt\Nop(), $catch->stmts];
+			}
+
+			if ($stmt->finally !== null) {
+				$parts[] = [new Stmt\Nop(), $stmt->finally->stmts];
+			}
+
+			return $parts;
+		}
+
+		if ($stmt instanceof Stmt\Block) {
+			return [[new Stmt\Nop(), $stmt->stmts]];
+		}
+
+		if ($stmt instanceof Stmt\Declare_) {
+			return [[new Stmt\Nop(), $stmt->stmts ?? []]];
+		}
+
+		if ($stmt instanceof Stmt\Function_ || $stmt instanceof Stmt\ClassLike) {
+			return [];
+		}
+
+		return [[$stmt, []]];
+	}
+
+}
