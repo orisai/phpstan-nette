@@ -58,7 +58,11 @@ final class UnattachedParentAccessRule implements Rule
 			return [];
 		}
 
-		$trace = $this->tracer->trace($scope->isInClass() ? $scope->getClassReflection() : null, $body, $scope->getFile());
+		$trace = $this->tracer->trace(
+			$scope->isInClass() ? $scope->getClassReflection() : null,
+			$body,
+			$scope->getFile(),
+		);
 		foreach ($trace->getReadFiles() as $file) {
 			if ($file !== $scope->getFile() && $this->tracer->isFirstParty($file)) {
 				$scope->trackFileDependency($file);

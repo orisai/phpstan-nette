@@ -3,7 +3,6 @@
 namespace OriPhpstan\Nette\Forms\Analyzer;
 
 use Nette\Forms\Container as NetteContainer;
-use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
@@ -1054,13 +1053,6 @@ final class FormShapeAnalyzer
 			if ($this->pulledChildCanGainFields($stmt, $state, $ctx)) {
 				$state = $state->withUnknownReason(UnknownReason::CONTAINER_REFERENCE);
 			}
-
-			// The attachment of the references this statement mentions, advanced beside the shape and
-			// read by nobody yet. It sits after the rebind handling above (a REBIND_CLEAN resets the
-			// state, and the construction that caused the rebind has to be recorded into the state that
-			// survives) and before the branch dispatch below, so a branching statement contributes its
-			// header here and its arms through their own walk.
-			$state = $state->withAttachment(AttachmentTransitions::apply($state->getAttachment(), $stmt));
 
 			$state = $this->applyStatementHeaders($stmt, $state, $ctx);
 
