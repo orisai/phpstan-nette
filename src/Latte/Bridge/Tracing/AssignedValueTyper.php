@@ -20,6 +20,7 @@ use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
@@ -54,6 +55,8 @@ use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\VarLikeIdentifier;
 use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ExtendedParameterReflection;
+use PHPStan\Reflection\ParameterReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
@@ -61,6 +64,7 @@ use PHPStan\Type\CallableType;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
+use PHPStan\Type\Enum\EnumCaseObjectType;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\FloatType;
@@ -78,7 +82,9 @@ use PHPStan\Type\TypeTraverser;
 use PHPStan\Type\VerbosityLevel;
 use function array_key_exists;
 use function array_values;
+use function assert;
 use function count;
+use function is_int;
 use function is_string;
 use function ltrim;
 use function spl_object_id;
@@ -110,6 +116,10 @@ final class AssignedValueTyper
 	private const SOURCE_NESTED = 'nested';
 
 	private const SOURCE_OFFSET = 'offset';
+
+	// A local passed as an argument (the call, the argument's position or name as the offset): a by-reference
+	// parameter leaves its out type in it, one the trace cannot resolve anything.
+	private const SOURCE_REFERENCE = 'reference';
 
 	/** @var array<string, true> */
 	private array $resolving = [];
@@ -319,6 +329,12 @@ final class AssignedValueTyper
 				return null;
 			}
 
+			if ($owner->isEnum() && $owner->hasEnumCase($expr->name->toString())) {
+				$this->read($owner, $readSet);
+
+				return new EnumCaseObjectType($owner->getName(), $expr->name->toString());
+			}
+
 			$constant = $owner->getConstant($expr->name->toString());
 			$this->read($constant->getDeclaringClass(), $readSet);
 
@@ -521,6 +537,22 @@ final class AssignedValueTyper
 					continue;
 				}
 
+				if ($kind === self::SOURCE_REFERENCE) {
+					assert($source instanceof CallLike && $offset !== null);
+					$parameter = $this->argumentParameter($source, $offset, $frame, $readSet, $depth);
+					if ($parameter === false) {
+						continue;
+					}
+
+					if ($parameter === null) {
+						return null;
+					}
+
+					$types[] = $parameter;
+
+					continue;
+				}
+
 				$type = $this->resolve($source, $frame, $readSet, $depth + 1);
 				if ($type === null) {
 					return null;
@@ -657,7 +689,8 @@ final class AssignedValueTyper
 
 		$binders = BodyNodes::find(
 			$stmts,
-			static fn (Node $candidate): bool => $candidate instanceof Assign
+			static fn (Node $candidate): bool => $candidate instanceof CallLike
+				|| $candidate instanceof Assign
 				|| $candidate instanceof AssignRef
 				|| $candidate instanceof AssignOp
 				|| $candidate instanceof Foreach_
@@ -677,7 +710,7 @@ final class AssignedValueTyper
 				continue;
 			}
 
-			$sources = self::sourcesOf($binder);
+			$sources = $binder instanceof CallLike ? self::argumentSources($binder) : self::sourcesOf($binder);
 			if ($sources !== null) {
 				foreach ($sources as [$name, $kind, $source, $offset]) {
 					if (!array_key_exists($name, $locals)) {
@@ -912,6 +945,133 @@ final class AssignedValueTyper
 		}
 
 		return null;
+	}
+
+	// The locals a call is handed as arguments, which a by-reference parameter may write.
+
+	/**
+	 * @return list<array{string, self::SOURCE_*, Expr, Type|null}>
+	 */
+	private static function argumentSources(CallLike $call): array
+	{
+		if ($call->isFirstClassCallable()) {
+			return [];
+		}
+
+		$sources = [];
+		foreach ($call->getArgs() as $position => $arg) {
+			if (
+				!$arg->unpack
+				&& $arg->value instanceof Variable
+				&& is_string($arg->value->name)
+				&& $arg->value->name !== 'this'
+			) {
+				$sources[] = [
+					$arg->value->name,
+					self::SOURCE_REFERENCE,
+					$call,
+					$arg->name === null ? new ConstantIntegerType((int) $position) : new ConstantStringType(
+						$arg->name->toString(),
+					),
+				];
+			}
+		}
+
+		return $sources;
+	}
+
+	// The type a call leaves in a local it is handed: the out type of a by-reference parameter, false for a parameter
+	// taking it by value, null when the callee cannot be resolved.
+
+	/**
+	 * @param list<string> $readSet
+	 * @return Type|false|null
+	 */
+	private function argumentParameter(CallLike $call, Type $argument, Frame $frame, array &$readSet, int $depth)
+	{
+		$parameters = $this->calleeParameters($call, $frame, $readSet, $depth);
+		if ($parameters === null) {
+			return null;
+		}
+
+		$values = $argument->getConstantScalarValues();
+		$key = count($values) === 1 ? $values[0] : null;
+		$parameter = null;
+		foreach ($parameters as $index => $candidate) {
+			if ($key === $index || $key === $candidate->getName()) {
+				$parameter = $candidate;
+			}
+		}
+
+		$last = $parameters[count($parameters) - 1] ?? null;
+		if ($parameter === null && is_int($key) && $last !== null && $last->isVariadic()) {
+			$parameter = $last;
+		}
+
+		if ($parameter === null || $parameter->passedByReference()->no()) {
+			return false;
+		}
+
+		return ($parameter instanceof ExtendedParameterReflection ? $parameter->getOutType() : null)
+			?? $parameter->getType();
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<ParameterReflection>|null
+	 */
+	private function calleeParameters(CallLike $call, Frame $frame, array &$readSet, int $depth): ?array
+	{
+		if ($call instanceof FuncCall) {
+			if (!$call->name instanceof Name) {
+				return null;
+			}
+
+			foreach ([$call->name->getAttribute('namespacedName'), $call->name] as $candidate) {
+				if (!$candidate instanceof Name) {
+					continue;
+				}
+
+				$name = new FullyQualified($candidate->toString());
+				if ($this->reflectionProvider->hasFunction($name, null)) {
+					$function = $this->reflectionProvider->getFunction($name, null);
+					$file = $function->getFileName();
+					if ($file !== null && ($this->isFirstParty)($file)) {
+						$readSet[] = $file;
+					}
+
+					return $function->getVariants()[0]->getParameters();
+				}
+			}
+
+			return null;
+		}
+
+		if ($call instanceof New_) {
+			$class = $call->class instanceof Name ? $this->namedClass($call->class, $frame) : null;
+			$method = '__construct';
+		} elseif ($call instanceof StaticCall) {
+			$class = $call->class instanceof Name ? $this->namedClass($call->class, $frame) : null;
+			$method = $call->name instanceof Identifier ? $call->name->toString() : null;
+		} elseif ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) {
+			$class = $this->receiverClass($call->var, $frame, $readSet, $depth + 1);
+			$method = $call->name instanceof Identifier ? $call->name->toString() : null;
+		} else {
+			return null;
+		}
+
+		if ($class === null || $method === null) {
+			return null;
+		}
+
+		if (!$class->hasNativeMethod($method)) {
+			return $call instanceof New_ ? [] : null;
+		}
+
+		$reflection = $class->getNativeMethod($method);
+		$this->read($reflection->getDeclaringClass(), $readSet);
+
+		return $reflection->getVariants()[0]->getParameters();
 	}
 
 	/**
