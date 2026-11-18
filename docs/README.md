@@ -973,20 +973,28 @@ public function actionDetail(int $id): void
   an object you create handing it the template or the renderer (`$column = new Column($this)`) and then call
   (`$column->render()`) — what that object's code does to the template counts.
 - A template handed to code the analysis does not read — a service whose class it cannot tell, a method called
-  dynamically (`$this->$method($this->template)`), a callable (`$callback($this->template)`), an interface without a
-  known implementation, a value passed by reference, the renderer itself (`$service->setUp($this)`) — or stored where
+  dynamically (`$this->$method($this->template)`), a callable the analysis cannot tell
+  (`$callback($this->template)` with a parameter `$callback`), an interface without a known implementation, the renderer
+  itself (`$service->setUp($this)`), a file included or code evaluated in the method, `extract()` or a variable
+  variable reaching it — or stored where
   it does not follow it (`$this->kept = $this->template`, an object holding it stored in a property or handed to such
   code) can have any variable afterwards: an otherwise undefined
   variable of the template is reported as one which might not be defined, naming the call, and so are its filters,
   functions and tags.
-- A callback the renderer hands to a call (`$grid->setRenderer(function () { … })`) may run there, later or never: what
-  it assigns is possibly defined.
+- A callback the renderer hands to a call (`$grid->setRenderer(function () { … })`, `$this->fill(...)`,
+  `[$this, 'fill']`) may run there, later or never: what it assigns is possibly defined. A callable is created without
+  running anything, and runs where it is invoked: a closure in a local, a first-class callable or a callable array
+  invoked (`$fill()`, `call_user_func([$this, 'fill'])`), an object with `__invoke()`, a pipe (`$this->template |>
+  $this->fill(...)`). A generator runs where it is iterated (`foreach ($this->rows() as $row)`); one kept for later
+  leaves what it is handed open. A property hook runs where the property is read or written, and a `finally` block on
+  every way out of its `try`.
+- A local passed to a by-reference parameter of a method the analysis reads holds what the method leaves in it, and a
+  local bound by reference (`$alias = &$template`) is the same variable.
 - A SmartObject event the renderer calls (`$this->onRedraw()`) runs the handlers the renderer's own class appends
   (`$this->onRedraw[] = function () { … }`): what they assign is possibly defined. Handlers other code appends get only
   the event's arguments, so an event called without the template leaves it as it is.
 - Reflection and PHP functions that only read what they are given (`new ReflectionClass($this)`, `get_class()`,
-  `in_array()`) leave the template as it is; one running a callback (`call_user_func()`) or keeping the value
-  (`ArrayObject`) leaves it open.
+  `in_array()`) leave the template as it is; one keeping the value (`ArrayObject`) leaves it open.
 - A PHP file outside classes — a procedural script, a file of functions — renders as a way of its own when it calls a
   [template locator](#latte-template-locators)'s method, creates a Latte engine or creates a template: its top-level
   statements are the way named by the file (`content/send.php`), each function it declares that they do not call is
@@ -994,9 +1002,10 @@ public function actionDetail(int $id): void
   is left open, so its variables, filters and functions might not exist rather than not exist.
 - An array of parameters the method builds and then hands to a by-reference parameter (`enrich($data)`) may have
   been changed by the callee: the variables of that render are not known completely.
-- Types are read from the code alone: values, `new`, properties and methods of `$this` and of what they return,
-  functions, parameters, an inline `/** @var Type $local */`, a local assigned in the method and one a callback
-  captures from it (`function () use ($article)`); anything else is `mixed`.
+- Types are read from the code alone: values, `new`, enum cases, properties and methods of `$this` and of what they
+  return, functions, parameters, an inline `/** @var Type $local */`, a local assigned in the method, one a by-reference
+  parameter writes (`preg_match(…, $matches)`, `@param-out`) and one a callback captures from it
+  (`function () use ($article)`); anything else is `mixed`.
 - A template declaring `{templateType}` or `{parameters}` keeps its declared variables only, and a renderer whose
   template class is your own class (not Nette's `DefaultTemplate` or `Template`) declares its variables there: what it assigns is not
   traced.

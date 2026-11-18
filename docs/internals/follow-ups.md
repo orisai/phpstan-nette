@@ -87,6 +87,18 @@ The allowed directions and the rules pinning them are in the [architecture overv
   correct while the package type affects no finding, but once the call index uses it the package type must reach the
   PHPStan result cache key too (cold equals warm), with an invalidation test.
 
+- **Dead-body knowledge for dead-code detection** (ruling 2026-11-18). Where the tracer knows a body is never called
+  (no path enters it) and a dead-code detector cannot determine it, provide that knowledge to the detector, e.g.
+  through a usage provider next to `src/Dic/DeadCode/`.
+- **Cost out typing traced values through PHPStan's Scope** (ruling 2026-11-18). `AssignedValueTyper` re-implements
+  generics inference, narrowing and dynamic return types; measure what reading PHPStan's own types for the traced
+  expressions would cost (the trace runs scope-free, before or outside the analysis of the file).
+- A later-invoked callable handed to a call runs there once, as an arm; "at any later point" would run it before every
+  later observation (a render, a call the domain judges) of the path, or as a deferred arm the domains join where the
+  path ends. PHPStan's `isImmediatelyInvokedCallable()` already tells the two apart (`keptCallables()`).
+- A component a closure captures, or a by-reference parameter writes, is not exact in the attachment domain, so an
+  attach through it is weak (`possibly`). Carrying the creating frame's must-alias entry into the closure's fields, and
+  the callee's exact entry back through the by-reference write, would make it strong.
 - A body using `goto` is not read (an opaque call). Modelling it means splitting the body at its labels into blocks, a
   forward jump an arm skipping to the label's block, a backward one a loop over the blocks between, the way
   `Composer::loop()` repeats a body until its locals stop growing.
