@@ -67,6 +67,8 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LocatedMailerLocator;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LocatedNotifier;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LoopBodyCertaintyPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\MailerLikeFixture;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Menu\PlainMenuControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Menu\ProjectMenuControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\MethodReturnRhsEntity;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\MethodReturnRhsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\NamespacedBaseControlDescendantFixture;
@@ -133,6 +135,7 @@ use function array_map;
 use function basename;
 use function dirname;
 use function explode;
+use function ksort;
 use function realpath;
 use function sort;
 
@@ -1490,6 +1493,29 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 			'stopped' => ['stopped.latte'],
 			'vendor' => ['vendor.latte'],
 		], $linked);
+	}
+
+	// The file a base class's createTemplate() names after the concrete class, or a shared one: each subclass renders
+	// the file its own name gives, or the shared one, with what the override assigns.
+	public function testAFileNamedAfterTheClassIsWhatEachSubclassRenders(): void
+	{
+		foreach ([
+			ProjectMenuControl::class => ['App/Menu/default.latte' => true, 'App/Menu/projectMenuControl.latte' => true],
+			PlainMenuControl::class => ['App/Menu/default.latte' => true],
+		] as $class => $expected) {
+			$facts = $this->walk()->factsFor($class);
+			$discovery = $facts->getDiscovery();
+			self::assertNotNull($discovery);
+			$chosen = [];
+			foreach ($discovery->getViewCandidates()[''] as $candidate) {
+				$chosen[$candidate->getPath()] = $candidate->isChosen();
+			}
+
+			ksort($chosen);
+			self::assertSame($expected, $chosen, $class);
+			self::assertCount(1, $facts->getRenderContexts());
+			self::assertSame(['activeItem', 'items'], array_keys($facts->getRenderContexts()[0]->getVariables()));
+		}
 	}
 
 	public function testNonLifecycleReachableSetFileFallsToOutsidePhaseAndStaysEffective(): void

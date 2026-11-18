@@ -404,11 +404,18 @@ final class PhpRenderWalk
 
 				foreach ($renderContexts as $context) {
 					$contextView = $context->getView();
-					if (
-						$context->getFile() === $path
-						&& ($view === '' || $contextView === null || $contextView === $view)
-					) {
+					if ($view !== '' && $contextView !== null && $contextView !== $view) {
+						continue;
+					}
+
+					if ($context->getFile() === $path) {
 						return true;
+					}
+
+					foreach ($context->getAlternatives() as $alternative) {
+						if ($alternative['kind'] === TemplatePathResolver::LITERAL && $alternative['path'] === $path) {
+							return true;
+						}
 					}
 				}
 

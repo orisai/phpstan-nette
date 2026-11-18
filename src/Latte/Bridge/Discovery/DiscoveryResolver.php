@@ -233,7 +233,13 @@ final class DiscoveryResolver
 		// Existence-set paths stay absolute on purpose: the PhpFactsCache envelope re-probes each
 		// (path, kind) entry verbatim with the kind's own function, the same way readSetHashes keys
 		// are absolute per-machine paths.
-		return new DiscoveryFact($viewCandidates, $layoutCandidates, $opaques, array_values($existence));
+		// A call site is one hole, however many of the ways into the class run it.
+		$distinct = [];
+		foreach ($opaques as $opaque) {
+			$distinct[$opaque['reason'] . "\0" . $opaque['line']] = $opaque;
+		}
+
+		return new DiscoveryFact($viewCandidates, $layoutCandidates, array_values($distinct), array_values($existence));
 	}
 
 	/**
