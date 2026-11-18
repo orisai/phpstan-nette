@@ -2342,7 +2342,8 @@ filter.
 **Types without a scope.** `AssignedValueTyper` types the assigned expression from the AST and reflection alone, so
 the coordinator, every worker, a cold and a warm run compute the same string: literals, `new`, casts, string
 operators, comparisons and logical operators, arithmetic (`int` for integers, `int|float` otherwise, `%` an `int`),
-`?:`, `??`, `match`, `X::class`, class constants and static properties, properties and methods of `$this` (late-bound
+`?:`, `??`, `match`, `X::class`, class constants (an enum case is the case, never its backing value) and static
+properties, properties and methods of `$this` (late-bound
 on the traced class, a parent's private member included), of `self`/`static`/`parent`, of a named class, and of
 whatever an earlier part of the chain is typed as (`$this->repository->find($id)->getTitle()`), array elements (a
 literal offset of a shape, else the iterable value), functions, a parameter of the method by its declared type, and a
@@ -2353,9 +2354,11 @@ every value it is assigned an array of and every value written (a nested write `
 unknown when it may also hold a string or an object; an array literal of literal keys is its shape (up to 32 items).
 A local a closure captures by value (`use ($x)`) or an arrow function reads without binding it has the type the
 enclosing body binds it to (the innermost method, function, script top level or closure of the file holding the
-closure, `AssignedValueTyper::enclosingFrame()`), joined with what the closure itself assigns to it. A local bound any
-other way (by reference, a by-reference `use`, a nested list, another compound assignment, `global`, `static`) is
-unknown. `static`/`$this` types become their class, a template type its bound, a conditional
+closure, `AssignedValueTyper::enclosingFrame()`), joined with what the closure itself assigns to it. A local handed as an argument (`preg_match('~x~', $s, $m)`,
+`$this->fill($out)`) also has the out type of the by-reference parameter it is bound to (`@param-out`, else the
+parameter's type), nothing more for a parameter taking it by value, and is unknown when the callee cannot be resolved.
+A local bound any other way (by reference, a by-reference `use`, a nested list, another compound assignment, `global`,
+`static`) is unknown. `static`/`$this` types become their class, a template type its bound, a conditional
 return type its union, an array of unknown values `array<mixed>`, a callable or closure `mixed` (it would be a
 signature-less callable in the template's own declarations);
 anything else — and a description the template's PHPDoc cannot parse back — is `mixed`, never absent. The declaring

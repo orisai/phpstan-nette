@@ -12,6 +12,10 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallab
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GeneratorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\PropertyHooksControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ReferencesControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\Suit;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TypingControl;
+use function realpath;
+use function sort;
 
 // The render contexts of renderers using each construct the tracing core reads: every context, its variables, the
 // variables assigned after it (late) and what opens it.
@@ -70,6 +74,36 @@ final class SoundnessTest extends PHPStanTestCase
 			ReferencesControl::class . '::renderPropertyReference() Soundness/t.latte: ; open: filter:stored, '
 				. 'function:stored, tag:stored, variable:stored',
 		], $this->described(ReferencesControl::class));
+	}
+
+	// An enum case is typed as the case, a local a by-reference parameter writes with the parameter's out type joined
+	// with what it is assigned, one handed to a call the trace cannot resolve as anything; a local passed by value
+	// keeps its type.
+
+	/**
+	 * @requires PHP >= 8.1
+	 */
+	public function testAssignedValuesAreTypedAsWideAsTheyMayBe(): void
+	{
+		$root = realpath(__DIR__ . '/../Fixtures/Soundness');
+		self::assertNotFalse($root);
+		$types = [];
+		foreach ($this->walk($root)->factsFor(TypingControl::class)->getRenderContexts() as $context) {
+			foreach ($context->getVariables() as $name => $variable) {
+				$types[] = $context->getLabel() . ' ' . $name . ': ' . $variable['type'];
+			}
+		}
+
+		sort($types);
+		$render = TypingControl::class . '::render() ';
+		self::assertSame([
+			$render . 'constant: string',
+			$render . 'enum: ' . Suit::class . '::Hearts',
+			$render . 'matches: array<list<int|string|null>|string|null>|null',
+			$render . 'out: int|null',
+			$render . 'read: int',
+			TypingControl::class . '::renderUnresolved() value: mixed',
+		], $types);
 	}
 
 	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.

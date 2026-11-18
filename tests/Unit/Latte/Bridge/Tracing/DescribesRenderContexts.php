@@ -26,20 +26,8 @@ trait DescribesRenderContexts
 		$root = realpath(__DIR__ . '/../Fixtures/Soundness');
 		self::assertNotFalse($root);
 
-		/** @var Parser $parser */
-		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
-		$walk = new PhpRenderWalk(
-			self::createReflectionProvider(),
-			new MethodSummaries($parser),
-			[$root],
-			new TemplateFactoryDefaultResolver(null),
-			new DiscoveryResolver(null, [], dirname($root)),
-			null,
-			[],
-		);
-
 		$described = [];
-		foreach ($walk->factsFor($class)->getRenderContexts() as $context) {
+		foreach ($this->walk($root)->factsFor($class)->getRenderContexts() as $context) {
 			$variables = [];
 			foreach ($context->getVariables() as $name => $variable) {
 				$variables[] = $name . ($variable['always'] ? '' : ' (maybe)');
@@ -66,6 +54,22 @@ trait DescribesRenderContexts
 		sort($described);
 
 		return $described;
+	}
+
+	private function walk(string $root): PhpRenderWalk
+	{
+		/** @var Parser $parser */
+		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
+
+		return new PhpRenderWalk(
+			self::createReflectionProvider(),
+			new MethodSummaries($parser),
+			[$root],
+			new TemplateFactoryDefaultResolver(null),
+			new DiscoveryResolver(null, [], dirname($root)),
+			null,
+			[],
+		);
 	}
 
 }
