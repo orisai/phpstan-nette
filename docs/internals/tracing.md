@@ -184,11 +184,14 @@ hold what it captures by value and the object it is bound to when that is not th
   receiver the domain types. Arguments `call_user_func_array()` gets in a value the trace does not read are bound to
   nothing and handed to the hooks as unbound;
 - where it is handed to a call, as an arm the path may skip, like a closure written in the arguments; a string naming
-  a function or a static method passed to a callable parameter of an internal function too. A callable an internal
-  function or method keeps to run later — PHPStan's later-invoked callable parameters
+  a function or a static method passed to a callable parameter of an internal function too. Code the trace does not
+  read that holds a callable whose body the trace reads (a first-party closure, method or function) can only invoke
+  it, and the arm runs that body, so what the callable captures by value and the object it is bound to stay in sight:
+  handed to such code (`releasedHanded()`) or kept by it for later — PHPStan's later-invoked callable parameters
   (`ExtendedParameterReflection::isImmediatelyInvokedCallable()`: no for `@param-later-invoked-callable`, maybe for
-  a method's parameter by default) — also lets what it holds out of sight (`escaped()`), as it may run at any later
-  point; one invoked before the call returns (a function's parameter by default) is covered by the arm;
+  a method's parameter by default) — the callable lets out of sight only what it captures by reference, which may
+  change at any later point (`releasedBy()`). A callable whose body is not read (a vendor or internal method, an
+  unresolvable name, a body using `goto`) lets everything it holds out of sight;
 - as a handler of an event the class appends it to (`$this->onChange[] = $this->m(...)`).
 
 A method of the traced object runs as its own call would (`own`: entered, late-bound, its `never` and the model's
@@ -579,6 +582,8 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   is started or resumed. A closure in a constant expression (a parameter's default) is no callable the trace created:
   invoking it is an opaque call handed its arguments.
 - A body using `goto` is not read: its effects open what it is handed, and its own calls are not judged.
+- Unread code reading what a closure captured through reflection (`ReflectionFunction::getStaticVariables()`) is not
+  modelled: a closure whose body the trace reads keeps its by-value captures in sight wherever it is handed.
 - A generator whose value is not iterated where it is created is not run where it is iterated later: what it is handed
   opens instead.
 - A closure handed to a call, or appended to an event the class itself calls, runs once, as an arm the path may skip, at

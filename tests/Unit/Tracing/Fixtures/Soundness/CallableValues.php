@@ -108,6 +108,20 @@ final class CallableValues
 		});
 	}
 
+	public function keptByReference(): void
+	{
+		$traced = new Traced();
+		register_shutdown_function(function () use (&$traced): void {
+			mark('byReference', $traced);
+		});
+	}
+
+	public function keptUnreadable(): void
+	{
+		$traced = new Traced();
+		register_shutdown_function([$traced, 'unknown']);
+	}
+
 	public function returned(): callable
 	{
 		$traced = new Traced();

@@ -614,8 +614,8 @@ trait CallableComposition
 			foreach ($states as $state) {
 				$ids = [];
 				foreach (Values::of($arg->value, $frame, $state, $this->hooks) as $id => $_) {
-					if (ValueId::isCallable($id) && $state->fields($id) !== []) {
-						$ids[$id] = true;
+					if (ValueId::isCallable($id)) {
+						$ids += $this->releasedBy($id, $state);
 					}
 				}
 
@@ -626,6 +626,111 @@ trait CallableComposition
 		}
 
 		return $states;
+	}
+
+	// What a callable kept by unread code lets out of sight: code holding a callable whose body the trace reads can only
+	// invoke it, which the arm at the call runs, so only what it captures by reference may change later; one whose body
+	// is not read lets everything it holds out.
+
+	/**
+	 * @return array<string, true>
+	 */
+	private function releasedBy(string $id, PathState $state): array
+	{
+		$known = $this->callables[$id] ?? null;
+		$target = $known === null ? null : $this->creationTarget($known[0], $known[1], $state, $id);
+		$closure = $target === null ? null : $target->getClosure();
+		if ($closure !== null && $this->readsBody($closure, $known[1]->getFile())) {
+			$released = [];
+			foreach (self::captures($closure) as $name => $byReference) {
+				if ($byReference) {
+					$released += $state->field($id, $name);
+				}
+			}
+
+			return $released;
+		}
+
+		$method = $target === null ? null : $target->getMethod();
+		if ($method === null && $target !== null && $target->getKind() !== CallableTarget::CLOSURE) {
+			$class = $target->getKind() === CallableTarget::OBJECT ? $target->getClass() : null;
+			$method = $class === null ? null : $this->calls->nativeMethodOn($class, $target->getName());
+			if (
+				$target->getKind() === CallableTarget::STATIC
+				&& $this->reflectionProvider->hasClass($target->getClassName())
+			) {
+				$method = $this->calls->nativeMethodOn(
+					$this->reflectionProvider->getClass($target->getClassName()),
+					$target->getName(),
+				);
+			}
+		}
+
+		$file = $method === null ? false : $method->getFileName();
+		if ($method !== null && !$method->isAbstract() && $file !== false && $this->boundary->isFirstParty($file)) {
+			return [];
+		}
+
+		if ($target !== null && $target->getKind() === CallableTarget::FUNCTION) {
+			$function = $this->resolveFunction(new FuncCall(new FullyQualified($target->getName())));
+			$file = $function === null ? null : $function->getFileName();
+			if ($file !== null && $this->boundary->isFirstParty($file)) {
+				return [];
+			}
+		}
+
+		$held = [];
+		foreach ($state->fields($id) as $ids) {
+			$held += $ids;
+		}
+
+		return $held === [] ? [] : [$id => true];
+	}
+
+	// A callable value handed to code the trace does not read is handed as what it lets out of sight (`releasedBy()`):
+	// the arm at the call runs a body the trace reads.
+
+	/**
+	 * @param list<Expr> $handed
+	 * @return array{list<Expr>, PathState, list<string>}
+	 */
+	private function releasedHanded(array $handed, Frame $frame, PathState $state): array
+	{
+		$released = [];
+		$hidden = [];
+		foreach ($handed as $expr) {
+			$ids = Values::of($expr, $frame, $state, $this->hooks);
+			$callables = $ids !== [];
+			foreach ($ids as $id => $_) {
+				$callables = $callables && ValueId::isCallable($id) && isset($this->callables[$id]);
+			}
+
+			if (!$callables) {
+				$released[] = $expr;
+
+				continue;
+			}
+
+			$held = [];
+			foreach ($ids as $id => $_) {
+				$held += $this->releasedBy($id, $state);
+			}
+
+			$name = "\0released:" . spl_object_id($expr);
+			$hidden[] = $name;
+			$state = $state->withLocal($frame->activation(), $name, $held);
+			$released[] = new Variable($name, $expr->getAttributes());
+		}
+
+		return [$released, $state, $hidden];
+	}
+
+	/**
+	 * @param Closure|ArrowFunction $closure
+	 */
+	private function readsBody($closure, string $file): bool
+	{
+		return $this->boundary->isFirstParty($file) && !$this->summaries->of($closure)->jumps();
 	}
 
 	// What a created callable runs: a closure, a method of the traced object (`own`), a method of another object, a

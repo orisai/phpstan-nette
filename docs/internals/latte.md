@@ -2356,7 +2356,9 @@ A local a closure captures by value (`use ($x)`) or an arrow function reads with
 enclosing body binds it to (the innermost method, function, script top level or closure of the file holding the
 closure, `AssignedValueTyper::enclosingFrame()`), joined with what the closure itself assigns to it. A local handed as an argument (`preg_match('~x~', $s, $m)`,
 `$this->fill($out)`) also has the out type of the by-reference parameter it is bound to (`@param-out`, else the
-parameter's type), nothing more for a parameter taking it by value, and is unknown when the callee cannot be resolved.
+parameter's type), nothing more for a parameter taking it by value, and is unknown when the callee cannot be resolved;
+a callee resolved through the local itself (`$grid::helper($grid)`, `$grid->fill($grid)`) is resolved with what the
+local is otherwise assigned.
 A local bound any other way (by reference, a by-reference `use`, a nested list, another compound assignment, `global`,
 `static`) is unknown. `static`/`$this` types become their class, a template type its bound, a conditional
 return type its union, an array of unknown values `array<mixed>`, a callable or closure `mixed` (it would be a

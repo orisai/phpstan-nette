@@ -1430,13 +1430,23 @@ final class Composer
 		$opaque = new OpaqueCall($call, $reason, $callee, $handed);
 		$flow = new Flow();
 		foreach ($states as $state) {
-			$flow->add(
-				Flow::NEXT,
-				$reason === OpaqueCall::UNBOUND || $this->hooks->handsOver($call, $frame, $state)
-					? $this->hooks->opaqueCall($opaque, $frame, $state)
-					: $state,
-				'',
+			if ($reason !== OpaqueCall::UNBOUND && !$this->hooks->handsOver($call, $frame, $state)) {
+				$flow->add(Flow::NEXT, $state, '');
+
+				continue;
+			}
+
+			[$released, $state, $hidden] = $this->releasedHanded($handed, $frame, $state);
+			$state = $this->hooks->opaqueCall(
+				$hidden === [] ? $opaque : new OpaqueCall($call, $reason, $callee, $released),
+				$frame,
+				$state,
 			);
+			foreach ($hidden as $name) {
+				$state = $state->withLocal($frame->activation(), $name, []);
+			}
+
+			$flow->add(Flow::NEXT, $state, '');
 		}
 
 		return $flow;

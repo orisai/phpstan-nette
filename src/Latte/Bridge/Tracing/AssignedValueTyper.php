@@ -81,6 +81,7 @@ use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeTraverser;
 use PHPStan\Type\VerbosityLevel;
 use function array_key_exists;
+use function array_merge;
 use function array_values;
 use function assert;
 use function count;
@@ -123,6 +124,9 @@ final class AssignedValueTyper
 
 	/** @var array<string, true> */
 	private array $resolving = [];
+
+	/** @var array<string, Type> */
+	private array $provisional = [];
 
 	private ReflectionProvider $reflectionProvider;
 
@@ -517,14 +521,30 @@ final class AssignedValueTyper
 
 		$key = $frame->getKey() . "\0" . $variable->name;
 		if (isset($this->resolving[$key])) {
-			return null;
+			return $this->provisional[$key] ?? null;
+		}
+
+		$references = [];
+		$others = [];
+		foreach ($assigned as $entry) {
+			if ($entry[0] === self::SOURCE_REFERENCE) {
+				$references[] = $entry;
+			} else {
+				$others[] = $entry;
+			}
 		}
 
 		$this->resolving[$key] = true;
 		try {
 			$types = [];
 			$elements = [];
-			foreach ($assigned as [$kind, $source, $offset]) {
+			foreach (array_merge($others, $references) as $index => [$kind, $source, $offset]) {
+				// A call the local is handed may be resolved through the local itself (`$grid::helper($grid)`): it reads
+				// what the local is assigned.
+				if ($index === count($others) && $types !== []) {
+					$this->provisional[$key] = TypeCombinator::union(...$types);
+				}
+
 				if ($kind === self::SOURCE_STRING) {
 					$types[] = new StringType();
 
@@ -579,7 +599,7 @@ final class AssignedValueTyper
 				$types[] = $type;
 			}
 		} finally {
-			unset($this->resolving[$key]);
+			unset($this->resolving[$key], $this->provisional[$key]);
 		}
 
 		return $elements === [] ? TypeCombinator::union(...$types) : self::withElements($types, $elements);
@@ -1051,7 +1071,9 @@ final class AssignedValueTyper
 			$class = $call->class instanceof Name ? $this->namedClass($call->class, $frame) : null;
 			$method = '__construct';
 		} elseif ($call instanceof StaticCall) {
-			$class = $call->class instanceof Name ? $this->namedClass($call->class, $frame) : null;
+			$class = $call->class instanceof Name
+				? $this->namedClass($call->class, $frame)
+				: $this->receiverClass($call->class, $frame, $readSet, $depth + 1);
 			$method = $call->name instanceof Identifier ? $call->name->toString() : null;
 		} elseif ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) {
 			$class = $this->receiverClass($call->var, $frame, $readSet, $depth + 1);
