@@ -31,14 +31,23 @@ final class MethodSummary
 
 	private bool $generator;
 
+	private bool $jumps;
+
 	/**
 	 * @param list<Node> $program
 	 * @param list<Closure|ArrowFunction> $closures
 	 * @param list<MethodCall|StaticCall> $allCalls
 	 */
-	public function __construct(array $program, array $closures, array $allCalls, bool $generator = false)
+	public function __construct(
+		array $program,
+		array $closures,
+		array $allCalls,
+		bool $generator = false,
+		bool $jumps = false
+	)
 	{
 		$this->generator = $generator;
+		$this->jumps = $jumps;
 		$this->program = $program;
 		$this->closures = $closures;
 		$this->allCalls = $allCalls;
@@ -56,6 +65,12 @@ final class MethodSummary
 	public function isGenerator(): bool
 	{
 		return $this->generator;
+	}
+
+	// The body jumps to a label (`goto`): its program does not say which statements run, so it is not read.
+	public function jumps(): bool
+	{
+		return $this->jumps;
 	}
 
 	/**

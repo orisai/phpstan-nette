@@ -143,6 +143,20 @@ final class SoundnessAttachmentFixture extends Control
 		$holder->component->getForm();
 	}
 
+	public function aGotoSkippingAnAttach(): void
+	{
+		$input = new TextInput();
+		$this->jumping($input);
+		$input->getForm();
+	}
+
+	private function jumping(IComponent $component): void
+	{
+		goto end;
+		$this->addComponent($component, 'skipped');
+		end:
+	}
+
 	/**
 	 * @param-out TextInput $component
 	 */

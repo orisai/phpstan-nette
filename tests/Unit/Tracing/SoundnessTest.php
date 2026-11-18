@@ -9,6 +9,7 @@ use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Conditions;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FinallyBlocks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FirstClassCallables;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Generators;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Jumps;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\PropertyHooks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\References;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\ScopeReach;
@@ -150,6 +151,20 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame(['next' => 'cloneHolds:T'], $this->trace($class, 'clonedHolder'));
 		self::assertSame(['next' => 'destructured:T (maybe)'], $this->trace($class, 'destructuredLiteral'));
 		self::assertSame(['next' => 'opaque:unbound:?:T'], $this->trace($class, 'extraArgument'));
+	}
+
+	public function testABodyWithGotoIsNotRead(): void
+	{
+		$class = Jumps::class;
+		self::assertSame(
+			['next' => 'afterForward, opaque:unreadable:' . Jumps::class . '::forward():@this,T'],
+			$this->trace($class, 'skipping'),
+		);
+		self::assertSame(
+			['next' => 'opaque:unreadable:' . Jumps::class . '::backward():@this,T'],
+			$this->trace($class, 'looping'),
+		);
+		self::assertSame(['next' => 'escaped:@this,T'], $this->trace($class, 'inAClosure'));
 	}
 
 	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void

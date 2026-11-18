@@ -246,6 +246,10 @@ final class Composer
 		$free = self::freeClass($this->reflectionProvider);
 		$key = $file . ':' . $node->name->toString();
 		$this->readFiles[$file] = true;
+		if ($this->summaries->of($node)->jumps()) {
+			return Flow::of($states);
+		}
+
 		$frame = new Frame($free, $free, $node->name->toString(), $file, $key, $node, null, null, $label);
 		$flow = $this->leaving($this->body($frame, $key, false, $states), $frame, null, null);
 
@@ -353,6 +357,10 @@ final class Composer
 			$enclosing,
 		);
 		$states = $enclosing === null ? $states : $this->captured($closure, $frame, $enclosing, $states);
+		if ($this->summaries->of($closure)->jumps()) {
+			return Flow::of($this->unreadClosure($frame, $states));
+		}
+
 		$flow = $this->body($frame, $key, !$this->boundary->isFirstParty($file), $states);
 		if ($enclosing !== null) {
 			$flow = self::capturedBack($closure, $frame, $enclosing, $flow);
@@ -993,6 +1001,27 @@ final class Composer
 		return $parent === null ? null : $this->hook($parent, $fetch->name->toString(), $call->name->toLowerString());
 	}
 
+	// A closure whose body is not read lets what it captured and its `$this` out of sight.
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function unreadClosure(Frame $frame, array $states): array
+	{
+		$out = [];
+		foreach ($states as $state) {
+			$ids = Values::thisOf($frame, $state);
+			foreach ($state->locals($frame->activation()) as $held) {
+				$ids += $held;
+			}
+
+			$out[] = $ids === [] ? $state : $this->hooks->escaped($ids, $frame, $state);
+		}
+
+		return $out;
+	}
+
 	// A generator runs as its value is iterated: a call whose value is not iterated where it is made runs nothing there.
 
 	/**
@@ -1442,6 +1471,12 @@ final class Composer
 
 		if ($this->deferred($node, $call)) {
 			$refusal = OpaqueCall::DEFERRED;
+
+			return null;
+		}
+
+		if ($this->summaries->of($node)->jumps()) {
+			$refusal = OpaqueCall::UNREADABLE;
 
 			return null;
 		}
@@ -2070,6 +2105,12 @@ final class Composer
 
 		if ($this->deferred($node, $call)) {
 			$refusal = OpaqueCall::DEFERRED;
+
+			return null;
+		}
+
+		if ($this->summaries->of($node)->jumps()) {
+			$refusal = OpaqueCall::UNREADABLE;
 
 			return null;
 		}

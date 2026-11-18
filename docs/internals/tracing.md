@@ -59,6 +59,10 @@ any statement holding a `yield`, before which it may stop (an arm returning), as
 whose value is kept or dropped instead is an opaque call (`deferred`) handed what the call is; a closure generator
 lets what it captured out of sight.
 
+A body jumping to a label (`goto`, `MethodSummary::jumps()`) is not read: its program does not say which statements a
+forward jump skips or a backward one repeats. A call of it is an opaque call (`unreadable`), a closure of it lets what
+it captured and its `$this` out of sight, a script's top level of it renders nothing the trace sees.
+
 A closure or arrow function is not part of the flow: the summary lists it (`getClosures()`), and it has a summary of
 its own. `getAllCalls()` lists every call of the body, closures included, in source order; `getLeaves()` flattens the
 program into its statements with whether a branch, a loop or a `catch` holds them (a `try` body and `finally` keep the
@@ -559,6 +563,7 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 - A name a reference binds (`$a = &$b`) only gains what the other is assigned: a later assignment does not replace it.
   What a callee writes into a by-reference argument that is not a local (`$this->items`, `$list['x']`) is not read.
 - A destructor is not run, and an allocation is one object for every iteration and call reaching its `new`.
+- A body using `goto` is not read: its effects open what it is handed, and its own calls are not judged.
 - A generator whose value is not iterated where it is created is not run where it is iterated later: what it is handed
   opens instead.
 - A closure handed to a call, or appended to an event the class itself calls, runs once, as an arm the path may skip, at

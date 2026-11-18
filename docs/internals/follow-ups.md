@@ -87,6 +87,9 @@ The allowed directions and the rules pinning them are in the [architecture overv
   correct while the package type affects no finding, but once the call index uses it the package type must reach the
   PHPStan result cache key too (cold equals warm), with an invalidation test.
 
+- A body using `goto` is not read (an opaque call). Modelling it means splitting the body at its labels into blocks, a
+  forward jump an arm skipping to the label's block, a backward one a loop over the blocks between, the way
+  `Composer::loop()` repeats a body until its locals stop growing.
 - A generator kept in a local and iterated later in the same body opens what it is handed (`deferred`). Running it
   where the local is iterated needs the generator value to keep its call's bound arguments (as a callable value keeps
   its captures) and the iteration sites (`foreach`, `iterator_to_array()`, `yield from`, `current()`/`next()`/`send()`)

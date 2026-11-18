@@ -10,6 +10,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FinallyControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallableControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GeneratorPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GotoControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\PropertyHooksControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ReferencesControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeReachControl;
@@ -126,6 +127,16 @@ final class SoundnessTest extends PHPStanTestCase
 			$class . '::renderPlain() Soundness/t.latte: ',
 			$class . '::renderVariableVariable() Soundness/t.latte: ' . $open('stored'),
 		], $this->described(ScopeReachControl::class));
+	}
+
+	// A body jumping to a label is not read: a helper is an unread call handed the renderer, a render method renders
+	// nothing the trace sees.
+	public function testABodyWithGotoIsNotRead(): void
+	{
+		self::assertSame([
+			GotoControl::class . '::renderHelper() Soundness/t.latte: ; open: filter:renderer in unread call, '
+				. 'function:renderer in unread call, tag:renderer in unread call, variable:renderer in unread call',
+		], $this->described(GotoControl::class));
 	}
 
 	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.
