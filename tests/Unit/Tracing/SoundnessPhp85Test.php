@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Tracing;
 
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness85\CloneWith;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness85\Pipes;
 
 // The PHP 8.5 constructs the core reads, parsed as PHP 8.5 on any runtime that can run PHPStan.
@@ -30,6 +31,15 @@ final class SoundnessPhp85Test extends PHPStanTestCase
 		self::assertSame(['next' => 'inClosure:T'], $this->trace(Pipes::class, 'pipedClosure'));
 		self::assertSame(['next' => 'recorded:T'], $this->trace(Pipes::class, 'pipedStatic'));
 		self::assertSame(['next' => 'chained:T, given:T'], $this->trace(Pipes::class, 'chained'));
+	}
+
+	/**
+	 * @requires PHP >= 8.4
+	 */
+	public function testACloneWithPropertiesHoldsWhatItIsGiven(): void
+	{
+		self::assertSame(['next' => 'cloneHolds:T'], $this->trace(CloneWith::class, 'intoAKeptObject'));
+		self::assertSame(['next' => 'escaped:T'], $this->trace(CloneWith::class, 'intoAnObjectNotKept'));
 	}
 
 }

@@ -179,7 +179,7 @@ final class TemplateEffects
 			? ($stmt->expr instanceof Assign ? $stmt->expr->expr : $stmt->expr)
 			: null;
 		if ($included instanceof Include_) {
-			return $this->includeOpenings($frame, $state);
+			return [];
 		}
 
 		if ($stmt instanceof Echo_) {
@@ -391,46 +391,6 @@ final class TemplateEffects
 					: '',
 			),
 		]];
-	}
-
-	// An included file runs in the scope of the body: what it does to a template object a local holds is not traced.
-
-	/**
-	 * @return list<Effect>
-	 */
-	private function includeOpenings(Frame $frame, PathState $state): array
-	{
-		$identities = [];
-		foreach ($state->locals($frame->activation()) as $name => $ids) {
-			if (strncmp($name, "\0", 1) === 0) {
-				continue;
-			}
-
-			foreach (self::identities($ids) as [$identity]) {
-				if (!in_array($identity, $identities, true)) {
-					$identities[] = $identity;
-				}
-			}
-		}
-
-		$effects = [];
-		foreach ($identities as $identity) {
-			foreach ([
-				TemplateRegistry::VARIABLE,
-				TemplateRegistry::FILTER,
-				TemplateRegistry::FUNCTION,
-				TemplateRegistry::TAG,
-			] as $type) {
-				$effects[] = [
-					'kind' => 'open',
-					'identity' => $identity,
-					'type' => $type,
-					'reason' => CallableFact::OPEN_INCLUDE,
-				];
-			}
-		}
-
-		return $effects;
 	}
 
 	/**
@@ -2123,6 +2083,33 @@ final class TemplateEffects
 				? self::openings([TemplateTraceState::OWN], CallableFact::OPEN_RENDERER_STORED)
 				: [],
 		);
+	}
+
+	// Every template object reached from objects handed to code reaching the body's scope is open: an included file or
+	// evaluated code may change it as the body could (`include`), any other statement keeps it where the trace does not
+	// follow it.
+
+	/**
+	 * @param array<string, true> $ids
+	 * @return list<Effect>
+	 */
+	public function exposedEffects(array $ids, Stmt $stmt, PathState $state): array
+	{
+		$included = (new NodeFinder())->findFirst(
+			[$stmt],
+			static fn (Node $node): bool => $node instanceof Include_ || $node instanceof Expr\Eval_,
+		) !== null;
+		if (!$included) {
+			return $this->escapedEffects($ids, $state);
+		}
+
+		$reached = Values::reachable($ids, $state);
+		$identities = isset($reached[ValueId::ENTRY]) ? [TemplateTraceState::OWN => true] : [];
+		foreach (self::identities($reached) as [$identity]) {
+			$identities[$identity] = true;
+		}
+
+		return self::openings(array_keys($identities), CallableFact::OPEN_INCLUDE);
 	}
 
 	/**

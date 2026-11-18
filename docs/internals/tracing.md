@@ -244,6 +244,21 @@ A future domain plugs in the same way: forms would name a container or a field a
 name), the component tree a component by its parent and name; both are objects a domain's `value()` introduces and a
 store into their fields is kept like an allocation's.
 
+## Scope access
+
+A statement reaching the locals of its body by other means than their names (`ScopeAccess`) — a variable variable
+(`$$name`), `extract()`, `compact()`, `get_defined_vars()`, `parse_str()`, an `include`/`require` or `eval()`, the last
+two reaching `$this` too — is handed what every local holds, and what an array literal it passes to such a function
+holds: the hooks' `exposed()` lets it out of sight (the Latte domain opens it, by `include` for an included file or
+evaluated code, as stored otherwise; the attachment domain as escaped). A local it may replace keeps what it held.
+
+A clone (`clone $holder`, `clone($holder, [...])` with properties in PHP 8.5) of an object whose fields the trace keeps
+is followed as that object, as a clone shares what its fields hold; properties a clone with is given are stored into
+those fields, or let out of sight when the object is not kept. A clone of any other object is the domain's to name.
+A `foreach` over an array literal starts each variable it assigns, a destructured one included, holding any object
+the items hold. An argument no parameter binds (one past the parameters, read by `func_get_args()`) is handed to the
+hooks as unbound.
+
 ## Opaque calls
 
 A call whose body is not read never passes silently: the hooks' `opaqueCall()` gets an `OpaqueCall` naming what the
@@ -490,8 +505,9 @@ wiring) read the statements.
   render passing it opens its variables.
 - A script (`ScriptUnit`: a renderer named by its project-relative path, which no class can be) is traced by
   `RenderContextTracer::contextsForScript()`: its top level as one path from an empty state, then every function it
-  declares that the top level did not enter, from outside. An `include`/`require` statement opens every template object
-  a local of the body holds (`CallableFact::OPEN_INCLUDE`): the included file runs in that scope and is not followed.
+  declares that the top level did not enter, from outside. An `include`/`require` statement or `eval()` opens every
+  template object a local of the body holds, and the renderer's own template in a method (`CallableFact::OPEN_INCLUDE`):
+  the included file runs in that scope and is not followed ([Scope access](#scope-access)).
 - Every effect on a template object of the renderer other than an engine of its own is also applied to the path's
   `anywhere` registry (`TemplateTraceState::ANYWHERE`, seeded with the `createTemplate()` override's registrations).
   Joined per way into the class over the paths returning from it (a lifecycle path ending by a throw or an exit
@@ -538,8 +554,8 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   a control is not the traced renderer's presenter.
 - The traced object's own fields are not kept: a column stored in the grid's property (`$this->columns[] = new
   Column($this)`) and called later through it opens the grid's template, as a method an outside caller runs starts
-  from no path's state. Objects created without a traced value handed to their constructor, arrays and clones are not
-  followed either: a template in one opens.
+  from no path's state. Objects created without a traced value handed to their constructor and arrays are not followed
+  either: a template in one opens.
 - A name a reference binds (`$a = &$b`) only gains what the other is assigned: a later assignment does not replace it.
   What a callee writes into a by-reference argument that is not a local (`$this->items`, `$list['x']`) is not read.
 - A destructor is not run, and an allocation is one object for every iteration and call reaching its `new`.

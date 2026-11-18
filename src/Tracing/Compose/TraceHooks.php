@@ -66,6 +66,14 @@ interface TraceHooks
 	 */
 	public function escaped(array $ids, Frame $frame, PathState $state): PathState;
 
+	// Objects a statement hands to code reaching the body's scope (`ScopeAccess`): an included file or evaluated code,
+	// `extract()`, `compact()`, a variable variable.
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	public function exposed(array $ids, Stmt $stmt, Frame $frame, PathState $state): PathState;
+
 	// The calls a modelled method makes on its arguments that the trace follows before the method's own effect: the
 	// receiver and the method name.
 

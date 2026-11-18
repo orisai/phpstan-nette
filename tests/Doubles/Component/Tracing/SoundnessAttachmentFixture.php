@@ -128,6 +128,21 @@ final class SoundnessAttachmentFixture extends Control
 		$input->getForm();
 	}
 
+	public function anIncludeMayAttach(): void
+	{
+		$input = new TextInput();
+		include __DIR__ . '/included.php';
+		$input->getForm();
+	}
+
+	public function aCloneOfAHolderHoldsTheComponent(): void
+	{
+		$holder = new ComponentHolder(new TextInput());
+		$clone = clone $holder;
+		$this->addComponent($clone->component, 'cloned');
+		$holder->component->getForm();
+	}
+
 	/**
 	 * @param-out TextInput $component
 	 */

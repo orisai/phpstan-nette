@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Tracing\Ir\PropertyAccess;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\Summary\ScopeAccess;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node as AstNode;
 use PhpParser\Node\Arg;
@@ -31,6 +32,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PHPStan\Reflection\ClassReflection;
@@ -143,6 +145,9 @@ final class Composer
 
 	/** @var array<int, true> */
 	private array $iterated = [];
+
+	/** @var array<int, int> */
+	private array $scopeAccess = [];
 
 	/** @var array<string, ReflectionMethod|null> */
 	private array $hookMethods = [];
@@ -378,9 +383,14 @@ final class Composer
 				$next = [];
 				$stmt = $node->getStmt();
 				$created = $node->getCreated();
+				$access = $this->scopeAccess[spl_object_id($stmt)] ??= ScopeAccess::of($stmt);
 				foreach ($states as $state) {
 					if ($created !== []) {
 						$state = $this->created($created, $frame, $state);
+					}
+
+					if ($access !== 0) {
+						$state = $this->exposedScope($stmt, $access, $frame, $state);
 					}
 
 					$next[] = Values::assigned($node, $frame, $this->hooks->leaf($stmt, $frame, $state), $this->hooks);
@@ -1016,6 +1026,105 @@ final class Composer
 		return $out;
 	}
 
+	// `clone($object, [...])` (PHP 8.5) is a clone of the object, the properties given stored into it: into the fields
+	// of an object the trace keeps, out of sight otherwise.
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function cloneWith(FuncCall $call, Frame $frame, array $states): Flow
+	{
+		$args = $call->getArgs();
+		$out = new Flow();
+		foreach ($states as $state) {
+			$cloned = isset($args[0])
+				? Values::allocations(
+					Values::of($args[0]->value, $frame, $state, $this->hooks),
+				)
+				: [];
+			$with = $args[1]->value ?? null;
+			$stored = [];
+			if ($with instanceof Expr\Array_ && $cloned !== []) {
+				foreach ($with->items as $item) {
+					$held = $this->held($item->value, $frame, $state);
+					if (!$item->key instanceof AstNode\Scalar\String_) {
+						$stored += $held;
+
+						continue;
+					}
+
+					foreach ($cloned as $object => $_) {
+						$state = $state->withField($object, $item->key->value, $held);
+					}
+				}
+			} elseif ($with !== null) {
+				$stored = $this->held($with, $frame, $state);
+			}
+
+			if ($stored !== []) {
+				$state = $this->hooks->escaped($stored, $frame, $state);
+			}
+
+			$out->add(Flow::NEXT, $state->withLocal($frame->activation(), ValueId::result($call), $cloned), '');
+		}
+
+		return $out;
+	}
+
+	// A statement reaching the scope is handed what every local holds, what the arrays it passes to a scope function
+	// hold, and `$this` when it is an included file or evaluated code.
+	private function exposedScope(Stmt $stmt, int $access, Frame $frame, PathState $state): PathState
+	{
+		$ids = [];
+		foreach ($state->locals($frame->activation()) as $name => $held) {
+			if (strncmp($name, "\0", 1) !== 0) {
+				$ids += $held;
+			}
+		}
+
+		if (($access & ScopeAccess::THIS) !== 0) {
+			$ids += Values::thisOf($frame, $state);
+		}
+
+		foreach (BodyNodes::find(
+			[$stmt],
+			static fn (AstNode $node): bool => $node instanceof FuncCall,
+			true,
+		) as $call) {
+			if (
+				$call instanceof FuncCall
+				&& $call->name instanceof Name
+				&& in_array(strtolower($call->name->toString()), ScopeAccess::FUNCTIONS, true)
+				&& !$call->isFirstClassCallable()
+			) {
+				foreach ($call->getArgs() as $arg) {
+					$ids += $this->held($arg->value, $frame, $state);
+				}
+			}
+		}
+
+		return $ids === [] ? $state : $this->hooks->exposed($ids, $stmt, $frame, $state);
+	}
+
+	// The objects a value holds, an array literal's items included.
+
+	/**
+	 * @return array<string, true>
+	 */
+	private function held(Expr $expr, Frame $frame, PathState $state): array
+	{
+		if (!$expr instanceof Expr\Array_) {
+			return Values::of($expr, $frame, $state, $this->hooks);
+		}
+
+		$ids = [];
+		foreach ($expr->items as $item) {
+			$ids += $this->held($item->value, $frame, $state);
+		}
+
+		return $ids;
+	}
+
 	// The paths running on from a call that never returns leave by a throw.
 	private static function ended(Flow $flow): Flow
 	{
@@ -1291,7 +1400,7 @@ final class Composer
 			}
 
 			$parameter = $byPosition[$position] ?? ($last !== null && $last[1] ? $last : null);
-			if ($parameter !== null && $parameter[0]) {
+			if ($parameter === null || $parameter[0]) {
 				$unbound[] = $arg->value;
 			}
 		}
@@ -1735,7 +1844,12 @@ final class Composer
 			);
 		}
 
+		if ($call->name->toLowerString() === 'clone' && !$call->isFirstClassCallable()) {
+			return $this->cloneWith($call, $frame, $states);
+		}
+
 		$function = $this->resolveFunction($call);
+
 		if ($function === null) {
 			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
 		}
@@ -2124,11 +2238,13 @@ final class Composer
 		}
 
 		$element = $node->getElement();
+		$literal = $node->getLiteral();
 		$iterating = [];
 		foreach ($states as $state) {
 			$elements = $element === null ? [] : Values::of($element[1], $frame, $state, $this->hooks);
+			$items = $literal === null ? [] : $this->held($literal, $frame, $state);
 			foreach ($node->getAssigned() as $name) {
-				$state = $state->withLocal($frame->activation(), $name, []);
+				$state = $state->withLocal($frame->activation(), $name, $items);
 			}
 
 			$iterating[] = $element === null ? $state : $state->withLocal($frame->activation(), $element[0], $elements);

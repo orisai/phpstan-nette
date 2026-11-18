@@ -11,6 +11,7 @@ use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FirstClassCallables;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Generators;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\PropertyHooks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\References;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\ScopeReach;
 
 // Every construct the core reads, each method's whole result: the marks every way out of it carries, by how it leaves.
 final class SoundnessTest extends PHPStanTestCase
@@ -136,6 +137,19 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame(['next' => 'value:'], $this->trace($class, 'aliasBroken'));
 		self::assertSame(['next' => 'escaped:T'], $this->trace($class, 'referenceToAProperty'));
 		self::assertSame(['next' => 'escaped:T'], $this->trace($class, 'staticVariable'));
+	}
+
+	public function testWhatReachesTheScopeOpensAndCopiesKeepWhatTheyHold(): void
+	{
+		$class = ScopeReach::class;
+		self::assertSame(['next' => 'exposed:@this,T'], $this->trace($class, 'included'));
+		self::assertSame(['next' => 'exposed:@this,T'], $this->trace($class, 'evaluated'));
+		self::assertSame(['next' => 'exposed:T'], $this->trace($class, 'extracted'));
+		self::assertSame(['next' => 'exposed:T'], $this->trace($class, 'compacted'));
+		self::assertSame(['next' => 'exposed:T'], $this->trace($class, 'variableVariable'));
+		self::assertSame(['next' => 'cloneHolds:T'], $this->trace($class, 'clonedHolder'));
+		self::assertSame(['next' => 'destructured:T (maybe)'], $this->trace($class, 'destructuredLiteral'));
+		self::assertSame(['next' => 'opaque:unbound:?:T'], $this->trace($class, 'extraArgument'));
 	}
 
 	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void

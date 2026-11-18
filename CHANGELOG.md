@@ -64,7 +64,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   an event, property hooks where the property is accessed, pipes as the calls they make, generators where they are
   iterated — and what only some
   paths provide is reported as possibly undefined or unknown; vendor code a renderer runs or hands its template to is
-  followed without configuration, and a template handed to code the analysis does not read is possibly changed
+  followed without configuration, and a template handed to code the analysis does not read — an `include`, `eval()`, `extract()` or a
+  variable variable reaching it included — is possibly changed
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services telling the tracer which template a library call
   renders, with a missing located file reported
 - Latte: debugging functions `dumpLatteIncluders()`, `dumpLatteVarOrigin()`, `dumpLatteCustoms()`,
