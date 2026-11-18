@@ -14,16 +14,31 @@ final class TryNode implements Node
 	/** @var list<Node>|null */
 	private ?array $finally;
 
+	/** @var list<list<string>> */
+	private array $types;
+
 	/**
 	 * @param list<Node> $body
 	 * @param list<list<Node>> $catches
 	 * @param list<Node>|null $finally
+	 * @param list<list<string>> $types
 	 */
-	public function __construct(array $body, array $catches, ?array $finally)
+	public function __construct(array $body, array $catches, ?array $finally, array $types = [])
 	{
 		$this->body = $body;
 		$this->catches = $catches;
 		$this->finally = $finally;
+		$this->types = $types;
+	}
+
+	// The classes each catch names.
+
+	/**
+	 * @return list<list<string>>
+	 */
+	public function getTypes(): array
+	{
+		return $this->types;
 	}
 
 	/**

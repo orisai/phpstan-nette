@@ -227,8 +227,15 @@ final class SummaryBuilder
 
 		if ($stmt instanceof TryCatch) {
 			$catches = [];
+			$types = [];
 			foreach ($stmt->catches as $catch) {
 				$catches[] = self::statements($catch->stmts, $closures);
+				$names = [];
+				foreach ($catch->types as $type) {
+					$names[] = $type->toString();
+				}
+
+				$types[] = $names;
 			}
 
 			return [
@@ -236,6 +243,7 @@ final class SummaryBuilder
 					self::statements($stmt->stmts, $closures),
 					$catches,
 					$stmt->finally === null ? null : self::statements($stmt->finally->stmts, $closures),
+					$types,
 				),
 			];
 		}
@@ -277,7 +285,7 @@ final class SummaryBuilder
 		if ($stmt instanceof Return_) {
 			$program[] = new Jump(Jump::RETURN);
 		} elseif ($stmt instanceof Expression && $stmt->expr instanceof Throw_) {
-			$program[] = new Jump(Jump::THROW);
+			$program[] = new Jump(Jump::THROW, 1, self::thrownClass($stmt->expr));
 		} elseif ($stmt instanceof Expression && $stmt->expr instanceof Exit_) {
 			$program[] = new Jump(Jump::EXIT);
 		}
@@ -442,7 +450,7 @@ final class SummaryBuilder
 			foreach ($expr->arms as $arm) {
 				$body = self::calls($arm->body, $closures);
 				if ($arm->body instanceof Throw_) {
-					$body[] = new Jump(Jump::THROW);
+					$body[] = new Jump(Jump::THROW, 1, self::thrownClass($arm->body));
 				}
 
 				if ($arm->conds === null) {
@@ -594,6 +602,15 @@ final class SummaryBuilder
 		$pipe->setAttribute(self::PIPED_CALL, $piped);
 
 		return $piped;
+	}
+
+	// The class a `throw new Class(…)` throws.
+	private static function thrownClass(Throw_ $throw): ?string
+	{
+		return $throw->expr instanceof New_ && $throw->expr->class instanceof Name
+			&& !in_array(strtolower($throw->expr->class->toString()), ['self', 'static', 'parent'], true)
+			? $throw->expr->class->toString()
+			: null;
 	}
 
 	// A generator suspended at a yield may never be resumed: the statement holding the yield may be where it stops.

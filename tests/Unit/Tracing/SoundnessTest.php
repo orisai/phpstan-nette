@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Tracing;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\CallableValues;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Catches;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Conditions;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FinallyBlocks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FirstClassCallables;
@@ -165,6 +166,20 @@ final class SoundnessTest extends PHPStanTestCase
 			$this->trace($class, 'looping'),
 		);
 		self::assertSame(['next' => 'escaped:@this,T'], $this->trace($class, 'inAClosure'));
+	}
+
+	public function testAThrowNoCatchProvablyTakesLeavesTheTry(): void
+	{
+		$class = Catches::class;
+		self::assertSame(['throw' => '', 'next' => 'afterTry, caught'], $this->trace($class, 'notMatching'));
+		self::assertSame(['next' => 'afterTry, caught'], $this->trace($class, 'matchingAParent'));
+		self::assertSame(
+			['next' => 'exception (maybe), logic (maybe), runtime (maybe)'],
+			$this->trace($class, 'firstMatchingCatch'),
+		);
+		self::assertSame(['throw' => '', 'next' => 'afterTry, caught'], $this->trace($class, 'unknownClass'));
+		self::assertSame(['next' => 'afterTry, caught'], $this->trace($class, 'throwableCatchesAll'));
+		self::assertSame(['throw' => '', 'next' => 'afterTry, caught'], $this->trace($class, 'thrownByACallee'));
 	}
 
 	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void
