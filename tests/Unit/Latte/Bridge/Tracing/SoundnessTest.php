@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\CallableValuesControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FinallyControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallableControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
@@ -45,6 +46,19 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame([
 			FinallyControl::class . '::render() Soundness/t.latte: afterTry (maybe), finally',
 		], $this->described(FinallyControl::class));
+	}
+
+	// A callable that is not a closure written as an argument runs where it is invoked: certainly when it can be no other
+	// one, as an arm the path may skip otherwise, and a callable kept by unread code for later opens what it holds.
+	public function testACallableValueRunsWhereItIsInvoked(): void
+	{
+		$stored = '; open: filter:stored, function:stored, tag:stored, variable:stored';
+		self::assertSame([
+			CallableValuesControl::class . '::renderCallUserFunc() Soundness/t.latte: filled, filledWith, mapped (maybe)',
+			CallableValuesControl::class . '::renderKeptForLater() Soundness/t.latte: atShutdown (maybe)' . $stored,
+			CallableValuesControl::class . '::renderLocal() Soundness/t.latte: arrow, closure, immediately, invoked',
+			CallableValuesControl::class . '::renderReplaced() Soundness/t.latte: first (maybe), second (maybe)',
+		], $this->described(CallableValuesControl::class));
 	}
 
 	/**

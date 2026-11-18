@@ -2,7 +2,6 @@
 
 namespace OriPhpstan\Nette\Component\Tracing;
 
-use Nette\ComponentModel\Component as ModelComponent;
 use Nette\ComponentModel\Container as ModelContainer;
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
@@ -64,6 +63,9 @@ final class AttachmentTraceHooks implements TraceHooks
 {
 
 	private const CALL_RESULT = "\0call:";
+
+	// Internal functions invoking the callable they are given with the other arguments, which the core follows.
+	private const INVOKING_FUNCTIONS = ['call_user_func', 'call_user_func_array'];
 
 	// Internal functions reading their arguments without keeping them.
 	private const READING_FUNCTIONS = [
@@ -341,16 +343,6 @@ final class AttachmentTraceHooks implements TraceHooks
 			}
 		}
 
-		foreach ($mentions->getCaptures() as [, $captured, $call]) {
-			if ($call !== null && $this->runsOnlyOnAttachment($call, $frame, $state)) {
-				continue;
-			}
-
-			foreach ($captured as $variable) {
-				$expressions[] = $variable;
-			}
-		}
-
 		foreach ($mentions->getFunctionCalls() as $call) {
 			if ($this->keepsArguments($call)) {
 				foreach ($call->getArgs() as $arg) {
@@ -454,24 +446,6 @@ final class AttachmentTraceHooks implements TraceHooks
 			: null;
 	}
 
-	// A closure handed to the component model's monitor() runs when the component is attached or detached, never to
-	// attach it.
-	private function runsOnlyOnAttachment(CallLike $call, Frame $frame, PathState $state): bool
-	{
-		if (
-			!$call instanceof MethodCall
-			|| !$call->name instanceof Identifier
-			|| strtolower($call->name->toString()) !== 'monitor'
-		) {
-			return false;
-		}
-
-		$class = $this->classOf($call->var, $frame, $state);
-		$method = $class === null ? null : $this->calls->nativeMethodOn($class, 'monitor');
-
-		return $method !== null && $method->getDeclaringClass()->getName() === ModelComponent::class;
-	}
-
 	private function keepsArguments(FuncCall $call): bool
 	{
 		if (!$call->name instanceof Name || $call->isFirstClassCallable()) {
@@ -490,7 +464,8 @@ final class AttachmentTraceHooks implements TraceHooks
 				$function = $this->reflectionProvider->getFunction($candidate, null);
 
 				return $function->isBuiltin()
-					&& !in_array(strtolower($function->getName()), self::READING_FUNCTIONS, true);
+					&& !in_array(strtolower($function->getName()), self::READING_FUNCTIONS, true)
+					&& !in_array(strtolower($function->getName()), self::INVOKING_FUNCTIONS, true);
 			}
 		}
 

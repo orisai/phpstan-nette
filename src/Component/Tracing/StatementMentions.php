@@ -43,7 +43,6 @@ use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Unset_;
-use PhpParser\NodeFinder;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -51,8 +50,9 @@ use function spl_object_id;
 use function strtolower;
 
 // Where a statement lets the objects its expressions name out of the trace's sight, read off its syntax: a value
-// stored where no local or followed field holds it, captured by a closure, written through a reference, converted or
-// thrown. A call's receiver and arguments are not among them: the trace enters, models or opens the call itself.
+// stored where no local or followed field holds it, written through a reference, converted or thrown. A call's receiver
+// and arguments are not among them, nor what a closure captures: the trace enters, models or opens the call and the
+// closure value itself.
 final class StatementMentions
 {
 
@@ -67,9 +67,6 @@ final class StatementMentions
 
 	/** @var list<array{self::PROPERTY_STORE|self::DIMENSION_STORE, Expr, Expr}> */
 	private array $stores = [];
-
-	/** @var list<array{Closure|ArrowFunction, list<Variable>, CallLike|null}> */
-	private array $captures = [];
 
 	/** @var list<FuncCall> */
 	private array $functionCalls = [];
@@ -149,16 +146,6 @@ final class StatementMentions
 		return $this->stores;
 	}
 
-	// The variables a closure captures, with the call it is passed to directly.
-
-	/**
-	 * @return list<array{Closure|ArrowFunction, list<Variable>, CallLike|null}>
-	 */
-	public function getCaptures(): array
-	{
-		return $this->captures;
-	}
-
 	// The named function calls whose arguments an internal function may keep.
 
 	/**
@@ -205,7 +192,7 @@ final class StatementMentions
 		return $this->calls;
 	}
 
-	private function walk(Node $node, bool $escape, bool $conditional, ?CallLike $call = null): void
+	private function walk(Node $node, bool $escape, bool $conditional): void
 	{
 		if ($node instanceof Variable) {
 			if (!is_string($node->name)) {
@@ -219,7 +206,7 @@ final class StatementMentions
 		}
 
 		if ($node instanceof Closure || $node instanceof ArrowFunction) {
-			$this->capture($node, $call);
+			$this->capture($node);
 
 			return;
 		}
@@ -266,7 +253,7 @@ final class StatementMentions
 
 				$this->functionCalls[] = $node;
 			} else {
-				$this->walk($node->name, true, $conditional);
+				$this->walk($node->name, false, $conditional);
 			}
 
 			$this->arguments($node, $conditional);
@@ -594,54 +581,22 @@ final class StatementMentions
 		$this->walk($target, true, $conditional);
 	}
 
-	/**
-	 * @param Closure|ArrowFunction $closure
-	 */
-	private function capture($closure, ?CallLike $call): void
-	{
-		$captured = [];
-		if ($closure instanceof Closure) {
-			foreach ($closure->uses as $use) {
-				$captured[] = $use->var;
-				if ($use->byRef) {
-					$this->poison($use->var);
-				}
-			}
-		} else {
-			$parameters = [];
-			foreach ($closure->params as $param) {
-				if ($param->var instanceof Variable && is_string($param->var->name)) {
-					$parameters[$param->var->name] = true;
-				}
-			}
-
-			foreach ((new NodeFinder())->findInstanceOf([$closure->expr], Variable::class) as $variable) {
-				if (is_string($variable->name) && !isset($parameters[$variable->name]) && $variable->name !== 'this') {
-					$captured[] = $variable;
-				}
-			}
-		}
-
-		if (!$closure->static && self::mentionsThis($closure)) {
-			$captured[] = new Variable('this', $closure->getAttributes());
-		}
-
-		if ($captured !== []) {
-			$this->captures[] = [$closure, $captured, $call];
-		}
-	}
+	// A closure captures by reference what it may write.
 
 	/**
 	 * @param Closure|ArrowFunction $closure
 	 */
-	private static function mentionsThis($closure): bool
+	private function capture($closure): void
 	{
-		$body = $closure instanceof Closure ? $closure->stmts : [$closure->expr];
+		if (!$closure instanceof Closure) {
+			return;
+		}
 
-		return (new NodeFinder())->findFirst(
-			$body,
-			static fn (Node $node): bool => $node instanceof Variable && $node->name === 'this',
-		) !== null;
+		foreach ($closure->uses as $use) {
+			if ($use->byRef) {
+				$this->poison($use->var);
+			}
+		}
 	}
 
 	private function arguments(CallLike $call, bool $conditional): void
@@ -655,7 +610,7 @@ final class StatementMentions
 				$this->poison($arg->value);
 			}
 
-			$this->walk($arg->value, false, $conditional, $call);
+			$this->walk($arg->value, false, $conditional);
 		}
 	}
 

@@ -819,6 +819,22 @@ final class Composer
 		}
 
 		if ($target->isInternal()) {
+			$declaring = $target->getDeclaringClass()->getName();
+			if (
+				!$call->isFirstClassCallable()
+				&& $this->reflectionProvider->hasClass($declaring)
+				&& $this->reflectionProvider->getClass($declaring)->hasNativeMethod($target->getName())
+			) {
+				$states = $this->keptCallables(
+					$this->reflectionProvider->getClass($declaring)->getNativeMethod($target->getName())
+						->getVariants()[0]->getParameters(),
+					true,
+					$call,
+					$frame,
+					$states,
+				);
+			}
+
 			return $this->opaque(
 				$call,
 				OpaqueCall::UNREADABLE,
@@ -1517,6 +1533,15 @@ final class Composer
 		$function = $this->resolveFunction($call);
 		if ($function === null) {
 			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
+		}
+
+		if ($function->getFileName() === null && !$call->isFirstClassCallable()) {
+			$userFunction = $this->userFunction($function, $call, $frame, $states);
+			if ($userFunction !== null) {
+				return $userFunction;
+			}
+
+			$states = $this->keptCallables($function->getVariants()[0]->getParameters(), false, $call, $frame, $states);
 		}
 
 		$file = $function->getFileName();

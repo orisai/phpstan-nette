@@ -41,21 +41,20 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 
 	public function testEveryConstructTheCoreReads(): void
 	{
+		$attached = 'it is attached on some paths reaching it';
+		$unread = 'it is handed to or reachable by code the analysis does not read';
 		$this->analyse(
 			[self::Fixtures . '/SoundnessAttachmentFixture.php'],
 			[
-				// aFirstClassCallableInvokedThroughALocalMayAttach()
-				[
-					self::possibly(),
-					24,
-					self::possiblyTip(
-						'it is attached on some paths reaching it; it is handed to or reachable by code the analysis does not read',
-					),
-				],
+				// aFirstClassCallableInvokedThroughALocalAttaches(), callUserFuncAttaches(): none
 				// aFirstClassCallableCreatedOnlyAttachesNothing()
-				[self::certain(), 31, self::certainTip()],
+				[self::certain(), 32, self::certainTip()],
 				// aFinallyBlockRunsOnTheReturn()
-				[self::certain(), 40, self::certainTip()],
+				[self::certain(), 41, self::certainTip()],
+				// aClosureInALocalAttaches(): the component it captures is not known to be the only one
+				[self::possibly(), 52, self::possiblyTip($attached . '; ' . $unread)],
+				// aClosureWrittenTwiceMayAttach()
+				[self::possibly(), 74, self::possiblyTip($attached . '; ' . $unread)],
 			],
 		);
 	}

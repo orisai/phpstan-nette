@@ -152,11 +152,22 @@ Creating a callable runs nothing: a closure, an arrow function, a first-class ca
 hold what it captures by value and the object it is bound to when that is not the traced object
 (`CallableComposition`). It runs:
 
-- where it is invoked (`$callback(…)`, `$this->m(...)(…)`): a callable written in place is the only one it can be and
-  runs certainly, with its parameters bound to the arguments; one read from a local may be another callable too, so
-  each callable it may be runs as an arm the path may skip and the invocation is also an opaque call handed the
-  arguments (`in a callable … calls, which may be another one`);
-- where it is handed to a call, as an arm the path may skip, like a closure written in the arguments;
+- where it is invoked (`$callback(…)`, `$this->m(...)(…)`, `(function () {…})()`, `'Class::method'(…)`,
+  `call_user_func()` and `call_user_func_array()` with an array literal of arguments), with its parameters bound to
+  the arguments: certainly when it can be no other callable — written in place, or read from a local the body
+  writes once, with a callable, and never otherwise (no alias, by-reference use, list, `extract()`, variable
+  variable, `include`, nor passing it as an argument) —, otherwise each callable it may be runs as an arm the path
+  may skip and the invocation is also an opaque call handed the arguments, and the callee when it may hold an object
+  that is no known callable (`in a callable … calls, which may be another one`). An object invoked (`$object(…)`,
+  `(new Invokable())(…)`) runs its `__invoke()`: certainly for a `new` in place, as an arm for an allocation or a
+  receiver the domain types. Arguments `call_user_func_array()` gets in a value the trace does not read are bound to
+  nothing and handed to the hooks as unbound;
+- where it is handed to a call, as an arm the path may skip, like a closure written in the arguments; a string naming
+  a function or a static method passed to a callable parameter of an internal function too. A callable an internal
+  function or method keeps to run later — PHPStan's later-invoked callable parameters
+  (`ExtendedParameterReflection::isImmediatelyInvokedCallable()`: no for `@param-later-invoked-callable`, maybe for
+  a method's parameter by default) — also lets what it holds out of sight (`escaped()`), as it may run at any later
+  point; one invoked before the call returns (a function's parameter by default) is covered by the arm;
 - as a handler of an event the class appends it to (`$this->onChange[] = $this->m(...)`).
 
 A method of the traced object runs as its own call would (`own`: entered, late-bound, its `never` and the model's
@@ -233,7 +244,8 @@ call is handed — its receiver (`$this` for a call on `self`, `static` or `pare
   own class.
 
 An internal function changes what it is handed only through a by-reference parameter or a callable it runs: only those
-arguments are handed, and every argument when it takes a callable (`call_user_func()`, `array_map()`). So does a method
+arguments are handed, and every argument when it takes a callable (`array_map()`); `call_user_func()` and
+`call_user_func_array()` run the callable they are given ([Callable values](#callable-values)). So does a method
 or constructor of the reflection family (`new ReflectionClass($this)`), except where it writes a property, calls a
 method or creates an object (`setValue()`, `invoke()`, `newInstance()`); any other internal object may keep what it is
 handed and give it out again (`ArrayObject`), so it is handed every argument. Internal code calling back the magic
@@ -481,7 +493,8 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   `AttachmentTraceState`, each entry checked against the core's locals), otherwise each object it may be gets the
   attachment added;
 - `leaf()` also reads where a statement lets objects out of sight (`StatementMentions`: a store the core does not
-  keep, a closure capture, a reference, a conversion, an internal function keeping its argument), `opaqueCall()` and
+  keep, a reference, a conversion, an internal function keeping its argument; what a closure captures is the
+  closure value's, which the core runs or lets out of sight itself), `opaqueCall()` and
   `escaped()` what calls the trace does not read are handed; such an object may be attached by any later call
   (`beforeCall()`);
 - `beforeCall()` records, for each accessor call of the traced body itself, what its receiver may be
