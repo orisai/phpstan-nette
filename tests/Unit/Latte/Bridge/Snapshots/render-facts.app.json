@@ -44095,7 +44095,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SetFileReceiverFilterPresenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SetFileReceiverFilterPresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedSetFileServiceFixture.php"
         ],
         "templateClassCandidates": [],
         "views": [],

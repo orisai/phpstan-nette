@@ -196,6 +196,11 @@ traced value; a closure runs with what it captured where it was created, by refe
 holds while that frame runs. A callable returned to a caller the trace does not read lets what it holds out of sight,
 as an allocation does; one handed to a modelled call runs there as an arm, as it does at any call.
 
+A closure handed where its `$this` may be bound to another object — the closure of `Closure::bind()` to anything but
+`$this`, an argument of a parameter PHPStan knows binds it (`@param-closure-this`,
+`ExtendedParameterReflection::getClosureThisType()`) — does not run as an arm: its `$this` would be the wrong object,
+so what it captured is let out of sight instead (`escaped()`), and the object it is bound to is what the call is handed.
+
 ## Identity
 
 The core follows objects, not expressions (`Values`, `ValueId`). An object is named by an abstract identity, so the

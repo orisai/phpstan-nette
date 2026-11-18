@@ -87,7 +87,13 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		$this->analyse(
 			[self::Fixtures . '/SoundnessCatchFixture.php'],
 			[
-				[self::possibly(), 19, self::possiblyTip('it is attached on some paths reaching it')],
+				[self::possibly(), 20, self::possiblyTip('it is attached on some paths reaching it')],
+				// aClosureBoundToAnotherObject(): not run as written, what it captured is out of sight
+				[
+					self::possibly(),
+					30,
+					self::possiblyTip('it is handed to or reachable by code the analysis does not read'),
+				],
 			],
 		);
 	}
