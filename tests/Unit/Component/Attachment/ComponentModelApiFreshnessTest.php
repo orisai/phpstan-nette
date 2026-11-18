@@ -290,8 +290,8 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 	 * The accessor table, behaviourally. Each entry claims a detached receiver makes the method
 	 * throw, and each is checked by detaching a real component and calling it - a signature read
 	 * would not do, because the entry no signature describes is exactly the one that matters:
-	 * `Nette\Application\UI\Component::getPresenter()` declares no parameters and takes one anyway,
-	 * through func_get_arg(0).
+	 * `Nette\Application\UI\Component::getPresenter()` of nette/application 3.1 declares no parameters and
+	 * takes one anyway, through func_get_arg(0).
 	 *
 	 * @dataProvider provideThrowingAccessors
 	 */

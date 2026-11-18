@@ -28,8 +28,8 @@ use function array_keys;
  * project override drop out of the table by construction, which is the safe direction: an override
  * this cannot read claims nothing.
  *
- * `Nette\Application\UI\Component::getPresenter()` is the entry no signature read would produce. As
- * installed it declares NO parameters and takes one anyway:
+ * `Nette\Application\UI\Component::getPresenter()` is the entry no signature read would produce. On
+ * nette/application 3.1 it declares NO parameters and takes one anyway (3.2 declares `bool $throw = true`):
  *
  *     public function getPresenter(): ?Presenter
  *     {
