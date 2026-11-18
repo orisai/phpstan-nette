@@ -227,6 +227,10 @@ final class LifecycleSiteFacts
 				continue;
 			}
 
+			if ($view === Lifecycle::UNKNOWN_ACTION) {
+				continue;
+			}
+
 			if ($view === '') {
 				$this->open = true;
 
@@ -356,6 +360,7 @@ final class LifecycleSiteFacts
 				}
 
 				$bucket = $state['sent'] ?? $state['entry'];
+				$bucket = $bucket === Lifecycle::UNKNOWN_ACTION ? '' : $bucket;
 				$key = 'view:' . $bucket;
 				$groups[$key] ??= [
 					'scope' => $bucket === '' ? 'open' : 'view',

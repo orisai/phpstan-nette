@@ -368,6 +368,10 @@ final class LatteTraceHooks implements TraceHooks
 		$domain = $state->getDomain();
 		assert($domain instanceof TemplateTraceState);
 		$file = self::ownFile($state);
+		// The convention template of an action nothing names is no template the analysis knows.
+		if ($file === null && $state->getVar(NetteModel::VAR_SENT) === Lifecycle::UNKNOWN_ACTION) {
+			return $state;
+		}
 
 		return $state->withDomain(
 			$this->observed($domain, TemplateTraceState::OWN, $state, is_string($file) ? $file : null, $file === null),
@@ -390,7 +394,7 @@ final class LatteTraceHooks implements TraceHooks
 			$this->nextObservation++,
 			$identity,
 			$state->getVar(NetteModel::VAR_ENTRY),
-			$view === '' ? null : $view,
+			$view === '' || $view === Lifecycle::UNKNOWN_ACTION ? null : $view,
 			$file,
 			$conventional,
 			$domain->registry($identity),

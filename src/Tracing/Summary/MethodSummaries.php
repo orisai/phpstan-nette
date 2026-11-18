@@ -76,6 +76,9 @@ final class MethodSummaries
 	/** @var array<int, MethodSummary> */
 	private array $summaries = [];
 
+	/** @var array<string, array<int, array<mixed>>> */
+	private array $collected = [];
+
 	/**
 	 * @param list<string> $analysedPaths
 	 */
@@ -224,6 +227,20 @@ final class MethodSummaries
 	public function of($node): MethodSummary
 	{
 		return $this->summaries[spl_object_id($node)] ??= SummaryBuilder::build($node);
+	}
+
+	// What a collector collects from a body, collected once per body.
+
+	/**
+	 * @template T of array<mixed>
+	 * @param BodyCollector<T> $collector
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
+	 * @return T
+	 */
+	public function collected(BodyCollector $collector, $node): array
+	{
+		// @phpstan-ignore return.type (an id caches only what its collector collects)
+		return $this->collected[$collector->id()][spl_object_id($node)] ??= $collector->collect($this->of($node));
 	}
 
 	/**

@@ -373,15 +373,11 @@ final class NetteModel
 			$name = ['getaction' => 'action', 'getview' => 'view'][strtolower($expr->name->toString())] ?? null;
 		}
 
-		if ($name === 'action') {
-			return $state->getVar(self::VAR_ACTION);
-		}
+		$value = $name === 'action'
+			? $state->getVar(self::VAR_ACTION)
+			: ($name === 'view' ? $state->getVar(self::VAR_VIEW) : null);
 
-		if ($name === 'view') {
-			return $state->getVar(self::VAR_VIEW);
-		}
-
-		return null;
+		return $value === Lifecycle::UNKNOWN_ACTION ? null : $value;
 	}
 
 	/**

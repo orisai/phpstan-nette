@@ -45718,11 +45718,26 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
-        "renderTargetOpeners": [
-            "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SetFilePhasePresenter::beforeRender()",
-            "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SetFilePhasePresenter::shutdown()"
+        "renderContexts": [
+            {
+                "label": "an action of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SetFilePhasePresenter no method or template names",
+                "view": null,
+                "file": "App/phase-shutdown.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
         ],
+        "renderTargetOpeners": [],
         "endContexts": [],
         "lifecycleTraced": false
     },

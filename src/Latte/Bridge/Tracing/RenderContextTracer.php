@@ -343,7 +343,7 @@ final class RenderContextTracer
 			$final = Lifecycle::presenter(
 				$composer,
 				$initial,
-				$actions,
+				$actions === [] && !$class->isAbstract() ? [Lifecycle::UNKNOWN_ACTION] : $actions,
 				$signals,
 				PhpClosure::fromCallable([$hooks, 'sendTemplate']),
 				$failed,
@@ -372,7 +372,7 @@ final class RenderContextTracer
 			}
 		}
 
-		$this->lifecycleTraced = $presenter && $final !== [];
+		$this->lifecycleTraced = $presenter && $actions !== [] && $final !== [];
 		$this->lifecycleStatesOf($final, $failed, $anywhere !== null);
 		$anywhere ??= self::withoutFailed($final, $failed);
 
@@ -668,10 +668,7 @@ final class RenderContextTracer
 	{
 		$entry = (string) $state->getVar(NetteModel::VAR_ENTRY);
 		if ($presenter && $state->hasVar(NetteModel::VAR_ACTION)) {
-			$view = $state->getVar(NetteModel::VAR_VIEW);
-
-			return sprintf("action '%s' of %s", $entry, $class->getName())
-				. ($view !== null && $view !== $entry ? sprintf(" (view '%s')", $view) : '');
+			return self::actionLabel($class, $entry, $state->getVar(NetteModel::VAR_VIEW));
 		}
 
 		$native = $class->getNativeReflection();
@@ -1003,7 +1000,16 @@ final class RenderContextTracer
 			return $declaring . '::' . $entry . '()';
 		}
 
-		$view = $observation->getView();
+		return self::actionLabel($class, $entry, $observation->getView());
+	}
+
+	private static function actionLabel(ClassReflection $class, string $entry, ?string $view): string
+	{
+		$view = $view === Lifecycle::UNKNOWN_ACTION ? null : $view;
+		if ($entry === Lifecycle::UNKNOWN_ACTION) {
+			return sprintf('an action of %s no method or template names', $class->getName())
+				. ($view !== null ? sprintf(" (view '%s')", $view) : '');
+		}
 
 		return sprintf("action '%s' of %s", $entry, $class->getName())
 			. ($view !== null && $view !== $entry ? sprintf(" (view '%s')", $view) : '');

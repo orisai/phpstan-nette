@@ -54,6 +54,10 @@ final class Lifecycle
 	// A method called from outside the class, at a time nothing proves.
 	public const PHASE_EXTERNAL = 'external';
 
+	// The action of a presenter no action or render method and no template names: run() runs its lifecycle for any
+	// action requested, which renders only what a step of it sets.
+	public const UNKNOWN_ACTION = "\0action";
+
 	private const MAX_SWITCHES = 5;
 
 	// The paths leaving by a throw or an exit are also handed back on their own.
@@ -435,7 +439,9 @@ final class Lifecycle
 			$next = [];
 			foreach ($queue as $state) {
 				$name = $state->getVar($variable);
-				$flow = $name === null ? Flow::of([$state]) : $composer->invokeNamed($prefix . $name, [$state]);
+				$flow = $name === null || $name === self::UNKNOWN_ACTION
+					? Flow::of([$state])
+					: $composer->invokeNamed($prefix . $name, [$state]);
 				foreach ($flow->states(NetteModel::ABORT_SWITCH) as $switched) {
 					$target = $switched->getVar(NetteModel::VAR_SWITCH);
 					$target = $target === '' ? null : $target;
