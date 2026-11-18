@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Tracing\Ir\Node;
 use OriPhpstan\Nette\Tracing\Ir\PropertyAccess;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
 use PhpParser\Node as AstNode;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -26,6 +27,7 @@ use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
 use PhpParser\Node\Expr\BinaryOp\LogicalOr;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\BinaryOp\Pipe;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Exit_;
@@ -73,6 +75,8 @@ use function is_string;
 
 final class SummaryBuilder
 {
+
+	private const PIPED_CALL = 'orisaiPipedCall';
 
 	/**
 	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
@@ -455,6 +459,13 @@ final class SummaryBuilder
 			return $program;
 		}
 
+		if ($expr instanceof Pipe) {
+			$program = array_merge(self::calls($expr->left, $closures), self::calls($expr->right, $closures));
+			$program[] = new CallSite(self::piped($expr));
+
+			return $program;
+		}
+
 		if ($expr instanceof NullsafeMethodCall || (($expr instanceof MethodCall) && self::shortCircuits($expr->var))) {
 			$guarded = self::calls($expr->name, $closures);
 			$guarded = array_merge($guarded, self::callsOfList($expr->args, $closures));
@@ -503,6 +514,37 @@ final class SummaryBuilder
 		}
 
 		return $program;
+	}
+
+	// `$value |> $callable` calls the callable with the value: a first-class callable as the call it names, anything
+	// else as an invocation of the value.
+
+	/**
+	 * @return MethodCall|StaticCall|FuncCall
+	 */
+	public static function piped(Pipe $pipe): Expr
+	{
+		$piped = $pipe->getAttribute(self::PIPED_CALL);
+		if ($piped instanceof MethodCall || $piped instanceof StaticCall || $piped instanceof FuncCall) {
+			return $piped;
+		}
+
+		$args = [new Arg($pipe->left, false, false, $pipe->left->getAttributes())];
+		$right = $pipe->right;
+		$attributes = $pipe->getAttributes();
+		if ($right instanceof MethodCall && $right->isFirstClassCallable()) {
+			$piped = new MethodCall($right->var, $right->name, $args, $attributes);
+		} elseif ($right instanceof StaticCall && $right->isFirstClassCallable()) {
+			$piped = new StaticCall($right->class, $right->name, $args, $attributes);
+		} elseif ($right instanceof FuncCall && $right->isFirstClassCallable()) {
+			$piped = new FuncCall($right->name, $args, $attributes);
+		} else {
+			$piped = new FuncCall($right, $args, $attributes);
+		}
+
+		$pipe->setAttribute(self::PIPED_CALL, $piped);
+
+		return $piped;
 	}
 
 	// A chain a nullsafe operator may cut short before it reaches the call.
