@@ -8,7 +8,6 @@ use Nette\Application\UI\Template as UiTemplate;
 use OriPhpstan\Nette\Latte\Bridge\AbsentClassLog;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\FilterClosureStub;
-use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
@@ -17,9 +16,7 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
-use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
-use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
@@ -37,8 +34,6 @@ use PhpParser\Node\Scalar\Float_;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\MagicConst\Dir;
 use PhpParser\Node\Scalar\String_;
-use PhpParser\Node\Stmt;
-use PhpParser\Node\Stmt\Expression;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
@@ -70,16 +65,6 @@ final class TemplateRecognizer
 	public const GET_TEMPLATE_METHOD = 'getTemplate';
 
 	public const TEMPLATE_PROPERTY = 'template';
-
-	private const SET_VIEW_METHOD = 'setView';
-
-	private const CHANGE_ACTION_METHOD = 'changeAction';
-
-	private const SWITCH_METHOD = 'switch';
-
-	// Nette form events firing inside the signal-processing window (between action and
-	// beforeRender), whichever method wires them.
-	private const SIGNAL_EVENT_PROPERTIES = ['onSuccess', 'onSubmit', 'onError', 'onValidate', 'onClick'];
 
 	private ReflectionProvider $reflectionProvider;
 
@@ -594,87 +579,6 @@ final class TemplateRecognizer
 		$first = $args[0] ?? null;
 
 		return $first instanceof Arg ? $first->value : null;
-	}
-
-	/**
-	 * @return array{kind: MutationFact::KIND_SET_VIEW|MutationFact::KIND_SET_ACTION|MutationFact::KIND_SWITCH, argument: string|null, line: int}|null
-	 */
-	public static function viewMutationOfStmt(Stmt $stmt): ?array
-	{
-		if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
-			return null;
-		}
-
-		$call = $stmt->expr;
-		if (
-			!$call->var instanceof Variable
-			|| $call->var->name !== 'this'
-			|| !$call->name instanceof Identifier
-		) {
-			return null;
-		}
-
-		$name = $call->name->toString();
-		if ($name === self::SET_VIEW_METHOD) {
-			$kind = MutationFact::KIND_SET_VIEW;
-		} elseif ($name === self::CHANGE_ACTION_METHOD) {
-			$kind = MutationFact::KIND_SET_ACTION;
-		} elseif ($name === self::SWITCH_METHOD) {
-			$kind = MutationFact::KIND_SWITCH;
-		} else {
-			return null;
-		}
-
-		$first = $call->args[0] ?? null;
-		$argExpr = $first instanceof Arg ? $first->value : null;
-
-		return [
-			'kind' => $kind,
-			'argument' => $argExpr instanceof String_ ? $argExpr->value : null,
-			'line' => $stmt->getStartLine(),
-		];
-	}
-
-	/**
-	 * @return array{target: string|null, closure: Closure|ArrowFunction|null}|null
-	 */
-	public static function signalWiringOfStmt(Stmt $stmt): ?array
-	{
-		if (!$stmt instanceof Expression || !$stmt->expr instanceof Assign) {
-			return null;
-		}
-
-		$assign = $stmt->expr;
-		$target = $assign->var;
-		if (!$target instanceof ArrayDimFetch || $target->dim !== null) {
-			return null;
-		}
-
-		if (
-			!$target->var instanceof PropertyFetch
-			|| !$target->var->name instanceof Identifier
-			|| !in_array($target->var->name->toString(), self::SIGNAL_EVENT_PROPERTIES, true)
-		) {
-			return null;
-		}
-
-		$handler = $assign->expr;
-		if ($handler instanceof Closure || $handler instanceof ArrowFunction) {
-			return ['target' => null, 'closure' => $handler];
-		}
-
-		if ($handler instanceof Array_ && count($handler->items) === 2) {
-			[$object, $methodName] = $handler->items;
-			if (
-				$object->value instanceof Variable
-				&& $object->value->name === 'this'
-				&& $methodName->value instanceof String_
-			) {
-				return ['target' => $methodName->value->value, 'closure' => null];
-			}
-		}
-
-		return null;
 	}
 
 	// Reflection only, no Scope. Anything outside these shapes resolves to null, which the

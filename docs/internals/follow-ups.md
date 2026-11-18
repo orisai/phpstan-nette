@@ -109,18 +109,16 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 ## Latte
 
-- **Discovery redesign, slices 2 and 3.** The walk still gives the trace the literal view targets as actions, the
-  signal wiring, the template-class candidates and the `createTemplate()` shapes. Per the ruling that
-  `setView()`/`changeAction()` sets a view (2026-11-18), a literal target should stop being an action of its own
-  once the trace reads the written views off the paths writing them (`LifecycleSiteFacts` already does); until then
-  a target written only where it has no effect (`shutdown()`) is traced as an action too.
+- **Discovery redesign, slice 3.** The walk still gives the template-class candidates and the `createTemplate()`
+  shapes.
 - A response the trace cannot tell apart from one rendering the template (`sendResponse()`, `sendJson()`,
   `sendPayload()`, `sendTemplate($other)`) keeps a `setFile()` another path of the same action runs from being
   certain when both end at the same call and step (`NetteModel::VAR_RESPONDED_AT`); telling the responses rendering
   the template apart would let it suppress the formula.
-- A presenter with no action the analysis knows runs its hooks from outside; tracing one path for an unknown action
-  (any request renders the file its `startup()` or `beforeRender()` sets) would make such a file a certain
-  candidate.
+- An abstract presenter with no action the analysis knows runs its hooks from outside. The path of an action nothing
+  names, which a concrete one runs, is not run for it: its redirects would lower the class-wide registrations its
+  layout falls back to, as they do for a presenter with actions. Excluding the paths that render nothing from the
+  class-wide join would let it run.
 - A presenter's constructor calling `getTemplate()` fails at runtime for want of the template factory
   (`LifecycleStepsParityTest`); the trace takes the paths through it as rendering. Ending them as failed would be
   exact.

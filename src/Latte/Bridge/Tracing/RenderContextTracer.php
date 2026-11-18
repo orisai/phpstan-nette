@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SignalArm;
+use OriPhpstan\Nette\NetteTracing\SignalWiring;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
@@ -89,6 +90,8 @@ final class RenderContextTracer
 
 	private SmartObjectEvents $events;
 
+	private SignalWiring $wiring;
+
 	/** @var list<string> */
 	private array $renderTargetOpeners = [];
 
@@ -136,6 +139,7 @@ final class RenderContextTracer
 		$this->recognizer = $recognizer;
 		$this->nette = $nette;
 		$this->events = new SmartObjectEvents($reflectionProvider, $summaries, $boundary);
+		$this->wiring = new SignalWiring($reflectionProvider, $summaries, $boundary);
 		$this->typer = new AssignedValueTyper(
 			$reflectionProvider,
 			$recognizer,
@@ -252,8 +256,6 @@ final class RenderContextTracer
 
 	/**
 	 * @param list<string> $actions
-	 * @param list<string> $wiredTargets
-	 * @param list<array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection}> $wiredClosures
 	 * @param PhpClosure(string): string $relativize
 	 * @param list<string> $readSet
 	 * @return list<RenderContextFact>
@@ -261,8 +263,6 @@ final class RenderContextTracer
 	public function contextsFor(
 		ClassReflection $class,
 		array $actions,
-		array $wiredTargets,
-		array $wiredClosures,
 		PhpClosure $relativize,
 		array &$readSet
 	): array
@@ -334,7 +334,8 @@ final class RenderContextTracer
 				$creation,
 			),
 		);
-		$signals = $this->signalArms($composer, $methods, $wiredTargets, $wiredClosures);
+		$wired = $this->wiring->of($class);
+		$signals = $this->signalArms($composer, $methods, $wired['targets'], $wired['closures']);
 		$presenter = $class->is(UiPresenter::class);
 		$anywhere = null;
 		$failed = [];

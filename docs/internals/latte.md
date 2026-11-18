@@ -1768,7 +1768,8 @@ fixed part of the formula names and recovering the view from what remains. A tem
 presenter's formula would put it renders on request with no `action`/`render` method anywhere, so method-derived views
 alone would under-approximate the renderable set. Recovered names are held to the vendor's own
 action-name grammar (the `initGlobalParameters()` guard), which keeps `@layout.latte`, block
-partials and dotted leftovers out. The trace runs every action a method, a literal view target or such a file gives;
+partials and dotted leftovers out. The trace runs every action a method or such a file gives (a written view is no action of its own,
+[tracing.md](tracing.md#the-nette-lifecycle));
 which written views are sent is read after it.
 
 A path sending a view no literal names (a **dynamic** `setView($x)` not overwritten later), or a dynamic write from
