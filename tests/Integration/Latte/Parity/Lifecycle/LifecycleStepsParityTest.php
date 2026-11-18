@@ -7,7 +7,10 @@ use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\Lifecycle
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\LifecycleProbePresenter;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Throwable;
+use function array_filter;
 use function array_slice;
+use function array_values;
+use function strpos;
 
 // The lifecycle steps ViewMutationParityTest and SetFileParityTest leave out: the constructor and the inject methods,
 // which run before Presenter::run() sets the action and the view of the request, checkRequirements(), afterRender(),
@@ -287,6 +290,141 @@ final class LifecycleStepsParityTest extends LifecycleParityTestCase
 		);
 		self::assertTrue($this->renderMethodDispatched($presenter, 'renderAlt'));
 		self::assertSame($this->templatePath('alt'), $this->resolvedFile($response));
+	}
+
+	/**
+	 * @return iterable<string, array{string, string, list<string>, list<string>, string}>
+	 */
+	public static function provideActionAndViewWrites(): iterable
+	{
+		// The step, the write, the methods that run, those that do not, the action after the request.
+		yield 'changeAction() in startup() decides the action method' => [
+			'startup',
+			'changeAction',
+			['checkRequirements(actionSwitched)', 'actionSwitched', 'checkRequirements(renderSwitched)', 'renderSwitched'],
+			['actionProbe', 'renderProbe'],
+			'switched',
+		];
+
+		yield 'changeAction() in the action method decides the render method only' => [
+			'action',
+			'changeAction',
+			['actionProbe', 'checkRequirements(renderSwitched)', 'renderSwitched'],
+			['actionSwitched', 'renderProbe'],
+			'switched',
+		];
+
+		yield 'changeAction() in the signal decides the render method only' => [
+			'signal',
+			'changeAction',
+			['actionProbe', 'handleProbe', 'renderSwitched'],
+			['actionSwitched', 'renderProbe'],
+			'switched',
+		];
+
+		yield 'changeAction() in beforeRender() decides the render method only' => [
+			'beforeRender',
+			'changeAction',
+			['actionProbe', 'renderSwitched'],
+			['actionSwitched', 'renderProbe'],
+			'switched',
+		];
+
+		yield 'setView() in startup() keeps the action method' => [
+			'startup',
+			'setView',
+			['checkRequirements(actionProbe)', 'actionProbe', 'checkRequirements(renderAlt)', 'renderAlt'],
+			['renderProbe'],
+			'probe',
+		];
+
+		yield 'setView() in the action method decides the render method' => [
+			'action',
+			'setView',
+			['actionProbe', 'renderAlt'],
+			['renderProbe'],
+			'probe',
+		];
+
+		yield 'setView() in the signal decides the render method' => [
+			'signal',
+			'setView',
+			['actionProbe', 'handleProbe', 'renderAlt'],
+			['renderProbe'],
+			'probe',
+		];
+	}
+
+	/**
+	 * @param list<string> $ran
+	 * @param list<string> $notRan
+	 *
+	 * @dataProvider provideActionAndViewWrites
+	 */
+	public function testWhatAnActionOrAViewWrittenInAStepDecides(
+		string $step,
+		string $write,
+		array $ran,
+		array $notRan,
+		string $action
+	): void
+	{
+		$presenter = $this->createPresenter();
+		$presenter->hooks[$step] = static function (LifecycleProbePresenter $p) use ($write): void {
+			if ($write === 'changeAction') {
+				$p->changeAction('switched');
+			} else {
+				$p->setView('alt');
+			}
+		};
+		$response = $this->runPresenter($presenter, $step === 'signal' ? ['do' => 'probe'] : []);
+
+		foreach ($ran as $method) {
+			self::assertContains($method, $presenter->log, $method . ' runs');
+		}
+
+		foreach ($notRan as $method) {
+			self::assertNotContains($method, $presenter->log, $method . ' does not run');
+		}
+
+		self::assertSame($action, $presenter->getAction());
+		self::assertSame(
+			$this->templatePath($write === 'changeAction' ? 'switched' : 'alt'),
+			$this->resolvedFile($response),
+		);
+	}
+
+	// checkRequirements() runs for the class and again for every method tryCall() runs: a write in its run for the
+	// render method changes the file, not the render method already chosen.
+	public function testCheckRequirementsRunsForEveryMethodTheRequestCalls(): void
+	{
+		$presenter = $this->createPresenter();
+		$presenter->hooks['checkRequirements:renderProbe'] = static function (LifecycleProbePresenter $p): void {
+			$p->setView('alt');
+		};
+		$response = $this->runPresenter($presenter);
+
+		self::assertContains('renderProbe', $presenter->log);
+		self::assertNotContains('renderAlt', $presenter->log);
+		self::assertSame($this->templatePath('alt'), $this->resolvedFile($response));
+	}
+
+	public function testSwitchInTheActionRunsTheOtherActionMethodAfterItsRequirements(): void
+	{
+		self::requireSwitch();
+		$presenter = $this->createPresenter();
+		$presenter->hooks['action'] = static function (LifecycleProbePresenter $p): void {
+			$p->switch('switched');
+		};
+		$this->runPresenter($presenter);
+
+		self::assertSame(
+			['checkRequirements(actionProbe)', 'actionProbe', 'checkRequirements(actionSwitched)', 'actionSwitched'],
+			array_values(array_filter(
+				$presenter->log,
+				static fn (string $entry): bool => strpos($entry, 'action') !== false,
+			)),
+		);
 	}
 
 	public function testSetFileInAControlRenderMethodIsWhatItRenders(): void

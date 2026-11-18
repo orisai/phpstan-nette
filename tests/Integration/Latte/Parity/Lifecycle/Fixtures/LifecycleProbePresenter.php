@@ -54,9 +54,7 @@ final class LifecycleProbePresenter extends Presenter
 			? 'checkRequirements(' . $element->getName() . ')'
 			: 'checkRequirements(class)';
 		parent::checkRequirements($element);
-		if (!$element instanceof ReflectionMethod) {
-			$this->callHook('checkRequirements');
-		}
+		$this->callHook($element instanceof ReflectionMethod ? 'checkRequirements:' . $element->getName() : 'checkRequirements');
 	}
 
 	protected function startup(): void
