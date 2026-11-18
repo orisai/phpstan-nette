@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\TagArgument;
 use OriPhpstan\Nette\Latte\Includes\TemplateFacts;
+use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\Version\CompiledTemplate;
 use OriPhpstan\Nette\Latte\Version\DefaultCallables;
 use OriPhpstan\Nette\Latte\Version\ExtractedFacts;
@@ -110,7 +111,10 @@ final class Latte2Adapter implements LatteVersionAdapter
 
 		return new DefaultCallables(
 			$defaults->getFilters(),
-			$defaults->getFunctions(),
+			$defaults->getFunctions() + [
+				'isLinkCurrent' => [Helpers::class, 'presenterIsLinkCurrent'],
+				'isModuleCurrent' => [Helpers::class, 'presenterIsModuleCurrent'],
+			],
 			[
 				'capitalize' => [Filters::class, 'capitalize'],
 				'firstupper' => [Filters::class, 'firstUpper'],

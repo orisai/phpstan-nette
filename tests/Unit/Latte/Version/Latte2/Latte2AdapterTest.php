@@ -131,7 +131,10 @@ final class Latte2AdapterTest extends BaseTestCase
 		$defaults = $this->adapter()->defaultCallables();
 
 		self::assertSame(array_keys((new Defaults())->getFilters()), array_keys($defaults->getFilters()));
-		self::assertSame(array_keys((new Defaults())->getFunctions()), array_keys($defaults->getFunctions()));
+		self::assertSame(
+			[...array_keys((new Defaults())->getFunctions()), 'isLinkCurrent', 'isModuleCurrent'],
+			array_keys($defaults->getFunctions()),
+		);
 		self::assertSame(['Latte\Runtime\Filters', 'upper'], $defaults->filterFallback('upper'));
 		self::assertSame(['Nette\Utils\Strings', 'webalize'], $defaults->filterFallback('webalize'));
 		self::assertNull($defaults->filterFallback('trim'));

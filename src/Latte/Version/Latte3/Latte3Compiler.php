@@ -25,6 +25,7 @@ use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\Version\DefaultCallables;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use OriPhpstan\Nette\Support\ProjectInstalledVersions;
 use ReflectionProperty;
 use Throwable;
 use function array_merge;
@@ -41,6 +42,7 @@ use function str_replace;
 use function strncmp;
 use function strpos;
 use function substr;
+use function version_compare;
 use const E_USER_DEPRECATED;
 use const E_USER_WARNING;
 use const SORT_STRING;
@@ -318,14 +320,17 @@ final class Latte3Compiler
 	// The stock filters and functions of the fixed set, so the table the rewriter resolves against
 	// and the names the compiler accepts agree; harvested ones join the tables as HarvestedCustoms.
 	// CoreExtension's inline lambdas (|limit, hasBlock(), hasTemplate()) have no static target of
-	// their own and UIExtension registers isLinkCurrent()/isModuleCurrent() only with a presenter;
-	// Helpers stands in for all of them.
+	// their own and UIExtension registers isLinkCurrent()/isModuleCurrent() and, from nette/application
+	// 3.2, |absoluteUrl only with a presenter; Helpers stands in for all of them.
 	public function defaultCallables(): DefaultCallables
 	{
 		$engine = $this->createFixedEngine();
+		$application = ProjectInstalledVersions::get()->getVersion('nette/application');
 
 		return new DefaultCallables(
-			$engine->getFilters(),
+			$engine->getFilters() + ($application !== null && version_compare($application, '3.2.0', '>=')
+				? ['absoluteUrl' => [Helpers::class, 'absoluteUrl']]
+				: []),
 			$engine->getFunctions() + [
 				'isLinkCurrent' => [Helpers::class, 'presenterIsLinkCurrent'],
 				'isModuleCurrent' => [Helpers::class, 'presenterIsModuleCurrent'],

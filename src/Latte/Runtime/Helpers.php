@@ -169,6 +169,14 @@ final class Helpers
 	}
 
 	/**
+	 * @param Stringable|string|null $link
+	 */
+	public static function absoluteUrl($link): ?string
+	{
+		throw new LogicException('never executed');
+	}
+
+	/**
 	 * @template TValue of array<mixed>|string
 	 * @param TValue $value
 	 * @return (TValue is array ? array<key-of<TValue>, value-of<TValue>> : string)
