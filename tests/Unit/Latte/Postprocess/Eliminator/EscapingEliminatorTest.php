@@ -130,12 +130,16 @@ PHP), self::eliminate(ShapeFamily::LATTE_30, $php));
 	{
 		$php = EliminatorRun::template(<<<'PHP'
 		echo LR\Filters::escapeHtmlAttr(LR\Filters::safeUrl($url));
+		echo LR\Filters::escapeHtmlAttrUnquoted($title);
+		echo LR\Filters::escapeHtmlAttrUnquoted(LR\Filters::safeUrl($href));
 		echo LR\HtmlHelpers::escapeText($latte31Shape);
 		echo LR\Filters::escapeHtmlAttr(($this->filters->checkUrl)($latte3Shape));
 PHP);
 
 		self::assertSame(EliminatorRun::printed(<<<'PHP'
         echo $url;
+        echo $title;
+        echo $href;
         echo \Latte\Runtime\HtmlHelpers::escapeText($latte31Shape);
         echo ($this->filters->checkUrl)($latte3Shape);
 PHP), self::eliminate(ShapeFamily::LATTE_2, $php));

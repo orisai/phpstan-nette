@@ -93,6 +93,7 @@ final class FamilyPatterns
 				EscapingEliminator::ROLE_UNWRAP_VALUE => self::calls(self::LATTE_RUNTIME_FILTERS, [
 					'escapeHtmlText',
 					'escapeHtmlAttr',
+					'escapeHtmlAttrUnquoted',
 					'escapeHtmlComment',
 					'escapeXml',
 					'escapeCss',
