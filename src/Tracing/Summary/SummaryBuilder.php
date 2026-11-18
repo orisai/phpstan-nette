@@ -60,6 +60,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\Goto_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\InlineHTML;
 use PhpParser\Node\Stmt\Nop;
@@ -101,9 +102,15 @@ final class SummaryBuilder
 			static fn (AstNode $candidate): bool => $candidate instanceof MethodCall || $candidate instanceof StaticCall,
 		);
 
-		return new MethodSummary($program, $closures, $calls, self::yields($node instanceof ArrowFunction
-			? $node->expr
-			: new Block($stmts)));
+		$body = $node instanceof ArrowFunction ? $node->expr : new Block($stmts);
+
+		return new MethodSummary(
+			$program,
+			$closures,
+			$calls,
+			self::yields($body),
+			BodyNodes::find([$body], static fn (AstNode $candidate): bool => $candidate instanceof Goto_, true) !== [],
+		);
 	}
 
 	/**

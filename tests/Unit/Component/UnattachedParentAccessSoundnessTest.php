@@ -74,6 +74,8 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 					143,
 					self::possiblyTip($attached . '; ' . $unread . '; the receiver may be another component'),
 				],
+				// aGotoSkippingAnAttach(): a body jumping to a label is not read
+				[self::possibly(), 150, self::possiblyTip($unread)],
 			],
 		);
 	}

@@ -897,6 +897,10 @@ trait CallableComposition
 			}
 		}
 
+		if ($this->summaries->of($closure)->jumps()) {
+			return Flow::of($this->unreadClosure($closureFrame, $entering));
+		}
+
 		$flow = $this->body(
 			$closureFrame,
 			$key,

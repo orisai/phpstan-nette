@@ -7,6 +7,8 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
+use function array_unique;
+use function array_values;
 use function dirname;
 use function implode;
 use function realpath;
@@ -45,6 +47,7 @@ trait DescribesRenderContexts
 
 			sort($variables);
 			sort($late);
+			$openings = array_values(array_unique($openings));
 			sort($openings);
 			$described[] = $context->getLabel() . ' ' . $context->getFile() . ': ' . implode(', ', $variables)
 				. ($late === [] ? '' : '; late: ' . implode(', ', $late))
