@@ -19,6 +19,8 @@ use PhpParser\PrettyPrinter\Standard;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function array_map;
 use function str_repeat;
+use function strlen;
+use function substr;
 
 final class SummaryBuilderTest extends BaseTestCase
 {
@@ -43,12 +45,12 @@ final class SummaryBuilderTest extends BaseTestCase
 			[
 				'call $this->cond()',
 				'leaf $this->cond();',
-				'call $this->other()',
-				'leaf $this->other();',
 				'branch if',
 				'  arm $this->cond()',
 				'    leaf $a = 1;',
 				'  arm $this->other()',
+				'    test call $this->other()',
+				'    test leaf $this->other();',
 				'    leaf $b = 1;',
 				'  arm else',
 				'    leaf $c = 1;',
@@ -140,6 +142,8 @@ final class SummaryBuilderTest extends BaseTestCase
 		);
 	}
 
+	// A match arm runs when the subject is identical to one of its conditions, which only the paths no earlier arm took
+	// test; a match without default throws when no arm is taken.
 	public function testOperandsThatMayNotRunAreBranches(): void
 	{
 		self::assertSame(
@@ -156,10 +160,11 @@ final class SummaryBuilderTest extends BaseTestCase
 				'    call $this->d()',
 				'leaf $this->a() && $this->b() ? $this->c() : $this->d();',
 				'call $this->e()',
-				'branch expression',
-				'  arm else',
+				'branch match',
+				'  arm $this->e() === 1',
 				'    call $this->f()',
 				'  arm else',
+				'    jump throw 1',
 				'leaf $x = match ($this->e()) {' . "\n" . '    1 => $this->f(),' . "\n" . '};',
 			],
 			self::program(
@@ -292,6 +297,10 @@ final class SummaryBuilderTest extends BaseTestCase
 						$condition,
 					))
 						. ($arm->fallsThrough() ? ' (falls through)' : '');
+					foreach (self::render($arm->getTest(), $depth + 2) as $line) {
+						$lines[] = $indent . '    test ' . substr($line, strlen($indent) + 4);
+					}
+
 					foreach (self::render($arm->getBody(), $depth + 2) as $line) {
 						$lines[] = $line;
 					}

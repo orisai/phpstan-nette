@@ -1926,48 +1926,51 @@ final class Composer
 		$switch = $node->getKind() === Branch::KIND_SWITCH;
 		$expression = $node->getKind() === Branch::KIND_EXPRESSION;
 
-		foreach ($states as $state) {
+		$testing = $states;
+		$carry = [];
+		foreach ($node->getArms() as $arm) {
+			$entry = $carry;
 			$carry = [];
-			$open = true;
-			foreach ($node->getArms() as $arm) {
-				$entry = $carry;
-				$carry = [];
-				if ($open) {
-					$condition = $arm->getCondition();
-					if ($condition === null) {
-						$holds = $expression ? null : true;
-					} else {
-						$holds = $this->hooks->condition($condition, $frame, $state);
-					}
+			if ($arm->getTest() !== [] && $testing !== []) {
+				$tested = $this->program($arm->getTest(), $frame, $testing);
+				$out->absorbExits($tested, $reason);
+				$testing = $tested->states(Flow::NEXT);
+			}
 
-					if ($holds !== false) {
-						$entry[] = $state;
-					}
-
-					if ($holds === true) {
-						$open = false;
-					}
+			$untaken = [];
+			foreach ($testing as $state) {
+				$condition = $arm->getCondition();
+				$holds = $condition === null
+					? ($expression ? null : true)
+					: $this->hooks->condition($condition, $frame, $state);
+				if ($holds !== false) {
+					$entry[] = $state;
 				}
 
-				if ($entry === []) {
-					continue;
-				}
-
-				$flow = $this->program($arm->getBody(), $frame, $entry);
-				foreach ($flow->buckets() as $bucket) {
-					$armStates = $flow->states($bucket);
-					if ($bucket === Flow::NEXT && $arm->fallsThrough()) {
-						$carry = $armStates;
-
-						continue;
-					}
-
-					$out->addAll($switch ? self::leavingSwitch($bucket) : $bucket, $armStates, $reason);
+				if ($holds !== true) {
+					$untaken[] = $state;
 				}
 			}
 
-			$out->addAll(Flow::NEXT, $carry, $reason);
+			$testing = $untaken;
+			if ($entry === []) {
+				continue;
+			}
+
+			$flow = $this->program($arm->getBody(), $frame, $entry);
+			foreach ($flow->buckets() as $bucket) {
+				$armStates = $flow->states($bucket);
+				if ($bucket === Flow::NEXT && $arm->fallsThrough()) {
+					$carry = $armStates;
+
+					continue;
+				}
+
+				$out->addAll($switch ? self::leavingSwitch($bucket) : $bucket, $armStates, $reason);
+			}
 		}
+
+		$out->addAll(Flow::NEXT, $carry, $reason);
 
 		return $out;
 	}

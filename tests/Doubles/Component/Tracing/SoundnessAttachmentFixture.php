@@ -74,6 +74,36 @@ final class SoundnessAttachmentFixture extends Control
 		$input->getForm();
 	}
 
+	public function anElseifConditionMayAttach(bool $flag): void
+	{
+		$input = new TextInput();
+		if ($flag) {
+			$input->getForm();
+		} elseif ($this->attaches($input)) {
+			$input->getForm();
+		}
+
+		$input->getForm();
+	}
+
+	public function aMatchArmConditionMayAttach(bool $flag): void
+	{
+		$input = new TextInput();
+		$value = match (true) {
+			$flag => 1,
+			$this->attaches($input) => 2,
+			default => 3,
+		};
+		$input->getForm();
+	}
+
+	private function attaches(IComponent $component): bool
+	{
+		$this->addComponent($component, 'condition');
+
+		return true;
+	}
+
 	private function attach(IComponent $component): void
 	{
 		$this->addComponent($component, 'attached');
