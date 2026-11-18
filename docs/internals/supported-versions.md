@@ -1,0 +1,395 @@
+Maintainer documentation; the user-facing guide is ../README.md.
+
+# Supported versions
+
+The library models the behaviour of the packages below (the presenter lifecycle, the add methods of forms, the code
+Latte generates, …) or calls their API. A release can change what is modelled, so every release of them is reviewed
+before the library claims to support it. This page holds the one record of what was checked, the procedure to check a
+new release, and the findings of the last review.
+
+## Versions
+
+One row per line of a package: the lowest release the library supports (what `composer.json` allows, the
+configuration guard's version rows aside) and the newest release whose changes were reviewed against the library.
+A line is the `major.minor` series that receives releases on its own. `–` marks a line `composer.json` allows but no
+profile installs and nobody reviewed: installing it fails the guard.
+
+| Package | Line | Lowest supported | Newest checked | Checked on |
+|---|---|---|---|---|
+| `phpstan/phpstan` | 2.3 | 2.3.5 | 2.3.6 | 2026-11-17 |
+| `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.15 | 2026-11-18 |
+| `nikic/php-parser` | 5.9 | 5.9.0 | 5.9.0 | 2026-11-18 |
+| `latte/latte` | 2.11 | 2.11.7 | 2.11.7 | 2026-11-17 |
+| `latte/latte` | 3.0 | 3.0.0 | 3.0.27 | 2026-11-17 |
+| `latte/latte` | 3.1 | 3.1.0 | 3.1.8 | 2026-11-17 |
+| `nette/application` | 3.1 | 3.1.15 | 3.1.15 | 2026-11-18 |
+| `nette/application` | 3.2 | 3.2.0 | 3.2.13 | 2026-11-18 |
+| `nette/application` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
+| `nette/component-model` | 3.0 | 3.0.3 | 3.0.3 | 2026-11-18 |
+| `nette/component-model` | 3.1 | 3.1.0 | – | – |
+| `nette/component-model` | 3.2 | 3.2.0 | 3.2.1 | 2026-11-18 |
+| `nette/component-model` | 4.0 | 4.0.1 | 4.0.2 | 2026-11-18 |
+| `nette/forms` | 3.1 | 3.1.15 | 3.1.15 | 2026-11-18 |
+| `nette/forms` | 3.2 | 3.2.0 | 3.2.10 | 2026-11-18 |
+| `nette/forms` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
+| `nette/di` | 3.1 | 3.1.3 | 3.1.10 | 2026-11-18 |
+| `nette/di` | 3.2 | 3.2.0 | 3.2.8 | 2026-11-18 |
+| `nette/utils` | 3.2 | 3.2.0 | 3.2.10 | 2026-11-18 |
+| `nette/utils` | 4.0 | 4.0.0 | – | – |
+| `nette/utils` | 4.1 | 4.1.0 | 4.1.6 | 2026-11-18 |
+| `nette/schema` | 1.2 | 1.2.0 | 1.2.5 | 2026-11-18 |
+| `nette/schema` | 1.3 | 1.3.0 | – | – |
+| `nette/schema` | 1.4 | 1.4.0 | 1.4.0 | 2026-11-18 |
+| `nette/caching` | 3.1 | 3.1.4 | 3.1.4 | 2026-11-18 |
+| `nette/caching` | 3.2 | 3.2.2 | 3.2.3 | 2026-11-18 |
+| `nette/caching` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
+| `nette/caching` | 3.4 | 3.4.0 | 3.4.3 | 2026-11-18 |
+| `kdyby/forms-replicator` | 2.0 | 2.0.0 | 2.0.0 | 2026-11-18 |
+| `kdyby/forms-replicator` | 3.0 | 3.0.0 | 3.0.1 | 2026-11-18 |
+| `shipmonk/dead-code-detector` | 0.15 | 0.15.0 | 0.15.1 | 2026-11-18 |
+| `shipmonk/dead-code-detector` | 1.4 | 1.4.2 | 1.4.2 | 2026-11-18 |
+
+Not listed: `symfony/polyfill-php80` (a polyfill, nothing modelled), `composer-runtime-api` (`InstalledVersions`, the
+install data), and the packages the library only names in a type or a message: `nette/http` (`FileUpload` in the
+upload controls' value types), `nette/security` (`User` of the template factory variables, read from the factory's
+own declaration), `tracy/tracy` (`Debugger::barDump()` in Latte's generated code, part of the Latte shapes). nette/http
+and nette/security behaviour is reached only through nette/application and nette/forms, whose rows cover it.
+
+The configuration guard narrows the Latte rows: Latte 3 needs nette/forms ≥ 3.1.7 and nette/application ≥ 3.1.6,
+Latte 3.1 needs both ≥ 3.2.7 (`LatteConfigurationCheck`). See [finding L3](#findings) on the Latte 3 floors.
+
+## What depends on each package
+
+Per package: what the library models or calls, and the classes and methods to diff when reviewing a release. The
+existing drift tests, which a review runs first, are named with it.
+
+### phpstan/phpstan
+
+The library reaches PHPStan internals where no public API exists (ruling 2026-11-18), listed with the reasons in
+[phpstan-workarounds.md](phpstan-workarounds.md) and [phpstan-engine.md](phpstan-engine.md). `PharServiceWiringTest`
+pins the phar service definitions per version. Diff in the phar:
+
+- `conf/parsers.neon` (`defaultAnalysisParser`, `pathRoutingParser`, the cached/rich/simple/php8 parsers, the
+  `cache.nodesByString*` parameters) and `conf/services.neon` (`cacheStorage`, `betterReflectionSourceLocator`,
+  `registry`, the `phpstan.parser.richParserNodeVisitor`, `phpstan.resultCacheValueExtension` and
+  `phpstan.resultCacheMetaExtension` tags);
+- `Parser\` (`PathRoutingParser`, `CachedParser`, `CleaningParser`, `RichParser`, `SimpleParser`),
+  `Type\FileTypeMapper` (the `PathRoutingParser` check, the `ftm-` key, the saved entry), `Analyser\NameScope`,
+  `PhpDoc\TypeNodeResolver`, `Cache\CacheStorage`, `Cache\FileCacheStorage`;
+- `Analyser\ResultCache\` (`ResultCacheManager` restore order, `ResultCacheMetaExtension`,
+  `ResultCacheValueExtension`, `FileContentHasher`), `AnalyserResultFinalizer`, `ValueDependencyCollector`,
+  `DependencyTracker`, `CollectedDataEmitter`, `Collectors\Collector` (its scope type), `Node\CollectedDataNode`;
+- `Command\BootstrapFilesRunner`, `File\FileFinder`, `File\FileExcluder`;
+- `Rules\Rule`, `MultipleNodeTypesRule`, `Registry`, `LazyRegistry`, `FixableNodeRuleError`, `NodeFix`,
+  `Rules\PhpDoc\VarTagTypeRuleHelper` and `WrongVariableNameInVarTagRule` (ported);
+- `Reflection\BetterReflection\BetterReflectionSourceLocatorFactory`, `OptimizedSingleFileSourceLocator`,
+  `Testing\TestCaseSourceLocatorFactory`, `DependencyInjection\Container::getExtensionsCollection()`;
+- `Node\InClassNode`, `PropertyAssignNode`, `MethodReturnStatementsNode`, `Analyser\ExprHandlerRegistry` and the call
+  handlers (first-class callables, partial application), `Type\Type` additions, `VerbosityLevel`.
+
+Also read the phpstan.org blog post of a new minor, and check which nikic/php-parser the phar bundles
+(`vendor/composer/installed.php` inside the phar).
+
+### phpstan/phpstan-nette
+
+The library patches it (`patches/phpstan-nette-conditional-dynamic-return-types.patch`, switching off its competing
+extensions). Check that the patch applies, diff `extension.neon` and the extensions the patch touches
+(component-model, form values, service locator), and update the range in the user guide's patch section
+(`docs/README.md`).
+
+### nikic/php-parser
+
+The library's own parsing and node handling; at runtime the copy the PHPStan phar bundles, in the tests the vendor
+copy, so the require-dev floor follows the lowest PHPStan's bundled version. Diff `Node\Expr\CallLike` (`getArgs()`,
+`isFirstClassCallable()`, `isPartialFunctionApplication()`), `Arg`, `ArgPlaceholder`, `VariadicPlaceholder`,
+`ParserFactory`, `NodeTraverser`, `NodeVisitor`, `NodeFinder`, `PrettyPrinter\Standard` (its output), `Modifiers` and
+new or reshaped node classes.
+
+### latte/latte
+
+The compile of every template and the post-processing of its generated code ([latte-versions.md](latte-versions.md)):
+the shape families, `FamilyPatterns` and the eliminators, `FilterRewriter`, the forms extraction, the facts read from
+the node tree, the engine harvest. The stock filter and function tables are read from the installed engine, so only
+closure-backed entries have stand-ins. Besides the general procedure:
+
+1. Compile the fixtures and the harvested corpus with both releases and diff the generated code; give every new shape
+   a `FamilyPatterns` entry, an eliminator unit test and a typed spawn fixture
+   (`tests/Integration/Latte/Latte3/EchoEscapingPositionsSpawnTest`).
+2. Refresh the corpus (`make corpus-harvest` + `make corpus-manifest`, one commit per profile) and compare its findings
+   on both releases.
+3. Update the shape provenance in [latte-versions.md](latte-versions.md#known-limitations) and the user guide's
+   known limitations.
+
+Diff, per line:
+
+- 2.11: `Engine` (`$functions`, `filters`, `onCompile`, `getCompiler()`), `Compiler/Compiler.php`, `Parser.php`,
+  `PhpWriter.php`, `MacroTokens.php`, `MacroNode.php`, `Token.php`, `Macros/CoreMacros.php`, `BlockMacros.php`,
+  `MacroSet.php`, `Runtime/Defaults.php`, `Filters.php`, `FilterExecutor.php`, `Template.php`, `CachingIterator.php`,
+  `FilterInfo.php`, `Html.php`.
+- 3.0: `Engine` (`parse()`, `applyPasses()`, `generate()`, `getTemplateClass()`, `$features`, `$filters`, `$syntax`,
+  `$contentType`), `Feature.php`, `Extension.php`, `Compiler/TemplateParser.php`, `TemplateParserHtml.php` (the
+  unknown-tag messages, the head), `TemplateGenerator.php` (the method layout, line markers), `Tag.php`,
+  `TagParser.php`, `TagLexer.php`, `PrintContext.php`, `Escaper.php`, `Block.php`, `Compiler/Nodes/**`,
+  `Essential/CoreExtension.php`, `Passes.php`, `Filters.php`, `CachingIterator.php`, the mirrored
+  `Essential/Nodes/{Var,Parameters,VarType,TemplateType}Node.php`, the include-family, block and attribute nodes,
+  `TranslatorExtension.php`, `RawPhpExtension.php`, `Sandbox/`, `Runtime/{Template,FilterExecutor,FunctionExecutor,
+  FilterInfo,Filters,Helpers}.php`, `attributes.php`.
+- 3.1: the 3.0 list without `Feature.php` and `Runtime/Filters.php`, plus `enums.php`, `Helpers.php`
+  (`resolveParams()`), `Runtime/HtmlHelpers.php`, `XmlHelpers.php`, `Essential/WhitespaceMinifier.php`,
+  `Compiler/Dedent.php`, `Essential/Nodes/CustomFunctionCallNode.php`, `Compiler/Nodes/Html/{ExpressionAttributeNode,
+  TagNode}.php`, the PHP placeholder nodes, `Engine::getAttributeContentTypes()`.
+
+The Latte bridges of nette/application, nette/forms and nette/caching produce generated code too; review them with
+their package.
+
+### nette/application
+
+The presenter and control lifecycle and the render paths ([tracing.md](tracing.md#the-nette-lifecycle), `NetteModel`),
+the template factory variables (`FactoryProvidedVars`), discovery formulas (`FormulaVocabulary`), `#[TemplateVariable]`,
+the UI Latte bridge. `NetteModelFreshnessTest`, `ModelledNetteMethodsParityTest`, the lifecycle and factory parity
+tests (`tests/Integration/Latte/Parity/`) and `ComponentModelApiFreshnessTest` run the installed code. Diff:
+
+- `UI\Presenter`: `run()` (step order, the `onStartup`/`onRender`/`onShutdown` positions, autoload, canonicalize,
+  HEAD, the AJAX snippet send, `MaxSwitches`), `initGlobalParameters()`, `sendTemplate()`, `completeTemplate()`,
+  `setView()`, `changeAction()`, `switch()`, `forward()`, `redirectUrl()`, `sendResponse()`, `sendJson()`,
+  `sendPayload()`, `terminate()`, `canonicalize()`, `lastModified()`, `restoreRequest()`, `detectedCsrf()`,
+  `checkHttpMethod()`, `processSignal()`, `formatTemplateFiles()`, `formatLayoutTemplateFiles()`,
+  `findTemplateFile()`, `findLayoutTemplateFile()`, `setLayout()`, `createTemplate()`, `formatTemplateClass()`,
+  `injectPrimary()`, `getTemplateFactory()`;
+- `UI\Component`: `tryCall()`, `checkRequirements()`, `signalReceived()`, `formatSignalMethod()`, `getPresenter()`,
+  `getPresenterIfExists()`, `getUniqueId()`, `error()`, `redirect()`, `link()`, `validateParent()`, `loadState()`,
+  `saveStatePartial()`, whether it uses `SmartObject`;
+- `UI\Control` (`createTemplate()`, `getTemplate()`, `setTemplateFactory()`, `formatTemplateClass()`,
+  `checkTemplateClass()`, `templatePrepareFilters()`, `flashMessage()`), `UI\ComponentReflection`, `UI\AccessPolicy`,
+  `Attributes\` (`Requires`, `CrossOrigin`, `TemplateVariable`), `UI\Form`, `UI\Multiplier`, `UI\Link`,
+  `LinkGenerator`, `Responses\TextResponse`;
+- `Bridges\ApplicationLatte\`: `TemplateFactory` (`createTemplate()`, `injectDefaultVariables()`), `DefaultTemplate`,
+  `Template`, `LatteFactory`, `UIExtension` (`getTags()`, `getFilters()`, `getFunctions()`, `getProviders()`),
+  `UIMacros` and `UIRuntime` (Latte 2), `Nodes/`; `Bridges\ApplicationDI\LatteExtension`.
+
+### nette/component-model
+
+The component tree, attachment (`ParentAccessors`, [component.md](component.md)), the typed component access
+(`ComponentModelAccessDynamicReturnTypeExtension`). `ComponentModelApiFreshnessTest` runs the installed code. Diff
+`Container` (`addComponent()`, `removeComponent()`, `getComponent()`, `createComponent()`, `getComponents()`,
+`getComponentTree()`, `validateChildComponent()`, `__clone()`), the `ArrayAccess` trait, `Component` (`setParent()`,
+`lookup()`, `lookupPath()`, `monitor()`, `unmonitor()`, `validateParent()`), `IComponent::NameSeparator`, `IContainer`,
+and whether `Component` uses `SmartObject`.
+
+### nette/forms
+
+Form shapes, value types, rules, the forms Latte bridge ([forms.md](forms.md), [latte-forms.md](latte-forms.md)).
+`VendorCatalogFreshnessTest` pins the stub's restated member tags and the `FormValueTypeCatalog` methods against the
+installed `Container`. Diff:
+
+- `Container`: every `add*()` (name, return type, the modifiers its body applies), `getValues()`,
+  `getUntrustedValues()`, `getUnsafeValues()` (signature, default `$returnType`, mapped type, nested containers, the
+  array spelling), `setMappedType()`, `getComponents()`, `getControls()`, `validate()`, the handler argument
+  resolution, `__call()`;
+- `Form` (rule constants, `ProtectorId`, `addProtection()`, the events, `@property` tags), `Rules` (`addRule()`,
+  `setRequired()`, conditions, filters), `Validator` (which validators cast), `Helpers` (`tryEnumConversion()`,
+  `extractHttpData()`, `getSingleType()`);
+- `Controls\*`: `getValue()`, `setValue()`, `setNullable()`, `isNullable()`, the choice controls' items and parts,
+  `DateTimeControl` formats, the buttons' `onClick`, the class docblocks the stub restates;
+- `Bridges\FormsLatte\`: `FormsExtension` (`getTags()`, `getProviders()`), `Nodes/*` (`print()`, the `FormNode`
+  modes), `Runtime`, `FormMacros` (Latte 2).
+
+### nette/di
+
+The container analysis ([dic.md](dic.md)): the compiled containers' metadata and the `Container` lookups typed from
+it, the dead-code usage of the generated factory methods. Diff `Container` (`getService()`, `getByName()`,
+`createService()`, `getServiceType()`, `hasService()`, `isCreated()`, `getByType()`, `createInstance()`,
+`findByType()`, `findByTag()`, `getParameters()`, `getParameter()`, `getServiceDescriptors()`, `addService()`,
+`removeService()`, `$aliases`, `$tags`, `$wiring`, `$names`, `$types`, `$factories`), the generated container
+(`PhpGenerator`, `ContainerBuilder::exportMeta()`, `Autowiring::getClassList()`, `Extensions\DIExtension`,
+`Extensions\ParametersExtension`, `Definitions\*Definition::generateMethod()`) and `ContainerLoader`.
+
+### nette/utils
+
+Form values (`ArrayHash`), date controls (`DateTime`), labels and controls (`Html`); the library also calls
+`FileSystem`, `Strings`, `Finder`. Diff `ArrayHash`, `Html`, `DateTime`, `Type`, `Iterables::repeatable()`,
+`Callback::toReflection()` and the `SmartObject` trait (events and magic properties of the modelled classes).
+
+### nette/schema
+
+`Configuration` validates the `orisai.nette` options with it. Diff `Expect` (`structure()`, `string()`, `bool()`,
+`anyOf()`, `arrayOf()`, `listOf()`), `Elements\Type` and `Structure` (`required()`, `nullable()`),
+`Processor::process()` and `onNewContext`, `Context::$path`, the `ValidationException` message.
+
+### nette/caching
+
+The `{cache}` tag of the Latte compile: `DeterministicCacheNode` replaces the bridge's node and its random key, and
+the compile cache salts the installed version. Diff `Bridges\CacheLatte\CacheExtension`, `Nodes\CacheNode` (its
+properties and `print()`, the `createCache()` key argument), `Runtime`, `CacheMacro` (Latte 2) and
+`Storages\DevNullStorage`.
+
+### kdyby/forms-replicator
+
+Replicator containers in form shapes (`FormReplicatorCatalog`, `ReplicatorMethodReturnTypeExtension`). Diff
+`Replicator\Container`: `register()` (the `addDynamic` method and its factory argument), the constructor,
+`setFactory()`, `createOne()`, `getContainers()`, `getButtons()`, `createContainer()`, `remove()`, the absence of a
+`getValues()` override, the `SubmitButton` extension methods and the class docblock.
+
+### shipmonk/dead-code-detector
+
+`DicUsageProvider` (`src/Dic/DeadCode/`). Diff `Provider\MemberUsageProvider`, `ActivatableUsageProvider`,
+`NetteUsageProvider` (its overlap with the library's provider), `Graph\ClassMethodUsage`, `ClassMethodRef`,
+`UsageOrigin::createVirtual()`, `Provider\VirtualUsageData`, the `shipmonk.deadCode.memberUsageProvider` tag and
+`Rule\DeadCodeRule`.
+
+## The guard
+
+`tests/Unit/Support/SupportedVersionsTest.php` reads the table above; there is no second list. In every profile it
+fails when an installed package belongs to no line of the table, to a line with no checked release, or is newer than
+the newest checked release of its line — a patch release included — and its message says what to do. It also fails
+when the lowest supported release of a package `composer.json` requires is not the declared floor, when a lowest
+supported release falls outside the `composer.json` constraint, and when a package `composer.json` requires (PHP and
+`symfony/polyfill-php80` aside) has no row. A package a profile does not install is skipped.
+
+The table is parsed rather than generated from a PHP constant: one source, readable where the procedure is, and a
+review ends with an edit of this page only.
+
+## Checking for new releases
+
+List the releases newer than the installed ones, per profile (`COMPOSER` and `COMPOSER_VENDOR_DIR` as `make` sets
+them for `PROFILE=<name>`):
+
+```
+composer outdated --direct --all --format=json
+composer show --all <package>
+```
+
+`outdated` reports the newest release `composer.json` allows; `show --all` lists every release, so a patch release of an
+older line (e.g. latte/latte 3.0.x beside 3.1.x) is seen too. A release outside the `composer.json` constraint (a new
+major, latte/latte 3.2 behind the `conflict`) is a support decision, not a check.
+
+To review a release:
+
+1. Read its release notes (GitHub releases of the package) and, for PHPStan, the phpstan.org blog post of the minor.
+2. Read the package's documentation of what the library models (doc.nette.org, latte.nette.org, phpstan.org) for
+   added, changed and removed features.
+3. Diff the classes listed for the package below between the newest checked release and the new one, e.g.
+   `git diff v3.1.8 v3.1.9 -- src/Latte/Essential/` in a clone of the package.
+4. Install the release in its profile (`make update`, `make profile PROFILE=<name>`), run `make phpstan` and
+   `make tests` there, and the package's extra steps below.
+5. Support what was added or changed, or record it under [findings](#findings) when it needs a decision; then raise
+   the newest checked release and the date in the table, in the same commit as the support.
+
+## Findings
+
+The review of 2026-11-18 compared the library with the installed releases of every row above (all profiles) and
+their release notes. Upstream releases newer than the table:
+
+| Package | Release | Status |
+|---|---|---|
+| `latte/latte` | 3.1.9 | not yet checked: diverged from the 3.1.8 tag; read from source only — `n:attr` prints a `tag:` argument and checks URLs, `{include …\|noescape}` emits a content-filter closure, new `HtmlHelpers` (`convertHtmlToRcData()` can appear in generated code), partial function application on PHP 8.6 |
+| `nette/caching` | 4.0.0 | outside `require-dev` `^3.1.4`, but nothing stops a consumer installing it: `CacheNode` has no `$endLine` but `$tagRanges`, which `DeterministicCacheNode::of()` does not copy (read from source only) |
+
+Every other package's newest release is the one checked. Each finding: package and version, what changed, what the
+library does today, the proposed support.
+
+Implemented in this review:
+
+- **L1** nette/application 3.1–3.3 with Latte 2: `TemplateFactory` registers `isLinkCurrent()` and
+  `isModuleCurrent()` for a presenter; the Latte 2 function table lacked them, so both were `function.notFound`. Now
+  typed stand-ins as on Latte 3.
+- **L2** nette/application 3.2+ with Latte 3: `UIExtension` registers `|absoluteUrl` for a presenter; it was an unknown
+  filter. Now `Helpers::absoluteUrl()` from nette/application 3.2 on. Both pinned by
+  `PresenterTemplateCallablesParityTest`, which runs the registrations on the installed release.
+- **A1** nette/application 3.3: `UI\Component` uses `SmartObject` itself (component-model 4 dropped it).
+  `NetteModelFreshnessTest` read every method body from the class's file, so trait methods were sliced from the wrong
+  lines and its `__call`/`__get`/`__set` went unreviewed; it now reads the method's own file (and lists the
+  SmartObject methods of the older profiles the fix exposed).
+- **D1** Stale version facts corrected: `addService()` writes `$instances`/`$factories` on nette/di 3.2 ([dic.md](dic.md));
+  `getPresenter()` declares `bool $throw` again on nette/application 3.2 (component.md, `ParentAccessors`);
+  `{ifCurrent}` is dropped by nette/application 3.3, not by Latte 3 (`Latte3Compiler`); nette/forms 3.3 removed
+  `getValues(true)` ([forms.md](forms.md)).
+
+For the owner — a design decision, or larger than a catalogue entry:
+
+Latte
+
+- **L3** latte/latte 3.0.0–3.0.25 and 3.1.0–3.1.3 lack `Latte\Feature` and `Engine::$features`, which
+  `Latte3Compiler::createFixedEngine()`, `createHarvestedEngine()` and `Latte3EngineReader` use unconditionally: an
+  internal error on the first compile. `composer.json` and the configuration guard allow them. Raise the floors to
+  3.0.26 and 3.1.4 (composer, guard, table), or add a pre-`Feature` path (`setStrictTypes()`).
+- **L4** latte/latte 3.0/3.1: the harvest copies extensions, functions, providers and features, not
+  `setContentType()` or `setSyntax()`; a text-mail or double-brace engine compiles as single-brace HTML. Read both
+  private properties in the engine readers, apply them, salt them — or document as a limitation.
+- **L5** latte/latte 3.0/3.1 without mbstring: `CoreExtension` registers throwing closures for `capitalize`,
+  `firstLower`, `firstUpper`, `lower`, `upper` (and `webalize` without nette/utils); the Latte 3 table has no fallback,
+  so `FilterTable` throws a `LogicException`. Add fallbacks as the Latte 2 adapter has, or a guard message.
+- **L6** latte/latte 3.1: `Feature::Dedent` and `Feature::MigrationWarnings` are copied from the harvest but have no
+  fixture outside the corpus.
+- **L7** nette/application 3.3: `TemplateFactory` no longer adds `UIExtension`; `Latte3EngineReader` still appends
+  `UIExtension(null)` to a harvested engine without one, hiding the runtime failure of `{link}`/`{control}` with a
+  `LatteFactory` that does not add it. Append only below 3.3 (adds findings).
+
+nette/application
+
+- **N1** 3.2+: `formatTemplateFiles()`/`formatLayoutTemplateFiles()` fall back to templates next to the presenter
+  (`<dir>/<view>.latte`, `@layout.latte` up the module levels) when no `templates/` directory exists — the recommended
+  layout of 3.2/3.3. `FormulaVocabulary` emits only `templates/` candidates, so such presenters get wrong views and
+  layouts. Add the branch gated on 3.2 and a `FormulaParityTest` case.
+- **N2** 3.3: `sendTemplate()` calls the overridable `completeTemplate()`; a first-party override setting variables or
+  the file is not run by the trace.
+- **N3** all: `tryCall()` runs `checkRequirements()` before each action, render and signal method; the lifecycle runs
+  it once per class.
+- **N4** all: `detectedCsrf()` always ends the request, `canonicalize()`, `lastModified()` and `restoreRequest()` may;
+  the model lets the path run on. `switch()` outside action/render throws. 3.3 caps switches at 20
+  (`Lifecycle::MAX_SWITCHES` is 5).
+- **N5** all: the steps of `Presenter::run()` the lifecycle omits — `AccessPolicy` and `checkHttpMethod()` (3.2+),
+  the `onStartup`/`onRender`/`onShutdown` handlers, persistent-component autoload, the AJAX snippet render before
+  `shutdown()` (worth a known-limitations entry).
+- **N6** 3.2+: `#[Requires]` (`AccessPolicy`) restricts actions, methods and signals; not modelled (only drops paths).
+- **N7** all: `setLayout()` and `$layout` are not modelled: `setLayout('admin')` and a path layout are not linked.
+- **N8** component-model 3.1+: `getComponentTree()` is not typed; 4.0 `getComponents()` with arguments always throws
+  (an optional rule).
+- **N9** all: public methods reaching `getPresenter()`/`getUniqueId()` without a direct `lookup()` (`link()`,
+  `redirect()`, `flashMessage()`, …) also throw on a detached component; outside the attachment table.
+
+nette/forms
+
+- **F1** 3.2+: `getUntrustedValues()` defaults `$returnType` to null and so applies `setMappedType()`;
+  `getUntrustedValues(null)` and `getUnsafeValues(null)` apply it on every version. The library applies it only to
+  `getValues()` (`FormGetValuesDynamicReturnTypeExtension`, `FormAccessExpressionTypeResolver`): a wrong type. The
+  fixtures pinning the current answer (`MFormSetMappedTypeGetValues`, `Inference/Fixtures/Type/MappedType.php`) run
+  on every profile and need per-version expectations.
+- **F2** all: a nested container's own `setMappedType()` is ignored by the values projection (`FormValuesProjector`);
+  vendor returns the mapped object. Mirror `replicatorItemType()`.
+- **F3** 3.2+: `Helpers::tryEnumConversion()` maps values onto backed-enum properties (int-backed from 3.2.10);
+  `FormValuesMappedTypeRule` reports them as not accepted.
+- **F4** all: `:integer`/`:float` cast only when validation passes; the cast type is given in `onError`,
+  `onValidate` and `getUntrustedValues()` too.
+- **F5** 3.3: `addSubmit($name, $caption, $onSubmit)` registers a click handler; only `onClick[] =` is recognised.
+- **F6** 3.3: `{form scope x}` inside another form is the enclosing form's container `x`; `NodeFormSiteCollector`
+  opens a new form site.
+- **F7** all: `addRule(Form::Filled)` is `setRequired()`; only `setRequired()` narrows.
+- **F8** 3.2+: `UploadControl::getValue()` is never null unless `setNullable()` (new on it); `addMultiUpload()` before
+  submission returns a single empty `FileUpload`. The catalog types are those of 3.1.
+- **F9** 3.3: `Form::Enum` is not in the rule catalog (a narrowing, not a cast); unknown choice part keys now throw in
+  `getControlPart()`/`getLabelPart()`.
+- **F10** all: a default written with `setDefaults()` is read back unconverted (an int from a text input), contrary to
+  forms.md's claim that read types are sound regardless of submission; kdyby's `setFactory()` is not modelled.
+
+PHPStan, php-parser, DI, caching, dead-code detector
+
+- **P1** phpstan 2.3.0: `MultipleNodeTypesRule` lets `LatteInternalAccessRule`, `FormShapeUnknownAccessRule`,
+  `FormExistenceCheckConstantRule` and `LatteVarTypeExpressionRule` register on their concrete nodes instead of
+  filtering `Expr`/`Stmt`.
+- **P2** php-parser 5.9 (bundled by PHPStan 2.3.5+): `CallLike::getArgs()` asserts no partial application; about 86
+  `isFirstClassCallable()` guards before `getArgs()` should be `isPartialFunctionApplication()` (exposure low while
+  `php` stops at 8.4).
+- **P3** phpstan 2.3.6: `CollectedDataNode::iterate()`, the `Type` arithmetic methods (for `AssignedValueTyper`), float
+  ranges — each needs the floor raised to 2.3.6.
+- **P4** nette/di 3.2.4+: lazy services compile to `newLazyGhost()` closures; `ContainerUsageVisitor` does not bind the
+  closure's `$service`, so their constructors and setups are not marked used.
+- **P5** nette/di 3.1.10+: `Container::getParameter()` is not typed, dynamic parameters are missing from the metadata
+  snapshot.
+- **P6** nette/di 3.2.7/3.2.8: `getServiceDescriptors()`, the `$names` map (`getServiceNames()` returns `pDO` for
+  `PDO`), `PsrContainer::get()`.
+- **P7** nette/caching 4.0: see the table above — copy `tagRanges`, or wrap the original node; and a `require`/`conflict`
+  decision.
+- **P8** shipmonk/dead-code-detector 1.4.2: `ActivatableUsageProvider` (absent in 0.15); shipmonk's
+  `NetteUsageProvider` `containerNeonPaths` overlaps `DicUsageProvider` (worth a sentence in dic.md).
+- **P9** nette/schema 1.4: `description()` and JSON-schema export could document the options (floor 1.4).

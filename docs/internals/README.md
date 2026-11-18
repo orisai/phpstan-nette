@@ -17,6 +17,8 @@ Architecture, invariants, cache design, test layout and known limitations, for s
 - [latte-versions.md](latte-versions.md) – Latte 2/3 version seam, shape families, the Latte 3 compile, the upstream
   template corpus
 - [latte-forms.md](latte-forms.md) – the bridge checking form control names in templates
+- [supported-versions.md](supported-versions.md) – the newest release of every modelled package checked, per line, the
+  guard failing on a newer one, the review procedure and its findings
 - [phpstan-workarounds.md](phpstan-workarounds.md) – workarounds of PHPStan limitations and the upstream wishlist
 - [phpstan-engine.md](phpstan-engine.md) – PHPStan engine behaviour the code relies on: foreign ASTs, the result cache,
   rule and extension dispatch
