@@ -74,17 +74,29 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   that is never called, an unused static method — contributes nothing: no template file, signal wiring or template
   class is taken from it. Where the tracer knows such code is dead and a dead-code detector cannot determine it, the
   library should make that knowledge available to it.
-- **`setView()`/`changeAction()` sets a view, it is not an action of its own** (2026-11-18). The written view is
-  reached from the path that writes it.
+- **`setView()` sets a view; `changeAction()` sets the action and the view** (2026-11-18, corrected 2026-11-19).
+  A view written by `setView()` is no action of its own: it is reached from the path that writes it. An action
+  written by `changeAction()` is the action from there on, so written before the action step it decides which
+  `action<Name>()` runs. What each does in every lifecycle step is taken from the real framework, per supported
+  version, not assumed.
+- **`setView()`/`changeAction()` in a constructor or an inject method has no effect and is reported as such**
+  (2026-11-19). The request sets action and view afterwards.
+- **Inject methods and inject properties are additional constructors** (2026-11-19). The library declares both to
+  PHPStan, also where phpstan/phpstan-nette already declares one of them; the duplicate is kept.
+- **A template set only in code that cannot be reached keeps its link, with certainty "never"** (2026-11-19). A
+  `setFile()` after a redirect or a throw inside a method that runs was meant to be used; the template stays linked
+  to its renderer and the finding says it is never rendered. An orphan template is one nothing ever linked. This
+  differs from a body no path enters, which contributes nothing.
 - **Every action is traced individually, also when one template file is set for all of them** (2026-11-18). A file
   set in a shared method (`startup`, `beforeRender`, and any later point — the file can still change until the
   template is really rendered, `afterRender` included) is what each action's path renders, and each path is checked
   on its own so a defect on some paths only is reported.
-- **PHPStan's own inference is preferred over re-implementing it** (2026-11-18, direction, not yet scheduled). Where
-  the tracer's own typing re-implements what PHPStan's Scope already does (generics inference including inference of
-  `new Foo()` from later usages, narrowing, extensions' dynamic return types), it loses precision. Using PHPStan's
-  result is the goal; the cost is not known and an earlier ruling went the other way, so this is a direction to cost
-  out, not to act on yet.
+- **Values are typed by PHPStan's own scope** (2026-11-18, decided 2026-11-19). The tracer's own typing re-implements
+  what PHPStan's scope already does and loses precision, so values assigned to templates are typed by a per-body
+  PHPStan scope, also at the extra time cost. The result is cached per body, keyed on the body and the PHPStan
+  configuration. Literal types are taken exactly as PHPStan gives them, not generalised. Where the scope-free typer
+  was narrower (an inherited body typed for the traced subclass), the precision is given up and documented as a
+  limitation unless it is simple to keep.
 - **PHPStan's internal APIs are acceptable where no public one exists** (2026-11-18). They rarely change and are
   rarely removed without an alternative. Each use is covered by the newest-checked-PHPStan guard, so a release that
   may have changed one fails a test until it is reviewed.
