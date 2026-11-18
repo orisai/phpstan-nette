@@ -542,7 +542,8 @@ targets, signal wiring) read the statements.
 - A presenter path renders its own template at the end (`sendTemplate`), with the view it was sent with and the file
   `setFile()` gave, or the view's convention template; a control renders at its explicit calls. The own template's
   file is a path variable (`LatteTraceHooks::VAR_FILE`), so a conditional `setFile()` forks the path instead of
-  joining two files into an unknown one; a non-literal argument is the opaque file.
+  joining two files into an unknown one; a non-literal argument is the opaque file. Another template object (the
+  one `createTemplate()` builds included) joins different files as the alternatives of both.
 - A method no path entered that sets the view or the own template's file is a render-target opener: a caller outside
   may make any path render what it sets ([latte.md](latte.md#which-paths-render-a-candidate)).
 - What a method no path entered registers on the own template is added as maybe — `in Class::method(), which no

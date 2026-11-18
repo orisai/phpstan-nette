@@ -1756,6 +1756,8 @@ The trace observes each of those calls on the paths that run it ([tracing.md](tr
   of every view; a control's is a candidate of each render method running it;
 - code no path runs (after a redirect or a throw, an overridden method nothing calls) gives no site at all.
 
+A site is one finding however many paths run it: the discovery opaques are distinct by reason and line.
+
 ### Views: method-derived, write-derived, file-derived
 
 A view enters the set from three channels: an `action<View>`/`render<View>` method; a literal
@@ -1791,7 +1793,11 @@ path renders which file, and the discovery fact is reconciled with them after th
   functions*);
 - a file argument that is not one literal is read for the files it may name (`TemplatePathResolver`): every
   alternative of a `??`, a `?:` or a local assigned more than once, the return values of a method of the traced
-  object (late-bound, so a followed vendor body reaches the subclass's override), and a pattern where some parts are
+  object (late-bound, so a followed vendor body reaches the subclass's override), the name of a class
+  (`static::class`, `$this::class`, `get_class($this)` and `get_called_class()` the traced class, `self::class` the
+  class whose source holds it), its last `explode()` segment (`array_pop()`, `end()`) and `lcfirst()`, `ucfirst()`,
+  `Strings::firstLower()`, `Strings::firstUpper()` of it, so a base class's `createTemplate()` naming the file after
+  `static::class` names each subclass's own file, and a pattern where some parts are
   not literal (`__DIR__ . '/pdf/agreement-' . $type . '.latte'`, `sprintf('%s/pdf/%s.latte', __DIR__, $name)`: `*`
   for each unknown part of a `.latte` file name in a literal directory; an unknown directory part, and a name unknown
   but for its suffix (`__DIR__ . '/' . $name . '.latte'`), leave the file unknown). Every existing file a render names this way is a chosen candidate of the view rendering it
@@ -1800,7 +1806,9 @@ path renders which file, and the discovery fact is reconciled with them after th
   literal, the listing digest of a pattern's directory) join the facts' existence set, so creating or deleting a
   matching template recomputes the facts (`RendererVariablesInvalidationTest::
   testTemplateMatchingAPathPatternCreatedAndDeleted`). A render naming alternatives reaches the templates any of them
-  matches; one with an unknown alternative reaches every template of its renderer, as an opaque file did;
+  matches; one with an unknown alternative reaches every template of its renderer, as an opaque file did. Paths
+  setting different files on one template object join as the alternatives of both, a path setting none as an
+  unknown one (`TemplateFiles::either()`), and a literal alternative some render names chooses that candidate;
 - a first-party method no lifecycle path calls that sets the view or the own template's file opens the answer
   (`PhpRenderFacts::getRenderTargetOpeners()`, shown by `dumpLatteRenderFacts()`): its files are chosen, and no record of
   the class is `never`.

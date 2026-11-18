@@ -550,6 +550,160 @@ PHP);
 		);
 	}
 
+	// A base control's createTemplate() override, not calling parent::createTemplate(), sets a file named after the
+	// concrete class, or a shared one: each subclass renders it with what the override assigns.
+	public function testAFileACreateTemplateOverrideNamesAfterTheClass(): void
+	{
+		$this->project->write('src/Menu/BaseControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Menu;
+
+/**
+ * @property-read \Nette\Bridges\ApplicationLatte\Template $template
+ */
+abstract class BaseControl extends \Nette\Application\UI\Control
+{
+
+	public function createTemplate(?string $class = null): \Nette\Application\UI\Template
+	{
+		$template = parent::createTemplate();
+		assert($template instanceof \Nette\Bridges\ApplicationLatte\Template);
+		$template->setFile($this->templatePath());
+
+		return $template;
+	}
+
+	protected function templatePath(): string
+	{
+		$reflector = new \ReflectionClass($this);
+
+		return dirname((string) $reflector->getFileName()) . '/' . lcfirst($reflector->getShortName()) . '.latte';
+	}
+
+	public function render(): void
+	{
+		$this->template->render();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Menu/BaseMenuControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Menu;
+
+abstract class BaseMenuControl extends BaseControl
+{
+
+	private \Nette\Bridges\ApplicationLatte\TemplateFactory $templateFactory;
+
+	public function __construct(\Nette\Bridges\ApplicationLatte\TemplateFactory $templateFactory)
+	{
+		$this->templateFactory = $templateFactory;
+	}
+
+	public function createTemplate(?string $class = null): \Nette\Application\UI\Template
+	{
+		$template = $this->templateFactory->createTemplate();
+		$parts = explode('\\', static::class);
+		$className = array_pop($parts);
+		if ($className !== '') {
+			$fileName = \Nette\Utils\Strings::firstLower($className);
+			if (file_exists(__DIR__ . '/' . $fileName . '.latte')) {
+				$template->setFile(__DIR__ . '/' . $fileName . '.latte');
+			} elseif (file_exists(__DIR__ . '/default.latte')) {
+				$template->setFile(__DIR__ . '/default.latte');
+			}
+		}
+
+		$template->items = ['a' => 'b'];
+		$template->activeItem = static fn (string $url): bool => $url !== '';
+
+		return $template;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Menu/ProjectMenuControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Menu;
+
+final class ProjectMenuControl extends BaseMenuControl
+{
+
+}
+
+PHP);
+		$this->project->write('src/Menu/PlainMenuControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Menu;
+
+final class PlainMenuControl extends BaseMenuControl
+{
+
+}
+
+PHP);
+		$this->project->write(
+			'src/Menu/projectMenuControl.latte',
+			"{foreach \$items as \$item}{\$activeItem(\$item)}{/foreach}\n{\$missing}\n",
+		);
+		$this->project->write('src/Menu/default.latte', "{foreach \$items as \$item}{\$item}{/foreach}\n");
+
+		self::assertSame(
+			[
+				'Menu/BaseMenuControl.php:23 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | setFile argument is not statically resolvable.',
+				'Menu/PlainMenuControl.php:5 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | setFile argument is not statically resolvable.',
+				'Menu/ProjectMenuControl.php:5 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | setFile argument is not statically resolvable.',
+				'Menu/projectMenuControl.latte:2 variable.undefined Undefined variable: $missing',
+			],
+			$this->analyse([], ['Menu\\BaseControl' => 'dirname-lcfirst']),
+		);
+	}
+
+	// One setFile() call site is one finding, however many paths run it.
+	public function testAnOpaqueFileEveryActionSetsIsReportedOnce(): void
+	{
+		$this->project->write('src/OpaquePresenter.php', self::presenter('OpaquePresenter', <<<'PHP'
+	public bool $custom = false;
+
+	public function actionA(): void
+	{
+	}
+
+	public function actionB(): void
+	{
+	}
+
+	public function renderC(): void
+	{
+	}
+
+	protected function afterRender(): void
+	{
+		parent::afterRender();
+		if ($this->custom) {
+			$this->template->setFile(__DIR__ . '/templates/' . $this->getName() . '/' . $this->getView() . '.latte');
+		}
+	}
+PHP));
+		$this->project->write('src/templates/Opaque/a.latte', "a\n");
+		$this->project->write('src/templates/Opaque/b.latte', "b\n");
+		$this->project->write('src/templates/Opaque/c.latte', "c\n");
+
+		self::assertSame(
+			[
+				'OpaquePresenter.php:27 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | setFile argument is not statically resolvable.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testFirstPartyEarlyTerminatingCallsAndInjectMethodsOfControls(): void
 	{
 		$this->project->write('src/DenyPresenter.php', self::presenter('DenyPresenter', <<<'PHP'
@@ -621,9 +775,10 @@ PHP;
 
 	/**
 	 * @param array<string, mixed> $parameters
+	 * @param array<string, string> $formulas
 	 * @return list<string>
 	 */
-	private function analyse(array $parameters = []): array
+	private function analyse(array $parameters = [], array $formulas = []): array
 	{
 		$result = $this->project->analyse(
 			$parameters + ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
@@ -635,6 +790,7 @@ PHP;
 							'discovery' => [
 								'enabled' => true,
 								'storePath' => $this->project->path('discovery'),
+								'formulas' => $formulas,
 							],
 							'firstPartyPaths' => [$this->project->path('src')],
 							'templateFactoryContainerLoader' => $this->project->path('mapping-loader.php'),

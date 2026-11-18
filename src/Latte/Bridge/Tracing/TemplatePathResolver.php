@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
+use Nette\Utils\Strings;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
@@ -13,12 +14,14 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Concat;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Encapsed;
 use PhpParser\Node\Scalar\EncapsedStringPart;
@@ -31,17 +34,21 @@ use PHPStan\Reflection\ReflectionProvider;
 use function array_merge;
 use function count;
 use function dirname;
+use function in_array;
 use function is_string;
+use function lcfirst;
 use function preg_match;
 use function preg_replace;
 use function preg_split;
 use function realpath;
 use function spl_object_id;
 use function str_replace;
+use function strlen;
 use function strpos;
 use function strrpos;
 use function strtolower;
 use function substr;
+use function ucfirst;
 use function usort;
 use const PREG_SPLIT_DELIM_CAPTURE;
 
@@ -64,7 +71,7 @@ final class TemplatePathResolver
 
 	private const WILDCARD = "\0*";
 
-	private const MAX_DEPTH = 5;
+	private const MAX_DEPTH = 8;
 
 	private ReflectionProvider $reflectionProvider;
 
@@ -240,11 +247,181 @@ final class TemplatePathResolver
 			return $parts;
 		}
 
+		if ($expr instanceof ClassConstFetch && $expr->name instanceof Identifier
+			&& strtolower($expr->name->toString()) === 'class') {
+			return [self::className($expr->class, $entryClass, $lexicalClass)];
+		}
+
+		if ($expr instanceof FuncCall && $expr->name instanceof Name) {
+			return $this->functionParts(
+				strtolower($expr->name->toString()),
+				$expr,
+				$entryClass,
+				$lexicalClass,
+				$file,
+				$node,
+				$depth,
+				$stack,
+			);
+		}
+
+		if (
+			$expr instanceof StaticCall
+			&& $expr->class instanceof Name
+			&& $expr->class->toString() === Strings::class
+			&& $expr->name instanceof Identifier
+			&& in_array(strtolower($expr->name->toString()), ['firstlower', 'firstupper'], true)
+		) {
+			return $this->casedParts(
+				strtolower($expr->name->toString()) === 'firstlower' ? 'lcfirst' : 'ucfirst',
+				$expr->getArgs()[0]->value ?? null,
+				$entryClass,
+				$lexicalClass,
+				$file,
+				$node,
+				$depth,
+				$stack,
+			);
+		}
+
 		if ($expr instanceof MethodCall || $expr instanceof StaticCall) {
 			return $this->returnedParts($expr, $entryClass, $lexicalClass, $depth, $stack);
 		}
 
 		return [null];
+	}
+
+	// The name of a class an expression names: `static::class`, `$this::class` and `get_class($this)` the traced
+	// class, `self::class` the class whose source holds it.
+
+	/**
+	 * @param Name|Expr $class
+	 */
+	private static function className($class, ClassReflection $entryClass, ClassReflection $lexicalClass): ?string
+	{
+		if ($class instanceof Variable) {
+			return $class->name === 'this' ? $entryClass->getName() : null;
+		}
+
+		if (!$class instanceof Name) {
+			return null;
+		}
+
+		$name = strtolower($class->toString());
+		if ($name === 'static') {
+			return $entryClass->getName();
+		}
+
+		if ($name === 'self') {
+			return $lexicalClass->getName();
+		}
+
+		if ($name === 'parent') {
+			$parent = $lexicalClass->getParentClass();
+
+			return $parent === null ? null : $parent->getName();
+		}
+
+		return $class->toString();
+	}
+
+	// The string functions a name of a template is built with from a class name: `lcfirst()`, `ucfirst()`, the
+	// class itself (`get_class($this)`, `get_called_class()`) and the last segment of an `explode()` (`array_pop()`,
+	// `end()` of a local assigned one).
+
+	/**
+	 * @param Node\Stmt\ClassMethod|Node\Stmt\Function_|Closure|ArrowFunction $node
+	 * @param array<string, true> $stack
+	 * @return list<string|null>
+	 */
+	private function functionParts(
+		string $function,
+		FuncCall $call,
+		ClassReflection $entryClass,
+		ClassReflection $lexicalClass,
+		string $file,
+		$node,
+		int $depth,
+		array $stack
+	): array
+	{
+		$argument = $call->isFirstClassCallable() ? null : ($call->getArgs()[0]->value ?? null);
+		if ($function === 'lcfirst' || $function === 'ucfirst') {
+			return $this->casedParts($function, $argument, $entryClass, $lexicalClass, $file, $node, $depth, $stack);
+		}
+
+		if ($function === 'get_called_class' && $argument === null) {
+			return [$entryClass->getName()];
+		}
+
+		if ($function === 'get_class') {
+			return [$argument === null ? null : self::className($argument, $entryClass, $lexicalClass)];
+		}
+
+		if (
+			(
+				$function !== 'array_pop'
+				&& $function !== 'end'
+			)
+			|| !$argument instanceof Variable
+			|| !is_string($argument->name)
+		) {
+			return [null];
+		}
+
+		$parts = [];
+		foreach ($this->assignedValues($node, $argument->name) ?? [] as $value) {
+			$separator = $value instanceof FuncCall && $value->name instanceof Name
+				&& strtolower($value->name->toString()) === 'explode'
+				? $value->getArgs()[0]->value ?? null
+				: null;
+			$subject = $value instanceof FuncCall ? $value->getArgs()[1]->value ?? null : null;
+			if (!$separator instanceof String_ || $separator->value === '' || $subject === null) {
+				return [null];
+			}
+
+			foreach ($this->parts($subject, $entryClass, $lexicalClass, $file, $node, $depth + 1, $stack) as $part) {
+				$cut = $part === null ? false : strrpos($part, $separator->value);
+				$last = $part === null
+					? null
+					: ($cut === false ? $part : substr(
+						$part,
+						$cut + strlen($separator->value),
+					));
+				$parts[] = $last === null || strpos($last, self::WILDCARD) !== false ? null : $last;
+			}
+		}
+
+		return $parts === [] ? [null] : $parts;
+	}
+
+	/**
+	 * @param 'lcfirst'|'ucfirst' $function
+	 * @param Node\Stmt\ClassMethod|Node\Stmt\Function_|Closure|ArrowFunction $node
+	 * @param array<string, true> $stack
+	 * @return list<string|null>
+	 */
+	private function casedParts(
+		string $function,
+		?Expr $argument,
+		ClassReflection $entryClass,
+		ClassReflection $lexicalClass,
+		string $file,
+		$node,
+		int $depth,
+		array $stack
+	): array
+	{
+		if ($argument === null) {
+			return [null];
+		}
+
+		$parts = [];
+		foreach ($this->parts($argument, $entryClass, $lexicalClass, $file, $node, $depth + 1, $stack) as $part) {
+			$parts[] = $part === null ? null : ($function === 'lcfirst' ? lcfirst($part) : ucfirst($part));
+		}
+
+		return $parts;
 	}
 
 	/**

@@ -176,7 +176,7 @@ final class TemplateRegistry
 			$callables,
 			self::joinedVariables($this->variables, $other->variables, $reason),
 			$this->openings + $other->openings,
-			$this->file === $other->file ? $this->file : self::FILE_OPAQUE,
+			$this->file === $other->file ? $this->file : TemplateFiles::either($this->file, $other->file),
 		);
 	}
 

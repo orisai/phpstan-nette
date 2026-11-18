@@ -2,13 +2,17 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
+use function array_values;
 use function count;
 use function explode;
 use function implode;
+use function is_string;
+use function ksort;
 use function strlen;
 use function strncmp;
 use function strpos;
 use function substr;
+use const SORT_STRING;
 
 // The file a template object renders, as one value a path can carry: a literal path, the alternatives a
 // non-literal argument may name (patterns, literals, unknown), or the opaque marker.
@@ -42,6 +46,43 @@ final class TemplateFiles
 		}
 
 		return $known ? self::PREFIX . implode("\n", $entries) : TemplateRegistry::FILE_OPAQUE;
+	}
+
+	// The file of either of two joined paths: the alternatives of both, a path that set no file, or one no literal
+	// names, an unknown one.
+
+	/**
+	 * @param string|false|null $left
+	 * @param string|false|null $right
+	 * @return string|false
+	 */
+	public static function either($left, $right)
+	{
+		$alternatives = [];
+		foreach ([$left, $right] as $file) {
+			foreach (self::alternativesOf($file) as $alternative) {
+				$alternatives[$alternative['kind'] . "\0" . $alternative['path']] = $alternative;
+			}
+		}
+
+		ksort($alternatives, SORT_STRING);
+
+		return self::encode(array_values($alternatives));
+	}
+
+	/**
+	 * @param string|false|null $file
+	 * @return list<Alternative>
+	 */
+	private static function alternativesOf($file): array
+	{
+		if (!is_string($file)) {
+			return [['kind' => TemplatePathResolver::UNKNOWN, 'path' => '']];
+		}
+
+		return self::isAlternatives($file)
+			? self::decode($file)
+			: [['kind' => TemplatePathResolver::LITERAL, 'path' => $file]];
 	}
 
 	public static function isAlternatives(string $file): bool

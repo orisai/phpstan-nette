@@ -1541,7 +1541,6 @@ final class TemplateEffects
 		return $file === TemplateRegistry::FILE_OPAQUE ? null : $file;
 	}
 
-	// An engine of its own - created in place, held in a property or a local - rather than a template's.
 	// What the file argument of a setFile() or a render names: a literal path, a path the renderer's own method
 	// returns, or neither.
 
@@ -1553,6 +1552,7 @@ final class TemplateEffects
 		return $this->recognizer->classifySetFileArg($argument, $file);
 	}
 
+	// An engine of its own - created in place, held in a property or a local - rather than a template's.
 	public static function isEngine(string $identity): bool
 	{
 		return strncmp($identity, self::ENGINE_PREFIX, strlen(self::ENGINE_PREFIX)) === 0;
