@@ -972,10 +972,12 @@ exactly as `Latte\Runtime\Template` (a nullable `?Template` does not count); suc
 function keeps the compiled call's leading `$this` (`FunctionTable::receivesTemplate()`), every
 other one has it dropped.
 
-`isLinkCurrent()`/`isModuleCurrent()` are registered by `UIExtension` only with a presenter, which
-no harvest has; the Latte 3 function table therefore always carries them as typed stand-ins
-(`Helpers::presenterIsLinkCurrent()`/`presenterIsModuleCurrent()`, the `Component`/`Presenter`
-signatures).
+`isLinkCurrent()`/`isModuleCurrent()` are registered only with a presenter — by `UIExtension` on Latte 3, by
+nette/application's `TemplateFactory` on Latte 2 — which no harvest has; the function table of both lines therefore
+always carries them as typed stand-ins (`Helpers::presenterIsLinkCurrent()`/`presenterIsModuleCurrent()`, the
+`Component`/`Presenter` signatures). nette/application 3.2's `UIExtension` registers the `|absoluteUrl` filter the
+same way, and the Latte 3 filter table carries `Helpers::absoluteUrl()` from nette/application 3.2 on
+(`PresenterTemplateCallablesParityTest` runs the registrations on the installed release).
 
 ### Loader-provided filters
 
