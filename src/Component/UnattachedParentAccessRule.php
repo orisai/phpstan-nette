@@ -5,46 +5,40 @@ namespace OriPhpstan\Nette\Component;
 use Nette\InvalidStateException;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Component\Attachment\ThrowingAccessorCall;
+use OriPhpstan\Nette\Component\Tracing\AccessorCallVisitor;
+use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
+use OriPhpstan\Nette\Component\Tracing\AttachmentVerdict;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\FunctionLike;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function implode;
 use function sprintf;
 
 /**
- * A parent accessor called on a component that is provably not attached to a parent - a guaranteed
- * `Nette\InvalidStateException`, most often inside a `createComponentX()` factory, where the
- * component being built is attached by the CALLER and nothing before the `return` has a parent yet.
- *
- * The subject is the created component, never `$this`. A container's own chain is usually fine, and
- * a rule that read the container instead would fire on nearly every factory in a project.
- *
- * Two independent proofs have to line up before anything is reported, and each degrades on its own:
- *
- * 1. **the receiver is detached** - DetachedReceiverVisitor tagged the call, which it does only for
- *    a reference whose whole story the walk saw and which no path attached. Anything else, an
- *    escape or two paths disagreeing included, leaves the call untagged;
- * 2. **the accessor throws here** - ThrowingAccessorCall says so: the resolved method is one
- *    ParentAccessors records as reaching `lookup()`, resolved by DECLARING class so Nette's non-throwing overrides
- *    (`Nette\Forms\Form::getForm()`, `Presenter::getPresenter()`) and any project override drop out,
- *    and its `$throw` argument at this call site is true or absent.
- *
- * An unresolvable receiver type, an unreadable `$throw` and an unpacked argument list all report
- * nothing: the whole point of the rule is that a report is a claim that correct-looking code raises,
- * so Maybe has to be silent.
- *
  * @implements Rule<MethodCall>
  */
 final class UnattachedParentAccessRule implements Rule
 {
 
+	private const REASONS = [
+		AttachmentVerdict::ATTACHED => 'it is attached on some paths reaching it',
+		AttachmentVerdict::UNKNOWN => 'it is handed to or reachable by code the analysis does not read',
+		AttachmentVerdict::OTHER => 'the receiver may be another component',
+		AttachmentVerdict::SOME_PATHS => 'not every path reaching the call has it detached',
+	];
+
+	private AttachmentTracer $tracer;
+
 	private bool $enabled;
 
-	public function __construct(ConfigurationGuard $guard, bool $enabled)
+	public function __construct(ConfigurationGuard $guard, AttachmentTracer $tracer, bool $enabled)
 	{
 		$guard->validate();
+		$this->tracer = $tracer;
 		$this->enabled = $enabled;
 	}
 
@@ -55,15 +49,24 @@ final class UnattachedParentAccessRule implements Rule
 
 	public function processNode(Node $node, Scope $scope): array
 	{
-		if (!$this->enabled) {
+		if (!$this->enabled || !$node->name instanceof Node\Identifier) {
 			return [];
 		}
 
-		if ($node->getAttribute(DetachedReceiverVisitor::AttributeName) !== true) {
+		$body = $node->getAttribute(AccessorCallVisitor::AttributeName);
+		if (!$body instanceof FunctionLike || !$this->tracer->judges($body, $scope->getFile())) {
 			return [];
 		}
 
-		if (!$node->name instanceof Node\Identifier) {
+		$trace = $this->tracer->trace($scope->isInClass() ? $scope->getClassReflection() : null, $body, $scope->getFile());
+		foreach ($trace->getReadFiles() as $file) {
+			if ($file !== $scope->getFile() && $this->tracer->isFirstParty($file)) {
+				$scope->trackFileDependency($file);
+			}
+		}
+
+		$verdict = $trace->verdictAt($node->getStartFilePos());
+		if ($verdict === null || !$verdict->isPossible()) {
 			return [];
 		}
 
@@ -77,22 +80,40 @@ final class UnattachedParentAccessRule implements Rule
 			return [];
 		}
 
-		$error = RuleErrorBuilder::message(
-			sprintf('%s() always throws %s here.', $method, InvalidStateException::class),
-		)
-			->identifier('orisai.nette.component.unattachedParentAccess');
-
 		$noThrow = ParentAccessors::noThrowSpelling($method);
-		$error->addTip(
-			'The component is not attached to a parent here. ' . ($noThrow === null
-				? 'Attach the component first — $container[\'name\'] = $component — and ask afterwards.'
-				: sprintf(
-					'Attach the component first — $container[\'name\'] = $component — or use %s, which answers null instead of throwing.',
-					$noThrow,
-				)),
-		);
+		$advice = $noThrow === null
+			? 'Attach the component first — $container[\'name\'] = $component — and ask afterwards.'
+			: sprintf(
+				'Attach the component first — $container[\'name\'] = $component — or use %s, which answers null instead of throwing.',
+				$noThrow,
+			);
 
-		return [$error->build()];
+		if ($verdict->isCertain()) {
+			return [
+				RuleErrorBuilder::message(sprintf('%s() always throws %s here.', $method, InvalidStateException::class))
+					->identifier('orisai.nette.component.unattachedParentAccess')
+					->tip('The component is not attached to a parent here. ' . $advice)
+					->build(),
+			];
+		}
+
+		$reasons = [];
+		foreach (self::REASONS as $flag => $reason) {
+			if (($verdict->getReasons() & $flag) !== 0) {
+				$reasons[] = $reason;
+			}
+		}
+
+		return [
+			RuleErrorBuilder::message(sprintf('%s() may throw %s here.', $method, InvalidStateException::class))
+				->identifier('orisai.nette.component.possiblyUnattachedParentAccess')
+				->tip(sprintf(
+					'The component is not attached to a parent on some path reaching the call: %s. %s',
+					implode('; ', $reasons),
+					$advice,
+				))
+				->build(),
+		];
 	}
 
 }

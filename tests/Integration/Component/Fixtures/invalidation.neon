@@ -1,0 +1,10 @@
+parameters:
+	customRulesetUsed: true
+	level: 8
+	bootstrapFiles:
+		- ../../../../tests/autoload.php
+	ignoreErrors:
+		- identifier: shipmonk.deadMethod
+
+includes:
+	- ../../../../extension.neon

@@ -40,35 +40,35 @@ final class AttachmentParityTest extends PHPStanTestCase
 		// the implementation of the abstract hook is not read: possibly (unknown)
 		'Doubles/Component/Tracing/AttachmentBase.php:25' => '- -> possibly 4',
 		// A1: the component's own method attaches it, read in its file
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:25' => 'certain -> -',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:26' => 'certain -> -',
 		// A4: the path skipping the arm keeps the attachment the condition made
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:44' => 'certain -> possibly 2',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:45' => 'certain -> possibly 2',
 		// a static helper of another file only reads the component
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:58' => '- -> certain',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:59' => '- -> certain',
 		// a dynamic method name is a call whose body is not read
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:91' => '- -> possibly 4',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:92' => '- -> possibly 4',
 		// the nullsafe detach runs on some paths
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:107' => '- -> possibly 2',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:108' => '- -> possibly 2',
 		// a closure capturing it by reference may replace it
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:117' => '- -> possibly 20',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:118' => '- -> possibly 20',
 		// a reference may replace it
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:125' => '- -> possibly 20',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:126' => '- -> possibly 20',
 		// an alias is the same object
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:140' => '- -> certain',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:141' => '- -> certain',
 		// the one object a factory returns
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:146' => '- -> certain',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:147' => '- -> certain',
 		// either of two objects a factory returns
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:152' => '- -> possibly 16',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:153' => '- -> possibly 16',
 		// a recursive call already on the stack is not entered again
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:159' => '- -> possibly 2',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:160' => '- -> possibly 2',
 		// the next run of the loop finds it attached
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:167' => '- -> possibly 2',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:168' => '- -> possibly 2',
 		// a catch may run after the attach
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:181' => '- -> possibly 6',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:182' => '- -> possibly 6',
 		// a match arm attaches it
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:192' => '- -> possibly 2',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:193' => '- -> possibly 2',
 		// stored, then a call that may reach the store
-		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:200' => '- -> possibly 4',
+		'Doubles/Component/Tracing/UnattachedParentAccessTracingFixture.php:201' => '- -> possibly 4',
 		// stored, and nothing runs before the access
 		'Doubles/Component/UnattachedParentAccessRuleFixture.php:100' => '- -> certain',
 		// the arms disagree

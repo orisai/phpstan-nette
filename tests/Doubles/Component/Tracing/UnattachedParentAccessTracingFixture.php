@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Doubles\Component\Tracing;
 
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Controls\TextInput;
+use function assert;
 use function random_int;
 
 final class UnattachedParentAccessTracingFixture extends AttachmentBase
@@ -111,7 +112,7 @@ final class UnattachedParentAccessTracingFixture extends AttachmentBase
 	{
 		$input = new TextInput();
 		$replace = function () use (&$input): void {
-			$input = $this->getComponent('other');
+			$input = $this->other();
 		};
 		$replace();
 		$input->getForm();
@@ -121,7 +122,7 @@ final class UnattachedParentAccessTracingFixture extends AttachmentBase
 	{
 		$input = new TextInput();
 		$alias = &$input;
-		$alias = $this->getComponent('other');
+		$alias = $this->other();
 		$input->getForm();
 	}
 
@@ -205,6 +206,14 @@ final class UnattachedParentAccessTracingFixture extends AttachmentBase
 		$input = new TextInput();
 		$this['offset'] = $input;
 		$input->getForm();
+	}
+
+	private function other(): TextInput
+	{
+		$other = $this->getComponent('other');
+		assert($other instanceof TextInput);
+
+		return $other;
 	}
 
 	private function make(): TextInput

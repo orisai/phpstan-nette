@@ -2,11 +2,13 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component;
 
+use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\UnattachedParentAccessRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function assert;
 use function dirname;
 
 /**
@@ -21,7 +23,10 @@ final class UnattachedParentAccessRuleTest extends RuleTestCase
 
 	protected function getRule(): Rule
 	{
-		return new UnattachedParentAccessRule(TestGuard::of(self::getContainer()), true);
+		$tracer = self::getContainer()->getService('orisai.nette.component.attachmentTracer');
+		assert($tracer instanceof AttachmentTracer);
+
+		return new UnattachedParentAccessRule(TestGuard::of(self::getContainer()), $tracer, true);
 	}
 
 	/**
@@ -63,20 +68,43 @@ final class UnattachedParentAccessRuleTest extends RuleTestCase
 				[$this->message('getUniqueId'), 33, $attachTip . 'and ask afterwards.'],
 				// aRemovedComponentIsDetachedAgain()
 				[$this->message('getForm'), 90, $formTip],
+				// aStoreWithNothingRunningAfterItStillReports()
+				[$this->message('getForm'), 100, $formTip],
+				// armsThatDisagreeArePossible()
+				[$this->possibly('getForm'), 110, $this->possiblyTip('it is attached on some paths reaching it')],
 				// armsThatAgreeStayDetached()
 				[$this->message('getForm'), 120, $formTip],
 				// aBranchArmIsEnteredAtTheHeaderState()
 				[$this->message('getForm'), 127, $formTip],
 				// anElseifConditionThatMovesNothingKeepsTheAnswer()
 				[$this->message('getForm'), 153, $formTip],
+				// aLoopEntryIsWidenedToPossible()
+				[$this->possibly('getForm'), 165, $this->possiblyTip('it is attached on some paths reaching it')],
 				// aConstructionInsideALoopStillReports()
 				[$this->message('getForm'), 177, $formTip],
 				// aConstructionInsideAClosureStillReports()
 				[$this->message('getForm'), 214, $formTip],
+				// aSecondMentionInTheSameStatementStillReports()
+				[$this->message('getForm'), 225, $formTip],
 				// aConstructionCalledOnDirectly()
 				[$this->message('getForm'), 233, $formTip],
+				// aConstructorGivenArgumentsIsFollowed()
+				[$this->message('getForm'), 243, $formTip],
+				// aConstructionCalledOnDirectlyWithArgumentsIsFollowed()
+				[$this->message('getForm'), 251, $formTip],
 			],
 		);
+	}
+
+	private function possibly(string $accessor): string
+	{
+		return "$accessor() may throw Nette\\InvalidStateException here.";
+	}
+
+	private function possiblyTip(string $reasons): string
+	{
+		return 'The component is not attached to a parent on some path reaching the call: ' . $reasons
+			. '. Attach the component first — $container[\'name\'] = $component — or use getForm(false), which answers null instead of throwing.';
 	}
 
 	private function message(string $accessor): string

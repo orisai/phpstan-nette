@@ -1,0 +1,122 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Component;
+
+use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
+use OriPhpstan\Nette\Component\UnattachedParentAccessRule;
+use PHPStan\Rules\Rule;
+use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use function assert;
+use function dirname;
+
+/**
+ * @extends RuleTestCase<UnattachedParentAccessRule>
+ */
+final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
+{
+
+	private const Fixtures = __DIR__ . '/../../Doubles/Component/Tracing';
+
+	protected function getRule(): Rule
+	{
+		$tracer = self::getContainer()->getService('orisai.nette.component.attachmentTracer');
+		assert($tracer instanceof AttachmentTracer);
+
+		return new UnattachedParentAccessRule(TestGuard::of(self::getContainer()), $tracer, true);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public static function getAdditionalConfigFiles(): array
+	{
+		return [
+			dirname(__DIR__, 2) . '/Fixtures/Component/phpstan-test.neon',
+		];
+	}
+
+	public function testTheTraceFollowsCallsAcrossMethodsClassesAndFiles(): void
+	{
+		$attached = 'it is attached on some paths reaching it';
+		$unread = 'it is handed to or reachable by code the analysis does not read';
+		$this->analyse(
+			[
+				self::Fixtures . '/UnattachedParentAccessTracingFixture.php',
+				self::Fixtures . '/AttachingControl.php',
+				self::Fixtures . '/AttachmentHelper.php',
+				self::Fixtures . '/AttachesTrait.php',
+				self::Fixtures . '/FormsContainerHolder.php',
+			],
+			[
+				// aMethodOfTheComponentThatDoesNotAttach()
+				[self::certain('getPresenter'), 34, self::certainTip('getPresenterIfExists()')],
+				// aConditionThatAttachesIsJoined()
+				[self::possibly(), 45, self::possiblyTip($attached)],
+				// aStaticHelperThatOnlyReads()
+				[self::certain('getForm'), 59, self::certainTip('getForm(false)')],
+				// aDynamicCallMayAttach()
+				[self::possibly(), 92, self::possiblyTip($unread)],
+				// aFirstClassCallableIsNotACall()
+				[self::certain('getForm'), 99, self::certainTip('getForm(false)')],
+				// aNullsafeDetachMayNotRun()
+				[self::possibly(), 108, self::possiblyTip($attached)],
+				// aClosureCapturingByReferenceMayReplaceIt()
+				[self::possibly(), 118, self::possiblyTip($unread . '; the receiver may be another component')],
+				// aReferenceMayReplaceIt()
+				[self::possibly(), 126, self::possiblyTip($unread . '; the receiver may be another component')],
+				// aDetachedAliasIsReported()
+				[self::certain('getForm'), 141, self::certainTip('getForm(false)')],
+				// aFactoryWithOneReturnIsFollowed()
+				[self::certain('getForm'), 147, self::certainTip('getForm(false)')],
+				// aFactoryWithTwoConstructionsMayReturnEither()
+				[self::possibly(), 153, self::possiblyTip('the receiver may be another component')],
+				// aRecursiveHelperIsFollowedOnce()
+				[self::possibly(), 160, self::possiblyTip($attached)],
+				// anAttachLaterInALoopMakesItPossible()
+				[self::possibly(), 168, self::possiblyTip($attached)],
+				// aCatchMayFollowAnAttach()
+				[self::possibly(), 182, self::possiblyTip($attached . '; ' . $unread)],
+				// aMatchArmMayAttach()
+				[self::possibly(), 193, self::possiblyTip($attached)],
+				// aStoredComponentIsOutOfSightAfterACall()
+				[self::possibly(), 201, self::possiblyTip($unread)],
+			],
+		);
+	}
+
+	public function testACallAnOverrideMayReplaceLeavesItPossiblyDetached(): void
+	{
+		$unread = 'it is handed to or reachable by code the analysis does not read';
+		$this->analyse(
+			[self::Fixtures . '/AttachmentBase.php'],
+			[
+				[self::possibly(), 17, self::possiblyTip($unread)],
+				[self::possibly(), 25, self::possiblyTip($unread)],
+			],
+		);
+	}
+
+	private static function certain(string $accessor): string
+	{
+		return "$accessor() always throws Nette\\InvalidStateException here.";
+	}
+
+	private static function certainTip(string $noThrow): string
+	{
+		return 'The component is not attached to a parent here. Attach the component first — $container[\'name\'] = $component — or use '
+			. $noThrow . ', which answers null instead of throwing.';
+	}
+
+	private static function possibly(): string
+	{
+		return 'getForm() may throw Nette\\InvalidStateException here.';
+	}
+
+	private static function possiblyTip(string $reasons): string
+	{
+		return 'The component is not attached to a parent on some path reaching the call: ' . $reasons
+			. '. Attach the component first — $container[\'name\'] = $component — or use getForm(false), which answers null instead of throwing.';
+	}
+
+}
