@@ -4,16 +4,18 @@ Maintainer documentation; the user-facing guide is ../README.md.
 
 Static analysis of one question: **is this component attached to a parent at this program point?**
 
-The answer is three-valued — **Yes**, **No**, **Maybe** — and every unproven edge is Maybe. The
-machinery lives in `src/Component/Attachment/` and is switched by `orisai.nette.component.enabled`.
-The extension consumes it in three places today: to decide whether a `getComponent()` read registers
-a child, to decide whether an
+The answer is a domain of the [tracing core](tracing.md#the-component-attachment-domain) in
+`src/Component/Tracing/`: per path, what each component object may be — detached, attached, unknown — and whether it was
+stored where code the trace does not read may reach it. The vendor calls that move a parent are the table of
+`src/Component/Attachment/AttachmentTransitions`. Everything is switched by `orisai.nette.component.enabled`.
+The diagnostic below consumes the trace. Forms reads the component model's lazy read
+(`ContainerLazyRead`) to decide whether a `getComponent()` read registers a child and whether an
 [existence check is constant](forms.md#existence-checks-whose-answer-is-already-known)
-(both in [Forms](forms.md#whether-a-call-registers-a-component-at-all)), and for the diagnostic
-below.
+(both in [Forms](forms.md#whether-a-call-registers-a-component-at-all)).
 
-The Component area depends on no other area (only the configuration base); Forms builds on it, never
-the opposite. `src/Component/Shape/` holds what Forms and Latte share with it: `Certainty`, the
+The Component area depends on no other feature (only the configuration base); Forms builds on it, never
+the opposite. Of it only `src/Component/Tracing/` extends the tracing core and the Nette model
+(`NetteTracing`), and Forms does not reach it. `src/Component/Shape/` holds what Forms and Latte share with it: `Certainty`, the
 presence vocabulary its answers are expressed in, and `ComponentPath`, the component model's name
 syntax (split on `IComponent::NameSeparator`, a segment valid by `Container::NameRegexp`). The walk
 of such a path over a form shape is Forms' `ShapePath`. The `LayeringTest` phpat rules pin the
@@ -53,13 +55,18 @@ attached, so a rule that read the container would fire on nearly every factory i
 
 ### When it fires
 
-Both halves must be provable, and each degrades on its own:
+The method (function, closure) holding the call is traced on its own, from a state in which nothing is known of its
+parameters (`AttachmentTracer`); `AccessorCallVisitor` names that body on every accessor call. Calls are followed as
+the core follows them — methods of the class, other classes and files, vendor bodies, constructors — and a call site
+inside a body the trace entered is not judged there: only the calls of the traced body itself are.
 
-1. **the receiver is provably detached** — it came from a zero-argument `new X()`, a
-   `removeComponent()` or a `setParent(null)`, on **every** path reaching the call, and nothing in
-   between could have moved it;
-2. **the accessor provably throws here** — the method resolves (by *declaring* class) to one that
-   reaches `lookup()`, and its `$throw` argument at this call site is `true` or absent.
+1. **the receiver is detached** — on every path reaching the call the receiver is one object (`AttachmentTraceHooks::exactOf()`,
+   checked against the core's locals) that a `new` of a component created and nothing has attached since:
+   `addComponent()`, `$container['x'] = $c` (the component model's `offsetSet()`), `setParent($parent)` attach,
+   `removeComponent()` and `setParent(null)` detach. A constructor is followed like any call, so
+   `new Form($this, 'name')` is attached and `new TextInput('Label')` is not;
+2. **the accessor provably throws here** — the method resolves (by *declaring* class) to one that reaches `lookup()`,
+   and its `$throw` argument at this call site is `true` or absent.
 
 | accessor | declared on | `$throw` | no-throw spelling |
 | --- | --- | --- | --- |
@@ -82,29 +89,61 @@ calls the accessor and asserts it raises. The same test scans the accessor class
 method reaching `lookup()` that the table does **not** hold, so a lookup-backed accessor added by a
 future Nette fails the suite rather than going unreported.
 
-### What it deliberately does not report
+### `orisai.nette.component.possiblyUnattachedParentAccess`
 
-Everything below is a **Maybe**, and a Maybe is silent. A false positive here would claim correct
-code throws, so the bar is one-sided on purpose.
+> getForm() may throw Nette\InvalidStateException here.
 
-- **`$this`.** The factory's own container is not the subject and nothing is claimed about it.
-- **A reference that escaped** — stored in a property or an array, handed to a callee the walk cannot
-  read, captured by a closure, bound by reference, or aliased (`$b = $a` degrades **both**).
-- **Paths that disagree.** A component attached inside an `if` and accessed after it is Maybe.
-- **A construction handed arguments.** `new Form($parent, $name)` attaches from inside the
-  constructor, so only the zero-argument form claims No. `new TextInput('Label')` therefore reports
-  nothing, although it plainly attaches nothing either — the restriction is about what the walk can
-  *prove* without reading the constructor.
-- **A loop, `switch` or `try` entered with the answer already established outside it.** The body is
-  re-entered from its own exit (and `switch` cases fall through), so the entry is widened. A
-  construction *inside* the body re-establishes the answer immediately.
-- **A closure or arrow-function interior**, relative to the enclosing body's state. Each function-like
-  is walked on its own, so a construction and an access *both* inside one still report.
+When the receiver is detached on some path reaching the call but not provably on all of them, the call is reported
+under this weaker identifier; the tip says why (`AttachmentVerdict`):
+
+- **attached on some paths** — an arm, a `match` arm, a nullsafe call (`$holder?->release($c)`), a later run of a loop
+  or a `catch` after an attach in the `try` attaches it;
+- **handed to or reachable by code the analysis does not read** — an opaque call (a dynamic name, an internal function
+  keeping its argument, a body that cannot be read, the vendor budget), a method a subclass may override (a call on
+  `$this` or `static` of a first-party method that is neither private nor final, in a class that is not final), an
+  abstract hook, or a store out of the trace's sight (a property of an object the trace does not keep, an array, a
+  static property, a closure capture, a reference) followed by any call;
+- **the receiver may be another component** — the variable holds one of several objects (two `new` a factory may
+  return, a reference or a closure that may replace it);
+- **not every path has it detached** — another path reaches the call with a receiver that is not.
+
+A store alone does not weaken the answer: nothing can attach a component between the store and the access unless code
+runs in between, so `$this->stored = $input; $input->getForm();` still always throws.
+
+### What it does not report
+
+- **`$this`** of the traced body, unless the body itself detaches it (`$this->setParent(null)`): its parent is not known.
+- **A receiver no `new` of the traced body (or of a body it calls) created** — a parameter, a property, a lazily created
+  child (`$this['form']`).
+- **A closure or arrow-function interior**, relative to the enclosing body's state: it runs at a time the trace does
+  not know. Each is traced on its own, so a construction and an access both inside one still report.
 - **The type looked up.** The rule answers "attached to *a* parent". A control attached to a bare
   `Nette\Forms\Container` that is itself detached still throws on `getForm()`, and that is beyond
   what attachment answers.
-- **A nullsafe call** (`$c?->getForm()`). A project may forbid nullsafe on containers with a rule of
-  its own.
+- **A nullsafe call** (`$c?->getForm()`). A project may forbid nullsafe on containers with a rule of its own.
+
+### Cross-file
+
+The trace reads other files, so the rule records each first-party file the trace entered as a file dependency of the
+analysed file (`Scope::trackFileDependency()`): a body-only edit of a helper in another file re-analyses the caller
+(`AttachmentInvalidationTest`). Nothing is persisted: the traces live for the process, keyed by the traced class, file
+and body position, so a warm run computes what a cold run does.
+
+### Known limitations
+
+- A call inside a body the trace entered is judged only where that body is traced on its own, from unknown
+  parameters: a helper `check(TextInput $input) { $input->getForm(); }` is not reported for a caller passing it a
+  detached component.
+- The top level of a script is not traced; only the bodies of functions, methods and closures are.
+- A recursive call already on the stack is not entered again, so what it would attach makes the answer possible, not
+  attached.
+- A `catch` starts from the states after every statement and call of the `try` in the traced body, not from those inside
+  the bodies the `try` calls.
+- `offsetUnset()` (`unset($this['x'])`) detaches a child the trace does not name; a component attached that way and
+  read back stays attached.
+- An object created at one `new` in a loop is one object for every run: a variable still holding an earlier one may
+  be reported as possibly detached.
+- The callbacks the component model runs when a component is attached (`monitor()`) are taken as not attaching it.
 
 ## The nullable return types that are not nullable
 

@@ -520,7 +520,7 @@ final class AttachmentTraceHooks implements TraceHooks
 				: (ValueId::isAllocation($id) && $this->reflectionProvider->hasClass(ValueId::allocatedClass($id))
 					? $this->reflectionProvider->getClass(ValueId::allocatedClass($id))
 					: null);
-			if ($class === null || self::runsMagic($class->getNativeReflection(), $fetch->name->toString())) {
+			if ($class === null || self::runsMagic($class, $fetch->name->toString())) {
 				return true;
 			}
 		}

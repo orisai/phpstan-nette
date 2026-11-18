@@ -41,9 +41,9 @@ every one of them ([testing.md](testing.md#architecture-rules)).
 | `NetteTracing` | `Tracing` | any other area |
 | `Support` | – | any area |
 | `Configuration` (base) | – | any area, `Support` included |
-| `Component` | `Configuration` | `Forms`, `Latte`, `LatteForms`, `Dic`, the tracing |
+| `Component` | `Configuration`; `Component\Tracing` also `Tracing`, `NetteTracing` | `Forms`, `Latte`, `LatteForms`, `Dic`; outside `Component\Tracing` the tracing |
 | `Dic` | `Configuration`, `Support` | `Component`, `Forms`, `Latte`, `LatteForms`, the tracing |
-| `Forms` | `Component`, `Configuration`, `Support` | `Latte`, `LatteForms`, `Dic`, the tracing |
+| `Forms` | `Component`, `Configuration`, `Support` | `Latte`, `LatteForms`, `Dic`, the tracing, `Component\Tracing` |
 | `Latte` | `Tracing`, `NetteTracing`, `Component\Shape`, `Configuration`, `Support` | `Forms`, `LatteForms`, `Dic`, the rest of `Component` |
 | `LatteForms` (bridge) | the extension points of `Latte` and `Forms`, `Component\Shape`, `Configuration`, `Support` | `Dic`, the tracing, any other class of `Latte` or `Forms` |
 

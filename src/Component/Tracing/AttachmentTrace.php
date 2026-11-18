@@ -28,14 +28,6 @@ final class AttachmentTrace
 	}
 
 	/**
-	 * @return array<int, AttachmentVerdict>
-	 */
-	public function getVerdicts(): array
-	{
-		return $this->verdicts;
-	}
-
-	/**
 	 * @return list<string>
 	 */
 	public function getReadFiles(): array

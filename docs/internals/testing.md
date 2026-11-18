@@ -92,7 +92,9 @@ a violation like any other error, in every profile with static analysis. The rul
 - `Support` depends on no area;
 - the `Configuration` base depends on no area, `Support` included;
 - `Dic` depends on no other feature (`Component`, `Forms`, `Latte`, `LatteForms`, the tracing);
-- `Component` depends on no other feature (`Dic`, `Forms`, `Latte`, `LatteForms`, the tracing);
+- `Component` depends on no other feature (`Dic`, `Forms`, `Latte`, `LatteForms`), and of it only `Component\Tracing`,
+  the attachment domain, extends the tracing (`Tracing`, `NetteTracing`);
+- `Forms` does not reach `Component\Tracing`;
 - `Forms` depends neither on `Latte`, `LatteForms`, `Dic` nor the tracing (`Component` is allowed);
 - `Latte` depends neither on `Forms`, `LatteForms` nor `Dic`, and of `Component` only on `Component\Shape`;
 - no `Latte` class outside `Latte\Version` and `Latte\Forms` reads the form-macro sites (`Latte\Forms`);

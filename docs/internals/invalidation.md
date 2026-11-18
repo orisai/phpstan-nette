@@ -46,5 +46,7 @@ vanishing entry often leaves a stale artifact behind instead of changing a hash.
 - Deleting `resultCache.php` alone does not show a stale persisted answer, so a test states the settled error set.
 
 The Forms, DI and Latte inputs are covered by the invalidation matrices (`FormsInvalidationMatrixCase`,
-`DicInvalidationMatrixCase`, `LatteInvalidationMatrixCase`). The component attachment code
-(`src/Component/Attachment/`) has no invalidation tests of its own; see [follow-ups](follow-ups.md).
+`DicInvalidationMatrixCase`, `LatteInvalidationMatrixCase`). The component attachment rule reads the bodies of other
+files through the tracing core and records each first-party file it read as a file dependency; nothing of it is
+persisted. `AttachmentInvalidationTest` edits a callee's body in another file and checks that the caller alone is
+re-analysed and reports what a cold run reports; the remaining directions are in [follow-ups](follow-ups.md).

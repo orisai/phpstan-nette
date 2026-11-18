@@ -61,8 +61,31 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 ## Component attachment
 
-- `src/Component/Attachment/` has no invalidation audit; run the [scenario template](invalidation.md#scenario-template)
-  on it.
+- The invalidation audit covers a body edit of a callee in another file (`AttachmentInvalidationTest`); the add and
+  remove directions of the [scenario template](invalidation.md#scenario-template) (a new or deleted helper method, a
+  deleted file) are not run yet.
+- A call inside a body the trace entered is judged only from that body's own trace (unknown parameters). Judging it
+  for every caller that passes a detached component needs the callers of the body, the project-wide call index below.
+- The top level of a script is not traced (`MethodSummaries::scriptNode()` would give it); only function-likes are.
+- The `catch` widening (`ConvergingState`) collects the states of the `try`'s own body, not those inside the bodies it
+  calls.
+- `offsetUnset()` and `getComponents()` iteration are not modelled for named children: the component tree slice will
+  name a child by its parent and name.
+- `beforeCall()` adds unknown to every escaped component at every call; a call the trace reads to its end and that
+  reaches no store could keep it (a summary of what a body can reach).
+
+## Tracing
+
+- The Latte domain keeps its own first-party boundary (`Latte\Includes\FirstPartyPaths`); `VendorBoundary::ofPaths()`
+  is the same containment for the core.
+- The Latte domain does not ask for the `ConvergingState` loop fixpoint and `catch` widening: its observations are
+  created per run. A domain state free of run-created objects would let it.
+- A project-wide call index: whether an uncalled public method counts in a project
+  ([tracing.md](tracing.md#known-limitations)), and the callers of a body for the attachment rule (above).
+- `Support\PackageType` (the root `composer.json` `type`, `orisai.nette.packageType`) is part of the `PhpFactsCache`
+  envelope only: changing the root `type` re-analyses no file on a warm run (verified on a consumer project). That is
+  correct while the package type affects no finding, but once the call index uses it the package type must reach the
+  PHPStan result cache key too (cold equals warm), with an invalidation test.
 
 ## Latte
 
