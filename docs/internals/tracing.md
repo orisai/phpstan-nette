@@ -25,6 +25,8 @@ A tracer extension is the code driving a `Composer` over a class, with the hooks
   way into a block, a `PartitionedState` keeps paths holding different values apart (below,
   [Composing paths](#composing-paths));
 - `PathState` variables — the extension's own state that keeps paths apart (a presenter's action and view);
+- `BodyCollector` — a pass over a body's summary whose result `MethodSummaries::collected()` keeps beside the summary,
+  run once per body whichever trace or class asks (the Nette model's `SignalWiring`);
 - `ValueId` — the core's identities (the traced object, allocations); an extension names its own objects by any
   string without the core's `@` prefix.
 
@@ -79,7 +81,9 @@ parser (`php8Parser`), so a project analysed as PHP 7.4 follows vendor bodies wr
 rejects, or one that cannot be read, holds no bodies: a call into it is an opaque call (`unreadable`), never a crash — a
 first-party file included, whose syntax error PHPStan reports itself (`ForeignParserTest`). A file's summaries live as
 long as the process, as the walk's own did: a run analyses one state of the files, and what is persisted across runs is
-the consumers' facts with their read sets (`PhpFactsCache`), never the summaries.
+the consumers' facts with their read sets (`PhpFactsCache`), never the summaries. A `BodyCollector` an extension
+hands to `collected()` runs over a body's summary once, its result kept with the summary: an extension reads what it
+needs of each body without a walk of its own.
 It also indexes a file's functions by fully qualified name (a conditional declaration included, the first one of a
 name winning) and builds a script's top level (`scriptNode()`): the statements outside namespaces' and declares'
 declarations, as a synthetic `{main}` function, null for a file that only declares. `BodyNodes` finds the nodes of a
@@ -468,13 +472,17 @@ ancestor (an override such as `sendResponse()` too), each after its body ran whe
 `send*()`, `terminate()`, `error()`, `switch()`). Each is a call site of its own arm: a conditional call, or one in a
 `catch` block, leaves the other paths running (`PrecisionTest::testTerminatingCallsEndOnlyTheArmsMakingThem`).
 
-`Lifecycle::presenter()` runs one path per action — every method-derived view, every literal view target and every
-view a template file gives (an action needs no method): the constructor, the public `inject*()` methods (name
+`Lifecycle::presenter()` runs one path per action — every method-derived view and every view a template file gives
+(an action needs no method); a view a `setView()`, `changeAction()` or `switch()` writes is no action of its own, it
+is reached from the path writing it; a presenter none names an action of runs one path for an action nothing names
+(`Lifecycle::UNKNOWN_ACTION`, whose convention template is no template the analysis knows, so the path renders what
+a step sets and nothing else, and which no condition on the action decides), unless it is abstract: the constructor, the public `inject*()` methods (name
 order) — after which the path's action and view are set again, as `Presenter::run()` sets them only then, so a view
 written in the constructor or an inject method has no effect (`LifecycleStepsParityTest`) —, `checkRequirements()`,
 `startup()`, `action<Action>()` of the path's action (a `switch()` re-dispatches, up to
 five times), the signal — no signal, or one of the public `handle<Signal>()` methods and the form-event callbacks the
-class wires, each an arm whose registrations are maybe `in the signal handler …, which not every request runs` —
+class wires (`SignalWiring`: a pass over each body of the class — its own and inherited first-party methods, the
+private ones of its ancestors, the overridden ones a `parent::` call reaches —, no body no path runs), each an arm whose registrations are maybe `in the signal handler …, which not every request runs` —
 `beforeRender()`, `render<View>()` of the path's view (a `switch()` sets the view and re-dispatches), `afterRender()`;
 a path aborted with a template, or running to the end, is sent with its view; `shutdown()` runs on every sent or
 responded path, and the sent template is rendered after it, as `TextResponse::send()` does after `run()` returns.
@@ -496,10 +504,9 @@ own step (`Lifecycle::presenterPhaseOf()`).
 `RenderContextTracer` composes the lifecycles over the method summaries for the render contexts, for the class-wide
 registrations — the template variables, filters, functions, the sites opening those sets and the render sites — and
 for the lifecycle sites below. The render walk (`PhpRenderWalk`, [latte.md](latte.md)) still reads every reached
-method's leaves through its summary for the facts the trace does not produce yet — template-class candidates, the
-`createTemplate()` control, and the signal wiring and literal view targets the trace takes as input (*Known
-limitations*); its recognizers (`TemplateRecognizer`: template receivers, callables, `setFile()` arguments, view
-targets, signal wiring) read the statements.
+method's leaves through its summary for the facts the trace does not produce yet — template-class candidates and the
+`createTemplate()` control (*Known limitations*); its recognizers (`TemplateRecognizer`: template receivers,
+callables, `setFile()` arguments) read the statements.
 
 - `LatteTraceHooks` records each `setView()`, `changeAction()`, `switch()` the presenter runs on itself
   (`boundaryCall()`), each `setFile()` on a template object and each render with a file argument (`leaf()`) as a
@@ -602,16 +609,15 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 ## Known limitations
 
 - Latte's class-wide walk (`PhpRenderWalk::walkMethod()`) still runs beside the trace for the facts above it
-  produces alone: template-class candidates, the `createTemplate()` control, and the signal wiring (wired callback
-  names and closures) and the literal view targets the trace takes as actions. It walks a first-party ancestor body
+  produces alone: template-class candidates and the `createTemplate()` control. It walks a first-party ancestor body
   once per entry class.
-- Every literal view a `setView()`, `changeAction()` or `switch()` names is traced as an action of its own, a write
-  that has no effect (in `shutdown()`) included, although a written view is reached from the path writing it.
 - A response a path sends before or instead of rendering joins the paths sending another response at the same call
   and step: the trace does not tell a response rendering a template from one that does not, so a `setFile()` the
   other path runs is only possibly what the action renders.
-- A presenter with no action the analysis knows (no action or render method, no template, no literal view target)
-  has no lifecycle path: its hooks run from outside, each in its own step, and a file they set suppresses no formula.
+- An abstract presenter with no action the analysis knows has no lifecycle path: its hooks run from outside, each in
+  its own step, and a file they set suppresses no formula. A presenter nothing names an action of runs the path of
+  an action nothing names, which is not taken as one whose lifecycle says what the class renders
+  (`isLifecycleTraced()`).
 - A `setFile()` in a presenter's constructor fails at runtime (the template factory is injected later,
   `LifecycleStepsParityTest`); the trace takes it as setting the file every path renders.
 

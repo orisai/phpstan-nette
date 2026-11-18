@@ -21,17 +21,14 @@ use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
-use OriPhpstan\Nette\NetteTracing\SignalWiring;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
-use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\ClassConstFetch;
-use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
@@ -51,7 +48,6 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use Throwable;
 use function array_key_exists;
-use function array_keys;
 use function array_merge;
 use function array_pop;
 use function array_unique;
@@ -77,7 +73,6 @@ use function substr;
 use const SORT_STRING;
 
 /**
- * @phpstan-type LifecycleState array{presenter: bool, targets: list<string>, signalTargets: list<array{name: string, conditional: bool}>, closures: list<array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection}>, closureIds: array<int, true>}
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
  */
 final class PhpRenderWalk
@@ -135,10 +130,6 @@ final class PhpRenderWalk
 
 	private TemplateLocators $locators;
 
-	private SignalWiring $wiring;
-
-	private bool $signalQueues = false;
-
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -171,7 +162,6 @@ final class PhpRenderWalk
 			$this->calls,
 			$absentClassLog,
 		);
-		$this->wiring = new SignalWiring($reflectionProvider, $this->summaries, $this->boundary);
 		$this->tracer = new RenderContextTracer(
 			$reflectionProvider,
 			$this->summaries,
@@ -182,14 +172,6 @@ final class PhpRenderWalk
 			$this->locators,
 			$fileTypeMapper,
 		);
-	}
-
-	public function withSignalQueues(): self
-	{
-		$walk = clone $this;
-		$walk->signalQueues = true;
-
-		return $walk;
 	}
 
 	// The renderer name of a script: its path as the discovery store names files.
@@ -222,15 +204,6 @@ final class PhpRenderWalk
 		$readSet = [];
 		/** @var array<int, true> $visited */
 		$visited = [];
-
-		/** @var LifecycleState $lifecycle */
-		$lifecycle = [
-			'presenter' => $classReflection->is(UiPresenter::class),
-			'targets' => [],
-			'signalTargets' => [],
-			'closures' => [],
-			'closureIds' => [],
-		];
 
 		/** @var list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates */
 		$templateClassCandidates = [];
@@ -279,57 +252,44 @@ final class PhpRenderWalk
 					$node,
 					$classReflection,
 					$ancestor,
-					$file,
 					$readSet,
 					$visited,
 					$templateClassCandidates,
 					$controlShapes,
-					$lifecycle,
 				);
 			}
 		}
 
 		$this->followVendorCreateTemplate($classReflection, $readSet, $templateClassCandidates);
 
-		$this->drainSignalQueues(
-			$classReflection,
-			$readSet,
-			$visited,
-			$templateClassCandidates,
-			$controlShapes,
-			$lifecycle,
-		);
-
 		return $this->tracedFacts(
 			$classReflection,
-			$lifecycle,
 			$readSet,
 			$templateClassCandidates,
 			$controlShapes,
 		);
 	}
 
-	// The trace is run for every action a method, a literal view target or a template file gives; the views, the
-	// mutations and the setFile() targets are read off where its paths ran them (LifecycleSiteFacts).
+	// The trace is run for every action a method or a template file gives; the views, the mutations and the setFile()
+	// targets are read off where its paths ran them (LifecycleSiteFacts).
 
 	/**
-	 * @param LifecycleState $lifecycle
 	 * @param list<string> $readSet
 	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
 	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
 	 */
 	private function tracedFacts(
 		ClassReflection $classReflection,
-		array $lifecycle,
 		array $readSet,
 		array $templateClassCandidates,
 		array $controlShapes
 	): PhpRenderFacts
 	{
-		$presenter = $lifecycle['presenter'];
+		$presenter = $classReflection->is(UiPresenter::class);
 		/** @var array<ViewEntry> $viewBuilder */
 		$viewBuilder = [];
-		$targets = [];
+		$actionNames = [];
+		$offeredProbes = [];
 		if ($presenter) {
 			foreach ($this->methodDerivedViewSeeds($classReflection) as $seed) {
 				$viewBuilder[$seed['view']] = self::mergedViewEntry(
@@ -338,48 +298,14 @@ final class PhpRenderWalk
 					[$seed['site']],
 					[$seed['method']],
 				);
-				$targets[] = $seed['view'];
+				$actionNames[] = $seed['view'];
 			}
 
-			foreach ($lifecycle['targets'] as $target) {
-				$targets[] = $target;
+			$offered = $this->discoveryResolver->offeredViews($classReflection);
+			$offeredProbes = $offered['probes'];
+			foreach ($offered['views'] as $view) {
+				$actionNames[] = $view;
 			}
-		}
-
-		$targets = array_values(array_unique($targets));
-		$actionNames = [];
-		if (!$this->signalQueues) {
-			$offeredProbes = [];
-			if ($presenter) {
-				$offered = $this->discoveryResolver->offeredViews($classReflection);
-				$offeredProbes = $offered['probes'];
-				$actionNames = array_merge(array_keys($viewBuilder), $offered['views']);
-				foreach ($actionNames as $i => $view) {
-					$actionNames[$i] = (string) $view;
-				}
-			}
-
-			$wired = $this->wiring->of($classReflection);
-			$wiredTargets = $wired['targets'];
-			$wiredClosures = $wired['closures'];
-		} else {
-			$offered = $this->discoveryResolver->resolve($classReflection, $presenter, $targets, []);
-			$offeredProbes = $offered->getExistenceSet();
-			if ($presenter) {
-				$actionNames = $targets;
-				foreach (array_keys($offered->getViewCandidates()) as $view) {
-					if ($view !== '') {
-						$actionNames[] = (string) $view;
-					}
-				}
-			}
-
-			$wiredTargets = [];
-			foreach ($lifecycle['signalTargets'] as $target) {
-				$wiredTargets[] = $target['name'];
-			}
-
-			$wiredClosures = $lifecycle['closures'];
 		}
 
 		$actionNames = array_values(array_unique($actionNames));
@@ -389,8 +315,6 @@ final class PhpRenderWalk
 		$renderContexts = $this->tracer->contextsFor(
 			$classReflection,
 			$actionNames,
-			$wiredTargets,
-			$wiredClosures,
 			static fn (string $path): string => $discoveryResolver->relativize($path),
 			$readSet,
 		);
@@ -952,18 +876,15 @@ final class PhpRenderWalk
 	 * @param array<int, true> $visited
 	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
 	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
-	 * @param LifecycleState $lifecycle
 	 */
 	private function walkMethod(
 		ClassMethod $node,
 		ClassReflection $entryClass,
 		ClassReflection $declaringClass,
-		string $file,
 		array &$readSet,
 		array &$visited,
 		array &$templateClassCandidates,
-		array &$controlShapes,
-		array &$lifecycle
+		array &$controlShapes
 	): void
 	{
 		$key = spl_object_id($node);
@@ -979,7 +900,6 @@ final class PhpRenderWalk
 		}
 
 		$this->extractTemplateClassCandidatesFromMethod($node, $entryClass, $declaringClass, $templateClassCandidates);
-		$this->extractLifecycleFromMethod($node, $file, $declaringClass, $lifecycle);
 
 		foreach ($this->summaries->of($node)->getAllCalls() as $call) {
 			// Rides the call scan the followCall loop already needs rather than a scan of its own:
@@ -999,7 +919,6 @@ final class PhpRenderWalk
 				$visited,
 				$templateClassCandidates,
 				$controlShapes,
-				$lifecycle,
 			);
 		}
 	}
@@ -1097,7 +1016,6 @@ final class PhpRenderWalk
 	 * @param array<int, true> $visited
 	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
 	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
-	 * @param LifecycleState $lifecycle
 	 */
 	private function followCall(
 		$call,
@@ -1106,8 +1024,7 @@ final class PhpRenderWalk
 		array &$readSet,
 		array &$visited,
 		array &$templateClassCandidates,
-		array &$controlShapes,
-		array &$lifecycle
+		array &$controlShapes
 	): void
 	{
 		$target = $this->calls->resolve($call, $entryClass, $declaringClass);
@@ -1143,12 +1060,10 @@ final class PhpRenderWalk
 			$node,
 			$entryClass,
 			$newDeclaringClass,
-			$file,
 			$readSet,
 			$visited,
 			$templateClassCandidates,
 			$controlShapes,
-			$lifecycle,
 		);
 	}
 
@@ -1641,187 +1556,6 @@ final class PhpRenderWalk
 		}
 
 		return $facts;
-	}
-
-	/**
-	 * @param LifecycleState $lifecycle
-	 */
-	private function extractLifecycleFromMethod(
-		ClassMethod $method,
-		string $file,
-		ClassReflection $declaringClass,
-		array &$lifecycle
-	): void
-	{
-		$stmts = $method->stmts;
-		if ($stmts === null) {
-			return;
-		}
-
-		self::walkLeaves(
-			$this->summaries->of($method),
-			false,
-			function (Stmt $stmt, bool $conditional) use ($file, $declaringClass, &$lifecycle): void {
-				$this->recordLifecycleLeaf($stmt, $conditional, $file, $declaringClass, $lifecycle);
-			},
-		);
-	}
-
-	/**
-	 * @param LifecycleState $lifecycle
-	 */
-	private function recordLifecycleLeaf(
-		Stmt $stmt,
-		bool $conditional,
-		string $file,
-		ClassReflection $declaringClass,
-		array &$lifecycle
-	): void
-	{
-		if ($lifecycle['presenter'] && self::recordedTarget($stmt, $lifecycle)) {
-			return;
-		}
-
-		$wiring = TemplateRecognizer::signalWiringOfStmt($stmt);
-		if ($wiring === null) {
-			return;
-		}
-
-		if ($wiring['target'] !== null) {
-			$lifecycle['signalTargets'][] = ['name' => $wiring['target'], 'conditional' => $conditional];
-
-			return;
-		}
-
-		if ($wiring['closure'] !== null) {
-			$lifecycle['closures'][] = [
-				'node' => $wiring['closure'],
-				'conditional' => $conditional,
-				'file' => $file,
-				'declaringClass' => $declaringClass,
-			];
-		}
-	}
-
-	/**
-	 * @param list<string> $readSet
-	 * @param array<int, true> $visited
-	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
-	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
-	 * @param LifecycleState $lifecycle
-	 */
-	private function drainSignalQueues(
-		ClassReflection $entryClass,
-		array &$readSet,
-		array &$visited,
-		array &$templateClassCandidates,
-		array &$controlShapes,
-		array &$lifecycle
-	): void
-	{
-		// Walking a wired callback method can wire further callbacks, so the queue re-checks its
-		// tail until exhausted; reading a closure never grows either queue.
-		$processedTargets = 0;
-		while ($processedTargets < count($lifecycle['signalTargets'])) {
-			$target = $lifecycle['signalTargets'][$processedTargets];
-			$processedTargets++;
-
-			$method = $this->calls->nativeMethodOn($entryClass, $target['name']);
-			if ($method === null) {
-				continue;
-			}
-
-			$file = $method->getFileName();
-			if ($file === false || !$this->isUnderAppRoot($file)) {
-				continue;
-			}
-
-			$startLine = $method->getStartLine();
-			if ($startLine === false) {
-				continue;
-			}
-
-			$node = $this->summaries->methodNodesByLine($file)[$startLine] ?? null;
-			if ($node === null) {
-				continue;
-			}
-
-			if (isset($visited[spl_object_id($node)])) {
-				continue;
-			}
-
-			if (!in_array($file, $readSet, true)) {
-				$readSet[] = $file;
-			}
-
-			$declaringClassName = $method->getDeclaringClass()->getName();
-			$declaringClass = $this->recognizer->hasClass($declaringClassName)
-				? $this->reflectionProvider->getClass($declaringClassName)
-				: $entryClass;
-
-			$this->walkMethod(
-				$node,
-				$entryClass,
-				$declaringClass,
-				$file,
-				$readSet,
-				$visited,
-				$templateClassCandidates,
-				$controlShapes,
-				$lifecycle,
-			);
-		}
-
-		$processedClosures = 0;
-		while ($processedClosures < count($lifecycle['closures'])) {
-			$job = $lifecycle['closures'][$processedClosures];
-			$processedClosures++;
-
-			$this->processSignalClosure($job, $lifecycle);
-		}
-	}
-
-	// The literal views a wired closure writes are actions the trace runs.
-
-	/**
-	 * @param array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection} $job
-	 * @param LifecycleState $lifecycle
-	 */
-	private function processSignalClosure(array $job, array &$lifecycle): void
-	{
-		$node = $job['node'];
-		$closureId = spl_object_id($node);
-		if (isset($lifecycle['closureIds'][$closureId]) || !$lifecycle['presenter']) {
-			return;
-		}
-
-		$lifecycle['closureIds'][$closureId] = true;
-		self::walkLeaves(
-			$this->summaries->of($node),
-			$job['conditional'],
-			static function (Stmt $stmt) use (&$lifecycle): void {
-				self::recordedTarget($stmt, $lifecycle);
-			},
-		);
-	}
-
-	// A literal view a setView(), changeAction() or switch() writes: an action the trace runs.
-
-	/**
-	 * @param LifecycleState $lifecycle
-	 */
-	private static function recordedTarget(Stmt $stmt, array &$lifecycle): bool
-	{
-		$mutation = TemplateRecognizer::viewMutationOfStmt($stmt);
-		if ($mutation === null) {
-			return false;
-		}
-
-		if ($mutation['argument'] !== null) {
-			$lifecycle['targets'][] = $mutation['argument'];
-		}
-
-		return true;
 	}
 
 	// Nette dispatch names firstUpper() the suffix, so a lowercase (or absent) follow-up

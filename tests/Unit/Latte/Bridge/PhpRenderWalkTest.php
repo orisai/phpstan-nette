@@ -125,6 +125,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedServiceFixtur
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedStaticCreateTemplateReceiverPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnresolvableRhsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\VendorSurfaceDescendantFixture;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\WiringPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureFactoryDefaultTemplate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\BoundaryOutsideFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\GenericBaseControlReplica;
@@ -1543,6 +1544,22 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 			"action 'read' of " . BranchFilesPresenter::class . ' -> App/branch-files/project.latte: lang, project',
 			"action 'read' of " . BranchFilesPresenter::class . ' -> App/branch-files/scenario.latte: lang, scenario',
 		], $contexts);
+	}
+
+	// The callbacks a body of the class wires run in the signal step: a private method of an ancestor and an overridden
+	// one a parent:: call reaches wire theirs, an overridden body no path calls wires nothing, so the public callback
+	// it would wire is one called from outside.
+	public function testTheCallbacksTheBodiesOfTheClassWireRunInTheSignalStep(): void
+	{
+		$facts = $this->walk()->factsFor(WiringPresenter::class);
+
+		self::assertSame([
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SIGNAL, MutationFact::EFFECTIVE_YES, 16, 'base'],
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SIGNAL, MutationFact::EFFECTIVE_YES, 26, 'kept'],
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_OUTSIDE, MutationFact::EFFECTIVE_MAYBE, 21, 'replaced'],
+		], self::mutationTuples($facts->getMutations()));
+		self::assertSame(['base', 'default', 'kept', 'replaced'], array_keys($facts->getViews()));
+		self::assertSame([WiringPresenter::class . '::replacedSaved()'], $facts->getRenderTargetOpeners());
 	}
 
 	public function testNonLifecycleReachableSetFileFallsToOutsidePhaseAndStaysEffective(): void
