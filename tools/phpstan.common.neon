@@ -404,10 +404,6 @@ parameters:
 		-
 			identifiers: [new.internalClass, method.internalClass, catch.internalInterface]
 			path: ../tests/Unit/Toolkit/InstalledVersionsGuardTest.php
-		# Called from the fixture containers, which are excluded from analysis.
-		-
-			identifier: shipmonk.deadMethod
-			path: ../tests/Toolkit/TemplateFactories.php
 		# Constructed by the container of the PHPStan the test spawns.
 		-
 			identifier: shipmonk.deadMethod

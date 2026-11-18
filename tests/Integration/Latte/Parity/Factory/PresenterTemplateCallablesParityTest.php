@@ -11,12 +11,14 @@ use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\Latte3\Latte3Engines;
 use Tests\OriPhpstan\Nette\Toolkit\Latte3\UiLatteFactory;
 use Tests\OriPhpstan\Nette\Toolkit\PresenterFactory;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use Tests\OriPhpstan\Nette\Toolkit\TemplateFactories;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureBridgeLatteFactory;
 use function array_keys;
+use function array_map;
 use function assert;
 use function get_object_vars;
 use function in_array;
@@ -129,13 +131,13 @@ final class PresenterTemplateCallablesParityTest extends BaseTestCase
 	private function functionNames(Engine $engine): array
 	{
 		if (InstalledVersionsGuard::satisfies('latte/latte', '^3.0')) {
-			return array_keys($engine->getFunctions());
+			return Latte3Engines::functionNames($engine);
 		}
 
 		$property = new ReflectionProperty(Engine::class, 'functions');
 		$property->setAccessible(true);
 
-		return array_keys(get_object_vars($property->getValue($engine)));
+		return array_map('strval', array_keys(get_object_vars($property->getValue($engine))));
 	}
 
 	/**
@@ -143,7 +145,7 @@ final class PresenterTemplateCallablesParityTest extends BaseTestCase
 	 */
 	private function filterNames(Engine $engine): array
 	{
-		return array_keys($engine->getFilters());
+		return array_map('strval', array_keys($engine->getFilters()));
 	}
 
 }
