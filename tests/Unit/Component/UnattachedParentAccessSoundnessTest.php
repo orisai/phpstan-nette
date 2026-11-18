@@ -66,6 +66,14 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 				// anOutParameterAttached(): none
 				// anOutParameterDetached(): what the callee leaves in it is not known to be the only object
 				[self::possibly(), 128, self::possiblyTip('the receiver may be another component')],
+				// anIncludeMayAttach()
+				[self::possibly(), 135, self::possiblyTip($unread . '; the receiver may be another component')],
+				// aCloneOfAHolderHoldsTheComponent(): a clone holds the same component, attached through it
+				[
+					self::possibly(),
+					143,
+					self::possiblyTip($attached . '; ' . $unread . '; the receiver may be another component'),
+				],
 			],
 		);
 	}

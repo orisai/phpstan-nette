@@ -362,14 +362,6 @@ final class AttachmentTraceHooks implements TraceHooks
 			$ids += Values::of($expr, $frame, $state, $this);
 		}
 
-		if ($mentions->reachesAllLocals()) {
-			foreach ($state->locals($frame->activation()) as $held) {
-				$ids += $held;
-			}
-
-			$ids += Values::thisOf($frame, $state);
-		}
-
 		return Values::reachable($ids, $state);
 	}
 
@@ -898,6 +890,11 @@ final class AttachmentTraceHooks implements TraceHooks
 		}
 
 		return $state->withDomain($domain);
+	}
+
+	public function exposed(array $ids, Stmt $stmt, Frame $frame, PathState $state): PathState
+	{
+		return $this->escaped($ids, $frame, $state);
 	}
 
 	public function callsBack(ReflectionMethod $target, $call, Frame $frame): array

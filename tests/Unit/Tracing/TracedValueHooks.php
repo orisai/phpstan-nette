@@ -113,6 +113,11 @@ final class TracedValueHooks implements TraceHooks
 		return self::marked($state, 'escaped:' . self::described(Values::reachable($ids, $state)));
 	}
 
+	public function exposed(array $ids, Stmt $stmt, Frame $frame, PathState $state): PathState
+	{
+		return self::marked($state, 'exposed:' . self::described(Values::reachable($ids, $state)));
+	}
+
 	public function callsBack(ReflectionMethod $target, $call, Frame $frame): array
 	{
 		return [];

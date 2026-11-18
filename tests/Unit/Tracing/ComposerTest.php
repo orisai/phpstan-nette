@@ -199,6 +199,11 @@ final class ComposerTest extends PHPStanTestCase
 					return $state;
 				}
 
+				public function exposed(array $ids, Stmt $stmt, Frame $frame, PathState $state): PathState
+				{
+					return $state;
+				}
+
 				public function callsBack(ReflectionMethod $target, $call, Frame $frame): array
 				{
 					return [];

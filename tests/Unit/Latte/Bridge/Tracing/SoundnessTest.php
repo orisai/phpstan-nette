@@ -12,6 +12,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallab
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GeneratorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\PropertyHooksControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ReferencesControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeReachControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\Suit;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TypingControl;
 use function realpath;
@@ -104,6 +105,27 @@ final class SoundnessTest extends PHPStanTestCase
 			$render . 'read: int',
 			TypingControl::class . '::renderUnresolved() value: mixed',
 		], $types);
+	}
+
+	// What reaches the body's scope by other means than a name opens what the locals (and for an include or eval
+	// `$this`) hold; a clone of an object the trace keeps holds what it held, a destructured literal's items reach every
+	// variable it assigns, an argument no parameter binds is handed over as unbound; a plain render stays closed.
+	public function testWhatReachesTheScopeOpensAndCopiesKeepWhatTheyHold(): void
+	{
+		$open = static fn (string $reason): string => '; open: filter:' . $reason . ', function:' . $reason
+			. ', tag:' . $reason . ', variable:' . $reason;
+		$class = ScopeReachControl::class;
+		self::assertSame([
+			$class . '::renderClone() Soundness/t.latte: cloned',
+			$class . '::renderCompact() Soundness/t.latte: ' . $open('stored'),
+			$class . '::renderDestructured() Soundness/t.latte: destructured (maybe)',
+			$class . '::renderEval() Soundness/t.latte: ' . $open('include'),
+			$class . '::renderExtraArgument() Soundness/t.latte: ' . $open('unread call'),
+			$class . '::renderExtract() Soundness/t.latte: ' . $open('stored'),
+			$class . '::renderInclude() Soundness/t.latte: ' . $open('include'),
+			$class . '::renderPlain() Soundness/t.latte: ',
+			$class . '::renderVariableVariable() Soundness/t.latte: ' . $open('stored'),
+		], $this->described(ScopeReachControl::class));
 	}
 
 	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.

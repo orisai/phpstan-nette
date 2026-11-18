@@ -199,6 +199,7 @@ final class SummaryBuilder
 					&& $stmt->expr instanceof PropertyFetch
 					? [$stmt->valueVar->name, $stmt->expr]
 					: null,
+				$stmt->expr instanceof Array_ ? $stmt->expr : null,
 			);
 
 			return $program;

@@ -98,6 +98,11 @@ final class Values
 			return self::of(SummaryBuilder::piped($expr), $frame, $state, $hooks, $assignedTo);
 		}
 
+		if ($expr instanceof Expr\Clone_) {
+			return self::allocations(self::of($expr->expr, $frame, $state, $hooks))
+				+ $hooks->value($expr, $frame, $state, $assignedTo);
+		}
+
 		if (CallableCreation::creates($expr)) {
 			return [ValueId::callable($frame->getFile(), $expr->getStartFilePos()) => true];
 		}
@@ -137,6 +142,25 @@ final class Values
 		}
 
 		return $hooks->value($expr, $frame, $state, $assignedTo);
+	}
+
+	// A clone of an object whose fields the trace keeps holds what they hold (a clone is shallow), so it is followed as
+	// that object.
+
+	/**
+	 * @param array<string, true> $ids
+	 * @return array<string, true>
+	 */
+	public static function allocations(array $ids): array
+	{
+		$allocations = [];
+		foreach ($ids as $id => $_) {
+			if (ValueId::isAllocation($id)) {
+				$allocations[$id] = true;
+			}
+		}
+
+		return $allocations;
 	}
 
 	/**
