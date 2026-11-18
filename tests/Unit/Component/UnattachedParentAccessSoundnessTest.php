@@ -48,18 +48,21 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 			[
 				// aFirstClassCallableInvokedThroughALocalAttaches(), callUserFuncAttaches(): none
 				// aFirstClassCallableCreatedOnlyAttachesNothing()
-				[self::certain(), 32, self::certainTip()],
+				[self::certain(), 33, self::certainTip()],
 				// aFinallyBlockRunsOnTheReturn()
-				[self::certain(), 41, self::certainTip()],
+				[self::certain(), 42, self::certainTip()],
 				// aClosureInALocalAttaches(): the component it captures is not known to be the only one
-				[self::possibly(), 52, self::possiblyTip($attached . '; ' . $unread)],
+				[self::possibly(), 53, self::possiblyTip($attached . '; ' . $unread)],
 				// aClosureWrittenTwiceMayAttach()
-				[self::possibly(), 74, self::possiblyTip($attached . '; ' . $unread)],
+				[self::possibly(), 75, self::possiblyTip($attached . '; ' . $unread)],
 				// anElseifConditionMayAttach(): the if arm runs before the elseif condition attaches it
-				[self::certain(), 81, self::certainTip()],
-				[self::possibly(), 86, self::possiblyTip($attached)],
+				[self::certain(), 82, self::certainTip()],
+				[self::possibly(), 87, self::possiblyTip($attached)],
 				// aMatchArmConditionMayAttach()
-				[self::possibly(), 97, self::possiblyTip($attached)],
+				[self::possibly(), 98, self::possiblyTip($attached)],
+				// aGeneratorIteratedInPlaceAttaches(): none
+				// aGeneratorNotIteratedMayAttachLater()
+				[self::possibly(), 114, self::possiblyTip($unread)],
 			],
 		);
 	}

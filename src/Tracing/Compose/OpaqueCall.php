@@ -26,6 +26,9 @@ final class OpaqueCall
 	// The body is entered, but an override the trace does not read may run instead.
 	public const OVERRIDABLE = 'overridable';
 
+	// The body runs later than the call, if at all: a generator not iterated where it is created.
+	public const DEFERRED = 'deferred';
+
 	private CallLike $call;
 
 	/** @var self::* */

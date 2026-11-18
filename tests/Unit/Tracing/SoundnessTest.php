@@ -8,6 +8,7 @@ use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\CallableValues;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Conditions;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FinallyBlocks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FirstClassCallables;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Generators;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\PropertyHooks;
 
 // Every construct the core reads, each method's whole result: the marks every way out of it carries, by how it leaves.
@@ -108,6 +109,21 @@ final class SoundnessTest extends PHPStanTestCase
 			['next' => 'one (maybe), second (maybe), two (maybe)'],
 			$this->trace($class, 'switchCaseCondition'),
 		);
+	}
+
+	public function testAGeneratorRunsWhereItsValueIsIterated(): void
+	{
+		$class = Generators::class;
+		$deferred = 'opaque:deferred:' . Generators::class . '::rows():@this,T';
+		self::assertSame(
+			['next' => 'afterLoop, afterYield (maybe), beforeYield:T, inLoop (maybe)'],
+			$this->trace($class, 'iteratedInPlace'),
+		);
+		self::assertSame(['next' => 'afterCall, ' . $deferred], $this->trace($class, 'notIterated'));
+		self::assertSame(['next' => $deferred], $this->trace($class, 'discarded'));
+		self::assertSame(['next' => 'afterYield (maybe), beforeYield:T'], $this->trace($class, 'delegated'));
+		self::assertSame(['next' => 'afterYield (maybe), beforeYield:T'], $this->trace($class, 'toArray'));
+		self::assertSame(['next' => 'escaped:T'], $this->trace($class, 'closureGenerator'));
 	}
 
 	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void

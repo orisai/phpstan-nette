@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Doubles\Component\Tracing;
 
+use Generator;
 use Nette\Application\UI\Control;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Controls\TextInput;
@@ -95,6 +96,32 @@ final class SoundnessAttachmentFixture extends Control
 			default => 3,
 		};
 		$input->getForm();
+	}
+
+	public function aGeneratorIteratedInPlaceAttaches(): void
+	{
+		$input = new TextInput();
+		foreach ($this->attaching($input) as $_) {
+		}
+
+		$input->getForm();
+	}
+
+	public function aGeneratorNotIteratedMayAttachLater(): void
+	{
+		$input = new TextInput();
+		$generator = $this->attaching($input);
+		$input->getForm();
+	}
+
+	/**
+	 * @return Generator<int>
+	 */
+	private function attaching(IComponent $component): Generator
+	{
+		$this->addComponent($component, 'generated');
+
+		yield 1;
 	}
 
 	private function attaches(IComponent $component): bool

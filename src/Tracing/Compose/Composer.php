@@ -141,6 +141,9 @@ final class Composer
 	/** @var array<string, MethodCall> */
 	private array $hookCalls = [];
 
+	/** @var array<int, true> */
+	private array $iterated = [];
+
 	/** @var array<string, ReflectionMethod|null> */
 	private array $hookMethods = [];
 
@@ -426,6 +429,10 @@ final class Composer
 	private function callSite(CallSite $node, Frame $frame, array $states): Flow
 	{
 		$call = $node->getCall();
+		if ($node->isIterated()) {
+			$this->iterated[spl_object_id($call)] = true;
+		}
+
 		$states = $this->callableArms($call, $frame, $this->closureArms(
 			$call,
 			$frame,
@@ -976,6 +983,39 @@ final class Composer
 		return $parent === null ? null : $this->hook($parent, $fetch->name->toString(), $call->name->toLowerString());
 	}
 
+	// A generator runs as its value is iterated: a call whose value is not iterated where it is made runs nothing there.
+
+	/**
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
+	 */
+	private function deferred($node, ?CallLike $call): bool
+	{
+		return $call !== null
+			&& !isset($this->iterated[spl_object_id($call)])
+			&& $this->summaries->of($node)->isGenerator();
+	}
+
+	// The value of a call creating a generator is the generator, not what its body returns.
+
+	/**
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
+	 */
+	private function generated(Flow $flow, $node, ?Frame $caller, ?CallLike $call): Flow
+	{
+		if ($caller === null || $call === null || !$this->summaries->of($node)->isGenerator()) {
+			return $flow;
+		}
+
+		$out = new Flow();
+		foreach ($flow->buckets() as $bucket) {
+			foreach ($flow->states($bucket) as $state) {
+				$out->add($bucket, $state->withLocal($caller->activation(), ValueId::result($call), []), '');
+			}
+		}
+
+		return $out;
+	}
+
 	// The paths running on from a call that never returns leave by a throw.
 	private static function ended(Flow $flow): Flow
 	{
@@ -1285,6 +1325,12 @@ final class Composer
 			return Flow::of($states);
 		}
 
+		if ($this->deferred($node, $call)) {
+			$refusal = OpaqueCall::DEFERRED;
+
+			return null;
+		}
+
 		$vendor = !$this->boundary->isFirstParty($file);
 		if (!$this->withinBudget($vendor)) {
 			$refusal = OpaqueCall::LIMIT;
@@ -1325,7 +1371,7 @@ final class Composer
 			$call,
 		);
 
-		$out = self::returning($flow, self::reasonFor($frame));
+		$out = self::returning($this->generated($flow, $node, $caller, $call), self::reasonFor($frame));
 		if ($this->declaresNever($target)) {
 			$out->addAll(Flow::THROW, $out->states(Flow::NEXT), '');
 			$out->take(Flow::NEXT);
@@ -1862,6 +1908,12 @@ final class Composer
 			return Flow::of($states);
 		}
 
+		if ($this->deferred($node, $call)) {
+			$refusal = OpaqueCall::DEFERRED;
+
+			return null;
+		}
+
 		$vendor = !$this->boundary->isFirstParty($file);
 		if (!$this->withinBudget($vendor)) {
 			$refusal = OpaqueCall::LIMIT;
@@ -1884,7 +1936,7 @@ final class Composer
 			$call,
 		);
 
-		$out = self::returning($flow, self::reasonFor($frame));
+		$out = self::returning($this->generated($flow, $node, $caller, $call), self::reasonFor($frame));
 		if ($this->reflectionProvider->hasFunction(new FullyQualified($name), null)
 			&& self::returnsNever($this->reflectionProvider->getFunction(new FullyQualified($name), null))) {
 			$out->addAll(Flow::THROW, $out->states(Flow::NEXT), '');
