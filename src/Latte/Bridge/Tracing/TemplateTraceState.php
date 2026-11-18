@@ -3,12 +3,16 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\Tracing\Compose\DomainState;
+use OriPhpstan\Nette\Tracing\Compose\PartitionedState;
 use function assert;
+use function ksort;
+use function serialize;
+use const SORT_STRING;
 
 // The Latte domain on one path: the registries of the template objects it holds - the renderer's own template
 // ('own'), the one a createTemplate() override builds ('created'), templates held in locals or created in place -,
 // what the path registered on any of them ('anywhere') and the renders observed so far.
-final class TemplateTraceState implements DomainState
+final class TemplateTraceState implements PartitionedState
 {
 
 	public const OWN = 'own';
@@ -120,7 +124,39 @@ final class TemplateTraceState implements DomainState
 		return $identity === self::OWN || $identity === self::ANYWHERE || $identity === self::CREATED;
 	}
 
+	// The files the template objects other than the renderer's own hold (its own is a path variable): paths holding
+	// different ones stay apart, so each file renders with what the path setting it assigned.
+	public function partition(): string
+	{
+		$files = [];
+		foreach ($this->registries as $identity => $registry) {
+			if ($identity === self::OWN || $identity === self::ANYWHERE || $registry->getFile() === null) {
+				continue;
+			}
+
+			$files[$identity] = $registry->getFile();
+		}
+
+		if ($files === []) {
+			return '';
+		}
+
+		ksort($files, SORT_STRING);
+
+		return serialize($files);
+	}
+
+	public function joinedApart(DomainState $other, string $reason): DomainState
+	{
+		return $this->joined($other, $reason, true);
+	}
+
 	public function joinedWith(DomainState $other, string $reason): DomainState
+	{
+		return $this->joined($other, $reason, false);
+	}
+
+	private function joined(DomainState $other, string $reason, bool $apart): self
 	{
 		assert($other instanceof self);
 		// Paths joining where no construct of the code decides between them (entering a lifecycle hook) differ by
@@ -129,14 +165,14 @@ final class TemplateTraceState implements DomainState
 		$registries = [];
 		foreach ($this->registries as $identity => $registry) {
 			$registries[$identity] = isset($other->registries[$identity]) || self::isRenderers($identity)
-				? $registry->joinedWith($other->registries[$identity] ?? null, $reason)
+				? $registry->joinedWith($other->registries[$identity] ?? null, $reason, $apart)
 				: $registry;
 		}
 
 		foreach ($other->registries as $identity => $registry) {
 			if (!isset($this->registries[$identity])) {
 				$registries[$identity] = self::isRenderers($identity)
-					? $registry->joinedWith(null, $reason)
+					? $registry->joinedWith(null, $reason, $apart)
 					: $registry;
 			}
 		}

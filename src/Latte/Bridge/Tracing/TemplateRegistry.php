@@ -159,8 +159,9 @@ final class TemplateRegistry
 		return new self($this->callables, $this->variables, $this->openings, $file);
 	}
 
-	// A path without this template object at all joins as one that registered nothing on it.
-	public function joinedWith(?self $other, string $reason): self
+	// A path without this template object at all joins as one that registered nothing on it. Different files join as
+	// the alternatives of both, or, joining paths kept apart by their files, as an unknown one.
+	public function joinedWith(?self $other, string $reason, bool $apart = false): self
 	{
 		$other ??= self::empty();
 		if ($other === $this) {
@@ -176,7 +177,9 @@ final class TemplateRegistry
 			$callables,
 			self::joinedVariables($this->variables, $other->variables, $reason),
 			$this->openings + $other->openings,
-			$this->file === $other->file ? $this->file : TemplateFiles::either($this->file, $other->file),
+			$this->file === $other->file
+				? $this->file
+				: ($apart ? self::FILE_OPAQUE : TemplateFiles::either($this->file, $other->file)),
 		);
 	}
 

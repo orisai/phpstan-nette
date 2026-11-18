@@ -31,6 +31,7 @@ use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryChildPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryMiddleFixture;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BranchFilesPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConditionalAfterUnconditionalPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConditionalCertaintyPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConstructorViewPresenter;
@@ -135,6 +136,7 @@ use function array_map;
 use function basename;
 use function dirname;
 use function explode;
+use function implode;
 use function ksort;
 use function realpath;
 use function sort;
@@ -1516,6 +1518,31 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 			self::assertCount(1, $facts->getRenderContexts());
 			self::assertSame(['activeItem', 'items'], array_keys($facts->getRenderContexts()[0]->getVariables()));
 		}
+	}
+
+	// A template object set to one file or another stays one path per file up to the render, so each file renders
+	// with what the branch setting it assigned; past Flow::MAX_PARTITIONS files the paths join, the file unknown (and
+	// the path setting none renders no file).
+	public function testEachFileATemplateObjectIsSetToRendersWithWhatItsBranchAssigned(): void
+	{
+		$contexts = [];
+		foreach ($this->walk()->factsFor(BranchFilesPresenter::class)->getRenderContexts() as $context) {
+			$variables = [];
+			foreach ($context->getVariables() as $name => $variable) {
+				$variables[] = $name . ($variable['always'] ? '' : '?');
+			}
+
+			$contexts[] = $context->getLabel() . ' -> ' . ($context->getFile() ?? 'unknown') . ': '
+				. implode(', ', $variables);
+		}
+
+		self::assertSame([
+			"action 'many' of " . BranchFilesPresenter::class . ' -> unknown: ',
+			"action 'many' of " . BranchFilesPresenter::class . ' -> unknown: '
+				. 'only1?, only2?, only3?, only4?, only5?, only6?, only7?, only8?, only9?',
+			"action 'read' of " . BranchFilesPresenter::class . ' -> App/branch-files/project.latte: lang, project',
+			"action 'read' of " . BranchFilesPresenter::class . ' -> App/branch-files/scenario.latte: lang, scenario',
+		], $contexts);
 	}
 
 	public function testNonLifecycleReachableSetFileFallsToOutsidePhaseAndStaysEffective(): void
