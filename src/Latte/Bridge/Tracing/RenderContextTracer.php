@@ -1074,7 +1074,9 @@ final class RenderContextTracer
 					$method->getDeclaringClass()->getName(),
 					$method->getName(),
 				),
-				static fn (array $states): Flow => $composer->invoke($method, $states),
+				static fn (array $states): Flow => $kind === 'the signal handler'
+					? Lifecycle::tryCall($composer, $method->getName(), $states)
+					: $composer->invoke($method, $states),
 			);
 		}
 

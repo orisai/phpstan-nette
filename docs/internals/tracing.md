@@ -474,18 +474,21 @@ ancestor (an override such as `sendResponse()` too), each after its body ran whe
 `catch` block, leaves the other paths running (`PrecisionTest::testTerminatingCallsEndOnlyTheArmsMakingThem`).
 
 `Lifecycle::presenter()` runs one path per action — every method-derived view and every view a template file gives
-(an action needs no method); a view a `setView()`, `changeAction()` or `switch()` writes is no action of its own, it
-is reached from the path writing it; a presenter none names an action of runs one path for an action nothing names
+(an action needs no method); a view a `setView()` writes is no action of its own, it is reached from the path writing
+it, and an action `changeAction()` or `switch()` writes is the path's action from there on, so written before the
+action step it decides which `action<Name>()` runs (`LifecycleStepsParityTest`); a presenter none names an action of runs one path for an action nothing names
 (`Lifecycle::UNKNOWN_ACTION`, whose convention template is no template the analysis knows, so the path renders what
 a step sets and nothing else, and which no condition on the action decides), unless it is abstract: the constructor, the public `inject*()` methods (name
 order) — after which the path's action and view are set again, as `Presenter::run()` sets them only then, so a view
 written in the constructor or an inject method has no effect (`LifecycleStepsParityTest`) —, `checkRequirements()`,
 `startup()`, `action<Action>()` of the path's action (a `switch()` re-dispatches, up to
-five times), the signal — no signal, or one of the public `handle<Signal>()` methods and the form-event callbacks the
+five times; one anywhere but in an action or a render method fails the request, nette/application 3.2+), the signal — no signal, or one of the public `handle<Signal>()` methods and the form-event callbacks the
 class wires (`SignalWiring`: a pass over each body of the class — its own and inherited first-party methods, the
 private ones of its ancestors, the overridden ones a `parent::` call reaches —, no body no path runs), each an arm whose registrations are maybe `in the signal handler …, which not every request runs` —
 `beforeRender()`, `render<View>()` of the path's view (a `switch()` sets the view and re-dispatches), `afterRender()`;
-a path aborted with a template, or running to the end, is sent with its view; `shutdown()` runs on every sent or
+each action, render and signal method runs as `Component::tryCall()` runs it — only when it is public, not static and
+not abstract, after `checkRequirements()` is given its reflection (`Lifecycle::tryCall()`); a path aborted with a
+template, or running to the end, is sent with its view; `shutdown()` runs on every sent or
 responded path, and the sent template is rendered after it, as `TextResponse::send()` does after `run()` returns.
 Each path carries the lifecycle step it is in (`NetteModel::VAR_PHASE`, `Lifecycle::PHASE_*`: construct, inject,
 checkRequirements, startup, action, signal, beforeRender, render, afterRender, shutdown, and external for a method

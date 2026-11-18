@@ -369,6 +369,32 @@ final class Lifecycle
 		return $live;
 	}
 
+	// Component::tryCall(): a public, non-static, non-abstract method of that name runs after checkRequirements() is
+	// given its reflection, as it is for an action, a render and a signal method.
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	public static function tryCall(Composer $composer, string $name, array $states): Flow
+	{
+		$native = $composer->getEntryClass()->getNativeReflection();
+		if (!$native->hasMethod($name)) {
+			return Flow::of($states);
+		}
+
+		$method = $native->getMethod($name);
+		if (!$method->isPublic() || $method->isStatic() || $method->isAbstract()) {
+			return Flow::of($states);
+		}
+
+		$flow = $composer->invokeNamed('checkRequirements', $states);
+		$called = $composer->invoke($method, $flow->states(Flow::NEXT));
+		$flow->take(Flow::NEXT);
+		$called->absorb($flow, '');
+
+		return $called;
+	}
+
 	/**
 	 * @param list<PathState> $states
 	 * @return list<PathState>
@@ -441,7 +467,7 @@ final class Lifecycle
 				$name = $state->getVar($variable);
 				$flow = $name === null || $name === self::UNKNOWN_ACTION
 					? Flow::of([$state])
-					: $composer->invokeNamed($prefix . $name, [$state]);
+					: self::tryCall($composer, $prefix . $name, [$state]);
 				foreach ($flow->states(NetteModel::ABORT_SWITCH) as $switched) {
 					$target = $switched->getVar(NetteModel::VAR_SWITCH);
 					$target = $target === '' ? null : $target;
@@ -513,7 +539,8 @@ final class Lifecycle
 	 */
 	private static function failed(string $bucket, PathState $state, array &$failed): void
 	{
-		if ($bucket === Flow::THROW || $bucket === Flow::EXIT) {
+		// switch() anywhere but in an action or render method fails the request (nette/application 3.2+).
+		if ($bucket === Flow::THROW || $bucket === Flow::EXIT || $bucket === NetteModel::ABORT_SWITCH) {
 			$failed[] = $state;
 		}
 	}
