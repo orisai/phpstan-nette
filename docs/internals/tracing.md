@@ -22,7 +22,8 @@ A tracer extension is the code driving a `Composer` over a class, with the hooks
   runs (`beforeCall()`), and whether a call resolving to a method may run an override the trace does not read
   (`mayOverride()`);
 - `DomainState` — what the extension knows on one path, joined where paths meet; a `ConvergingState` asks for every
-  way into a block (below, [Composing paths](#composing-paths));
+  way into a block, a `PartitionedState` keeps paths holding different values apart (below,
+  [Composing paths](#composing-paths));
 - `PathState` variables — the extension's own state that keeps paths apart (a presenter's action and view);
 - `ValueId` — the core's identities (the traced object, allocations); an extension names its own objects by any
   string without the core's `@` prefix.
@@ -423,7 +424,10 @@ domain's terminating call (`abort:<kind>`):
   `exit`, which runs no `finally`; a path the `finally` leaves by itself (a `return` or `throw` in it) replaces the
   way it was leaving;
 - paths leaving the same way with the same lifecycle variables join: what one of them lacks becomes maybe, with the
-  reason `conditionally in Class::method()` of the body holding the construct.
+  reason `conditionally in Class::method()` of the body holding the construct. A domain state that is a
+  `PartitionedState` adds its `partition()` to the path's key: paths of different partitions do not join, up to
+  `Flow::MAX_PARTITIONS` (8) of them leaving one way with the same variables; one more joins them all through
+  `joinedApart()`, which drops the correlation the partitions kept rather than inventing one.
 
 A domain whose state is a `ConvergingState` (`covers()`) gets every way into a block: a loop body runs again while its
 entry does not cover the domain state a run leaves for the next one (as it already does for locals and fields), and a
@@ -543,7 +547,10 @@ targets, signal wiring) read the statements.
   `setFile()` gave, or the view's convention template; a control renders at its explicit calls. The own template's
   file is a path variable (`LatteTraceHooks::VAR_FILE`), so a conditional `setFile()` forks the path instead of
   joining two files into an unknown one; a non-literal argument is the opaque file. Another template object (the
-  one `createTemplate()` builds included) joins different files as the alternatives of both.
+  one `createTemplate()` builds included) keeps its file in the domain's partition (`TemplateTraceState` is a
+  `PartitionedState`): paths setting different files on it stay apart, so each file renders with what the path
+  setting it assigned; past the bound they join with the file unknown, as before the partition. The paths returning
+  from the `createTemplate()` override join as the alternatives of their files.
 - A method no path entered that sets the view or the own template's file is a render-target opener: a caller outside
   may make any path render what it sets ([latte.md](latte.md#which-paths-render-a-candidate)).
 - What a method no path entered registers on the own template is added as maybe — `in Class::method(), which no

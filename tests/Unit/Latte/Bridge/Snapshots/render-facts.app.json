@@ -134,6 +134,761 @@
         "endContexts": [],
         "lifecycleTraced": false
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter": {
+        "assignments": {
+            "lang": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 28
+                    }
+                ]
+            },
+            "only1": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 40
+                    }
+                ]
+            },
+            "only2": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 45
+                    }
+                ]
+            },
+            "only3": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 50
+                    }
+                ]
+            },
+            "only4": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 55
+                    }
+                ]
+            },
+            "only5": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 60
+                    }
+                ]
+            },
+            "only6": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 65
+                    }
+                ]
+            },
+            "only7": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 70
+                    }
+                ]
+            },
+            "only8": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 75
+                    }
+                ]
+            },
+            "only9": {
+                "typeString": "int",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 80
+                    }
+                ]
+            },
+            "project": {
+                "typeString": "string",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 25
+                    }
+                ]
+            },
+            "scenario": {
+                "typeString": "string",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 22
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/scenario.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 21
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/project.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 24
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many1.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 39
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many2.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 44
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many3.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 49
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many4.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 54
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many5.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 59
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many6.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 64
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many7.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 69
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many8.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 74
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many9.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 79
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 29
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                    "line": 85
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "many": {
+                "name": "many",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 33
+                    }
+                ],
+                "sources": [
+                    "actionMany"
+                ]
+            },
+            "read": {
+                "name": "read",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BranchFilesPresenter.php",
+                        "line": 16
+                    }
+                ],
+                "sources": [
+                    "actionRead"
+                ]
+            }
+        },
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 21,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/scenario.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 24,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/project.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 39,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many1.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 44,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many2.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 49,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many3.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 54,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many4.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 59,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many5.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 64,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many6.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 69,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many7.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 74,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many8.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 79,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many9.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "many": [
+                    {
+                        "path": "App/branch-files/many1.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/branch-files/many2.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/branch-files/many3.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/branch-files/many4.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/branch-files/many5.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/branch-files/many6.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/branch-files/many7.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/branch-files/many8.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/branch-files/many9.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/templates/BranchFiles/many.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/BranchFiles.many.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "read": [
+                    {
+                        "path": "App/branch-files/scenario.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/branch-files/project.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/BranchFiles/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/BranchFiles.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many1.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many2.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many3.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many4.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many5.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many6.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many7.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many8.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/many9.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/project.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/branch-files/scenario.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles.many.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles.read.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles/many.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles/read.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'many' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter",
+                "view": "many",
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'many' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter",
+                "view": "many",
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "only1": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter::actionMany()"
+                    },
+                    "only2": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter::actionMany()"
+                    },
+                    "only3": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter::actionMany()"
+                    },
+                    "only4": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter::actionMany()"
+                    },
+                    "only5": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter::actionMany()"
+                    },
+                    "only6": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter::actionMany()"
+                    },
+                    "only7": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter::actionMany()"
+                    },
+                    "only8": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter::actionMany()"
+                    },
+                    "only9": {
+                        "always": false,
+                        "type": "int",
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter::actionMany()"
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'read' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter",
+                "view": "read",
+                "file": "App/branch-files/project.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "lang": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    },
+                    "project": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'read' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter",
+                "view": "read",
+                "file": "App/branch-files/scenario.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "lang": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    },
+                    "scenario": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConditionalAfterUnconditionalPresenter": {
         "assignments": {
             "x": {

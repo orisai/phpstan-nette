@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Tracing\Compose;
 
 use function array_key_exists;
+use function assert;
 use function count;
 use function serialize;
 
@@ -45,7 +46,15 @@ final class PathState
 
 	public function key(): string
 	{
-		return $this->key ??= serialize($this->vars);
+		return $this->key ??= $this->varsKey() . ($this->domain instanceof PartitionedState
+			? "\0" . $this->domain->partition()
+			: '');
+	}
+
+	// The path variables alone, without the domain's partition.
+	public function varsKey(): string
+	{
+		return serialize($this->vars);
 	}
 
 	public function hasVar(string $name): bool
@@ -198,6 +207,20 @@ final class PathState
 		return new self(
 			$this->vars,
 			$this->domain->joinedWith($other->domain, $reason),
+			self::unionLocals($this->locals, $other->locals),
+			self::unionLocals($this->heap, $other->heap),
+		);
+	}
+
+	// Two paths of different partitions joined past the bound (PartitionedState::joinedApart()).
+	public function joinedApart(self $other, string $reason): self
+	{
+		$domain = $this->domain;
+		assert($domain instanceof PartitionedState);
+
+		return new self(
+			$this->vars,
+			$domain->joinedApart($other->domain, $reason),
 			self::unionLocals($this->locals, $other->locals),
 			self::unionLocals($this->heap, $other->heap),
 		);

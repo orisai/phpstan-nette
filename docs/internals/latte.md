@@ -1807,8 +1807,10 @@ path renders which file, and the discovery fact is reconciled with them after th
   matching template recomputes the facts (`RendererVariablesInvalidationTest::
   testTemplateMatchingAPathPatternCreatedAndDeleted`). A render naming alternatives reaches the templates any of them
   matches; one with an unknown alternative reaches every template of its renderer, as an opaque file did. Paths
-  setting different files on one template object join as the alternatives of both, a path setting none as an
-  unknown one (`TemplateFiles::either()`), and a literal alternative some render names chooses that candidate;
+  setting different files on one template object stay apart until it renders (up to `Flow::MAX_PARTITIONS`, past
+  which they join with the file unknown), so each file renders with what its own path assigned; the paths returning
+  from a `createTemplate()` override join as the alternatives of their files, a path setting none as an unknown one
+  (`TemplateFiles::either()`), and a literal alternative some render names chooses that candidate;
 - a first-party method no lifecycle path calls that sets the view or the own template's file opens the answer
   (`PhpRenderFacts::getRenderTargetOpeners()`, shown by `dumpLatteRenderFacts()`): its files are chosen, and no record of
   the class is `never`.

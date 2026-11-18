@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Tracing\Compose;
 
 use function array_keys;
 use function array_values;
+use function count;
 
 // The paths leaving a piece of code, by how they leave it: running on, returning, throwing, exiting, breaking
 // out of or continuing a loop, or aborted by a domain's terminating call (`abort:<kind>`). Paths leaving the same
@@ -21,8 +22,15 @@ final class Flow
 
 	public const ABORT_PREFIX = 'abort:';
 
+	// The most paths of different partitions (PartitionedState) one way out with the same path variables keeps
+	// apart; a further one joins them all into one.
+	public const MAX_PARTITIONS = 8;
+
 	/** @var array<string, array<string, PathState>> */
 	private array $buckets = [];
+
+	/** @var array<string, array<string, array<string, true>>> */
+	private array $partitions = [];
 
 	/**
 	 * @param list<PathState> $states
@@ -41,7 +49,38 @@ final class Flow
 	{
 		$key = $state->key();
 		$existing = $this->buckets[$bucket][$key] ?? null;
-		$this->buckets[$bucket][$key] = $existing === null ? $state : $existing->joinedWith($state, $reason);
+		if ($existing !== null) {
+			$this->buckets[$bucket][$key] = $existing->joinedWith($state, $reason);
+
+			return;
+		}
+
+		$vars = $state->varsKey();
+		if ($key === $vars) {
+			$this->buckets[$bucket][$key] = $state;
+
+			return;
+		}
+
+		$this->partitions[$bucket][$vars][$key] = true;
+		if (count($this->partitions[$bucket][$vars]) <= self::MAX_PARTITIONS) {
+			$this->buckets[$bucket][$key] = $state;
+
+			return;
+		}
+
+		// Past the bound every path of these variables joins one: the partition of the joined state is its own.
+		$joined = $state;
+		foreach ($this->partitions[$bucket][$vars] as $partition => $_) {
+			$kept = $this->buckets[$bucket][$partition] ?? null;
+			if ($kept !== null) {
+				unset($this->buckets[$bucket][$partition]);
+				$joined = $joined->joinedApart($kept, $reason);
+			}
+		}
+
+		unset($this->partitions[$bucket][$vars]);
+		$this->add($bucket, $joined, $reason);
 	}
 
 	/**

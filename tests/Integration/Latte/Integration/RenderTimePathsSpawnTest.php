@@ -666,6 +666,44 @@ PHP);
 		);
 	}
 
+	// A template object set to one file or another, with what each branch assigns: each file renders with what the
+	// branch setting it assigns.
+	public function testATemplateObjectRendersEachFileWithWhatItsBranchAssigns(): void
+	{
+		$this->project->write('src/ReadPresenter.php', self::presenter('ReadPresenter', <<<'PHP'
+	public bool $scenario = false;
+
+	public function actionRead(int $id): void
+	{
+		$template = $this->createTemplate();
+		assert($template instanceof Nette\Bridges\ApplicationLatte\Template);
+		if ($this->scenario) {
+			$template->setFile(__DIR__ . '/files/scenario.latte');
+			$template->scenario = 'scenario';
+			$template->files = [$id];
+		} else {
+			$template->setFile(__DIR__ . '/files/project.latte');
+			$template->project = 'project';
+			$template->canRead = true;
+		}
+
+		$template->lang = 'cs';
+		$this->getPayload()->result = (string) $template;
+		$this->sendPayload();
+	}
+PHP));
+		$this->project->write('src/files/scenario.latte', "{\$scenario}{\$files[0]}{\$lang}\n{\$project}\n");
+		$this->project->write('src/files/project.latte', "{\$project}{\$canRead}{\$lang}\n{\$scenario}\n");
+
+		self::assertSame(
+			[
+				'files/project.latte:2 variable.undefined Undefined variable: $scenario',
+				'files/scenario.latte:2 variable.undefined Undefined variable: $project',
+			],
+			$this->analyse(),
+		);
+	}
+
 	// One setFile() call site is one finding, however many paths run it.
 	public function testAnOpaqueFileEveryActionSetsIsReportedOnce(): void
 	{
