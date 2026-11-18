@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FinallyBlocks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FirstClassCallables;
 use function assert;
 use function implode;
@@ -49,6 +50,20 @@ final class SoundnessTest extends PHPStanTestCase
 			['next' => 'afterCreatingAStop'],
 			$this->trace(FirstClassCallables::class, 'createdBeforeAStop'),
 		);
+	}
+
+	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void
+	{
+		self::assertSame(['next' => 'finally, tryEnd (maybe)'], $this->trace(FinallyBlocks::class, 'onReturn'));
+		self::assertSame(['throw' => 'finally'], $this->trace(FinallyBlocks::class, 'onThrow'));
+		self::assertSame(
+			['next' => 'afterLoop, finally (maybe)'],
+			$this->trace(FinallyBlocks::class, 'onBreakAndContinue'),
+		);
+		self::assertSame(['next' => 'finally'], $this->trace(FinallyBlocks::class, 'returnReplacesAThrow'));
+		self::assertSame(['throw' => ''], $this->trace(FinallyBlocks::class, 'throwReplacesAReturn'));
+		self::assertSame(['exit' => ''], $this->trace(FinallyBlocks::class, 'notOnExit'));
+		self::assertSame(['next' => 'caught, finally'], $this->trace(FinallyBlocks::class, 'afterACatch'));
 	}
 
 	/**

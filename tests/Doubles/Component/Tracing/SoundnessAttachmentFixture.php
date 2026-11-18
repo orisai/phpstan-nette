@@ -31,6 +31,16 @@ final class SoundnessAttachmentFixture extends Control
 		$input->getForm();
 	}
 
+	public function aFinallyBlockRunsOnTheReturn(): void
+	{
+		$input = new TextInput();
+		try {
+			return;
+		} finally {
+			$input->getForm();
+		}
+	}
+
 	private function attach(IComponent $component): void
 	{
 		$this->addComponent($component, 'attached');

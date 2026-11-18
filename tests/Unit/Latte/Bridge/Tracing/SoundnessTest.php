@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FinallyControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallableControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
 use function dirname;
@@ -36,6 +37,14 @@ final class SoundnessTest extends PHPStanTestCase
 			FirstClassCallableControl::class . '::renderInvoked() Soundness/t.latte: assigned',
 			FirstClassCallableControl::class . '::renderLater() Soundness/t.latte: ; late: late',
 		], $this->described(FirstClassCallableControl::class));
+	}
+
+	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.
+	public function testAFinallyBlockRunsOnEveryWayOut(): void
+	{
+		self::assertSame([
+			FinallyControl::class . '::render() Soundness/t.latte: afterTry (maybe), finally',
+		], $this->described(FinallyControl::class));
 	}
 
 	/**

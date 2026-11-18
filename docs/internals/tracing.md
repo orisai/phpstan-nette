@@ -340,7 +340,9 @@ domain's terminating call (`abort:<kind>`):
 - a `Loop` joins the paths skipping it with those running the body once (a `do` loop runs it), a `break` or
   `continue` leaves it, a deeper one counts down;
 - a `TryNode` runs the body, then each `catch` from the paths entering the `try` and those thrown in it, then the
-  `finally` on the paths running on;
+  `finally` on every path leaving them — running on, returning, throwing, breaking, continuing, aborted — except an
+  `exit`, which runs no `finally`; a path the `finally` leaves by itself (a `return` or `throw` in it) replaces the
+  way it was leaving;
 - paths leaving the same way with the same lifecycle variables join: what one of them lacks becomes maybe, with the
   reason `conditionally in Class::method()` of the body holding the construct.
 
