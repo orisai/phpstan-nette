@@ -28,7 +28,8 @@ use function strtolower;
 
 // The callbacks a class wires to the form and button events nette/application fires while it processes a signal
 // (`$form->onSuccess[] = [$this, 'saved']`, `$button->onClick[] = function () {…}`), read by one pass over each body of
-// the class: its own and inherited first-party methods, and the overridden ones a `parent::` call of them reaches.
+// the class: its own and inherited first-party methods, the private ones of its ancestors, and the overridden ones a
+// `parent::` call of them reaches.
 /**
  * @phpstan-type Collected array{targets: list<array{string, bool}>, closures: list<array{Closure|ArrowFunction, bool}>, parents: list<string>}
  *
@@ -118,7 +119,23 @@ final class SignalWiring implements BodyCollector
 	public function of(ClassReflection $class): array
 	{
 		$wired = ['targets' => [], 'closures' => []];
-		$queue = $class->getNativeReflection()->getMethods();
+		$entry = $class->getNativeReflection();
+		$queue = [];
+		for ($current = $entry; $current !== false; $current = $current->getParentClass()) {
+			foreach ($current->getMethods() as $method) {
+				if (
+					$method->getDeclaringClass()->getName() === $current->getName()
+					&& (
+						$current === $entry
+						|| $method->isPrivate()
+						|| $entry->getMethod($method->getName())->getDeclaringClass()->getName() === $current->getName()
+					)
+				) {
+					$queue[] = $method;
+				}
+			}
+		}
+
 		$seen = [];
 		while ($queue !== []) {
 			$method = array_shift($queue);

@@ -44,7 +44,8 @@ final class SignalWiringParityTest extends PHPStanTestCase
 		'latteForms' => [__DIR__ . '/../../LatteForms/Fixtures', null],
 	];
 
-	// The wiring the pass collects is the walk's on every class. Every difference comes from the actions: a literal view
+	// The wiring the pass collects is the walk's on every class but one reached only through a body no path runs.
+	// Every other difference comes from the actions: a literal view
 	// a setView(), changeAction() or switch() writes is no action of its own (ruling 2026-11-18), a presenter no
 	// method or template names an action of runs its lifecycle for an action nothing names, and the existence set
 	// keeps only the probes the facts read (no candidate probes of the views the walk added as actions).
@@ -68,6 +69,9 @@ final class SignalWiringParityTest extends PHPStanTestCase
 		'App\\FormCallbackViewPresenter' => ['renderContexts', 'lifecycleTraced'],
 		'App\\PublicShutdownHelperViewPresenter' => ['renderContexts', 'lifecycleTraced'],
 		'App\\TwoPhaseHelperViewPresenter' => ['renderContexts', 'lifecycleTraced'],
+		// the overridden createComponentReplacedForm() no path calls wires nothing (ruling 2026-11-18: code that is
+		// never called is not traced): the public callback is one called from outside
+		'App\\WiringPresenter' => ['views', 'mutations', 'renderContexts', 'renderTargetOpeners'],
 	];
 
 	public function testThePassAgreesWithTheWalkButForTheListedDifferences(): void
