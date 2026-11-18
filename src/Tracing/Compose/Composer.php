@@ -49,6 +49,7 @@ use function array_pop;
 use function count;
 use function in_array;
 use function is_string;
+use function ltrim;
 use function max;
 use function spl_object_id;
 use function sprintf;
@@ -92,6 +93,9 @@ final class Composer
 	private const CONTINUE_PREFIX = 'continue:';
 
 	private const BOUND = "\0bound";
+
+	// The class a path leaving by a throw throws, when it is known.
+	private const THROWN = "\0thrown";
 
 	private ReflectionProvider $reflectionProvider;
 
@@ -411,6 +415,17 @@ final class Composer
 			}
 
 			if ($node instanceof Jump) {
+				if ($node->getKind() === Jump::THROW) {
+					$thrown = [];
+					foreach ($states as $state) {
+						$thrown[] = $node->getThrown() === null
+							? $state->withoutVar(self::THROWN)
+							: $state->withVar(self::THROWN, $node->getThrown());
+					}
+
+					$states = $thrown;
+				}
+
 				$out->addAll(self::jumpBucket($node), $states, $reason);
 				$states = [];
 
@@ -2395,17 +2410,32 @@ final class Composer
 		}
 
 		if ($catches !== []) {
-			$caught = new Flow();
-			$caught->addAll(Flow::NEXT, $states, $reason);
-			$caught->addAll(Flow::NEXT, $body->states(Flow::THROW), $reason);
-			$caught->addAll(Flow::NEXT, $within, $reason);
-			$catchInput = $caught->states(Flow::NEXT);
-			foreach ($catches as $catch) {
-				$flow = $this->program($catch, $frame, $catchInput);
+			$types = $node->getTypes();
+			$uncaught = $body->states(Flow::THROW);
+			foreach ($catches as $index => $catch) {
+				$caught = new Flow();
+				$caught->addAll(Flow::NEXT, $states, $reason);
+				$caught->addAll(Flow::NEXT, $within, $reason);
+				$passing = [];
+				foreach ($uncaught as $state) {
+					$matches = $this->catches($types[$index] ?? [], $state->getVar(self::THROWN));
+					if ($matches !== false) {
+						$caught->add(Flow::NEXT, $state->withoutVar(self::THROWN), $reason);
+					}
+
+					if ($matches !== true) {
+						$passing[] = $state;
+					}
+				}
+
+				$uncaught = $passing;
+				$flow = $this->program($catch, $frame, $caught->states(Flow::NEXT));
 				foreach ($flow->buckets() as $bucket) {
 					$out->addAll($bucket, $flow->states($bucket), $reason);
 				}
 			}
+
+			$out->addAll(Flow::THROW, $uncaught, $reason);
 		}
 
 		$finally = $node->getFinally();
@@ -2429,6 +2459,40 @@ final class Composer
 		}
 
 		return $left;
+	}
+
+	// Whether a catch of the classes catches what a path throws: true when it provably does, false when it provably
+	// does not, null when the thrown class or a caught one is not known.
+
+	/**
+	 * @param list<string> $types
+	 */
+	private function catches(array $types, ?string $thrown): ?bool
+	{
+		$maybe = false;
+		foreach ($types as $type) {
+			if (strtolower(ltrim($type, '\\')) === 'throwable') {
+				return true;
+			}
+
+			if (
+				$thrown === null
+				|| !$this->reflectionProvider->hasClass($thrown)
+				|| !$this->reflectionProvider->hasClass($type)
+			) {
+				$maybe = true;
+
+				continue;
+			}
+
+			$caught = $this->reflectionProvider->getClass($type);
+			$class = $this->reflectionProvider->getClass($thrown);
+			if ($class->getName() === $caught->getName() || $class->isSubclassOfClass($caught)) {
+				return true;
+			}
+		}
+
+		return $maybe ? null : false;
 	}
 
 	// The paths a statement or call of a try body leaves: any of them may be where a call throws, for a domain that asks

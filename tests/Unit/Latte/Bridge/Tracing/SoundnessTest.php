@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\CallableValuesControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\CatchesControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ConditionsControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FinallyControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallableControl;
@@ -137,6 +138,15 @@ final class SoundnessTest extends PHPStanTestCase
 			GotoControl::class . '::renderHelper() Soundness/t.latte: ; open: filter:renderer in unread call, '
 				. 'function:renderer in unread call, tag:renderer in unread call, variable:renderer in unread call',
 		], $this->described(GotoControl::class));
+	}
+
+	// A throw no catch of its try matches leaves by a throw: the outer catch takes it, and what the inner try's code
+	// after it assigns is only possible.
+	public function testAnUncaughtThrowKeepsItsWayOut(): void
+	{
+		self::assertSame([
+			CatchesControl::class . '::render() Soundness/t.latte: afterInner (maybe), inner (maybe), outer (maybe)',
+		], $this->described(CatchesControl::class));
 	}
 
 	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.

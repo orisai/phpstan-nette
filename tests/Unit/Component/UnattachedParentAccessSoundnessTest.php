@@ -80,6 +80,18 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		);
 	}
 
+	// An exception no catch of the inner try matches leaves by a throw, which the outer catch takes: the component the
+	// inner catch would attach is detached there, attached only on the paths the catch widening adds.
+	public function testAnUncaughtThrowKeepsItsWayOut(): void
+	{
+		$this->analyse(
+			[self::Fixtures . '/SoundnessCatchFixture.php'],
+			[
+				[self::possibly(), 19, self::possiblyTip('it is attached on some paths reaching it')],
+			],
+		);
+	}
+
 	/**
 	 * @requires PHP >= 8.4
 	 */

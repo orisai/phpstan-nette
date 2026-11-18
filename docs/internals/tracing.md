@@ -394,7 +394,11 @@ domain's terminating call (`abort:<kind>`):
   arm falling through feeds the next;
 - a `Loop` joins the paths skipping it with those running the body once (a `do` loop runs it), a `break` or
   `continue` leaves it, a deeper one counts down;
-- a `TryNode` runs the body, then each `catch` from the paths entering the `try` and those thrown in it, then the
+- a `TryNode` runs the body, then each `catch` from the paths entering the `try` and those thrown in it that it may
+  take — a path thrown by `throw new Class(…)` carries its class (`Jump::getThrown()`, the path variable `\0thrown`):
+  the first catch of a class it is an instance of takes it alone, one of an unrelated class lets it pass; a path of an
+  unknown class, or a catch of a class that cannot be resolved, enters the catch and also passes; a catch of
+  `Throwable` takes every path — and a path no catch provably takes leaves the `try` by its throw; then the
   `finally` on every path leaving them — running on, returning, throwing, breaking, continuing, aborted — except an
   `exit`, which runs no `finally`; a path the `finally` leaves by itself (a `return` or `throw` in it) replaces the
   way it was leaving;
