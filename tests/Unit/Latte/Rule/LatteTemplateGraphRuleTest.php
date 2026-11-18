@@ -10,7 +10,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -382,7 +382,7 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 
 		return new DiscoveryRecordSource(
 			new PhpFactsCache(new LatteAnalysisCache($dir . '/cache'), $templateFactoryDefault, $discoveryResolver, []),
-			new PhpRenderWalk(
+			new RenderFactsAssembler(
 				self::createReflectionProvider(),
 				new MethodSummaries($parser),
 				[$appRoot],

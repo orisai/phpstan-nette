@@ -14,7 +14,7 @@ services:
 	-
 		class: OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension
 		arguments:
-			renderWalk: OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk(
+			renderWalk: OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler(
 				@reflectionProvider,
 				OriPhpstan\Nette\Tracing\Summary\MethodSummaries(@currentPhpVersionRichParser),
 				[],

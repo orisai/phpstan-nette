@@ -3,8 +3,8 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Error;
@@ -95,7 +95,7 @@ final class ForeignParserTest extends PHPStanTestCase
 		$appRoot = realpath(__DIR__ . '/../Fixtures/App');
 		self::assertNotFalse($appRoot);
 
-		$walk = new PhpRenderWalk(
+		$walk = new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries(
 				$this->parser('currentPhpVersionRichParser'),

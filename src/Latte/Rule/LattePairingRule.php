@@ -8,8 +8,8 @@ use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingOpaque;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use PhpParser\Node;
@@ -33,7 +33,7 @@ final class LattePairingRule implements Rule
 
 	public const OPAQUE_IDENTIFIER = 'orisai.nette.latte.pairingOpaque';
 
-	private PhpRenderWalk $renderWalk;
+	private RenderFactsAssembler $renderWalk;
 
 	private PhpFactsCache $renderFactsCache;
 
@@ -43,7 +43,7 @@ final class LattePairingRule implements Rule
 
 	public function __construct(
 		ConfigurationGuard $guard,
-		PhpRenderWalk $renderWalk,
+		RenderFactsAssembler $renderWalk,
 		PhpFactsCache $renderFactsCache,
 		PairingJudge $judge
 	)

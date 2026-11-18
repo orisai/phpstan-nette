@@ -50,7 +50,7 @@ use const SORT_STRING;
 //     files could serve a verdict computed from a graph that no longer exists.
 //   - orisai.nette.latte.templateTypeMismatch / orisai.nette.latte.templateTypeRequired compare the template's own
 //     {templateType} against the renderer's PAIRING VERDICT, whose primary channel
-//     (PhpRenderWalk::CONVENTION_HOOK_METHODS) is a `return X::class;` inside a METHOD BODY, and
+//     (RenderFactsAssembler::CONVENTION_HOOK_METHODS) is a `return X::class;` inside a METHOD BODY, and
 //     against the class HIERARCHY of the paired class. A body-only edit leaves every signature
 //     byte-identical, so ResultCacheManager's exportedNodesChanged() returns null and its
 //     dependent-files loop is never reached; the paired class is not a dependency of the template

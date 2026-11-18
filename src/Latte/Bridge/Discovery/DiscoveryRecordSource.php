@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 
 // The one shared facts seam for every discovery-store consumer (collector, writer, ref resolver):
 // all reads go through the envelope-validated cache, so a stale read set or a flipped existence
@@ -14,9 +14,9 @@ final class DiscoveryRecordSource
 
 	private PhpFactsCache $cache;
 
-	private PhpRenderWalk $walk;
+	private RenderFactsAssembler $walk;
 
-	public function __construct(PhpFactsCache $cache, PhpRenderWalk $walk)
+	public function __construct(PhpFactsCache $cache, RenderFactsAssembler $walk)
 	{
 		$this->cache = $cache;
 		$this->walk = $walk;

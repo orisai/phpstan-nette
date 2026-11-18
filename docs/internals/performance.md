@@ -22,7 +22,7 @@ without Xdebug and PCOV, which Tally strips.
 
 | Case | What is counted |
 |---|---|
-| `RenderWalkBench::benchWalk@App`, `@Fleet` | the render walk of the tracing core (`PhpRenderWalk` over `RenderContextTracer`, Latte's composition per class) over every class of the `App` (without `StressPresenter`) and `Fleet` fixture sets, without scope analysis; the warm-up call walks the same classes with a walk of its own, so files are parsed and classes reflected before the counted call |
+| `RenderWalkBench::benchWalk@App`, `@Fleet` | the render walk of the tracing core (`RenderFactsAssembler` over `RenderContextTracer`, Latte's composition per class) over every class of the `App` (without `StressPresenter`) and `Fleet` fixture sets, without scope analysis; the warm-up call walks the same classes with a walk of its own, so files are parsed and classes reflected before the counted call |
 | `RenderWalkBench::benchWalk@StressPresenter` | the same for `StressPresenter` alone: forty actions sharing a deep `beforeRender()` |
 | `FormShapeBench::benchShapes@cold`, `@warm` | the scope analysis of the Forms `DumpType` corpus with every `dumpType()` argument resolved, without rules and collectors: the shapes Forms infers, with an empty shape store and with the store the same pass wrote |
 | `AnalysisBench::benchAnalyse@L`, `@F`, `@LF` | a whole in-process analysis of a corpus as `phpstan analyse --debug` runs it, with the configs in `tools/tally/analysis` (`L`: Latte `App` + `Fleet`, `F`: Forms `DumpType`, `LF`: `LatteForms`): the pre-analysis hooks (Latte's discovery build), every file, the rules on collected data and the ignored errors; it reports the same errors the CLI does over the same config |
@@ -142,7 +142,7 @@ or unbounded all measured the same), which is why it keeps PHPStan's limits rath
 
 ## The class-wide walk beside the path trace
 
-Latte's class-wide walk (`PhpRenderWalk::walkMethod()`) still runs beside the path trace for the facts only it
+Latte's class-wide walk (`RenderFactsAssembler::walkMethod()`) still runs beside the path trace for the facts only it
 produces ([tracing](tracing.md#known-limitations)). Taking the class-wide variables, filters, functions, their openings
 and the render sites from the trace removed their extraction from the walk, not the walk: it still visits every body
 it visited (in one process over the `App`, `Fleet` and `LatteForms` fixture corpora, 449 bodies walked 501 times

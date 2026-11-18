@@ -8,7 +8,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
@@ -110,7 +110,7 @@ final class TemplateSurfaceFloorTest extends PHPStanTestCase
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 
-		$walk = new PhpRenderWalk(
+		$walk = new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$appRoot, ...$extraFirstPartyPaths],

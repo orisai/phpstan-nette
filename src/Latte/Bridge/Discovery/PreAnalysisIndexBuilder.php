@@ -27,7 +27,7 @@ use const SORT_STRING;
 //   never appeared, and a build that indexed one would claim a link no analysis of this
 //   configuration can see. It is also never seeded from the store's own linkedClasses(): reading the
 //   previous run's index back in is precisely the cross-run dependency this class exists to remove.
-// - Nothing here consumes an analysis result. DiscoveryRecordSource reaches PhpRenderWalk, which
+// - Nothing here consumes an analysis result. DiscoveryRecordSource reaches RenderFactsAssembler, which
 //   holds a ReflectionProvider and its own parser and takes no Scope, no collected data and no
 //   reflection of anything but source files.
 final class PreAnalysisIndexBuilder

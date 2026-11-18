@@ -6,7 +6,7 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Rule\LattePairingRule;
@@ -57,7 +57,7 @@ final class LattePairingRuleDisabledTest extends RuleTestCase
 
 		return new LattePairingRule(
 			TestGuard::latte(false),
-			new PhpRenderWalk(
+			new RenderFactsAssembler(
 				$reflectionProvider,
 				new MethodSummaries($parser),
 				[$appRoot],

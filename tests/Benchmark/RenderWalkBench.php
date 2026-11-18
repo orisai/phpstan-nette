@@ -6,7 +6,7 @@ use LogicException;
 use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
@@ -27,7 +27,7 @@ use function strlen;
 use function substr;
 
 /**
- * The render walk of the tracing core (PhpRenderWalk over RenderContextTracer) per class of a fixture set, without
+ * The render walk of the tracing core (RenderFactsAssembler over RenderContextTracer) per class of a fixture set, without
  * scope analysis: what Latte composes for each renderer. The warm-up call walks the same classes with a walk of its
  * own, so the counted call starts with the files parsed and their classes reflected, and counts the composition.
  */
@@ -91,7 +91,7 @@ final class RenderWalkBench
 	#[Warmup(1)]
 	public function benchWalk(string $set): int
 	{
-		$walk = new PhpRenderWalk(
+		$walk = new RenderFactsAssembler(
 			$this->reflectionProvider,
 			new MethodSummaries($this->parser),
 			[$this->root],

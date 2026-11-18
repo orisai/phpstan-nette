@@ -44143,6 +44143,7 @@
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionAliasedFill.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionDeepFill.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNestedFill.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionOtherFill.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionTraitAliasControl.php"
         ],

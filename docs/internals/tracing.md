@@ -74,13 +74,13 @@ surrounding certainty).
 
 `MethodSummaries` reads each file once and summarises each body once (keyed by the node, whose file and start line
 the per-file method index names). It is one service per analysed process (`orisai.nette.tracing.methodSummaries`), and
-every consumer tracing bodies reads it — the render walk, its recognizers and the composer — so a body several consumers
+every consumer tracing bodies reads it — the render facts, their recognizers and the composer — so a body several consumers
 or entry classes reach is parsed and summarised once. Its API names nodes and files only, nothing of a domain. A file
 inside the first-party paths is the shared rich parse ([below](#parses)), every other file is parsed by PHPStan's PHP 8
 parser (`php8Parser`), so a project analysed as PHP 7.4 follows vendor bodies written in PHP 8. A file its parser
 rejects, or one that cannot be read, holds no bodies: a call into it is an opaque call (`unreadable`), never a crash — a
 first-party file included, whose syntax error PHPStan reports itself (`ForeignParserTest`). A file's summaries live as
-long as the process, as the walk's own did: a run analyses one state of the files, and what is persisted across runs is
+long as the process: a run analyses one state of the files, and what is persisted across runs is
 the consumers' facts with their read sets (`PhpFactsCache`), never the summaries. A `BodyCollector` an extension
 hands to `collected()` runs over a body's summary once, its result kept with the summary: an extension reads what it
 needs of each body without a walk of its own.
@@ -394,9 +394,10 @@ runtime on purpose — a `{templateType}` class, a template factory's class — 
 which answers a class whose file fails to load (a parent another version of a package provides) as one that does not
 exist instead of aborting (`VendorFollowingWarmRunTest` runs a consumer-like project cold and warm).
 
-The class-wide walk follows the same way for the template class: a `createTemplate()` a class inherits from outside the
-first-party paths and the Nette model does not claim is read for the class it creates
-(`parent::createTemplate(LibTemplate::class)`, `return new LibTemplate(…)`), its file in the read set; a template
+The template class is read off the same bodies: a `createTemplate()` a class inherits from outside the first-party
+paths and the Nette model does not claim runs as the class's own and is read for the class it creates
+(`parent::createTemplate(LibTemplate::class)`, `return new LibTemplate(…)`) and the control it gives the factory, its
+file in the read set; a template
 surface (the `$template` property, the return type of `createTemplate()` or `getTemplate()`) only nette/application's
 own classes declare is the floor, one any other class declares — a library's base control — is a binding.
 `OpaqueCallTracingTest` pins every pattern on replicas outside the first-party paths (`Fixtures/Outside`).
@@ -503,10 +504,15 @@ own step (`Lifecycle::presenterPhaseOf()`).
 
 `RenderContextTracer` composes the lifecycles over the method summaries for the render contexts, for the class-wide
 registrations — the template variables, filters, functions, the sites opening those sets and the render sites — and
-for the lifecycle sites below. The render walk (`PhpRenderWalk`, [latte.md](latte.md)) still reads every reached
-method's leaves through its summary for the facts the trace does not produce yet — template-class candidates and the
-`createTemplate()` control (*Known limitations*); its recognizers (`TemplateRecognizer`: template receivers,
-callables, `setFile()` arguments) read the statements.
+for the lifecycle sites below. `RenderFactsAssembler` ([latte.md](latte.md)) assembles the render facts from what
+the trace observes and follows no call of its own; `TemplateRecognizer` (template receivers, callables, `setFile()`
+arguments) reads the statements for the hooks.
+
+- `LatteTraceHooks` keeps the methods of the traced object a path ran (`getBodies()`): `TemplateClassCandidates` reads
+  the template class and the control `createTemplate()` is given off their statements and calls, which a per-body
+  pass keeps (`TemplateClassSites`, a `BodyCollector`), first-party ones and the resolved `createTemplate()` wherever
+  it is declared, in the order of the class chain, the files and the lines. A body no path runs — an overridden
+  ancestor method nothing calls, a static method nothing calls — names nothing (`TemplateClassParityTest`).
 
 - `LatteTraceHooks` records each `setView()`, `changeAction()`, `switch()` the presenter runs on itself
   (`boundaryCall()`), each `setFile()` on a template object and each render with a file argument (`leaf()`) as a
@@ -608,9 +614,6 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 
 ## Known limitations
 
-- Latte's class-wide walk (`PhpRenderWalk::walkMethod()`) still runs beside the trace for the facts above it
-  produces alone: template-class candidates and the `createTemplate()` control. It walks a first-party ancestor body
-  once per entry class.
 - A response a path sends before or instead of rendering joins the paths sending another response at the same call
   and step: the trace does not tell a response rendering a template from one that does not, so a `setFile()` the
   other path runs is only possibly what the action renders.
@@ -659,7 +662,7 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 ## Cost
 
 Measured on the library's fixture corpus (`tests/Unit/Latte/Bridge/Fixtures/App`, 159 classes, and the generated
-`Fleet`, 70 classes): a fresh `PhpRenderWalk` computing every class's facts, PHP 8.4, no Xdebug, 10 passes, mean per
+`Fleet`, 70 classes): a fresh `RenderFactsAssembler` computing every class's facts, PHP 8.4, no Xdebug, 10 passes, mean per
 pass. Before the render contexts: 112 ms and 45 ms; with them: 146 ms and 53 ms — parsing stays the largest share
 (about half of the walk). With the own template's file as a path variable and template variables in the contexts,
 interleaved against the step before them: 146 ms and 52 ms before, 149 ms and 52 ms after (the 159 classes, without
@@ -671,7 +674,7 @@ after for `App` (about +14 %: the vendor replicas it now reads and the receivers
 for an unchanged class.
 
 With object identity (per-path locals, the fields of allocations, returns), interleaved A/B ×6 against the step before
-it, PHP 8.4, the garbage collector off as PHPStan runs, a fresh `PhpRenderWalk` over every class, median of 10 passes:
+it, PHP 8.4, the garbage collector off as PHPStan runs, a fresh `RenderFactsAssembler` over every class, median of 10 passes:
 `App` without `StressPresenter` 297 ms before and 304 ms after (+2.5 %), `Fleet` 60 ms and 61 ms (+1 %),
 `StressPresenter` alone 130 ms and 141 ms (+8 %: its forty paths carry their locals and the reruns of loops whose locals
 grow); path states created over both corpora +9 %, peak memory unchanged. The Latte hooks hold their effects' back

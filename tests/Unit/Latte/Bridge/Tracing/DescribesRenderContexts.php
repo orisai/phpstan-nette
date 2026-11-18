@@ -3,7 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
@@ -59,12 +59,12 @@ trait DescribesRenderContexts
 		return $described;
 	}
 
-	private function walk(string $root): PhpRenderWalk
+	private function walk(string $root): RenderFactsAssembler
 	{
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 
-		return new PhpRenderWalk(
+		return new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$root],

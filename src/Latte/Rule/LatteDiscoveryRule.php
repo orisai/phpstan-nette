@@ -7,8 +7,8 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\TemplatePath;
@@ -32,7 +32,7 @@ final class LatteDiscoveryRule implements Rule
 
 	public const MUTATION_IDENTIFIER = 'orisai.nette.latte.ineffectiveTemplateMutation';
 
-	private PhpRenderWalk $renderWalk;
+	private RenderFactsAssembler $renderWalk;
 
 	private PhpFactsCache $renderFactsCache;
 
@@ -42,7 +42,11 @@ final class LatteDiscoveryRule implements Rule
 
 	private bool $mappingSourceConfigured;
 
-	public function __construct(ConfigurationGuard $guard, PhpRenderWalk $renderWalk, PhpFactsCache $renderFactsCache)
+	public function __construct(
+		ConfigurationGuard $guard,
+		RenderFactsAssembler $renderWalk,
+		PhpFactsCache $renderFactsCache
+	)
 	{
 		$guard->validate();
 		$this->renderWalk = $renderWalk;

@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Tracing\Summary;
 
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Node\Stmt\Class_;
@@ -78,7 +78,7 @@ final class SharedParseParityTest extends PHPStanTestCase
 	 */
 	private function hashes(MethodSummaries $summaries, array $roots, array $classNames): array
 	{
-		$walk = new PhpRenderWalk(
+		$walk = new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			$summaries,
 			$roots,

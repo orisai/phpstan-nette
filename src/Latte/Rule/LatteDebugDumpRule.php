@@ -10,8 +10,8 @@ use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingOpaque;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
@@ -98,7 +98,7 @@ final class LatteDebugDumpRule implements Rule
 
 	private ?TemplateTypeCustoms $templateTypeCustoms;
 
-	private ?PhpRenderWalk $renderWalk;
+	private ?RenderFactsAssembler $renderWalk;
 
 	private ?PhpFactsCache $renderFactsCache;
 
@@ -113,7 +113,7 @@ final class LatteDebugDumpRule implements Rule
 		LatteUniverse $universe,
 		?CustomsHarvester $harvester = null,
 		?TemplateTypeCustoms $templateTypeCustoms = null,
-		?PhpRenderWalk $renderWalk = null,
+		?RenderFactsAssembler $renderWalk = null,
 		?PhpFactsCache $renderFactsCache = null,
 		?PairingJudge $pairingJudge = null,
 		?ReflectionProvider $reflectionProvider = null
@@ -305,7 +305,7 @@ final class LatteDebugDumpRule implements Rule
 
 		$walk = $this->renderWalk;
 		if ($walk === null) {
-			return $this->error("class: {$className}\nno render facts: PhpRenderWalk not wired", $node);
+			return $this->error("class: {$className}\nno render facts: RenderFactsAssembler not wired", $node);
 		}
 
 		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, $className);
@@ -512,7 +512,7 @@ final class LatteDebugDumpRule implements Rule
 
 		$walk = $this->renderWalk;
 		if ($walk === null) {
-			return $this->error("class: {$className}\nno pairing: PhpRenderWalk not wired", $node);
+			return $this->error("class: {$className}\nno pairing: RenderFactsAssembler not wired", $node);
 		}
 
 		if ($this->pairingJudge === null) {
@@ -616,7 +616,7 @@ final class LatteDebugDumpRule implements Rule
 
 		$walk = $this->renderWalk;
 		if ($walk === null) {
-			return $this->error("class: {$className}\nno discovery: PhpRenderWalk not wired", $node);
+			return $this->error("class: {$className}\nno discovery: RenderFactsAssembler not wired", $node);
 		}
 
 		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, $className);

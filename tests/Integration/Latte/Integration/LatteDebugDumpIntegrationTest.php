@@ -161,7 +161,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 	}
 
 	// End-to-end proof of the bare+FQN dump through the real compiler/pipeline AND the wiring.neon
-	// service graph (lattePhpRenderWalk/lattePhpFactsCache reaching the rule): the ::class constant
+	// service graph (latteRenderFactsAssembler/lattePhpFactsCache reaching the rule): the ::class constant
 	// argument must survive Latte compilation as a resolvable ClassConstFetch, and the walk's
 	// site/literal paths must come out project-relative.
 	public function testDumpRenderFactsListsFactsByDomainForAFixtureClass(): void
@@ -204,7 +204,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 	}
 
 	// End-to-end proof of dumpLattePairing through the real wiring.neon service graph
-	// (lattePhpRenderWalk/lattePhpFactsCache/lattePairingJudge/reflectionProvider reaching the
+	// (latteRenderFactsAssembler/lattePhpFactsCache/lattePairingJudge/reflectionProvider reaching the
 	// rule): the verdict - primary, candidates, merged conflict naming both channels - renders
 	// exactly as the in-process pins say.
 	public function testDumpPairingRendersTheVerdictForAFixtureClass(): void

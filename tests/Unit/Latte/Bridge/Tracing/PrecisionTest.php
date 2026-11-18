@@ -6,8 +6,8 @@ use Nette\Application\UI\Component;
 use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
@@ -500,7 +500,7 @@ final class PrecisionTest extends PHPStanTestCase
 	/**
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
 	 */
-	private function walk(array $earlyTerminatingMethodCalls = []): PhpRenderWalk
+	private function walk(array $earlyTerminatingMethodCalls = []): RenderFactsAssembler
 	{
 		$appRoot = realpath(__DIR__ . '/../Fixtures/App');
 		self::assertNotFalse($appRoot);
@@ -508,7 +508,7 @@ final class PrecisionTest extends PHPStanTestCase
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 
-		return new PhpRenderWalk(
+		return new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$appRoot],

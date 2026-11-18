@@ -68,7 +68,7 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 	}
 
 	// Scenario 26 - the same edit two files away and one class up: the builder lives on a base class
-	// the renderer only inherits, so the template's verdict depends on a body PhpRenderWalk and the
+	// the renderer only inherits, so the template's verdict depends on a body RenderFactsAssembler and the
 	// Forms index reach only after resolving through a file the edit never touches.
 	public function testControlRemovedFromAnInheritedBuilderBodyReachesTheTemplateWarm(): void
 	{

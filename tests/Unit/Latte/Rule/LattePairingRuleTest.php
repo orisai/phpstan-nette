@@ -8,7 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
@@ -90,7 +90,7 @@ final class LattePairingRuleTest extends RuleTestCase
 
 		return new LattePairingRule(
 			TestGuard::latte(),
-			new PhpRenderWalk(
+			new RenderFactsAssembler(
 				$reflectionProvider,
 				new MethodSummaries($parser),
 				[$appRoot],

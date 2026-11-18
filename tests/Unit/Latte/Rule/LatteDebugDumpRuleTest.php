@@ -10,7 +10,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
@@ -1055,7 +1055,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 
 			self::assertCount(1, $errors);
 			self::assertSame(
-				'class: ' . SamplePresenter::class . "\nno render facts: PhpRenderWalk not wired",
+				'class: ' . SamplePresenter::class . "\nno render facts: RenderFactsAssembler not wired",
 				$errors[0]->getMessage(),
 			);
 		} finally {
@@ -1384,7 +1384,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 
 		self::assertCount(1, $errors);
 		self::assertSame(
-			'class: ' . SamplePresenter::class . "\nno pairing: PhpRenderWalk not wired",
+			'class: ' . SamplePresenter::class . "\nno pairing: RenderFactsAssembler not wired",
 			$errors[0]->getMessage(),
 		);
 	}
@@ -1524,7 +1524,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 
 		self::assertCount(1, $errors);
 		self::assertSame(
-			'class: ' . SamplePresenter::class . "\nno discovery: PhpRenderWalk not wired",
+			'class: ' . SamplePresenter::class . "\nno discovery: RenderFactsAssembler not wired",
 			$errors[0]->getMessage(),
 		);
 	}
@@ -2023,7 +2023,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			$universe,
 			null,
 			null,
-			new PhpRenderWalk(
+			new RenderFactsAssembler(
 				$reflectionProvider,
 				new MethodSummaries($parser),
 				[$appRoot],
@@ -2047,7 +2047,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		return $file;
 	}
 
-	private function renderWalk(?string $appRoot = null): PhpRenderWalk
+	private function renderWalk(?string $appRoot = null): RenderFactsAssembler
 	{
 		if ($appRoot === null) {
 			$appRoot = realpath(__DIR__ . '/../Bridge/Fixtures/App');
@@ -2057,7 +2057,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		/** @var Parser $parser */
 		$parser = PHPStanTestCase::getContainer()->getService('currentPhpVersionRichParser');
 
-		return new PhpRenderWalk(
+		return new RenderFactsAssembler(
 			PHPStanTestCase::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$appRoot],

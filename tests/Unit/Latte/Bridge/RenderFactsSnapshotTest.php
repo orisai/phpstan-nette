@@ -6,7 +6,7 @@ use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
 use Nette\Utils\Json;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Node\Stmt\Class_;
@@ -57,7 +57,7 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 
 		[$directory, $loader] = self::Corpora[$corpus];
 		$root = self::real($directory);
-		$walk = new PhpRenderWalk(
+		$walk = new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($this->parser('currentPhpVersionRichParser'), $this->parser('php8Parser'), $roots),
 			$roots,

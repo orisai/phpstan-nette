@@ -8,7 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -379,7 +379,7 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 				$discoveryResolver,
 				[],
 			),
-			new PhpRenderWalk(
+			new RenderFactsAssembler(
 				self::createReflectionProvider(),
 				new MethodSummaries($parser),
 				[$this->appRoot()],

@@ -8,7 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRefResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
@@ -226,7 +226,7 @@ final class DiscoveryRefResolverTest extends PHPStanTestCase
 
 		$templateFactoryDefault = new TemplateFactoryDefaultResolver(null);
 		$discoveryResolver = new DiscoveryResolver(null, [], $fixturesRoot);
-		$walk = new PhpRenderWalk(
+		$walk = new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$appRoot],
