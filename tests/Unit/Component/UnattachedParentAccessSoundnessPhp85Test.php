@@ -19,8 +19,6 @@ final class UnattachedParentAccessSoundnessPhp85Test extends RuleTestCase
 
 	use VersionGroupGate;
 
-	private const Fixtures = __DIR__ . '/../../Doubles/Component/Tracing';
-
 	protected function getRule(): Rule
 	{
 		$tracer = self::getContainer()->getService('orisai.nette.component.attachmentTracer');
@@ -46,7 +44,7 @@ final class UnattachedParentAccessSoundnessPhp85Test extends RuleTestCase
 	public function testAPipeCallsItsCallableWithTheValue(): void
 	{
 		$this->analyse(
-			[self::Fixtures . '/SoundnessAttachment85Fixture.php'],
+			[__DIR__ . '/../../Doubles/Component85/SoundnessAttachment85Fixture.php'],
 			[
 				// aPipeAttaches(): none
 				// aPipeToAMethodNotAttaching()

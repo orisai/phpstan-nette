@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Doubles\Component\Tracing;
+namespace Tests\OriPhpstan\Nette\Doubles\Component85;
 
 use Nette\Application\UI\Control;
 use Nette\ComponentModel\IComponent;
