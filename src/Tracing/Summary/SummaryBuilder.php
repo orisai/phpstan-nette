@@ -9,11 +9,14 @@ use OriPhpstan\Nette\Tracing\Ir\Jump;
 use OriPhpstan\Nette\Tracing\Ir\Leaf;
 use OriPhpstan\Nette\Tracing\Ir\Loop;
 use OriPhpstan\Nette\Tracing\Ir\Node;
+use OriPhpstan\Nette\Tracing\Ir\PropertyAccess;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
 use PhpParser\Node as AstNode;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignOp\Coalesce as AssignCoalesce;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
@@ -36,6 +39,7 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Stmt;
@@ -393,7 +397,12 @@ final class SummaryBuilder
 
 		if ($expr instanceof AssignCoalesce) {
 			$program = self::calls($expr->var, $closures);
-			$program[] = self::maybe(self::calls($expr->expr, $closures), []);
+			$assigned = self::calls($expr->expr, $closures);
+			if ($expr->var instanceof PropertyFetch && $expr->var->name instanceof Identifier) {
+				$assigned[] = new PropertyAccess($expr->var, true, $expr->expr);
+			}
+
+			$program[] = self::maybe($assigned, []);
 
 			return $program;
 		}
@@ -411,6 +420,21 @@ final class SummaryBuilder
 
 			$arms[] = new Arm(null, []);
 			$program[] = new Branch(Branch::KIND_EXPRESSION, $arms);
+
+			return $program;
+		}
+
+		if (
+			($expr instanceof Assign || $expr instanceof AssignOp)
+			&& $expr->var instanceof PropertyFetch
+			&& $expr->var->name instanceof Identifier
+		) {
+			$program = array_merge(self::calls($expr->var->var, $closures), self::calls($expr->expr, $closures));
+			if ($expr instanceof AssignOp) {
+				$program[] = new PropertyAccess($expr->var, false);
+			}
+
+			$program[] = new PropertyAccess($expr->var, true, $expr instanceof Assign ? $expr->expr : null);
 
 			return $program;
 		}
@@ -455,6 +479,11 @@ final class SummaryBuilder
 			|| $expr instanceof New_
 		) {
 			$program[] = new CallSite($expr);
+		} elseif (
+			($expr instanceof PropertyFetch || $expr instanceof Expr\NullsafePropertyFetch)
+			&& $expr->name instanceof Identifier
+		) {
+			$program[] = new PropertyAccess($expr, false);
 		}
 
 		return $program;

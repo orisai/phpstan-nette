@@ -787,7 +787,7 @@ trait CallableComposition
 
 	// The value a synthesized call returns is the value of the call it stands for; the receiver it was handed through
 	// is dropped.
-	private function resultOf(Flow $flow, CallLike $synthesized, CallLike $site, Frame $frame): Flow
+	private function resultOf(Flow $flow, CallLike $synthesized, Expr $site, Frame $frame): Flow
 	{
 		if ($synthesized === $site) {
 			return $flow;

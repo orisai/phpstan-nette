@@ -109,7 +109,9 @@ final class Values
 			)
 			&& $expr->name instanceof Identifier
 		) {
-			return self::field($expr, $frame, $state, $hooks) + $hooks->value($expr, $frame, $state, $assignedTo);
+			return self::field($expr, $frame, $state, $hooks)
+				+ $state->local($frame->activation(), ValueId::result($expr))
+				+ $hooks->value($expr, $frame, $state, $assignedTo);
 		}
 
 		if ($expr instanceof ArrayDimFetch) {

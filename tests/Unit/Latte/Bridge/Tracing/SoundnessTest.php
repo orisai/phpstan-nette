@@ -13,6 +13,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\CallableValuesCo
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FinallyControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallableControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\PropertyHooksControl;
 use function dirname;
 use function implode;
 use function realpath;
@@ -59,6 +60,21 @@ final class SoundnessTest extends PHPStanTestCase
 			CallableValuesControl::class . '::renderLocal() Soundness/t.latte: arrow, closure, immediately, invoked',
 			CallableValuesControl::class . '::renderReplaced() Soundness/t.latte: first (maybe), second (maybe)',
 		], $this->described(CallableValuesControl::class));
+	}
+
+	// A hooked property runs its hook where it is written or read; reading a property with a set hook only assigns
+	// nothing.
+
+	/**
+	 * @requires PHP >= 8.4
+	 */
+	public function testAPropertyHookRunsWhereThePropertyIsAccessed(): void
+	{
+		self::assertSame([
+			PropertyHooksControl::class . '::renderGet() Soundness/t.latte: fromHook',
+			PropertyHooksControl::class . '::renderRead() Soundness/t.latte: ',
+			PropertyHooksControl::class . '::renderSet() Soundness/t.latte: counted',
+		], $this->described(PropertyHooksControl::class));
 	}
 
 	/**

@@ -50,6 +50,7 @@ ordered program of `Ir` nodes, built from the syntax alone — no `Scope`, no as
 | `Loop` | `for`, `foreach`, `while` (zero or more runs), `do` (at least one) |
 | `TryNode` | `try` with its `catch` blocks and `finally` |
 | `Jump` | `return`, `throw`, `exit`, `break n`, `continue n` |
+| `PropertyAccess` | a property read or written by name (`$x->p`, `$x->p = …`, a compound assignment reading first), where its hook runs when it has one |
 
 A closure or arrow function is not part of the flow: the summary lists it (`getClosures()`), and it has a summary of
 its own. `getAllCalls()` lists every call of the body, closures included, in source order; `getLeaves()` flattens the
@@ -136,6 +137,14 @@ name too) and a `new`; a first-class callable is no call, it creates a value ([C
   nothing traced runs on; it cannot change what the trace follows.
 - A named function resolves through PHPStan's reflection (the namespaced name first, then the global one); a `never`
   one outside the first-party paths throws.
+- A property with a hook (PHP 8.4) runs it where it is read or written (`PropertyAccess`): the hook, virtual or backed,
+  a hook of a promoted constructor parameter included, is read as a method named as reflection names it
+  (`$name::get`, `$name::set`; `MethodSummaries` builds it: a short `get` returns its expression, a short `set` stores
+  it, a `set` declaring no parameter takes `$value`), bound like a call on the object — on `$this` always, on another
+  object when it is handed a traced value —, with the value assigned bound to its parameter; what a `get` hook returns
+  is the value of the read. `parent::$name::get()` and `::set()` run the parent's hook. A hook inside itself reads the
+  backing value, as the hook already on the stack is not entered again; one without a body (abstract) is an opaque
+  call handed the object and the value.
 
 A closure (or an arrow function) passed as an argument of any call may run there, later or never: its body runs as an
 arm the path may skip before the call (`in a callback … passes to a call, which may not run it`), composed where it is
