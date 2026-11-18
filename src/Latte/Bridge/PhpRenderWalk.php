@@ -31,7 +31,6 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
-use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
@@ -51,7 +50,6 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use Throwable;
 use function array_key_exists;
-use function array_key_first;
 use function array_keys;
 use function array_merge;
 use function array_pop;
@@ -78,9 +76,8 @@ use function substr;
 use const SORT_STRING;
 
 /**
- * @phpstan-type LifecycleState array{presenter: bool, methods: array<int, array{name: string, public: bool, static: bool}>, edges: array<int, list<int>>, mutations: list<array{kind: MutationFact::KIND_SET_VIEW|MutationFact::KIND_SET_ACTION|MutationFact::KIND_SWITCH, argument: string|null, line: int, conditional: bool, methodId: int, file: string}>, signalTargets: list<array{name: string, conditional: bool}>, signalTargetIds: list<array{id: int, conditional: bool}>, closures: list<array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection}>, closureIds: list<int>}
+ * @phpstan-type LifecycleState array{presenter: bool, targets: list<string>, signalTargets: list<array{name: string, conditional: bool}>, closures: list<array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection}>, closureIds: array<int, true>}
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
- * @phpstan-type SetFileSeed array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, site: array{file: string, line: int}, methodId: int, conventionMethod: string|null, renderSite: bool}
  */
 final class PhpRenderWalk
 {
@@ -91,10 +88,6 @@ final class PhpRenderWalk
 	public const MAX_PATTERN_FILES = 64;
 
 	private const GET_TEMPLATE_METHOD = 'getTemplate';
-
-	private const SET_FILE_METHOD = 'setFile';
-
-	private const RENDER_METHOD = 'render';
 
 	private const FACTORY_STATIC_METHOD = 'create';
 
@@ -112,58 +105,6 @@ final class PhpRenderWalk
 	private const ACTION_METHOD_PREFIX = 'action';
 
 	private const RENDER_METHOD_PREFIX = 'render';
-
-	private const SIGNAL_METHOD_PREFIX = 'handle';
-
-	private const CTX_STARTUP = 'startup';
-
-	private const CTX_CHECK_REQUIREMENTS = 'checkRequirements';
-
-	private const CTX_ACTION = 'action';
-
-	private const CTX_SIGNAL = 'signal';
-
-	private const CTX_BEFORE_RENDER = 'beforeRender';
-
-	private const CTX_RENDER = 'render';
-
-	private const CTX_AFTER_RENDER = 'afterRender';
-
-	private const CTX_SHUTDOWN = 'shutdown';
-
-	private const CTX_UNKNOWN = 'unknown';
-
-	// checkRequirements shares startup's window: its class-level run precedes startup() and every
-	// per-method rerun still precedes sendTemplate resolution. afterRender/shutdown/unknown all
-	// map outside the dispatch phases, differing only in view-mutation effectiveness below.
-	private const PHASE_BY_CTX = [
-		self::CTX_STARTUP => MutationFact::PHASE_STARTUP,
-		self::CTX_CHECK_REQUIREMENTS => MutationFact::PHASE_STARTUP,
-		self::CTX_ACTION => MutationFact::PHASE_ACTION,
-		self::CTX_SIGNAL => MutationFact::PHASE_SIGNAL,
-		self::CTX_BEFORE_RENDER => MutationFact::PHASE_BEFORE_RENDER,
-		self::CTX_RENDER => MutationFact::PHASE_RENDER,
-		self::CTX_AFTER_RENDER => MutationFact::PHASE_OUTSIDE,
-		self::CTX_SHUTDOWN => MutationFact::PHASE_OUTSIDE,
-		self::CTX_UNKNOWN => MutationFact::PHASE_OUTSIDE,
-	];
-
-	// setView/changeAction act through the once-only sendTemplate-time view resolution: effective
-	// everywhere before it (afterRender included - the window runs right up to resolution), dead
-	// after it (shutdown), unprovable for methods no lifecycle entry reaches. setFile never
-	// consults that resolution, so its effectiveness is fixed EFFECTIVE_YES in every phase and
-	// this table applies to the view axis only.
-	private const VIEW_EFFECTIVENESS_BY_CTX = [
-		self::CTX_STARTUP => MutationFact::EFFECTIVE_YES,
-		self::CTX_CHECK_REQUIREMENTS => MutationFact::EFFECTIVE_YES,
-		self::CTX_ACTION => MutationFact::EFFECTIVE_YES,
-		self::CTX_SIGNAL => MutationFact::EFFECTIVE_YES,
-		self::CTX_BEFORE_RENDER => MutationFact::EFFECTIVE_YES,
-		self::CTX_RENDER => MutationFact::EFFECTIVE_YES,
-		self::CTX_AFTER_RENDER => MutationFact::EFFECTIVE_YES,
-		self::CTX_SHUTDOWN => MutationFact::EFFECTIVE_NO,
-		self::CTX_UNKNOWN => MutationFact::EFFECTIVE_MAYBE,
-	];
 
 	private const TEMPLATE_CLASS_CHANNEL_PRECEDENCE = [
 		TemplateClassFact::CHANNEL_PHPDOC,
@@ -192,8 +133,6 @@ final class PhpRenderWalk
 	private RenderContextTracer $tracer;
 
 	private TemplateLocators $locators;
-
-	private bool $phaseWalk = false;
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -239,14 +178,6 @@ final class PhpRenderWalk
 		);
 	}
 
-	public function withPhaseWalk(): self
-	{
-		$walk = clone $this;
-		$walk->phaseWalk = true;
-
-		return $walk;
-	}
-
 	// The renderer name of a script: its path as the discovery store names files.
 	public function scriptName(string $file): string
 	{
@@ -278,17 +209,11 @@ final class PhpRenderWalk
 		/** @var array<int, true> $visited */
 		$visited = [];
 
-		/** @var list<SetFileSeed> $setFileBuilder */
-		$setFileBuilder = [];
-
 		/** @var LifecycleState $lifecycle */
 		$lifecycle = [
 			'presenter' => $classReflection->is(UiPresenter::class),
-			'methods' => [],
-			'edges' => [],
-			'mutations' => [],
+			'targets' => [],
 			'signalTargets' => [],
-			'signalTargetIds' => [],
 			'closures' => [],
 			'closureIds' => [],
 		];
@@ -343,7 +268,6 @@ final class PhpRenderWalk
 					$file,
 					$readSet,
 					$visited,
-					$setFileBuilder,
 					$templateClassCandidates,
 					$controlShapes,
 					$lifecycle,
@@ -357,175 +281,17 @@ final class PhpRenderWalk
 			$classReflection,
 			$readSet,
 			$visited,
-			$setFileBuilder,
 			$templateClassCandidates,
 			$controlShapes,
 			$lifecycle,
 		);
 
-		if (!$this->phaseWalk) {
-			return $this->tracedFacts(
-				$classReflection,
-				$lifecycle,
-				$readSet,
-				$templateClassCandidates,
-				$controlShapes,
-			);
-		}
-
-		$contexts = $this->computeMethodContexts($lifecycle);
-
-		$setFileFacts = [];
-		$mutationFacts = [];
-		$discoveryEntries = [];
-		foreach ($setFileBuilder as $found) {
-			$phase = self::phaseOf($contexts[$found['methodId']] ?? []);
-			// A render with a file argument renders that file without setting it: it links the file
-			// like setFile() but leaves the template's own file, and so its mutations, alone.
-			if (!$found['renderSite']) {
-				$setFileFacts[] = new SetFileFact(
-					$found['kind'],
-					$found['path'],
-					$found['certainty'],
-					$found['site'],
-					$phase,
-					MutationFact::EFFECTIVE_YES,
-				);
-				$mutationFacts[] = new MutationFact(
-					MutationFact::KIND_SET_FILE,
-					$phase,
-					MutationFact::EFFECTIVE_YES,
-					$found['site']['line'],
-					$found['path'],
-				);
-			}
-
-			$scope = self::setFileDiscoveryScope($lifecycle, $found['methodId']);
-			$conventionPath = $found['kind'] === SetFileFact::KIND_CONVENTION && $found['conventionMethod'] !== null
-				? $this->conventionReturnPath($classReflection, $found['conventionMethod'], $readSet)
-				: null;
-			$discoveryEntries[] = [
-				'kind' => $found['kind'],
-				'path' => $found['path'],
-				'certainty' => $found['certainty'],
-				'line' => $found['site']['line'],
-				'phase' => $phase,
-				'effectiveness' => MutationFact::EFFECTIVE_YES,
-				'scope' => $scope['scope'],
-				'scopeView' => $scope['scopeView'],
-				'conventionMethod' => $found['conventionMethod'],
-				'conventionPath' => $conventionPath,
-				'method' => $lifecycle['methods'][$found['methodId']]['name'] ?? null,
-			];
-		}
-
-		// PHP coerces numeric-string keys to int, so keys are array-key and the ViewFact name is
-		// cast back explicitly (an action404-style view name must stay a string).
-		/** @var array<ViewEntry> $viewBuilder */
-		$viewBuilder = [];
-		if ($lifecycle['presenter']) {
-			foreach ($this->methodDerivedViewSeeds($classReflection) as $seed) {
-				$viewBuilder[$seed['view']] = self::mergedViewEntry(
-					$viewBuilder[$seed['view']] ?? null,
-					Certainty::HAPPENS,
-					[$seed['site']],
-					[$seed['method']],
-				);
-			}
-		}
-
-		$finalized = self::finalizeViewMutations($lifecycle, $contexts, $viewBuilder, $mutationFacts);
-
-		$views = [];
-		$viewNames = [];
-		foreach ($finalized['views'] as $view => $entry) {
-			$views[(string) $view] = new ViewFact(
-				(string) $view,
-				$entry['certainty'],
-				$entry['sites'],
-				$entry['sources'],
-			);
-			$viewNames[] = (string) $view;
-		}
-
-		$discovery = $this->discoveryResolver->resolve(
+		return $this->tracedFacts(
 			$classReflection,
-			$lifecycle['presenter'],
-			$viewNames,
-			$discoveryEntries,
-		);
-		$actionNames = [];
-		if ($lifecycle['presenter']) {
-			$actionNames = $viewNames;
-			foreach (array_keys($discovery->getViewCandidates()) as $view) {
-				if ($view !== '') {
-					$actionNames[] = (string) $view;
-				}
-			}
-		}
-
-		$actionNames = array_values(array_unique($actionNames));
-		sort($actionNames, SORT_STRING);
-		$wiredTargets = [];
-		foreach ($lifecycle['signalTargets'] as $target) {
-			$wiredTargets[] = $target['name'];
-		}
-
-		$discoveryResolver = $this->discoveryResolver;
-		$renderContexts = $this->tracer->contextsFor(
-			$classReflection,
-			$actionNames,
-			$wiredTargets,
-			$lifecycle['closures'],
-			static fn (string $path): string => $discoveryResolver->relativize($path),
+			$lifecycle,
 			$readSet,
-		);
-
-		$openedFiles = $this->tracer->getOpenedFiles();
-		$discovery = $discovery->withRenderedCandidates(
-			static function (string $view, string $path) use ($renderContexts, $openedFiles): bool {
-				if (in_array($path, $openedFiles, true)) {
-					return true;
-				}
-
-				foreach ($renderContexts as $context) {
-					$contextView = $context->getView();
-					if (
-						$context->getFile() === $path
-						&& ($view === '' || $contextView === null || $contextView === $view)
-					) {
-						return true;
-					}
-				}
-
-				return false;
-			},
-		);
-
-		$discovery = $this->withLocated($this->withRenderTargets($discovery, $lifecycle['presenter']));
-
-		$classWide = $this->tracer->getClassWide();
-
-		return new PhpRenderFacts(
-			$classWide['assignments'],
-			$setFileFacts,
-			$this->finalizeTemplateClass($templateClassCandidates),
-			$classWide['renderSites'],
-			$readSet,
-			self::finalizeTemplateClassCandidates($templateClassCandidates),
-			$views,
-			$finalized['mutations'],
-			$finalized['open'],
-			$discovery,
-			$this->finalizeCreateTemplateControl($classReflection, $controlShapes),
-			$classWide['filters'],
-			$classWide['openFilterSites'],
-			$classWide['functions'],
-			$classWide['openFunctionSites'],
-			$renderContexts,
-			$this->tracer->getRenderTargetOpeners(),
-			$this->tracer->getEndContexts(),
-			$this->tracer->isLifecycleTraced(),
+			$templateClassCandidates,
+			$controlShapes,
 		);
 	}
 
@@ -561,10 +327,8 @@ final class PhpRenderWalk
 				$targets[] = $seed['view'];
 			}
 
-			foreach ($lifecycle['mutations'] as $mutation) {
-				if ($mutation['argument'] !== null) {
-					$targets[] = $mutation['argument'];
-				}
+			foreach ($lifecycle['targets'] as $target) {
+				$targets[] = $target;
 			}
 		}
 
@@ -895,44 +659,6 @@ final class PhpRenderWalk
 		return in_array($declaringClassName, self::VENDOR_CONTROL_CREATE_TEMPLATE_CLASSES, true);
 	}
 
-	/**
-	 * Suppression scoping consumed by DiscoveryResolver: only a setFile lexically inside a proven
-	 * dispatch window gets a provable scope - an action/render body scopes its own view, a
-	 * startup/checkRequirements/beforeRender body scopes the whole class. Helpers, signals and
-	 * outside phases stay 'open' (their candidates union with formula candidates, never
-	 * suppress), because per-class facts cannot prove which dispatch actually reaches them.
-	 *
-	 * @param LifecycleState $lifecycle
-	 * @return array{scope: 'view'|'class'|'open', scopeView: string|null}
-	 */
-	private static function setFileDiscoveryScope(array $lifecycle, int $methodId): array
-	{
-		if (!$lifecycle['presenter']) {
-			return ['scope' => 'open', 'scopeView' => null];
-		}
-
-		$info = $lifecycle['methods'][$methodId] ?? null;
-		if ($info === null) {
-			return ['scope' => 'open', 'scopeView' => null];
-		}
-
-		$ctx = self::directContextOf($info, true);
-		if ($ctx === self::CTX_ACTION || $ctx === self::CTX_RENDER) {
-			$view = self::dispatchSuffixOf($info['name'], self::ACTION_METHOD_PREFIX)
-				?? self::dispatchSuffixOf($info['name'], self::RENDER_METHOD_PREFIX);
-
-			return $view === null
-				? ['scope' => 'open', 'scopeView' => null]
-				: ['scope' => 'view', 'scopeView' => $view];
-		}
-
-		if ($ctx === self::CTX_STARTUP || $ctx === self::CTX_CHECK_REQUIREMENTS || $ctx === self::CTX_BEFORE_RENDER) {
-			return ['scope' => 'class', 'scopeView' => null];
-		}
-
-		return ['scope' => 'open', 'scopeView' => null];
-	}
-
 	private function qualifies(ClassReflection $classReflection, string $ownFile): bool
 	{
 		if (!$this->isUnderAppRoot($ownFile)) {
@@ -1183,7 +909,6 @@ final class PhpRenderWalk
 	/**
 	 * @param list<string> $readSet
 	 * @param array<int, true> $visited
-	 * @param list<SetFileSeed> $setFileBuilder
 	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
 	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
 	 * @param LifecycleState $lifecycle
@@ -1195,7 +920,6 @@ final class PhpRenderWalk
 		string $file,
 		array &$readSet,
 		array &$visited,
-		array &$setFileBuilder,
 		array &$templateClassCandidates,
 		array &$controlShapes,
 		array &$lifecycle
@@ -1208,39 +932,13 @@ final class PhpRenderWalk
 
 		$visited[$key] = true;
 
-		$lifecycle['methods'][$key] = [
-			'name' => $node->name->toString(),
-			'public' => $node->isPublic(),
-			'static' => $node->isStatic(),
-		];
-
 		$stmts = $node->stmts;
 		if ($stmts === null) {
 			return;
 		}
 
-		$templateLocals = $this->recognizer->templateProvenancedLocals($node, $entryClass, $declaringClass);
-
-		$this->extractSetFileFromMethod(
-			$node,
-			$key,
-			$file,
-			$entryClass,
-			$declaringClass,
-			$templateLocals,
-			$setFileBuilder,
-		);
-		$this->extractRenderFileSeedsFromMethod(
-			$node,
-			$key,
-			$file,
-			$entryClass,
-			$declaringClass,
-			$templateLocals,
-			$setFileBuilder,
-		);
 		$this->extractTemplateClassCandidatesFromMethod($node, $entryClass, $declaringClass, $templateClassCandidates);
-		$this->extractLifecycleFromMethod($node, $key, $file, $declaringClass, $lifecycle);
+		$this->extractLifecycleFromMethod($node, $file, $declaringClass, $lifecycle);
 
 		foreach ($this->summaries->of($node)->getAllCalls() as $call) {
 			// Rides the call scan the followCall loop already needs rather than a scan of its own:
@@ -1254,12 +952,10 @@ final class PhpRenderWalk
 
 			$this->followCall(
 				$call,
-				$key,
 				$entryClass,
 				$declaringClass,
 				$readSet,
 				$visited,
-				$setFileBuilder,
 				$templateClassCandidates,
 				$controlShapes,
 				$lifecycle,
@@ -1358,19 +1054,16 @@ final class PhpRenderWalk
 	 * @param MethodCall|StaticCall $call
 	 * @param list<string> $readSet
 	 * @param array<int, true> $visited
-	 * @param list<SetFileSeed> $setFileBuilder
 	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
 	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
 	 * @param LifecycleState $lifecycle
 	 */
 	private function followCall(
 		$call,
-		int $callerId,
 		ClassReflection $entryClass,
 		ClassReflection $declaringClass,
 		array &$readSet,
 		array &$visited,
-		array &$setFileBuilder,
 		array &$templateClassCandidates,
 		array &$controlShapes,
 		array &$lifecycle
@@ -1400,10 +1093,6 @@ final class PhpRenderWalk
 			return;
 		}
 
-		// Edges are recorded even for already-visited targets - context propagation needs every
-		// caller, not just the first one that walked the body.
-		$lifecycle['edges'][$callerId][] = spl_object_id($node);
-
 		$declaringClassName = $target->getDeclaringClass()->getName();
 		$newDeclaringClass = $this->recognizer->hasClass($declaringClassName)
 			? $this->reflectionProvider->getClass($declaringClassName)
@@ -1416,7 +1105,6 @@ final class PhpRenderWalk
 			$file,
 			$readSet,
 			$visited,
-			$setFileBuilder,
 			$templateClassCandidates,
 			$controlShapes,
 			$lifecycle,
@@ -1433,120 +1121,6 @@ final class PhpRenderWalk
 		foreach ($summary->getLeaves() as [$stmt, $nested]) {
 			$onLeaf($stmt, $conditional || $nested);
 		}
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 * @param list<SetFileSeed> $builder
-	 */
-	private function extractSetFileFromMethod(
-		ClassMethod $method,
-		int $methodId,
-		string $file,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals,
-		array &$builder
-	): void
-	{
-		$stmts = $method->stmts;
-		if ($stmts === null) {
-			return;
-		}
-
-		self::walkLeaves(
-			$this->summaries->of($method),
-			false,
-			function (Stmt $stmt, bool $conditional) use ($methodId, $file, $entryClass, $declaringClass, $templateLocals, &$builder): void {
-				if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
-					return;
-				}
-
-				$call = $stmt->expr;
-				if (!$call->name instanceof Identifier || $call->name->toString() !== self::SET_FILE_METHOD) {
-					return;
-				}
-
-				// Receiver-type filter: a same-named setFile() on a non-template receiver must
-				// never be recorded. Only consumes isTemplateOrigin()'s trust boundary, never
-				// widens it.
-				if (!$this->recognizer->isTemplateReceiver($call->var, $entryClass, $declaringClass, $templateLocals)) {
-					return;
-				}
-
-				$classified = $this->recognizer->classifySetFileArg(
-					$this->recognizer->firstArgValue($call->args),
-					$file,
-				);
-
-				$builder[] = [
-					'kind' => $classified['kind'],
-					'path' => $classified['path'],
-					'certainty' => $conditional ? Certainty::MAYBE : Certainty::HAPPENS,
-					'site' => ['file' => $file, 'line' => $stmt->getStartLine()],
-					'methodId' => $methodId,
-					'conventionMethod' => $classified['conventionMethod'],
-					'renderSite' => false,
-				];
-			},
-		);
-	}
-
-	// A render with a file argument links that file like setFile().
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 * @param list<SetFileSeed> $setFileBuilder
-	 */
-	private function extractRenderFileSeedsFromMethod(
-		ClassMethod $method,
-		int $methodId,
-		string $file,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals,
-		array &$setFileBuilder
-	): void
-	{
-		$stmts = $method->stmts;
-		if ($stmts === null) {
-			return;
-		}
-
-		self::walkLeaves(
-			$this->summaries->of($method),
-			false,
-			function (Stmt $stmt, bool $conditional) use ($methodId, $file, $entryClass, $declaringClass, $templateLocals, &$setFileBuilder): void {
-				$call = $this->recognizer->templateRenderCallOf($stmt, $entryClass, $declaringClass, $templateLocals);
-				if ($call === null) {
-					return;
-				}
-
-				$argExpr = TemplateRecognizer::argValue($call->args, 0, 'file');
-				if (
-					$argExpr === null
-					|| (
-						$argExpr instanceof ConstFetch
-						&& strtolower(
-							$argExpr->name->toString(),
-						) === 'null'
-					)
-				) {
-					return;
-				}
-
-				$classified = $this->recognizer->classifySetFileArg($argExpr, $file);
-				$setFileBuilder[] = [
-					'kind' => $classified['kind'],
-					'path' => $classified['path'],
-					'certainty' => $conditional ? Certainty::MAYBE : Certainty::HAPPENS,
-					'site' => ['file' => $file, 'line' => $stmt->getStartLine()],
-					'methodId' => $methodId,
-					'conventionMethod' => $classified['conventionMethod'],
-					'renderSite' => true,
-				];
-			},
-		);
 	}
 
 	/**
@@ -2033,7 +1607,6 @@ final class PhpRenderWalk
 	 */
 	private function extractLifecycleFromMethod(
 		ClassMethod $method,
-		int $methodId,
 		string $file,
 		ClassReflection $declaringClass,
 		array &$lifecycle
@@ -2047,8 +1620,8 @@ final class PhpRenderWalk
 		self::walkLeaves(
 			$this->summaries->of($method),
 			false,
-			function (Stmt $stmt, bool $conditional) use ($methodId, $file, $declaringClass, &$lifecycle): void {
-				$this->recordLifecycleLeaf($stmt, $conditional, $methodId, $file, $declaringClass, $lifecycle);
+			function (Stmt $stmt, bool $conditional) use ($file, $declaringClass, &$lifecycle): void {
+				$this->recordLifecycleLeaf($stmt, $conditional, $file, $declaringClass, $lifecycle);
 			},
 		);
 	}
@@ -2059,26 +1632,13 @@ final class PhpRenderWalk
 	private function recordLifecycleLeaf(
 		Stmt $stmt,
 		bool $conditional,
-		int $methodId,
 		string $file,
 		ClassReflection $declaringClass,
 		array &$lifecycle
 	): void
 	{
-		if ($lifecycle['presenter']) {
-			$mutation = $this->recognizer->viewMutationOfStmt($stmt);
-			if ($mutation !== null) {
-				$lifecycle['mutations'][] = [
-					'kind' => $mutation['kind'],
-					'argument' => $mutation['argument'],
-					'line' => $mutation['line'],
-					'conditional' => $conditional,
-					'methodId' => $methodId,
-					'file' => $file,
-				];
-
-				return;
-			}
+		if ($lifecycle['presenter'] && self::recordedTarget($stmt, $lifecycle)) {
+			return;
 		}
 
 		$wiring = TemplateRecognizer::signalWiringOfStmt($stmt);
@@ -2105,7 +1665,6 @@ final class PhpRenderWalk
 	/**
 	 * @param list<string> $readSet
 	 * @param array<int, true> $visited
-	 * @param list<SetFileSeed> $setFileBuilder
 	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
 	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
 	 * @param LifecycleState $lifecycle
@@ -2114,14 +1673,13 @@ final class PhpRenderWalk
 		ClassReflection $entryClass,
 		array &$readSet,
 		array &$visited,
-		array &$setFileBuilder,
 		array &$templateClassCandidates,
 		array &$controlShapes,
 		array &$lifecycle
 	): void
 	{
 		// Walking a wired callback method can wire further callbacks, so the queue re-checks its
-		// tail until exhausted; closure processing never grows either queue.
+		// tail until exhausted; reading a closure never grows either queue.
 		$processedTargets = 0;
 		while ($processedTargets < count($lifecycle['signalTargets'])) {
 			$target = $lifecycle['signalTargets'][$processedTargets];
@@ -2147,8 +1705,6 @@ final class PhpRenderWalk
 				continue;
 			}
 
-			$lifecycle['signalTargetIds'][] = ['id' => spl_object_id($node), 'conditional' => $target['conditional']];
-
 			if (isset($visited[spl_object_id($node)])) {
 				continue;
 			}
@@ -2169,7 +1725,6 @@ final class PhpRenderWalk
 				$file,
 				$readSet,
 				$visited,
-				$setFileBuilder,
 				$templateClassCandidates,
 				$controlShapes,
 				$lifecycle,
@@ -2181,292 +1736,51 @@ final class PhpRenderWalk
 			$job = $lifecycle['closures'][$processedClosures];
 			$processedClosures++;
 
-			$this->processSignalClosure($job, $entryClass, $setFileBuilder, $lifecycle);
+			$this->processSignalClosure($job, $lifecycle);
 		}
 	}
+
+	// The literal views a wired closure writes are actions the trace runs.
 
 	/**
 	 * @param array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection} $job
-	 * @param list<SetFileSeed> $setFileBuilder
 	 * @param LifecycleState $lifecycle
 	 */
-	private function processSignalClosure(
-		array $job,
-		ClassReflection $entryClass,
-		array &$setFileBuilder,
-		array &$lifecycle
-	): void
+	private function processSignalClosure(array $job, array &$lifecycle): void
 	{
 		$node = $job['node'];
 		$closureId = spl_object_id($node);
-		if (isset($lifecycle['methods'][$closureId])) {
+		if (isset($lifecycle['closureIds'][$closureId]) || !$lifecycle['presenter']) {
 			return;
 		}
 
-		$lifecycle['methods'][$closureId] = ['name' => '', 'public' => false, 'static' => false];
-		$lifecycle['closureIds'][] = $closureId;
-
-		$stmts = $node instanceof Closure
-			? $node->stmts
-			: [new Expression($node->expr, $node->expr->getAttributes())];
-
-		$file = $job['file'];
-		$declaringClass = $job['declaringClass'];
-
+		$lifecycle['closureIds'][$closureId] = true;
 		self::walkLeaves(
 			$this->summaries->of($node),
 			$job['conditional'],
-			function (Stmt $stmt, bool $conditional) use ($closureId, $file, $entryClass, $declaringClass, &$setFileBuilder, &$lifecycle): void {
-				if ($lifecycle['presenter']) {
-					$mutation = $this->recognizer->viewMutationOfStmt($stmt);
-					if ($mutation !== null) {
-						$lifecycle['mutations'][] = [
-							'kind' => $mutation['kind'],
-							'argument' => $mutation['argument'],
-							'line' => $mutation['line'],
-							'conditional' => $conditional,
-							'methodId' => $closureId,
-							'file' => $file,
-						];
-
-						return;
-					}
-				}
-
-				if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
-					return;
-				}
-
-				$call = $stmt->expr;
-				if (
-					!$call->name instanceof Identifier
-					|| $call->name->toString() !== self::SET_FILE_METHOD
-					// use()-imported locals carry no provenance here; only direct template origins
-					// are recognized inside wired callbacks.
-					|| !$this->recognizer->isTemplateOrigin($call->var, $entryClass, $declaringClass)
-				) {
-					return;
-				}
-
-				$classified = $this->recognizer->classifySetFileArg(
-					$this->recognizer->firstArgValue($call->args),
-					$file,
-				);
-
-				$setFileBuilder[] = [
-					'kind' => $classified['kind'],
-					'path' => $classified['path'],
-					'certainty' => $conditional ? Certainty::MAYBE : Certainty::HAPPENS,
-					'site' => ['file' => $file, 'line' => $stmt->getStartLine()],
-					'methodId' => $closureId,
-					'conventionMethod' => $classified['conventionMethod'],
-					'renderSite' => false,
-				];
+			static function (Stmt $stmt) use (&$lifecycle): void {
+				self::recordedTarget($stmt, $lifecycle);
 			},
 		);
-
-		foreach ($this->boundedCallTargetIds($stmts, $entryClass, $declaringClass) as $targetId) {
-			$lifecycle['edges'][$closureId][] = $targetId;
-		}
 	}
 
-	/**
-	 * @param array<int, Stmt> $stmts
-	 * @return list<int>
-	 */
-	private function boundedCallTargetIds(
-		array $stmts,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass
-	): array
-	{
-		$ids = [];
-		$calls = (new NodeFinder())->find(
-			$stmts,
-			static fn (Node $candidate): bool => $candidate instanceof MethodCall || $candidate instanceof StaticCall,
-		);
-
-		foreach ($calls as $call) {
-			/** @var MethodCall|StaticCall $call */
-			$target = $this->calls->resolve($call, $entryClass, $declaringClass);
-			if ($target === null) {
-				continue;
-			}
-
-			$file = $target->getFileName();
-			if ($file === false || !$this->isUnderAppRoot($file)) {
-				continue;
-			}
-
-			$startLine = $target->getStartLine();
-			if ($startLine === false) {
-				continue;
-			}
-
-			$node = $this->summaries->methodNodesByLine($file)[$startLine] ?? null;
-			if ($node === null) {
-				continue;
-			}
-
-			$ids[] = spl_object_id($node);
-		}
-
-		return $ids;
-	}
+	// A literal view a setView(), changeAction() or switch() writes: an action the trace runs.
 
 	/**
 	 * @param LifecycleState $lifecycle
-	 * @return array<int, array<self::CTX_*, true>>
 	 */
-	private function computeMethodContexts(array $lifecycle): array
+	private static function recordedTarget(Stmt $stmt, array &$lifecycle): bool
 	{
-		/** @var array<int, array<self::CTX_*, true>> $contexts */
-		$contexts = [];
-		/** @var list<array{0: int, 1: self::CTX_*}> $work */
-		$work = [];
-
-		foreach ($lifecycle['methods'] as $id => $info) {
-			$ctx = self::directContextOf($info, $lifecycle['presenter']);
-			if ($ctx !== null) {
-				self::seedContext($contexts, $work, $id, $ctx);
-			}
+		$mutation = TemplateRecognizer::viewMutationOfStmt($stmt);
+		if ($mutation === null) {
+			return false;
 		}
 
-		foreach ($lifecycle['signalTargetIds'] as $target) {
-			self::seedContext($contexts, $work, $target['id'], self::CTX_SIGNAL);
-			if ($target['conditional']) {
-				// Conditionally wired: the signal window applies only when the wiring ran.
-				self::seedContext($contexts, $work, $target['id'], self::CTX_UNKNOWN);
-			}
+		if ($mutation['argument'] !== null) {
+			$lifecycle['targets'][] = $mutation['argument'];
 		}
 
-		foreach ($lifecycle['closureIds'] as $closureId) {
-			self::seedContext($contexts, $work, $closureId, self::CTX_SIGNAL);
-		}
-
-		$hasIncoming = [];
-		foreach ($lifecycle['edges'] as $callees) {
-			foreach ($callees as $callee) {
-				$hasIncoming[$callee] = true;
-			}
-		}
-
-		// No lifecycle classification and no in-class caller: execution timing is unprovable (an
-		// externally invoked public helper, or dead code), and that doubt propagates to callees.
-		foreach ($lifecycle['methods'] as $id => $info) {
-			if (!isset($contexts[$id]) && !isset($hasIncoming[$id])) {
-				self::seedContext($contexts, $work, $id, self::CTX_UNKNOWN);
-			}
-		}
-
-		self::drainContextWork($contexts, $work, $lifecycle['edges']);
-
-		// Public non-dispatch helpers admit external callers at unprovable times, so shutdown-only
-		// in-class reachability cannot prove EFFECTIVE_NO; the added doubt reaches callees too.
-		foreach ($lifecycle['methods'] as $id => $info) {
-			if (
-				$info['public']
-				&& ($contexts[$id] ?? []) === [self::CTX_SHUTDOWN => true]
-				&& self::directContextOf($info, $lifecycle['presenter']) === null
-			) {
-				self::seedContext($contexts, $work, $id, self::CTX_UNKNOWN);
-			}
-		}
-
-		self::drainContextWork($contexts, $work, $lifecycle['edges']);
-
-		return $contexts;
-	}
-
-	/**
-	 * @param array<int, array<self::CTX_*, true>> $contexts
-	 * @param list<array{0: int, 1: self::CTX_*}> $work
-	 * @param array<int, list<int>> $edges
-	 */
-	private static function drainContextWork(array &$contexts, array &$work, array $edges): void
-	{
-		while ($work !== []) {
-			[$id, $ctx] = array_pop($work);
-			foreach ($edges[$id] ?? [] as $callee) {
-				self::seedContext($contexts, $work, $callee, $ctx);
-			}
-		}
-	}
-
-	/**
-	 * @param array<int, array<self::CTX_*, true>> $contexts
-	 * @param list<array{0: int, 1: self::CTX_*}> $work
-	 * @param self::CTX_* $ctx
-	 */
-	private static function seedContext(array &$contexts, array &$work, int $id, string $ctx): void
-	{
-		if (isset($contexts[$id][$ctx])) {
-			return;
-		}
-
-		$contexts[$id][$ctx] = true;
-		$work[] = [$id, $ctx];
-	}
-
-	/**
-	 * @param array{name: string, public: bool, static: bool} $info
-	 * @return self::CTX_*|null
-	 */
-	private static function directContextOf(array $info, bool $presenter): ?string
-	{
-		$name = $info['name'];
-
-		if ($presenter) {
-			if ($name === 'startup') {
-				return self::CTX_STARTUP;
-			}
-
-			if ($name === 'checkRequirements') {
-				return self::CTX_CHECK_REQUIREMENTS;
-			}
-
-			if ($name === 'beforeRender') {
-				return self::CTX_BEFORE_RENDER;
-			}
-
-			if ($name === 'afterRender') {
-				return self::CTX_AFTER_RENDER;
-			}
-
-			if ($name === 'shutdown') {
-				return self::CTX_SHUTDOWN;
-			}
-
-			if ($info['public'] && !$info['static']) {
-				if (self::dispatchSuffixOf($name, self::ACTION_METHOD_PREFIX) !== null) {
-					return self::CTX_ACTION;
-				}
-
-				if (self::dispatchSuffixOf($name, self::RENDER_METHOD_PREFIX) !== null) {
-					return self::CTX_RENDER;
-				}
-
-				if (self::dispatchSuffixOf($name, self::SIGNAL_METHOD_PREFIX) !== null) {
-					return self::CTX_SIGNAL;
-				}
-			}
-
-			return null;
-		}
-
-		// Controls carry only the render and signal axes; presenter lifecycle names have no
-		// vendor meaning on them.
-		if ($info['public'] && !$info['static']) {
-			if ($name === self::RENDER_METHOD || self::dispatchSuffixOf($name, self::RENDER_METHOD_PREFIX) !== null) {
-				return self::CTX_RENDER;
-			}
-
-			if (self::dispatchSuffixOf($name, self::SIGNAL_METHOD_PREFIX) !== null) {
-				return self::CTX_SIGNAL;
-			}
-		}
-
-		return null;
+		return true;
 	}
 
 	// Nette dispatch names firstUpper() the suffix, so a lowercase (or absent) follow-up
@@ -2484,41 +1798,6 @@ final class PhpRenderWalk
 		}
 
 		return lcfirst((string) substr($name, $prefixLength));
-	}
-
-	/**
-	 * @param array<self::CTX_*, true> $ctxSet
-	 * @return MutationFact::PHASE_*
-	 */
-	private static function phaseOf(array $ctxSet): string
-	{
-		$phases = [];
-		foreach ($ctxSet === [] ? [self::CTX_UNKNOWN] : array_keys($ctxSet) as $ctx) {
-			$phases[self::PHASE_BY_CTX[$ctx]] = true;
-		}
-
-		// Multiple reaching phases keep the earliest; the effectiveness join carries the doubt.
-		foreach (MutationFact::LIFECYCLE_PHASE_ORDER as $phase) {
-			if (isset($phases[$phase])) {
-				return $phase;
-			}
-		}
-
-		return MutationFact::PHASE_OUTSIDE;
-	}
-
-	/**
-	 * @param array<self::CTX_*, true> $ctxSet
-	 * @return MutationFact::EFFECTIVE_*
-	 */
-	private static function viewEffectivenessOf(array $ctxSet): string
-	{
-		$effects = [];
-		foreach ($ctxSet === [] ? [self::CTX_UNKNOWN] : array_keys($ctxSet) as $ctx) {
-			$effects[self::VIEW_EFFECTIVENESS_BY_CTX[$ctx]] = true;
-		}
-
-		return count($effects) === 1 ? array_key_first($effects) : MutationFact::EFFECTIVE_MAYBE;
 	}
 
 	/**
@@ -2554,86 +1833,6 @@ final class PhpRenderWalk
 		}
 
 		return $seeds;
-	}
-
-	/**
-	 * @param LifecycleState $lifecycle
-	 * @param array<int, array<self::CTX_*, true>> $contexts
-	 * @param array<ViewEntry> $viewBuilder
-	 * @param list<MutationFact> $mutationFacts
-	 * @return array{views: array<ViewEntry>, mutations: list<MutationFact>, open: bool}
-	 */
-	private static function finalizeViewMutations(
-		array $lifecycle,
-		array $contexts,
-		array $viewBuilder,
-		array $mutationFacts
-	): array
-	{
-		$open = false;
-
-		$byMethod = [];
-		foreach ($lifecycle['mutations'] as $mutation) {
-			$byMethod[$mutation['methodId']][] = $mutation;
-		}
-
-		foreach ($byMethod as $methodId => $list) {
-			$ctxSet = $contexts[$methodId] ?? [];
-			$phase = self::phaseOf($ctxSet);
-			$effectiveness = self::viewEffectivenessOf($ctxSet);
-
-			/** @var array<ViewEntry> $pending */
-			$pending = [];
-			foreach ($list as $mutation) {
-				$fact = new MutationFact(
-					$mutation['kind'],
-					$phase,
-					$effectiveness,
-					$mutation['line'],
-					$mutation['argument'],
-				);
-				$mutationFacts[] = $fact;
-
-				if ($effectiveness === MutationFact::EFFECTIVE_NO) {
-					// Provably past the view resolution: recorded, never part of the view set.
-					continue;
-				}
-
-				if ($mutation['argument'] === null) {
-					$open = true;
-
-					continue;
-				}
-
-				if (!$mutation['conditional']) {
-					// Last write wins within one linear body: an unconditional write makes every
-					// earlier same-method candidate unreachable. A dynamic write never drops
-					// earlier names - keeping them plus the open marker is the safe direction.
-					$pending = [];
-				}
-
-				$certainty = $mutation['conditional'] || $effectiveness === MutationFact::EFFECTIVE_MAYBE
-					? Certainty::MAYBE
-					: Certainty::HAPPENS;
-				$pending[$mutation['argument']] = self::mergedViewEntry(
-					$pending[$mutation['argument']] ?? null,
-					$certainty,
-					[['file' => $mutation['file'], 'line' => $mutation['line']]],
-					[$fact],
-				);
-			}
-
-			foreach ($pending as $view => $entry) {
-				$viewBuilder[(string) $view] = self::mergedViewEntry(
-					$viewBuilder[(string) $view] ?? null,
-					$entry['certainty'],
-					$entry['sites'],
-					$entry['sources'],
-				);
-			}
-		}
-
-		return ['views' => $viewBuilder, 'mutations' => $mutationFacts, 'open' => $open];
 	}
 
 	/**

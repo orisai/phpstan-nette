@@ -75,3 +75,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Bridges: `{form}` types `$form` with its shape and `{input}`, `{label}`, `n:name` and `{formContainer}` their
   control; unknown controls and forms, containers used as controls and the reverse, and labels of label-less controls
   reported
+
+### Internal
+
+- Latte: the views, view mutations and `setFile()` targets discovery uses are read off the traced lifecycle paths
+  that run them, in the lifecycle step each runs in, instead of a class-wide phase classification

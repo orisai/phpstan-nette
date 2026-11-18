@@ -1707,58 +1707,72 @@ rendered file. Those windows are not assumed — they are pinned by runtime prob
 `nette/application` (`tests/Integration/Latte/Parity/Lifecycle/`), committed as vendor-upgrade
 tripwires the same way the include-semantics probes are. The facts the model encodes:
 
-- **Order**: `checkRequirements()` for the class, then `startup()`, then per-method
-  `checkRequirements()` via `tryCall()`, `action<Action>`, component signal processing (form
-  `onSuccess` callbacks included), `beforeRender()`, `render<View>`, `afterRender()`, then the
-  `sendTemplate()`-time evaluation of `formatTemplateFiles()`, and `shutdown()` last.
-- **`setView()` / `changeAction()` are effective until that resolution** — a write in `shutdown()`
-  is provably too late; a write in `afterRender()` is not (it still precedes the resolution).
+- **Order**: the constructor and the inject methods, then `run()` sets the action and the view of the request,
+  `checkRequirements()` for the class, `startup()`, per-method `checkRequirements()` via `tryCall()`,
+  `action<Action>`, component signal processing (form `onSuccess` callbacks included), `beforeRender()`,
+  `render<View>`, `afterRender()`, then the `sendTemplate()`-time evaluation of `formatTemplateFiles()`, and
+  `shutdown()` last.
+- **`setView()` / `changeAction()` are effective from `checkRequirements()` until that resolution** — a write in the
+  constructor or an inject method is overwritten by `run()`, a write in `shutdown()` is too late; a write in
+  `afterRender()` is not (it still precedes the resolution).
 - **`setFile()` has no too-late window at all in full-render flows** — the template file is read
-  lazily when the response sends, after `shutdown()`. (AJAX snippet responses send earlier, inside
-  `run()`; treating late `setFile()` as effective is the never-suppress direction, so the
-  over-approximation is safe for discovery.)
+  lazily when the response sends, after `shutdown()`, so the file `shutdown()` sets is the one rendered. (AJAX snippet
+  responses send earlier, inside `run()`.) A `setFile()` in a presenter's constructor fails: the template factory is
+  injected later.
 - **`changeAction()` rewrites action *and* view, last write wins** — it overwrites a preceding
-  `setView()` in the same body. There is no `setAction()` on a presenter at all
+  `setView()`. There is no `setAction()` on a presenter at all
   (`Nette\Application\UI\Form::setAction()` is an unrelated method on a different class).
 - **`switch()` (nette/application 3.2) is a view write too** — `run()` turns its `SwitchException`
-  into `changeAction()` from an action method and `setView()` from a render method, so the walk
-  records it as a mutation of its own kind (`switch`). It does not model the `never` return: a
-  write after `switch()` in the same body is still walked, so a `setFile()` placed after it is
-  still treated as an effective write — the same class of over-approximation as code following
-  `redirect()`/`terminate()`.
-- **An effective `setFile()` means `formatTemplateFiles()` is never consulted** — a proven,
-  unconditional `setFile()` inside a proven dispatch window therefore *suppresses* the formula
-  candidates of its scope (its own view for an `action<View>`/`render<View>` body, the whole class
-  for `startup`/`checkRequirements`/`beforeRender`). Anything less than proven — a conditional
-  write, a helper reachable from several phases, a signal handler — records its candidate and
-  suppresses nothing.
+  into `changeAction()` from an action method and `setView()` from a render method, and fails the request anywhere
+  else; the trace re-dispatches the path (`NetteModel::ABORT_SWITCH`), so nothing after it in the body runs.
+- **An effective `setFile()` means `formatTemplateFiles()` is never consulted** — a `setFile()` every path rendering a
+  view runs *suppresses* the formula candidates of that view, one every rendering path runs those of every view.
+  Anything less — a write some paths only run, a signal handler, a method called from outside — records its
+  candidate and suppresses nothing.
 - **A control links every template its render methods set** — `render()` and `renderX()` are
   separate entry points (`{control x}` vs `{control x:y}`), so each method's last `setFile()` wins
   for that method. A presenter keeps one winner per view.
 - **A render with a file argument links like `setFile()`** — `$template->render($file, $params)` and
-  `renderToString($file, $params)`, as a statement, an assigned or a returned value
-  (`TemplateRecognizer::templateRenderCallOf()`, on the receivers `setFile()` is read on), add the same
-  discovery entry a `setFile($file)` in that method adds, with the same argument classification
-  (literal, convention, opaque). They are no `SetFileFact` and no mutation: the call renders the file
-  without setting it, so the template's own file is unchanged. A literal-keyed `$params` array is
+  `renderToString($file, $params)` add the same discovery entry a `setFile($file)` on that path adds, with the same
+  argument classification (literal, convention, opaque). They are no `SetFileFact` and no mutation: the call renders
+  the file without setting it, so the template's own file is unchanged. A literal-keyed `$params` array is
   recorded as the template's variables, like `$template->name = …`. A render on the engine
   (`$template->getLatte()->render($file)`) links nothing.
+
+### Lifecycle sites
+
+The trace observes each of those calls on the paths that run it ([tracing.md](tracing.md#the-latte-domain)), and
+`LifecycleSiteFacts` reads the facts off where the paths ended:
+
+- a mutation (`MutationFact`) has the earliest step a path ran it in (`createTemplate`, `construct` for the
+  constructor and the inject methods, `startup` for `checkRequirements()` and `startup()`, `action`, `signal`,
+  `beforeRender`, `render`, `afterRender`, `shutdown`, `outside` for a method called from outside) and is effective
+  `yes` in the window above, `no` before or after it, `maybe` from outside or where its steps disagree; a
+  provably ineffective call is reported (`orisai.nette.latte.ineffectiveTemplateMutation`);
+- a `setFile()` or a render with a file argument is a candidate of the view each path running it sends (of the action,
+  for a path ending with a response), certain where every path sending that view ran it — a path ending with a
+  redirect, or a response it did not run the site on, renders nothing of it and lowers nothing; one every rendering
+  path of every action runs, and one in `createTemplate()` or in a presenter hook run from outside, is a candidate
+  of every view; a control's is a candidate of each render method running it;
+- code no path runs (after a redirect or a throw, an overridden method nothing calls) gives no site at all.
 
 ### Views: method-derived, write-derived, file-derived
 
 A view enters the set from three channels: an `action<View>`/`render<View>` method; a literal
-`setView()`/`changeAction()` write inside its effective window (last-write-wins per body, a
-conditional write scoring `maybe`); and — because **both dispatch methods are optional in Nette** —
-the formula's own *inverse*: listing the directory the fixed part of the formula names and
-recovering the view from what remains. A template file sitting where the presenter's formula would
-put it renders on request with no `action`/`render` method anywhere, so method-derived views alone
-would under-approximate the renderable set. Recovered names are held to the vendor's own
+`setView()`/`changeAction()`/`switch()` write a path sends — certain where every path of an action sends it, so a
+view written and then overwritten on every path is no view, and a write in a signal handler is only possible; and —
+because **both dispatch methods are optional in Nette** — the formula's own *inverse*: listing the directory the
+fixed part of the formula names and recovering the view from what remains. A template file sitting where the
+presenter's formula would put it renders on request with no `action`/`render` method anywhere, so method-derived views
+alone would under-approximate the renderable set. Recovered names are held to the vendor's own
 action-name grammar (the `initGlobalParameters()` guard), which keeps `@layout.latte`, block
-partials and dotted leftovers out.
+partials and dotted leftovers out. The trace runs every action a method, a literal view target or such a file gives;
+which written views are sent is read after it.
 
-A **dynamic** `setView($x)` argument *opens* the view set: the real set is unknown, not empty, so
-every per-view check (`orisai.nette.latte.templateMissing` above all) skips that class entirely rather than
-answer from a set it knows to be incomplete.
+A path sending a view no literal names (a **dynamic** `setView($x)` not overwritten later), or a dynamic write from
+outside, *opens* the view set: the real set is unknown, not empty, so every per-view check
+(`orisai.nette.latte.templateMissing` above all) skips that class entirely rather than answer from a set it knows to
+be incomplete.
 
 ### Which paths render a candidate
 
@@ -1772,7 +1786,7 @@ path renders which file, and the discovery fact is reconciled with them after th
   skipping one did;
 - a chosen record no path renders keeps its link — the template is still includable and renderable from outside
   the lifecycle, so it is neither orphaned nor unlinked — and is recorded with certainty `never`
-  (`DiscoveryRecords`): the view of an action that changes the view, a file set after a redirect or a `throw`. The
+  (`DiscoveryRecords`): the view of an action that changes the view. The
   render-time consumers treat such a renderer as one rendering the template only elsewhere (*Render-time filters and
   functions*);
 - a file argument that is not one literal is read for the files it may name (`TemplatePathResolver`): every
@@ -1983,7 +1997,7 @@ as `name (certainty) @ sites from <sources>`, where a source is either the deriv
 (`(no view)` for the viewless bucket a control or a class-level write lands in), each candidate as
 `path (kind, exists|missing[, chosen])` with `kind` one of `formula`/`setFile`/`convention`;
 `layout candidates:` in the same shape (kind `layout`); `opaques:` — each reason, with its site line where it has
-one; and `ineffective mutations:` — the provably-too-late writes as `setView (outside) @ 13`.
+one; and `ineffective mutations:` — the provably ineffective writes as `setView (shutdown) @ 13`.
 
 A file-derived view shows up under `view candidates:` while `views:` stays `(none)` — that is the
 method-less presenter case above, not a bug. An unknown class reports `class not found`, a class
