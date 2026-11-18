@@ -44,6 +44,7 @@ use PHPStan\Type\Type;
 use PHPUnit\Framework\MockObject\Stub;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
@@ -1825,6 +1826,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 	// and from a render method (setView semantics), so the switched-to view joins the set either way.
 	public function testDumpDiscoveryRendersASwitchAsAViewMutation(): void
 	{
+		InstalledVersionsGuard::requireNetteLine('nette/application', '^3.2');
 		$file = self::fixtureFile(SwitchViewsPresenter::class);
 
 		$errors = $this->discoveryRule(null)->processNode(
