@@ -9,9 +9,12 @@ use OriPhpstan\Nette\Tracing\Compose\PathState;
 use ReflectionMethod;
 use function array_merge;
 use function implode;
+use function preg_match;
 use function sprintf;
+use function strlen;
 use function strncmp;
 use function strtolower;
+use function substr;
 use function usort;
 
 // The entry paths of a presenter and of a control, in the order nette/application runs them.
@@ -27,6 +30,29 @@ use function usort;
 // the explicit render calls of that method, and a signal may run before it.
 final class Lifecycle
 {
+
+	public const PHASE_CONSTRUCT = 'construct';
+
+	public const PHASE_INJECT = 'inject';
+
+	public const PHASE_CHECK_REQUIREMENTS = 'checkRequirements';
+
+	public const PHASE_STARTUP = 'startup';
+
+	public const PHASE_ACTION = 'action';
+
+	public const PHASE_SIGNAL = 'signal';
+
+	public const PHASE_BEFORE_RENDER = 'beforeRender';
+
+	public const PHASE_RENDER = 'render';
+
+	public const PHASE_AFTER_RENDER = 'afterRender';
+
+	public const PHASE_SHUTDOWN = 'shutdown';
+
+	// A method called from outside the class, at a time nothing proves.
+	public const PHASE_EXTERNAL = 'external';
 
 	private const MAX_SWITCHES = 5;
 
@@ -60,24 +86,59 @@ final class Lifecycle
 			$sent = [];
 			$shutdown = [];
 			$live = self::constructed($composer, [$state], $injects, $final, $failed);
-			foreach (['checkRequirements', 'startup'] as $hook) {
-				$live = self::phase($composer->invokeNamed($hook, $live), $sent, $shutdown, $final, $failed);
+			// run() sets the action and the view of the request after the presenter is created and injected.
+			$live = self::requested($live, $action);
+			foreach ([self::PHASE_CHECK_REQUIREMENTS => 'checkRequirements', self::PHASE_STARTUP => 'startup'] as $phase => $hook) {
+				$live = self::phase(
+					$composer->invokeNamed($hook, self::inPhase($live, $phase)),
+					$sent,
+					$shutdown,
+					$final,
+					$failed,
+				);
 			}
 
 			$live = self::dispatch(
 				$composer,
 				'action',
 				NetteModel::VAR_ACTION,
-				$live,
+				self::inPhase($live, self::PHASE_ACTION),
 				$sent,
 				$shutdown,
 				$final,
 				$failed,
 			);
-			$live = self::phase(self::signal($signals, $live), $sent, $shutdown, $final, $failed);
-			$live = self::phase($composer->invokeNamed('beforeRender', $live), $sent, $shutdown, $final, $failed);
-			$live = self::dispatch($composer, 'render', NetteModel::VAR_VIEW, $live, $sent, $shutdown, $final, $failed);
-			$live = self::phase($composer->invokeNamed('afterRender', $live), $sent, $shutdown, $final, $failed);
+			$live = self::phase(
+				self::signal($signals, self::inPhase($live, self::PHASE_SIGNAL)),
+				$sent,
+				$shutdown,
+				$final,
+				$failed,
+			);
+			$live = self::phase(
+				$composer->invokeNamed('beforeRender', self::inPhase($live, self::PHASE_BEFORE_RENDER)),
+				$sent,
+				$shutdown,
+				$final,
+				$failed,
+			);
+			$live = self::dispatch(
+				$composer,
+				'render',
+				NetteModel::VAR_VIEW,
+				self::inPhase($live, self::PHASE_RENDER),
+				$sent,
+				$shutdown,
+				$final,
+				$failed,
+			);
+			$live = self::phase(
+				$composer->invokeNamed('afterRender', self::inPhase($live, self::PHASE_AFTER_RENDER)),
+				$sent,
+				$shutdown,
+				$final,
+				$failed,
+			);
 			foreach ($live as $done) {
 				$sent[] = $done;
 			}
@@ -90,7 +151,7 @@ final class Lifecycle
 				);
 			}
 
-			$after = $composer->invokeNamed('shutdown', $toShutdown);
+			$after = $composer->invokeNamed('shutdown', self::inPhase($toShutdown, self::PHASE_SHUTDOWN));
 			foreach ($after->buckets() as $bucket) {
 				foreach ($after->states($bucket) as $end) {
 					$final[] = $end->getVar(NetteModel::VAR_SENT) !== null ? $sendTemplate($end) : $end;
@@ -126,9 +187,9 @@ final class Lifecycle
 				$failed,
 			);
 			$live = self::maybeInjected($composer, $live, $injects, $final, $failed);
-			$flow = self::signal($signals, $live);
+			$flow = self::signal($signals, self::inPhase($live, self::PHASE_SIGNAL));
 			self::collect($flow, $final, $failed);
-			$flow = $composer->invokeNamed($method, $flow->states(Flow::NEXT));
+			$flow = $composer->invokeNamed($method, self::inPhase($flow->states(Flow::NEXT), self::PHASE_RENDER));
 			self::collect($flow, $final, $failed);
 			foreach ($flow->states(Flow::NEXT) as $end) {
 				$final[] = $end;
@@ -162,6 +223,7 @@ final class Lifecycle
 		}
 
 		$names = [];
+		$states = self::inPhase($states, self::PHASE_INJECT);
 		$live = $states;
 		foreach ($injects as $inject) {
 			$names[] = $inject->getDeclaringClass()->getName() . '::' . $inject->getName() . '()';
@@ -192,7 +254,8 @@ final class Lifecycle
 		Composer $composer,
 		PathState $initial,
 		ReflectionMethod $method,
-		array &$returned
+		array &$returned,
+		string $phase = self::PHASE_EXTERNAL
 	): array
 	{
 		$final = [];
@@ -204,7 +267,7 @@ final class Lifecycle
 			$final,
 			$failed,
 		);
-		$flow = $composer->invoke($method, $live);
+		$flow = $composer->invoke($method, self::inPhase($live, $phase));
 		self::collect($flow, $final, $failed);
 		$returned = $flow->states(Flow::NEXT);
 		foreach ($returned as $end) {
@@ -212,6 +275,39 @@ final class Lifecycle
 		}
 
 		return $final;
+	}
+
+	// The step a presenter's own method runs in when nette/application calls it, the external one for any other.
+	public static function presenterPhaseOf(string $method): string
+	{
+		$phase = [
+			'__construct' => self::PHASE_CONSTRUCT,
+			'checkrequirements' => self::PHASE_CHECK_REQUIREMENTS,
+			'startup' => self::PHASE_STARTUP,
+			'beforerender' => self::PHASE_BEFORE_RENDER,
+			'afterrender' => self::PHASE_AFTER_RENDER,
+			'shutdown' => self::PHASE_SHUTDOWN,
+		][strtolower($method)] ?? null;
+		if ($phase !== null) {
+			return $phase;
+		}
+
+		$prefixes = [
+			'inject' => self::PHASE_INJECT,
+			'action' => self::PHASE_ACTION,
+			'render' => self::PHASE_RENDER,
+			'handle' => self::PHASE_SIGNAL,
+		];
+		foreach ($prefixes as $prefix => $step) {
+			if (
+				strncmp($method, $prefix, strlen($prefix)) === 0
+				&& preg_match('~^[A-Z0-9]~', substr($method, strlen($prefix))) === 1
+			) {
+				return $step;
+			}
+		}
+
+		return self::PHASE_EXTERNAL;
 	}
 
 	// The public inject<Name>() methods, in name order: the container calls each once, in no proven order.
@@ -256,9 +352,9 @@ final class Lifecycle
 		array &$failed
 	): array
 	{
-		$flow = $composer->invokeNamed('__construct', $states);
+		$flow = $composer->invokeNamed('__construct', self::inPhase($states, self::PHASE_CONSTRUCT));
 		self::collect($flow, $final, $failed);
-		$live = $flow->states(Flow::NEXT);
+		$live = self::inPhase($flow->states(Flow::NEXT), self::PHASE_INJECT);
 		foreach ($injects as $inject) {
 			$flow = $composer->invoke($inject, $live);
 			self::collect($flow, $final, $failed);
@@ -266,6 +362,34 @@ final class Lifecycle
 		}
 
 		return $live;
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private static function inPhase(array $states, string $phase): array
+	{
+		$entered = [];
+		foreach ($states as $state) {
+			$entered[] = $state->withVar(NetteModel::VAR_PHASE, $phase);
+		}
+
+		return $entered;
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private static function requested(array $states, string $action): array
+	{
+		$requested = [];
+		foreach ($states as $state) {
+			$requested[] = $state->withVar(NetteModel::VAR_ACTION, $action)->withVar(NetteModel::VAR_VIEW, $action);
+		}
+
+		return $requested;
 	}
 
 	/**
@@ -348,7 +472,7 @@ final class Lifecycle
 				if ($bucket === NetteModel::ABORT_TEMPLATE) {
 					$sent[] = $state;
 				} elseif ($bucket === NetteModel::ABORT_RESPONSE) {
-					$shutdown[] = $state;
+					$shutdown[] = $state->withVar(NetteModel::VAR_RESPONDED_IN, $state->getVar(NetteModel::VAR_PHASE));
 				} else {
 					$final[] = $state;
 					self::failed($bucket, $state, $failed);

@@ -238,6 +238,408 @@
         "endContexts": [],
         "lifecycleTraced": false
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConstructorViewPresenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/constructor-view.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConstructorViewPresenter.php",
+                    "line": 27
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConstructorViewPresenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConstructorViewPresenter.php",
+                        "line": 30
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "edit": {
+                "name": "edit",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConstructorViewPresenter.php",
+                        "line": 34
+                    }
+                ],
+                "sources": [
+                    "actionEdit"
+                ]
+            },
+            "fromConstructor": {
+                "name": "fromConstructor",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConstructorViewPresenter.php",
+                        "line": 17
+                    }
+                ],
+                "sources": [
+                    {
+                        "kind": "setView",
+                        "phase": "outside",
+                        "effectiveness": "maybe",
+                        "line": 17,
+                        "argument": "fromConstructor"
+                    }
+                ]
+            },
+            "fromInject": {
+                "name": "fromInject",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConstructorViewPresenter.php",
+                        "line": 22
+                    }
+                ],
+                "sources": [
+                    {
+                        "kind": "changeAction",
+                        "phase": "outside",
+                        "effectiveness": "maybe",
+                        "line": 22,
+                        "argument": "fromInject"
+                    }
+                ]
+            }
+        },
+        "mutations": [
+            {
+                "kind": "setView",
+                "phase": "outside",
+                "effectiveness": "maybe",
+                "line": 17,
+                "argument": "fromConstructor"
+            },
+            {
+                "kind": "changeAction",
+                "phase": "outside",
+                "effectiveness": "maybe",
+                "line": 22,
+                "argument": "fromInject"
+            },
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 27,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/constructor-view.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/constructor-view.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/templates/ConstructorView/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/ConstructorView.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "edit": [
+                    {
+                        "path": "App/constructor-view.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/templates/ConstructorView/edit.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/ConstructorView.edit.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "fromConstructor": [
+                    {
+                        "path": "App/constructor-view.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/templates/ConstructorView/fromConstructor.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/ConstructorView.fromConstructor.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "fromInject": [
+                    {
+                        "path": "App/constructor-view.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/templates/ConstructorView/fromInject.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/ConstructorView.fromInject.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/ConstructorView/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/ConstructorView.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/constructor-view.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView.edit.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView.fromConstructor.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView.fromInject.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView/default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView/edit.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView/fromConstructor.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConstructorView/fromInject.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'fromInject' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConstructorViewPresenter",
+                "view": "fromInject",
+                "file": "App/constructor-view.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'fromConstructor' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConstructorViewPresenter",
+                "view": "fromConstructor",
+                "file": "App/constructor-view.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'edit' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConstructorViewPresenter",
+                "view": "edit",
+                "file": "App/constructor-view.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConstructorViewPresenter",
+                "view": "default",
+                "file": "App/constructor-view.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ControlArgumentDisagreeingControl": {
         "assignments": {
             "heading": {

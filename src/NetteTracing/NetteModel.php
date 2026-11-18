@@ -63,6 +63,23 @@ final class NetteModel
 
 	public const VAR_SENT = 'sent';
 
+	// The step of the lifecycle a path is in (Lifecycle::PHASE_*).
+	public const VAR_PHASE = 'phase';
+
+	// How a path ended the request before sending its template: with a response (RESPONDED_RESPONSE) or by leaving
+	// for another request (RESPONDED_REDIRECT), which renders nothing; the two are kept apart.
+	public const VAR_RESPONDED = 'responded';
+
+	public const RESPONDED_RESPONSE = 'response';
+
+	public const RESPONDED_REDIRECT = 'redirect';
+
+	// The lifecycle step a path ended the request in with a response or a redirect, and the call ending it: paths
+	// ending in different steps or at different calls are kept apart.
+	public const VAR_RESPONDED_IN = 'respondedIn';
+
+	public const VAR_RESPONDED_AT = 'respondedAt';
+
 	// sendTemplate(): the response is the template, rendered once the request has been shut down.
 	public const ABORT_TEMPLATE = Flow::ABORT_PREFIX . 'template';
 
@@ -100,6 +117,8 @@ final class NetteModel
 		Component::class => ['redirect', 'redirectpermanent'],
 		Presenter::class => ['redirecturl', 'forward', 'sendresponse', 'sendjson', 'sendpayload', 'terminate'],
 	];
+
+	private const SENDS = ['sendresponse', 'sendjson', 'sendpayload'];
 
 	/** @var array<string, true> */
 	private array $earlyTerminating = [];
@@ -174,12 +193,20 @@ final class NetteModel
 			if ($method === 'sendtemplate') {
 				return $call->args === []
 					? [self::ABORT_TEMPLATE, $state]
-					: [self::ABORT_RESPONSE, $state];
+					: [self::ABORT_RESPONSE, self::responded($state, self::RESPONDED_RESPONSE, $method, $call)];
 			}
 		}
 
 		if (in_array($method, self::RESPONSES[$class] ?? [], true)) {
-			return [self::ABORT_RESPONSE, $state];
+			return [
+				self::ABORT_RESPONSE,
+				self::responded(
+					$state,
+					in_array($method, self::SENDS, true) ? self::RESPONDED_RESPONSE : self::RESPONDED_REDIRECT,
+					$method,
+					$call,
+				),
+			];
 		}
 
 		if (
@@ -195,6 +222,16 @@ final class NetteModel
 		}
 
 		return null;
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private static function responded(PathState $state, string $kind, string $method, $call): PathState
+	{
+		return $state
+			->withVar(self::VAR_RESPONDED, $kind)
+			->withVar(self::VAR_RESPONDED_AT, $method . ':' . $call->getStartLine());
 	}
 
 	public function mayTerminate(string $methodName): bool

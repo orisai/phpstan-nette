@@ -8,6 +8,7 @@ use Nette\Application\UI\Presenter as UiPresenter;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
@@ -88,7 +89,7 @@ use function substr;
 // A template object is named by where it comes from: the renderer's own template, the one createTemplate() builds
 // (inside an override), one a local holds, or one created in place.
 /**
- * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
+ * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
  */
 final class TemplateEffects
 {
@@ -341,6 +342,7 @@ final class TemplateEffects
 				'kind' => 'setFile',
 				'identity' => $identity,
 				'path' => $argument === null ? null : $this->filePath($argument, $frame, $readSet),
+				'argument' => $argument,
 			]];
 		}
 
@@ -1385,7 +1387,7 @@ final class TemplateEffects
 
 	/**
 	 * @param list<string> $readSet
-	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null}|null
+	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|null
 	 */
 	private function render(Expr $expr, Frame $frame, PathState $state, array &$readSet): ?array
 	{
@@ -1419,6 +1421,7 @@ final class TemplateEffects
 			'hasFile' => $argument !== null,
 			'path' => $argument === null ? null : $this->filePath($argument, $frame, $readSet),
 			'params' => $params === null ? [] : $this->parameters($params, $frame, $readSet),
+			'argument' => $argument,
 		];
 	}
 
@@ -1539,6 +1542,17 @@ final class TemplateEffects
 	}
 
 	// An engine of its own - created in place, held in a property or a local - rather than a template's.
+	// What the file argument of a setFile() or a render names: a literal path, a path the renderer's own method
+	// returns, or neither.
+
+	/**
+	 * @return array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}
+	 */
+	public function fileTarget(?Expr $argument, string $file): array
+	{
+		return $this->recognizer->classifySetFileArg($argument, $file);
+	}
+
 	public static function isEngine(string $identity): bool
 	{
 		return strncmp($identity, self::ENGINE_PREFIX, strlen(self::ENGINE_PREFIX)) === 0;

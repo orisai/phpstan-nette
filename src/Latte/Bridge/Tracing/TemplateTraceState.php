@@ -25,15 +25,25 @@ final class TemplateTraceState implements DomainState
 	/** @var array<int, TemplateObservation> */
 	private array $observations;
 
+	/** @var array<string, bool> */
+	private array $sites;
+
 	/**
 	 * @param array<string, TemplateRegistry> $registries
 	 * @param array<int, TemplateObservation> $observations
+	 * @param array<string, bool> $sites
 	 */
-	public function __construct(array $registries, TemplateRegistry $creation, array $observations = [])
+	public function __construct(
+		array $registries,
+		TemplateRegistry $creation,
+		array $observations = [],
+		array $sites = []
+	)
 	{
 		$this->registries = $registries;
 		$this->creation = $creation;
 		$this->observations = $observations;
+		$this->sites = $sites;
 	}
 
 	// What every template createTemplate() returns starts with: the registrations of the override.
@@ -61,7 +71,7 @@ final class TemplateTraceState implements DomainState
 		$registries = $this->registries;
 		$registries[$identity] = $registry;
 
-		return new self($registries, $this->creation, $this->observations);
+		return new self($registries, $this->creation, $this->observations, $this->sites);
 	}
 
 	public function withObservation(TemplateObservation $observation): self
@@ -69,7 +79,30 @@ final class TemplateTraceState implements DomainState
 		$observations = $this->observations;
 		$observations[$observation->getId()] = $observation;
 
-		return new self($this->registries, $this->creation, $observations);
+		return new self($this->registries, $this->creation, $observations, $this->sites);
+	}
+
+	// A lifecycle site (LatteTraceHooks::getSites()) the path ran.
+	public function withSite(string $key): self
+	{
+		if ($this->sites[$key] ?? false) {
+			return $this;
+		}
+
+		$sites = $this->sites;
+		$sites[$key] = true;
+
+		return new self($this->registries, $this->creation, $this->observations, $sites);
+	}
+
+	// The lifecycle sites the path ran, true where every path joined into it did.
+
+	/**
+	 * @return array<string, bool>
+	 */
+	public function getSites(): array
+	{
+		return $this->sites;
 	}
 
 	/**
@@ -108,7 +141,12 @@ final class TemplateTraceState implements DomainState
 			}
 		}
 
-		return new self($registries, $this->creation, $this->observations + $other->observations);
+		$sites = [];
+		foreach ($this->sites + $other->sites as $key => $_) {
+			$sites[$key] = ($this->sites[$key] ?? false) && ($other->sites[$key] ?? false);
+		}
+
+		return new self($registries, $this->creation, $this->observations + $other->observations, $sites);
 	}
 
 }
