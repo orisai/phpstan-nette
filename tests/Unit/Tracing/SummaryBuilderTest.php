@@ -168,6 +168,29 @@ final class SummaryBuilderTest extends BaseTestCase
 		);
 	}
 
+	// A nullsafe call runs only when its receiver is not null, and so does a call a nullsafe operator in its chain may
+	// cut short; the arm says so for the hooks to decide.
+	public function testNullsafeCallsMayNotRun(): void
+	{
+		self::assertSame(
+			[
+				'call $this->a()',
+				'branch expression',
+				'  arm $this->a() !== null',
+				'    call $this->b()',
+				'    call $this->a()?->c($this->b())',
+				'  arm else',
+				'leaf $this->a()?->c($this->b());',
+				'branch expression',
+				'  arm else',
+				'    call $p?->q->d()',
+				'  arm else',
+				'leaf $p?->q->d();',
+			],
+			self::program('$this->a()?->c($this->b()); $p?->q->d();'),
+		);
+	}
+
 	public function testClosuresAreSummarisedApartAndTheirCallsStillListed(): void
 	{
 		$summary = self::summary(

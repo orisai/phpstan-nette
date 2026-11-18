@@ -21,7 +21,9 @@ use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Equal;
 use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
 use PhpParser\Node\Expr\BinaryOp\LogicalOr;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Exit_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\List_;
@@ -413,6 +415,27 @@ final class SummaryBuilder
 			return $program;
 		}
 
+		if ($expr instanceof NullsafeMethodCall || (($expr instanceof MethodCall) && self::shortCircuits($expr->var))) {
+			$guarded = self::calls($expr->name, $closures);
+			$guarded = array_merge($guarded, self::callsOfList($expr->args, $closures));
+			if (!$expr->isFirstClassCallable()) {
+				$guarded[] = new CallSite($expr);
+			}
+
+			$program = self::calls($expr->var, $closures);
+			$program[] = new Branch(Branch::KIND_EXPRESSION, [
+				new Arm(
+					$expr instanceof NullsafeMethodCall
+						? new NotIdentical($expr->var, new ConstFetch(new Name('null')), $expr->getAttributes())
+						: null,
+					$guarded,
+				),
+				new Arm(null, []),
+			]);
+
+			return $program;
+		}
+
 		$program = [];
 		foreach ($expr->getSubNodeNames() as $name) {
 			// @phpstan-ignore property.dynamicName
@@ -435,6 +458,20 @@ final class SummaryBuilder
 		}
 
 		return $program;
+	}
+
+	// A chain a nullsafe operator may cut short before it reaches the call.
+	private static function shortCircuits(Expr $expr): bool
+	{
+		while (
+			$expr instanceof MethodCall
+			|| $expr instanceof PropertyFetch
+			|| $expr instanceof Expr\ArrayDimFetch
+		) {
+			$expr = $expr->var;
+		}
+
+		return $expr instanceof NullsafeMethodCall || $expr instanceof Expr\NullsafePropertyFetch;
 	}
 
 	/**

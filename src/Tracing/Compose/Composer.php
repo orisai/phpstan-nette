@@ -127,6 +127,9 @@ final class Composer
 	/** @var array<string, array<string, array<string, true>>> */
 	private array $environments = [];
 
+	/** @var list<array{string, list<PathState>}> */
+	private array $tries = [];
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
@@ -362,6 +365,7 @@ final class Composer
 				}
 
 				$states = $next;
+				$this->collected($frame, $states);
 
 				continue;
 			}
@@ -387,6 +391,7 @@ final class Composer
 
 			$out->absorbExits($flow, $reason);
 			$states = $flow->states(Flow::NEXT);
+			$this->collected($frame, $states);
 		}
 
 		$out->addAll(Flow::NEXT, $states, $reason);
@@ -405,6 +410,13 @@ final class Composer
 			return new Flow();
 		}
 
+		$reached = [];
+		foreach ($states as $state) {
+			$reached[] = $this->hooks->beforeCall($call, $frame, $state);
+		}
+
+		$states = $reached;
+
 		if ($call instanceof FuncCall) {
 			return $this->functionCall($call, $frame, $states);
 		}
@@ -415,7 +427,7 @@ final class Composer
 
 		$own = $this->calls->resolve($call, $frame->getEntryClass(), $frame->getLexicalClass());
 		if ($own !== null) {
-			return $this->dispatch(
+			$flow = $this->dispatch(
 				$own,
 				$call,
 				$frame,
@@ -424,6 +436,10 @@ final class Composer
 				$frame->isForeign(),
 				$call instanceof StaticCall ? new Variable('this') : $call->var,
 			);
+
+			return self::isLateBound($call, $frame)
+				? $this->overridden($own, $frame->getEntryClass(), $call, $frame, $states, $flow)
+				: $flow;
 		}
 
 		$onThis = !$call instanceof StaticCall
@@ -458,6 +474,59 @@ final class Composer
 		return $out;
 	}
 
+	// A call on the traced object of its own class (`$this->`, `static::`), whose runtime class may be a subclass.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private static function isLateBound($call, Frame $frame): bool
+	{
+		if ($frame->isForeign() || $frame->isFree()) {
+			return false;
+		}
+
+		if ($call instanceof StaticCall) {
+			return $call->class instanceof Name && strtolower($call->class->toString()) === 'static';
+		}
+
+		return $call->var instanceof Variable && $call->var->name === 'this';
+	}
+
+	// The paths of a call that may run an override the trace does not read: those running the body it read, and those
+	// handing what the call is handed to the override.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @param list<PathState> $states
+	 */
+	private function overridden(
+		ReflectionMethod $target,
+		ClassReflection $receiver,
+		$call,
+		Frame $frame,
+		array $states,
+		Flow $flow
+	): Flow
+	{
+		if (!$this->hooks->mayOverride($target, $receiver, $frame)) {
+			return $flow;
+		}
+
+		$flow->absorb(
+			$this->opaque(
+				$call,
+				OpaqueCall::OVERRIDABLE,
+				self::methodLabel($target),
+				self::handedBy($call, $frame),
+				$frame,
+				$states,
+			),
+			self::reasonFor($frame),
+		);
+
+		return $flow;
+	}
+
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @param list<PathState> $states
@@ -478,7 +547,7 @@ final class Composer
 			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
 		}
 
-		return $this->dispatch(
+		$flow = $this->dispatch(
 			$target,
 			$call,
 			$frame,
@@ -487,6 +556,27 @@ final class Composer
 			true,
 			$call instanceof StaticCall ? null : $call->var,
 		);
+
+		return !$call instanceof StaticCall && $this->typedByHooks($call->var, $frame, $states[0])
+			? $this->overridden($target, $receiver, $call, $frame, $states, $flow)
+			: $flow;
+	}
+
+	// A receiver the domain typed, rather than the traced object or an allocation of a known class.
+	private function typedByHooks(Expr $receiver, Frame $frame, PathState $state): bool
+	{
+		$ids = Values::of($receiver, $frame, $state, $this->hooks);
+		if ($ids === []) {
+			return true;
+		}
+
+		foreach ($ids as $id => $_) {
+			if ($id !== ValueId::ENTRY && !ValueId::isAllocation($id)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	// A call on another object that hands nothing traced runs on, unless its method never returns: a static call on a
@@ -807,20 +897,34 @@ final class Composer
 			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
 		}
 
-		$constructor = $class->getNativeReflection()->getConstructor();
-		if ($constructor === null) {
-			return Flow::of($states);
+		$id = ValueId::allocation($class->getName(), $frame->getFile(), $call->getStartFilePos());
+		$object = [$id => true];
+		$allocated = [];
+		$untraced = [];
+		foreach ($states as $state) {
+			$domainObject = $this->hooks->allocation($call, $class, $id, $frame, $state);
+			if ($domainObject === null) {
+				$untraced[] = $state;
+			} else {
+				$allocated[] = $domainObject->withLocal($frame->activation(), ValueId::result($call), $object);
+			}
 		}
 
-		[$handing, $passing] = $this->handing($call, $frame, $states);
-		$out = Flow::of($passing);
-		if ($handing !== []) {
-			$allocated = [];
-			$object = [ValueId::allocation($class->getName(), $frame->getFile(), $call->getStartFilePos()) => true];
-			foreach ($handing as $state) {
-				$allocated[] = $state->withLocal($frame->activation(), ValueId::result($call), $object);
-			}
+		$constructor = $class->getNativeReflection()->getConstructor();
+		if ($constructor === null) {
+			$out = Flow::of($untraced);
+			$out->addAll(Flow::NEXT, $allocated, self::reasonFor($frame));
 
+			return $out;
+		}
+
+		[$handing, $passing] = $this->handing($call, $frame, $untraced);
+		$out = Flow::of($passing);
+		foreach ($handing as $state) {
+			$allocated[] = $state->withLocal($frame->activation(), ValueId::result($call), $object);
+		}
+
+		if ($allocated !== []) {
 			$out->absorb(
 				$this->dispatch($constructor, $call, $frame, $allocated, $class, true, $call),
 				self::reasonFor($frame),
@@ -1773,9 +1877,22 @@ final class Composer
 			}
 		}
 
+		$back = null;
+		foreach ([Flow::NEXT, self::CONTINUE_PREFIX . '1'] as $bucket) {
+			foreach ($body->states($bucket) as $state) {
+				$back = $back === null ? $state->getDomain() : $back->joinedWith($state->getDomain(), '');
+			}
+		}
+
 		$grew = false;
 		$widened = [];
 		foreach ($entry as $state) {
+			$domain = $state->getDomain();
+			if ($back !== null && $domain instanceof ConvergingState && !$domain->covers($back)) {
+				$state = $state->withDomain($domain->joinedWith($back, ''));
+				$grew = true;
+			}
+
 			$grown = $state->withHeap($heap);
 			if ($grown !== $state && $grown->getHeap() !== $state->getHeap()) {
 				$state = $grown;
@@ -1814,9 +1931,21 @@ final class Composer
 	private function tryNode(TryNode $node, Frame $frame, array $states): Flow
 	{
 		$reason = self::reasonFor($frame);
-		$body = $this->program($node->getBody(), $frame, $states);
-		$out = new Flow();
 		$catches = $node->getCatches();
+		$collecting = $catches !== [] && $states !== [] && $states[0]->getDomain() instanceof ConvergingState;
+		if ($collecting) {
+			$this->tries[] = [$frame->activation(), []];
+		}
+
+		$body = $this->program($node->getBody(), $frame, $states);
+		$within = [];
+		if ($collecting) {
+			$try = array_pop($this->tries);
+			$within = $try[1];
+			$this->collected($frame, $within);
+		}
+
+		$out = new Flow();
 
 		foreach ($body->buckets() as $bucket) {
 			if ($bucket === Flow::THROW && $catches !== []) {
@@ -1830,6 +1959,7 @@ final class Composer
 			$caught = new Flow();
 			$caught->addAll(Flow::NEXT, $states, $reason);
 			$caught->addAll(Flow::NEXT, $body->states(Flow::THROW), $reason);
+			$caught->addAll(Flow::NEXT, $within, $reason);
 			$catchInput = $caught->states(Flow::NEXT);
 			foreach ($catches as $catch) {
 				$flow = $this->program($catch, $frame, $catchInput);
@@ -1851,6 +1981,24 @@ final class Composer
 		}
 
 		return $out;
+	}
+
+	// The paths a statement or call of a try body leaves: any of them may be where a call throws, for a domain that asks
+	// for it.
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function collected(Frame $frame, array $states): void
+	{
+		$top = count($this->tries) - 1;
+		if ($top < 0 || $this->tries[$top][0] !== $frame->activation()) {
+			return;
+		}
+
+		foreach ($states as $state) {
+			$this->tries[$top][1][] = $state;
+		}
 	}
 
 	private static function jumpBucket(Jump $node): string

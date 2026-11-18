@@ -248,6 +248,27 @@ final class ComposerTest extends PHPStanTestCase
 					return null;
 				}
 
+				public function allocation(
+					New_ $call,
+					ClassReflection $class,
+					string $id,
+					Frame $frame,
+					PathState $state
+				): ?PathState
+				{
+					return null;
+				}
+
+				public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
+				{
+					return $state;
+				}
+
+				public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+				{
+					return false;
+				}
+
 			},
 			$reflectionProvider->getClass(ComposerChild::class),
 		);

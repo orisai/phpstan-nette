@@ -7,6 +7,7 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Stmt;
@@ -90,5 +91,22 @@ interface TraceHooks
 	 * @return list<array{Closure|ArrowFunction, Frame}>|null
 	 */
 	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array;
+
+	// An object of the domain created by a `new`, whether or not a traced value is handed to its constructor: the path
+	// with the domain's state for the new object, or null when the domain does not follow objects of the class.
+	public function allocation(
+		New_ $call,
+		ClassReflection $class,
+		string $id,
+		Frame $frame,
+		PathState $state
+	): ?PathState;
+
+	// A path reaching a call, before the call runs.
+	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState;
+
+	// True when a call resolving to the method may run an override the trace does not read, because the receiver may
+	// be of a subclass: the call is followed and is also an opaque call.
+	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool;
 
 }
