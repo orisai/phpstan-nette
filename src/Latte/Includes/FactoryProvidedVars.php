@@ -115,7 +115,7 @@ use const SORT_STRING;
 // offsetAccess findings and 12 .php paths, so it is not the comparable number).
 //
 // NOT GATED ON THE CREATION CHANNEL, ON PURPOSE - TemplateClassFact::CHANNEL_NEW does NOT mean
-// "manually constructed": PhpRenderWalk records it both for a `return new X` inside a resolved
+// "manually constructed": RenderFactsAssembler records it both for a `return new X` inside a resolved
 // createTemplate() override AND for a TRUSTED FACTORY CALL inside that same override (see the
 // $isCreateTemplateOverride ternary in extractTemplateClassCandidatesFromMethod()), so refusing
 // factory variables on that channel would deny them to factory-created templates - a false

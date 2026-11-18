@@ -355,7 +355,7 @@ services:
 
 	# Debugging aid: dumpLatteIncluders()/dumpLatteVarOrigin()/dumpLatteCustoms()/
 	# dumpLatteRenderFacts()/dumpLattePairing()/dumpLatteDiscovery() surface ContextResolver's own
-	# cross-file model, the harvested/per-template customs state, PhpRenderWalk's per-class render
+	# cross-file model, the harvested/per-template customs state, RenderFactsAssembler's per-class render
 	# facts, PairingJudge's per-class verdict and DiscoveryResolver's per-class template-file
 	# discovery - not
 	# gated by orisai.nette.latte.narrowing.enabled (it reads ContextResolver regardless of whether the narrowing
@@ -373,7 +373,7 @@ services:
 			universe: @latteUniverse
 			harvester: @latteCustomsHarvester
 			templateTypeCustoms: @latteTemplateTypeCustoms
-			renderWalk: @lattePhpRenderWalk
+			renderWalk: @latteRenderFactsAssembler
 			renderFactsCache: @lattePhpFactsCache
 			pairingJudge: @lattePairingJudge
 			reflectionProvider: @reflectionProvider
@@ -401,8 +401,8 @@ services:
 		autowired: false
 
 	# Scope-free per-class render-fact extraction (SP1). reflectionProvider is left to autowiring.
-	lattePhpRenderWalk:
-		class: OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk
+	latteRenderFactsAssembler:
+		class: OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler
 		arguments:
 			summaries: @orisai.nette.tracing.methodSummaries
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
@@ -426,7 +426,7 @@ services:
 			cache: @latteAnalysisCache
 			templateFactoryDefault: @latteTemplateFactoryDefaultResolver
 			discoveryResolver: @latteDiscoveryResolver
-			# The same boundary lattePhpRenderWalk reads: it decides which classes qualify, so it is part
+			# The same boundary latteRenderFactsAssembler reads: it decides which classes qualify, so it is part
 			# of the envelope identity, not of any read-set file.
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			reflectionProvider: @reflectionProvider
@@ -436,7 +436,7 @@ services:
 		autowired: false
 
 	# Per-run pure verdict component (see PairingJudge's own class doc); reflectionProvider is left
-	# to autowiring, same precedent as lattePhpRenderWalk above.
+	# to autowiring, same precedent as latteRenderFactsAssembler above.
 	lattePairingJudge:
 		class: OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge
 		autowired: false
@@ -452,7 +452,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Rule\LattePairingRule
 		arguments:
 			guard: @orisai.nette.configurationGuard
-			renderWalk: @lattePhpRenderWalk
+			renderWalk: @latteRenderFactsAssembler
 			renderFactsCache: @lattePhpFactsCache
 			judge: @lattePairingJudge
 		tags: [phpstan.rules.rule]
@@ -467,7 +467,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Rule\LatteDiscoveryRule
 		arguments:
 			guard: @orisai.nette.configurationGuard
-			renderWalk: @lattePhpRenderWalk
+			renderWalk: @latteRenderFactsAssembler
 			renderFactsCache: @lattePhpFactsCache
 		tags: [phpstan.rules.rule]
 
@@ -508,7 +508,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource
 		arguments:
 			cache: @lattePhpFactsCache
-			walk: @lattePhpRenderWalk
+			walk: @latteRenderFactsAssembler
 		autowired: false
 
 	# The configured paths, never the CLI-narrowed %analysedPaths% - the same choice
@@ -661,7 +661,7 @@ services:
 	-
 		class: OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension
 		arguments:
-			renderWalk: @lattePhpRenderWalk
+			renderWalk: @latteRenderFactsAssembler
 			renderFactsCache: @lattePhpFactsCache
 		tags:
 			- phpstan.resultCacheValueExtension
@@ -769,7 +769,7 @@ services:
 	# it. container is autowired by type (the RichAttributeDecorator precedent); the record source,
 	# pairing judge and reflection provider behind that container seam are all fetched lazily BY NAME
 	# - see the class doc for the DI cycle that forces it. appRootPath is the same first-party
-	# boundary PhpRenderWalk uses, which is what keeps test-fixture .latte structurally out of the
+	# boundary RenderFactsAssembler uses, which is what keeps test-fixture .latte structurally out of the
 	# orphan check.
 	latteTemplateTypeChecker:
 		class: OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker

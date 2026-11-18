@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Tracing;
 
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionProperty;
@@ -20,9 +20,9 @@ final class SharedMethodSummariesTest extends PHPStanTestCase
 		$summaries = $container->getService('orisai.nette.tracing.methodSummaries');
 		self::assertInstanceOf(MethodSummaries::class, $summaries);
 
-		$walk = $container->getService('lattePhpRenderWalk');
-		self::assertInstanceOf(PhpRenderWalk::class, $walk);
-		$property = new ReflectionProperty(PhpRenderWalk::class, 'summaries');
+		$walk = $container->getService('latteRenderFactsAssembler');
+		self::assertInstanceOf(RenderFactsAssembler::class, $walk);
+		$property = new ReflectionProperty(RenderFactsAssembler::class, 'summaries');
 		$property->setAccessible(true);
 		self::assertSame($summaries, $property->getValue($walk));
 	}

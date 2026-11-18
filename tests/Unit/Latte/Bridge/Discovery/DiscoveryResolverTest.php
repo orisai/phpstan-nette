@@ -8,7 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
@@ -895,7 +895,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 	/**
 	 * @param array<string, string|array<string, string>> $formulas
 	 */
-	private function walk(?string $mappingLoaderFile, array $formulas): PhpRenderWalk
+	private function walk(?string $mappingLoaderFile, array $formulas): RenderFactsAssembler
 	{
 		$appRoot = realpath(__DIR__ . '/../Fixtures/App');
 		self::assertNotFalse($appRoot);
@@ -903,7 +903,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 
-		return new PhpRenderWalk(
+		return new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$appRoot],

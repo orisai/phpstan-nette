@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Rule\LatteDiscoveryRule;
@@ -72,7 +72,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 
 		return new LatteDiscoveryRule(
 			TestGuard::latte(true, false, true, $this->guardLoader),
-			new PhpRenderWalk(
+			new RenderFactsAssembler(
 				self::createReflectionProvider(),
 				new MethodSummaries($parser),
 				[$appRoot],
@@ -215,7 +215,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		self::assertNotFalse($appRoot);
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
-		$discovery = (new PhpRenderWalk(
+		$discovery = (new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$appRoot],

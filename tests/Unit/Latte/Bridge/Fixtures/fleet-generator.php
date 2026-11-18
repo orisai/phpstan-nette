@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-// Deterministic generator for the committed Fleet/ fixture classes PhpRenderWalkScaleTest runs
+// Deterministic generator for the committed Fleet/ fixture classes RenderFactsAssemblerScaleTest runs
 // over: pure data in, filename => content map out - no randomness, no timestamps, no environment
 // reads. Run directly (php fleet-generator.php) to (re)write Fleet/; required from a test it
 // only returns the map, which the drift-guard test compares byte-for-byte against Fleet/.

@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Latte\Cache;
 
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use Throwable;
@@ -26,11 +26,11 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 
 	private const SITE_KEYS = ['line' => true, 'site' => true, 'sites' => true];
 
-	private PhpRenderWalk $renderWalk;
+	private RenderFactsAssembler $renderWalk;
 
 	private PhpFactsCache $renderFactsCache;
 
-	public function __construct(PhpRenderWalk $renderWalk, PhpFactsCache $renderFactsCache)
+	public function __construct(RenderFactsAssembler $renderWalk, PhpFactsCache $renderFactsCache)
 	{
 		$this->renderWalk = $renderWalk;
 		$this->renderFactsCache = $renderFactsCache;

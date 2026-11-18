@@ -6,7 +6,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
@@ -30,7 +30,7 @@ use function dirname;
 use function realpath;
 use function sort;
 
-final class PhpRenderWalkFilterTest extends PHPStanTestCase
+final class RenderFactsAssemblerFilterTest extends PHPStanTestCase
 {
 
 	use VersionGroupGate;
@@ -196,7 +196,7 @@ final class PhpRenderWalkFilterTest extends PHPStanTestCase
 		return $described;
 	}
 
-	private function walk(): PhpRenderWalk
+	private function walk(): RenderFactsAssembler
 	{
 		$appRoot = realpath(__DIR__ . '/Fixtures/App');
 		self::assertNotFalse($appRoot);
@@ -204,7 +204,7 @@ final class PhpRenderWalkFilterTest extends PHPStanTestCase
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 
-		return new PhpRenderWalk(
+		return new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$appRoot],

@@ -42,7 +42,7 @@ final class LatteTerminatingRenderCollectorTest extends RuleTestCase
 		self::assertSame([TerminatingRenderProbeControl::class . '::renderAborted'], $this->collected());
 	}
 
-	// The same first-party boundary PhpRenderWalk uses: a class outside it can never be a renderer,
+	// The same first-party boundary RenderFactsAssembler uses: a class outside it can never be a renderer,
 	// so its methods are collected data nobody could ask about.
 	public function testCollectsNothingOutsideTheAppRoot(): void
 	{

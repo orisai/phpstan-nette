@@ -7,7 +7,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
@@ -27,7 +27,7 @@ use const SORT_STRING;
 // Scale/determinism proof over the committed Fixtures/Fleet/ corpus - ~50 generated
 // presenter/control replicas covering every fact domain. Wall time is observed in gate
 // output, never asserted (a hard time gate would flake under parallel load).
-final class PhpRenderWalkScaleTest extends PHPStanTestCase
+final class RenderFactsAssemblerScaleTest extends PHPStanTestCase
 {
 
 	use VersionGroupGate;
@@ -229,7 +229,7 @@ final class PhpRenderWalkScaleTest extends PHPStanTestCase
 		return $hashes;
 	}
 
-	private function freshWalk(): PhpRenderWalk
+	private function freshWalk(): RenderFactsAssembler
 	{
 		$appRoot = realpath(self::FleetDir);
 		self::assertNotFalse($appRoot);
@@ -245,7 +245,7 @@ final class PhpRenderWalkScaleTest extends PHPStanTestCase
 			];
 		}
 
-		return new PhpRenderWalk(
+		return new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$appRoot],

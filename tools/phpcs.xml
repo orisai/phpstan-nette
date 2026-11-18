@@ -94,7 +94,7 @@
 	</rule>
 	<!-- LifecycleState is a phpstan-type array shape, not a class an assert() could check. -->
 	<rule ref="SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion">
-		<exclude-pattern>src/Latte/Bridge/PhpRenderWalk.php</exclude-pattern>
+		<exclude-pattern>src/Latte/Bridge/RenderFactsAssembler.php</exclude-pattern>
 	</rule>
 	<!-- The inline @var types in tests/ describe mocks and stubs. -->
 	<rule ref="SlevomatCodingStandard.PHP.RequireExplicitAssertion">

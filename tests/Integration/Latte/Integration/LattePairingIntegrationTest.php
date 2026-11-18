@@ -16,7 +16,7 @@ use function usort;
 use const PHP_BINARY;
 
 // Real subprocess spawn (LatteDebugDumpIntegrationTest's pattern): proves LattePairingRule is
-// registered live through wiring.neon's service graph (lattePhpRenderWalk/lattePhpFactsCache/
+// registered live through wiring.neon's service graph (latteRenderFactsAssembler/lattePhpFactsCache/
 // lattePairingJudge), firing on plain PHP classes in an analysis run - no dump call involved.
 final class LattePairingIntegrationTest extends BaseTestCase
 {

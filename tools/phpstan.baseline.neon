@@ -143,13 +143,13 @@ parameters:
 			rawMessage: 'Call to static method PHPUnit\Framework\Assert::assertSame() with array{convention: 16, formula: 20, setFile: 7} and array{formula?: int<1, max>, layout?: int<1, max>, setFile?: int<1, max>, convention?: int<1, max>} will always evaluate to false.'
 			identifier: staticMethod.impossibleType
 			count: 1
-			path: ../tests/Unit/Latte/Bridge/PhpRenderWalkScaleTest.php
+			path: ../tests/Unit/Latte/Bridge/RenderFactsAssemblerScaleTest.php
 
 		-
 			rawMessage: 'Call to static method PHPUnit\Framework\Assert::assertSame() with array{convention: 10, literal: 5, opaque: 5} and array{literal?: int<1, max>, convention?: int<1, max>, opaque?: int<1, max>} will always evaluate to false.'
 			identifier: staticMethod.impossibleType
 			count: 1
-			path: ../tests/Unit/Latte/Bridge/PhpRenderWalkScaleTest.php
+			path: ../tests/Unit/Latte/Bridge/RenderFactsAssemblerScaleTest.php
 
 		-
 			rawMessage: 'Call to static method PHPUnit\Framework\Assert::assertSame() with 42 and 42 will always evaluate to true.'

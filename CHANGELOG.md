@@ -81,4 +81,5 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: the views, view mutations and `setFile()` targets discovery uses are read off the traced lifecycle paths
   that run them, in the lifecycle step each runs in, instead of a class-wide phase classification; the signal wiring
   the trace runs comes from a per-body pass of the tracing core, and a view a `setView()` writes is reached from the
-  path writing it rather than traced as an action of its own
+  path writing it rather than traced as an action of its own; the template class and the control `createTemplate()`
+  is given are read off the methods the trace runs, and the render facts follow no call of their own

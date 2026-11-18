@@ -109,8 +109,10 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 ## Latte
 
-- **Discovery redesign, slice 3.** The walk still gives the template-class candidates and the `createTemplate()`
-  shapes.
+- **Discovery redesign, stage 2.** The discovery candidates are still assembled per view bucket from the formula
+  and the setFile() entries (`DiscoveryResolver::resolve()`) rather than read off what each path sends;
+  `orisai.nette.latte.templateMissing` is judged from the candidates (`TemplateTypeChecker::missingDiagnostics()`)
+  and `LatteTerminatingRenderCollector` still decides which render methods always terminate.
 - A response the trace cannot tell apart from one rendering the template (`sendResponse()`, `sendJson()`,
   `sendPayload()`, `sendTemplate($other)`) keeps a `setFile()` another path of the same action runs from being
   certain when both end at the same call and step (`NetteModel::VAR_RESPONDED_AT`); telling the responses rendering

@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
@@ -130,7 +130,7 @@ PHP, $className));
 
 			self::assertSame(['page-a.latte', 'page-b.latte'], $this->linked($className, $scratch . '/App'));
 
-			for ($i = 0; $i < PhpRenderWalk::MAX_PATTERN_FILES; $i++) {
+			for ($i = 0; $i < RenderFactsAssembler::MAX_PATTERN_FILES; $i++) {
 				FileSystem::write($directory . '/page-' . $i . '.latte', '');
 			}
 
@@ -177,7 +177,7 @@ PHP, $className));
 		);
 	}
 
-	private function walk(?string $appRoot = null): PhpRenderWalk
+	private function walk(?string $appRoot = null): RenderFactsAssembler
 	{
 		$appRoot = realpath($appRoot ?? __DIR__ . '/../Fixtures/App');
 		self::assertNotFalse($appRoot);
@@ -185,7 +185,7 @@ PHP, $className));
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 
-		return new PhpRenderWalk(
+		return new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$appRoot],

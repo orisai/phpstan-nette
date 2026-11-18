@@ -3,7 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
@@ -141,7 +141,7 @@ final class OpaqueCallTracingTest extends PHPStanTestCase
 		self::assertNotContains((string) (new ReflectionClass(OutsideContract::class))->getFileName(), $readSet);
 	}
 
-	private function walk(): PhpRenderWalk
+	private function walk(): RenderFactsAssembler
 	{
 		$appRoot = realpath(__DIR__ . '/../Fixtures/App');
 		self::assertNotFalse($appRoot);
@@ -149,7 +149,7 @@ final class OpaqueCallTracingTest extends PHPStanTestCase
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 
-		return new PhpRenderWalk(
+		return new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
 			[$appRoot],

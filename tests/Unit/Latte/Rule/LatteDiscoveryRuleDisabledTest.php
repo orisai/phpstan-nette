@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Rule\LatteDiscoveryRule;
@@ -61,7 +61,7 @@ final class LatteDiscoveryRuleDisabledTest extends RuleTestCase
 
 		return new LatteDiscoveryRule(
 			TestGuard::latte(false),
-			new PhpRenderWalk(
+			new RenderFactsAssembler(
 				self::createReflectionProvider(),
 				new MethodSummaries($parser),
 				[$appRoot],

@@ -9,7 +9,7 @@ use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use function dirname;
 use function strpos;
 
-// orisai.nette.latte.firstPartyPaths is a config value, not a file: PhpRenderWalk's app-root gate
+// orisai.nette.latte.firstPartyPaths is a config value, not a file: RenderFactsAssembler's app-root gate
 // reads it for every class, and the persisted render facts live under %tmpDir%, where a parameter
 // change does not reach them. The facts envelope therefore carries the normalised value and a flip
 // between two spawns over a byte-identical corpus has to recompute - the stale envelope would keep

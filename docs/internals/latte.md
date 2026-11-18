@@ -1445,7 +1445,7 @@ load, `src/LatteForms/` included) to its node id, so Latte names no bridge direc
 ### `dumpLatteRenderFacts()` — PHP-side render facts dump
 
 The fourth member of the debug family is the introspection window over the PHP-side fact
-extraction (`OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk`): what the scope-free walk records about
+extraction (`OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler`): what the trace records about
 one class's template usage. The argument must be a `::class` constant:
 
 ```latte
@@ -1461,7 +1461,8 @@ The dump lists the facts by domain, one line each:
 - the resolved **template class** with its provenance channel (`phpdoc`, `createTemplate`, `new`,
   `factoryStatic`, `genericBinding`, `factoryDefault`, `templateFloor`) and certainty,
 - **template class candidates** — every observed candidate as `class (channel, certainty)` plus
-  its observation lines (`@ 12, 30`), in walk encounter order; the block only appears when at
+  its observation lines (`@ 12, 30`), in the order of the class chain and of the bodies the trace ran; the block only
+  appears when at
   least one candidate was observed (the fallback rungs `factoryDefault`/`templateFloor` are
   definitional, never observed candidates),
 - **assignments** — `$var: type (certainty) @ file:line` per template variable, every recorded
@@ -1485,7 +1486,7 @@ trusted `createTemplate()` call under `orisai.nette.latte.firstPartyPaths`) each
 of an empty dump. Facts are read through `PhpFactsCache` — the read-set-validated persistence
 layer — so repeated dumps of an unchanged class cost one extraction.
 
-Two parameters feed the walk (`config/latte.neon`): `orisai.nette.latte.firstPartyPaths` (default
+Two parameters feed the extraction (`config/latte.neon`): `orisai.nette.latte.firstPartyPaths` (default
 `%paths%`) bounds qualification and call-following to first-party code, and
 `orisai.nette.latte.templateFactoryContainerLoader` (default `null`; it may point at the same file as
 `orisai.nette.dic.containerLoader`) supplies the `factoryDefault` rung of the template-class resolution ladder.
@@ -1644,7 +1645,7 @@ diagnostic names the declaring class to put in it.
 
 **A convention method needs no formula when its body is a single static `return <path>;`** — the
 same string-literal/`__DIR__`/concatenation evaluation a literal `setFile()` argument gets, with
-`__DIR__` taken from the implementing method's own file (`PhpRenderWalk::conventionReturnPath()`).
+`__DIR__` taken from the implementing method's own file (`RenderFactsAssembler::conventionReturnPath()`).
 It is resolved per entry class against the implementation that class actually has, so an abstract
 `getFormTemplateFile()` implemented by each subclass links every subclass to its own template. An
 assigned formula still wins, and any other body stays opaque. The implementing file joins the
@@ -1802,8 +1803,8 @@ path renders which file, and the discovery fact is reconciled with them after th
   not literal (`__DIR__ . '/pdf/agreement-' . $type . '.latte'`, `sprintf('%s/pdf/%s.latte', __DIR__, $name)`: `*`
   for each unknown part of a `.latte` file name in a literal directory; an unknown directory part, and a name unknown
   but for its suffix (`__DIR__ . '/' . $name . '.latte'`), leave the file unknown). Every existing file a render names this way is a chosen candidate of the view rendering it
-  (`PhpRenderWalk::withRenderTargets()`); a pattern links the files its directory lists that match it, up to
-  `PhpRenderWalk::MAX_PATTERN_FILES` (64) — beyond, it names too little and links nothing. The probes (`is_file` of a
+  (`RenderFactsAssembler::withRenderTargets()`); a pattern links the files its directory lists that match it, up to
+  `RenderFactsAssembler::MAX_PATTERN_FILES` (64) — beyond, it names too little and links nothing. The probes (`is_file` of a
   literal, the listing digest of a pattern's directory) join the facts' existence set, so creating or deleting a
   matching template recomputes the facts (`RendererVariablesInvalidationTest::
   testTemplateMatchingAPathPatternCreatedAndDeleted`). A render naming alternatives reaches the templates any of them
@@ -1829,7 +1830,7 @@ artifact a previous run left behind. Deleting the directory costs nothing but th
   `LatteResultCacheMeta::getHash()` — the one seam that runs before any file is handed to the analyser
   (a deprecated `ResultCacheMetaExtension` whose hash is a constant; PHPStan 2.3 has no other
   pre-analysis hook). It needs only a `ReflectionProvider` and its own parser: the scope-free
-  `PhpRenderWalk` consumes no analysis results, which is what makes the placement possible. The
+  `RenderFactsAssembler` consumes no analysis results, which is what makes the placement possible. The
   build contributes **no term** to the meta hash, because a meta hash that moved would wipe the whole
   result cache.
 - **Its universe is `%paths%` minus `%excludePaths%`**, never the CLI-narrowed analysed set, for both
@@ -2121,7 +2122,7 @@ it, and never contradicts it — a template declaring its own narrower `$user` k
 
 **Also modelled: `control` and `presenter`, through the recorded `createTemplate()` control
 argument.** `createTemplate()`'s first argument decides both
-(`$presenter = $control ? $control->getPresenterIfExists() : null`), so `PhpRenderWalk` records it
+(`$presenter = $control ? $control->getPresenterIfExists() : null`), so `RenderFactsAssembler` records it
 per renderer class as one of four answers:
 
 | answer | how it is reached |
@@ -2297,7 +2298,7 @@ moment of the render.
 
 **Entries outside presenters and controls.** A class rendering through a Latte engine of its own — one it creates
 (`new Latte\Engine()`, a local the typer types as one) or holds in a property — qualifies like one creating a template
-(`PhpRenderWalk::usesAnEngine()`), and every public method of a class that is neither a presenter nor a control is an
+(`RenderFactsAssembler::usesAnEngine()`), and every public method of a class that is neither a presenter nor a control is an
 entry of its own (`Lifecycle::external()`). The engine is a template object of its own (`engine:` identities): its
 `addFilter()`/`addFunction()` register on it, its `render($file, $params)` / `renderToString($file, $params)` render
 with them, the parameters assigned right before the render. No template factory sets such an engine up: a render
@@ -2312,9 +2313,9 @@ them for every template, which misses an error there rather than inventing one.
 **Functions and scripts.** A first-party function a traced body calls is entered with its arguments bound, so what it
 assigns on a template parameter lands on the caller's object ([tracing.md](tracing.md#composing-paths)). A PHP file
 declaring no class-like is a candidate script (`PreAnalysisIndexBuilder::scriptFiles()`): named by its
-project-relative path (`PhpRenderWalk::scriptName()`, `ScriptUnit::is()` tells the name from a class's), it qualifies
+project-relative path (`RenderFactsAssembler::scriptName()`, `ScriptUnit::is()` tells the name from a class's), it qualifies
 when its top level or a function calls a method a locator lists (by name), `createTemplate()`, or creates a Latte
-engine (`PhpRenderWalk::scriptQualifies()`), and its facts (`factsForScript()`) carry only the render contexts and the
+engine (`RenderFactsAssembler::scriptQualifies()`), and its facts (`factsForScript()`) carry only the render contexts and the
 discovery the render targets and located calls give: no views, no class-wide assignments, the template class floor
 (or the factory default). Its record names it like a class: the value extension tracks it under that name, the facts
 cache keys it by it, and its read set is the script and the bodies it enters, so editing the script, a function it
@@ -2338,9 +2339,9 @@ so a variable none of those ways assigns is possibly undefined, never undefined.
 declaring class of the method the call reaches — on `$this` as the trace resolves it, on any other receiver by its
 type) is a render of a template object of its own (`TemplateEffects::locatedRenders()`): `fresh:located:…` when the
 locator says the factory sets it up, `engine:located:…` otherwise. Its files become the render's file alternatives
-(literals and patterns, the same `PhpRenderWalk::withRenderTargets()` linking), the argument it names the parameters.
+(literals and patterns, the same `RenderFactsAssembler::withRenderTargets()` linking), the argument it names the parameters.
 A class qualifies as a renderer when it calls such a method, or a method of that name on a receiver the walk cannot
-type. `PhpRenderWalk::withLocated()` records a call the locator could not locate as an opaque, a named file that does
+type. `RenderFactsAssembler::withLocated()` records a call the locator could not locate as an opaque, a named file that does
 not exist as `DiscoveryFact::getMissing()` (reported by `LatteDiscoveryRule` as `templateMissing` at the call), and the
 listings the locator declared as existence probes; the locator's source and the files it declared are content probes of the existence set (`DiscoveryFact::PROBE_CONTENT`), never read-set files: a template's discovery references name the classes of the first-party files of its renderers' read sets (`DiscoveryRefResolver`; a followed vendor file is no dependency of a generated template, and its class is never loaded to check it), and a locator is tooling no template code depends on,
 and the facts cache envelope carries the registered locator classes. A locator throwing is a call it could not locate.
@@ -2784,8 +2785,8 @@ with its own limitations below). From the pairing design spec:
 
 - **Verdicts are class-scoped; a template file rendered by multiple classes has no merged view
   until SP3 links files.**
-- **Intra-channel drift detection sees what the walk sees (bounded traversal — the SP1 walk's
-  documented boundary); cross-class flows stay out.**
+- **Intra-channel drift detection sees what the trace runs of the class (its own methods, the
+  resolved `createTemplate()`); cross-class flows stay out.**
 - **Per-site pairings record only an explicit `::class` argument. A bare factory call carries
   no per-site pairing at all — the container default surfaces only through the class-level
   `factoryDefault` rung of the ladder, resolved as a VALUE (the C1 mechanism) — and a per-site
@@ -3010,7 +3011,7 @@ And the implementation-ledgered additions:
   paths, listed directories and the live container, none of which the class's own file reflects, so a
   body edit two classes up or a view template appearing re-analyses the class on the same run. The
   `PhpFactsCache` envelope serving them is validated by its read set, probes and live values, and
-  by the class names the walk found missing (`AbsentClassLog`, every `PhpRenderWalk::hasClass()`
+  by the class names the walk found missing (`AbsentClassLog`, every `RenderFactsAssembler::hasClass()`
   answering no): a paired template class created later invalidates the envelope, which no read-set
   file would.
 

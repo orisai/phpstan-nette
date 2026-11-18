@@ -11,7 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderWalk;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
@@ -142,7 +142,7 @@ use function ksort;
 use function realpath;
 use function sort;
 
-final class PhpRenderWalkTest extends PHPStanTestCase
+final class RenderFactsAssemblerTest extends PHPStanTestCase
 {
 
 	use VersionGroupGate;
@@ -170,7 +170,7 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 	{
 		$appRoot = realpath(__DIR__ . '/Fixtures/App');
 		self::assertNotFalse($appRoot);
-		$walk = new PhpRenderWalk(
+		$walk = new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries(self::getRichParser()),
 			[$appRoot],
@@ -201,12 +201,12 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 		);
 	}
 
-	private function walk(?string $containerLoaderFile = null): PhpRenderWalk
+	private function walk(?string $containerLoaderFile = null): RenderFactsAssembler
 	{
 		$appRoot = realpath(__DIR__ . '/Fixtures/App');
 		self::assertNotFalse($appRoot);
 
-		return new PhpRenderWalk(
+		return new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries(self::getRichParser()),
 			[$appRoot],

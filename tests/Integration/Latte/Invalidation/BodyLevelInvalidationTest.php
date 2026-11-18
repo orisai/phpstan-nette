@@ -142,7 +142,7 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 17 - the body edit happens in a TRAIT the renderer uses. PhpRenderWalk walks the methods
+	// Scenario 17 - the body edit happens in a TRAIT the renderer uses. RenderFactsAssembler walks the methods
 	// a class's first-party traits give it, so the trait's convention hook pairs the renderer and the
 	// trait file is part of the renderer's read set: the body-only edit reaches the template through
 	// the renderer's render facts, which PHPStan's own trait branch (ResultCacheManager (D) reanalyses
@@ -176,7 +176,7 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 	}
 
 	// Scenario 18 - MULTI-HOP: the hook lives two files up the hierarchy, so the renderer's verdict
-	// depends on a body PhpRenderWalk reaches only after resolving through an intermediate class
+	// depends on a body RenderFactsAssembler reaches only after resolving through an intermediate class
 	// that is itself untouched.
 	public function testBodyEditTwoClassesUpTheHierarchy(): void
 	{

@@ -75,7 +75,7 @@ final class LatteTerminatingRenderCollector implements Collector
 			return null;
 		}
 
-		// The same first-party boundary PhpRenderWalk uses: only a class inside it can ever be a
+		// The same first-party boundary RenderFactsAssembler uses: only a class inside it can ever be a
 		// renderer, so anything outside would be collected data no consumer can ask about.
 		if (!$this->firstPartyPaths->contains($scope->getFile())) {
 			return null;

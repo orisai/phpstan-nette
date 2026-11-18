@@ -20,7 +20,7 @@ use function implode;
 // the edit class it names propagates, not merely that some analysis agreed with itself.
 //
 // The corpus pairs its template through the CONVENTION channel (a `return X::class;` inside
-// formatTemplateClass(), PhpRenderWalk::CONVENTION_HOOK_METHODS) rather than through a class
+// formatTemplateClass(), RenderFactsAssembler::CONVENTION_HOOK_METHODS) rather than through a class
 // docblock, precisely because the convention hook is a pure METHOD BODY fact: an edit to it leaves
 // every signature byte-identical, which is the class of edit PHPStan's own result cache does not
 // propagate to dependents (ResultCacheManager branch (E) needs exportedNodesChanged() !== null).
@@ -232,7 +232,7 @@ PHP;
 	}
 
 	// formatTemplateClass() rather than getTemplateClass(): both are convention hooks to
-	// PhpRenderWalk, but only this one OVERRIDES a vendor method, which is what keeps
+	// RenderFactsAssembler, but only this one OVERRIDES a vendor method, which is what keeps
 	// shipmonk.deadMethod out of every expected error set in the matrix.
 	protected function controlSource(
 		string $className,

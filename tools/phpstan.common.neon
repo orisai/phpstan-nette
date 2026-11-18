@@ -113,7 +113,7 @@ parameters:
 		-
 			identifier: cast.useless
 			count: 1
-			path: ../src/Latte/Bridge/PhpRenderWalk.php
+			path: ../src/Latte/Bridge/RenderFactsAssembler.php
 		-
 			identifier: cast.useless
 			count: 1

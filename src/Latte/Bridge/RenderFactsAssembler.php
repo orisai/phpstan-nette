@@ -1,0 +1,850 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Bridge;
+
+use Closure as PhpClosure;
+use Latte\Engine as LatteEngine;
+use Nette\Application\UI\Presenter as UiPresenter;
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\RenderContextTracer;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplatePathResolver;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
+use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
+use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
+use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
+use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
+use PhpParser\Node;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\Return_;
+use PhpParser\NodeFinder;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\FileTypeMapper;
+use PHPStan\Type\ObjectType;
+use Throwable;
+use function array_key_exists;
+use function array_merge;
+use function array_pop;
+use function array_unique;
+use function array_values;
+use function assert;
+use function basename;
+use function count;
+use function dirname;
+use function fnmatch;
+use function in_array;
+use function is_file;
+use function is_readable;
+use function lcfirst;
+use function ltrim;
+use function sha1_file;
+use function sort;
+use function sprintf;
+use function strlen;
+use function strncmp;
+use function strtolower;
+use function substr;
+use function usort;
+use const SORT_STRING;
+
+// The render facts of a renderer, assembled from what the trace of it observes (RenderContextTracer): the render
+// contexts, the views, mutations and setFile() targets (LifecycleSiteFacts), the template class (TemplateClassCandidates)
+// and the discovery candidates. It follows no call of its own.
+/**
+ * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
+ */
+final class RenderFactsAssembler
+{
+
+	private const CREATE_TEMPLATE_METHOD = 'createTemplate';
+
+	// The most files one pattern links: beyond it, the pattern says too little to name the templates rendered.
+	public const MAX_PATTERN_FILES = 64;
+
+	private const ACTION_METHOD_PREFIX = 'action';
+
+	private const RENDER_METHOD_PREFIX = 'render';
+
+	private ReflectionProvider $reflectionProvider;
+
+	private FirstPartyPaths $firstPartyPaths;
+
+	private DiscoveryResolver $discoveryResolver;
+
+	private MethodSummaries $summaries;
+
+	private VendorBoundary $boundary;
+
+	private CallResolver $calls;
+
+	private TemplateRecognizer $recognizer;
+
+	private RenderContextTracer $tracer;
+
+	private TemplateLocators $locators;
+
+	private TemplateClassCandidates $templateClasses;
+
+	/**
+	 * @param list<string> $firstPartyPaths
+	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
+	 * @param list<TemplateLocator> $templateLocators
+	 */
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		MethodSummaries $summaries,
+		array $firstPartyPaths,
+		TemplateFactoryDefaultResolver $templateFactoryDefault,
+		DiscoveryResolver $discoveryResolver,
+		?AbsentClassLog $absentClassLog = null,
+		array $earlyTerminatingMethodCalls = [],
+		array $templateLocators = [],
+		?FileTypeMapper $fileTypeMapper = null
+	)
+	{
+		$this->locators = new TemplateLocators($templateLocators);
+
+		$this->reflectionProvider = $reflectionProvider;
+		$this->discoveryResolver = $discoveryResolver;
+		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
+		$this->summaries = $summaries;
+		$this->boundary = new VendorBoundary(PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']));
+		$this->calls = new CallResolver();
+		$this->recognizer = new TemplateRecognizer(
+			$reflectionProvider,
+			$this->summaries,
+			$this->boundary,
+			$this->calls,
+			$absentClassLog,
+		);
+		$this->tracer = new RenderContextTracer(
+			$reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$this->recognizer,
+			new NetteModel($earlyTerminatingMethodCalls),
+			$this->locators,
+			$fileTypeMapper,
+		);
+		$this->templateClasses = new TemplateClassCandidates(
+			$this->recognizer,
+			$this->calls,
+			$this->summaries,
+			$this->boundary,
+			$templateFactoryDefault,
+		);
+	}
+
+	// The renderer name of a script: its path as the discovery store names files.
+	public function scriptName(string $file): string
+	{
+		return $this->discoveryResolver->relativize($file);
+	}
+
+	public function factsFor(string $className): PhpRenderFacts
+	{
+		if (ScriptUnit::is($className)) {
+			return $this->factsForScript($className);
+		}
+
+		$className = ltrim($className, '\\');
+		if (!$this->recognizer->hasClass($className)) {
+			return PhpRenderFacts::empty();
+		}
+
+		$classReflection = $this->reflectionProvider->getClass($className);
+		$ownFile = $classReflection->getFileName();
+		if ($ownFile === null) {
+			return PhpRenderFacts::empty();
+		}
+
+		if (!$this->qualifies($classReflection, $ownFile)) {
+			return new PhpRenderFacts([], [], null, [], [$ownFile]);
+		}
+
+		// The files declaring the class: an edit of a declaration (a property, a phpdoc, a method no path runs) changes
+		// what reflection answers about it.
+		$readSet = [];
+		foreach ($this->appAncestorChain($classReflection) as $ancestor) {
+			foreach ([$ancestor, ...array_values(self::usedTraits($ancestor))] as $declaring) {
+				$file = $declaring->getFileName();
+				if ($file !== null && $this->isUnderAppRoot($file) && !in_array($file, $readSet, true)) {
+					$readSet[] = $file;
+				}
+			}
+		}
+
+		return $this->tracedFacts($classReflection, $readSet);
+	}
+
+	// The trace is run for every action a method or a template file gives; the views, the mutations and the setFile()
+	// targets are read off where its paths ran them (LifecycleSiteFacts).
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function tracedFacts(ClassReflection $classReflection, array $readSet): PhpRenderFacts
+	{
+		$presenter = $classReflection->is(UiPresenter::class);
+		/** @var array<ViewEntry> $viewBuilder */
+		$viewBuilder = [];
+		$actionNames = [];
+		$offeredProbes = [];
+		if ($presenter) {
+			foreach ($this->methodDerivedViewSeeds($classReflection) as $seed) {
+				$viewBuilder[$seed['view']] = self::mergedViewEntry(
+					$viewBuilder[$seed['view']] ?? null,
+					Certainty::HAPPENS,
+					[$seed['site']],
+					[$seed['method']],
+				);
+				$actionNames[] = $seed['view'];
+			}
+
+			$offered = $this->discoveryResolver->offeredViews($classReflection);
+			$offeredProbes = $offered['probes'];
+			foreach ($offered['views'] as $view) {
+				$actionNames[] = $view;
+			}
+		}
+
+		$actionNames = array_values(array_unique($actionNames));
+		sort($actionNames, SORT_STRING);
+
+		$discoveryResolver = $this->discoveryResolver;
+		$renderContexts = $this->tracer->contextsFor(
+			$classReflection,
+			$actionNames,
+			static fn (string $path): string => $discoveryResolver->relativize($path),
+			$readSet,
+		);
+
+		$templateClass = $this->templateClasses->of($classReflection, $this->runBodies($classReflection));
+
+		$boundary = $this->boundary;
+		$sites = LifecycleSiteFacts::of(
+			$presenter,
+			$this->tracer->getLifecycleSites(),
+			$this->tracer->getLifecycleStates(),
+			static fn (string $file): bool => $boundary->isFirstParty($file),
+			fn (string $method): ?string => $this->conventionReturnPath($classReflection, $method, $readSet),
+		);
+
+		foreach ($sites->getViews() as $view => $entry) {
+			$viewBuilder[$view] = self::mergedViewEntry(
+				$viewBuilder[$view] ?? null,
+				$entry['certainty'],
+				$entry['sites'],
+				$entry['sources'],
+			);
+		}
+
+		$views = [];
+		$viewNames = [];
+		foreach ($viewBuilder as $view => $entry) {
+			$views[(string) $view] = new ViewFact(
+				(string) $view,
+				$entry['certainty'],
+				$entry['sites'],
+				$entry['sources'],
+			);
+			$viewNames[] = (string) $view;
+		}
+
+		$discovery = $this->discoveryResolver
+			->resolve($classReflection, $presenter, $viewNames, $sites->getEntries())
+			->withAddedCandidates([], $offeredProbes);
+
+		$openedFiles = $this->tracer->getOpenedFiles();
+		$discovery = $discovery->withRenderedCandidates(
+			static function (string $view, string $path) use ($renderContexts, $openedFiles): bool {
+				if (in_array($path, $openedFiles, true)) {
+					return true;
+				}
+
+				foreach ($renderContexts as $context) {
+					$contextView = $context->getView();
+					if ($view !== '' && $contextView !== null && $contextView !== $view) {
+						continue;
+					}
+
+					if ($context->getFile() === $path) {
+						return true;
+					}
+
+					foreach ($context->getAlternatives() as $alternative) {
+						if ($alternative['kind'] === TemplatePathResolver::LITERAL && $alternative['path'] === $path) {
+							return true;
+						}
+					}
+				}
+
+				return false;
+			},
+		);
+
+		$discovery = $this->withLocated($this->withRenderTargets($discovery, $presenter));
+
+		$classWide = $this->tracer->getClassWide();
+
+		return new PhpRenderFacts(
+			$classWide['assignments'],
+			$sites->getSetFiles(),
+			$templateClass['templateClass'],
+			$classWide['renderSites'],
+			$readSet,
+			$templateClass['candidates'],
+			$views,
+			$sites->getMutations(),
+			$sites->hasOpenViewSet(),
+			$discovery,
+			$templateClass['control'],
+			$classWide['filters'],
+			$classWide['openFilterSites'],
+			$classWide['functions'],
+			$classWide['openFunctionSites'],
+			$renderContexts,
+			$this->tracer->getRenderTargetOpeners(),
+			$this->tracer->getEndContexts(),
+			$this->tracer->isLifecycleTraced(),
+		);
+	}
+
+	// A script renders through what its top-level statements and functions call: a template locator's method, an
+	// engine it creates, a template it creates.
+	private function factsForScript(string $name): PhpRenderFacts
+	{
+		$file = $this->discoveryResolver->absolutize($name);
+		if (!is_file($file) || !is_readable($file)) {
+			return PhpRenderFacts::empty();
+		}
+
+		if (!$this->isUnderAppRoot($file)) {
+			return new PhpRenderFacts([], [], null, [], [$file]);
+		}
+
+		try {
+			$main = $this->summaries->scriptNode($file);
+			$functions = array_values($this->summaries->functionNodes($file));
+		} catch (Throwable $e) {
+			return new PhpRenderFacts([], [], null, [], [$file]);
+		}
+
+		$bodies = $main === null ? [] : [$main];
+		foreach ($functions as [, $node]) {
+			$bodies[] = $node;
+		}
+
+		if (!$this->scriptQualifies($bodies)) {
+			return new PhpRenderFacts([], [], null, [], [$file]);
+		}
+
+		$readSet = [$file];
+		$discoveryResolver = $this->discoveryResolver;
+		$renderContexts = $this->tracer->contextsForScript(
+			$file,
+			$name,
+			$main,
+			$functions,
+			static fn (string $path): string => $discoveryResolver->relativize($path),
+			$readSet,
+		);
+
+		return new PhpRenderFacts(
+			[],
+			[],
+			$this->templateClasses->none(),
+			[],
+			$readSet,
+			[],
+			[],
+			[],
+			false,
+			$this->withLocated($this->withRenderTargets(new DiscoveryFact([], [], [], []), false)),
+			null,
+			[],
+			[],
+			[],
+			[],
+			$renderContexts,
+			[],
+		);
+	}
+
+	/**
+	 * @param list<Function_> $bodies
+	 */
+	private function scriptQualifies(array $bodies): bool
+	{
+		$locators = $this->locators;
+		foreach ($bodies as $body) {
+			foreach ((new NodeFinder())->find($body->stmts, static fn (Node $node): bool => $node instanceof New_
+					|| (($node instanceof MethodCall || $node instanceof StaticCall) && $node->name instanceof Identifier)) as $node) {
+				if ($node instanceof New_) {
+					if (!$node->class instanceof Name) {
+						continue;
+					}
+
+					$className = ltrim($node->class->toString(), '\\');
+					if (
+						$this->recognizer->hasClass($className)
+						&& $this->reflectionProvider->getClass($className)->is(LatteEngine::class)
+					) {
+						return true;
+					}
+
+					continue;
+				}
+
+				if (
+					($node instanceof MethodCall || $node instanceof StaticCall)
+					&& $node->name instanceof Identifier
+					&& (
+						$locators->locates($node->name->toString())
+						|| strtolower($node->name->toString()) === strtolower(self::CREATE_TEMPLATE_METHOD)
+					)
+				) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	// Every file the renders name - a literal one, each file a pattern matches in its directory, up to
+	// MAX_PATTERN_FILES - is a candidate of the view rendering it; the probes reading them are the facts' inputs,
+	// so creating or deleting a matching template recomputes them.
+	private function withRenderTargets(DiscoveryFact $discovery, bool $presenter): DiscoveryFact
+	{
+		$added = [];
+		$probes = [];
+		$buckets = $discovery->getViewCandidates();
+		foreach ($this->tracer->getRenderTargets() as $target) {
+			$view = $presenter && $target['view'] !== null && array_key_exists($target['view'], $buckets)
+				? $target['view']
+				: '';
+			if ($target['kind'] === TemplatePathResolver::LITERAL) {
+				$exists = is_file($target['path']);
+				$probes[] = ['path' => $target['path'], 'kind' => DiscoveryFact::PROBE_FILE, 'result' => $exists];
+				if ($exists) {
+					$added[$view][] = new CandidatePath(
+						$this->discoveryResolver->relativize($target['path']),
+						true,
+						true,
+						CandidatePath::KIND_SET_FILE,
+					);
+				}
+
+				continue;
+			}
+
+			if ($target['kind'] !== TemplatePathResolver::PATTERN) {
+				continue;
+			}
+
+			$directory = dirname($target['path']);
+			$names = TemplateDirectoryListing::names($directory);
+			$probes[] = [
+				'path' => $directory,
+				'kind' => DiscoveryFact::PROBE_LISTING,
+				'result' => TemplateDirectoryListing::digestOf($names),
+			];
+			$matched = [];
+			foreach ($names as $name) {
+				if (fnmatch(basename($target['path']), $name)) {
+					$matched[] = $directory . '/' . $name;
+				}
+			}
+
+			if (count($matched) > self::MAX_PATTERN_FILES) {
+				continue;
+			}
+
+			foreach ($matched as $path) {
+				$added[$view][] = new CandidatePath(
+					$this->discoveryResolver->relativize($path),
+					true,
+					true,
+					CandidatePath::KIND_SET_FILE,
+				);
+			}
+		}
+
+		return $added === [] && $probes === [] ? $discovery : $discovery->withAddedCandidates($added, $probes);
+	}
+
+	private function qualifies(ClassReflection $classReflection, string $ownFile): bool
+	{
+		if (!$this->isUnderAppRoot($ownFile)) {
+			return false;
+		}
+
+		return $this->hasTemplateSurface($classReflection)
+			|| $this->callsCreateTemplate($classReflection, $ownFile)
+			|| $this->usesAnEngine($classReflection, $ownFile)
+			|| $this->callsALocatedMethod($classReflection, $ownFile);
+	}
+
+	private function callsALocatedMethod(ClassReflection $classReflection, string $file): bool
+	{
+		$locators = $this->locators;
+		foreach ($this->summaries->methodNodesByLine($file) as $method) {
+			foreach ((new NodeFinder())->find(
+				$method,
+				static fn (Node $node): bool => ($node instanceof MethodCall || $node instanceof StaticCall)
+					&& $node->name instanceof Identifier
+					&& $locators->locates($node->name->toString()),
+			) as $call) {
+				if (!$call instanceof MethodCall && !$call instanceof StaticCall) {
+					continue;
+				}
+
+				$target = $this->calls->resolve($call, $classReflection, $classReflection);
+				if ($target === null && $call instanceof MethodCall && $call->name instanceof Identifier) {
+					$receiver = $this->recognizer->classOfReceiverExpr($call->var, $classReflection, $classReflection);
+					if ($receiver === null) {
+						return true;
+					}
+
+					$native = $receiver->getNativeReflection();
+					$target = $native->hasMethod($call->name->toString())
+						? $native->getMethod($call->name->toString())
+						: null;
+				}
+
+				if ($target !== null && $locators->forMethod($target) !== null) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private function withLocated(DiscoveryFact $discovery): DiscoveryFact
+	{
+		$opaques = [];
+		$missing = [];
+		$probes = [];
+		foreach ($this->tracer->getLocated() as $located) {
+			foreach ($located['inputs'] as $file) {
+				$probes[] = [
+					'path' => $file,
+					'kind' => DiscoveryFact::PROBE_CONTENT,
+					'result' => is_file($file) ? (string) sha1_file($file) : '',
+				];
+			}
+
+			foreach ($located['listings'] as $directory) {
+				$probes[] = [
+					'path' => $directory,
+					'kind' => DiscoveryFact::PROBE_LISTING,
+					'result' => TemplateDirectoryListing::digestOf(TemplateDirectoryListing::names($directory)),
+				];
+			}
+
+			$by = sprintf('template locator %s for %s()', $located['locator'], $located['call']);
+			if ($located['targets'] === null) {
+				$opaques[] = ['reason' => $by . ' could not locate the template of the call', 'line' => $located['line']];
+
+				continue;
+			}
+
+			foreach ($located['targets'] as $target) {
+				if ($target['kind'] !== TemplatePathResolver::LITERAL || is_file($target['path'])) {
+					continue;
+				}
+
+				$missing[] = [
+					'path' => $this->discoveryResolver->relativize($target['path']),
+					'file' => $located['file'],
+					'line' => $located['line'],
+					'reason' => 'Located by ' . $by . '.',
+				];
+			}
+		}
+
+		return $opaques === [] && $missing === [] && $probes === []
+			? $discovery
+			: $discovery->withLocated($opaques, $missing, $probes);
+	}
+
+	// A class rendering through a Latte engine of its own - created in place or held in a property.
+	private function usesAnEngine(ClassReflection $classReflection, string $file): bool
+	{
+		$engine = new ObjectType(LatteEngine::class);
+		foreach ($classReflection->getNativeReflection()->getProperties() as $property) {
+			if (!$classReflection->hasNativeProperty($property->getName())) {
+				continue;
+			}
+
+			$type = $classReflection->getNativeProperty($property->getName())->getReadableType();
+			if ($type->getObjectClassNames() !== [] && $engine->isSuperTypeOf($type)->yes()) {
+				return true;
+			}
+		}
+
+		foreach ($this->summaries->methodNodesByLine($file) as $method) {
+			foreach ((new NodeFinder())->findInstanceOf($method, New_::class) as $new) {
+				if (!$new->class instanceof Name) {
+					continue;
+				}
+
+				$className = ltrim($new->class->toString(), '\\');
+				if (
+					$this->recognizer->hasClass($className)
+					&& $this->reflectionProvider->getClass($className)->is(LatteEngine::class)
+				) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private function hasTemplateSurface(ClassReflection $classReflection): bool
+	{
+		return $this->recognizer->isTemplateIshType($this->recognizer->templatePropertyType($classReflection))
+			|| $this->recognizer->isTemplateIshType(
+				$this->recognizer->methodReturnType($classReflection, self::CREATE_TEMPLATE_METHOD),
+			)
+			|| $this->recognizer->isTemplateIshType(
+				$this->recognizer->methodReturnType($classReflection, TemplateRecognizer::GET_TEMPLATE_METHOD),
+			);
+	}
+
+	private function callsCreateTemplate(ClassReflection $classReflection, string $file): bool
+	{
+		foreach ($this->summaries->methodNodesByLine($file) as $method) {
+			$calls = (new NodeFinder())->find(
+				$method,
+				static fn (Node $candidate): bool => $candidate instanceof MethodCall || $candidate instanceof StaticCall,
+			);
+
+			foreach ($calls as $call) {
+				assert($call instanceof MethodCall || $call instanceof StaticCall);
+				if ($this->recognizer->isTrustedCreateTemplateCall($call, $classReflection, $classReflection)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @return list<ClassReflection>
+	 */
+	private function appAncestorChain(ClassReflection $classReflection): array
+	{
+		$chain = [$classReflection];
+		$current = $classReflection;
+
+		while (true) {
+			$parent = $current->getParentClass();
+			if ($parent === null) {
+				break;
+			}
+
+			$parentFile = $parent->getFileName();
+			if ($parentFile === null || !$this->isUnderAppRoot($parentFile)) {
+				break;
+			}
+
+			$chain[] = $parent;
+			$current = $parent;
+		}
+
+		return $chain;
+	}
+
+	// The traits the class itself uses and the traits those use - not its parents' traits, which the
+	// parents' own turn in the ancestor chain walks with the right lexical class.
+
+	/**
+	 * @return array<string, ClassReflection>
+	 */
+	private static function usedTraits(ClassReflection $class): array
+	{
+		$traits = [];
+		$queue = $class->getTraits();
+		while ($queue !== []) {
+			$trait = array_pop($queue);
+			if (isset($traits[$trait->getName()])) {
+				continue;
+			}
+
+			$traits[$trait->getName()] = $trait;
+			foreach ($trait->getTraits() as $nested) {
+				$queue[] = $nested;
+			}
+		}
+
+		return $traits;
+	}
+
+	// The methods of the class the trace ran that may name its template class: first-party ones, and the resolved
+	// createTemplate() wherever it is declared (the Nette model's own is not run). In the order of the class chain, then
+	// of the files and lines, so the first candidate of a channel is the nearest one.
+
+	/**
+	 * @return list<array{ClassMethod, ClassReflection}>
+	 */
+	private function runBodies(ClassReflection $entryClass): array
+	{
+		$depth = [];
+		foreach ($this->appAncestorChain($entryClass) as $index => $ancestor) {
+			$depth[$ancestor->getName()] = $index;
+		}
+
+		$createTemplate = $this->calls->nativeMethodOn($entryClass, self::CREATE_TEMPLATE_METHOD);
+		$bodies = [];
+		foreach ($this->tracer->getBodies() as [$node, $declaringClass, $file]) {
+			$resolvedCreate = $createTemplate !== null
+				&& $node->name->toString() === $createTemplate->getName()
+				&& $createTemplate->getFileName() === $file
+				&& $createTemplate->getStartLine() === $node->getStartLine();
+			if (!$this->isUnderAppRoot($file) && !$resolvedCreate) {
+				continue;
+			}
+
+			$bodies[] = [$depth[$declaringClass->getName()] ?? count(
+				$depth,
+			), $file, $node->getStartLine(), $node, $declaringClass];
+		}
+
+		usort($bodies, static fn (array $a, array $b): int => [$a[0], $a[1], $a[2]] <=> [$b[0], $b[1], $b[2]]);
+		$ordered = [];
+		foreach ($bodies as [, , , $node, $declaringClass]) {
+			$ordered[] = [$node, $declaringClass];
+		}
+
+		return $ordered;
+	}
+
+	// Nette dispatch names firstUpper() the suffix, so a lowercase (or absent) follow-up
+	// character can never round-trip to this method name.
+	private static function dispatchSuffixOf(string $name, string $prefix): ?string
+	{
+		$prefixLength = strlen($prefix);
+		if (strlen($name) <= $prefixLength || strncmp($name, $prefix, $prefixLength) !== 0) {
+			return null;
+		}
+
+		$first = $name[$prefixLength];
+		if (($first < 'A' || $first > 'Z') && ($first < '0' || $first > '9')) {
+			return null;
+		}
+
+		return lcfirst((string) substr($name, $prefixLength));
+	}
+
+	/**
+	 * @return list<array{view: string, site: array{file: string, line: int}, method: string}>
+	 */
+	private function methodDerivedViewSeeds(ClassReflection $classReflection): array
+	{
+		$seeds = [];
+		foreach ($classReflection->getNativeReflection()->getMethods() as $method) {
+			if (!$method->isPublic() || $method->isStatic() || $method->isAbstract()) {
+				continue;
+			}
+
+			$file = $method->getFileName();
+			if ($file === false || !$this->isUnderAppRoot($file)) {
+				continue;
+			}
+
+			$name = $method->getName();
+			$view = self::dispatchSuffixOf($name, self::ACTION_METHOD_PREFIX)
+				?? self::dispatchSuffixOf($name, self::RENDER_METHOD_PREFIX);
+			if ($view === null) {
+				continue;
+			}
+
+			$startLine = $method->getStartLine();
+
+			$seeds[] = [
+				'view' => $view,
+				'site' => ['file' => $file, 'line' => $startLine === false ? 0 : $startLine],
+				'method' => $name,
+			];
+		}
+
+		return $seeds;
+	}
+
+	/**
+	 * @param ViewEntry|null $existing
+	 * @param Certainty::HAPPENS|Certainty::MAYBE $certainty
+	 * @param list<array{file: string, line: int}> $sites
+	 * @param list<MutationFact|string> $sources
+	 * @return ViewEntry
+	 */
+	private static function mergedViewEntry(?array $existing, string $certainty, array $sites, array $sources): array
+	{
+		if ($existing === null) {
+			return ['certainty' => $certainty, 'sites' => $sites, 'sources' => $sources];
+		}
+
+		// Any definite deriver settles membership - the strongest contribution wins. Unlike write
+		// certainty, this answers "is the name in the set", not "does this write always run".
+		return [
+			'certainty' => $existing['certainty'] === Certainty::HAPPENS ? Certainty::HAPPENS : $certainty,
+			'sites' => array_merge($existing['sites'], $sites),
+			'sources' => array_merge($existing['sources'], $sources),
+		];
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function conventionReturnPath(ClassReflection $entryClass, string $methodName, array &$readSet): ?string
+	{
+		$native = $entryClass->getNativeReflection();
+		if (!$native->hasMethod($methodName)) {
+			return null;
+		}
+
+		$method = $native->getMethod($methodName);
+		$file = $method->getFileName();
+		$line = $method->getStartLine();
+		if ($method->isAbstract() || $file === false || $line === false) {
+			return null;
+		}
+
+		if (!in_array($file, $readSet, true)) {
+			$readSet[] = $file;
+		}
+
+		$node = $this->summaries->methodNodesByLine($file)[$line] ?? null;
+		$return = $node !== null && $node->stmts !== null && count($node->stmts) === 1 ? $node->stmts[0] : null;
+		if (!$return instanceof Return_ || $return->expr === null) {
+			return null;
+		}
+
+		return $this->recognizer->resolveLiteralPath($return->expr, $file);
+	}
+
+	private function isUnderAppRoot(string $file): bool
+	{
+		return $this->boundary->isFirstParty($file);
+	}
+
+}
