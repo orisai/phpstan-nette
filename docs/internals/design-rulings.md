@@ -70,6 +70,21 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   public method may be called by a package that depends on it and cannot be analysed, so it is a possible way to
   render, as a dead-code detector treats it. In a project nothing can depend on the code, so a public method outside
   the framework's lifecycle and conventions is a way to render only when a call to it exists in the project.
+- **Code that is never called is not traced** (2026-11-18). A body no path enters — an overridden ancestor method
+  that is never called, an unused static method — contributes nothing: no template file, signal wiring or template
+  class is taken from it. Where the tracer knows such code is dead and a dead-code detector cannot determine it, the
+  library should make that knowledge available to it.
+- **`setView()`/`changeAction()` sets a view, it is not an action of its own** (2026-11-18). The written view is
+  reached from the path that writes it.
+- **Every action is traced individually, also when one template file is set for all of them** (2026-11-18). A file
+  set in a shared method (`startup`, `beforeRender`, and any later point — the file can still change until the
+  template is really rendered, `afterRender` included) is what each action's path renders, and each path is checked
+  on its own so a defect on some paths only is reported.
+- **PHPStan's own inference is preferred over re-implementing it** (2026-11-18, direction, not yet scheduled). Where
+  the tracer's own typing re-implements what PHPStan's Scope already does (generics inference including inference of
+  `new Foo()` from later usages, narrowing, extensions' dynamic return types), it loses precision. Using PHPStan's
+  result is the goal; the cost is not known and an earlier ruling went the other way, so this is a direction to cost
+  out, not to act on yet.
 - **Presenter lifecycle.** Constructor, inject methods, `startup`, action, signals, `beforeRender`, render,
   `afterRender`. The default path is `actionA` then `renderA`; the template file existing is the only requirement.
   Rendering files, configuring template variables and adding filters, functions and macros all follow the same
@@ -116,6 +131,9 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
 - **Every change has a fixture, documentation and its limitations.** A rule, extension or collector change comes
   with at least one fixture for the pattern it handles, user-facing documentation, and a known-limitations entry
   where the shipped state is not the ideal one. A deliberate bail-out gets a fixture pinning that it stays a bail-out.
+- **Every analysed pattern has a test that runs the real framework** (2026-11-18). For each pattern the analysis
+  models (lifecycle order, `setView`, `setFile`, signals, …) a test executes the real Nette code and proves the
+  runtime behaves as the analysis says; a pattern without one gets one.
 - **Fixtures are not the application.** A change that affects resolution is also checked on a whole real project:
   cold and warm runs agree, the warm run re-analyses nothing, and every new finding kind is reviewed for a library
   fault. Fixture suites are single-file scale and miss cross-file cache divergences.

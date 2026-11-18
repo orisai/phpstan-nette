@@ -2471,8 +2471,8 @@ members stay for a consumer that turns the `@api` provider off.
 - Scripts: a file declaring a class-like and top-level statements is not a script; a closure a script stores is not
   run; a `global` is `mixed` without an inline `@var`; an include is not followed — the included file is a way of its
   own when it qualifies, and a template object a local of the includer holds is open after it (its variables,
-  filters, functions and tags might not exist, never certainly not). A parameter passed by reference rebinding the
-  caller's template local is not modelled; a local array passed to a call the trace cannot resolve is taken as
+  filters, functions and tags might not exist, never certainly not); in a method the renderer's own template is open
+  too, as the included file runs with its `$this`. A local array passed to a call the trace cannot resolve is taken as
   unchanged. A template a script's located call names that does not exist, and a call the locator cannot locate,
   are not reported (`LatteDiscoveryRule` reads class nodes only).
 - The typer reads no flow: a local's type is the union of everything it is ever assigned in the method (a captured
