@@ -2,7 +2,11 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
+use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\MutationFact;
+use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
+use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
@@ -10,20 +14,26 @@ use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
+use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
+use function array_key_exists;
 use function array_values;
 use function assert;
 use function count;
+use function in_array;
 use function is_array;
 use function is_string;
+use function preg_match;
 use function spl_object_id;
 use function strtolower;
 
@@ -36,6 +46,26 @@ final class LatteTraceHooks implements TraceHooks
 	public const VAR_FILE = 'file';
 
 	public const FILE_OPAQUE = "\0opaque";
+
+	// A render with a file argument: a lifecycle site linking that file without setting it.
+	public const SITE_RENDER = 'render';
+
+	private const VIEW_MUTATIONS = [
+		'setview' => MutationFact::KIND_SET_VIEW,
+		'changeaction' => MutationFact::KIND_SET_ACTION,
+		'switch' => MutationFact::KIND_SWITCH,
+	];
+
+	private const LIFECYCLE_METHODS = [
+		'__construct',
+		'checkrequirements',
+		'startup',
+		'beforerender',
+		'afterrender',
+		'shutdown',
+		'render',
+	];
+
 
 	private TemplateEffects $effects;
 
@@ -64,6 +94,9 @@ final class LatteTraceHooks implements TraceHooks
 	private array $renderSites = [];
 
 	private int $nextObservation = 0;
+
+	/** @var array<string, array{kind: MutationFact::KIND_*|self::SITE_RENDER, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}> */
+	private array $sites = [];
 
 	public function __construct(
 		TemplateEffects $effects,
@@ -101,6 +134,24 @@ final class LatteTraceHooks implements TraceHooks
 		assert($domain instanceof TemplateTraceState);
 		$site = ['file' => $frame->getFile(), 'line' => $stmt->getStartLine()];
 		foreach ($effects as $effect) {
+			if (
+				array_key_exists('argument', $effect)
+				&& ($effect['kind'] === 'setFile' || ($effect['hasFile'] === true && is_string($effect['identity'])
+					&& !TemplateEffects::isEngine($effect['identity'])))
+			) {
+				$argument = $effect['argument'];
+				assert($argument instanceof Expr || $argument === null);
+				$domain = $this->sited(
+					$domain,
+					$effect['kind'] === 'setFile' ? MutationFact::KIND_SET_FILE : self::SITE_RENDER,
+					$stmt,
+					$frame,
+					$state,
+					null,
+					$this->effects->fileTarget($argument, $frame->getFile()),
+				);
+			}
+
 			if ($effect['kind'] === 'setFile' && $effect['identity'] === TemplateTraceState::OWN) {
 				$path = $effect['path'];
 				assert(is_string($path) || $path === null);
@@ -574,6 +625,22 @@ final class LatteTraceHooks implements TraceHooks
 		}
 
 		$result = $this->nette->boundaryCall($target, $call, $state);
+		$mutation = self::VIEW_MUTATIONS[strtolower($target->getName())] ?? null;
+		if ($result !== null && $mutation !== null && $target->getDeclaringClass()->getName() === Presenter::class) {
+			$domain = $result[1]->getDomain();
+			assert($domain instanceof TemplateTraceState);
+			$first = $call->args[0] ?? null;
+			$result = [$result[0], $result[1]->withDomain($this->sited(
+				$domain,
+				$mutation,
+				$call,
+				$frame,
+				$state,
+				$first instanceof Arg && $first->value instanceof String_ ? $first->value->value : null,
+				null,
+			))];
+		}
+
 		if ($result === null || $result[0] === Flow::NEXT) {
 			return $result;
 		}
@@ -592,6 +659,85 @@ final class LatteTraceHooks implements TraceHooks
 		}
 
 		return [$bucket, $ended->withDomain($domain)];
+	}
+
+	// A setView(), changeAction(), switch(), setFile() or a render with a file argument the path ran, in the lifecycle
+	// step it is in; one in a step that comes too late or too early for the view, reached through a public method an
+	// outside caller may also call at any time, is also run from outside.
+
+	/**
+	 * @param MutationFact::KIND_*|self::SITE_RENDER $kind
+	 * @param array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null $target
+	 */
+	private function sited(
+		TemplateTraceState $domain,
+		string $kind,
+		Node $node,
+		Frame $frame,
+		PathState $state,
+		?string $argument,
+		?array $target
+	): TemplateTraceState
+	{
+		$id = $frame->getFile() . "\0" . spl_object_id($node);
+		$this->sites[$id] ??= [
+			'kind' => $kind,
+			'file' => $frame->getFile(),
+			'line' => $node->getStartLine(),
+			'argument' => $argument,
+			'target' => $target,
+		];
+		$phase = $state->getVar(NetteModel::VAR_PHASE) ?? Lifecycle::PHASE_EXTERNAL;
+		$domain = $domain->withSite(self::siteKey($id, $phase));
+		if (
+			in_array($phase, [Lifecycle::PHASE_CONSTRUCT, Lifecycle::PHASE_INJECT, Lifecycle::PHASE_SHUTDOWN], true)
+			&& self::callableFromOutside($frame)
+		) {
+			$domain = $domain->withSite(self::siteKey($id, Lifecycle::PHASE_EXTERNAL));
+		}
+
+		return $domain;
+	}
+
+	public static function siteKey(string $id, string $phase): string
+	{
+		return $id . "\0" . $phase;
+	}
+
+	/**
+	 * @return array<string, array{kind: MutationFact::KIND_*|self::SITE_RENDER, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}>
+	 */
+	public function getSites(): array
+	{
+		return $this->sites;
+	}
+
+	private static function callableFromOutside(Frame $frame): bool
+	{
+		for ($current = $frame; $current !== null; $current = $current->getCaller()) {
+			if ($current->isForeign() || $current->isFree()) {
+				continue;
+			}
+
+			$native = $current->getEntryClass()->getNativeReflection();
+			$name = $current->getMethodName();
+			if (!$native->hasMethod($name)) {
+				continue;
+			}
+
+			$method = $native->getMethod($name);
+			if ($method->isPublic() && !$method->isStatic() && !self::isLifecycleMethod($name)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private static function isLifecycleMethod(string $name): bool
+	{
+		return in_array(strtolower($name), self::LIFECYCLE_METHODS, true)
+			|| preg_match('~^(?:inject|action|render|handle)[A-Z0-9]~', $name) === 1;
 	}
 
 	public function mayTerminate(string $methodName): bool

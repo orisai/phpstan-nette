@@ -15,6 +15,12 @@ final class MutationFact
 
 	public const KIND_SET_FILE = 'setFile';
 
+	// The renderer's createTemplate(), which builds the template the lifecycle steps then see.
+	public const PHASE_CREATE_TEMPLATE = 'createTemplate';
+
+	// The constructor and the inject methods, which run before Presenter::run() sets the action and the view.
+	public const PHASE_CONSTRUCT = 'construct';
+
 	public const PHASE_STARTUP = 'startup';
 
 	public const PHASE_ACTION = 'action';
@@ -24,6 +30,10 @@ final class MutationFact
 	public const PHASE_BEFORE_RENDER = 'beforeRender';
 
 	public const PHASE_RENDER = 'render';
+
+	public const PHASE_AFTER_RENDER = 'afterRender';
+
+	public const PHASE_SHUTDOWN = 'shutdown';
 
 	// setFile's no-too-late-window proof covers full-render flows only (AJAX snippet responses
 	// send inside run(), before shutdown); EFFECTIVE_YES stays the safe never-suppress direction.
@@ -36,11 +46,15 @@ final class MutationFact
 	public const EFFECTIVE_MAYBE = 'maybe';
 
 	public const LIFECYCLE_PHASE_ORDER = [
+		self::PHASE_CREATE_TEMPLATE,
+		self::PHASE_CONSTRUCT,
 		self::PHASE_STARTUP,
 		self::PHASE_ACTION,
 		self::PHASE_SIGNAL,
 		self::PHASE_BEFORE_RENDER,
 		self::PHASE_RENDER,
+		self::PHASE_AFTER_RENDER,
+		self::PHASE_SHUTDOWN,
 		self::PHASE_OUTSIDE,
 	];
 

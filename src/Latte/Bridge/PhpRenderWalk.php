@@ -193,6 +193,8 @@ final class PhpRenderWalk
 
 	private TemplateLocators $locators;
 
+	private bool $lifecycleFromTrace = false;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -235,6 +237,14 @@ final class PhpRenderWalk
 			$this->locators,
 			$fileTypeMapper,
 		);
+	}
+
+	public function withLifecycleFromTrace(): self
+	{
+		$walk = clone $this;
+		$walk->lifecycleFromTrace = true;
+
+		return $walk;
 	}
 
 	// The renderer name of a script: its path as the discovery store names files.
@@ -352,6 +362,16 @@ final class PhpRenderWalk
 			$controlShapes,
 			$lifecycle,
 		);
+
+		if ($this->lifecycleFromTrace) {
+			return $this->tracedFacts(
+				$classReflection,
+				$lifecycle,
+				$readSet,
+				$templateClassCandidates,
+				$controlShapes,
+			);
+		}
 
 		$contexts = $this->computeMethodContexts($lifecycle);
 
@@ -496,6 +516,156 @@ final class PhpRenderWalk
 			$views,
 			$finalized['mutations'],
 			$finalized['open'],
+			$discovery,
+			$this->finalizeCreateTemplateControl($classReflection, $controlShapes),
+			$classWide['filters'],
+			$classWide['openFilterSites'],
+			$classWide['functions'],
+			$classWide['openFunctionSites'],
+			$renderContexts,
+			$this->tracer->getRenderTargetOpeners(),
+			$this->tracer->getEndContexts(),
+			$this->tracer->isLifecycleTraced(),
+		);
+	}
+
+	// The trace is run for every action a method, a literal view target or a template file gives; the views, the
+	// mutations and the setFile() targets are read off where its paths ran them (LifecycleSiteFacts).
+
+	/**
+	 * @param LifecycleState $lifecycle
+	 * @param list<string> $readSet
+	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $templateClassCandidates
+	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
+	 */
+	private function tracedFacts(
+		ClassReflection $classReflection,
+		array $lifecycle,
+		array $readSet,
+		array $templateClassCandidates,
+		array $controlShapes
+	): PhpRenderFacts
+	{
+		$presenter = $lifecycle['presenter'];
+		/** @var array<ViewEntry> $viewBuilder */
+		$viewBuilder = [];
+		$targets = [];
+		if ($presenter) {
+			foreach ($this->methodDerivedViewSeeds($classReflection) as $seed) {
+				$viewBuilder[$seed['view']] = self::mergedViewEntry(
+					$viewBuilder[$seed['view']] ?? null,
+					Certainty::HAPPENS,
+					[$seed['site']],
+					[$seed['method']],
+				);
+				$targets[] = $seed['view'];
+			}
+
+			foreach ($lifecycle['mutations'] as $mutation) {
+				if ($mutation['argument'] !== null) {
+					$targets[] = $mutation['argument'];
+				}
+			}
+		}
+
+		$targets = array_values(array_unique($targets));
+		$offered = $this->discoveryResolver->resolve($classReflection, $presenter, $targets, []);
+		$actionNames = [];
+		if ($presenter) {
+			$actionNames = $targets;
+			foreach (array_keys($offered->getViewCandidates()) as $view) {
+				if ($view !== '') {
+					$actionNames[] = (string) $view;
+				}
+			}
+		}
+
+		$actionNames = array_values(array_unique($actionNames));
+		sort($actionNames, SORT_STRING);
+		$wiredTargets = [];
+		foreach ($lifecycle['signalTargets'] as $target) {
+			$wiredTargets[] = $target['name'];
+		}
+
+		$discoveryResolver = $this->discoveryResolver;
+		$renderContexts = $this->tracer->contextsFor(
+			$classReflection,
+			$actionNames,
+			$wiredTargets,
+			$lifecycle['closures'],
+			static fn (string $path): string => $discoveryResolver->relativize($path),
+			$readSet,
+		);
+
+		$boundary = $this->boundary;
+		$sites = LifecycleSiteFacts::of(
+			$presenter,
+			$this->tracer->getLifecycleSites(),
+			$this->tracer->getLifecycleStates(),
+			static fn (string $file): bool => $boundary->isFirstParty($file),
+			fn (string $method): ?string => $this->conventionReturnPath($classReflection, $method, $readSet),
+		);
+
+		foreach ($sites->getViews() as $view => $entry) {
+			$viewBuilder[$view] = self::mergedViewEntry(
+				$viewBuilder[$view] ?? null,
+				$entry['certainty'],
+				$entry['sites'],
+				$entry['sources'],
+			);
+		}
+
+		$views = [];
+		$viewNames = [];
+		foreach ($viewBuilder as $view => $entry) {
+			$views[(string) $view] = new ViewFact(
+				(string) $view,
+				$entry['certainty'],
+				$entry['sites'],
+				$entry['sources'],
+			);
+			$viewNames[] = (string) $view;
+		}
+
+		$discovery = $this->discoveryResolver
+			->resolve($classReflection, $presenter, $viewNames, $sites->getEntries())
+			->withAddedCandidates([], $offered->getExistenceSet());
+
+		$openedFiles = $this->tracer->getOpenedFiles();
+		$discovery = $discovery->withRenderedCandidates(
+			static function (string $view, string $path) use ($renderContexts, $openedFiles): bool {
+				if (in_array($path, $openedFiles, true)) {
+					return true;
+				}
+
+				foreach ($renderContexts as $context) {
+					$contextView = $context->getView();
+					if (
+						$context->getFile() === $path
+						&& ($view === '' || $contextView === null || $contextView === $view)
+					) {
+						return true;
+					}
+				}
+
+				return false;
+			},
+		);
+
+		$discovery = $this->withLocated($this->withRenderTargets($discovery, $presenter));
+
+		$classWide = $this->tracer->getClassWide();
+
+		return new PhpRenderFacts(
+			$classWide['assignments'],
+			$sites->getSetFiles(),
+			$this->finalizeTemplateClass($templateClassCandidates),
+			$classWide['renderSites'],
+			$readSet,
+			self::finalizeTemplateClassCandidates($templateClassCandidates),
+			$views,
+			$sites->getMutations(),
+			$sites->hasOpenViewSet(),
 			$discovery,
 			$this->finalizeCreateTemplateControl($classReflection, $controlShapes),
 			$classWide['filters'],

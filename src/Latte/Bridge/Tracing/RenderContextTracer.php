@@ -8,8 +8,10 @@ use Nette\Application\UI\Presenter as UiPresenter;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\AssignmentFact;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderSiteFact;
+use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
@@ -109,6 +111,12 @@ final class RenderContextTracer
 
 	private bool $lifecycleTraced = false;
 
+	/** @var list<array{entry: string, sent: string|null, responded: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}> */
+	private array $lifecycleStates = [];
+
+	/** @var array<string, array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}> */
+	private array $lifecycleSites = [];
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
@@ -162,6 +170,8 @@ final class RenderContextTracer
 		$this->classWide = self::NO_CLASS_WIDE;
 		$this->endContexts = [];
 		$this->lifecycleTraced = false;
+		$this->lifecycleStates = [];
+		$this->lifecycleSites = [];
 		$free = Composer::freeClass($this->reflectionProvider);
 		$effects = $this->effects();
 		$hooks = new LatteTraceHooks($effects, $this->nette, null, $this->events);
@@ -263,6 +273,8 @@ final class RenderContextTracer
 		$this->classWide = self::NO_CLASS_WIDE;
 		$this->endContexts = [];
 		$this->lifecycleTraced = false;
+		$this->lifecycleStates = [];
+		$this->lifecycleSites = [];
 		$native = $class->getNativeReflection();
 		$methods = $native->getMethods();
 		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
@@ -286,6 +298,13 @@ final class RenderContextTracer
 				TemplateRegistry::empty(),
 			);
 			$flow = $composer->invoke($createTemplate, [new PathState([], $built)]);
+			$this->lifecycleStatesOf(
+				$flow->states(Flow::NEXT),
+				[],
+				true,
+				TemplateRecognizer::CREATE_TEMPLATE_METHOD,
+				true,
+			);
 			$joined = null;
 			// Only a path returning from createTemplate() creates a template; one leaving it by a throw or an
 			// abort creates none.
@@ -347,6 +366,7 @@ final class RenderContextTracer
 		}
 
 		$this->lifecycleTraced = $presenter && $final !== [];
+		$this->lifecycleStatesOf($final, $failed, $anywhere !== null);
 		$anywhere ??= self::withoutFailed($final, $failed);
 
 		$contexts = [];
@@ -361,7 +381,13 @@ final class RenderContextTracer
 			$returned = [];
 			$runs[] = [
 				$method,
-				Lifecycle::external($composer, $initial->withVar(NetteModel::VAR_SENT, null), $method, $returned),
+				Lifecycle::external(
+					$composer,
+					$initial->withVar(NetteModel::VAR_SENT, null),
+					$method,
+					$returned,
+					$presenter ? Lifecycle::presenterPhaseOf($method->getName()) : Lifecycle::PHASE_EXTERNAL,
+				),
 				$returned,
 			];
 		}
@@ -371,6 +397,25 @@ final class RenderContextTracer
 			if ($this->runsOnlyThroughItsCalls($method, $called)) {
 				continue;
 			}
+
+			$this->lifecycleStatesOf(
+				$states,
+				[],
+				true,
+				null,
+				false,
+				$presenter && in_array(
+					Lifecycle::presenterPhaseOf($method->getName()),
+					[
+						Lifecycle::PHASE_CHECK_REQUIREMENTS,
+						Lifecycle::PHASE_STARTUP,
+						Lifecycle::PHASE_BEFORE_RENDER,
+						Lifecycle::PHASE_AFTER_RENDER,
+						Lifecycle::PHASE_SHUTDOWN,
+					],
+					true,
+				),
+			);
 
 			foreach ($returned as $state) {
 				$anywhere[] = $state;
@@ -418,10 +463,68 @@ final class RenderContextTracer
 		}
 
 		$this->located = $effects->getLocated();
+		$this->lifecycleSites = $hooks->getSites();
 		$this->classWide = self::classWide($anywhere, $creation, $hooks);
 		$this->endContexts = $this->endContexts($class, $presenter, $anywhere, $relativize);
 
 		return $this->facts($contexts, $external, $relativize);
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 * @param list<PathState> $failed
+	 */
+	private function lifecycleStatesOf(
+		array $states,
+		array $failed,
+		bool $external,
+		?string $entry = null,
+		bool $creation = false,
+		bool $everyAction = false
+	): void
+	{
+		$ids = [];
+		foreach ($failed as $state) {
+			$ids[spl_object_id($state)] = true;
+		}
+
+		foreach ($states as $state) {
+			$domain = $state->getDomain();
+			if (!$domain instanceof TemplateTraceState) {
+				continue;
+			}
+
+			$this->lifecycleStates[] = [
+				'entry' => $entry ?? (string) $state->getVar(NetteModel::VAR_ENTRY),
+				'sent' => $state->getVar(NetteModel::VAR_SENT),
+				'responded' => $state->getVar(NetteModel::VAR_RESPONDED),
+				'failed' => isset($ids[spl_object_id($state)]),
+				'external' => $external,
+				'creation' => $creation,
+				'everyAction' => $everyAction,
+				'sites' => $domain->getSites(),
+			];
+		}
+	}
+
+	// Where each path of the last traced class ended: the way into the class it took (an action, a render method, a
+	// method called from outside), the view a presenter path sent, whether it failed, and the lifecycle sites it ran
+	// (LatteTraceHooks::getSites()), true where every path joined into it ran them.
+
+	/**
+	 * @return list<array{entry: string, sent: string|null, responded: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}>
+	 */
+	public function getLifecycleStates(): array
+	{
+		return $this->lifecycleStates;
+	}
+
+	/**
+	 * @return array<string, array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}>
+	 */
+	public function getLifecycleSites(): array
+	{
+		return $this->lifecycleSites;
 	}
 
 	/**
