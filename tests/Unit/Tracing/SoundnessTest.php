@@ -64,7 +64,7 @@ final class SoundnessTest extends PHPStanTestCase
 			$this->trace($class, 'callUserFuncArrayOfAnUnreadArray'),
 		);
 		self::assertSame(
-			['next' => 'compared (maybe), helper: (maybe), opaque:unreadable:array_map():fn, opaque:unreadable:usort():fn'],
+			['next' => 'compared (maybe), helper: (maybe), opaque:unreadable:array_map():, opaque:unreadable:usort():'],
 			$this->trace($class, 'arrayMap'),
 		);
 		self::assertSame(['next' => 'inArrow:T, inClosure:T'], $this->trace($class, 'closureInALocal'));
@@ -77,8 +77,19 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame(['next' => 'invoked:T, opaque:unresolved:?:T'], $this->trace($class, 'invokable'));
 		self::assertSame(['next' => 'named:T, opaque:unresolved:?:T'], $this->trace($class, 'stringCallable'));
 		self::assertSame(
-			['next' => 'atShutdown:T (maybe), escaped:T,fn, opaque:unreadable:register_shutdown_function():T,fn'],
+			['next' => 'atShutdown:T (maybe), opaque:unreadable:register_shutdown_function():'],
 			$this->trace($class, 'keptForLater'),
+		);
+		self::assertSame(
+			['next' => 'byReference:T (maybe), escaped:T, opaque:unreadable:register_shutdown_function():T'],
+			$this->trace($class, 'keptByReference'),
+		);
+		self::assertSame(
+			[
+				'next' => 'escaped:T,fn, opaque:unreadable:register_shutdown_function():T,fn, '
+					. 'opaque:unresolved:?:T (maybe)',
+			],
+			$this->trace($class, 'keptUnreadable'),
 		);
 		self::assertSame(['next' => 'escaped:T,fn'], $this->trace($class, 'returned'));
 	}
@@ -188,11 +199,11 @@ final class SoundnessTest extends PHPStanTestCase
 	{
 		$class = Rebinding::class;
 		self::assertSame(
-			['next' => 'boundToThis:T (maybe), escaped:T,fn, opaque:unreadable:Closure::bind():@this,T,fn'],
+			['next' => 'boundToThis:T (maybe), opaque:unreadable:Closure::bind():@this'],
 			$this->trace($class, 'boundToThis'),
 		);
 		self::assertSame(
-			['next' => 'escaped:T,fn, opaque:unreadable:Closure::bind():T,fn'],
+			['next' => 'escaped:T,fn, opaque:unreadable:Closure::bind():T'],
 			$this->trace($class, 'boundToAnother'),
 		);
 		self::assertSame(['next' => 'escaped:T,fn'], $this->trace($class, 'scoped'));
@@ -225,7 +236,7 @@ final class SoundnessTest extends PHPStanTestCase
 	public function testAFiberClosureRunsWhereTheFiberIsCreated(): void
 	{
 		self::assertSame(
-			['next' => 'escaped:T,fn, inFiber:T (maybe), opaque:unreadable:Fiber::__construct():T,fn'],
+			['next' => 'inFiber:T (maybe), opaque:unreadable:Fiber::__construct():'],
 			$this->trace(BailOuts::class, 'fiber'),
 		);
 	}

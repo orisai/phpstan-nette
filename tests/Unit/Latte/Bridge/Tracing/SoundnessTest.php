@@ -12,6 +12,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallab
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GeneratorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GotoControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\KeptCallablePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\MagicControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\PropertyHooksControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\RebindingControl;
@@ -171,6 +172,24 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(MagicControl::class));
 	}
 
+	// A grid factory handing the presenter to a first-party static helper called through the grid's class
+	// (`$grid::addSignalAction($parent, $grid, …)`), which hands a vendor action a closure capturing the presenter by
+	// value: the helper is followed and the closure runs as an arm, so nothing opens. A closure capturing the template
+	// by reference, and a callable whose body is not read, kept by unread code still open it.
+	public function testACallableUnreadCodeKeepsOpensOnlyWhatItsBodyCannotShow(): void
+	{
+		$open = static fn (string $reasons): string => '; open: ' . $reasons;
+		self::assertSame([
+			"action 'default' of " . KeptCallablePresenter::class . ' : shown',
+			"action 'reference' of " . KeptCallablePresenter::class . ' : shown'
+				. $open('filter:stored, function:stored, tag:stored, variable:stored'),
+			"action 'unreadable' of " . KeptCallablePresenter::class . ' : shown' . $open(
+				'filter:stored, filter:unread call, function:stored, function:unread call, tag:stored, tag:unread call, '
+				. 'variable:stored, variable:unread call',
+			),
+		], $this->described(KeptCallablePresenter::class));
+	}
+
 	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.
 	public function testAFinallyBlockRunsOnEveryWayOut(): void
 	{
@@ -180,13 +199,13 @@ final class SoundnessTest extends PHPStanTestCase
 	}
 
 	// A callable that is not a closure written as an argument runs where it is invoked: certainly when it can be no other
-	// one, as an arm the path may skip otherwise, and a callable kept by unread code for later opens what it holds.
+	// one, as an arm the path may skip otherwise; unread code keeping a closure it can only invoke leaves what the
+	// closure captured by value as the arm leaves it.
 	public function testACallableValueRunsWhereItIsInvoked(): void
 	{
-		$stored = '; open: filter:stored, function:stored, tag:stored, variable:stored';
 		self::assertSame([
 			CallableValuesControl::class . '::renderCallUserFunc() Soundness/t.latte: filled, filledWith, mapped (maybe)',
-			CallableValuesControl::class . '::renderKeptForLater() Soundness/t.latte: atShutdown (maybe)' . $stored,
+			CallableValuesControl::class . '::renderKeptForLater() Soundness/t.latte: atShutdown (maybe)',
 			CallableValuesControl::class . '::renderLocal() Soundness/t.latte: arrow, closure, immediately, invoked',
 			CallableValuesControl::class . '::renderReplaced() Soundness/t.latte: first (maybe), second (maybe)',
 		], $this->described(CallableValuesControl::class));
