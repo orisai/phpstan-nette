@@ -77,6 +77,8 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
 
 ## Findings
 
+- **What the trace proves is certain** (2026-11-18). When tracing becomes able to prove a finding that was silent or
+  only possible before, it is reported as certain. A finding is not weakened to "possibly" merely because it is new.
 - **No line numbers in messages** (2026-11-15). A message never names a line or a `file:line` of another site; it
   refers to a class and a method. A shifted line would invalidate the baselined message.
 - **The message is the claim, the tip is the explanation** (2026-11-15). Which path assigns a variable, or why
