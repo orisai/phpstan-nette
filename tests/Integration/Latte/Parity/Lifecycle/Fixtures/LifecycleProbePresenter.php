@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures;
 
+use Closure;
 use Nette\Application\Response;
 use Nette\Application\UI\Form;
 use Nette\Application\UI\Presenter;
@@ -16,10 +17,26 @@ final class LifecycleProbePresenter extends Presenter
 	/** @var array<string, callable(self): void> */
 	public array $hooks = [];
 
+	/** @var (Closure(self): void)|null */
+	public static ?Closure $onConstruct = null;
+
 	// Deliberately NOT $log: findLayoutTemplateFile() fires during template RENDERING, long after
 	// run() returns, and LifecycleOrderParityTest pins $log as an exact sequence.
 	/** @var list<string> */
 	public array $layoutLookups = [];
+
+	public function __construct()
+	{
+		parent::__construct();
+		if (self::$onConstruct !== null) {
+			(self::$onConstruct)($this);
+		}
+	}
+
+	public function injectProbe(): void
+	{
+		$this->callHook('inject');
+	}
 
 	public function findLayoutTemplateFile(): ?string
 	{
@@ -37,6 +54,9 @@ final class LifecycleProbePresenter extends Presenter
 			? 'checkRequirements(' . $element->getName() . ')'
 			: 'checkRequirements(class)';
 		parent::checkRequirements($element);
+		if (!$element instanceof ReflectionMethod) {
+			$this->callHook('checkRequirements');
+		}
 	}
 
 	protected function startup(): void
@@ -141,6 +161,11 @@ final class LifecycleProbePresenter extends Presenter
 		parent::shutdown($response);
 		$this->log[] = 'shutdown';
 		$this->callHook('shutdown');
+	}
+
+	protected function createComponentProbeControl(): LifecycleProbeControl
+	{
+		return new LifecycleProbeControl();
 	}
 
 	protected function createComponentProbeForm(): Form
