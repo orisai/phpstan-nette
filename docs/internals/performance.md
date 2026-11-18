@@ -140,15 +140,15 @@ from 39.6 s to 33.4 s, peak memory 730 → 738 MB; the remaining second parses a
 after its cache evicted the file), and the shared parse's own limit did not change them or the peak (64, 256, 1024 files
 or unbounded all measured the same), which is why it keeps PHPStan's limits rather than a larger one.
 
-## The class-wide walk beside the path trace
+## The render facts without the class-wide walk
 
-Latte's class-wide walk (`RenderFactsAssembler::walkMethod()`) still runs beside the path trace for the facts only it
-produces ([tracing](tracing.md#known-limitations)). Taking the class-wide variables, filters, functions, their openings
-and the render sites from the trace removed their extraction from the walk, not the walk: it still visits every body
-it visited (in one process over the `App`, `Fleet` and `LatteForms` fixture corpora, 449 bodies walked 501 times
-before, the same bodies 1.12 times each after, at most 7 for an ancestor body), and cold wall time did not move
-measurably. Measured cold with `--debug`, PHP 8.4 with OPcache, load average below 1.1, A (before) and B (after)
-interleaved, 5 runs each, median and range; findings byte-identical:
+The render facts were taken from the trace in three steps, each measured on the fixture corpora (`App`, `Fleet`,
+`LatteForms`): a fresh `RenderFactsAssembler` (formerly `PhpRenderWalk`) computing every class's facts, 7 passes per
+process, PHP 8.4, assertions off, the version before and after interleaved, three processes each, median per pass.
+Moving the signal wiring to a per-body pass: 1149, 1176, 1231 ms before and 1237, 1206, 1235 ms after (the pass cost
+72 ms per pass reading every vendor ancestor's methods, 23 ms after reading the first-party ones only). Removing the
+class-wide walk for the template class: 1107, 1104, 1064 ms before and 1083, 1086, 1094 ms after. An earlier step,
+when the walk still visited every body beside the trace, measured cold wall time of whole analyses:
 
 | corpus | wall ms A | wall ms B |
 |---|---:|---:|
