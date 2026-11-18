@@ -59,6 +59,20 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		);
 	}
 
+	/**
+	 * @requires PHP >= 8.4
+	 */
+	public function testPropertyHooks(): void
+	{
+		$this->analyse(
+			[self::Fixtures . '/SoundnessAttachment84Fixture.php'],
+			[
+				// aPlainPropertyDoesNotAttach()
+				[self::certain(), 34, self::certainTip()],
+			],
+		);
+	}
+
 	private static function certain(): string
 	{
 		return 'getForm() always throws Nette\\InvalidStateException here.';

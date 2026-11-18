@@ -9,11 +9,13 @@ use OriPhpstan\Nette\Tracing\Ir\Jump;
 use OriPhpstan\Nette\Tracing\Ir\Leaf;
 use OriPhpstan\Nette\Tracing\Ir\Loop;
 use OriPhpstan\Nette\Tracing\Ir\Node;
+use OriPhpstan\Nette\Tracing\Ir\PropertyAccess;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node as AstNode;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
@@ -24,6 +26,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
@@ -39,6 +42,7 @@ use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionUnionType;
 use stdClass;
+use function array_key_exists;
 use function array_pop;
 use function count;
 use function in_array;
@@ -133,6 +137,12 @@ final class Composer
 
 	/** @var list<array{string, list<PathState>}> */
 	private array $tries = [];
+
+	/** @var array<string, MethodCall> */
+	private array $hookCalls = [];
+
+	/** @var array<string, ReflectionMethod|null> */
+	private array $hookMethods = [];
 
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -394,6 +404,8 @@ final class Composer
 				$flow = $this->loop($node, $frame, $states);
 			} elseif ($node instanceof TryNode) {
 				$flow = $this->tryNode($node, $frame, $states);
+			} elseif ($node instanceof PropertyAccess) {
+				$flow = $this->propertyAccess($node, $frame, $states);
 			} else {
 				continue;
 			}
@@ -436,6 +448,19 @@ final class Composer
 
 		if ($call instanceof New_) {
 			return $this->construction($call, $frame, $states);
+		}
+
+		$parentHook = $call instanceof StaticCall ? $this->parentHook($call, $frame) : null;
+		if ($parentHook !== null) {
+			return $this->dispatch(
+				$parentHook,
+				$call,
+				$frame,
+				$states,
+				$frame->getEntryClass(),
+				$frame->isForeign(),
+				new Variable('this'),
+			);
 		}
 
 		$own = $this->calls->resolve($call, $frame->getEntryClass(), $frame->getLexicalClass());
@@ -861,6 +886,94 @@ final class Composer
 		return $this->declaresNever($target) || $this->hooks->terminates($target, $entryClass, $frame)
 			? self::ended($flow)
 			: $flow;
+	}
+
+	// A hooked property read or written runs its hook as a call on the object would, a write with the value assigned
+	// bound to the hook's parameter; what a `get` hook returns is the value of the read.
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function propertyAccess(PropertyAccess $node, Frame $frame, array $states): Flow
+	{
+		$fetch = $node->getFetch();
+		if (!$fetch->name instanceof Identifier) {
+			return Flow::of($states);
+		}
+
+		$kind = $node->isWrite() ? 'set' : 'get';
+		$name = $fetch->name->toString();
+		$onThis = $fetch->var instanceof Variable && $fetch->var->name === 'this' && !$frame->isFree();
+		$key = spl_object_id($fetch) . "\0" . $kind;
+		$value = $node->getValue();
+		$call = $this->hookCalls[$key] ??= new MethodCall(
+			$fetch->var,
+			new Identifier('$' . $name . '::' . $kind),
+			$value === null ? [] : [new Arg($value)],
+			$fetch->getAttributes(),
+		);
+
+		$out = new Flow();
+		foreach ($states as $state) {
+			$class = $onThis ? $frame->getEntryClass() : $this->receiverClass($fetch->var, $frame, $state);
+			$hook = $class === null ? null : $this->hook($class, $name, $kind);
+			if ($hook === null) {
+				$out->add(Flow::NEXT, $state, '');
+
+				continue;
+			}
+
+			if ($onThis) {
+				$flow = $this->dispatch($hook, $call, $frame, [$state], $class, $frame->isForeign(), $fetch->var);
+			} elseif ($this->hooks->handsOver($call, $frame, $state)) {
+				$flow = $this->dispatch($hook, $call, $frame, [$state], $class, true, $fetch->var);
+			} else {
+				$out->add(Flow::NEXT, $state, '');
+
+				continue;
+			}
+
+			$out->absorb($this->resultOf($flow, $call, $fetch, $frame), self::reasonFor($frame));
+		}
+
+		return $out;
+	}
+
+	private function hook(ClassReflection $class, string $property, string $kind): ?ReflectionMethod
+	{
+		$key = $class->getName() . "\0" . $property . "\0" . $kind;
+		if (array_key_exists($key, $this->hookMethods)) {
+			return $this->hookMethods[$key];
+		}
+
+		$native = $class->getNativeReflection();
+		if (!$native->hasProperty($property)) {
+			return $this->hookMethods[$key] = null;
+		}
+
+		$reflection = $native->getProperty($property);
+
+		return $this->hookMethods[$key] = $reflection->hasHooks() ? ($reflection->getHooks()[$kind] ?? null) : null;
+	}
+
+	// `parent::$property::get()` and `::set()` in a hook run the parent's hook of the property.
+	private function parentHook(StaticCall $call, Frame $frame): ?ReflectionMethod
+	{
+		$fetch = $call->class;
+		if (
+			!$fetch instanceof StaticPropertyFetch
+			|| !$fetch->class instanceof Name
+			|| $fetch->class->toLowerString() !== 'parent'
+			|| !$fetch->name instanceof Identifier
+			|| !$call->name instanceof Identifier
+			|| $frame->isFree()
+		) {
+			return null;
+		}
+
+		$parent = $frame->getLexicalClass()->getParentClass();
+
+		return $parent === null ? null : $this->hook($parent, $fetch->name->toString(), $call->name->toLowerString());
 	}
 
 	// The paths running on from a call that never returns leave by a throw.

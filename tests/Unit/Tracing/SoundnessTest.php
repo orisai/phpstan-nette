@@ -13,6 +13,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\CallableValues;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FinallyBlocks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FirstClassCallables;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\PropertyHooks;
 use function assert;
 use function implode;
 use function realpath;
@@ -82,6 +83,21 @@ final class SoundnessTest extends PHPStanTestCase
 			$this->trace($class, 'keptForLater'),
 		);
 		self::assertSame(['next' => 'escaped:T,fn'], $this->trace($class, 'returned'));
+	}
+
+	/**
+	 * @requires PHP >= 8.4
+	 */
+	public function testAPropertyHookRunsWhereThePropertyIsAccessed(): void
+	{
+		$class = PropertyHooks::class;
+		self::assertSame(['next' => 'set:T'], $this->trace($class, 'write'));
+		self::assertSame(['next' => 'get, read:'], $this->trace($class, 'read'));
+		self::assertSame(['next' => 'virtual:T'], $this->trace($class, 'virtual'));
+		self::assertSame(['next' => 'childGet, parentGet'], $this->trace($class, 'parentHook'));
+		self::assertSame(['next' => 'shortSet:T'], $this->trace($class, 'shortSet'));
+		self::assertSame(['next' => 'promotedSet:T'], $this->trace($class, 'promoted'));
+		self::assertSame(['next' => 'held:T, holderGet:T'], $this->trace($class, 'onAnObject'));
 	}
 
 	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void

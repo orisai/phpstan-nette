@@ -3,25 +3,36 @@
 namespace OriPhpstan\Nette\Tracing\Summary;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Param;
+use PhpParser\Node\PropertyHook;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Declare_;
+use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\GroupUse;
 use PhpParser\Node\Stmt\HaltCompiler;
 use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\Node\Stmt\Nop;
+use PhpParser\Node\Stmt\Property;
+use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Use_;
 use PhpParser\NodeFinder;
 use PHPStan\File\CouldNotReadFileException;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use function array_key_exists;
+use function assert;
 use function is_array;
+use function is_string;
 use function ltrim;
 use function realpath;
 use function spl_object_id;
@@ -89,14 +100,66 @@ final class MethodSummaries
 
 		$index = [];
 		$byName = [];
-		foreach ((new NodeFinder())->findInstanceOf($this->parse($file), ClassMethod::class) as $method) {
+		$finder = new NodeFinder();
+		$stmts = $this->parse($file);
+		foreach ($finder->findInstanceOf($stmts, ClassMethod::class) as $method) {
 			$index[$method->getStartLine()] = $method;
 			$byName[$method->getStartLine() . ':' . strtolower($method->name->toString())] ??= $method;
+		}
+
+		foreach ($finder->find(
+			$stmts,
+			static fn (Node $node): bool => ($node instanceof Property || $node instanceof Param)
+				&& $node->hooks !== [],
+		) as $hooked) {
+			assert($hooked instanceof Property || $hooked instanceof Param);
+			$names = [];
+			if ($hooked instanceof Property) {
+				foreach ($hooked->props as $item) {
+					$names[] = $item->name->toString();
+				}
+			} elseif ($hooked->var instanceof Variable && is_string($hooked->var->name)) {
+				$names[] = $hooked->var->name;
+			}
+
+			foreach ($names as $name) {
+				foreach ($hooked->hooks as $hook) {
+					$method = self::hookMethod($name, $hook);
+					$byName[$hook->getStartLine() . ':' . strtolower($method->name->toString())] ??= $method;
+				}
+			}
 		}
 
 		$this->methodNodesByLineAndName[$file] = $byName;
 
 		return $this->methodNodesByFile[$file] = $index;
+	}
+
+	// A property hook as the method reflection names it (`$name::get`, `$name::set`): a short `get` returns its
+	// expression, a short `set` stores it into the property, and a `set` declaring no parameter takes `$value`.
+	private static function hookMethod(string $property, PropertyHook $hook): ClassMethod
+	{
+		$kind = $hook->name->toLowerString();
+		$body = $hook->body;
+		if ($body instanceof Expr) {
+			$body = $kind === 'get'
+				? [new Return_($body, $body->getAttributes())]
+				: [new Expression(
+					new Assign(new PropertyFetch(new Variable('this'), $property), $body, $body->getAttributes()),
+					$body->getAttributes(),
+				)];
+		}
+
+		$params = $hook->params;
+		if ($kind === 'set' && $params === []) {
+			$params = [new Param(new Variable('value'))];
+		}
+
+		return new ClassMethod(
+			'$' . $property . '::' . $kind,
+			['params' => $params, 'stmts' => $body, 'byRef' => $hook->byRef],
+			$hook->getAttributes(),
+		);
 	}
 
 	// The method of that name starting on that line: two methods of one line (a one-line anonymous class) stay apart.
