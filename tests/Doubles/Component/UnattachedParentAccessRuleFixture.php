@@ -91,16 +91,16 @@ final class UnattachedParentAccessRuleFixture extends Control
 	}
 
 	/**
-	 * Stored somewhere this walk cannot follow, so nothing may be claimed about it afterwards.
+	 * Stored where the trace cannot follow it, but nothing runs before the access that could attach it.
 	 */
-	private function anEscapedReferenceIsSilent(): void
+	private function aStoreWithNothingRunningAfterItStillReports(): void
 	{
 		$input = new TextInput();
 		$this->stored = $input;
 		$input->getForm();
 	}
 
-	private function armsThatDisagreeMeetToMaybe(bool $flag): void
+	private function armsThatDisagreeArePossible(bool $flag): void
 	{
 		$input = new TextInput();
 		if ($flag) {
@@ -155,10 +155,10 @@ final class UnattachedParentAccessRuleFixture extends Control
 	}
 
 	/**
-	 * A loop body is entered from its own exit on the second turn, so the entry is widened and an
-	 * access placed above the attach claims nothing.
+	 * A loop body is entered from its own exit on the second turn, so an access placed above the
+	 * attach may find it attached.
 	 */
-	private function aLoopEntryIsWidened(): void
+	private function aLoopEntryIsWidenedToPossible(): void
 	{
 		$input = new TextInput();
 		foreach ([1, 2] as $_index) {
@@ -216,10 +216,10 @@ final class UnattachedParentAccessRuleFixture extends Control
 	}
 
 	/**
-	 * Two mentions of the receiver in one statement: whatever the other one does, the state at the
-	 * top of the statement no longer describes the receiver where the call runs.
+	 * Two mentions of the receiver in one statement: the argument is evaluated before the call
+	 * mentioning the receiver again runs.
 	 */
-	private function aSecondMentionInTheSameStatementIsSilent(): void
+	private function aSecondMentionInTheSameStatementStillReports(): void
 	{
 		$input = new TextInput();
 		$input->setOption('form', $input->getForm());
@@ -234,19 +234,19 @@ final class UnattachedParentAccessRuleFixture extends Control
 	}
 
 	/**
-	 * Nette's own `new Form($parent, $name)` attaches from inside the constructor, so a
-	 * construction handed arguments claims nothing.
+	 * Nette's own `new Form($parent, $name)` attaches from inside the constructor, so the
+	 * constructor is followed: this one attaches nothing.
 	 */
-	private function aConstructorGivenArgumentsIsSilent(): void
+	private function aConstructorGivenArgumentsIsFollowed(): void
 	{
 		$input = new TextInput('Label');
 		$input->getForm();
 	}
 
 	/**
-	 * The same restriction on the spelling that needs no state at all.
+	 * The same constructor, called on directly.
 	 */
-	private function aConstructionCalledOnDirectlyWithArgumentsIsSilent(): void
+	private function aConstructionCalledOnDirectlyWithArgumentsIsFollowed(): void
 	{
 		(new TextInput('Label'))->getForm();
 	}

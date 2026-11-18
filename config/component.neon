@@ -20,11 +20,9 @@ services:
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
-	# Tags a method call whose receiver is provably detached, so UnattachedParentAccessRule
-	# can decide the accessor half with the receiver's type in hand. Attachment is a per-body fact a
-	# rule bound to the call node cannot walk out for itself.
+	# Names the body holding each parent accessor call, the body UnattachedParentAccessRule traces.
 	-
-		class: OriPhpstan\Nette\Component\DetachedReceiverVisitor
+		class: OriPhpstan\Nette\Component\Tracing\AccessorCallVisitor
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
@@ -52,6 +50,7 @@ services:
 		class: OriPhpstan\Nette\Component\UnattachedParentAccessRule
 		arguments:
 			guard: @orisai.nette.configurationGuard
+			tracer: @orisai.nette.component.attachmentTracer
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
 			- phpstan.rules.rule
