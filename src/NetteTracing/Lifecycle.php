@@ -244,10 +244,11 @@ final class Lifecycle
 	}
 
 	// A method called from outside the class, at a time nothing proves: it runs after the constructor only. The paths
-	// returning from the method are also handed back on their own.
+	// returning from the method, and those leaving by a throw or an exit, are also handed back on their own.
 
 	/**
 	 * @param list<PathState> $returned
+	 * @param list<PathState> $failed
 	 * @return list<PathState>
 	 */
 	public static function external(
@@ -255,11 +256,11 @@ final class Lifecycle
 		PathState $initial,
 		ReflectionMethod $method,
 		array &$returned,
-		string $phase = self::PHASE_EXTERNAL
+		string $phase = self::PHASE_EXTERNAL,
+		array &$failed = []
 	): array
 	{
 		$final = [];
-		$failed = [];
 		$live = self::constructed(
 			$composer,
 			[$initial->withVar(NetteModel::VAR_ENTRY, $method->getName())],

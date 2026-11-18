@@ -66,7 +66,6 @@ final class LatteTraceHooks implements TraceHooks
 		'render',
 	];
 
-
 	private TemplateEffects $effects;
 
 	private NetteModel $nette;

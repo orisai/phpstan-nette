@@ -324,8 +324,7 @@ final class LifecycleSiteFacts
 		foreach ($states as $index => $state) {
 			$run = $runs[$index] ?? null;
 			if (
-				($state['failed'] && $run === null)
-				|| $state['responded'] === NetteModel::RESPONDED_REDIRECT
+				(($state['failed'] || $state['responded'] === NetteModel::RESPONDED_REDIRECT) && $run === null)
 				|| (
 					$presenter
 					&& !$state['external']

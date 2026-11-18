@@ -193,7 +193,7 @@ final class PhpRenderWalk
 
 	private TemplateLocators $locators;
 
-	private bool $lifecycleFromTrace = false;
+	private bool $phaseWalk = false;
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -239,10 +239,10 @@ final class PhpRenderWalk
 		);
 	}
 
-	public function withLifecycleFromTrace(): self
+	public function withPhaseWalk(): self
 	{
 		$walk = clone $this;
-		$walk->lifecycleFromTrace = true;
+		$walk->phaseWalk = true;
 
 		return $walk;
 	}
@@ -363,7 +363,7 @@ final class PhpRenderWalk
 			$lifecycle,
 		);
 
-		if ($this->lifecycleFromTrace) {
+		if (!$this->phaseWalk) {
 			return $this->tracedFacts(
 				$classReflection,
 				$lifecycle,

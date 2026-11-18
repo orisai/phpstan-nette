@@ -1615,7 +1615,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback01Control.php",
                     "line": 17
                 },
-                "phase": "render",
+                "phase": "outside",
                 "effectiveness": "yes"
             }
         ],
@@ -1634,7 +1634,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "outside",
                 "effectiveness": "yes",
                 "line": 17,
                 "argument": null
@@ -1676,7 +1676,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback02Control.php",
                     "line": 17
                 },
-                "phase": "render",
+                "phase": "outside",
                 "effectiveness": "yes"
             }
         ],
@@ -1695,7 +1695,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "outside",
                 "effectiveness": "yes",
                 "line": 17,
                 "argument": null
@@ -1737,7 +1737,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback03Control.php",
                     "line": 17
                 },
-                "phase": "render",
+                "phase": "outside",
                 "effectiveness": "yes"
             }
         ],
@@ -1756,7 +1756,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "outside",
                 "effectiveness": "yes",
                 "line": 17,
                 "argument": null
@@ -1798,7 +1798,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback04Control.php",
                     "line": 17
                 },
-                "phase": "render",
+                "phase": "outside",
                 "effectiveness": "yes"
             }
         ],
@@ -1817,7 +1817,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "outside",
                 "effectiveness": "yes",
                 "line": 17,
                 "argument": null
@@ -1859,7 +1859,7 @@
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetFallback05Control.php",
                     "line": 17
                 },
-                "phase": "render",
+                "phase": "outside",
                 "effectiveness": "yes"
             }
         ],
@@ -1878,7 +1878,7 @@
         "mutations": [
             {
                 "kind": "setFile",
-                "phase": "render",
+                "phase": "outside",
                 "effectiveness": "yes",
                 "line": 17,
                 "argument": null

@@ -36,6 +36,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryChildPresenter
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryMiddleFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConditionalAfterUnconditionalPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConditionalCertaintyPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConstructorViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ControlArgumentDisagreeingControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ControlArgumentExplicitThisControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ControlArgumentForeignControl;
@@ -1283,15 +1284,14 @@ PHP;
 
 	// --- lifecycle views + mutation facts domain ---
 
-	public function testActionAndRenderMethodNamesAndEffectiveSetViewsYieldTheViewSet(): void
+	// Every path writes afterR last (afterRender() runs after each earlier write), so it is the only written view any
+	// path sends: the views written before it are overwritten on every path.
+	public function testActionAndRenderMethodNamesAndTheWrittenViewsPathsSendYieldTheViewSet(): void
 	{
 		$facts = $this->walk()->factsFor(LifecycleViewsPresenter::class);
 		$views = $facts->getViews();
 
-		self::assertSame(
-			['afterR', 'altBefore', 'conditional', 'default', 'detail', 'fromCheck', 'fromStartup', 'other'],
-			array_keys($views),
-		);
+		self::assertSame(['afterR', 'default', 'detail', 'other'], array_keys($views));
 		self::assertFalse($facts->hasOpenViewSet());
 
 		$file = $this->fileOf(LifecycleViewsPresenter::class);
@@ -1304,33 +1304,26 @@ PHP;
 		self::assertSame(['renderDetail'], $views['detail']->getSources());
 		self::assertSame(['actionOther'], $views['other']->getSources());
 
-		self::assertSame(Certainty::MAYBE, $views['conditional']->getCertainty());
-		$sources = $views['conditional']->getSources();
+		self::assertSame(Certainty::HAPPENS, $views['afterR']->getCertainty());
+		$sources = $views['afterR']->getSources();
 		self::assertCount(1, $sources);
 		self::assertInstanceOf(MutationFact::class, $sources[0]);
 		self::assertSame(MutationFact::KIND_SET_VIEW, $sources[0]->getKind());
-		self::assertSame(MutationFact::PHASE_ACTION, $sources[0]->getPhase());
-		self::assertSame([['file' => $file, 'line' => 29]], $views['conditional']->getSites());
-
-		self::assertSame(Certainty::HAPPENS, $views['fromStartup']->getCertainty());
-		self::assertSame(Certainty::HAPPENS, $views['fromCheck']->getCertainty());
-		self::assertSame(Certainty::HAPPENS, $views['altBefore']->getCertainty());
-		self::assertSame(Certainty::HAPPENS, $views['afterR']->getCertainty());
+		self::assertSame(MutationFact::PHASE_AFTER_RENDER, $sources[0]->getPhase());
+		self::assertSame([['file' => $file, 'line' => 44]], $views['afterR']->getSites());
 	}
 
 	public function testViewMutationsAreLifecycleOrderedAndPhaseTagged(): void
 	{
 		$facts = $this->walk()->factsFor(LifecycleViewsPresenter::class);
 
-		// checkRequirements shares the startup window: its first run precedes startup() and every
-		// rerun stays ahead of sendTemplate resolution; afterRender still lands on the file, so it
-		// stays effective even though it maps outside the dispatch phases.
+		// checkRequirements() runs in the startup step; afterRender() still precedes the view's resolution.
 		self::assertSame([
 			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_STARTUP, MutationFact::EFFECTIVE_YES, 14, 'fromStartup'],
 			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_STARTUP, MutationFact::EFFECTIVE_YES, 19, 'fromCheck'],
 			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_ACTION, MutationFact::EFFECTIVE_YES, 29, 'conditional'],
 			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_BEFORE_RENDER, MutationFact::EFFECTIVE_YES, 39, 'altBefore'],
-			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_OUTSIDE, MutationFact::EFFECTIVE_YES, 44, 'afterR'],
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_AFTER_RENDER, MutationFact::EFFECTIVE_YES, 44, 'afterR'],
 		], self::mutationTuples($facts->getMutations()));
 	}
 
@@ -1345,9 +1338,10 @@ PHP;
 		self::assertSame(MutationFact::EFFECTIVE_MAYBE, $mutations[0]->getEffectiveness());
 		self::assertSame('contested', $mutations[0]->getArgument());
 
+		// The write in beforeRender() sends the view on every path; the one in shutdown() changes nothing.
 		$views = $facts->getViews();
 		self::assertSame(['contested'], array_keys($views));
-		self::assertSame(Certainty::MAYBE, $views['contested']->getCertainty());
+		self::assertSame(Certainty::HAPPENS, $views['contested']->getCertainty());
 	}
 
 	public function testShutdownOnlyReachableViewMutationsAreIneffectiveAndExcludedFromViews(): void
@@ -1358,8 +1352,8 @@ PHP;
 		self::assertFalse($facts->hasOpenViewSet());
 
 		self::assertSame([
-			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_OUTSIDE, MutationFact::EFFECTIVE_NO, 13, 'never'],
-			[MutationFact::KIND_SET_ACTION, MutationFact::PHASE_OUTSIDE, MutationFact::EFFECTIVE_NO, 19, 'late'],
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SHUTDOWN, MutationFact::EFFECTIVE_NO, 13, 'never'],
+			[MutationFact::KIND_SET_ACTION, MutationFact::PHASE_SHUTDOWN, MutationFact::EFFECTIVE_NO, 19, 'late'],
 		], self::mutationTuples($facts->getMutations()));
 	}
 
@@ -1367,12 +1361,11 @@ PHP;
 	{
 		$facts = $this->walk()->factsFor(PublicShutdownHelperViewPresenter::class);
 
-		// Public visibility admits external callers at unprovable times, so shutdown-only in-class
-		// reachability proves nothing - MAYBE, not EFFECTIVE_NO, and the doubt reaches the private
-		// callee through the helper's own edge.
+		// A public method may also be called from outside at any time, so a write reached through it in shutdown()
+		// proves nothing - MAYBE, not EFFECTIVE_NO, the private callee included.
 		self::assertSame([
-			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_OUTSIDE, MutationFact::EFFECTIVE_MAYBE, 18, 'late'],
-			[MutationFact::KIND_SET_ACTION, MutationFact::PHASE_OUTSIDE, MutationFact::EFFECTIVE_MAYBE, 24, 'inner'],
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SHUTDOWN, MutationFact::EFFECTIVE_MAYBE, 18, 'late'],
+			[MutationFact::KIND_SET_ACTION, MutationFact::PHASE_SHUTDOWN, MutationFact::EFFECTIVE_MAYBE, 24, 'inner'],
 		], self::mutationTuples($facts->getMutations()));
 
 		$views = $facts->getViews();
@@ -1382,7 +1375,8 @@ PHP;
 		self::assertFalse($facts->hasOpenViewSet());
 	}
 
-	public function testLaterUnconditionalWriteOverwritesThePendingViewWithinOneMethod(): void
+	// actionDefault() sends switched, unless the signal after it writes final.
+	public function testALaterWriteOverwritesTheView(): void
 	{
 		$facts = $this->walk()->factsFor(OverwriteOrderViewPresenter::class);
 		$views = $facts->getViews();
@@ -1393,7 +1387,7 @@ PHP;
 		self::assertCount(1, $switchedSources);
 		self::assertInstanceOf(MutationFact::class, $switchedSources[0]);
 		self::assertSame(MutationFact::KIND_SET_ACTION, $switchedSources[0]->getKind());
-		self::assertSame(Certainty::HAPPENS, $views['switched']->getCertainty());
+		self::assertSame(Certainty::MAYBE, $views['switched']->getCertainty());
 		self::assertSame(Certainty::HAPPENS, $views['final']->getCertainty());
 
 		self::assertSame([
@@ -1428,7 +1422,7 @@ PHP;
 		self::assertCount(2, $targets);
 		self::assertSame(MutationFact::PHASE_BEFORE_RENDER, $targets[0]->getPhase());
 		self::assertSame(MutationFact::EFFECTIVE_YES, $targets[0]->getEffectiveness());
-		self::assertSame(MutationFact::PHASE_OUTSIDE, $targets[1]->getPhase());
+		self::assertSame(MutationFact::PHASE_SHUTDOWN, $targets[1]->getPhase());
 		// No too-late window for setFile: a shutdown-phase call still rewrites the rendered file.
 		self::assertSame(MutationFact::EFFECTIVE_YES, $targets[1]->getEffectiveness());
 
@@ -1442,7 +1436,7 @@ PHP;
 			],
 			[
 				MutationFact::KIND_SET_FILE,
-				MutationFact::PHASE_OUTSIDE,
+				MutationFact::PHASE_SHUTDOWN,
 				MutationFact::EFFECTIVE_YES,
 				18,
 				$dir . '/phase-shutdown.latte',
@@ -1452,19 +1446,51 @@ PHP;
 		self::assertSame([], $facts->getViews());
 	}
 
+	// A form callback runs on some requests only; the closure the form factory stores also runs where it is stored,
+	// in the factory no lifecycle path calls.
 	public function testFormCallbackMethodAndClosureAreSignalPhase(): void
 	{
 		$facts = $this->walk()->factsFor(FormCallbackViewPresenter::class);
 
 		self::assertSame([
-			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SIGNAL, MutationFact::EFFECTIVE_YES, 16, 'closureSaved'],
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SIGNAL, MutationFact::EFFECTIVE_MAYBE, 16, 'closureSaved'],
 			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SIGNAL, MutationFact::EFFECTIVE_YES, 24, 'saved'],
 		], self::mutationTuples($facts->getMutations()));
 
 		$views = $facts->getViews();
 		self::assertSame(['closureSaved', 'saved'], array_keys($views));
-		self::assertSame(Certainty::HAPPENS, $views['closureSaved']->getCertainty());
-		self::assertSame(Certainty::HAPPENS, $views['saved']->getCertainty());
+		self::assertSame(Certainty::MAYBE, $views['closureSaved']->getCertainty());
+		self::assertSame(Certainty::MAYBE, $views['saved']->getCertainty());
+	}
+
+	// run() sets the view after the constructor and the inject methods (LifecycleStepsParityTest): a view written
+	// there has no effect, and the file an inject method sets is what every action renders.
+	public function testTheConstructorAndInjectMethodsRunBeforeTheViewIsSet(): void
+	{
+		$facts = $this->walk()->factsFor(ConstructorViewPresenter::class);
+		$dir = dirname($this->fileOf(ConstructorViewPresenter::class));
+
+		self::assertSame(['default', 'edit'], array_keys($facts->getViews()));
+		self::assertSame([
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_CONSTRUCT, MutationFact::EFFECTIVE_NO, 17, 'fromConstructor'],
+			[MutationFact::KIND_SET_ACTION, MutationFact::PHASE_CONSTRUCT, MutationFact::EFFECTIVE_NO, 22, 'fromInject'],
+			[
+				MutationFact::KIND_SET_FILE,
+				MutationFact::PHASE_CONSTRUCT,
+				MutationFact::EFFECTIVE_YES,
+				27,
+				$dir . '/constructor-view.latte',
+			],
+		], self::mutationTuples($facts->getMutations()));
+
+		$discovery = $facts->getDiscovery();
+		self::assertNotNull($discovery);
+		foreach (['default', 'edit'] as $view) {
+			$candidates = $discovery->getViewCandidates()[$view];
+			self::assertCount(1, $candidates);
+			self::assertSame('App/constructor-view.latte', $candidates[0]->getPath());
+			self::assertTrue($candidates[0]->isChosen());
+		}
 	}
 
 	public function testControlsHaveNoViewAxisAndGetRenderAndSignalSetFilePhases(): void
