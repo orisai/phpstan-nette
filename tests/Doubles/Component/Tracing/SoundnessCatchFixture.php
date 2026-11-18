@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Doubles\Component\Tracing;
 
+use Closure;
 use LogicException;
 use Nette\Application\UI\Control;
 use Nette\Forms\Controls\TextInput;
@@ -18,6 +19,15 @@ final class SoundnessCatchFixture extends Control
 		} catch (LogicException $e) {
 			$input->getForm();
 		}
+	}
+
+	public function aClosureBoundToAnotherObject(Control $other): void
+	{
+		$input = new TextInput();
+		Closure::bind(function () use ($input): void {
+			$this->addComponent($input, 'bound');
+		}, $other, Control::class);
+		$input->getForm();
 	}
 
 	private function inner(TextInput $input): void

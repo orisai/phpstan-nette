@@ -1304,9 +1304,15 @@ final class Composer
 		}
 
 		$reason = sprintf('in a callback %s passes to a call, which may not run it', $frame->label());
-		foreach ($call->getArgs() as $arg) {
+		foreach ($call->getArgs() as $position => $arg) {
 			$closure = $arg->value;
 			if (!$closure instanceof Closure && !$closure instanceof ArrowFunction) {
+				continue;
+			}
+
+			if ($states !== [] && $this->rebinds($call, $arg, (int) $position, $frame, $states[0])) {
+				$states = $this->rebound($closure, $frame, $states);
+
 				continue;
 			}
 

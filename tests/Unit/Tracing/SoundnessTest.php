@@ -12,6 +12,7 @@ use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FirstClassCallables;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Generators;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Jumps;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\PropertyHooks;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Rebinding;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\References;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\ScopeReach;
 
@@ -180,6 +181,21 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame(['throw' => '', 'next' => 'afterTry, caught'], $this->trace($class, 'unknownClass'));
 		self::assertSame(['next' => 'afterTry, caught'], $this->trace($class, 'throwableCatchesAll'));
 		self::assertSame(['throw' => '', 'next' => 'afterTry, caught'], $this->trace($class, 'thrownByACallee'));
+	}
+
+	public function testAReboundClosureIsNotRunOnTheLexicalThis(): void
+	{
+		$class = Rebinding::class;
+		self::assertSame(
+			['next' => 'boundToThis:T (maybe), escaped:T,fn, opaque:unreadable:Closure::bind():@this,T,fn'],
+			$this->trace($class, 'boundToThis'),
+		);
+		self::assertSame(
+			['next' => 'escaped:T,fn, opaque:unreadable:Closure::bind():T,fn'],
+			$this->trace($class, 'boundToAnother'),
+		);
+		self::assertSame(['next' => 'escaped:T,fn'], $this->trace($class, 'scoped'));
+		self::assertSame(['next' => 'plain:T (maybe)'], $this->trace($class, 'plain'));
 	}
 
 	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void

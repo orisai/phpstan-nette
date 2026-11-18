@@ -13,6 +13,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallab
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GeneratorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GotoControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\PropertyHooksControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\RebindingControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ReferencesControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeReachControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\Suit;
@@ -147,6 +148,16 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame([
 			CatchesControl::class . '::render() Soundness/t.latte: afterInner (maybe), inner (maybe), outer (maybe)',
 		], $this->described(CatchesControl::class));
+	}
+
+	// A closure whose `$this` is bound to another object is not run with the renderer as `$this`: what it does to the
+	// other object's template is not the renderer's own.
+	public function testAReboundClosureIsNotRunOnTheLexicalThis(): void
+	{
+		self::assertSame([
+			RebindingControl::class . '::renderBoundToAnother() Soundness/t.latte: ',
+			RebindingControl::class . '::renderScoped() Soundness/t.latte: ',
+		], $this->described(RebindingControl::class));
 	}
 
 	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.

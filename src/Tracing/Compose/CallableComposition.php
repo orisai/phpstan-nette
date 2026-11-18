@@ -23,6 +23,7 @@ use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\StaticCall;
@@ -49,6 +50,7 @@ use function assert;
 use function count;
 use function in_array;
 use function is_string;
+use function ltrim;
 use function preg_match;
 use function spl_object_id;
 use function sprintf;
@@ -383,6 +385,107 @@ trait CallableComposition
 		}
 
 		return false;
+	}
+
+	// A closure handed where its `$this` may be bound to another object (`Closure::bind()` to anything but `$this`, a
+	// parameter PHPStan knows binds it, `@param-closure-this`) is not run as written: what it captured is out of sight.
+	private function rebinds(CallLike $call, Arg $arg, int $position, Frame $frame, PathState $state): bool
+	{
+		if (
+			$call instanceof StaticCall
+			&& $call->class instanceof Name
+			&& strtolower(ltrim($call->class->toString(), '\\')) === 'closure'
+			&& $call->name instanceof Identifier
+			&& $call->name->toLowerString() === 'bind'
+		) {
+			$bound = $call->getArgs()[1]->value ?? null;
+
+			return $position === 0
+				&& !($bound instanceof Variable && $bound->name === 'this' && !$frame->isForeign() && !$frame->isFree());
+		}
+
+		$parameters = $this->calleeParameters($call, $frame, $state);
+		foreach ($parameters ?? [] as $index => $parameter) {
+			if (
+				($arg->name === null ? $index === $position : $parameter->getName() === $arg->name->toString())
+				&& $parameter instanceof ExtendedParameterReflection
+				&& $parameter->getClosureThisType() !== null
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function rebound(Expr $closure, Frame $frame, array $states): array
+	{
+		$out = [];
+		foreach ($states as $state) {
+			$ids = [];
+			foreach (Values::of($closure, $frame, $state, $this->hooks) as $id => $_) {
+				if (ValueId::isCallable($id) && $state->fields($id) !== []) {
+					$ids[$id] = true;
+				}
+			}
+
+			$out[] = $ids === [] ? $state : $this->hooks->escaped($ids, $frame, $state);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * @return list<ParameterReflection>|null
+	 */
+	private function calleeParameters(CallLike $call, Frame $frame, PathState $state): ?array
+	{
+		if ($call instanceof FuncCall) {
+			$function = $this->resolveFunction($call);
+
+			return $function === null ? null : $function->getVariants()[0]->getParameters();
+		}
+
+		if ($call instanceof New_) {
+			$class = $call->class instanceof Name && $this->reflectionProvider->hasClass($call->class->toString())
+				? $this->reflectionProvider->getClass($call->class->toString())
+				: null;
+			$name = '__construct';
+		} elseif ($call instanceof StaticCall) {
+			$class = $call->class instanceof Name ? $this->namedClass($call->class->toString(), $frame) : null;
+			$name = $call->name instanceof Identifier ? $call->name->toString() : null;
+		} elseif ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) {
+			$class = $call->var instanceof Variable && $call->var->name === 'this' && !$frame->isFree()
+				? $frame->getEntryClass()
+				: $this->receiverClass($call->var, $frame, $state);
+			$name = $call->name instanceof Identifier ? $call->name->toString() : null;
+		} else {
+			return null;
+		}
+
+		return $class !== null && $name !== null && $class->hasNativeMethod($name)
+			? $class->getNativeMethod($name)->getVariants()[0]->getParameters()
+			: null;
+	}
+
+	private function namedClass(string $name, Frame $frame): ?ClassReflection
+	{
+		$lower = strtolower($name);
+		if ($lower === 'static' || $lower === 'self' || $lower === 'parent') {
+			if ($frame->isFree()) {
+				return null;
+			}
+
+			return $lower === 'static'
+				? $frame->getEntryClass()
+				: ($lower === 'self' ? $frame->getLexicalClass() : $frame->getLexicalClass()->getParentClass());
+		}
+
+		return $this->reflectionProvider->hasClass($name) ? $this->reflectionProvider->getClass($name) : null;
 	}
 
 	// call_user_func() and call_user_func_array() invoke the callable they are given, once, with the arguments given.
@@ -929,9 +1032,15 @@ trait CallableComposition
 		}
 
 		$reason = sprintf('in a callback %s passes to a call, which may not run it', $frame->label());
-		foreach ($call->getArgs() as $arg) {
+		foreach ($call->getArgs() as $position => $arg) {
 			$value = $arg->value;
 			if ($arg->unpack || $value instanceof Closure || $value instanceof ArrowFunction) {
+				continue;
+			}
+
+			if ($states !== [] && $this->rebinds($call, $arg, (int) $position, $frame, $states[0])) {
+				$states = $this->rebound($value, $frame, $states);
+
 				continue;
 			}
 
