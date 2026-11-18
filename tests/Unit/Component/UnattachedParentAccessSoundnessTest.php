@@ -54,6 +54,8 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 				],
 				// aFirstClassCallableCreatedOnlyAttachesNothing()
 				[self::certain(), 31, self::certainTip()],
+				// aFinallyBlockRunsOnTheReturn()
+				[self::certain(), 40, self::certainTip()],
 			],
 		);
 	}

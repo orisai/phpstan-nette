@@ -2017,13 +2017,22 @@ final class Composer
 			return $out;
 		}
 
-		$after = $this->program($finally, $frame, $out->states(Flow::NEXT));
-		$out->take(Flow::NEXT);
-		foreach ($after->buckets() as $bucket) {
-			$out->addAll($bucket, $after->states($bucket), $reason);
+		// A finally block runs on every way out of the try but exit; one it leaves by itself replaces the pending one.
+		$left = new Flow();
+		foreach ($out->buckets() as $bucket) {
+			if ($bucket === Flow::EXIT) {
+				$left->addAll($bucket, $out->states($bucket), $reason);
+
+				continue;
+			}
+
+			$after = $this->program($finally, $frame, $out->states($bucket));
+			foreach ($after->buckets() as $leaving) {
+				$left->addAll($leaving === Flow::NEXT ? $bucket : $leaving, $after->states($leaving), $reason);
+			}
 		}
 
-		return $out;
+		return $left;
 	}
 
 	// The paths a statement or call of a try body leaves: any of them may be where a call throws, for a domain that asks
