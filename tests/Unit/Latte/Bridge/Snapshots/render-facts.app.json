@@ -10349,14 +10349,6 @@
                 "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/opaque.latte",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
-                    "line": 91
-                }
-            },
-            {
-                "fileArgPresent": true,
-                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/opaque.latte",
-                "site": {
-                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
                     "line": 97
                 }
             },
@@ -10624,12 +10616,6 @@
         "openFilterSites": [
             {
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
-                "line": 90,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderByReference()",
-                "reason": "unread call"
-            },
-            {
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
                 "line": 65,
                 "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCallable()",
                 "reason": "unread call"
@@ -10697,12 +10683,6 @@
         ],
         "functions": [],
         "openFunctionSites": [
-            {
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
-                "line": 90,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderByReference()",
-                "reason": "unread call"
-            },
             {
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
                 "line": 65,
@@ -10891,44 +10871,6 @@
                         "type": "variable",
                         "reason": "unread call",
                         "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderInterface()"
-                    }
-                ],
-                "lateFilters": [],
-                "lateFunctions": [],
-                "variables": [],
-                "lateVariables": [],
-                "alternatives": [],
-                "engine": false,
-                "tags": [],
-                "lateTags": []
-            },
-            {
-                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderByReference()",
-                "view": null,
-                "file": "App/Opaque/opaque.latte",
-                "conventional": false,
-                "filters": [],
-                "functions": [],
-                "openings": [
-                    {
-                        "type": "filter",
-                        "reason": "unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderByReference()"
-                    },
-                    {
-                        "type": "function",
-                        "reason": "unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderByReference()"
-                    },
-                    {
-                        "type": "tag",
-                        "reason": "unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderByReference()"
-                    },
-                    {
-                        "type": "variable",
-                        "reason": "unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderByReference()"
                     }
                 ],
                 "lateFilters": [],

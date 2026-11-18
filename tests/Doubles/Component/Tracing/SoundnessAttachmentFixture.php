@@ -114,6 +114,37 @@ final class SoundnessAttachmentFixture extends Control
 		$input->getForm();
 	}
 
+	public function anOutParameterAttached(): void
+	{
+		$input = null;
+		$this->createAttached($input);
+		$input->getForm();
+	}
+
+	public function anOutParameterDetached(): void
+	{
+		$input = null;
+		$this->createDetached($input);
+		$input->getForm();
+	}
+
+	/**
+	 * @param-out TextInput $component
+	 */
+	private function createAttached(?TextInput &$component): void
+	{
+		$component = new TextInput();
+		$this->addComponent($component, 'out');
+	}
+
+	/**
+	 * @param-out TextInput $component
+	 */
+	private function createDetached(?TextInput &$component): void
+	{
+		$component = new TextInput();
+	}
+
 	/**
 	 * @return Generator<int>
 	 */

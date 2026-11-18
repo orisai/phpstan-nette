@@ -63,6 +63,9 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 				// aGeneratorIteratedInPlaceAttaches(): none
 				// aGeneratorNotIteratedMayAttachLater()
 				[self::possibly(), 114, self::possiblyTip($unread)],
+				// anOutParameterAttached(): none
+				// anOutParameterDetached(): what the callee leaves in it is not known to be the only object
+				[self::possibly(), 128, self::possiblyTip('the receiver may be another component')],
 			],
 		);
 	}
