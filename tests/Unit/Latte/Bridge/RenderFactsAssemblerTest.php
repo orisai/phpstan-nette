@@ -46,6 +46,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ControlArgumentStandal
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ControlSetFilePhaseFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleHelperTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleTerminationPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DeadOverrideControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DynamicViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FormCallbackViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GenericBaseControlDescendantFixture;
@@ -1560,6 +1561,28 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		], self::mutationTuples($facts->getMutations()));
 		self::assertSame(['base', 'default', 'kept', 'replaced'], array_keys($facts->getViews()));
 		self::assertSame([WiringPresenter::class . '::replacedSaved()'], $facts->getRenderTargetOpeners());
+	}
+
+	// The template class and the control createTemplate() is given come from the methods the trace runs: an ancestor's
+	// override the class's own does not call and a static method nothing calls name nothing (TemplateClassParityTest),
+	// a library's override calling parent::createTemplate() gives the factory the control itself, and an override
+	// creating the template by an injected factory without arguments gives it none.
+	public function testTheTemplateClassAndTheControlComeFromTheMethodsTheTraceRuns(): void
+	{
+		$dead = $this->walk()->factsFor(DeadOverrideControl::class);
+		self::assertSame([], $dead->getTemplateClassCandidates());
+		$templateClass = $dead->getTemplateClass();
+		self::assertNotNull($templateClass);
+		self::assertSame(TemplateClassFact::CHANNEL_TEMPLATE_FLOOR, $templateClass->getChannel());
+
+		self::assertSame(
+			PhpRenderFacts::CONTROL_SELF,
+			$this->walk()->factsFor(GenericBaseControlDescendantFixture::class)->getCreateTemplateControl(),
+		);
+		self::assertSame(
+			PhpRenderFacts::CONTROL_NONE,
+			$this->walk()->factsFor(ProjectMenuControl::class)->getCreateTemplateControl(),
+		);
 	}
 
 	public function testNonLifecycleReachableSetFileFallsToOutsidePhaseAndStaysEffective(): void
