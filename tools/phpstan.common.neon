@@ -58,6 +58,12 @@ parameters:
 			tooWideThrowType: true
 
 	ignoreErrors:
+		# The PHP 8.5 fixtures do not parse as the PHP the analysis is fixed to; their tests parse them as PHP 8.5.
+		-
+			identifier: class.notFound
+			paths:
+				- ../tests/Unit/Tracing/SoundnessPhp85Test.php
+				- ../tests/Unit/Latte/Bridge/Tracing/SoundnessPhp85Test.php
 		# The analysis runs for PHP 8, the code also runs on PHP 7.4: there substr() returns false where PHP 8
 		# returns '', and ReflectionProperty has no getAttributes().
 		-

@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Tracing\Compose;
 
 use OriPhpstan\Nette\Tracing\Ir\CallableCreation;
 use OriPhpstan\Nette\Tracing\Ir\Leaf;
+use OriPhpstan\Nette\Tracing\Summary\SummaryBuilder;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -86,6 +87,10 @@ final class Values
 			}
 
 			return $ids;
+		}
+
+		if ($expr instanceof Expr\BinaryOp\Pipe) {
+			return self::of(SummaryBuilder::piped($expr), $frame, $state, $hooks, $assignedTo);
 		}
 
 		if (CallableCreation::creates($expr)) {
