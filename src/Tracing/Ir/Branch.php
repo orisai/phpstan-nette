@@ -2,7 +2,8 @@
 
 namespace OriPhpstan\Nette\Tracing\Ir;
 
-// Exactly one arm runs; an if without else and a switch without default end in an empty arm.
+// Exactly one arm runs; an if without else and a switch without default end in an empty arm, a match without default
+// in one throwing.
 final class Branch implements Node
 {
 
@@ -11,6 +12,8 @@ final class Branch implements Node
 	public const KIND_SWITCH = 'switch';
 
 	public const KIND_EXPRESSION = 'expression';
+
+	public const KIND_MATCH = 'match';
 
 	/** @var self::KIND_* */
 	private string $kind;

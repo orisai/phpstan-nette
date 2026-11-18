@@ -11,6 +11,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\CallableValues;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Conditions;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FinallyBlocks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FirstClassCallables;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\PropertyHooks;
@@ -98,6 +99,25 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame(['next' => 'shortSet:T'], $this->trace($class, 'shortSet'));
 		self::assertSame(['next' => 'promotedSet:T'], $this->trace($class, 'promoted'));
 		self::assertSame(['next' => 'held:T, holderGet:T'], $this->trace($class, 'onAnObject'));
+	}
+
+	public function testALaterConditionRunsOnlyWhenTheEarlierOnesDidNotMatch(): void
+	{
+		$class = Conditions::class;
+		self::assertSame(
+			['next' => 'a (maybe), b (maybe), first, second (maybe)'],
+			$this->trace($class, 'elseifCondition'),
+		);
+		self::assertSame(['next' => 'a'], $this->trace($class, 'elseifAfterATrueCondition'));
+		self::assertSame(
+			['next' => 'afterMatch, second (maybe), third (maybe)'],
+			$this->trace($class, 'matchArmCondition'),
+		);
+		self::assertSame(['throw' => '', 'next' => 'afterMatch, one'], $this->trace($class, 'matchWithoutDefault'));
+		self::assertSame(
+			['next' => 'one (maybe), second (maybe), two (maybe)'],
+			$this->trace($class, 'switchCaseCondition'),
+		);
 	}
 
 	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void

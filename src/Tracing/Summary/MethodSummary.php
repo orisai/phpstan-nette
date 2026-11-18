@@ -93,11 +93,12 @@ final class MethodSummary
 			if ($node instanceof Leaf) {
 				$leaves[] = [$node->getStmt(), $conditional];
 			} elseif ($node instanceof Branch) {
-				if ($node->getKind() === Branch::KIND_EXPRESSION) {
+				if ($node->getKind() === Branch::KIND_EXPRESSION || $node->getKind() === Branch::KIND_MATCH) {
 					continue;
 				}
 
 				foreach ($node->getArms() as $arm) {
+					self::collectLeaves($arm->getTest(), true, $leaves);
 					self::collectLeaves($arm->getBody(), true, $leaves);
 				}
 			} elseif ($node instanceof Loop) {

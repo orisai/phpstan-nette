@@ -46,7 +46,7 @@ ordered program of `Ir` nodes, built from the syntax alone — no `Scope`, no as
 | --- | --- |
 | `Leaf` | a statement a domain may read an effect off (an expression, `return`, `echo`, `unset`, `static`), and a condition or loop header (`if`, `elseif`, `switch`, `while`, `do`, `for`, `foreach`) as an expression statement after its calls |
 | `CallSite` | a method, static or named function call, in evaluation order: receiver and arguments first, so `$this->c($this->b())` is `b` then `c`, and every call of a statement precedes its `Leaf` |
-| `Branch` | `if`/`elseif`/`else` (each arm with its condition, a missing `else` an empty arm), `switch` (each case an arm with the condition `subject == case`, falling through until a `break`, `continue`, `return`, `throw` or `exit` ends it, a missing `default` an empty arm), and in expressions a `?:`, `??`, `??=`, `&&`, `\|\|`, `and`, `or` operand or a `match` arm that may not run, a nullsafe call (its arm with the condition `receiver !== null`, its arguments' calls inside) and a call a nullsafe operator in its chain may cut short (`$a?->b->c()`) |
+| `Branch` | `if`/`elseif`/`else` (each arm with its condition, a missing `else` an empty arm), `switch` (each case an arm with the condition `subject == case`, falling through until a `break`, `continue`, `return`, `throw` or `exit` ends it, a missing `default` an empty arm), `match` (an arm per condition with `subject === condition`, a missing `default` an arm throwing), and in expressions a `?:`, `??`, `??=`, `&&`, `\|\|`, `and`, `or` operand that may not run, a nullsafe call (its arm with the condition `receiver !== null`, its arguments' calls inside) and a call a nullsafe operator in its chain may cut short (`$a?->b->c()`); the condition of an `elseif`, a later `case` or `match` arm is the arm's test, which runs only on the paths no earlier arm took |
 | `Loop` | `for`, `foreach`, `while` (zero or more runs), `do` (at least one) |
 | `TryNode` | `try` with its `catch` blocks and `finally` |
 | `Jump` | `return`, `throw`, `exit`, `break n`, `continue n` |
@@ -356,8 +356,9 @@ domain's terminating call (`abort:<kind>`):
   it) — after the body ran, as it may change a traced value before it ends the request; a call handed nothing traced
   is not entered but still ends the path when it is a static call on a named class or its name is one
   `mayTerminate()` admits (a never-returning instance method of another object handed nothing runs on); a call already on the stack is not entered;
-- a `Branch` runs each arm a path can take: the hooks decide an arm's condition per path (`condition()`: true,
-  false, or undecided), a decided-true arm closes the later ones, a switch arm falling through feeds the next;
+- a `Branch` runs each arm a path can take: the paths no earlier arm took run the arm's test, the hooks decide its
+  condition per path (`condition()`: true, false, or undecided), a decided-true arm closes the later ones, a switch
+  arm falling through feeds the next;
 - a `Loop` joins the paths skipping it with those running the body once (a `do` loop runs it), a `break` or
   `continue` leaves it, a deeper one counts down;
 - a `TryNode` runs the body, then each `catch` from the paths entering the `try` and those thrown in it, then the

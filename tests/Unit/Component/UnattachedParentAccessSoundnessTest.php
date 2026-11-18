@@ -55,6 +55,11 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 				[self::possibly(), 52, self::possiblyTip($attached . '; ' . $unread)],
 				// aClosureWrittenTwiceMayAttach()
 				[self::possibly(), 74, self::possiblyTip($attached . '; ' . $unread)],
+				// anElseifConditionMayAttach(): the if arm runs before the elseif condition attaches it
+				[self::certain(), 81, self::certainTip()],
+				[self::possibly(), 86, self::possiblyTip($attached)],
+				// aMatchArmConditionMayAttach()
+				[self::possibly(), 97, self::possiblyTip($attached)],
 			],
 		);
 	}

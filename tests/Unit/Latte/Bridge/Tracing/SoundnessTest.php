@@ -10,6 +10,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\CallableValuesControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ConditionsControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FinallyControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallableControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
@@ -39,6 +40,17 @@ final class SoundnessTest extends PHPStanTestCase
 			FirstClassCallableControl::class . '::renderInvoked() Soundness/t.latte: assigned',
 			FirstClassCallableControl::class . '::renderLater() Soundness/t.latte: ; late: late',
 		], $this->described(FirstClassCallableControl::class));
+	}
+
+	// The condition of an elseif, a later match arm or a later case runs only when no earlier one matched; the first
+	// condition runs on every path.
+	public function testALaterConditionRunsOnlyWhenTheEarlierOnesDidNotMatch(): void
+	{
+		self::assertSame([
+			ConditionsControl::class . '::renderElseif() Soundness/t.latte: first, inElseif (maybe), inIf (maybe), second (maybe)',
+			ConditionsControl::class . '::renderMatch() Soundness/t.latte: second (maybe)',
+			ConditionsControl::class . '::renderSwitch() Soundness/t.latte: second (maybe)',
+		], $this->described(ConditionsControl::class));
 	}
 
 	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.

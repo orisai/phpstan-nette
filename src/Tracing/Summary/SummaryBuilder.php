@@ -22,6 +22,7 @@ use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
 use PhpParser\Node\Expr\BinaryOp\LogicalOr;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
@@ -121,8 +122,8 @@ final class SummaryBuilder
 			$program = self::evaluated($stmt->cond, $closures);
 			$arms = [new Arm($stmt->cond, self::statements($stmt->stmts, $closures))];
 			foreach ($stmt->elseifs as $elseif) {
-				$program = array_merge($program, self::evaluated($elseif->cond, $closures));
-				$arms[] = new Arm($elseif->cond, self::statements($elseif->stmts, $closures));
+				$test = self::evaluated($elseif->cond, $closures);
+				$arms[] = new Arm($elseif->cond, self::statements($elseif->stmts, $closures), false, $test);
 			}
 
 			$arms[] = new Arm(null, $stmt->else === null ? [] : self::statements($stmt->else->stmts, $closures));
@@ -145,11 +146,11 @@ final class SummaryBuilder
 					continue;
 				}
 
-				$program = array_merge($program, self::calls($case->cond, $closures));
 				$arms[] = new Arm(
 					new Equal($stmt->cond, $case->cond, $case->getAttributes()),
 					$body,
 					$fallsThrough,
+					self::calls($case->cond, $closures),
 				);
 			}
 
@@ -410,16 +411,31 @@ final class SummaryBuilder
 		if ($expr instanceof Match_) {
 			$program = self::calls($expr->cond, $closures);
 			$arms = [];
+			$default = null;
 			foreach ($expr->arms as $arm) {
-				foreach ($arm->conds ?? [] as $cond) {
-					$program = array_merge($program, self::calls($cond, $closures));
+				$body = self::calls($arm->body, $closures);
+				if ($arm->body instanceof Throw_) {
+					$body[] = new Jump(Jump::THROW);
 				}
 
-				$arms[] = new Arm(null, self::calls($arm->body, $closures));
+				if ($arm->conds === null) {
+					$default = new Arm(null, $body);
+
+					continue;
+				}
+
+				foreach ($arm->conds as $cond) {
+					$arms[] = new Arm(
+						new Identical($expr->cond, $cond, $cond->getAttributes()),
+						$body,
+						false,
+						self::calls($cond, $closures),
+					);
+				}
 			}
 
-			$arms[] = new Arm(null, []);
-			$program[] = new Branch(Branch::KIND_EXPRESSION, $arms);
+			$arms[] = $default ?? new Arm(null, [new Jump(Jump::THROW)]);
+			$program[] = new Branch(Branch::KIND_MATCH, $arms);
 
 			return $program;
 		}
