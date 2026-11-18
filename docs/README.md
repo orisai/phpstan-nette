@@ -1285,7 +1285,15 @@ The shape of a form — its children, their classes and values — is inferred w
 | `dumpFormValues()`, `assertFormValues()` output                               | `orisai.nette.forms.formValuesDump`, `orisai.nette.forms.formValuesAssert`         | [debugging](#forms-debugging)                           |
 | Divergence of two resolution strategies                                       | `orisai.nette.forms.shadowDivergence`              | maintainers only, `forms.internals.indexShadowCompare`  |
 | `getPresenter()`, `getForm()` and similar on a component not attached yet     | `orisai.nette.component.unattachedParentAccess`    | always throws; `component.enabled`                      |
+| The same where the component is not attached on some path reaching the call  | `orisai.nette.component.possiblyUnattachedParentAccess` | may throw; the tip names why; `component.enabled`  |
 | `action*()`, `render*()`, `handle*()` returning a value                       | `orisai.nette.component.magicMethodReturnType`     | must return `void` or `never`; `component.enabled`      |
+
+Whether a component is attached is traced along the paths of the method holding the call, into the methods,
+classes and files it calls — the component's own methods and constructor included, vendor code too — so a component
+attached by a helper of another file is not reported, and one a helper only reads still is. A call the analysis
+cannot read (a dynamic method name, a method a subclass may override, an abstract hook), a component stored where the
+analysis cannot follow it and then a call, an attach on some paths only, a loop or a `catch` make the access possibly
+throwing rather than certainly.
 
 #### Forms limitations
 

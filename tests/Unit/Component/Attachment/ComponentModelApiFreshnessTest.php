@@ -27,6 +27,7 @@ use ReflectionMethod;
 use ReflectionNamedType;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use function array_keys;
 use function array_merge;
 use function array_slice;
 use function count;
@@ -81,6 +82,39 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 		);
 		self::assertTrue(
 			(new ReflectionMethod(Component::class, AttachmentTransitions::SET_PARENT))->isPublic(),
+		);
+	}
+
+	// The modelled component-model and nette/application methods that move a parent: each is a transition of the
+	// attachment domain or reviewed as moving none of the components a traced body creates (run() is the presenter's
+	// lifecycle, __clone() runs on the copy, offsetUnset() detaches a child the trace does not name).
+	public function testEveryModelledMethodMovingAParentIsReviewed(): void
+	{
+		$moving = [];
+		foreach ([Component::class, Container::class, UiComponent::class, Control::class, Presenter::class] as $class) {
+			foreach ((new ReflectionClass($class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+				$file = $method->getFileName();
+				if ($file === false) {
+					continue;
+				}
+
+				$source = implode('', array_slice(
+					explode("\n", FileSystem::read($file)),
+					(int) $method->getStartLine() - 1,
+					(int) $method->getEndLine() - (int) $method->getStartLine() + 1,
+				));
+				$pattern = '~->parent\s*=|setParent\(|addComponent\(|removeComponent\(|->components\[[^\]]*\]\s*=|unset\(\$this->components~';
+				if (preg_match($pattern, $source) === 1) {
+					$moving[$method->getName()] = true;
+				}
+			}
+		}
+
+		$names = array_keys($moving);
+		sort($names);
+		self::assertSame(
+			['__clone', 'addComponent', 'getComponent', 'offsetSet', 'offsetUnset', 'removeComponent', 'run', 'setParent'],
+			$names,
 		);
 	}
 

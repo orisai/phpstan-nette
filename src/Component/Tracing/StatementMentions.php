@@ -472,9 +472,7 @@ final class StatementMentions
 		}
 
 		foreach (self::children($node) as $sub) {
-			if ($sub instanceof Node) {
-				$this->walk($sub, true, $conditional);
-			}
+			$this->walk($sub, true, $conditional);
 		}
 
 		if ($escape && $node instanceof Expr) {

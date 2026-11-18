@@ -16,9 +16,13 @@ A tracer extension is the code driving a `Composer` over a class, with the hooks
 - `TraceHooks` — everything a domain or a framework model adds to control flow: the effects of a statement
   (`leaf()`), the objects an expression names (`value()`), whether a call hands over a traced value (`handsOver()`), a
   tested model of vendor methods (`models()`, `boundaryCall()`, `callsBack()`), terminating methods (`terminates()`,
-  `mayTerminate()`), branch conditions it decides (`condition()`), event handlers (`eventHandlers()`), and what
-  happens to values the trace loses sight of (`opaqueCall()`, `escaped()`);
-- `DomainState` — what the extension knows on one path, joined where paths meet;
+  `mayTerminate()`), branch conditions it decides (`condition()`), event handlers (`eventHandlers()`), what
+  happens to values the trace loses sight of (`opaqueCall()`, `escaped()`), objects of its own a `new` creates
+  whether or not a traced value is handed to the constructor (`allocation()`), the paths reaching a call before it
+  runs (`beforeCall()`), and whether a call resolving to a method may run an override the trace does not read
+  (`mayOverride()`);
+- `DomainState` — what the extension knows on one path, joined where paths meet; a `ConvergingState` asks for every
+  way into a block (below, [Composing paths](#composing-paths));
 - `PathState` variables — the extension's own state that keeps paths apart (a presenter's action and view);
 - `ValueId` — the core's identities (the traced object, allocations); an extension names its own objects by any
   string without the core's `@` prefix.
@@ -27,9 +31,10 @@ The core never names a framework concept: the Nette lifecycle (`NetteTracing\Lif
 through `invoke()`/`invokeNamed()`, the Nette model (`NetteTracing\NetteModel`) answers `models()`, `boundaryCall()`,
 `callsBack()`, `terminates()` and `condition()` for the Latte hooks, and SmartObject events
 (`NetteTracing\SmartObjectEvents`) answer `eventHandlers()`. An extension is composed in code by the area that
-needs it, as the Latte domain composes `LatteTraceHooks` over the Nette model; there is no registry of extensions
-through DI yet, so another cross-method concept (forms, the component tree) is added the same way, by its own hooks
-over the same core.
+needs it, as the Latte domain composes `LatteTraceHooks` over the Nette model and the component attachment domain
+`AttachmentTraceHooks` ([below](#the-component-attachment-domain)); there is no registry of extensions through DI yet,
+so another cross-method concept (forms, the component tree) is added the same way, by its own hooks over the same
+core.
 
 ## Method summaries
 
@@ -41,7 +46,7 @@ ordered program of `Ir` nodes, built from the syntax alone — no `Scope`, no as
 | --- | --- |
 | `Leaf` | a statement a domain may read an effect off (an expression, `return`, `echo`, `unset`, `static`), and a condition or loop header (`if`, `elseif`, `switch`, `while`, `do`, `for`, `foreach`) as an expression statement after its calls |
 | `CallSite` | a method, static or named function call, in evaluation order: receiver and arguments first, so `$this->c($this->b())` is `b` then `c`, and every call of a statement precedes its `Leaf` |
-| `Branch` | `if`/`elseif`/`else` (each arm with its condition, a missing `else` an empty arm), `switch` (each case an arm with the condition `subject == case`, falling through until a `break`, `continue`, `return`, `throw` or `exit` ends it, a missing `default` an empty arm), and in expressions a `?:`, `??`, `??=`, `&&`, `\|\|`, `and`, `or` operand or a `match` arm that may not run |
+| `Branch` | `if`/`elseif`/`else` (each arm with its condition, a missing `else` an empty arm), `switch` (each case an arm with the condition `subject == case`, falling through until a `break`, `continue`, `return`, `throw` or `exit` ends it, a missing `default` an empty arm), and in expressions a `?:`, `??`, `??=`, `&&`, `\|\|`, `and`, `or` operand or a `match` arm that may not run, a nullsafe call (its arm with the condition `receiver !== null`, its arguments' calls inside) and a call a nullsafe operator in its chain may cut short (`$a?->b->c()`) |
 | `Loop` | `for`, `foreach`, `while` (zero or more runs), `do` (at least one) |
 | `TryNode` | `try` with its `catch` blocks and `finally` |
 | `Jump` | `return`, `throw`, `exit`, `break n`, `continue n` |
@@ -199,7 +204,12 @@ call is handed — its receiver (`$this` for a call on `self`, `static` or `pare
 - `limit`: the depth (64 bodies) or the vendor budget (below) is spent;
 - `unbound`: the body is entered, but these arguments are not bound to a parameter it traces — passed by reference,
   collected by a variadic parameter, unpacked — so they may have changed when it returns (a first-party callee as a
-  vendor one).
+  vendor one);
+- `overridable`: the body is entered, but the hooks' `mayOverride()` says an override the trace does not read may
+  run instead — a call on `$this` or `static::` in a body of the traced object, or on a receiver the domain typed
+  (`receiverClass()`) rather than one the trace created; the paths running the read body and those handing the
+  call's values to the override join. The Latte domain never asks for it: each concrete renderer is traced for its
+  own class.
 
 An internal function changes what it is handed only through a by-reference parameter or a callable it runs: only those
 arguments are handed, and every argument when it takes a callable (`call_user_func()`, `array_map()`). So does a method
@@ -313,6 +323,16 @@ domain's terminating call (`abort:<kind>`):
 - paths leaving the same way with the same lifecycle variables join: what one of them lacks becomes maybe, with the
   reason `conditionally in Class::method()` of the body holding the construct.
 
+A domain whose state is a `ConvergingState` (`covers()`) gets every way into a block: a loop body runs again while its
+entry does not cover the domain state a run leaves for the next one (as it already does for locals and fields), and a
+`catch` starts also from the paths after every statement and call of its `try` in the same body, any of which may be
+where an exception is thrown. The component attachment domain asks for it; the Latte domain does not (its observations
+are created per run, so a re-run would duplicate them).
+
+A `new` of a class the hooks' `allocation()` claims creates an allocation whether or not a traced value is handed to
+its constructor, with the domain's state for it; the constructor, when there is one, is then dispatched like any call
+on the new object.
+
 A function, and a script's top level (`invokeScript()`), is composed in a frame without a class (`Frame::isFree()`):
 its entry and lexical class are a class without members (`stdClass`), so no call on `$this`, `self`, `static` or
 `parent` resolves, and its label names it (`fill()`, the script's path). A function entered through a call binds its
@@ -424,6 +444,27 @@ wiring) read the statements.
   render's parameters) sets the variable with the type `AssignedValueTyper` reads off the expression without a
   scope; joins keep `always` where every path assigns it and union the types, an assignment after a render is late
   for it, a dynamic name or an unreadable array opens the variable set ([latte.md](latte.md#template-variables-assigned-in-php)).
+
+## The component attachment domain
+
+`src/Component/Tracing/` traces one body at a time for the parent accessor calls in it
+([component.md](component.md)): `AttachmentTracer` drives a `Composer` over the method, function or closure from a
+state in which nothing is known of its parameters, `AttachmentTraceHooks` over the Nette model:
+
+- `allocation()` creates every component a `new` makes detached (and follows objects without a constructor, so a
+  component stored into one stays in sight); `boundaryCall()` applies the component model's transitions
+  (`AttachmentTransitions`), `leaf()` the component model's `offsetSet()`; a strong update needs the one object an
+  expression is on every path (`exactOf()`: a must-alias map of locals and call results kept in
+  `AttachmentTraceState`, each entry checked against the core's locals), otherwise each object it may be gets the
+  attachment added;
+- `leaf()` also reads where a statement lets objects out of sight (`StatementMentions`: a store the core does not
+  keep, a closure capture, a reference, a conversion, an internal function keeping its argument), `opaqueCall()` and
+  `escaped()` what calls the trace does not read are handed; such an object may be attached by any later call
+  (`beforeCall()`);
+- `beforeCall()` records, for each accessor call of the traced body itself, what its receiver may be
+  (`AttachmentVerdict`); `condition()` decides `$x !== null` for an object the trace knows, so the nullsafe
+  `$parent?->addComponent($this)` in a constructor runs for a parent the caller passes;
+- `mayOverride()` is true for a first-party method that is neither private nor final on a class that is not final.
 
 ## Known limitations
 
