@@ -38,10 +38,7 @@ use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\MagicConst\Dir;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
-use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
-use PhpParser\Node\Stmt\Return_;
-use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
@@ -56,7 +53,6 @@ use PHPStan\Type\Type;
 use function count;
 use function dirname;
 use function in_array;
-use function is_string;
 use function ltrim;
 use function realpath;
 use function strpos;
@@ -72,8 +68,6 @@ final class TemplateRecognizer
 	public const CREATE_TEMPLATE_METHOD = 'createTemplate';
 
 	public const GET_TEMPLATE_METHOD = 'getTemplate';
-
-	private const RENDER_METHODS = ['render', 'rendertostring'];
 
 	public const TEMPLATE_PROPERTY = 'template';
 
@@ -290,55 +284,6 @@ final class TemplateRecognizer
 		$fqcn = ltrim($className, '\\');
 
 		return $this->hasClass($fqcn) ? $this->reflectionProvider->getClass($fqcn) : null;
-	}
-
-	/**
-	 * @return array<string, true>
-	 */
-	public function templateProvenancedLocals(
-		ClassMethod $method,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass
-	): array
-	{
-		$templateLocals = [];
-		if ($method->stmts === null) {
-			return $templateLocals;
-		}
-
-		foreach ((new NodeFinder())->findInstanceOf($method->stmts, Assign::class) as $assign) {
-			if (
-				$assign->var instanceof Variable
-				&& is_string($assign->var->name)
-				&& $this->isTemplateOrigin($assign->expr, $entryClass, $declaringClass)
-			) {
-				$templateLocals[$assign->var->name] = true;
-			}
-		}
-
-		return $templateLocals;
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 */
-	public function isTemplateReceiver(
-		Expr $expr,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals
-	): bool
-	{
-		return $this->isTemplateOrigin($expr, $entryClass, $declaringClass)
-			|| $this->isProvenancedLocal($expr, $templateLocals);
-	}
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 */
-	public function isProvenancedLocal(Expr $expr, array $templateLocals): bool
-	{
-		return $expr instanceof Variable && is_string($expr->name) && isset($templateLocals[$expr->name]);
 	}
 
 	/**
@@ -641,39 +586,6 @@ final class TemplateRecognizer
 		return ['kind' => SetFileFact::KIND_OPAQUE, 'path' => null, 'conventionMethod' => null];
 	}
 
-	// $template->render(...) or ->renderToString(...) as a statement, an assigned value or a returned
-	// one, on the same receivers setFile() and the template's variables are read on.
-
-	/**
-	 * @param array<string, true> $templateLocals
-	 */
-	public function templateRenderCallOf(
-		Stmt $stmt,
-		ClassReflection $entryClass,
-		ClassReflection $declaringClass,
-		array $templateLocals
-	): ?MethodCall
-	{
-		if ($stmt instanceof Expression) {
-			$expr = $stmt->expr instanceof Assign ? $stmt->expr->expr : $stmt->expr;
-		} elseif ($stmt instanceof Return_) {
-			$expr = $stmt->expr;
-		} else {
-			return null;
-		}
-
-		if (
-			!$expr instanceof MethodCall
-			|| !$expr->name instanceof Identifier
-			|| !in_array(strtolower($expr->name->toString()), self::RENDER_METHODS, true)
-			|| !$this->isTemplateReceiver($expr->var, $entryClass, $declaringClass, $templateLocals)
-		) {
-			return null;
-		}
-
-		return $expr;
-	}
-
 	/**
 	 * @param array<Node> $args
 	 */
@@ -687,7 +599,7 @@ final class TemplateRecognizer
 	/**
 	 * @return array{kind: MutationFact::KIND_SET_VIEW|MutationFact::KIND_SET_ACTION|MutationFact::KIND_SWITCH, argument: string|null, line: int}|null
 	 */
-	public function viewMutationOfStmt(Stmt $stmt): ?array
+	public static function viewMutationOfStmt(Stmt $stmt): ?array
 	{
 		if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
 			return null;
@@ -713,7 +625,8 @@ final class TemplateRecognizer
 			return null;
 		}
 
-		$argExpr = $this->firstArgValue($call->args);
+		$first = $call->args[0] ?? null;
+		$argExpr = $first instanceof Arg ? $first->value : null;
 
 		return [
 			'kind' => $kind,

@@ -109,6 +109,21 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 ## Latte
 
+- **Discovery redesign, slices 2 and 3.** The walk still gives the trace the literal view targets as actions, the
+  signal wiring, the template-class candidates and the `createTemplate()` shapes. Per the ruling that
+  `setView()`/`changeAction()` sets a view (2026-11-18), a literal target should stop being an action of its own
+  once the trace reads the written views off the paths writing them (`LifecycleSiteFacts` already does); until then
+  a target written only where it has no effect (`shutdown()`) is traced as an action too.
+- A response the trace cannot tell apart from one rendering the template (`sendResponse()`, `sendJson()`,
+  `sendPayload()`, `sendTemplate($other)`) keeps a `setFile()` another path of the same action runs from being
+  certain when both end at the same call and step (`NetteModel::VAR_RESPONDED_AT`); telling the responses rendering
+  the template apart would let it suppress the formula.
+- A presenter with no action the analysis knows runs its hooks from outside; tracing one path for an unknown action
+  (any request renders the file its `startup()` or `beforeRender()` sets) would make such a file a certain
+  candidate.
+- A presenter's constructor calling `getTemplate()` fails at runtime for want of the template factory
+  (`LifecycleStepsParityTest`); the trace takes the paths through it as rendering. Ending them as failed would be
+  exact.
 - A `LatteUsageProvider` modelled on shipmonk's `TwigUsageProvider` (extension point `MemberUsageProvider`) could report
   the members templates use to the dead-code detector, next to the DI provider in `src/Dic/DeadCode/`.
 - A feature consuming the dead-code detector's verdicts (a template rendered only by dead PHP is orphaned) yields

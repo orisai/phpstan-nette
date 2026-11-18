@@ -24,9 +24,6 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
-use PhpParser\Node\Stmt\ClassMethod;
-use PhpParser\NodeFinder;
-use PhpParser\ParserFactory;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Testing\PHPStanTestCase;
@@ -79,6 +76,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\NonTemplateIshOwnGetTe
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OverwriteOrderViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ParentCreateTemplateConventionFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\PlainVendorControlFixture;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\PrecisionNeverPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\PropertyRhsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\PropertyRhsSource;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\PublicShutdownHelperViewPresenter;
@@ -130,9 +128,9 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\GenericBaseControl
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\LegacyBaseControlReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\NamespacedBaseControlReplica;
 use function array_column;
-use function array_key_exists;
 use function array_keys;
 use function array_map;
+use function basename;
 use function dirname;
 use function explode;
 use function realpath;
@@ -545,61 +543,6 @@ final class PhpRenderWalkTest extends PHPStanTestCase
 
 		self::assertContains($this->fileOf(HelperFollowingPresenter::class), $facts->getReadSet());
 		self::assertContains($this->fileOf(HelperSetterTrait::class), $facts->getReadSet());
-	}
-
-	public function testProvenanceTracksLocalAssignedFromTemplateAndIgnoresUnrelatedReceiver(): void
-	{
-		$source = <<<'PHP'
-<?php
-class ProvenanceSnippetFixture
-{
-	public function render(): void
-	{
-		$tpl = $this->template;
-		$tpl->x = 1;
-		$unrelated = new UnrelatedThing();
-		$unrelated->y = 2;
-	}
-}
-PHP;
-
-		$stmts = (new ParserFactory())->createForNewestSupportedVersion()->parse($source) ?? [];
-		$methods = (new NodeFinder())->findInstanceOf($stmts, ClassMethod::class);
-		self::assertCount(1, $methods);
-
-		$stub = self::createReflectionProvider()->getClass(SamplePresenter::class);
-
-		/** @var array<string, true> $locals */
-		$locals = $this->recognizer()->templateProvenancedLocals($methods[0], $stub, $stub);
-
-		self::assertTrue(array_key_exists('tpl', $locals));
-		self::assertFalse(array_key_exists('unrelated', $locals));
-	}
-
-	public function testProvenanceTracksLocalAssignedFromCreateTemplateCall(): void
-	{
-		$source = <<<'PHP'
-<?php
-class ProvenanceCreateTemplateSnippetFixture
-{
-	public function render(): void
-	{
-		$tpl = $this->createTemplate();
-		$tpl->x = 1;
-	}
-}
-PHP;
-
-		$stmts = (new ParserFactory())->createForNewestSupportedVersion()->parse($source) ?? [];
-		$methods = (new NodeFinder())->findInstanceOf($stmts, ClassMethod::class);
-		self::assertCount(1, $methods);
-
-		$stub = self::createReflectionProvider()->getClass(SamplePresenter::class);
-
-		/** @var array<string, true> $locals */
-		$locals = $this->recognizer()->templateProvenancedLocals($methods[0], $stub, $stub);
-
-		self::assertTrue(array_key_exists('tpl', $locals));
 	}
 
 	// createTemplate()'s receiver must be reflection-confirmed to return a Template-ish type -
@@ -1444,6 +1387,16 @@ PHP;
 		], self::mutationTuples($facts->getMutations()));
 
 		self::assertSame([], $facts->getViews());
+
+		// The file shutdown() sets is the one the response renders (SetFileParityTest).
+		$discovery = $facts->getDiscovery();
+		self::assertNotNull($discovery);
+		$chosen = [];
+		foreach ($discovery->getViewCandidates()[''] as $candidate) {
+			$chosen[$candidate->getPath()] = $candidate->isChosen();
+		}
+
+		self::assertSame(['App/phase-before.latte' => false, 'App/phase-shutdown.latte' => true], $chosen);
 	}
 
 	// A form callback runs on some requests only; the closure the form factory stores also runs where it is stored,
@@ -1503,7 +1456,10 @@ PHP;
 		$targets = $facts->getSetFileTargets();
 		self::assertCount(2, $targets);
 		self::assertSame(MutationFact::PHASE_RENDER, $targets[0]->getPhase());
+		self::assertSame(Certainty::HAPPENS, $targets[0]->getCertainty());
+		// A signal handler runs on some requests only.
 		self::assertSame(MutationFact::PHASE_SIGNAL, $targets[1]->getPhase());
+		self::assertSame(Certainty::MAYBE, $targets[1]->getCertainty());
 
 		$mutations = $facts->getMutations();
 		self::assertCount(2, $mutations);
@@ -1511,6 +1467,29 @@ PHP;
 			self::assertSame(MutationFact::KIND_SET_FILE, $mutation->getKind());
 			self::assertSame(MutationFact::EFFECTIVE_YES, $mutation->getEffectiveness());
 		}
+	}
+
+	// Every action is traced on its own: the file a private helper sets is a candidate of the action calling it only.
+	public function testAFileAHelperSetsBelongsToTheActionCallingIt(): void
+	{
+		$discovery = $this->walk()->factsFor(PrecisionNeverPresenter::class)->getDiscovery();
+		self::assertNotNull($discovery);
+
+		$linked = [];
+		foreach ($discovery->getViewCandidates() as $view => $candidates) {
+			$linked[$view] = [];
+			foreach ($candidates as $candidate) {
+				$linked[$view][] = basename($candidate->getPath());
+			}
+		}
+
+		self::assertSame([
+			'failed' => [],
+			'noted' => ['noted.latte'],
+			'override' => ['override.latte'],
+			'stopped' => ['stopped.latte'],
+			'vendor' => ['vendor.latte'],
+		], $linked);
 	}
 
 	public function testNonLifecycleReachableSetFileFallsToOutsidePhaseAndStaysEffective(): void

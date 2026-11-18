@@ -370,7 +370,9 @@ Models are pinned against the installed vendor: `ModelledNetteMethodsParityTest`
 model takes as changing no template (`link()`, `getParameter()`, `redrawControl()`, `getComponent()`, …) leave the sent
 template's parameters and filters as they are, the responses it aborts with (`redirectUrl()`, `sendJson()`,
 `sendPayload()`, `sendResponse()`, `terminate()`) render nothing, `error()` throws, `sendTemplate()` sends the template
-it is given — next to the lifecycle parity tests (`ViewMutationParityTest`: `setView()`, `changeAction()`).
+it is given — next to the lifecycle parity tests (`ViewMutationParityTest`: `setView()`, `changeAction()`; `SetFileParityTest`;
+`LifecycleStepsParityTest`: the constructor, the inject methods, `checkRequirements()`, `afterRender()`, `switch()`, a
+control's signal).
 `NetteModelFreshnessTest` reads the installed sources of the modelled classes: a method reaching a template or running
 code it is handed (a dynamic call, `Arrays::invoke()`) must be one the model was reviewed against, so a vendor upgrade
 adding one fails. `TemplateApiParityTest` runs the claimed template methods.
@@ -464,28 +466,49 @@ ancestor (an override such as `sendResponse()` too), each after its body ran whe
 
 `Lifecycle::presenter()` runs one path per action — every method-derived view, every literal view target and every
 view a template file gives (an action needs no method): the constructor, the public `inject*()` methods (name
-order), `checkRequirements()`, `startup()`, `action<Action>()` of the path's action (a `switch()` re-dispatches, up to
+order) — after which the path's action and view are set again, as `Presenter::run()` sets them only then, so a view
+written in the constructor or an inject method has no effect (`LifecycleStepsParityTest`) —, `checkRequirements()`,
+`startup()`, `action<Action>()` of the path's action (a `switch()` re-dispatches, up to
 five times), the signal — no signal, or one of the public `handle<Signal>()` methods and the form-event callbacks the
 class wires, each an arm whose registrations are maybe `in the signal handler …, which not every request runs` —
 `beforeRender()`, `render<View>()` of the path's view (a `switch()` sets the view and re-dispatches), `afterRender()`;
 a path aborted with a template, or running to the end, is sent with its view; `shutdown()` runs on every sent or
 responded path, and the sent template is rendered after it, as `TextResponse::send()` does after `run()` returns.
+Each path carries the lifecycle step it is in (`NetteModel::VAR_PHASE`, `Lifecycle::PHASE_*`: construct, inject,
+checkRequirements, startup, action, signal, beforeRender, render, afterRender, shutdown, and external for a method
+called from outside), set before each step; a path ending the request with a response keeps how
+(`VAR_RESPONDED`: a response or a redirect), in which step (`VAR_RESPONDED_IN`) and at which call
+(`VAR_RESPONDED_AT`), so paths ending differently stay apart where they meet in `shutdown()`.
 `Lifecycle::control()` runs one path per public `render<Part>()` method: the constructor, the public `inject*()`
 methods as one arm that may or may not run — the container calls them only when it creates the control as a service
 with inject enabled, a control a `createComponent<Name>()` factory creates gets none, and which one a control is, is
 container state the trace does not read — the signal, the method; the template renders at its explicit render calls. `Lifecycle::external()` runs a method after the constructor only: for a
 class that is neither (every public method), and for every first-party method no path entered — called from outside
-at a time nothing proves.
+at a time nothing proves; a presenter's own lifecycle hook no path entered (a presenter with no action) runs in its
+own step (`Lifecycle::presenterPhaseOf()`).
 
 ## The Latte domain
 
-`RenderContextTracer` composes the lifecycles over the method summaries for the render contexts and for the class-wide
-registrations: the template variables, filters, functions, the sites opening those sets and the render sites. The
-render walk (`PhpRenderWalk`, [latte.md](latte.md)) still reads every reached method's leaves through its summary for
-the facts the trace does not produce yet — `setFile()` targets, views and view mutations, template-class candidates,
-the `createTemplate()` control and the signal wiring the trace takes as input (*Known limitations*); its recognizers
-(`TemplateRecognizer`: template receivers, callables, `setFile()` and `render()` arguments, view mutations, signal
-wiring) read the statements.
+`RenderContextTracer` composes the lifecycles over the method summaries for the render contexts, for the class-wide
+registrations — the template variables, filters, functions, the sites opening those sets and the render sites — and
+for the lifecycle sites below. The render walk (`PhpRenderWalk`, [latte.md](latte.md)) still reads every reached
+method's leaves through its summary for the facts the trace does not produce yet — template-class candidates, the
+`createTemplate()` control, and the signal wiring and literal view targets the trace takes as input (*Known
+limitations*); its recognizers (`TemplateRecognizer`: template receivers, callables, `setFile()` arguments, view
+targets, signal wiring) read the statements.
+
+- `LatteTraceHooks` records each `setView()`, `changeAction()`, `switch()` the presenter runs on itself
+  (`boundaryCall()`), each `setFile()` on a template object and each render with a file argument (`leaf()`) as a
+  lifecycle site (`getSites()`: kind, file, line, the literal view or the classified file argument) and marks it run
+  on the path, in the step the path is in (`TemplateTraceState::withSite()`; a join keeps a site certain only where
+  both paths ran it). A site reached in the constructor, an inject method or `shutdown()` through a public method an
+  outside caller may also call at any time is also run from outside. The tracer hands back where every path ended
+  (`getLifecycleStates()`: the way into the class, the view a presenter path sent, how it responded, whether it
+  failed, the sites it ran); the `createTemplate()` override's own paths are a step of their own.
+- `LifecycleSiteFacts` reads the view, mutation and `setFile()` facts off them ([latte.md](latte.md#lifecycle-sites)):
+  the step of a mutation and whether it is effective, the views the paths send that a mutation they ran writes, the
+  candidates of a `setFile()` per view the paths running it send, certain where every path rendering that view ran
+  it.
 
 - `TemplateEffects` reads a statement's effects on template objects, named by origin: `own` (`$this->template`,
   `$this->getTemplate()` and locals assigned from them), `created` (inside a `createTemplate()` body), a local assigned
@@ -571,10 +594,18 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 ## Known limitations
 
 - Latte's class-wide walk (`PhpRenderWalk::walkMethod()`) still runs beside the trace for the facts above it
-  produces alone: `setFile()` targets and the discovery entries they give, views and view mutations with their
-  lifecycle phase, template-class candidates, the `createTemplate()` control, and the signal wiring (wired callback
-  names and closures) and action names the trace takes as input. It walks a first-party ancestor body once per entry
-  class.
+  produces alone: template-class candidates, the `createTemplate()` control, and the signal wiring (wired callback
+  names and closures) and the literal view targets the trace takes as actions. It walks a first-party ancestor body
+  once per entry class.
+- Every literal view a `setView()`, `changeAction()` or `switch()` names is traced as an action of its own, a write
+  that has no effect (in `shutdown()`) included, although a written view is reached from the path writing it.
+- A response a path sends before or instead of rendering joins the paths sending another response at the same call
+  and step: the trace does not tell a response rendering a template from one that does not, so a `setFile()` the
+  other path runs is only possibly what the action renders.
+- A presenter with no action the analysis knows (no action or render method, no template, no literal view target)
+  has no lifecycle path: its hooks run from outside, each in its own step, and a file they set suppresses no formula.
+- A `setFile()` in a presenter's constructor fails at runtime (the template factory is injected later,
+  `LifecycleStepsParityTest`); the trace takes it as setting the file every path renders.
 
 - A value a call whose body is not entered returns is not traced as the object it may be: `$this->getPresenter()` in
   a control is not the traced renderer's presenter.
