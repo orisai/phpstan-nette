@@ -173,9 +173,10 @@ final class SoundnessTest extends PHPStanTestCase
 	}
 
 	// A grid factory handing the presenter to a first-party static helper called through the grid's class
-	// (`$grid::addSignalAction($parent, $grid, …)`), which hands a vendor action a closure capturing the presenter by
-	// value: the helper is followed and the closure runs as an arm, so nothing opens. A closure capturing the template
-	// by reference, and a callable whose body is not read, kept by unread code still open it.
+	// (`$grid::addSignalAction($parent, $grid, …)`), which hands vendor setters, read by the trace, closures capturing
+	// the presenter by value and invoking a captured callable; the setters store them where the trace does not follow
+	// them: each runs as an arm, and what it captured by value stays in sight, so nothing opens. A closure capturing
+	// the template by reference, and a callable whose body is not read, kept by unread code still open it.
 	public function testACallableUnreadCodeKeepsOpensOnlyWhatItsBodyCannotShow(): void
 	{
 		$open = static fn (string $reasons): string => '; open: ' . $reasons;

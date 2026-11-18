@@ -16,6 +16,7 @@ use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\PropertyHooks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Rebinding;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\References;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\ScopeReach;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\StoredCallables;
 
 // Every construct the core reads, each method's whole result: the marks every way out of it carries, by how it leaves.
 final class SoundnessTest extends PHPStanTestCase
@@ -91,7 +92,7 @@ final class SoundnessTest extends PHPStanTestCase
 			],
 			$this->trace($class, 'keptUnreadable'),
 		);
-		self::assertSame(['next' => 'escaped:T,fn'], $this->trace($class, 'returned'));
+		self::assertSame(['next' => 'escaped:fn, returned:T (maybe)'], $this->trace($class, 'returned'));
 	}
 
 	/**
@@ -203,10 +204,10 @@ final class SoundnessTest extends PHPStanTestCase
 			$this->trace($class, 'boundToThis'),
 		);
 		self::assertSame(
-			['next' => 'escaped:T,fn, opaque:unreadable:Closure::bind():T'],
+			['next' => 'escaped:T, opaque:unreadable:Closure::bind():T'],
 			$this->trace($class, 'boundToAnother'),
 		);
-		self::assertSame(['next' => 'escaped:T,fn'], $this->trace($class, 'scoped'));
+		self::assertSame(['next' => 'escaped:T'], $this->trace($class, 'scoped'));
 		self::assertSame(['next' => 'plain:T (maybe)'], $this->trace($class, 'plain'));
 	}
 
@@ -239,6 +240,18 @@ final class SoundnessTest extends PHPStanTestCase
 			['next' => 'inFiber:T (maybe), opaque:unreadable:Fiber::__construct():'],
 			$this->trace(BailOuts::class, 'fiber'),
 		);
+	}
+
+	// A callable whose body the trace reads, stored where the trace does not follow it, runs there as an arm; one stored
+	// into the traced object's own property runs where the class runs it.
+	public function testAStoredCallableRunsWhereItIsStored(): void
+	{
+		$class = StoredCallables::class;
+		self::assertSame(['next' => 'stored:T (maybe)'], $this->trace($class, 'intoAnUntrackedObject'));
+		self::assertSame(['next' => 'static:T (maybe)'], $this->trace($class, 'intoAStatic'));
+		self::assertSame(['next' => 'byReference:T (maybe)'], $this->trace($class, 'byReference'));
+		self::assertSame(['next' => ''], $this->trace($class, 'unreadable'));
+		self::assertSame(['next' => ''], $this->trace($class, 'ownProperty'));
 	}
 
 	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void

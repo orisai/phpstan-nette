@@ -16,10 +16,38 @@ final class KeptGridFactory
 
 	public function create(Presenter $parent): KeptGrid
 	{
+		$typeArr = ['a' => 'A'];
 		$grid = $this->creator->create();
-		$grid::addSignalAction($parent, $grid, 'edit');
+		$owned = new KeptGrid($parent);
+		$owned->addColumnText('type', 'Type')
+			->setCustomRender(function (array $row) use ($typeArr) {
+				return $typeArr[$row['type']] ?? $this->fallback();
+			});
+		$owned::addSignalAction($parent, $owned, 'edit', function (array $item): bool {
+			return $this->allowed($item);
+		});
+		$grid->addColumnText('type', 'Type')
+			->setCustomRender(function (array $row) use ($typeArr) {
+				return $typeArr[$row['type']] ?? $this->fallback();
+			});
+		$grid::addSignalAction($parent, $grid, 'edit', function (array $item): bool {
+			return $this->allowed($item);
+		});
 
 		return $grid;
+	}
+
+	private function fallback(): string
+	{
+		return '';
+	}
+
+	/**
+	 * @param array<string, mixed> $item
+	 */
+	private function allowed(array $item): bool
+	{
+		return $item !== [];
 	}
 
 }
