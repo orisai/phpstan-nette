@@ -21,6 +21,7 @@ use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\NetteTracing\SignalWiring;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
@@ -134,6 +135,10 @@ final class PhpRenderWalk
 
 	private TemplateLocators $locators;
 
+	private SignalWiring $wiring;
+
+	private bool $wiringFromPass = false;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -166,6 +171,7 @@ final class PhpRenderWalk
 			$this->calls,
 			$absentClassLog,
 		);
+		$this->wiring = new SignalWiring($reflectionProvider, $this->summaries, $this->boundary);
 		$this->tracer = new RenderContextTracer(
 			$reflectionProvider,
 			$this->summaries,
@@ -176,6 +182,14 @@ final class PhpRenderWalk
 			$this->locators,
 			$fileTypeMapper,
 		);
+	}
+
+	public function withWiringFromPass(): self
+	{
+		$walk = clone $this;
+		$walk->wiringFromPass = true;
+
+		return $walk;
 	}
 
 	// The renderer name of a script: its path as the discovery store names files.
@@ -333,30 +347,50 @@ final class PhpRenderWalk
 		}
 
 		$targets = array_values(array_unique($targets));
-		$offered = $this->discoveryResolver->resolve($classReflection, $presenter, $targets, []);
 		$actionNames = [];
-		if ($presenter) {
-			$actionNames = $targets;
-			foreach (array_keys($offered->getViewCandidates()) as $view) {
-				if ($view !== '') {
-					$actionNames[] = (string) $view;
+		if ($this->wiringFromPass) {
+			$offeredProbes = [];
+			if ($presenter) {
+				$offered = $this->discoveryResolver->offeredViews($classReflection);
+				$offeredProbes = $offered['probes'];
+				$actionNames = array_merge(array_keys($viewBuilder), $offered['views']);
+				foreach ($actionNames as $i => $view) {
+					$actionNames[$i] = (string) $view;
 				}
 			}
+
+			$wired = $this->wiring->of($classReflection);
+			$wiredTargets = $wired['targets'];
+			$wiredClosures = $wired['closures'];
+		} else {
+			$offered = $this->discoveryResolver->resolve($classReflection, $presenter, $targets, []);
+			$offeredProbes = $offered->getExistenceSet();
+			if ($presenter) {
+				$actionNames = $targets;
+				foreach (array_keys($offered->getViewCandidates()) as $view) {
+					if ($view !== '') {
+						$actionNames[] = (string) $view;
+					}
+				}
+			}
+
+			$wiredTargets = [];
+			foreach ($lifecycle['signalTargets'] as $target) {
+				$wiredTargets[] = $target['name'];
+			}
+
+			$wiredClosures = $lifecycle['closures'];
 		}
 
 		$actionNames = array_values(array_unique($actionNames));
 		sort($actionNames, SORT_STRING);
-		$wiredTargets = [];
-		foreach ($lifecycle['signalTargets'] as $target) {
-			$wiredTargets[] = $target['name'];
-		}
 
 		$discoveryResolver = $this->discoveryResolver;
 		$renderContexts = $this->tracer->contextsFor(
 			$classReflection,
 			$actionNames,
 			$wiredTargets,
-			$lifecycle['closures'],
+			$wiredClosures,
 			static fn (string $path): string => $discoveryResolver->relativize($path),
 			$readSet,
 		);
@@ -393,7 +427,7 @@ final class PhpRenderWalk
 
 		$discovery = $this->discoveryResolver
 			->resolve($classReflection, $presenter, $viewNames, $sites->getEntries())
-			->withAddedCandidates([], $offered->getExistenceSet());
+			->withAddedCandidates([], $offeredProbes);
 
 		$openedFiles = $this->tracer->getOpenedFiles();
 		$discovery = $discovery->withRenderedCandidates(

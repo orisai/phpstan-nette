@@ -242,6 +242,59 @@ final class DiscoveryResolver
 		return new DiscoveryFact($viewCandidates, $layoutCandidates, array_values($distinct), array_values($existence));
 	}
 
+	// The views a presenter's template files give where its formula would put them (withFileDerivedViews()), with the
+	// probes reading them: the actions the trace runs besides the method-derived ones, before the trace says which
+	// setFile() suppresses the formula.
+
+	/**
+	 * @return array{views: list<string>, probes: list<array{path: string, kind: DiscoveryFact::PROBE_*, result: bool|string}>}
+	 */
+	public function offeredViews(ClassReflection $entryClass): array
+	{
+		$classFile = $entryClass->getFileName();
+		$name = $classFile === null ? null : $this->presenterNameFor($entryClass->getName());
+		if ($classFile === null || $name === null) {
+			return ['views' => [], 'probes' => []];
+		}
+
+		$opaques = [];
+		$viewFormula = $this->recognizedFormula(
+			$entryClass,
+			self::FORMAT_TEMPLATE_FILES_METHOD,
+			FormulaVocabulary::VENDOR_TWO_CANDIDATE,
+			FormulaVocabulary::VIEW_FORMULAS,
+			$opaques,
+		);
+		if ($viewFormula === null) {
+			return ['views' => [], 'probes' => []];
+		}
+
+		$probes = [];
+		$offered = FormulaVocabulary::offeredViews(
+			$viewFormula,
+			$classFile,
+			Helpers::splitName($name)[1],
+			static function (string $path) use (&$probes): bool {
+				$result = is_dir($path);
+				$probes[] = ['path' => $path, 'kind' => DiscoveryFact::PROBE_DIR, 'result' => $result];
+
+				return $result;
+			},
+			static function (string $path) use (&$probes): array {
+				$names = TemplateDirectoryListing::names($path);
+				$probes[] = [
+					'path' => $path,
+					'kind' => DiscoveryFact::PROBE_LISTING,
+					'result' => TemplateDirectoryListing::digestOf($names),
+				];
+
+				return $names;
+			},
+		);
+
+		return ['views' => $offered ?? [], 'probes' => $probes];
+	}
+
 	/**
 	 * In Nette BOTH dispatch methods are optional: a template file sitting where the presenter's own
 	 * formula would put it renders on request with no action<View>/render<View> anywhere. The
