@@ -129,13 +129,13 @@ final class Frame
 	}
 
 	// The value the call passes to a parameter, with the frame it is read in: the argument in the caller, or the
-	// parameter's default here. Null when nothing binds it - the body was entered from outside, or the arguments
-	// cannot be matched.
+	// parameter's default here. Null when nothing binds it - the body was entered from outside, the arguments cannot
+	// be matched, or the parameter takes its argument by reference and that is not asked for.
 
 	/**
 	 * @return array{Expr, Frame}|null
 	 */
-	public function boundParameter(string $name): ?array
+	public function boundParameter(string $name, bool $byReference = false): ?array
 	{
 		$params = $this->node->params;
 		foreach ($params as $position => $param) {
@@ -143,7 +143,15 @@ final class Frame
 				continue;
 			}
 
-			if ($this->caller === null || $this->call === null || $param->variadic || $param->byRef) {
+			if (
+				$this->caller === null
+				|| $this->call === null
+				|| $param->variadic
+				|| (
+					$param->byRef
+					&& !$byReference
+				)
+			) {
 				return null;
 			}
 

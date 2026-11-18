@@ -52,7 +52,6 @@ final class OpaqueCallTracingTest extends PHPStanTestCase
 			[],
 		];
 
-		yield 'a local passed by reference' => ['renderByReference', $unread, [], []];
 		yield 'a template stored in a property' => ['renderStored', $stored, [], []];
 		yield 'a closure capturing it by reference' => ['renderCapturedByReference', $unread, [], []];
 		yield 'a closure capturing it by value runs as an arm' => ['renderClosure', [], ['fromClosure' => 'maybe'], []];
@@ -119,6 +118,19 @@ final class OpaqueCallTracingTest extends PHPStanTestCase
 		self::assertSame($openings, $actualOpenings);
 		self::assertSame($variables, $actualVariables);
 		self::assertSame($filters, $actualFilters);
+	}
+
+	// A local passed by reference to a body the trace reads holds what the body leaves in it: null here, so nothing
+	// renders.
+	public function testALocalPassedByReferenceHoldsWhatTheCalleeLeavesInIt(): void
+	{
+		$labels = [];
+		foreach ($this->walk()->factsFor(OpaqueHandOverControl::class)->getRenderContexts() as $context) {
+			$labels[$context->getLabel()] = true;
+		}
+
+		self::assertArrayNotHasKey(OpaqueHandOverControl::class . '::renderByReference()', $labels);
+		self::assertArrayHasKey(OpaqueHandOverControl::class . '::renderPlain()', $labels);
 	}
 
 	public function testAFollowedVendorBodyIsAnInputOfTheFacts(): void

@@ -145,11 +145,19 @@ abstract class ComposerBase
 		ComposerOutside::modelled($traced);
 		ComposerOutside::followed($plain);
 		$this->byReference($traced);
+		$this->collected($traced);
 		Closure::fromCallable($traced);
 		ComposerOutside::chain1($traced);
 		$unknown->later(static function (): void {
 			mark('inCallback');
 		});
+	}
+
+	/**
+	 * @param mixed ...$values
+	 */
+	private function collected(...$values): void
+	{
 	}
 
 	/**

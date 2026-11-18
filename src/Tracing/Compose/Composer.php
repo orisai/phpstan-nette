@@ -1270,6 +1270,12 @@ final class Composer
 		$unbound = [];
 		$last = $byPosition[count($byPosition) - 1] ?? null;
 		foreach ($call->getArgs() as $position => $arg) {
+			$variable = $arg->value instanceof Variable && is_string($arg->value->name) && $arg->value->name !== 'this';
+			$parameter = $arg->name === null ? ($byPosition[$position] ?? null) : null;
+			if ($variable && !$arg->unpack && $parameter !== null && !$parameter[1]) {
+				continue;
+			}
+
 			if ($arg->unpack) {
 				$unbound[] = $arg->value;
 
@@ -1412,7 +1418,7 @@ final class Composer
 					continue;
 				}
 
-				$argument = $frame->boundParameter($param->var->name);
+				$argument = $frame->boundParameter($param->var->name, $param->byRef);
 				if ($argument === null || $argument[1] !== $caller) {
 					continue;
 				}
@@ -1440,10 +1446,16 @@ final class Composer
 	private function leaving(Flow $flow, Frame $frame, ?Frame $caller, ?CallLike $call): Flow
 	{
 		$activation = $frame->activation();
+		$written = $caller === null || $call === null ? [] : self::referencedArguments($frame);
+		$callerActivation = $caller === null ? '' : $caller->activation();
 		$out = new Flow();
 		foreach ($flow->buckets() as $bucket) {
 			foreach ($flow->states($bucket) as $state) {
 				$returned = $bucket === Flow::RETURN ? $state->local($activation, ValueId::RETURNED) : [];
+				foreach ($written as $parameter => $argument) {
+					$state = $state->withLocal($callerActivation, $argument, $state->local($activation, $parameter));
+				}
+
 				$state = $state->withoutActivation($activation);
 				if ($returned !== [] && $caller !== null && $call !== null) {
 					$state = $state->withLocal($caller->activation(), ValueId::result($call), $returned);
@@ -1456,6 +1468,40 @@ final class Composer
 		}
 
 		return $out;
+	}
+
+	// The by-reference parameters of a body entered through a call that the call binds to a local of the caller:
+	// what the body leaves in the parameter is what the local holds after the call.
+
+	/**
+	 * @return array<string, string>
+	 */
+	private static function referencedArguments(Frame $frame): array
+	{
+		$written = [];
+		foreach ($frame->getNode()->params as $param) {
+			if (
+				!$param->byRef
+				|| $param->variadic
+				|| !$param->var instanceof Variable
+				|| !is_string($param->var->name)
+			) {
+				continue;
+			}
+
+			$argument = $frame->boundParameter($param->var->name, true);
+			if (
+				$argument !== null
+				&& $argument[1] === $frame->getCaller()
+				&& $argument[0] instanceof Variable
+				&& is_string($argument[0]->name)
+				&& $argument[0]->name !== 'this'
+			) {
+				$written[$param->var->name] = $argument[0]->name;
+			}
+		}
+
+		return $written;
 	}
 
 	// An object holding a traced value that a body returns to a caller the trace does not read is out of sight.

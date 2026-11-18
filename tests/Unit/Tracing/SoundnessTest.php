@@ -10,6 +10,7 @@ use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FinallyBlocks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FirstClassCallables;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\Generators;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\PropertyHooks;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\References;
 
 // Every construct the core reads, each method's whole result: the marks every way out of it carries, by how it leaves.
 final class SoundnessTest extends PHPStanTestCase
@@ -124,6 +125,17 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame(['next' => 'afterYield (maybe), beforeYield:T'], $this->trace($class, 'delegated'));
 		self::assertSame(['next' => 'afterYield (maybe), beforeYield:T'], $this->trace($class, 'toArray'));
 		self::assertSame(['next' => 'escaped:T'], $this->trace($class, 'closureGenerator'));
+	}
+
+	public function testReferencesAreFollowed(): void
+	{
+		$class = References::class;
+		self::assertSame(['next' => 'out:T'], $this->trace($class, 'outParameter'));
+		self::assertSame(['next' => 'inKeep:T, kept:T'], $this->trace($class, 'inAndOutParameter'));
+		self::assertSame(['next' => 'alias:T, value:T'], $this->trace($class, 'alias'));
+		self::assertSame(['next' => 'value:'], $this->trace($class, 'aliasBroken'));
+		self::assertSame(['next' => 'escaped:T'], $this->trace($class, 'referenceToAProperty'));
+		self::assertSame(['next' => 'escaped:T'], $this->trace($class, 'staticVariable'));
 	}
 
 	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void

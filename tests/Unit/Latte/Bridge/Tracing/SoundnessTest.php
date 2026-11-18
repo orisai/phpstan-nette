@@ -11,6 +11,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallab
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GeneratorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\PropertyHooksControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ReferencesControl;
 
 // The render contexts of renderers using each construct the tracing core reads: every context, its variables, the
 // variables assigned after it (late) and what opens it.
@@ -57,6 +58,18 @@ final class SoundnessTest extends PHPStanTestCase
 				. 'filter:renderer in unread call, function:renderer in unread call, tag:renderer in unread call, '
 				. 'variable:renderer in unread call',
 		], $this->described(GeneratorPresenter::class));
+	}
+
+	// A local bound by reference is one variable with the other name, a by-reference parameter leaves in the caller's
+	// local what the body left in it, and a reference to a property lets what is assigned through it out of sight.
+	public function testReferencesAreFollowed(): void
+	{
+		self::assertSame([
+			ReferencesControl::class . '::renderAlias() Soundness/t.latte: aliased',
+			ReferencesControl::class . '::renderOut() Soundness/t.latte: out',
+			ReferencesControl::class . '::renderPropertyReference() Soundness/t.latte: ; open: filter:stored, '
+				. 'function:stored, tag:stored, variable:stored',
+		], $this->described(ReferencesControl::class));
 	}
 
 	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.

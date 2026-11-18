@@ -209,8 +209,13 @@ Each path (`PathState`) carries the locals of every body live on it, by activati
 under the chain of calls entering it): a local holds the set of objects it may hold. An assignment replaces what a local
 held, a join of paths unions; a list, `unset`, `static`, `global` or a compound assignment leaves it holding nothing
 traced; a foreach value starts each run of the body holding nothing traced, or the objects held by the property it
-iterates. Parameters start with what the caller's arguments hold (a by-reference or variadic parameter, or one after an
-unpacked argument, with nothing), `$this` of a foreign body with what its receiver holds, an alias shares the objects.
+iterates. Parameters start with what the caller's arguments hold (a variadic parameter, or one after an unpacked argument,
+with nothing), `$this` of a foreign body with what its receiver holds, an alias shares the objects. A by-reference
+parameter bound to a local of the caller leaves in that local what the body left in it, on every way out of the body.
+A reference (`$a = &$b`) makes the names one variable: what either is assigned the other may hold from then on (a
+join of paths may hold a reference only some of them made, so the other name gains the objects, never loses its own);
+`unset()` ends it, and a reference to anything but a local — a property, an element, a `static` or `global`
+variable — lets what the name is assigned out of sight (`escaped()`).
 A `return` gives the body's returned objects, which become the call's value in the caller, unless the domain names the
 object the call returns (`getTemplate()`); a body left another way returns nothing. A loop's body runs once per path;
 when a run leaves a local or a field holding an object it did not hold entering the loop, the run is repeated with
@@ -535,9 +540,8 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   Column($this)`) and called later through it opens the grid's template, as a method an outside caller runs starts
   from no path's state. Objects created without a traced value handed to their constructor, arrays and clones are not
   followed either: a template in one opens.
-- A local bound by reference (`$a = &$b`, a by-reference parameter or closure variable written by the callee) is not
-  tracked as an alias: what one of them holds after the other is assigned is not read; what a callee writes into a
-  by-reference argument of a body it enters is not read either.
+- A name a reference binds (`$a = &$b`) only gains what the other is assigned: a later assignment does not replace it.
+  What a callee writes into a by-reference argument that is not a local (`$this->items`, `$list['x']`) is not read.
 - A destructor is not run, and an allocation is one object for every iteration and call reaching its `new`.
 - A generator whose value is not iterated where it is created is not run where it is iterated later: what it is handed
   opens instead.

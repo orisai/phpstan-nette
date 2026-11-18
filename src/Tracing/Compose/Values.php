@@ -36,6 +36,11 @@ use function strncmp;
 final class Values
 {
 
+	// The names a local is one variable with (`$a = &$b`), kept as a local of its own.
+	private const REFERENCE = "\0ref:";
+
+	private const UNTRACKED = "\0untracked";
+
 	/**
 	 * @return array<string, true>
 	 */
@@ -244,11 +249,11 @@ final class Values
 			}
 		} elseif ($stmt instanceof Static_) {
 			foreach ($stmt->vars as $var) {
-				$state = self::cleared($var->var, $activation, $state);
+				$state = self::untracked($var->var, $activation, self::cleared($var->var, $activation, $state));
 			}
 		} elseif ($stmt instanceof Global_) {
 			foreach ($stmt->vars as $var) {
-				$state = self::cleared($var, $activation, $state);
+				$state = self::untracked($var, $activation, self::cleared($var, $activation, $state));
 			}
 		}
 
@@ -295,21 +300,84 @@ final class Values
 			return $state;
 		}
 
-		if ($node instanceof AssignOp && !$node instanceof AssignOp\Coalesce) {
-			return $state->withLocal($frame->activation(), $target->name, []);
+		$activation = $frame->activation();
+		if ($node instanceof AssignRef) {
+			return self::referenced($target->name, $node->expr, $frame, $state, $hooks);
 		}
 
-		return $state->withLocal(
-			$frame->activation(),
-			$target->name,
-			self::of($node, $frame, $state, $hooks),
-		);
+		$ids = $node instanceof AssignOp && !$node instanceof AssignOp\Coalesce
+			? []
+			: self::of($node, $frame, $state, $hooks);
+		$state = $state->withLocal($activation, $target->name, $ids);
+		foreach ($state->local($activation, self::REFERENCE . $target->name) as $alias => $_) {
+			if ($alias === self::UNTRACKED) {
+				$state = $ids === [] ? $state : $hooks->escaped($ids, $frame, $state);
+
+				continue;
+			}
+
+			$state = $state->withLocal($activation, $alias, $state->local($activation, $alias) + $ids);
+		}
+
+		return $state;
+	}
+
+	// `$a = &$b`: the two names are one variable from here on, so what either is assigned the other may hold; a
+	// reference to anything but a local (a property, an element) lets what the name is assigned out of sight.
+	private static function referenced(
+		string $name,
+		Expr $referenced,
+		Frame $frame,
+		PathState $state,
+		TraceHooks $hooks
+	): PathState
+	{
+		$activation = $frame->activation();
+		$state = self::unreferenced($name, $activation, $state)
+			->withLocal($activation, $name, self::of($referenced, $frame, $state, $hooks));
+		if (!$referenced instanceof Variable || !is_string($referenced->name) || $referenced->name === 'this') {
+			return $state->withLocal($activation, self::REFERENCE . $name, [self::UNTRACKED => true]);
+		}
+
+		$group = $state->local($activation, self::REFERENCE . $referenced->name) + [$referenced->name => true];
+		foreach ($group as $member => $_) {
+			if ($member !== self::UNTRACKED) {
+				$state = $state->withLocal(
+					$activation,
+					self::REFERENCE . $member,
+					$state->local($activation, self::REFERENCE . $member) + [$name => true],
+				);
+			}
+		}
+
+		return $state->withLocal($activation, self::REFERENCE . $name, $group);
+	}
+
+	// A static or global variable is a reference to what outlives the body.
+	private static function untracked(Node $target, string $activation, PathState $state): PathState
+	{
+		return $target instanceof Variable && is_string($target->name)
+			? $state->withLocal($activation, self::REFERENCE . $target->name, [self::UNTRACKED => true])
+			: $state;
+	}
+
+	private static function unreferenced(string $name, string $activation, PathState $state): PathState
+	{
+		foreach ($state->local($activation, self::REFERENCE . $name) as $member => $_) {
+			$others = $state->local($activation, self::REFERENCE . $member);
+			unset($others[$name]);
+			$state = $state->withLocal($activation, self::REFERENCE . $member, $others);
+		}
+
+		return $state->withLocal($activation, self::REFERENCE . $name, []);
 	}
 
 	private static function cleared(Node $target, string $activation, PathState $state): PathState
 	{
 		if ($target instanceof Variable) {
-			return is_string($target->name) ? $state->withLocal($activation, $target->name, []) : $state;
+			return is_string($target->name)
+				? self::unreferenced($target->name, $activation, $state)->withLocal($activation, $target->name, [])
+				: $state;
 		}
 
 		if ($target instanceof List_ || $target instanceof Expr\Array_) {
