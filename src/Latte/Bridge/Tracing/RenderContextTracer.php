@@ -32,6 +32,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
@@ -114,6 +115,9 @@ final class RenderContextTracer
 
 	private bool $lifecycleTraced = false;
 
+	/** @var list<array{ClassMethod, ClassReflection, string}> */
+	private array $bodies = [];
+
 	/** @var list<array{entry: string, sent: string|null, responded: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}> */
 	private array $lifecycleStates = [];
 
@@ -175,6 +179,7 @@ final class RenderContextTracer
 		$this->endContexts = [];
 		$this->lifecycleTraced = false;
 		$this->lifecycleStates = [];
+		$this->bodies = [];
 		$this->lifecycleSites = [];
 		$free = Composer::freeClass($this->reflectionProvider);
 		$effects = $this->effects();
@@ -274,6 +279,7 @@ final class RenderContextTracer
 		$this->endContexts = [];
 		$this->lifecycleTraced = false;
 		$this->lifecycleStates = [];
+		$this->bodies = [];
 		$this->lifecycleSites = [];
 		$native = $class->getNativeReflection();
 		$methods = $native->getMethods();
@@ -475,6 +481,7 @@ final class RenderContextTracer
 
 		$this->located = $effects->getLocated();
 		$this->lifecycleSites = $hooks->getSites();
+		$this->bodies = $hooks->getBodies();
 		$this->classWide = self::classWide($anywhere, $creation, $hooks);
 		$this->endContexts = $this->endContexts($class, $presenter, $anywhere, $relativize);
 
@@ -516,6 +523,16 @@ final class RenderContextTracer
 				'sites' => $domain->getSites(),
 			];
 		}
+	}
+
+	// The methods of the last traced class its paths ran (LatteTraceHooks::getBodies()).
+
+	/**
+	 * @return list<array{ClassMethod, ClassReflection, string}>
+	 */
+	public function getBodies(): array
+	{
+		return $this->bodies;
 	}
 
 	// Where each path of the last traced class ended: the way into the class it took (an action, a render method, a

@@ -22,6 +22,7 @@ use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
@@ -94,6 +95,9 @@ final class LatteTraceHooks implements TraceHooks
 
 	private int $nextObservation = 0;
 
+	/** @var array<int, array{ClassMethod, ClassReflection, string}> */
+	private array $bodies = [];
+
 	/** @var array<string, array{kind: MutationFact::KIND_*|self::SITE_RENDER, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}> */
 	private array $sites = [];
 
@@ -121,6 +125,11 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
+		$node = $frame->getNode();
+		if ($node instanceof ClassMethod && !$frame->isForeign() && !$frame->isFree()) {
+			$this->bodies[spl_object_id($node)] ??= [$node, $frame->getLexicalClass(), $frame->getFile()];
+		}
+
 		$memoKey = spl_object_id($stmt) . "\0" . $frame->getKey() . "\0" . $frame->getCallSite() . "\0"
 			. $state->localsKey($frame->activation());
 		/** @phpstan-var list<array<string, mixed>> $effects */
@@ -700,6 +709,16 @@ final class LatteTraceHooks implements TraceHooks
 		}
 
 		return $domain;
+	}
+
+	// The methods of the traced object a path ran, with the class whose source holds each and its file.
+
+	/**
+	 * @return list<array{ClassMethod, ClassReflection, string}>
+	 */
+	public function getBodies(): array
+	{
+		return array_values($this->bodies);
 	}
 
 	public static function siteKey(string $id, string $phase): string
