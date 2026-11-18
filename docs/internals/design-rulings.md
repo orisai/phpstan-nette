@@ -85,6 +85,9 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   `new Foo()` from later usages, narrowing, extensions' dynamic return types), it loses precision. Using PHPStan's
   result is the goal; the cost is not known and an earlier ruling went the other way, so this is a direction to cost
   out, not to act on yet.
+- **PHPStan's internal APIs are acceptable where no public one exists** (2026-11-18). They rarely change and are
+  rarely removed without an alternative. Each use is covered by the newest-checked-PHPStan guard, so a release that
+  may have changed one fails a test until it is reviewed.
 - **Presenter lifecycle.** Constructor, inject methods, `startup`, action, signals, `beforeRender`, render,
   `afterRender`. The default path is `actionA` then `renderA`; the template file existing is the only requirement.
   Rendering files, configuring template variables and adding filters, functions and macros all follow the same
