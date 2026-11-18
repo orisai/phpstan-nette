@@ -32,6 +32,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryChildPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryMiddleFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BranchFilesPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ChangeActionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConditionalAfterUnconditionalPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConditionalCertaintyPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConstructorViewPresenter;
@@ -1583,6 +1584,25 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 			PhpRenderFacts::CONTROL_NONE,
 			$this->walk()->factsFor(ProjectMenuControl::class)->getCreateTemplateControl(),
 		);
+	}
+
+	// An action changeAction() writes in startup() is the action from there on: its action method runs instead of the
+	// requested one (LifecycleStepsParityTest), checkRequirements() runs for the class and for every method the
+	// request calls, and switch() outside an action or a render method fails the request.
+	public function testAnActionWrittenBeforeTheActionStepDecidesTheActionMethod(): void
+	{
+		$contexts = [];
+		foreach ($this->walk()->factsFor(ChangeActionPresenter::class)->getRenderContexts() as $context) {
+			$contexts[] = $context->getLabel() . ' -> ' . ($context->getView() ?? '') . ': '
+				. implode(', ', array_keys($context->getVariables()));
+		}
+
+		sort($contexts);
+		self::assertSame([
+			"action 'default' of " . ChangeActionPresenter::class . " (view 'edit') -> edit: checked, fromEdit",
+			"action 'default' of " . ChangeActionPresenter::class . ' -> default: checked, fromDefault',
+			"action 'edit' of " . ChangeActionPresenter::class . ' -> edit: checked, fromEdit',
+		], $contexts);
 	}
 
 	public function testNonLifecycleReachableSetFileFallsToOutsidePhaseAndStaysEffective(): void
