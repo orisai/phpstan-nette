@@ -95,10 +95,10 @@ final class SignalWiringParityTest extends PHPStanTestCase
 				[],
 				[new LocatedMailerLocator()],
 			);
-			$pass = $walk->withWiringFromPass();
+			$queues = $walk->withSignalQueues();
 			foreach ($this->classNames($root) as $className) {
-				$old = $walk->factsFor($className)->toArray();
-				$new = $pass->factsFor($className)->toArray();
+				$old = $queues->factsFor($className)->toArray();
+				$new = $walk->factsFor($className)->toArray();
 				foreach ($old as $part => $value) {
 					if ($value !== $new[$part]) {
 						$differences[$className][$part] = ['old' => $value, 'new' => $new[$part]];
