@@ -10660,12 +10660,6 @@
             },
             {
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
-                "line": 126,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNativeCallback()",
-                "reason": "unread call"
-            },
-            {
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
                 "line": 71,
                 "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNested()",
                 "reason": "unread call"
@@ -10737,12 +10731,6 @@
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
                 "line": 132,
                 "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderInternalClass()",
-                "reason": "unread call"
-            },
-            {
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHandOverControl.php",
-                "line": 126,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNativeCallback()",
                 "reason": "unread call"
             },
             {
@@ -11132,31 +11120,16 @@
                 "conventional": false,
                 "filters": [],
                 "functions": [],
-                "openings": [
-                    {
-                        "type": "filter",
-                        "reason": "unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNativeCallback()"
-                    },
-                    {
-                        "type": "function",
-                        "reason": "unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNativeCallback()"
-                    },
-                    {
-                        "type": "tag",
-                        "reason": "unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNativeCallback()"
-                    },
-                    {
-                        "type": "variable",
-                        "reason": "unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNativeCallback()"
-                    }
-                ],
+                "openings": [],
                 "lateFilters": [],
                 "lateFunctions": [],
-                "variables": [],
+                "variables": {
+                    "filled": {
+                        "always": true,
+                        "type": "int",
+                        "reason": null
+                    }
+                },
                 "lateVariables": [],
                 "alternatives": [],
                 "engine": false,

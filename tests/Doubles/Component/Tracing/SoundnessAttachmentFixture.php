@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Doubles\Component\Tracing;
 use Nette\Application\UI\Control;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Controls\TextInput;
+use function call_user_func;
 
 final class SoundnessAttachmentFixture extends Control
 {
@@ -16,7 +17,7 @@ final class SoundnessAttachmentFixture extends Control
 		$input->getForm();
 	}
 
-	public function aFirstClassCallableInvokedThroughALocalMayAttach(): void
+	public function aFirstClassCallableInvokedThroughALocalAttaches(): void
 	{
 		$input = new TextInput();
 		$attach = $this->attach(...);
@@ -39,6 +40,38 @@ final class SoundnessAttachmentFixture extends Control
 		} finally {
 			$input->getForm();
 		}
+	}
+
+	public function aClosureInALocalAttaches(): void
+	{
+		$input = new TextInput();
+		$attach = function () use ($input): void {
+			$this->addComponent($input, 'closure');
+		};
+		$attach();
+		$input->getForm();
+	}
+
+	public function callUserFuncAttaches(): void
+	{
+		$input = new TextInput();
+		call_user_func([$this, 'attach'], $input);
+		$input->getForm();
+	}
+
+	public function aClosureWrittenTwiceMayAttach(bool $flag): void
+	{
+		$input = new TextInput();
+		$attach = function (): void {
+		};
+		if ($flag) {
+			$attach = function () use ($input): void {
+				$this->addComponent($input, 'closure');
+			};
+		}
+
+		$attach();
+		$input->getForm();
 	}
 
 	private function attach(IComponent $component): void

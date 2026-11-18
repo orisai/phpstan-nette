@@ -4,29 +4,57 @@ namespace OriPhpstan\Nette\Tracing\Compose;
 
 use OriPhpstan\Nette\Tracing\Ir\CallableCreation;
 use OriPhpstan\Nette\Tracing\Ir\CallSite;
+use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
+use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Include_;
+use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\Catch_;
+use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Static_;
+use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ExtendedParameterReflection;
+use PHPStan\Reflection\FunctionReflection;
+use PHPStan\Reflection\ParameterReflection;
+use PHPStan\TrinaryLogic;
+use PHPStan\Type\TypeCombinator;
+use function array_key_first;
+use function array_slice;
 use function assert;
 use function count;
 use function in_array;
 use function is_string;
+use function preg_match;
 use function spl_object_id;
 use function sprintf;
+use function strpos;
 use function strtolower;
+use function substr;
 
 // Callable values: a closure, a first-class callable or a callable array is created without running anything; it runs
 // where it is invoked (`$callback()`), handed to a call (as an arm the path may skip) or run by an event. A callable
@@ -43,6 +71,9 @@ trait CallableComposition
 
 	/** @var array<string, CallLike> */
 	private array $synthesized = [];
+
+	/** @var array<string, bool> */
+	private array $assignedOnce = [];
 
 	/**
 	 * @param list<Expr> $created
@@ -159,8 +190,24 @@ trait CallableComposition
 			return $target === null ? [[], false] : [[$target], true];
 		}
 
+		if ($callee instanceof String_) {
+			$target = $this->namedTarget($callee->value, $frame);
+
+			return $target === null ? [[], false] : [[$target], true];
+		}
+
+		$ids = Values::of($callee, $frame, $state, $this->hooks);
 		$targets = [];
-		foreach (Values::of($callee, $frame, $state, $this->hooks) as $id => $_) {
+		foreach ($ids as $id => $_) {
+			if (ValueId::isAllocation($id)) {
+				$class = $this->objectClass([$id => true]);
+				if ($class !== null && $class->hasNativeMethod('__invoke')) {
+					$targets[] = CallableTarget::object([$id => true], '__invoke', $class);
+				}
+
+				continue;
+			}
+
 			$known = ValueId::isCallable($id) ? ($this->callables[$id] ?? null) : null;
 			$target = $known === null ? null : $this->creationTarget($known[0], $known[1], $state, $id);
 			if ($target !== null) {
@@ -168,7 +215,314 @@ trait CallableComposition
 			}
 		}
 
-		return [$targets, false];
+		if ($callee instanceof New_ && $callee->class instanceof Name) {
+			$class = $this->reflectionProvider->hasClass($callee->class->toString())
+				? $this->reflectionProvider->getClass($callee->class->toString())
+				: null;
+
+			return $class !== null && $class->hasNativeMethod('__invoke')
+				? [[CallableTarget::object($ids, '__invoke', $class)], true]
+				: [[], false];
+		}
+
+		if ($targets === [] && $ids === []) {
+			$class = $this->hooks->receiverClass($callee, $frame);
+			if ($class !== null && $class->hasNativeMethod('__invoke')) {
+				$targets[] = CallableTarget::object([], '__invoke', $class);
+			}
+		}
+
+		$exact = $callee instanceof Variable
+			&& is_string($callee->name)
+			&& count($ids) === 1
+			&& count($targets) === 1
+			&& ValueId::isCallable(array_key_first($ids))
+			&& $this->isAssignedOnce($frame, $callee->name);
+
+		return [$targets, $exact];
+	}
+
+	// A function name or `Class::method` naming a callable.
+	private function namedTarget(string $name, Frame $frame): ?CallableTarget
+	{
+		if (preg_match(
+			'~^\\\\?[a-z_\\x80-\\xff][\\w\\x80-\\xff\\\\]*(::[a-z_\\x80-\\xff][\\w\\x80-\\xff]*)?$~i',
+			$name,
+		) !== 1) {
+			return null;
+		}
+
+		$separator = strpos($name, '::');
+		if ($separator !== false) {
+			return $this->classMethodTarget(substr($name, 0, $separator), substr($name, $separator + 2), $frame);
+		}
+
+		$function = $this->resolveFunction(new FuncCall(new Name($name)));
+
+		return $function === null ? null : CallableTarget::function($function->getName());
+	}
+
+	// A local holding a callable written once in the body, never written another way, aliased, passed on or reached
+	// as any local: wherever it holds that callable, it holds only that one.
+	private function isAssignedOnce(Frame $frame, string $name): bool
+	{
+		$node = $frame->getNode();
+		$key = spl_object_id($node) . "\0" . $name;
+		if (isset($this->assignedOnce[$key])) {
+			return $this->assignedOnce[$key];
+		}
+
+		foreach ($node->getParams() as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $name) {
+				return $this->assignedOnce[$key] = false;
+			}
+		}
+
+		if ($node instanceof Closure) {
+			foreach ($node->uses as $use) {
+				if ($use->var->name === $name) {
+					return $this->assignedOnce[$key] = false;
+				}
+			}
+		}
+
+		$writes = 0;
+		$plain = true;
+		foreach (BodyNodes::find(
+			$node instanceof ArrowFunction ? [$node->expr] : ($node->stmts ?? []),
+			static fn (Node $candidate): bool => true,
+		) as $candidate) {
+			if (
+				$candidate instanceof Assign
+				&& $candidate->var instanceof Variable
+				&& $candidate->var->name === $name
+			) {
+				$writes++;
+				$plain = $plain && CallableCreation::creates($candidate->expr);
+
+				continue;
+			}
+
+			if (
+				($candidate instanceof Variable && !is_string($candidate->name))
+				|| $candidate instanceof Include_
+				|| $candidate instanceof Eval_
+				|| ($candidate instanceof FuncCall && $candidate->name instanceof Name && in_array(
+					strtolower($candidate->name->toString()),
+					['extract', 'parse_str', 'get_defined_vars', 'compact'],
+					true,
+				))
+				|| self::writesOtherwise($candidate, $name)
+			) {
+				$plain = false;
+			}
+		}
+
+		return $this->assignedOnce[$key] = $plain && $writes === 1;
+	}
+
+	private static function writesOtherwise(Node $node, string $name): bool
+	{
+		$named = static fn (?Node $target): bool => $target instanceof Variable && $target->name === $name;
+		if ($node instanceof AssignRef) {
+			return $named($node->var) || $named($node->expr);
+		}
+
+		if ($node instanceof AssignOp || $node instanceof PreInc || $node instanceof PostInc) {
+			return $named($node->var);
+		}
+
+		if ($node instanceof Arg || $node instanceof ArrayItem) {
+			return $named($node->value) && ($node instanceof Arg || $node->byRef);
+		}
+
+		if ($node instanceof List_) {
+			foreach ($node->items as $item) {
+				if ($item !== null && $named($item->value)) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		if ($node instanceof Foreach_) {
+			return $named($node->keyVar) || $named($node->valueVar);
+		}
+
+		if ($node instanceof Catch_) {
+			return $named($node->var);
+		}
+
+		if ($node instanceof Global_ || $node instanceof Unset_) {
+			foreach ($node->vars as $var) {
+				if ($named($var)) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		if ($node instanceof Static_) {
+			foreach ($node->vars as $var) {
+				if ($named($var->var)) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		if ($node instanceof Closure) {
+			foreach ($node->uses as $use) {
+				if ($use->byRef && $named($use->var)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	// call_user_func() and call_user_func_array() invoke the callable they are given, once, with the arguments given.
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function userFunction(FunctionReflection $function, FuncCall $call, Frame $frame, array $states): ?Flow
+	{
+		$lower = strtolower($function->getName());
+		$args = $call->getArgs();
+		if (($lower !== 'call_user_func' && $lower !== 'call_user_func_array') || !isset($args[0])) {
+			return null;
+		}
+
+		$passed = array_slice($args, 1);
+		$unbound = [];
+		if ($lower === 'call_user_func_array') {
+			$array = $passed[0]->value ?? null;
+			$passed = $array instanceof Array_ ? self::spread($array) : null;
+			if ($passed === null) {
+				$passed = [];
+				if ($array !== null) {
+					$unbound[] = $array;
+				}
+			}
+		}
+
+		$flow = $this->runCallableValue(
+			$args[0]->value,
+			$call,
+			$passed,
+			true,
+			sprintf('in a callable %s calls, which may be another one', $frame->label()),
+			$frame,
+			$states,
+		);
+		if ($unbound === []) {
+			return $flow;
+		}
+
+		$opaque = new OpaqueCall($call, OpaqueCall::UNBOUND, null, $unbound);
+		$out = new Flow();
+		foreach ($flow->buckets() as $bucket) {
+			foreach ($flow->states($bucket) as $state) {
+				$out->add($bucket, $this->hooks->opaqueCall($opaque, $frame, $state), '');
+			}
+		}
+
+		return $out;
+	}
+
+	// The arguments an array literal spreads into, null when its items cannot be read as arguments.
+
+	/**
+	 * @return list<Arg>|null
+	 */
+	private static function spread(Array_ $array): ?array
+	{
+		$args = [];
+		foreach ($array->items as $item) {
+			if ($item->byRef || $item->unpack) {
+				return null;
+			}
+
+			if ($item->key === null) {
+				$args[] = new Arg($item->value, false, false, $item->getAttributes());
+			} elseif ($item->key instanceof String_) {
+				$args[] = new Arg(
+					$item->value,
+					false,
+					false,
+					$item->getAttributes(),
+					new Identifier($item->key->value),
+				);
+			} else {
+				return null;
+			}
+		}
+
+		return $args;
+	}
+
+	// A callable handed to code the trace does not read that it keeps to run later (PHPStan's later-invoked callable
+	// parameters; a method's callable parameter by default) lets what the callable holds out of sight; one it invokes
+	// before it returns runs as the arm at the call alone. A function or class method named by a string runs as an
+	// arm at the call too.
+
+	/**
+	 * @param list<ParameterReflection> $parameters
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function keptCallables(array $parameters, bool $method, CallLike $call, Frame $frame, array $states): array
+	{
+		$reason = sprintf('in a callback %s passes to a call, which may not run it', $frame->label());
+		$last = $parameters[count($parameters) - 1] ?? null;
+		foreach ($call->getArgs() as $position => $arg) {
+			$parameter = $parameters[$position] ?? ($last !== null && $last->isVariadic() ? $last : null);
+			if ($arg->name !== null) {
+				foreach ($parameters as $candidate) {
+					$parameter = $candidate->getName() === $arg->name->toString() ? $candidate : $parameter;
+				}
+			}
+
+			if ($parameter === null || !TypeCombinator::removeNull($parameter->getType())->isCallable()->yes()) {
+				continue;
+			}
+
+			if ($arg->value instanceof String_) {
+				$states = $this->runCallableValue($arg->value, $call, [], false, $reason, $frame, $states)->states(
+					Flow::NEXT,
+				);
+
+				continue;
+			}
+
+			$invoked = $parameter instanceof ExtendedParameterReflection
+				? $parameter->isImmediatelyInvokedCallable()
+				: TrinaryLogic::createMaybe();
+			if ($invoked->yes() || ($invoked->maybe() && !$method)) {
+				continue;
+			}
+
+			$kept = [];
+			foreach ($states as $state) {
+				$ids = [];
+				foreach (Values::of($arg->value, $frame, $state, $this->hooks) as $id => $_) {
+					if (ValueId::isCallable($id) && $state->fields($id) !== []) {
+						$ids[$id] = true;
+					}
+				}
+
+				$kept[] = $ids === [] ? $state : $this->hooks->escaped($ids, $frame, $state);
+			}
+
+			$states = $kept;
+		}
+
+		return $states;
 	}
 
 	// What a created callable runs: a closure, a method of the traced object (`own`), a method of another object, a
@@ -361,6 +715,10 @@ trait CallableComposition
 	private function runTarget(CallableTarget $target, CallLike $site, array $args, Frame $frame, array $states): Flow
 	{
 		$key = spl_object_id($site) . "\0" . $target->key();
+		foreach ($args as $arg) {
+			$key .= "\0" . spl_object_id($arg);
+		}
+
 		$attributes = $site->getAttributes();
 		$kind = $target->getKind();
 		$closure = $target->getClosure();

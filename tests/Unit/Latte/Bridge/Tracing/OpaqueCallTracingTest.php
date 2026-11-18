@@ -57,7 +57,7 @@ final class OpaqueCallTracingTest extends PHPStanTestCase
 		yield 'a closure capturing it by reference' => ['renderCapturedByReference', $unread, [], []];
 		yield 'a closure capturing it by value runs as an arm' => ['renderClosure', [], ['fromClosure' => 'maybe'], []];
 		yield 'an internal function that cannot change it' => ['renderNative', [], [], []];
-		yield 'an internal function running a callable' => ['renderNativeCallback', $unread, [], []];
+		yield 'call_user_func() runs the callable it is given' => ['renderNativeCallback', [], ['filled' => 'always'], []];
 		yield 'a method of an internal class' => ['renderInternalClass', $unread, [], []];
 		yield 'first-party bodies of other objects are entered' => [
 			'renderFirstPartyHelper',

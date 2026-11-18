@@ -102,7 +102,9 @@ under this weaker identifier; the tip says why (`AttachmentVerdict`):
   keeping its argument, a body that cannot be read, the vendor budget), a method a subclass may override (a call on
   `$this` or `static` of a first-party method that is neither private nor final, in a class that is not final), an
   abstract hook, or a store out of the trace's sight (a property of an object the trace does not keep, an array, a
-  static property, a closure capture, a reference) followed by any call;
+  static property, a closure stored or kept by such code, a reference) followed by any call; a closure capturing the
+  component and invoked in the body attaches it on some paths only, as its captured component is not known to be the
+  only one;
 - **the receiver may be another component** — the variable holds one of several objects (two `new` a factory may
   return, a reference or a closure that may replace it);
 - **not every path has it detached** — another path reaches the call with a receiver that is not.

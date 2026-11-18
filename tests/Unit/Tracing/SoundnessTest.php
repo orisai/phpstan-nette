@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\CallableValues;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FinallyBlocks;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Soundness\FirstClassCallables;
 use function assert;
@@ -35,7 +36,7 @@ final class SoundnessTest extends PHPStanTestCase
 			$this->trace(FirstClassCallables::class, 'invokedInPlace'),
 		);
 		self::assertSame(
-			['next' => 'helper:T (maybe), opaque:unresolved:?:T'],
+			['next' => 'helper:T'],
 			$this->trace(FirstClassCallables::class, 'invokedThroughALocal'),
 		);
 		self::assertSame(
@@ -43,13 +44,44 @@ final class SoundnessTest extends PHPStanTestCase
 			$this->trace(FirstClassCallables::class, 'handedToACall'),
 		);
 		self::assertSame(
-			['next' => 'beforeInvoking, helper:T (maybe), opaque:unresolved:?:T'],
+			['next' => 'beforeInvoking, helper:T'],
 			$this->trace(FirstClassCallables::class, 'invokedAfterItsEffectIsRead'),
 		);
 		self::assertSame(
 			['next' => 'afterCreatingAStop'],
 			$this->trace(FirstClassCallables::class, 'createdBeforeAStop'),
 		);
+	}
+
+	public function testACallableValueRunsWhereItIsInvoked(): void
+	{
+		$class = CallableValues::class;
+		self::assertSame(
+			['next' => 'helper: (maybe), helper:T, opaque:unresolved:?:T, other: (maybe), other:T'],
+			$this->trace($class, 'callUserFunc'),
+		);
+		self::assertSame(
+			['next' => 'helper:, opaque:unbound:?:'],
+			$this->trace($class, 'callUserFuncArrayOfAnUnreadArray'),
+		);
+		self::assertSame(
+			['next' => 'compared (maybe), helper: (maybe), opaque:unreadable:array_map():fn, opaque:unreadable:usort():fn'],
+			$this->trace($class, 'arrayMap'),
+		);
+		self::assertSame(['next' => 'inArrow:T, inClosure:T'], $this->trace($class, 'closureInALocal'));
+		self::assertSame(
+			['next' => 'first:T (maybe), second:T (maybe)'],
+			$this->trace($class, 'closureInALocalWrittenTwice'),
+		);
+		self::assertSame(['next' => 'captured:T'], $this->trace($class, 'capturedWhereCreated'));
+		self::assertSame(['next' => 'immediately:T'], $this->trace($class, 'immediatelyInvoked'));
+		self::assertSame(['next' => 'invoked:T, opaque:unresolved:?:T'], $this->trace($class, 'invokable'));
+		self::assertSame(['next' => 'named:T, opaque:unresolved:?:T'], $this->trace($class, 'stringCallable'));
+		self::assertSame(
+			['next' => 'atShutdown:T (maybe), escaped:T,fn, opaque:unreadable:register_shutdown_function():T,fn'],
+			$this->trace($class, 'keptForLater'),
+		);
+		self::assertSame(['next' => 'escaped:T,fn'], $this->trace($class, 'returned'));
 	}
 
 	public function testAFinallyBlockRunsOnEveryWayOutButExit(): void
