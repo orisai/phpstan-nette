@@ -1962,8 +1962,8 @@
         "assignments": [],
         "setFileTargets": [],
         "templateClass": {
-            "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\TemplateClassChannelTargetThree",
-            "channel": "factoryStatic",
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
             "certainty": "happens",
             "sites": []
         },
@@ -1981,16 +1981,7 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DeadOverrideBaseControl.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DeadOverrideControl.php"
         ],
-        "templateClassCandidates": [
-            {
-                "className": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\TemplateClassChannelTargetThree",
-                "channel": "factoryStatic",
-                "certainty": "happens",
-                "sites": [
-                    20
-                ]
-            }
-        ],
+        "templateClassCandidates": [],
         "views": [],
         "mutations": [],
         "hasOpenViewSet": false,
@@ -9040,7 +9031,7 @@
             "missing": [],
             "existenceSet": []
         },
-        "createTemplateControl": null,
+        "createTemplateControl": "self",
         "filters": [],
         "openFilterSites": [],
         "functions": [],
@@ -9084,7 +9075,7 @@
             "missing": [],
             "existenceSet": []
         },
-        "createTemplateControl": null,
+        "createTemplateControl": "self",
         "filters": [],
         "openFilterSites": [],
         "functions": [],
@@ -9128,7 +9119,7 @@
             "missing": [],
             "existenceSet": []
         },
-        "createTemplateControl": null,
+        "createTemplateControl": "self",
         "filters": [],
         "openFilterSites": [],
         "functions": [],
@@ -9691,7 +9682,7 @@
             "missing": [],
             "existenceSet": []
         },
-        "createTemplateControl": null,
+        "createTemplateControl": "self",
         "filters": [],
         "openFilterSites": [],
         "functions": [],
@@ -10804,7 +10795,7 @@
                 }
             ]
         },
-        "createTemplateControl": "other",
+        "createTemplateControl": "none",
         "filters": [],
         "openFilterSites": [],
         "functions": [],
@@ -11083,7 +11074,7 @@
                 }
             ]
         },
-        "createTemplateControl": "other",
+        "createTemplateControl": "none",
         "filters": [],
         "openFilterSites": [],
         "functions": [],
@@ -11267,7 +11258,7 @@
                 }
             ]
         },
-        "createTemplateControl": "other",
+        "createTemplateControl": "none",
         "filters": [],
         "openFilterSites": [],
         "functions": [],
@@ -11443,7 +11434,7 @@
             "missing": [],
             "existenceSet": []
         },
-        "createTemplateControl": null,
+        "createTemplateControl": "self",
         "filters": [],
         "openFilterSites": [],
         "functions": [],
@@ -46428,7 +46419,7 @@
             "missing": [],
             "existenceSet": []
         },
-        "createTemplateControl": "none",
+        "createTemplateControl": "other",
         "filters": [],
         "openFilterSites": [],
         "functions": [],
@@ -46643,7 +46634,7 @@
             "missing": [],
             "existenceSet": []
         },
-        "createTemplateControl": "none",
+        "createTemplateControl": "other",
         "filters": [],
         "openFilterSites": [],
         "functions": [],
@@ -48211,7 +48202,7 @@
                 }
             ]
         },
-        "createTemplateControl": null,
+        "createTemplateControl": "self",
         "filters": {
             "fromVendorCreate": {
                 "name": "fromVendorCreate",
@@ -48425,7 +48416,7 @@
                 }
             ]
         },
-        "createTemplateControl": null,
+        "createTemplateControl": "self",
         "filters": [],
         "openFilterSites": [],
         "functions": [],

@@ -134,7 +134,7 @@ final class PhpRenderWalk
 
 	private TemplateClassSites $templateClassSites;
 
-	private bool $bodiesFromTrace = false;
+	private bool $walkedBodies = false;
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -181,10 +181,10 @@ final class PhpRenderWalk
 		);
 	}
 
-	public function withBodiesFromTrace(): self
+	public function withWalkedBodies(): self
 	{
 		$walk = clone $this;
-		$walk->bodiesFromTrace = true;
+		$walk->walkedBodies = true;
 
 		return $walk;
 	}
@@ -263,7 +263,7 @@ final class PhpRenderWalk
 					$readSet[] = $file;
 				}
 
-				if ($this->bodiesFromTrace) {
+				if (!$this->walkedBodies) {
 					continue;
 				}
 
@@ -279,7 +279,7 @@ final class PhpRenderWalk
 			}
 		}
 
-		if (!$this->bodiesFromTrace) {
+		if ($this->walkedBodies) {
 			$this->followVendorCreateTemplate($classReflection, $readSet, $templateClassCandidates);
 		}
 
@@ -340,7 +340,7 @@ final class PhpRenderWalk
 			$readSet,
 		);
 
-		if ($this->bodiesFromTrace) {
+		if (!$this->walkedBodies) {
 			foreach ($this->runBodies($classReflection) as [$node, $declaringClass]) {
 				$this->observeBody($node, $classReflection, $declaringClass, $templateClassCandidates, $controlShapes);
 			}
