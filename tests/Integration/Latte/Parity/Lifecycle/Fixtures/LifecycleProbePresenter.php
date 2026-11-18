@@ -168,6 +168,22 @@ final class LifecycleProbePresenter extends Presenter
 		return new LifecycleProbeControl();
 	}
 
+	protected function createComponentProbeArrayForm(): Form
+	{
+		$form = new Form();
+		$form->addText('val');
+		$form->addSubmit('send');
+		$form->onSuccess[] = [$this, 'probeArrayFormSucceeded'];
+
+		return $form;
+	}
+
+	public function probeArrayFormSucceeded(): void
+	{
+		$this->log[] = 'probeArrayFormSucceeded';
+		$this->callHook('formSucceeded');
+	}
+
 	protected function createComponentProbeForm(): Form
 	{
 		$form = new Form();
