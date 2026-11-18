@@ -48871,5 +48871,608 @@
         "renderTargetOpeners": [],
         "endContexts": [],
         "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringBasePresenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/WiringBasePresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/WiringBase/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/WiringBase.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/WiringBase",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/WiringBase.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/WiringBase/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/WiringBasePresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/WiringPresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "base": {
+                "name": "base",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/WiringPresenter.php",
+                        "line": 16
+                    }
+                ],
+                "sources": [
+                    {
+                        "kind": "setView",
+                        "phase": "signal",
+                        "effectiveness": "yes",
+                        "line": 16,
+                        "argument": "base"
+                    }
+                ]
+            },
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/WiringPresenter.php",
+                        "line": 10
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "kept": {
+                "name": "kept",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/WiringPresenter.php",
+                        "line": 26
+                    }
+                ],
+                "sources": [
+                    {
+                        "kind": "setView",
+                        "phase": "signal",
+                        "effectiveness": "yes",
+                        "line": 26,
+                        "argument": "kept"
+                    }
+                ]
+            },
+            "replaced": {
+                "name": "replaced",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/WiringPresenter.php",
+                        "line": 21
+                    }
+                ],
+                "sources": [
+                    {
+                        "kind": "setView",
+                        "phase": "signal",
+                        "effectiveness": "yes",
+                        "line": 21,
+                        "argument": "replaced"
+                    }
+                ]
+            }
+        },
+        "mutations": [
+            {
+                "kind": "setView",
+                "phase": "signal",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": "base"
+            },
+            {
+                "kind": "setView",
+                "phase": "signal",
+                "effectiveness": "yes",
+                "line": 21,
+                "argument": "replaced"
+            },
+            {
+                "kind": "setView",
+                "phase": "signal",
+                "effectiveness": "yes",
+                "line": 26,
+                "argument": "kept"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "base": [
+                    {
+                        "path": "App/templates/Wiring/base.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/Wiring.base.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "default": [
+                    {
+                        "path": "App/templates/Wiring/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/Wiring.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "kept": [
+                    {
+                        "path": "App/templates/Wiring/kept.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/Wiring.kept.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "replaced": [
+                    {
+                        "path": "App/templates/Wiring/replaced.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/Wiring.replaced.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/Wiring/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/Wiring.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring.base.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring.kept.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring.replaced.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring/base.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring/default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring/kept.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Wiring/replaced.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'base' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter (view 'kept')",
+                "view": "kept",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'kept' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter (view 'base')",
+                "view": "base",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter (view 'base')",
+                "view": "base",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter (view 'kept')",
+                "view": "kept",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'base' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter (view 'replaced')",
+                "view": "replaced",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'kept' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter (view 'replaced')",
+                "view": "replaced",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'replaced' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter (view 'base')",
+                "view": "base",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'replaced' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter (view 'kept')",
+                "view": "kept",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter (view 'replaced')",
+                "view": "replaced",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'base' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter",
+                "view": "base",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'kept' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter",
+                "view": "kept",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'replaced' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter",
+                "view": "replaced",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true
     }
 }
