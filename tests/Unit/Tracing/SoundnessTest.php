@@ -199,17 +199,13 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame(['next' => 'plain:T (maybe)'], $this->trace($class, 'plain'));
 	}
 
-	// A throw or exit nested in an expression runs on as the paths that do not take it; a fiber's closure runs as an
-	// arm where it is created; a method PHP calls by itself runs on an object the trace keeps.
+	// A throw or exit nested in an expression runs on as the paths that do not take it; a method PHP calls by itself
+	// runs on an object the trace keeps.
 	public function testBailOutsAndMagicMethods(): void
 	{
 		$class = BailOuts::class;
 		self::assertSame(['next' => 'afterThrow'], $this->trace($class, 'nestedThrow'));
 		self::assertSame(['next' => 'afterExit'], $this->trace($class, 'nestedExit'));
-		self::assertSame(
-			['next' => 'escaped:T,fn, inFiber:T (maybe), opaque:unreadable:Fiber::__construct():T,fn'],
-			$this->trace($class, 'fiber'),
-		);
 		self::assertSame(['next' => 'toString:T'], $this->trace($class, 'stringConversion'));
 		self::assertSame(['next' => 'count:T'], $this->trace($class, 'counted'));
 		self::assertSame(['next' => 'iterator:T'], $this->trace($class, 'iterated'));
@@ -220,6 +216,17 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame(
 			['next' => 'get:T, opaque:unresolved:?:T,new:MagicHolder, set:T'],
 			$this->trace($class, 'magicProperties'),
+		);
+	}
+
+	/**
+	 * @requires PHP >= 8.1
+	 */
+	public function testAFiberClosureRunsWhereTheFiberIsCreated(): void
+	{
+		self::assertSame(
+			['next' => 'escaped:T,fn, inFiber:T (maybe), opaque:unreadable:Fiber::__construct():T,fn'],
+			$this->trace(BailOuts::class, 'fiber'),
 		);
 	}
 
