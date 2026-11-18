@@ -1,0 +1,1025 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Component\Tracing;
+
+use Nette\ComponentModel\Component as ModelComponent;
+use Nette\ComponentModel\Container as ModelContainer;
+use Nette\ComponentModel\IComponent;
+use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
+use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
+use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Tracing\Compose\Flow;
+use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
+use OriPhpstan\Nette\Tracing\Compose\PathState;
+use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
+use OriPhpstan\Nette\Tracing\Compose\ValueId;
+use OriPhpstan\Nette\Tracing\Compose\Values;
+use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Ir\Leaf;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\NotEqual;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\List_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\NullableType;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\Unset_;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use ReflectionClass;
+use ReflectionMethod;
+use ReflectionNamedType;
+use function array_key_first;
+use function assert;
+use function count;
+use function in_array;
+use function is_string;
+use function spl_object_id;
+use function strtolower;
+
+// The component attachment domain on the Nette model: a `new` of a component creates a detached object, the
+// component model's calls attach and detach it (`AttachmentTransitions`), a value the trace loses sight of may be
+// attached by anyone, and each parent accessor called in the traced body records what its receiver may be there.
+final class AttachmentTraceHooks implements TraceHooks
+{
+
+	private const CALL_RESULT = "\0call:";
+
+	// Internal functions reading their arguments without keeping them.
+	private const READING_FUNCTIONS = [
+		'assert',
+		'count',
+		'get_class',
+		'get_object_vars',
+		'get_parent_class',
+		'is_a',
+		'is_object',
+		'is_subclass_of',
+		'method_exists',
+		'property_exists',
+		'spl_object_hash',
+		'spl_object_id',
+	];
+
+	private ReflectionProvider $reflectionProvider;
+
+	private NetteModel $nette;
+
+	private CallResolver $calls;
+
+	private VendorBoundary $boundary;
+
+	private string $entryFile;
+
+	private int $entryPosition;
+
+	/** @var array<int, Stmt> */
+	private array $callStatements;
+
+	/** @var array<int, StatementMentions> */
+	private array $mentions = [];
+
+	/** @var array<int, Leaf> */
+	private array $leaves = [];
+
+	/** @var array<int, AttachmentVerdict> */
+	private array $verdicts = [];
+
+	/**
+	 * @param array<int, Stmt> $callStatements
+	 */
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		NetteModel $nette,
+		CallResolver $calls,
+		VendorBoundary $boundary,
+		string $entryFile,
+		int $entryPosition,
+		array $callStatements
+	)
+	{
+		$this->reflectionProvider = $reflectionProvider;
+		$this->nette = $nette;
+		$this->calls = $calls;
+		$this->boundary = $boundary;
+		$this->entryFile = $entryFile;
+		$this->entryPosition = $entryPosition;
+		$this->callStatements = $callStatements;
+	}
+
+	/**
+	 * @return array<int, AttachmentVerdict>
+	 */
+	public function getVerdicts(): array
+	{
+		return $this->verdicts;
+	}
+
+	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
+	{
+		$domain = self::domain($state);
+		$activation = $frame->activation();
+		$mentions = $this->mentions($stmt);
+
+		$escaping = $this->escaping($mentions, $frame, $state);
+		$escape = AttachmentTraceState::ESCAPED | ($mentions->calls() ? AttachmentTraceState::UNKNOWN : 0);
+		foreach ($escaping as $object => $_) {
+			$domain = self::weakened($domain, $object, $escape);
+		}
+
+		foreach ($mentions->getPoisoned() as $name => $_) {
+			$domain = $domain->withPoisoned($activation, $name);
+		}
+
+		if ($mentions->reachesAllLocals()) {
+			$domain = $domain->withPoisoned($activation, null);
+		}
+
+		foreach ($mentions->getStores() as [$kind, $target, $value]) {
+			if ($kind === StatementMentions::DIMENSION_STORE && $this->isContainerOffset($target, $frame, $state)) {
+				$domain = $this->attached($domain, $value, $frame, $state, AttachmentTraceState::ATTACHED);
+			}
+		}
+
+		$leaf = $this->leaves[spl_object_id($stmt)] ??= new Leaf($stmt);
+		$pending = $domain;
+		foreach ($leaf->getAssignments() as $assignment) {
+			$pending = $this->assigned($pending, $domain, $assignment, $mentions, $frame, $state);
+		}
+
+		$domain = $pending;
+		if ($stmt instanceof Unset_) {
+			foreach ($stmt->vars as $var) {
+				if ($var instanceof Variable && is_string($var->name)) {
+					$domain = $domain->withExact($activation, $var->name, AttachmentTraceState::NOT_EXACT);
+				}
+			}
+		}
+
+		if ($stmt instanceof Return_) {
+			$caller = $frame->getCaller();
+			$call = $frame->getCall();
+			if ($caller !== null && $call !== null) {
+				$returned = $stmt->expr === null ? null : $this->exactOf($stmt->expr, $frame, $state, $domain);
+				$domain = $domain->withExact(
+					$caller->activation(),
+					ValueId::result($call),
+					$returned ?? AttachmentTraceState::NOT_EXACT,
+				);
+			}
+		}
+
+		return $state->withDomain($domain->withoutExact($activation, self::CALL_RESULT));
+	}
+
+	/**
+	 * @param Assign|AssignRef|AssignOp $assignment
+	 */
+	private function assigned(
+		AttachmentTraceState $pending,
+		AttachmentTraceState $before,
+		Expr $assignment,
+		StatementMentions $mentions,
+		Frame $frame,
+		PathState $state
+	): AttachmentTraceState
+	{
+		$target = $assignment->var;
+		$activation = $frame->activation();
+		if ($target instanceof List_ || $target instanceof Expr\Array_) {
+			foreach ($target->items as $item) {
+				if ($item !== null && $item->value instanceof Variable && is_string($item->value->name)) {
+					$pending = $pending->withExact($activation, $item->value->name, AttachmentTraceState::NOT_EXACT);
+				}
+			}
+
+			return $pending;
+		}
+
+		if (!$target instanceof Variable || !is_string($target->name)) {
+			return $pending;
+		}
+
+		$held = null;
+		if ($assignment instanceof Assign && !$mentions->isConditional($assignment)) {
+			$held = $this->exactOf($assignment->expr, $frame, $state, $before);
+		}
+
+		return $pending->withExact($activation, $target->name, $held ?? AttachmentTraceState::NOT_EXACT);
+	}
+
+	// The one object an expression is on every path joined here, verified against the locals the core keeps.
+	public function exactOf(Expr $expr, Frame $frame, PathState $state, ?AttachmentTraceState $domain = null): ?string
+	{
+		$domain ??= self::domain($state);
+		$activation = $frame->activation();
+		if ($expr instanceof Assign) {
+			return $this->exactOf($expr->expr, $frame, $state, $domain);
+		}
+
+		if ($expr instanceof Variable) {
+			if (!is_string($expr->name)) {
+				return null;
+			}
+
+			if ($expr->name === 'this') {
+				return $this->exactThis($frame, $state, $domain);
+			}
+
+			if ($domain->isPoisoned($activation, $expr->name)) {
+				return null;
+			}
+
+			$held = $domain->exact($activation, $expr->name);
+			if ($held === null) {
+				$held = $this->boundParameter($expr->name, $frame, $state, $domain);
+			}
+
+			return $held !== null && self::holdsOnly($state->local($activation, $expr->name), $held) ? $held : null;
+		}
+
+		if ($expr instanceof New_) {
+			$held = $state->local($activation, ValueId::result($expr));
+			$object = count($held) === 1 ? array_key_first($held) : null;
+
+			return $object !== null && ValueId::isAllocation($object) ? $object : null;
+		}
+
+		if ($expr instanceof CallLike) {
+			$held = $domain->exact($activation, ValueId::result($expr));
+
+			return $held !== null
+				&& $held !== AttachmentTraceState::NOT_EXACT
+				&& self::holdsOnly($state->local($activation, ValueId::result($expr)), $held)
+				? $held
+				: null;
+		}
+
+		return null;
+	}
+
+	private function exactThis(Frame $frame, PathState $state, AttachmentTraceState $domain): ?string
+	{
+		if ($frame->isFree()) {
+			return null;
+		}
+
+		if (!$frame->isForeign()) {
+			return ValueId::ENTRY;
+		}
+
+		$caller = $frame->getCaller();
+		$call = $frame->getCall();
+		if ($caller === null || $call === null) {
+			return null;
+		}
+
+		$receiver = $call instanceof New_
+			? $call
+			: ($call instanceof MethodCall || $call instanceof NullsafeMethodCall ? $call->var : null);
+		$held = $receiver === null ? null : $this->exactOf($receiver, $caller, $state, $domain);
+
+		return $held !== null && self::holdsOnly($state->local($frame->activation(), ValueId::THIS), $held)
+			? $held
+			: null;
+	}
+
+	private function boundParameter(string $name, Frame $frame, PathState $state, AttachmentTraceState $domain): ?string
+	{
+		$caller = $frame->getCaller();
+		$bound = $caller === null ? null : $frame->boundParameter($name);
+
+		return $bound === null || $bound[1] !== $caller ? null : $this->exactOf($bound[0], $caller, $state, $domain);
+	}
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	private static function holdsOnly(array $ids, string $object): bool
+	{
+		return count($ids) === 1 && isset($ids[$object]);
+	}
+
+	/**
+	 * @return array<string, true>
+	 */
+	private function escaping(StatementMentions $mentions, Frame $frame, PathState $state): array
+	{
+		$expressions = $mentions->getEscaping();
+		foreach ($mentions->getStores() as [$kind, $target, $value]) {
+			if ($kind === StatementMentions::PROPERTY_STORE) {
+				assert($target instanceof PropertyFetch);
+				if (!$this->keepsField($target, $frame, $state)) {
+					$expressions[] = $value;
+				}
+
+				continue;
+			}
+
+			if (!$this->keepsElement($target, $frame, $state)) {
+				$expressions[] = $value;
+			}
+		}
+
+		foreach ($mentions->getCaptures() as [, $captured, $call]) {
+			if ($call !== null && $this->runsOnlyOnAttachment($call, $frame, $state)) {
+				continue;
+			}
+
+			foreach ($captured as $variable) {
+				$expressions[] = $variable;
+			}
+		}
+
+		foreach ($mentions->getFunctionCalls() as $call) {
+			if ($this->keepsArguments($call)) {
+				foreach ($call->getArgs() as $arg) {
+					$expressions[] = $arg->value;
+				}
+			}
+		}
+
+		foreach ($mentions->getMagicFetches() as [$object, $fetch]) {
+			if ($this->mayRunMagic($object, $fetch, $frame, $state)) {
+				$expressions[] = $object;
+			}
+		}
+
+		$ids = [];
+		foreach ($expressions as $expr) {
+			$ids += Values::of($expr, $frame, $state, $this);
+		}
+
+		if ($mentions->reachesAllLocals()) {
+			foreach ($state->locals($frame->activation()) as $held) {
+				$ids += $held;
+			}
+
+			$ids += Values::thisOf($frame, $state);
+		}
+
+		return Values::reachable($ids, $state);
+	}
+
+	// A property store the core keeps: into a declared property of an object it follows the fields of.
+	private function keepsField(PropertyFetch $target, Frame $frame, PathState $state): bool
+	{
+		$objects = Values::of($target->var, $frame, $state, $this);
+		if ($objects === []) {
+			return false;
+		}
+
+		foreach ($objects as $object => $_) {
+			if (!ValueId::isAllocation($object)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	// An element store the core keeps (an array in a field of an object it follows), or a component container's
+	// offsetSet(), which attaches what it is given.
+	private function keepsElement(Expr $target, Frame $frame, PathState $state): bool
+	{
+		if ($this->isContainerOffset($target, $frame, $state)) {
+			return true;
+		}
+
+		$root = $target;
+		while ($root instanceof ArrayDimFetch) {
+			$root = $root->var;
+		}
+
+		return $root instanceof PropertyFetch && $root->name instanceof Identifier && $this->keepsField(
+			$root,
+			$frame,
+			$state,
+		);
+	}
+
+	private function isContainerOffset(Expr $target, Frame $frame, PathState $state): bool
+	{
+		if (!$target instanceof ArrayDimFetch || $target->var instanceof ArrayDimFetch) {
+			return false;
+		}
+
+		$class = $this->classOf($target->var, $frame, $state);
+		if ($class === null || !$class->is(ModelContainer::class)) {
+			return false;
+		}
+
+		$offsetSet = $this->calls->nativeMethodOn($class, 'offsetSet');
+
+		return $offsetSet !== null && AttachmentTransitions::isComponentModelOffsetSet($offsetSet);
+	}
+
+	// The class of an object the trace names: the traced object or an allocation, one class on every path.
+	private function classOf(Expr $expr, Frame $frame, PathState $state): ?ClassReflection
+	{
+		$class = null;
+		foreach (Values::of($expr, $frame, $state, $this) as $object => $_) {
+			$name = $object === ValueId::ENTRY
+				? $frame->getEntryClass()->getName()
+				: (ValueId::isAllocation($object) ? ValueId::allocatedClass($object) : null);
+			if ($name === null || ($class !== null && $class !== $name)) {
+				return null;
+			}
+
+			$class = $name;
+		}
+
+		return $class !== null && $this->reflectionProvider->hasClass($class)
+			? $this->reflectionProvider->getClass($class)
+			: null;
+	}
+
+	// A closure handed to the component model's monitor() runs when the component is attached or detached, never to
+	// attach it.
+	private function runsOnlyOnAttachment(CallLike $call, Frame $frame, PathState $state): bool
+	{
+		if (
+			!$call instanceof MethodCall
+			|| !$call->name instanceof Identifier
+			|| strtolower($call->name->toString()) !== 'monitor'
+		) {
+			return false;
+		}
+
+		$class = $this->classOf($call->var, $frame, $state);
+		$method = $class === null ? null : $this->calls->nativeMethodOn($class, 'monitor');
+
+		return $method !== null && $method->getDeclaringClass()->getName() === ModelComponent::class;
+	}
+
+	private function keepsArguments(FuncCall $call): bool
+	{
+		if (!$call->name instanceof Name || $call->isFirstClassCallable()) {
+			return false;
+		}
+
+		$candidates = [];
+		$namespaced = $call->name->getAttribute('namespacedName');
+		if ($namespaced instanceof Name) {
+			$candidates[] = new FullyQualified($namespaced->toString());
+		}
+
+		$candidates[] = new FullyQualified($call->name->toString());
+		foreach ($candidates as $candidate) {
+			if ($this->reflectionProvider->hasFunction($candidate, null)) {
+				$function = $this->reflectionProvider->getFunction($candidate, null);
+
+				return $function->isBuiltin()
+					&& !in_array(strtolower($function->getName()), self::READING_FUNCTIONS, true);
+			}
+		}
+
+		return false;
+	}
+
+	// A property no declaration names, on an object the trace follows: a magic method runs with the object as $this.
+	private function mayRunMagic(Expr $object, Expr $fetch, Frame $frame, PathState $state): bool
+	{
+		if (!$fetch instanceof PropertyFetch && !$fetch instanceof Expr\NullsafePropertyFetch) {
+			return false;
+		}
+
+		$ids = Values::of($object, $frame, $state, $this);
+		if (!self::followsAny($ids, $state)) {
+			return false;
+		}
+
+		if (!$fetch->name instanceof Identifier) {
+			return true;
+		}
+
+		foreach ($ids as $id => $_) {
+			$class = $id === ValueId::ENTRY
+				? $frame->getEntryClass()
+				: (ValueId::isAllocation($id) && $this->reflectionProvider->hasClass(ValueId::allocatedClass($id))
+					? $this->reflectionProvider->getClass(ValueId::allocatedClass($id))
+					: null);
+			if ($class === null || self::runsMagic($class->getNativeReflection(), $fetch->name->toString())) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// A class with a magic accessor and no property of that name in its hierarchy.
+
+	/**
+	 * @param ReflectionClass<object> $class
+	 */
+	private static function runsMagic(ReflectionClass $class, string $property): bool
+	{
+		if (!$class->hasMethod('__get') && !$class->hasMethod('__set')) {
+			return false;
+		}
+
+		for ($declaring = $class; $declaring !== false; $declaring = $declaring->getParentClass()) {
+			if ($declaring->hasProperty($property)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	private static function followsAny(array $ids, PathState $state): bool
+	{
+		$domain = self::domain($state);
+		foreach (Values::reachable($ids, $state) as $id => $_) {
+			if ($domain->attachment($id) !== null) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private static function weakened(AttachmentTraceState $domain, string $object, int $with): AttachmentTraceState
+	{
+		$attachment = $domain->attachment($object);
+
+		return $attachment === null ? $domain : $domain->withAttachment($object, $attachment | $with);
+	}
+
+	private function weakenedAll(
+		AttachmentTraceState $domain,
+		Expr $subject,
+		Frame $frame,
+		PathState $state,
+		int $with
+	): AttachmentTraceState
+	{
+		$objects = Values::of($subject, $frame, $state, $this);
+		$exact = $this->exactOf($subject, $frame, $state, $domain);
+		if ($exact !== null) {
+			$objects[$exact] = true;
+		}
+
+		foreach ($objects as $object => $_) {
+			$domain = self::weakened($domain, $object, $with);
+		}
+
+		return $domain;
+	}
+
+	// An attach or a detach of what an expression evaluates to: certain for the one object it is on every path,
+	// possible for each object it may be.
+	private function attached(
+		AttachmentTraceState $domain,
+		Expr $subject,
+		Frame $frame,
+		PathState $state,
+		int $attachment
+	): AttachmentTraceState
+	{
+		$exact = $this->exactOf($subject, $frame, $state, $domain);
+		if ($exact !== null) {
+			$held = $domain->attachment($exact);
+
+			return $held === null
+				? $domain
+				: $domain->withAttachment($exact, $attachment | ($held & AttachmentTraceState::ESCAPED));
+		}
+
+		foreach (Values::of($subject, $frame, $state, $this) as $object => $_) {
+			$domain = self::weakened($domain, $object, $attachment);
+		}
+
+		return $domain;
+	}
+
+	public function allocation(
+		New_ $call,
+		ClassReflection $class,
+		string $id,
+		Frame $frame,
+		PathState $state
+	): ?PathState
+	{
+		if (!$class->is(IComponent::class)) {
+			// An object without a constructor costs nothing to follow, and a component stored into it stays in sight.
+			return $class->getNativeReflection()->getConstructor() === null ? $state : null;
+		}
+
+		return $state->withDomain(self::domain($state)->withAllocated($id));
+	}
+
+	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
+	{
+		$accessor = ($call instanceof MethodCall || $call instanceof NullsafeMethodCall)
+			&& $call->name instanceof Identifier
+			&& isset(ParentAccessors::methodNames()[$call->name->toString()]);
+		if (
+			$accessor
+			&& !$call->isFirstClassCallable()
+			&& $frame->getCallSite() === ''
+			&& $frame->getFile() === $this->entryFile
+			&& $frame->getNode()->getStartFilePos() === $this->entryPosition
+		) {
+			$this->judge($call, $frame, $state);
+		}
+
+		if ($accessor) {
+			return $state;
+		}
+
+		$domain = self::domain($state);
+		$changed = $domain;
+		foreach ($domain->objects() as $object => $attachment) {
+			if (($attachment & AttachmentTraceState::ESCAPED) !== 0) {
+				$changed = $changed->withAttachment($object, $attachment | AttachmentTraceState::UNKNOWN);
+			}
+		}
+
+		return $changed === $domain ? $state : $state->withDomain($changed);
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private function judge(Expr $call, Frame $frame, PathState $state): void
+	{
+		$domain = self::domain($state);
+		$position = $call->getStartFilePos();
+		$verdict = $this->verdicts[$position] ?? new AttachmentVerdict();
+		$exact = $this->exactOf($call->var, $frame, $state, $domain);
+		if ($exact !== null) {
+			$attachment = $domain->attachment($exact);
+			if ($attachment === null || ($attachment & AttachmentTraceState::DETACHED) === 0) {
+				$this->verdicts[$position] = $verdict->withPath(AttachmentVerdict::NOT_DETACHED);
+
+				return;
+			}
+
+			$reasons = $attachment & (AttachmentTraceState::ATTACHED | AttachmentTraceState::UNKNOWN);
+			if ($this->escapesInStatement($call, $exact, $frame, $state)) {
+				$reasons |= AttachmentTraceState::UNKNOWN;
+			}
+
+			$this->verdicts[$position] = $verdict->withPath($reasons === 0 ? AttachmentVerdict::DETACHED : $reasons);
+
+			return;
+		}
+
+		foreach (Values::of($call->var, $frame, $state, $this) as $object => $_) {
+			$attachment = $domain->attachment($object);
+			if ($attachment !== null && ($attachment & AttachmentTraceState::DETACHED) !== 0) {
+				$this->verdicts[$position] = $verdict->withPath(
+					AttachmentVerdict::OTHER | ($attachment & (AttachmentTraceState::ATTACHED | AttachmentTraceState::UNKNOWN)),
+				);
+
+				return;
+			}
+		}
+
+		$this->verdicts[$position] = $verdict->withPath(AttachmentVerdict::NOT_DETACHED);
+	}
+
+	// The statement holding the call lets the receiver out of sight before code it calls may run.
+	private function escapesInStatement(Expr $call, string $object, Frame $frame, PathState $state): bool
+	{
+		$stmt = $this->callStatements[$call->getStartFilePos()] ?? null;
+		if ($stmt === null) {
+			return false;
+		}
+
+		$mentions = $this->mentions($stmt);
+
+		return $mentions->calls() && isset($this->escaping($mentions, $frame, $state)[$object]);
+	}
+
+	private function mentions(Stmt $stmt): StatementMentions
+	{
+		return $this->mentions[spl_object_id($stmt)] ??= StatementMentions::of($stmt);
+	}
+
+	public function skipsCall(ReflectionMethod $target, Frame $frame): bool
+	{
+		return false;
+	}
+
+	public function models(ReflectionMethod $target, Frame $frame): bool
+	{
+		return $this->nette->models($target);
+	}
+
+	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
+	{
+		$changed = $this->transition($target, $call, $frame, $state);
+		$result = $this->nette->boundaryCall($target, $call, $changed);
+		if ($result !== null && $result[0] !== Flow::NEXT) {
+			return [$result[0], $changed];
+		}
+
+		if ($changed === $state) {
+			return null;
+		}
+
+		$returnType = $target->getReturnType();
+
+		return [
+			$returnType instanceof ReflectionNamedType && $returnType->getName() === 'never' ? Flow::THROW : Flow::NEXT,
+			$changed,
+		];
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function transition(ReflectionMethod $target, $call, Frame $frame, PathState $state): PathState
+	{
+		if ($call->isFirstClassCallable()) {
+			return $state;
+		}
+
+		$transition = AttachmentTransitions::of($target);
+		if ($transition === null) {
+			return $state;
+		}
+
+		$domain = self::domain($state);
+		$receiver = $call instanceof StaticCall ? new Variable('this') : $call->var;
+		[$kind, $subject] = $transition;
+		if ($kind === AttachmentTransitions::CREATES_CHILD) {
+			$class = $this->classOf($receiver, $frame, $state);
+
+			return $class !== null && AttachmentTransitions::declaresFactory($class)
+				? $state->withDomain(
+					$this->weakenedAll($domain, $receiver, $frame, $state, AttachmentTraceState::UNKNOWN),
+				)
+				: $state;
+		}
+
+		$argument = $subject === null ? null : self::argument($call, $subject[0], $subject[1]);
+		if ($subject !== null && $argument === null) {
+			return $state;
+		}
+
+		if ($kind === AttachmentTransitions::ATTACHES_ARGUMENT) {
+			assert($argument !== null);
+
+			return $state->withDomain(
+				$this->attached($domain, $argument->value, $frame, $state, AttachmentTraceState::ATTACHED),
+			);
+		}
+
+		if ($kind === AttachmentTransitions::DETACHES_ARGUMENT) {
+			assert($argument !== null);
+
+			return $state->withDomain(
+				$this->attached($domain, $argument->value, $frame, $state, AttachmentTraceState::DETACHED),
+			);
+		}
+
+		$parent = self::argument($call, 0, 'parent');
+		if ($parent === null) {
+			return $state;
+		}
+
+		if (self::isNull($parent->value)) {
+			return $state->withDomain(
+				$this->attached($domain, $receiver, $frame, $state, AttachmentTraceState::DETACHED),
+			);
+		}
+
+		$attachment = $this->exactOf($parent->value, $frame, $state, $domain) !== null
+			? AttachmentTraceState::ATTACHED
+			: AttachmentTraceState::ATTACHED | AttachmentTraceState::DETACHED;
+		$exact = $this->exactOf($receiver, $frame, $state, $domain);
+		if ($exact !== null && $domain->attachment($exact) !== null) {
+			$held = $domain->attachment($exact);
+
+			return $state->withDomain(
+				$domain->withAttachment($exact, $attachment | ($held & AttachmentTraceState::ESCAPED)),
+			);
+		}
+
+		return $state->withDomain($this->attached($domain, $receiver, $frame, $state, $attachment));
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private static function argument($call, int $position, string $name): ?Arg
+	{
+		$index = 0;
+		foreach ($call->getArgs() as $arg) {
+			if ($arg->unpack) {
+				return null;
+			}
+
+			if ($arg->name !== null) {
+				if ($arg->name->toString() === $name) {
+					return $arg;
+				}
+
+				continue;
+			}
+
+			if ($index === $position) {
+				return $arg;
+			}
+
+			$index++;
+		}
+
+		return null;
+	}
+
+	private static function isNull(Expr $expr): bool
+	{
+		return $expr instanceof ConstFetch && strtolower($expr->name->toString()) === 'null';
+	}
+
+	public function terminates(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		return $this->nette->terminates($receiver, $target);
+	}
+
+	public function mayTerminate(string $methodName): bool
+	{
+		return $this->nette->mayTerminate($methodName);
+	}
+
+	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool
+	{
+		if (
+			$condition instanceof Identical
+			|| $condition instanceof NotIdentical
+			|| $condition instanceof Equal
+			|| $condition instanceof NotEqual
+		) {
+			$subject = self::isNull($condition->right)
+				? $condition->left
+				: (self::isNull($condition->left) ? $condition->right : null);
+			if ($subject !== null && $this->exactOf($subject, $frame, $state) !== null) {
+				return $condition instanceof NotIdentical || $condition instanceof NotEqual;
+			}
+		}
+
+		return $this->nette->condition($condition, $state);
+	}
+
+	public function handsOver(CallLike $call, Frame $frame, PathState $state): bool
+	{
+		$handed = [];
+		if ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) {
+			$handed[] = $call->var;
+		} elseif (($call instanceof StaticCall || $call instanceof New_) && $call->class instanceof Expr) {
+			$handed[] = $call->class;
+		} elseif ($call instanceof FuncCall && $call->name instanceof Expr) {
+			$handed[] = $call->name;
+		}
+
+		if (!$call->isFirstClassCallable()) {
+			foreach ($call->getArgs() as $arg) {
+				$handed[] = $arg->value;
+			}
+		}
+
+		$ids = [];
+		foreach ($handed as $expr) {
+			$ids += Values::of($expr, $frame, $state, $this);
+		}
+
+		return self::followsAny($ids, $state);
+	}
+
+	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
+	{
+		return [];
+	}
+
+	public function escaped(array $ids, Frame $frame, PathState $state): PathState
+	{
+		$domain = self::domain($state);
+		foreach (Values::reachable($ids, $state) as $object => $_) {
+			$domain = self::weakened($domain, $object, AttachmentTraceState::UNKNOWN | AttachmentTraceState::ESCAPED);
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	public function callsBack(ReflectionMethod $target, $call, Frame $frame): array
+	{
+		return [];
+	}
+
+	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
+	{
+		$domain = self::domain($state);
+		$ids = [];
+		foreach ($call->getHanded() as $expr) {
+			$ids += Values::of($expr, $frame, $state, $this);
+			if ($call->getReason() === OpaqueCall::UNBOUND && $expr instanceof Variable && is_string($expr->name)) {
+				$domain = $domain->withPoisoned($frame->activation(), $expr->name);
+			}
+		}
+
+		foreach (Values::reachable($ids, $state) as $object => $_) {
+			$domain = self::weakened($domain, $object, AttachmentTraceState::UNKNOWN | AttachmentTraceState::ESCAPED);
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection
+	{
+		if (
+			$receiver instanceof PropertyFetch
+			&& $receiver->var instanceof Variable
+			&& $receiver->var->name === 'this'
+			&& $receiver->name instanceof Identifier
+			&& !$frame->isFree()
+		) {
+			$class = $frame->getLexicalClass();
+			$name = $receiver->name->toString();
+
+			return $class->hasNativeProperty($name)
+				? $this->singleClass($class->getNativeProperty($name)->getReadableType()->getObjectClassNames())
+				: null;
+		}
+
+		if (!$receiver instanceof Variable || !is_string($receiver->name)) {
+			return null;
+		}
+
+		foreach ($frame->getNode()->getParams() as $param) {
+			if (!$param->var instanceof Variable || $param->var->name !== $receiver->name || $param->byRef) {
+				continue;
+			}
+
+			$type = $param->type instanceof NullableType ? $param->type->type : $param->type;
+
+			return $type instanceof Name ? $this->singleClass([$type->toString()]) : null;
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param list<string> $names
+	 */
+	private function singleClass(array $names): ?ClassReflection
+	{
+		return count($names) === 1 && $this->reflectionProvider->hasClass($names[0])
+			? $this->reflectionProvider->getClass($names[0])
+			: null;
+	}
+
+	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array
+	{
+		return null;
+	}
+
+	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		$file = $target->getFileName();
+
+		return $file !== false
+			&& $this->boundary->isFirstParty($file)
+			&& !$target->isPrivate()
+			&& !$target->isFinal()
+			&& !$receiver->isFinalByKeyword()
+			&& !$receiver->isAnonymous()
+			&& !$receiver->isEnum();
+	}
+
+	private static function domain(PathState $state): AttachmentTraceState
+	{
+		$domain = $state->getDomain();
+		assert($domain instanceof AttachmentTraceState);
+
+		return $domain;
+	}
+
+}

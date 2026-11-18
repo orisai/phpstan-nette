@@ -2,6 +2,11 @@
 
 namespace OriPhpstan\Nette\Component\Attachment;
 
+use Nette\ComponentModel\ArrayAccess;
+use Nette\ComponentModel\Component;
+use Nette\ComponentModel\Container;
+use Nette\ComponentModel\IComponent;
+use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -34,12 +39,19 @@ use PhpParser\Node\Stmt\Switch_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeFinder;
+use PHPStan\Reflection\ClassReflection;
+use ReflectionClass;
+use ReflectionMethod;
 use function array_merge;
 use function array_values;
 use function count;
+use function in_array;
 use function is_string;
+use function realpath;
 use function spl_object_id;
+use function strncmp;
 use function strtolower;
+use function trait_exists;
 
 /**
  * What one statement does to the attachment of the references it mentions, read syntactically and
@@ -95,6 +107,21 @@ final class AttachmentTransitions
 
 	public const SET_PARENT = 'setParent';
 
+	public const ATTACHES_ARGUMENT = 'attaches';
+
+	public const DETACHES_ARGUMENT = 'detaches';
+
+	public const SETS_PARENT = 'setsParent';
+
+	public const CREATES_CHILD = 'createsChild';
+
+	private const TRANSITIONS = [
+		self::ADD_COMPONENT => [[Container::class, IContainer::class], self::ATTACHES_ARGUMENT, [0, 'component']],
+		self::REMOVE_COMPONENT => [[Container::class, IContainer::class], self::DETACHES_ARGUMENT, [0, 'component']],
+		self::SET_PARENT => [[Component::class, IComponent::class], self::SETS_PARENT, null],
+		self::GET_COMPONENT => [[Container::class, IContainer::class], self::CREATES_CHILD, null],
+	];
+
 	/**
 	 * Not a Certainty: it marks a mention that is accounted for and moves nothing, which is
 	 * different from a mention that proves MAYBE.
@@ -103,6 +130,57 @@ final class AttachmentTransitions
 
 	private function __construct()
 	{
+	}
+
+	/**
+	 * @return array{self::ATTACHES_ARGUMENT|self::DETACHES_ARGUMENT|self::SETS_PARENT|self::CREATES_CHILD, array{int, string}|null}|null
+	 */
+	public static function of(ReflectionMethod $method): ?array
+	{
+		foreach (self::TRANSITIONS as $name => [$classes, $kind, $subject]) {
+			if (
+				strtolower($method->getName()) === strtolower($name)
+				&& in_array($method->getDeclaringClass()->getName(), $classes, true)
+			) {
+				return [$kind, $subject];
+			}
+		}
+
+		return null;
+	}
+
+	// The component model's offsetSet(), which adds the component it is given: declared by its container, or by the
+	// ArrayAccess trait a component class uses.
+	public static function isComponentModelOffsetSet(ReflectionMethod $method): bool
+	{
+		if ($method->getDeclaringClass()->getName() === Container::class) {
+			return true;
+		}
+
+		$file = $method->getFileName();
+		if ($file === false || !trait_exists(ArrayAccess::class)) {
+			return false;
+		}
+
+		$trait = (new ReflectionClass(ArrayAccess::class))->getFileName();
+
+		return $trait !== false && realpath($file) === realpath($trait);
+	}
+
+	// A container whose lazy read may run a factory of its own: one named for the child, or an override of
+	// createComponent().
+	public static function declaresFactory(ClassReflection $class): bool
+	{
+		foreach ($class->getNativeReflection()->getMethods() as $method) {
+			if (
+				strncmp(strtolower($method->getName()), 'createcomponent', 15) === 0
+				&& $method->getDeclaringClass()->getName() !== Container::class
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public static function apply(AttachmentState $state, Node $statement): AttachmentState
