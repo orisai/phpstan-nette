@@ -2,7 +2,6 @@
 
 namespace OriPhpstan\Nette\Forms\Analyzer;
 
-use OriPhpstan\Nette\Component\Attachment\AttachmentState;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Catalog\ControlValueResolution;
 use OriPhpstan\Nette\Forms\Graph\NodeContributionSummary;
@@ -42,16 +41,6 @@ final class CompositionState
 	private UnknownInfo $unknown;
 
 	/**
-	 * The attachment of the references the walked body mentions, carried beside the shape and joined
-	 * exactly as the presences beside it are. Nothing in this class reads it and nothing derived from
-	 * it reaches toFormShape(): the walk is its producer and the consumers that will retire their
-	 * approximations against it are a later slice. It rides here rather than in a parallel walk so it
-	 * meets at the same joins the shape does, which is the only place the two could otherwise
-	 * disagree about which paths reach a program point.
-	 */
-	private AttachmentState $attachment;
-
-	/**
 	 * @param array<string, ComponentSlot> $slots
 	 * @param array<string, FormShape> $containers
 	 * @param array<string, ReplicatorShape> $replicators
@@ -68,8 +57,7 @@ final class CompositionState
 		array $replicatorPresence,
 		UnknownInfo $unknown,
 		array $componentTypes,
-		array $componentTypePresence,
-		AttachmentState $attachment
+		array $componentTypePresence
 	)
 	{
 		$this->slots = $slots;
@@ -80,12 +68,11 @@ final class CompositionState
 		$this->componentTypes = $componentTypes;
 		$this->componentTypePresence = $componentTypePresence;
 		$this->unknown = $unknown;
-		$this->attachment = $attachment;
 	}
 
 	public static function initial(): self
 	{
-		return new self([], [], [], [], [], new UnknownInfo(), [], [], AttachmentState::initial());
+		return new self([], [], [], [], [], new UnknownInfo(), [], []);
 	}
 
 	/** @param list<array{state: self, terminated: bool, bindings?: array<string, ControlBinding>}> $armResults */
@@ -121,7 +108,6 @@ final class CompositionState
 			$unknown,
 			$componentTypes['shapes'],
 			$componentTypes['presence'],
-			AttachmentState::join(self::attachmentsOf($reaching)),
 		);
 	}
 
@@ -154,42 +140,7 @@ final class CompositionState
 			$unknown,
 			$componentTypes['shapes'],
 			$componentTypes['presence'],
-			AttachmentState::join(self::attachmentsOf($states)),
 		);
-	}
-
-	public function getAttachment(): AttachmentState
-	{
-		return $this->attachment;
-	}
-
-	public function withAttachment(AttachmentState $attachment): self
-	{
-		return new self(
-			$this->slots,
-			$this->containers,
-			$this->replicators,
-			$this->containerPresence,
-			$this->replicatorPresence,
-			$this->unknown,
-			$this->componentTypes,
-			$this->componentTypePresence,
-			$attachment,
-		);
-	}
-
-	/**
-	 * @param list<self> $states
-	 * @return list<AttachmentState>
-	 */
-	private static function attachmentsOf(array $states): array
-	{
-		$attachments = [];
-		foreach ($states as $state) {
-			$attachments[] = $state->attachment;
-		}
-
-		return $attachments;
 	}
 
 	/**
@@ -362,7 +313,6 @@ final class CompositionState
 			$this->unknown->withReason($reason),
 			$this->componentTypes,
 			$this->componentTypePresence,
-			$this->attachment,
 		);
 	}
 
@@ -385,7 +335,6 @@ final class CompositionState
 			$this->unknown,
 			$this->componentTypes,
 			$this->componentTypePresence,
-			$this->attachment,
 		);
 	}
 
@@ -444,7 +393,6 @@ final class CompositionState
 			$this->unknown->merge($contribution->getUnknown()),
 			$componentTypes,
 			$componentTypePresence,
-			$this->attachment,
 		);
 	}
 
@@ -471,7 +419,6 @@ final class CompositionState
 			$this->unknown,
 			$this->componentTypes,
 			$this->componentTypePresence,
-			$this->attachment,
 		);
 	}
 
@@ -494,7 +441,6 @@ final class CompositionState
 			$this->unknown,
 			$this->componentTypes,
 			$this->componentTypePresence,
-			$this->attachment,
 		);
 	}
 
@@ -532,7 +478,6 @@ final class CompositionState
 			$this->unknown,
 			$this->componentTypes,
 			$this->componentTypePresence,
-			$this->attachment,
 		);
 	}
 
@@ -568,7 +513,6 @@ final class CompositionState
 			$this->unknown->withReason(UnknownReason::UNRESOLVED_ORIGIN),
 			$componentTypes,
 			$componentTypePresence,
-			$this->attachment,
 		);
 	}
 
@@ -961,7 +905,6 @@ final class CompositionState
 				$unknown,
 				$componentTypes,
 				$componentTypePresence,
-				$this->attachment,
 			);
 		}
 
@@ -976,7 +919,6 @@ final class CompositionState
 				$unknown,
 				$componentTypes,
 				$componentTypePresence,
-				$this->attachment,
 			);
 		}
 
@@ -1059,7 +1001,6 @@ final class CompositionState
 			$unknown,
 			$componentTypes,
 			$componentTypePresence,
-			$this->attachment,
 		);
 	}
 
@@ -1118,13 +1059,6 @@ final class CompositionState
 		return new ReplicatorShape($open, $open);
 	}
 
-	/**
-	 * The attachment is deliberately absent from the shape this produces. A FormShape is a fact about
-	 * a container's CHILDREN, is persisted and is read across files; an attachment is a fact about the
-	 * REFERENCES one body holds, and it stops being meaningful the moment the walk that named them
-	 * ends. Carrying it out of here would give the cache a per-body value keyed as if it were
-	 * per-container.
-	 */
 	public function toFormShape(?string $className): FormShape
 	{
 		return new FormShape(

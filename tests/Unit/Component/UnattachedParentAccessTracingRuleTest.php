@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\UnattachedParentAccessRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function dirname;
 
@@ -15,6 +16,8 @@ use function dirname;
  */
 final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 {
+
+	use VersionGroupGate;
 
 	private const Fixtures = __DIR__ . '/../../Doubles/Component/Tracing';
 
