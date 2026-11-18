@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
 use PHPStan\Reflection\ClassReflection;
@@ -589,6 +590,27 @@ final class LatteTraceHooks implements TraceHooks
 	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool
 	{
 		return $this->nette->condition($condition, $state);
+	}
+
+	public function allocation(
+		New_ $call,
+		ClassReflection $class,
+		string $id,
+		Frame $frame,
+		PathState $state
+	): ?PathState
+	{
+		return null;
+	}
+
+	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
+	{
+		return $state;
+	}
+
+	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		return false;
 	}
 
 }

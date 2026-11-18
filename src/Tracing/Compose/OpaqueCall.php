@@ -23,6 +23,9 @@ final class OpaqueCall
 	// The body is entered, but these arguments are not bound to a parameter it traces.
 	public const UNBOUND = 'unbound';
 
+	// The body is entered, but an override the trace does not read may run instead.
+	public const OVERRIDABLE = 'overridable';
+
 	private CallLike $call;
 
 	/** @var self::* */

@@ -110,6 +110,18 @@ final class Frame
 		return $this->node;
 	}
 
+	// The frame of the body calling this one, null for a body entered from outside or a closure.
+	public function getCaller(): ?self
+	{
+		return $this->caller;
+	}
+
+	// The call entering this body, null for a body entered from outside or a closure.
+	public function getCall(): ?CallLike
+	{
+		return $this->call;
+	}
+
 	// The chain of calls this body was entered through, empty for a body entered from outside.
 	public function getCallSite(): string
 	{
