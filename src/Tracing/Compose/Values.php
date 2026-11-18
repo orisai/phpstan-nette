@@ -2,17 +2,16 @@
 
 namespace OriPhpstan\Nette\Tracing\Compose;
 
+use OriPhpstan\Nette\Tracing\Ir\CallableCreation;
 use OriPhpstan\Nette\Tracing\Ir\Leaf;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
-use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\CallLike;
-use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\Match_;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
@@ -87,6 +86,10 @@ final class Values
 			}
 
 			return $ids;
+		}
+
+		if (CallableCreation::creates($expr)) {
+			return [ValueId::callable($frame->getFile(), $expr->getStartFilePos()) => true];
 		}
 
 		if (self::isNoObject($expr)) {
@@ -175,8 +178,7 @@ final class Values
 		return $reached;
 	}
 
-	// A value that is never an object the hooks name: a scalar, an array, an operation's result, a closure (which the
-	// domain reads by its syntax).
+	// A value that is never an object the hooks name: a scalar, an array, an operation's result.
 	private static function isNoObject(Expr $expr): bool
 	{
 		return $expr instanceof Scalar
@@ -195,9 +197,7 @@ final class Values
 			|| $expr instanceof Expr\PreInc
 			|| $expr instanceof Expr\PreDec
 			|| $expr instanceof Expr\PostInc
-			|| $expr instanceof Expr\PostDec
-			|| $expr instanceof Closure
-			|| $expr instanceof ArrowFunction;
+			|| $expr instanceof Expr\PostDec;
 	}
 
 	/**

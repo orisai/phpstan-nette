@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Tracing\Ir;
 
 use PhpParser\Node as AstNode;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
@@ -23,6 +24,9 @@ final class Leaf implements Node
 	/** @var list<Assign|AssignRef|AssignOp>|null */
 	private ?array $assignments = null;
 
+	/** @var list<Expr>|null */
+	private ?array $created = null;
+
 	public function __construct(Stmt $stmt)
 	{
 		$this->stmt = $stmt;
@@ -31,6 +35,16 @@ final class Leaf implements Node
 	public function getStmt(): Stmt
 	{
 		return $this->stmt;
+	}
+
+	// The callables the statement creates.
+
+	/**
+	 * @return list<Expr>
+	 */
+	public function getCreated(): array
+	{
+		return $this->created ??= CallableCreation::in([$this->stmt]);
 	}
 
 	// The assignments of an expression statement or a `return`, in the order they complete, inner first, outside

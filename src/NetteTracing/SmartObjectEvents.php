@@ -4,13 +4,13 @@ namespace OriPhpstan\Nette\NetteTracing;
 
 use Nette\SmartObject;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Ir\CallableCreation;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
-use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
-use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
@@ -22,8 +22,9 @@ use function array_shift;
 
 // nette/utils' SmartObject events: `$this->onChange(...$args)` is no method but runs every handler the public
 // `$onChange` property holds with the arguments given (SmartObject::__call(), ObjectHelpers::hasProperty()). The
-// handlers a class's own first-party bodies append (`$this->onChange[] = function () {…}`) are known; others are
-// appended by code the trace does not read and are handed only the arguments. SmartObjectEventsParityTest runs it.
+// handlers a class's own first-party bodies append (`$this->onChange[] = function () {…}`, a first-class callable, a
+// callable array) are known; others are appended by code the trace does not read and are handed only the arguments.
+// SmartObjectEventsParityTest runs it.
 final class SmartObjectEvents
 {
 
@@ -33,7 +34,7 @@ final class SmartObjectEvents
 
 	private VendorBoundary $boundary;
 
-	/** @var array<string, list<array{Closure|ArrowFunction, Frame}>> */
+	/** @var array<string, list<array{Expr, Frame}>> */
 	private array $handlers = [];
 
 	public function __construct(
@@ -60,7 +61,7 @@ final class SmartObjectEvents
 	}
 
 	/**
-	 * @return list<array{Closure|ArrowFunction, Frame}>
+	 * @return list<array{Expr, Frame}>
 	 */
 	public function handlers(ClassReflection $class, string $name): array
 	{
@@ -100,13 +101,7 @@ final class SmartObjectEvents
 				$candidate,
 				$name,
 			)) as $append) {
-				if (
-					$append instanceof Assign
-					&& (
-						$append->expr instanceof Closure
-						|| $append->expr instanceof ArrowFunction
-					)
-				) {
+				if ($append instanceof Assign && CallableCreation::creates($append->expr)) {
 					$found[] = [$append->expr, $frame];
 				}
 			}

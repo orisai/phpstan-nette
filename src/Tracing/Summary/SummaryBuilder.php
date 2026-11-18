@@ -448,9 +448,10 @@ final class SummaryBuilder
 		}
 
 		if (
-			$expr instanceof MethodCall
-			|| $expr instanceof StaticCall
-			|| ($expr instanceof FuncCall && ($expr->name instanceof Name || !$expr->isFirstClassCallable()))
+			(
+				($expr instanceof MethodCall || $expr instanceof StaticCall || $expr instanceof FuncCall)
+				&& !$expr->isFirstClassCallable()
+			)
 			|| $expr instanceof New_
 		) {
 			$program[] = new CallSite($expr);

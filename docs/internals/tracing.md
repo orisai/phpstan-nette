@@ -116,7 +116,7 @@ wired summaries compute the same render facts as summaries over their own parses
 ## Calls
 
 `SummaryBuilder` makes every call a `CallSite`: a method call (nullsafe too), a static call, a function call (a dynamic
-name too) and a `new`. The composer binds it for the class a program is traced for:
+name too) and a `new`; a first-class callable is no call, it creates a value ([Callable values](#callable-values)). The composer binds it for the class a program is traced for:
 
 - A trait method a class uses under an alias is read from its body under the original name
   (`CallResolver::bodyName()`): reflection names the method by its alias, while the trait's source declares it under
@@ -143,6 +143,27 @@ written, so a variable it captures by `use`, or any variable of an arrow functio
 holds there, and one it captures by reference holds afterwards what the closure left in it. A closure run after the
 frame it is written in returned (an event handler appended elsewhere) captures what any assignment of that frame's
 body may leave in the variable.
+
+### Callable values
+
+Creating a callable runs nothing: a closure, an arrow function, a first-class callable (`$this->m(...)`,
+`static::m(...)`, `Foo::m(...)`, `strlen(...)`) and a callable array (`[$this, 'm']`, `[$object, 'm']`,
+`[Foo::class, 'm']`, `CallableCreation`) is a value, named by where it is created (`ValueId::callable()`), whose fields
+hold what it captures by value and the object it is bound to when that is not the traced object
+(`CallableComposition`). It runs:
+
+- where it is invoked (`$callback(…)`, `$this->m(...)(…)`): a callable written in place is the only one it can be and
+  runs certainly, with its parameters bound to the arguments; one read from a local may be another callable too, so
+  each callable it may be runs as an arm the path may skip and the invocation is also an opaque call handed the
+  arguments (`in a callable … calls, which may be another one`);
+- where it is handed to a call, as an arm the path may skip, like a closure written in the arguments;
+- as a handler of an event the class appends it to (`$this->onChange[] = $this->m(...)`).
+
+A method of the traced object runs as its own call would (`own`: entered, late-bound, its `never` and the model's
+effects applied); a method of another object runs on what the callable is bound to, followed when it is handed a
+traced value; a closure runs with what it captured where it was created, by reference with what the creating frame
+holds while that frame runs. A callable returned to a caller the trace does not read lets what it holds out of sight,
+as an allocation does; one handed to a modelled call runs there as an arm, as it does at any call.
 
 ## Identity
 
@@ -237,8 +258,8 @@ The Latte domain opens every template object the call is handed: the template or
 holding its own template (`$service->setUp($this)`), one nested in an array, captured by reference by a closure
 (`use (&$template)`), or reached through an object holding it — each opens its variables, filters, functions and tags
 (`CallableFact::OPEN_UNREAD_CALL`).
-`[$this, 'method']` names a method of the renderer to call, which the trace already runs as one an outside caller may
-call, so it hands nothing. A template method the domain reads by its effect (`TemplateApi::METHODS`: `render()`,
+`[$this, 'method']` names a method of the renderer to call, which runs as an arm where it is handed over
+([Callable values](#callable-values)), so it hands nothing. A template method the domain reads by its effect (`TemplateApi::METHODS`: `render()`,
 `addFilter()`, `setParameters()`, …) called on a template object is never opaque, whatever class the receiver is typed
 with. A template object assigned anywhere but to a local or to a field of an object the trace keeps — a property of
 the renderer, a static property, an array element — is out of sight from there on and opens the same way
@@ -486,8 +507,8 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 - A destructor is not run, and an allocation is one object for every iteration and call reaching its `new`.
 - A closure handed to a call, or appended to an event the class itself calls, runs once, as an arm the path may skip, at
   the call; its parameters are bound to nothing. An event handler appended from another class runs nowhere.
-  A callable that is not a closure literal (`[$service, 'method']`, a first-class callable, a string) handed to unread
-  code is not run.
+  A callable handed to unread code runs there once, as an arm the path may skip, never at a later point: an effect it
+  makes after a later statement of the caller is seen before that statement.
 - A template object passed as a `string` parameter is not taken as converted to a string there.
 - A response a presenter sends is run only through `sendResponse()`; one handed to the application another way, or
   whose `send()` is not read, opens the template it keeps.
