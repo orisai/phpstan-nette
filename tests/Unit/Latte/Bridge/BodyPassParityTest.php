@@ -89,10 +89,10 @@ final class BodyPassParityTest extends PHPStanTestCase
 				[],
 				[new LocatedMailerLocator()],
 			);
-			$traced = $walk->withBodiesFromTrace();
+			$walked = $walk->withWalkedBodies();
 			foreach ($this->classNames($root) as $className) {
-				$old = $walk->factsFor($className)->toArray();
-				$new = $traced->factsFor($className)->toArray();
+				$old = $walked->factsFor($className)->toArray();
+				$new = $walk->factsFor($className)->toArray();
 				foreach ($old as $part => $value) {
 					if ($value !== $new[$part]) {
 						$differences[$className][$part] = ['old' => $value, 'new' => $new[$part]];
