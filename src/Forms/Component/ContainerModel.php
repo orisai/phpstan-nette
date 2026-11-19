@@ -63,6 +63,7 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use ReflectionMethod;
 use function array_intersect;
 use function array_key_exists;
 use function array_merge;
@@ -93,6 +94,8 @@ final class ContainerModel
 	private const RICH_FILE_CLASSES_CACHE_LIMIT = 64;
 
 	private const PLAIN_FILE_GLOBAL_BOUNDARY = 'g:';
+
+	private static ?bool $addSubmitTakesAHandler = null;
 
 	private bool $enabled;
 
@@ -2276,6 +2279,37 @@ final class ContainerModel
 			}
 
 			return [$var->var, $propName];
+		}
+
+		// nette/forms 3.3: addSubmit($name, $caption, $onSubmit) appends $onSubmit to the button's onClick.
+		if (self::addSubmitTakesAHandler()) {
+			foreach ($this->nodesInMethodBody($enclosing, MethodCall::class) as $call) {
+				if (
+					$call->name instanceof Identifier
+					&& $call->name->toLowerString() === 'addsubmit'
+					&& !$call->isFirstClassCallable()
+					&& self::onSubmitArgument($call) === $closure
+				) {
+					return [$call, RegistrationRecognizer::BUTTON_EVENT];
+				}
+			}
+		}
+
+		return null;
+	}
+
+	private static function addSubmitTakesAHandler(): bool
+	{
+		return self::$addSubmitTakesAHandler ??= (new ReflectionMethod(NetteContainer::class, 'addSubmit'))
+			->getNumberOfParameters() >= 3;
+	}
+
+	private static function onSubmitArgument(MethodCall $call): ?Node\Expr
+	{
+		foreach ($call->getArgs() as $position => $arg) {
+			if ($arg->name !== null ? $arg->name->toString() === 'onSubmit' : $position === 2) {
+				return $arg->value;
+			}
 		}
 
 		return null;

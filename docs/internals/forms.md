@@ -1101,6 +1101,9 @@ public function saveClicked(SubmitButton $button): void
 }
 ```
 
+nette/forms 3.3's `addSubmit('save', 'Save', function (SubmitButton $button) {…})` appends the closure to the button's
+`onClick`, and its `$button->getForm()` is typed the same way (`FormButtonsParityTest`).
+
 The receiver of `onClick` is peeled back to the form variable it hangs off (`RegistrationRecognizer::eventReceiverRoot()`:
 `add*` calls, literal offsets and `getComponent()` hops, and a local bound once to such a chain). A method handler is
 recorded in the registration index like a form-param handler, under its own key (`bf:<class>::<method>`, so the

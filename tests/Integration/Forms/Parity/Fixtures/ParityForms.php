@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures;
 
+use Closure;
+use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form;
 
 final class ParityForms
@@ -36,6 +38,11 @@ final class ParityForms
 		$person->addText('name');
 
 		return ['object' => $form->getValues(), 'array' => $form->getValues('array')];
+	}
+
+	public static function submitWithHandler(Closure $handler): SubmitButton
+	{
+		return (new Form())->addSubmit('save', 'Save', $handler);
 	}
 
 	public static function enumCases(): object
