@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Dic\Metadata;
 
+use Nette\DI\Compiler;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Dic\Metadata\ContainerMetadata;
 use OriPhpstan\Nette\Dic\Metadata\ContainerMetadataFactory;
@@ -10,10 +11,14 @@ use PHPStan\Type\ConstantTypeHelper;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\FooService;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\ImportedService;
 use function array_merge;
 use function array_values;
+use function assert;
 use function get_class;
+use function str_replace;
+use function uniqid;
 
 final class ContainerMetadataTest extends BaseTestCase
 {
@@ -98,6 +103,24 @@ final class ContainerMetadataTest extends BaseTestCase
 				self::assertSame($value, $container->getParameter($key));
 			}
 		}
+	}
+
+	// A service name whose method name does not decode back to it (an upper-case first letter): nette/di 3.2.8 keeps
+	// the decoded => real map in $names, earlier releases decode it lower-cased themselves.
+	public function testAServiceNameTheMethodNameDoesNotEncodeReversibly(): void
+	{
+		$compiler = new Compiler();
+		$compiler->addConfig(
+			['services' => ['PDO' => FooService::class]],
+		);
+		$class = 'ServiceNamesContainer' . str_replace('.', '', uniqid('', true));
+		eval($compiler->setClassName($class)->compile());
+		$container = new $class();
+		assert($container instanceof Container);
+
+		$names = (new ContainerMetadataFactory())->fromContainer('names', $container)->getServiceNames();
+		self::assertContains(InstalledVersionsGuard::satisfies('nette/di', '>=3.2.8') ? 'PDO' : 'pDO', $names);
+		self::assertTrue($container->hasService('PDO'));
 	}
 
 	public function testChainedAliasHopSemantics(): void
