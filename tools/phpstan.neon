@@ -46,6 +46,12 @@ parameters:
 			message: '#(CacheNode::\$tagRanges|class Latte\\Compiler\\Range) not found|undefined property .*CacheNode::\$tagRanges#'
 			path: ../tests/Unit/Latte/Version/Latte3/DeterministicCacheNodeTest.php
 			reportUnmatched: false
+		# The Latte 3.1-only features the dedent/migration fixture enables; the latte30 profile analyses it too.
+		-
+			identifier: classConstant.notFound
+			message: '#^Access to undefined constant Latte\\Feature::(Dedent|MigrationWarnings)\.$#'
+			path: ../tests/Unit/Latte/Customs/Latte3/Fixtures/engine-loader-dedent-migration.php
+			reportUnmatched: false
 		# The Latte 3.1-only feature the scoped-foreach fixture enables; the latte30 profile analyses it too.
 		-
 			identifier: classConstant.notFound

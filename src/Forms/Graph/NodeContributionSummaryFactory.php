@@ -866,6 +866,9 @@ final class NodeContributionSummaryFactory
 	/**
 	 * @param MethodCall|NullsafeMethodCall $call
 	 */
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
 	private function isFilledRule(Expr $call): bool
 	{
 		$arg = $call->getArgs()[0]->value ?? null;
@@ -873,6 +876,9 @@ final class NodeContributionSummaryFactory
 		return $arg !== null && $this->resolveArgLiteral($arg) === self::FILLED_RULE;
 	}
 
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
 	private function castRuleType(Expr $call): ?RuleCastType
 	{
 		$arg = $call->getArgs()[0]->value ?? null;
