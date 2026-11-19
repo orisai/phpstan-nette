@@ -117,6 +117,27 @@ final class SharedRichParserTest extends PHPStanTestCase
 		self::assertSame(1, $counting->counts()[self::real(self::First)]);
 	}
 
+	public function testAReleasedFileIsKeptWithinTheLimit(): void
+	{
+		$counting = $this->counting();
+		$parser = new SharedRichParser($counting, 2);
+		$retaining = new RetainingParser($parser);
+
+		$first = $retaining->parseFile(self::First);
+		$second = $retaining->parseFile(self::Second);
+		$third = $retaining->parseFile(self::Third);
+		$retaining->release();
+
+		self::assertSame($second, $parser->parseFile(self::Second));
+		self::assertSame($third, $retaining->parseFile(self::Third));
+		self::assertNotSame($first, $parser->parseFile(self::First));
+		self::assertSame([
+			self::real(self::First) => 2,
+			self::real(self::Second) => 1,
+			self::real(self::Third) => 1,
+		], $counting->counts());
+	}
+
 	public function testAFileNoParserReadsHoldsNoStatementsAndNeverThrows(): void
 	{
 		$parser = new SharedRichParser($this->counting(), 8);

@@ -39,8 +39,8 @@ services:
 		autowired: false
 
 	# The tracing core's method summaries, one per process for every consumer tracing bodies. First-party files come from
-	# the shared rich parse, kept for the process as the summaries are, every other file from PHPStan's PHP 8 parser, as
-	# PHPStan reads vendor code.
+	# the shared rich parse, kept as long as the summaries are (the coordinator releases them after the discovery build),
+	# every other file from PHPStan's PHP 8 parser, as PHPStan reads vendor code.
 	orisai.nette.tracing.methodSummaries:
 		class: OriPhpstan\Nette\Tracing\Summary\MethodSummaries
 		arguments:

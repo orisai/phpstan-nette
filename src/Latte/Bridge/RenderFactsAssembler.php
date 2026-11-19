@@ -158,6 +158,12 @@ final class RenderFactsAssembler
 		return $this->discoveryResolver->relativize($file);
 	}
 
+	// Frees what the walks parsed and summarized; a later walk reads it again.
+	public function release(): void
+	{
+		$this->tracer->release();
+	}
+
 	public function factsFor(string $className): PhpRenderFacts
 	{
 		if (ScriptUnit::is($className)) {

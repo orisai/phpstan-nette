@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Tracing\Summary;
 
+use OriPhpstan\Nette\Tracing\Parse\RetainingParser;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -241,6 +242,28 @@ final class MethodSummaries
 	{
 		// @phpstan-ignore return.type (an id caches only what its collector collects)
 		return $this->collected[$collector->id()][spl_object_id($node)] ??= $collector->collect($this->of($node));
+	}
+
+	// Forgets the bodies and summaries read so far, all at once: a summary or collected value is keyed by its node's
+	// identity, which another node may take once the first is freed. A file of the analysed paths is then kept by the
+	// shared parse within its limits, every other one stays parsed: its parser keeps nothing.
+	public function release(): void
+	{
+		foreach ($this->parsed as $file => $stmts) {
+			if ($this->isAnalysed($file)) {
+				unset($this->parsed[$file]);
+			}
+		}
+
+		$this->methodNodesByFile = [];
+		$this->methodNodesByLineAndName = [];
+		$this->functionNodesByFile = [];
+		$this->scriptNodes = [];
+		$this->summaries = [];
+		$this->collected = [];
+		if ($this->parser instanceof RetainingParser) {
+			$this->parser->release();
+		}
 	}
 
 	/**
