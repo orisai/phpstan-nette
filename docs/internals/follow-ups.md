@@ -56,6 +56,12 @@ The allowed directions and the rules pinning them are in the [architecture overv
   - the per-process memo of `ContainerModel::plainFileShape()` is by design.
 - **`$scope->getType()` in `ContainerModel`.** Sites reached on demand must be scope-free, like the shipped fix of the
   builder-chain receiver; sites on the collector or consumer path are fine. The remaining sites are not audited.
+- **A shape entry's recorded dependencies follow the AST cache.** The same form shape, computed in one process with the
+  shared rich parse's limits as configured and with limits keeping every file, was persisted with different
+  dependency maps (a `--debug` analysis of `tests/Unit`, 9436 entries): in another order, and under the configured
+  limits three entries with one fixture file more (`ExistenceCheck.php`, `UnusableInnerShapeOffset.php`,
+  `ReplicatorSetFactoryReplacesRowFactory.php`). The values were equal; which context records a shape first decides
+  its dependencies.
 - The Forms core architecture (the registration index) is described only in the maintainer's design record
   (`docs/superpowers/specs/2026-07-11-forms-registration-index-design.md`, not committed); forms.md covers it barely.
 
@@ -154,6 +160,13 @@ The allowed directions and the rules pinning them are in the [architecture overv
   exact.
 - A `LatteUsageProvider` modelled on shipmonk's `TwigUsageProvider` (extension point `MemberUsageProvider`) could report
   the members templates use to the dead-code detector, next to the DI provider in `src/Dic/DeadCode/`.
+- **The cold discovery build parses most files twice once Forms folds its registration index.** A template value whose
+  scope type reads a form component (`$this['form']['x']`) makes Forms fold `RegistrationIndex` over every file of the
+  configured paths in the middle of the build (`FileFactIndex::factsFor()`), through the shared rich parse; the walks
+  then parse again every class file that fell out of its limits. On `tests/Unit` with one such presenter (1719 files)
+  1422 files were parsed twice and the build took 21 s against 14 s without the fold. One pass per file reading both
+  the registration facts and what qualifying a class needs, before the walks, would parse each file once without
+  keeping more of them.
 - A feature consuming the dead-code detector's verdicts (a template rendered only by dead PHP is orphaned) yields
   little for presenters and controls: the detector's `NetteUsageProvider` marks their convention methods as used by
   name, by design.
