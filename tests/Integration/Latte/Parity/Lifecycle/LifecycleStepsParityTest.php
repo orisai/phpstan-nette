@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle;
 
+use Nette\Application\BadRequestException;
+use Nette\Application\Responses\TextResponse;
 use Nette\InvalidStateException;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\LifecycleProbeControl;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\LifecycleProbePresenter;
@@ -127,6 +129,60 @@ final class LifecycleStepsParityTest extends LifecycleParityTestCase
 		self::assertFalse($this->renderMethodDispatched($presenter, 'actionProbe'));
 		self::assertTrue($this->renderMethodDispatched($presenter, 'actionSwitched'));
 		self::assertSame($this->templatePath('switched'), $this->resolvedFile($response));
+	}
+
+	// An action with no method and no template runs no method of its own and fails at the template render with a 404
+	// (ruling 2026-11-19: a written action that does not exist is reported).
+	public function testChangeActionToAnActionWithNoMethodAndNoTemplateFailsAtTheRender(): void
+	{
+		$presenter = $this->createPresenter();
+		$presenter->hooks['startup'] = static function (LifecycleProbePresenter $p): void {
+			$p->changeAction('ghost');
+		};
+
+		try {
+			$this->runPresenter($presenter);
+			self::fail('The request was expected to fail.');
+		} catch (BadRequestException $e) {
+			self::assertSame(404, $e->getHttpCode());
+			self::assertStringContainsString('ghost', $e->getMessage());
+		}
+
+		self::assertFalse($this->renderMethodDispatched($presenter, 'actionProbe'));
+		self::assertContains('beforeRender', $presenter->log);
+		self::assertContains('formatTemplateFiles(view=ghost)', $presenter->log);
+	}
+
+	// A view needs only its template file: setView() to a view with no template fails the same way, while the action
+	// method of the request has run.
+	public function testSetViewToAViewWithNoTemplateFailsAtTheRender(): void
+	{
+		$presenter = $this->createPresenter();
+		$presenter->hooks['action'] = static function (LifecycleProbePresenter $p): void {
+			$p->setView('ghost');
+		};
+
+		try {
+			$this->runPresenter($presenter);
+			self::fail('The request was expected to fail.');
+		} catch (BadRequestException $e) {
+			self::assertSame(404, $e->getHttpCode());
+			self::assertStringContainsString('ghost', $e->getMessage());
+		}
+
+		self::assertTrue($this->renderMethodDispatched($presenter, 'actionProbe'));
+	}
+
+	// An action with a method and no template needs none as long as it sends another response.
+	public function testAnActionWithAMethodSendingAResponseNeedsNoTemplate(): void
+	{
+		$presenter = $this->createPresenter();
+		$presenter->hooks['action'] = static function (LifecycleProbePresenter $p): void {
+			$p->setView('ghost');
+			$p->sendPayload();
+		};
+
+		self::assertNotInstanceOf(TextResponse::class, $this->runPresenter($presenter));
 	}
 
 	public function testSetFileInCheckRequirementsWins(): void
