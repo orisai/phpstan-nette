@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle;
 
 use Latte\Engine;
+use Nette\Application\IPresenterFactory;
 use Nette\Application\Request;
 use Nette\Application\Response;
 use Nette\Application\Responses\TextResponse;
@@ -11,6 +12,7 @@ use Nette\Application\UI\Template;
 use Nette\Bridges\ApplicationLatte\LatteFactory;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
 use Nette\Http;
+use Nette\Routing\Router;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\LifecycleProbePresenter;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
@@ -22,7 +24,10 @@ use function strncmp;
 abstract class LifecycleParityTestCase extends BaseTestCase
 {
 
-	protected function createPresenter(): LifecycleProbePresenter
+	protected function createPresenter(
+		?IPresenterFactory $presenterFactory = null,
+		?Router $router = null
+	): LifecycleProbePresenter
 	{
 		$presenter = new LifecycleProbePresenter();
 		$presenter->autoCanonicalize = false;
@@ -36,6 +41,8 @@ abstract class LifecycleParityTestCase extends BaseTestCase
 				['_nss' => '1'],
 			),
 			new TemplateFactory(self::latteFactory()),
+			$presenterFactory,
+			$router,
 		);
 	}
 

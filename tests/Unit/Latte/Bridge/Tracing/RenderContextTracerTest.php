@@ -14,6 +14,7 @@ use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\DetectedCsrfPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\RequiresPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\StressPresenter;
@@ -81,6 +82,18 @@ final class RenderContextTracerTest extends PHPStanTestCase
 					$label('default') => $context('default'),
 				],
 			$contexts,
+		);
+	}
+
+	// detectedCsrf() redirects (or fails without a link to make): the path calling it renders nothing.
+	public function testDetectedCsrfEndsThePath(): void
+	{
+		$contexts = $this->walk()->factsFor(DetectedCsrfPresenter::class)->getRenderContexts();
+
+		self::assertCount(1, $contexts);
+		self::assertSame(
+			['shown' => ['always' => true, 'type' => "'default'", 'reason' => null]],
+			$contexts[0]->getVariables(),
 		);
 	}
 

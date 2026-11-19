@@ -115,7 +115,8 @@ final class NetteModel
 
 	private const RESPONSES = [
 		Component::class => ['redirect', 'redirectpermanent'],
-		Presenter::class => ['redirecturl', 'forward', 'sendresponse', 'sendjson', 'sendpayload', 'terminate'],
+		// detectedCsrf() is redirect('this'), or error() when no link can be made.
+		Presenter::class => ['redirecturl', 'forward', 'sendresponse', 'sendjson', 'sendpayload', 'terminate', 'detectedcsrf'],
 	];
 
 	private const SENDS = ['sendresponse', 'sendjson', 'sendpayload'];
