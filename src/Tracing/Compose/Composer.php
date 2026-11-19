@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Tracing\Ir\PropertyAccess;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
 use OriPhpstan\Nette\Tracing\Summary\ScopeAccess;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node as AstNode;
@@ -49,6 +50,7 @@ use ReflectionUnionType;
 use stdClass;
 use function array_key_exists;
 use function array_pop;
+use function array_slice;
 use function count;
 use function in_array;
 use function is_string;
@@ -392,8 +394,13 @@ final class Composer
 	{
 		$reason = self::reasonFor($frame);
 		$out = new Flow();
-		foreach ($program as $node) {
+		$entered = $states !== [];
+		foreach ($program as $index => $node) {
 			if ($states === []) {
+				if ($entered) {
+					$out = $this->unreachableTail(array_slice($program, $index), $frame, $out);
+				}
+
 				break;
 			}
 
@@ -470,6 +477,23 @@ final class Composer
 		$out->addAll(Flow::NEXT, $states, $reason);
 
 		return $out;
+	}
+
+	/**
+	 * @param list<Node> $tail
+	 */
+	private function unreachableTail(array $tail, Frame $frame, Flow $out): Flow
+	{
+		$stmts = [];
+		foreach (MethodSummary::leavesOf($tail) as [$stmt]) {
+			$stmts[] = $stmt;
+		}
+
+		if ($stmts === []) {
+			return $out;
+		}
+
+		return $out->mapped(fn (PathState $state): PathState => $this->hooks->unreachable($stmts, $frame, $state));
 	}
 
 	/**

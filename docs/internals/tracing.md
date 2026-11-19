@@ -19,8 +19,9 @@ A tracer extension is the code driving a `Composer` over a class, with the hooks
   `mayTerminate()`), branch conditions it decides (`condition()`), event handlers (`eventHandlers()`), what
   happens to values the trace loses sight of (`opaqueCall()`, `escaped()`), objects of its own a `new` creates
   whether or not a traced value is handed to the constructor (`allocation()`), the paths reaching a call before it
-  runs (`beforeCall()`), and whether a call resolving to a method may run an override the trace does not read
-  (`mayOverride()`);
+  runs (`beforeCall()`), whether a call resolving to a method may run an override the trace does not read
+  (`mayOverride()`), and the statements of a running body no path reaches, handed to the paths that left it before
+  them (`unreachable()`);
 - `DomainState` — what the extension knows on one path, joined where paths meet; a `ConvergingState` asks for every
   way into a block, a `PartitionedState` keeps paths holding different values apart (below,
   [Composing paths](#composing-paths));

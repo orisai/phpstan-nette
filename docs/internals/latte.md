@@ -1757,7 +1757,9 @@ The trace observes each of those calls on the paths that run it ([tracing.md](tr
   redirect, or a response it did not run the site on, renders nothing of it and lowers nothing; one every rendering
   path of every action runs, and one in `createTemplate()` or in a presenter hook run from outside, is a candidate
   of every view; a control's is a candidate of each render method running it;
-- code no path runs (after a redirect or a throw, an overridden method nothing calls) gives no site at all.
+- a `setFile()` or a render with a file in a method that runs, past the point every path left it (after a redirect or a
+  throw), is a chosen candidate of the view of the paths that left, which none of them renders; a body no path enters
+  (an overridden method nothing calls, a static method nothing calls) gives no site at all.
 
 A site is one finding however many paths run it: the discovery opaques are distinct by reason and line.
 
@@ -1792,7 +1794,9 @@ path renders which file, and the discovery fact is reconciled with them after th
   skipping one did;
 - a chosen record no path renders keeps its link — the template is still includable and renderable from outside
   the lifecycle, so it is neither orphaned nor unlinked — and is recorded with certainty `never`
-  (`DiscoveryRecords`): the view of an action that changes the view. The
+  (`DiscoveryRecords`): the view of an action that changes the view, a file set after a redirect or a `throw` in a
+  method that runs (`TraceHooks::unreachable()`: the code a running body holds past the point every path left it,
+  handed to the paths that left). The
   render-time consumers treat such a renderer as one rendering the template only elsewhere (*Render-time filters and
   functions*);
 - a file argument that is not one literal is read for the files it may name (`TemplatePathResolver`): every

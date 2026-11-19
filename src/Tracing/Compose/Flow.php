@@ -114,6 +114,23 @@ final class Flow
 		unset($this->buckets[$bucket]);
 	}
 
+	// The flow with every path mapped, each staying in its bucket.
+
+	/**
+	 * @param callable(PathState): PathState $map
+	 */
+	public function mapped(callable $map): self
+	{
+		$mapped = new self();
+		foreach ($this->buckets as $bucket => $states) {
+			foreach ($states as $state) {
+				$mapped->add($bucket, $map($state), '');
+			}
+		}
+
+		return $mapped;
+	}
+
 	// Every path of $other joins this flow under the same bucket.
 	public function absorb(self $other, string $reason): void
 	{

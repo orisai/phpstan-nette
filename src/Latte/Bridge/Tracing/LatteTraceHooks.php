@@ -51,6 +51,9 @@ final class LatteTraceHooks implements TraceHooks
 	// A render with a file argument: a lifecycle site linking that file without setting it.
 	public const SITE_RENDER = 'render';
 
+	// The mark of a site in code of a running body no path reaches, after the step of the path that left the body.
+	public const UNREACHABLE = "\0unreachable";
+
 	private const VIEW_MUTATIONS = [
 		'setview' => MutationFact::KIND_SET_VIEW,
 		'changeaction' => MutationFact::KIND_SET_ACTION,
@@ -688,7 +691,8 @@ final class LatteTraceHooks implements TraceHooks
 		Frame $frame,
 		PathState $state,
 		?string $argument,
-		?array $target
+		?array $target,
+		bool $unreachable = false
 	): TemplateTraceState
 	{
 		$id = $frame->getFile() . "\0" . spl_object_id($node);
@@ -700,6 +704,10 @@ final class LatteTraceHooks implements TraceHooks
 			'target' => $target,
 		];
 		$phase = $state->getVar(NetteModel::VAR_PHASE) ?? Lifecycle::PHASE_EXTERNAL;
+		if ($unreachable) {
+			return $domain->withSite(self::siteKey($id, $phase) . self::UNREACHABLE);
+		}
+
 		$domain = $domain->withSite(self::siteKey($id, $phase));
 		if (
 			in_array($phase, [Lifecycle::PHASE_CONSTRUCT, Lifecycle::PHASE_INJECT, Lifecycle::PHASE_SHUTDOWN], true)
@@ -796,6 +804,47 @@ final class LatteTraceHooks implements TraceHooks
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return false;
+	}
+
+	// A setFile() or a render with a file argument a running body holds past the point every path left it: the file
+	// was meant to be rendered, so it stays a candidate of the renderer that no path renders.
+
+	/**
+	 * @param list<Stmt> $stmts
+	 */
+	public function unreachable(array $stmts, Frame $frame, PathState $state): PathState
+	{
+		$domain = $state->getDomain();
+		if (!$domain instanceof TemplateTraceState || $frame->isForeign()) {
+			return $state;
+		}
+
+		foreach ($stmts as $stmt) {
+			foreach (self::expanded($this->effects->of($stmt, $frame, $state, $this->readSet)) as $effect) {
+				if (
+					!array_key_exists('argument', $effect)
+					|| ($effect['kind'] !== 'setFile' && ($effect['hasFile'] !== true || !is_string($effect['identity'])
+						|| TemplateEffects::isEngine($effect['identity'])))
+				) {
+					continue;
+				}
+
+				$argument = $effect['argument'];
+				assert($argument instanceof Expr || $argument === null);
+				$domain = $this->sited(
+					$domain,
+					$effect['kind'] === 'setFile' ? MutationFact::KIND_SET_FILE : self::SITE_RENDER,
+					$stmt,
+					$frame,
+					$state,
+					null,
+					$this->effects->fileTarget($argument, $frame->getFile()),
+					true,
+				);
+			}
+		}
+
+		return $state->withDomain($domain);
 	}
 
 }
