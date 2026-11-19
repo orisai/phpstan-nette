@@ -35,7 +35,10 @@ LATTE);
 					'fileExtensions' => ['php', 'latte'],
 					'orisai' => ['nette' => ['latte' => [
 						'enabled' => true,
-						'engineLoader' => dirname(__DIR__, 3) . '/Unit/Latte/Customs/Latte3/Fixtures/engine-loader-dedent-migration.php',
+						'engineLoader' => dirname(
+							__DIR__,
+							3,
+						) . '/Unit/Latte/Customs/Latte3/Fixtures/engine-loader-dedent-migration.php',
 					]]],
 				],
 				['src'],
