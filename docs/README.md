@@ -1274,7 +1274,7 @@ The shape of a form — its children, their classes and values — is inferred w
 - upload controls – typed as the installed nette/forms returns them: once submitted (`onSuccess`, after
   `isValid()`) `FileUpload` and a `list<FileUpload>`; before, nette/forms 3.1 gives `null`, 3.2+ one empty `FileUpload`
   (also for a multi-upload) or `null` with `setNullable()`
-- containers, replicators (including kdyby/forms-replicator), wizards
+- containers, replicators (including kdyby/forms-replicator and its `setFactory()`), wizards
 - `setMappedType(Dto::class)` and `getValues(Dto::class)` – the DTO, also from `getUntrustedValues()` on nette/forms 3.2+
 - `addProtection()` – the `_token_` control
 - `getPresenter()`, `getForm()`, `lookupPath()` – not nullable when called with the default `$throw`
@@ -1333,6 +1333,8 @@ throwing rather than certainly.
   as present in it.
 - A container pulled into a variable and passed around (`$section = $form['section']`) opens the whole form's shape.
 - `@form-adds` is checked against the method's signature, not its body — a wrong tag gives a wrong shape.
+- A default written by `setDefaults()` or `setValues()` reads back as written (an `int` from a text control), which the
+  value types do not model; only a `setDefaultValue()`/`setValue()` on the control where the form is built is.
 - A field another class adds is always optional: nothing proves the adding code runs for every instance. An addition
   the analysis cannot read exactly — through a local copy of the component, a getter, a helper it is passed to, a
   closure, or on a receiver whose class is unknown — opens the form's shape instead, and a container nested in the form

@@ -151,6 +151,16 @@ final class FormValuesParityTest extends BaseTestCase
 		self::assertSame('xl', ParityForms::radioControlPart('xl'));
 	}
 
+	public function testTheLastSetFactoryBuildsTheReplicatorRows(): void
+	{
+		self::assertSame(['second'], ParityForms::replicatorRowAfterSetFactory());
+	}
+
+	public function testADefaultReadsBackAsWritten(): void
+	{
+		self::assertSame(['count' => 5, 'id' => 3, 'age' => '7'], ParityForms::defaultsReadBack());
+	}
+
 	/**
 	 * @param array<string, mixed> $values
 	 * @return array<string, string>

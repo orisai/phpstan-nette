@@ -1157,10 +1157,17 @@ The **read type** is what `getValue()` and the values projection give you. Every
 | `addMultiUpload`                                    | per version, see below              |
 | `addDate`, `addTime`, `addDateTime`                 | `DateTimeImmutable\|null`           |
 
-These are sound regardless of submission state: an un-submitted form returns `null` for the nullable controls, and
+An un-submitted form returns `null` for the nullable controls, and
 `setRequired()` alone does not strip `null` (it narrows only in a validated context — see
 [Validation narrowing](#validation-narrowing)). A nullable text is `non-empty-string|null`, not `string|null`, because
 Nette maps an empty submission to `null`.
+
+A value written into a text control (`addText`, `addTextArea`, `addHidden`, `addInteger`, `addFloat`, …) reads back as
+written until a submission replaces it — `addText('count')->setDefaultValue(5)` reads `5`, not `'5'`. A
+`setDefaultValue()` or `setValue()` on the control where the shape is built adds the written type outside a validated
+context (`5|string`). A write the shape does not see — `setDefaults()`/`setValues()` on the form or a container, a
+write from another method or file — is not modelled: the read type then assumes the control holds a submitted value.
+Choice controls and checkboxes normalize what is written, so they read their usual type.
 
 The uploads read what `UploadControl::getValue()` of the installed nette/forms returns. In a validated context (see
 [Validation narrowing](#validation-narrowing)) the form was submitted, so an upload is `Nette\Http\FileUpload` and a
@@ -1463,6 +1470,10 @@ $form['rep']->createOne();     // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\F
 $form['rep']->getContainers(); // => Iterator<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 $form->getValues()->rep;       // => array<int, Nette\Utils\ArrayHash{x: string}>
 ```
+
+Kdyby's `setFactory()` replaces the row factory: on a replicator captured in a variable, the factory of the last
+`setFactory()` statement after it builds the rows; one called only on some path (inside an `if`, a loop, …) makes the
+rows unknown.
 
 `getContainers()` follows the installed kdyby/forms-replicator: version 2 declares `getContainers(): Iterator` and
 gets `Iterator<int, Row>`, version 3 declares `: array` and gets `array<int, Row>`
