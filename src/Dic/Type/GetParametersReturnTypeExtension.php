@@ -10,6 +10,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use function in_array;
 
 final class GetParametersReturnTypeExtension implements DynamicMethodReturnTypeExtension
@@ -34,7 +35,7 @@ final class GetParametersReturnTypeExtension implements DynamicMethodReturnTypeE
 	{
 		$this->guard->validate();
 
-		return in_array($methodReflection->getName(), ['getParameters'], true);
+		return in_array($methodReflection->getName(), ['getParameters', 'getParameter'], true);
 	}
 
 	public function getTypeFromMethodCall(
@@ -52,7 +53,33 @@ final class GetParametersReturnTypeExtension implements DynamicMethodReturnTypeE
 			return null;
 		}
 
-		return $this->registry->getMergedParametersType($resolution->getProfiles(), $scope);
+		$parameters = $this->registry->getMergedParametersType($resolution->getProfiles(), $scope);
+		if ($methodReflection->getName() === 'getParameters') {
+			return $parameters;
+		}
+
+		// getParameter() (nette/di 3.1.10+): a key the compiled parameters hold, else a dynamic parameter the
+		// container computes on the first read, or none, which throws.
+		$key = $methodCall->getArgs()[0]->value ?? null;
+		if ($key === null) {
+			return null;
+		}
+
+		$keyType = $scope->getType($key);
+		if ($keyType->getConstantScalarValues() === [] || $parameters->hasOffsetValueType($keyType)->no()) {
+			return null;
+		}
+
+		$types = [];
+		foreach ($keyType->getConstantScalarTypes() as $constant) {
+			if ($parameters->hasOffsetValueType($constant)->no()) {
+				return null;
+			}
+
+			$types[] = $parameters->getOffsetValueType($constant);
+		}
+
+		return TypeCombinator::union(...$types);
 	}
 
 }

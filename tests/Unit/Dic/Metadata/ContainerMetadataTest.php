@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Dic\Metadata\ParameterTypeWidener;
 use PHPStan\Type\ConstantTypeHelper;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\ImportedService;
 use function array_merge;
 use function array_values;
@@ -85,6 +86,17 @@ final class ContainerMetadataTest extends BaseTestCase
 			$shape = $widener->widen($meta->getParameters());
 			$actual = ConstantTypeHelper::getTypeFromValue(self::$containers[$profile]->getParameters());
 			self::assertTrue($shape->accepts($actual, true)->yes(), $profile);
+		}
+	}
+
+	// What GetParametersReturnTypeExtension types getParameter() as: the compiled value getParameters() holds.
+	public function testGetParameterReadsTheCompiledParameters(): void
+	{
+		InstalledVersionsGuard::requireNetteLine('nette/di', '>=3.1.10');
+		foreach (self::$containers as $container) {
+			foreach ($container->getParameters() as $key => $value) {
+				self::assertSame($value, $container->getParameter($key));
+			}
 		}
 	}
 
