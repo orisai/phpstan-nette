@@ -1980,6 +1980,13 @@ All of them need `orisai.nette.latte.enabled`; the four Latte-side ones addition
   constructor or an inject method the request sets the action and the view afterwards, in `shutdown()` the template
   file is already chosen. Only provably-out-of-window calls report; the ambiguous state (`maybe`) is silent by
   construction.
+- **`orisai.nette.latte.viewMissing`** / **`orisai.nette.latte.actionMissing`** (PHP side, at the call; ruling
+  2026-11-19) — a literal `setView('x')` whose view has no existing candidate (a view exists when its template file
+  does), and a literal `changeAction('x')` whose action has neither `action<X>()` nor `render<X>()` nor an existing
+  candidate (an action with a method needs no template, it may send another response): `Call to setView() names view
+  'ghost', which has no template file.`, the candidates tried in the tip. The real framework fails both with a 404 at
+  the render (`LifecycleStepsParityTest`). A write proven ineffective, an abstract class, an opaque discovery and an
+  open view set report nothing; a write in an ancestor's file anchors on the class.
 - **`orisai.nette.latte.templateTypeMismatch`** (template side) — `Template declares {templateType
   Acme\UserPanel\ListTemplate} but renderer Acme\UserPanel\ListControl pairs
   Acme\UserPanel\DetailTemplate.` Checked against *every* linked renderer; a declaration may widen

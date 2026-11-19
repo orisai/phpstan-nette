@@ -3,6 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
@@ -19,6 +21,9 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_map;
+use function array_values;
+use function implode;
 use function sprintf;
 use function strpos;
 
@@ -31,6 +36,10 @@ final class LatteDiscoveryRule implements Rule
 	public const OPAQUE_IDENTIFIER = 'orisai.nette.latte.fileDiscoveryOpaque';
 
 	public const MUTATION_IDENTIFIER = 'orisai.nette.latte.ineffectiveTemplateMutation';
+
+	public const VIEW_MISSING_IDENTIFIER = 'orisai.nette.latte.viewMissing';
+
+	public const ACTION_MISSING_IDENTIFIER = 'orisai.nette.latte.actionMissing';
 
 	private RenderFactsAssembler $renderWalk;
 
@@ -142,6 +151,18 @@ final class LatteDiscoveryRule implements Rule
 					->line($line !== null && isset($ownSetFileLines[$line]) ? $line : $node->getStartLine())
 					->build();
 			}
+
+			if ($discovery->getOpaques() === [] && !$facts->hasOpenViewSet() && !$classReflection->isAbstract()) {
+				foreach (self::missingWrites($classReflection, $facts, $discovery) as $missing) {
+					$errors[] = RuleErrorBuilder::message($missing['message'])
+						->identifier($missing['identifier'])
+						->tip($missing['tip'])
+						->line(
+							$missing['site']['file'] === $scope->getFile() ? $missing['site']['line'] : $node->getStartLine(),
+						)
+						->build();
+				}
+			}
 		}
 
 		// MutationFact carries no site file (unlike SetFileFact above), so a setView/changeAction
@@ -200,6 +221,77 @@ final class LatteDiscoveryRule implements Rule
 		}
 
 		return true;
+	}
+
+	// A literal setView() naming a view no template file exists for, and a literal changeAction() naming an action
+	// with no action<Name>() or render<Name>() method and no template file: both fail the request at the render
+	// (LifecycleStepsParityTest). An action with a method needs no template, as it may send another response.
+
+	/**
+	 * @return list<array{identifier: string, message: string, tip: string, site: array{file: string, line: int}}>
+	 */
+	private static function missingWrites(
+		ClassReflection $class,
+		PhpRenderFacts $facts,
+		DiscoveryFact $discovery
+	): array
+	{
+		$candidatesOf = $discovery->getViewCandidates();
+		$missing = [];
+		foreach ($facts->getViews() as $name => $view) {
+			$candidates = $candidatesOf[$name] ?? [];
+			if ($candidates === []) {
+				continue;
+			}
+
+			foreach ($candidates as $candidate) {
+				if ($candidate->exists()) {
+					continue 2;
+				}
+			}
+
+			$tried = implode(
+				', ',
+				array_map(static fn (CandidatePath $candidate): string => $candidate->getPath(), $candidates),
+			);
+			$sites = $view->getSites();
+			foreach ($view->getSources() as $index => $source) {
+				if (
+					!$source instanceof MutationFact
+					|| $source->getArgument() !== $name
+					|| $source->getEffectiveness() === MutationFact::EFFECTIVE_NO
+					|| !isset($sites[$index])
+				) {
+					continue;
+				}
+
+				$site = $sites[$index];
+				if ($source->getKind() === MutationFact::KIND_SET_VIEW) {
+					$missing[$site['file'] . ':' . $site['line']] = [
+						'identifier' => self::VIEW_MISSING_IDENTIFIER,
+						'message' => sprintf("Call to setView() names view '%s', which has no template file.", $name),
+						'tip' => sprintf('Tried: %s.', $tried),
+						'site' => $site,
+					];
+				} elseif (
+					$source->getKind() === MutationFact::KIND_SET_ACTION
+					&& !$class->hasMethod('action' . $name)
+					&& !$class->hasMethod('render' . $name)
+				) {
+					$missing[$site['file'] . ':' . $site['line']] = [
+						'identifier' => self::ACTION_MISSING_IDENTIFIER,
+						'message' => sprintf(
+							"Call to changeAction() names action '%s', which has no action or render method and no template file.",
+							$name,
+						),
+						'tip' => sprintf('Tried: %s.', $tried),
+						'site' => $site,
+					];
+				}
+			}
+		}
+
+		return array_values($missing);
 	}
 
 	/**
