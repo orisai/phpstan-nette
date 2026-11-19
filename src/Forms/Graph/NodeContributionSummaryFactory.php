@@ -184,7 +184,13 @@ final class NodeContributionSummaryFactory
 		$opKind = $tagged->getOperationKind();
 		$nodeId = $tagged->getNodeId();
 
-		if (($node instanceof MethodCall || $node instanceof NullsafeMethodCall) && $node->isPartialFunctionApplication()) {
+		if (
+			(
+				$node instanceof MethodCall
+				|| $node instanceof NullsafeMethodCall
+			)
+			&& $node->isPartialFunctionApplication()
+		) {
 			return new NodeContributionSummary(
 				$nodeId,
 				NodeContributionSummary::OP_ADD,
