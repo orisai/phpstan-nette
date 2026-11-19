@@ -89,6 +89,8 @@ final class RenderContextTracer
 
 	private AssignedValueTyper $typer;
 
+	private ?ScopeValueTyper $valueTyper;
+
 	private SmartObjectEvents $events;
 
 	private SignalWiring $wiring;
@@ -132,9 +134,11 @@ final class RenderContextTracer
 		TemplateRecognizer $recognizer,
 		NetteModel $nette,
 		?TemplateLocators $locators = null,
-		?FileTypeMapper $fileTypeMapper = null
+		?FileTypeMapper $fileTypeMapper = null,
+		?ScopeValueTyper $valueTyper = null
 	)
 	{
+		$this->valueTyper = $valueTyper;
 		$this->locators = $locators;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
@@ -256,6 +260,7 @@ final class RenderContextTracer
 			$this->summaries,
 			$this->reflectionProvider,
 			$this->locators,
+			$this->valueTyper,
 		);
 	}
 

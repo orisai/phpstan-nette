@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Nette\Support\PackageType;
+use OriPhpstan\Nette\Support\PhpstanConfigSalt;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
 use function get_class;
@@ -57,7 +58,7 @@ final class PhpFactsCache
 	// keys fromArray() now requires. Version 15: the functions registered on it, and the sites opening
 	// either set. Version 16: an opening site names its registering method. Version 17: the renders of the class's
 	// templates, path by path.
-	public const FORMAT_VERSION = 59;
+	public const FORMAT_VERSION = 60;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
@@ -90,6 +91,10 @@ final class PhpFactsCache
 
 	private ?string $packageType;
 
+	private ?ValueDependencyLog $valueDependencies;
+
+	private ?PhpstanConfigSalt $configSalt;
+
 	/** @var array<string, PhpRenderFacts> */
 	private array $inProcessCache = [];
 
@@ -110,9 +115,13 @@ final class PhpFactsCache
 		?ReflectionProvider $reflectionProvider = null,
 		?AbsentClassLog $absentClassLog = null,
 		array $templateLocators = [],
-		?PackageType $packageType = null
+		?PackageType $packageType = null,
+		?ValueDependencyLog $valueDependencies = null,
+		?PhpstanConfigSalt $configSalt = null
 	)
 	{
+		$this->valueDependencies = $valueDependencies;
+		$this->configSalt = $configSalt;
 		$this->packageType = $packageType === null ? null : $packageType->get();
 		$locators = [];
 		foreach ($templateLocators as $locator) {
@@ -153,10 +162,15 @@ final class PhpFactsCache
 			$this->absentClassLog->begin();
 		}
 
+		if ($this->valueDependencies !== null) {
+			$this->valueDependencies->begin();
+		}
+
 		try {
 			$facts = $compute();
 		} finally {
 			$absentClasses = $this->absentClassLog !== null ? $this->absentClassLog->end() : [];
+			$valueDependencies = $this->valueDependencies !== null ? $this->valueDependencies->end() : [];
 		}
 
 		// An empty read-set (unresolvable/fileless class) has nothing to rehash, so a persisted
@@ -175,6 +189,8 @@ final class PhpFactsCache
 				'packageType' => $this->packageType,
 				'existenceSet' => $discovery === null ? [] : $discovery->getExistenceSet(),
 				'absentClasses' => $absentClasses,
+				'valueDependencies' => $valueDependencies,
+				'configSalt' => $this->configSalt === null ? null : $this->configSalt->get(),
 			]);
 		}
 
@@ -265,6 +281,22 @@ final class PhpFactsCache
 			if ($this->probeResult($kind, $probe['path']) !== $probe['result']) {
 				return false;
 			}
+		}
+
+		// The configuration the scope types template values under, and the values extensions declared while typing
+		// them, reflect in no read-set file either.
+		if (
+			!array_key_exists('configSalt', $stored)
+			|| $stored['configSalt'] !== ($this->configSalt === null ? null : $this->configSalt->get())
+		) {
+			return false;
+		}
+
+		if (
+			$this->valueDependencies !== null
+			&& !$this->valueDependencies->isCurrent($stored['valueDependencies'] ?? null)
+		) {
+			return false;
 		}
 
 		// The walk's answer that a class does not exist reflects in no read-set file either.

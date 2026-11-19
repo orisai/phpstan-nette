@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\RenderContextTracer;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplatePathResolver;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
@@ -112,7 +113,8 @@ final class RenderFactsAssembler
 		?AbsentClassLog $absentClassLog = null,
 		array $earlyTerminatingMethodCalls = [],
 		array $templateLocators = [],
-		?FileTypeMapper $fileTypeMapper = null
+		?FileTypeMapper $fileTypeMapper = null,
+		?ScopeValueTyper $valueTyper = null
 	)
 	{
 		$this->locators = new TemplateLocators($templateLocators);
@@ -139,6 +141,7 @@ final class RenderFactsAssembler
 			new NetteModel($earlyTerminatingMethodCalls),
 			$this->locators,
 			$fileTypeMapper,
+			$valueTyper,
 		);
 		$this->templateClasses = new TemplateClassCandidates(
 			$this->recognizer,

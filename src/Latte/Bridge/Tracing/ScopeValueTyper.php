@@ -1,0 +1,650 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
+
+use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
+use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Support\BootstrapFilesLoader;
+use OriPhpstan\Nette\Support\PhpstanConfigSalt;
+use OriPhpstan\Nette\Tracing\Compose\Frame;
+use PhpParser\Modifiers;
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassLike;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Function_;
+use PhpParser\NodeFinder;
+use PHPStan\Analyser\ExpressionResultStorage;
+use PHPStan\Analyser\NodeScopeResolver;
+use PHPStan\Analyser\Scope;
+use PHPStan\Analyser\ScopeContext;
+use PHPStan\Analyser\ScopeFactory;
+use PHPStan\Analyser\StatementContext;
+use PHPStan\Analyser\ValueDependencyCollector;
+use PHPStan\Dependency\DependencyResolver;
+use PHPStan\Parser\Parser;
+use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\MixedType;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
+use Throwable;
+use function array_key_exists;
+use function array_keys;
+use function array_values;
+use function assert;
+use function count;
+use function file_get_contents;
+use function get_class;
+use function is_array;
+use function is_file;
+use function is_int;
+use function is_string;
+use function ksort;
+use function serialize;
+use function sha1;
+use function sha1_file;
+use function sort;
+use function strrpos;
+use function strtolower;
+use function substr;
+use function usort;
+use const SORT_STRING;
+
+// The type of a value PHP code assigns to a template, as PHPStan's own scope gives it at the expression: a per-body
+// scope pass over the method, function or script holding it, entered for the class declaring it, projected through
+// AssignedValueTyper::describe(). Every assigned value, array item and argument of the body is typed in the one pass
+// and kept under a key of the body's source and the PHPStan configuration; the entry is valid while the files PHPStan
+// records the pass depends on, the rest of the file (but the other bodies) and the values extensions declared through
+// DependencyTracker stay the same. A description is turned back into a type, so a trace reading a kept entry and one
+// computing it agree.
+final class ScopeValueTyper
+{
+
+	private const FORMAT_VERSION = 1;
+
+	private const NODE_PREFIX = 'scope-values|';
+
+	private const NO_HASH = "\0missing";
+
+	private const SCRIPT = 'script';
+
+	private const METHOD = 'method';
+
+	private const FUNCTION = 'function';
+
+	private NodeScopeResolver $nodeScopeResolver;
+
+	private ScopeFactory $scopeFactory;
+
+	private ReflectionProvider $reflectionProvider;
+
+	private DependencyResolver $dependencyResolver;
+
+	private ValueDependencyCollector $valueDependencyCollector;
+
+	private Parser $parser;
+
+	private TypeStringResolver $typeStringResolver;
+
+	private PhpstanConfigSalt $salt;
+
+	private ValueDependencyLog $valueDependencies;
+
+	private ?LatteAnalysisCache $cache;
+
+	private ?BootstrapFilesLoader $bootstrapFilesLoader;
+
+	/** @var array<string, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}> */
+	private array $bodies = [];
+
+	/** @var array<string, Type> */
+	private array $parsed = [];
+
+	public function __construct(
+		NodeScopeResolver $nodeScopeResolver,
+		ScopeFactory $scopeFactory,
+		ReflectionProvider $reflectionProvider,
+		DependencyResolver $dependencyResolver,
+		ValueDependencyCollector $valueDependencyCollector,
+		Parser $parser,
+		TypeStringResolver $typeStringResolver,
+		PhpstanConfigSalt $salt,
+		ValueDependencyLog $valueDependencies,
+		?LatteAnalysisCache $cache = null,
+		?BootstrapFilesLoader $bootstrapFilesLoader = null
+	)
+	{
+		$this->nodeScopeResolver = $nodeScopeResolver;
+		$this->scopeFactory = $scopeFactory;
+		$this->reflectionProvider = $reflectionProvider;
+		$this->dependencyResolver = $dependencyResolver;
+		$this->valueDependencyCollector = $valueDependencyCollector;
+		$this->parser = $parser;
+		$this->typeStringResolver = $typeStringResolver;
+		$this->salt = $salt;
+		$this->valueDependencies = $valueDependencies;
+		$this->cache = $cache;
+		$this->bootstrapFilesLoader = $bootstrapFilesLoader;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	public function typeOf(Expr $expr, Frame $frame, array &$readSet): Type
+	{
+		$start = $expr->getAttribute('startFilePos');
+		$end = $expr->getAttribute('endFilePos');
+		if (!is_int($start) || !is_int($end)) {
+			return new MixedType();
+		}
+
+		$body = $this->body($frame->getFile(), $start, $end, $frame);
+		if ($body === null) {
+			return new MixedType();
+		}
+
+		foreach (array_keys($body['files']) as $file) {
+			$readSet[] = $file;
+		}
+
+		$this->valueDependencies->record($body['values']);
+
+		$description = $body['types'][self::key(get_class($expr), $start - $body['start'], $end - $body['start'])]
+			?? 'mixed';
+
+		return $this->parsed[$description] ??= $this->parse($description);
+	}
+
+	private static function key(string $class, int $start, int $end): string
+	{
+		return $class . '@' . $start . '-' . $end;
+	}
+
+	private function parse(string $description): Type
+	{
+		try {
+			return $this->typeStringResolver->resolve($description);
+		} catch (Throwable $e) {
+			return new MixedType();
+		}
+	}
+
+	/**
+	 * @return array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}|null
+	 */
+	private function body(string $file, int $start, int $end, Frame $frame): ?array
+	{
+		try {
+			$ast = $this->parser->parseFile($file);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		[$kind, $classLike, $top] = self::locate($ast, $start, $end);
+		$scopeClass = null;
+		$usingClass = null;
+		if ($classLike !== null) {
+			if (!isset($classLike->namespacedName)) {
+				return null;
+			}
+
+			$scopeClass = $classLike->namespacedName->toString();
+			if ($classLike instanceof Stmt\Trait_) {
+				$usingClass = $frame->isFree() || $frame->getLexicalClass()->isTrait()
+					? ($frame->isFree() ? null : $frame->getEntryClass()->getName())
+					: $frame->getLexicalClass()->getName();
+				if ($usingClass === null) {
+					return null;
+				}
+			}
+		}
+
+		$topStart = $top === null ? 0 : (int) $top->getAttribute('startFilePos');
+		$memoKey = $file . "\0" . $kind . "\0" . $topStart . "\0" . $scopeClass . "\0" . $usingClass;
+		if (array_key_exists($memoKey, $this->bodies)) {
+			return $this->bodies[$memoKey];
+		}
+
+		$source = file_get_contents($file);
+		if ($source === false) {
+			return null;
+		}
+
+		$bodyText = $top === null
+			? $source
+			: substr($source, $topStart, (int) $top->getAttribute('endFilePos') - $topStart + 1);
+		$cacheKey = sha1(serialize([
+			self::FORMAT_VERSION,
+			$this->salt->get(),
+			$file,
+			$kind,
+			$scopeClass,
+			$usingClass,
+			$bodyText,
+		]));
+		$context = self::context($source, $ast, $top);
+
+		$stored = $this->cache === null
+			? null
+			: $this->cache->readContentAddressed(
+				$cacheKey,
+				self::NODE_PREFIX . $file,
+			);
+		if ($stored !== null && $this->isFresh($stored, $context)) {
+			/** @var array<string, string> $types */
+			$types = $stored['types'];
+			/** @var array<string, string> $files */
+			$files = $stored['files'];
+			/** @var list<array{string, string, string}> $values */
+			$values = $stored['values'];
+
+			return $this->bodies[$memoKey] = ['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => $values];
+		}
+
+		$computed = $this->compute($file, $ast, $kind, $classLike, $top, $scopeClass, $usingClass, $topStart);
+		if ($computed === null) {
+			return $this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file => self::hash(
+				$file,
+			)], 'values' => []];
+		}
+
+		if ($this->cache !== null) {
+			$this->cache->writeContentAddressed($cacheKey, self::NODE_PREFIX . $file, [
+				'formatVersion' => self::FORMAT_VERSION,
+				'context' => $context,
+				'types' => $computed['types'],
+				'files' => $computed['files'],
+				'values' => $computed['values'],
+			]);
+		}
+
+		return $this->bodies[$memoKey] = $computed;
+	}
+
+	/**
+	 * @param array<mixed> $stored
+	 */
+	private function isFresh(array $stored, string $context): bool
+	{
+		if (
+			($stored['formatVersion'] ?? null) !== self::FORMAT_VERSION
+			|| ($stored['context'] ?? null) !== $context
+			|| !is_array($stored['types'] ?? null)
+			|| !is_array($stored['files'] ?? null)
+		) {
+			return false;
+		}
+
+		foreach ($stored['files'] as $file => $hash) {
+			if (!is_string($file) || $hash !== self::hash($file)) {
+				return false;
+			}
+		}
+
+		return $this->valueDependencies->isCurrent($stored['values'] ?? null);
+	}
+
+	private static function hash(string $file): string
+	{
+		$hash = is_file($file) ? sha1_file($file) : false;
+
+		return $hash === false ? self::NO_HASH : $hash;
+	}
+
+	// The file without the bodies of its other methods and functions, a constructor's aside: what of its own file the
+	// body's types can read is its declarations, and a private property without a type is inferred from the
+	// constructor.
+
+	/**
+	 * @param array<Node> $ast
+	 */
+	private static function context(string $source, array $ast, ?Node $top): string
+	{
+		if ($top === null) {
+			return sha1($source);
+		}
+
+		$ranges = [];
+		foreach ((new NodeFinder())->find(
+			$ast,
+			static fn (Node $node): bool => $node instanceof ClassMethod || $node instanceof Function_,
+		) as $body) {
+			if (
+				!$body instanceof ClassMethod && !$body instanceof Function_
+				|| $body === $top
+				|| ($body instanceof ClassMethod && strtolower($body->name->toString()) === '__construct')
+				|| $body->stmts === null
+				|| $body->stmts === []
+			) {
+				continue;
+			}
+
+			$first = $body->stmts[0]->getAttribute('startFilePos');
+			$last = $body->stmts[count($body->stmts) - 1]->getAttribute('endFilePos');
+			if (is_int($first) && is_int($last)) {
+				$ranges[] = [$first, $last];
+			}
+		}
+
+		usort($ranges, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+		$kept = '';
+		$offset = 0;
+		foreach ($ranges as [$first, $last]) {
+			if ($first < $offset) {
+				continue;
+			}
+
+			$kept .= substr($source, $offset, $first - $offset) . "\0";
+			$offset = $last + 1;
+		}
+
+		return sha1($kept . substr($source, $offset));
+	}
+
+	/**
+	 * @param array<Node> $ast
+	 * @return array{string, ClassLike|null, ClassMethod|Function_|null}
+	 */
+	private static function locate(array $ast, int $start, int $end): array
+	{
+		$best = null;
+		$bestClass = null;
+		foreach ((new NodeFinder())->findInstanceOf($ast, ClassLike::class) as $classLike) {
+			foreach ($classLike->getMethods() as $method) {
+				if ($method->getAttribute('startFilePos') <= $start && $method->getAttribute('endFilePos') >= $end) {
+					$best = $method;
+					$bestClass = $classLike;
+				}
+			}
+		}
+
+		if ($best !== null) {
+			return [self::METHOD, $bestClass, $best];
+		}
+
+		foreach ((new NodeFinder())->findInstanceOf($ast, Function_::class) as $function) {
+			if ($function->getAttribute('startFilePos') <= $start && $function->getAttribute('endFilePos') >= $end) {
+				$best = $function;
+			}
+		}
+
+		return $best === null ? [self::SCRIPT, null, null] : [self::FUNCTION, null, $best];
+	}
+
+	/**
+	 * @param array<Node> $ast
+	 * @param ClassMethod|Function_|null $top
+	 * @return array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}|null
+	 */
+	private function compute(
+		string $file,
+		array $ast,
+		string $kind,
+		?ClassLike $classLike,
+		?Node $top,
+		?string $scopeClass,
+		?string $usingClass,
+		int $topStart
+	): ?array
+	{
+		if ($this->bootstrapFilesLoader !== null) {
+			$this->bootstrapFilesLoader->load();
+		}
+
+		$wanted = self::wanted($top === null ? $ast : [$top]);
+		$collected = [];
+		$callback = static function (Node $node, Scope $scope) use (&$collected, $wanted): void {
+			if (!$node instanceof Expr) {
+				return;
+			}
+
+			$start = $node->getAttribute('startFilePos');
+			$end = $node->getAttribute('endFilePos');
+			if (!is_int($start) || !is_int($end)) {
+				return;
+			}
+
+			$key = get_class($node) . '@' . $start . '-' . $end;
+			if (isset($wanted[$key])) {
+				$collected[$key][] = $scope->getType($node);
+			}
+		};
+
+		$saved = $this->detachCollector();
+		$this->valueDependencyCollector->startFile($file);
+		try {
+			$scope = $this->scopeFactory->create(ScopeContext::create($file));
+			if ($kind === self::SCRIPT) {
+				$dependencies = $this->nodeScopeResolver->processFileNodes($ast, $scope, $callback);
+			} else {
+				$namespaced = $classLike !== null
+					? $classLike->namespacedName
+					: ($top instanceof Function_ ? $top->namespacedName : null);
+				$namespace = $namespaced === null ? null : $namespaced->slice(0, -1);
+				if ($namespace !== null) {
+					$scope = $scope->enterNamespace($namespace->toString());
+				}
+
+				if ($scopeClass !== null) {
+					$scope = $usingClass !== null
+						? $scope->enterClass($this->reflectionProvider->getClass($usingClass))
+						->enterTrait($this->reflectionProvider->getClass($scopeClass))
+						: $scope->enterClass($this->reflectionProvider->getClass($scopeClass));
+				}
+
+				if ($usingClass !== null && $top instanceof ClassMethod && $scopeClass !== null) {
+					$top = $this->asUsed($top, $scopeClass, $usingClass);
+				}
+
+				$parent = $classLike ?? $top;
+				assert($parent !== null && $top !== null);
+				$walkScope = $scope->toWalkScope();
+				$storage = new ExpressionResultStorage();
+				$walkScope->pushExpressionResultStorage($storage);
+				$gatherers = $this->nodeScopeResolver->suspendNodeGatherers();
+				try {
+					$dependencies = $this->nodeScopeResolver->processStmtNodesInternal(
+						$parent,
+						[$top],
+						$walkScope,
+						$storage,
+						$callback,
+						StatementContext::createTopLevel(),
+					)->getDependencies();
+				} finally {
+					$this->nodeScopeResolver->restoreNodeGatherers($gatherers);
+					$walkScope->popExpressionResultStorage();
+				}
+			}
+
+			$resolved = $this->dependencyResolver->resolveFileDependencies($dependencies, []);
+			foreach ($resolved->getClassReflections() as $classReflection) {
+				$this->valueDependencyCollector->noteClassDependency($classReflection);
+			}
+		} catch (Throwable $e) {
+			$this->valueDependencyCollector->finishFile();
+			$this->restoreCollector($saved);
+
+			return null;
+		}
+
+		$valueDependencies = $this->valueDependencyCollector->finishFile();
+		$this->restoreCollector($saved);
+
+		$files = [$file => self::hash($file)];
+		$dependencyFiles = [];
+		foreach ([...$resolved->getFileDependencies(), ...$resolved->getUsedTraitFileDependencies()] as $dependency) {
+			$dependencyFiles[$dependency] = true;
+		}
+
+		$dependencyFiles = array_keys($dependencyFiles);
+		sort($dependencyFiles, SORT_STRING);
+		foreach ($dependencyFiles as $dependency) {
+			$files[$dependency] ??= self::hash($dependency);
+		}
+
+		$values = [];
+		foreach ($valueDependencies['values'] as $id => $value) {
+			$values[$id] = [$value[0], $value[1], $value[2]];
+		}
+
+		ksort($values, SORT_STRING);
+
+		$types = [];
+		foreach ($collected as $key => $list) {
+			$parts = self::splitKey($key);
+			$types[self::key($parts[0], $parts[1] - $topStart, $parts[2] - $topStart)] = AssignedValueTyper::describe(
+				TypeCombinator::union(...$list),
+			);
+		}
+
+		ksort($types, SORT_STRING);
+
+		return ['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => array_values($values)];
+	}
+
+	// A trait method is analysed under the name and visibility the using class's adaptations give it, as PHPStan's
+	// TraitUseHandler does: the last alias of the method in a `use` of the trait names it.
+	private function asUsed(ClassMethod $method, string $traitName, string $usingClass): ClassMethod
+	{
+		$file = $this->reflectionProvider->getClass($usingClass)->getFileName();
+		if ($file === null) {
+			return $method;
+		}
+
+		$lower = strtolower($method->name->toString());
+		$newName = null;
+		$newModifier = null;
+		foreach ((new NodeFinder())->findInstanceOf($this->parser->parseFile($file), ClassLike::class) as $classLike) {
+			if (!isset($classLike->namespacedName) || $classLike->namespacedName->toString() !== $usingClass) {
+				continue;
+			}
+
+			foreach ($classLike->getTraitUses() as $traitUse) {
+				$usesTrait = false;
+				foreach ($traitUse->traits as $trait) {
+					$usesTrait = $usesTrait || $trait->toString() === $traitName;
+				}
+
+				if (!$usesTrait) {
+					continue;
+				}
+
+				foreach ($traitUse->adaptations as $adaptation) {
+					if (
+						!$adaptation instanceof Stmt\TraitUseAdaptation\Alias
+						|| strtolower($adaptation->method->toString()) !== $lower
+						|| ($adaptation->trait !== null && $adaptation->trait->toString() !== $traitName)
+					) {
+						continue;
+					}
+
+					$newModifier = $adaptation->newModifier ?? $newModifier;
+					$newName = $adaptation->newName ?? $newName;
+				}
+			}
+		}
+
+		if ($newName === null && $newModifier === null) {
+			return $method;
+		}
+
+		$used = clone $method;
+		if ($newModifier !== null) {
+			$used->flags = $used->flags & ~Modifiers::VISIBILITY_MASK | $newModifier;
+		}
+
+		if ($newName !== null) {
+			$used->setAttribute('originalTraitMethodName', $lower);
+			$used->name = $newName;
+		}
+
+		return $used;
+	}
+
+	/**
+	 * @return array{string, int, int}
+	 */
+	private static function splitKey(string $key): array
+	{
+		$at = (int) strrpos($key, '@');
+		$dash = (int) strrpos($key, '-');
+
+		return [substr($key, 0, $at), (int) substr($key, $at + 1, $dash - $at - 1), (int) substr($key, $dash + 1)];
+	}
+
+	// Every expression a template value can be read off: an assigned value, an array item, an argument.
+
+	/**
+	 * @param array<Node> $nodes
+	 * @return array<string, true>
+	 */
+	private static function wanted(array $nodes): array
+	{
+		$wanted = [];
+		foreach ((new NodeFinder())->find($nodes, static fn (Node $node): bool => $node instanceof Expr\Assign
+			|| $node instanceof Expr\AssignOp
+			|| $node instanceof Expr\AssignRef
+			|| $node instanceof Node\ArrayItem
+			|| $node instanceof Node\Arg) as $holder) {
+			if ($holder instanceof Node\ArrayItem || $holder instanceof Node\Arg) {
+				$value = $holder->value;
+			} elseif (
+				$holder instanceof Expr\Assign
+				|| $holder instanceof Expr\AssignOp
+				|| $holder instanceof Expr\AssignRef
+			) {
+				$value = $holder->expr;
+			} else {
+				continue;
+			}
+
+			$start = $value->getAttribute('startFilePos');
+			$end = $value->getAttribute('endFilePos');
+			if (is_int($start) && is_int($end)) {
+				$wanted[get_class($value) . '@' . $start . '-' . $end] = true;
+			}
+		}
+
+		return $wanted;
+	}
+
+	// ValueDependencyCollector records into the file the analysis has started, or into a rule on collected data. A
+	// body typed while another file is analysed records into a file of its own, and the other file's record goes on.
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	private function detachCollector(): array
+	{
+		return (function (): array {
+			$saved = [
+				'analysedFile' => $this->analysedFile,
+				'values' => $this->values,
+				'dependents' => $this->dependents,
+				'dependedOnClasses' => $this->dependedOnClasses,
+				'collectedDataRuleValues' => $this->collectedDataRuleValues,
+			];
+			$this->collectedDataRuleValues = null;
+
+			return $saved;
+		})->call($this->valueDependencyCollector);
+	}
+
+	/**
+	 * @param array<string, mixed> $saved
+	 */
+	private function restoreCollector(array $saved): void
+	{
+		(function () use ($saved): void {
+			$this->analysedFile = $saved['analysedFile'];
+			$this->values = $saved['values'];
+			$this->dependents = $saved['dependents'];
+			$this->dependedOnClasses = $saved['dependedOnClasses'];
+			$this->collectedDataRuleValues = $saved['collectedDataRuleValues'];
+		})->call($this->valueDependencyCollector);
+	}
+
+}
