@@ -944,12 +944,12 @@ harvest, whose salt is therefore unchanged. Filter loaders are invisible to `Eng
 and asked per name (*Loader-provided filters* below); Latte 3 has no function loaders, so functions
 come from `getFunctions()` only.
 
-nette/application adds two extensions only at render time: `TemplateFactory` adds
-`UIExtension($control)` when `LatteFactory::create()` ran without a control (application 3.2 —
-the harvest calls `create()` without one), and `Template::setTranslator()` adds
-`TranslatorExtension`. The reader appends `UIExtension(null)` and `TranslatorExtension(null)` after
-the project's own extensions when the engine lacks them, so `{link}`, `{control}` or `{_}` never
-read as unknown tags.
+nette/application adds two extensions only at render time: up to 3.2 `TemplateFactory` adds
+`UIExtension($control)` to an engine without one (3.3 leaves it to the DI extension's `LatteFactory`
+setup, so an engine built without it has no `{link}` at runtime either), and `Template::setTranslator()`
+adds `TranslatorExtension`. The reader appends `TranslatorExtension(null)`, and up to nette/application 3.2
+`UIExtension(null)`, after the project's own extensions when the engine lacks them
+(`PresenterTemplateCallablesParityTest` pins the factory on the installed release).
 
 The compile then runs over the harvest instead of the fixed extension set: a fresh `Engine` (its
 own `CoreExtension` and `SandboxExtension` stand for the project engine's), the harvested

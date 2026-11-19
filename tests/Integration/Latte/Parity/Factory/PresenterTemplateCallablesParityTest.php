@@ -7,6 +7,7 @@ use Latte\Loaders\StringLoader;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Presenter;
 use Nette\Bridges\ApplicationLatte\Template;
+use Nette\Bridges\ApplicationLatte\UIExtension;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
@@ -51,6 +52,24 @@ final class PresenterTemplateCallablesParityTest extends BaseTestCase
 		$engine->setLoader(new StringLoader());
 		self::assertSame('http://localhost/x', $engine->renderToString("{='/x'|absoluteUrl}"));
 		self::assertNotContains('absoluteUrl', $this->filterNames($this->detachedControlEngine()));
+	}
+
+	// What Latte3EngineReader mirrors: up to nette/application 3.2 TemplateFactory adds UIExtension to an engine
+	// LatteFactory created without one, from 3.3 it leaves that to the DI extension's LatteFactory setup.
+	public function testTemplateFactoryAddsTheUiExtensionToABareEngineUpToApplication32(): void
+	{
+		InstalledVersionsGuard::requireLatteMajor(3);
+		$control = new class extends Control {
+
+		};
+
+		$engine = $this->engineOf(TemplateFactories::create(new FixtureBridgeLatteFactory())->createTemplate($control));
+		$ui = false;
+		foreach ($engine->getExtensions() as $extension) {
+			$ui = $ui || $extension instanceof UIExtension;
+		}
+
+		self::assertSame(InstalledVersionsGuard::satisfies('nette/application', '<3.3'), $ui);
 	}
 
 	public function testAnalysisKnowsThePresenterTemplateCallables(): void
