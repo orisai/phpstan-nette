@@ -64,12 +64,11 @@ final class PresenterTemplateCallablesParityTest extends BaseTestCase
 		};
 
 		$engine = $this->engineOf(TemplateFactories::create(new FixtureBridgeLatteFactory())->createTemplate($control));
-		$ui = false;
-		foreach ($engine->getExtensions() as $extension) {
-			$ui = $ui || $extension instanceof UIExtension;
-		}
 
-		self::assertSame(InstalledVersionsGuard::satisfies('nette/application', '<3.3'), $ui);
+		self::assertSame(
+			InstalledVersionsGuard::satisfies('nette/application', '<3.3'),
+			Latte3Engines::hasExtension($engine, UIExtension::class),
+		);
 	}
 
 	public function testAnalysisKnowsThePresenterTemplateCallables(): void
