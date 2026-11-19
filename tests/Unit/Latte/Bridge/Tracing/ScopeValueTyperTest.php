@@ -11,6 +11,7 @@ use PHPStan\Analyser\NodeScopeResolver;
 use PHPStan\Analyser\ValueDependencyCollector;
 use PHPStan\Dependency\DependencyResolver;
 use PHPStan\Dependency\ResolvedDependencies;
+use PHPStan\DependencyInjection\BleedingEdgeToggle;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\ArrayType;
@@ -99,6 +100,35 @@ final class ScopeValueTyperTest extends PHPStanTestCase
 		}
 
 		self::assertTrue(class_exists(ExpressionResultStorage::class));
+	}
+
+	// A description read back is the type the scope gave: shapes stay sealed (a callable array stays callable), lists,
+	// optional and nested keys, class strings, ranges, literals and non-empty types survive the PHPDoc round trip.
+	public function testADescriptionReadBackIsTheSameType(): void
+	{
+		$resolver = self::getContainer()->getByType(TypeStringResolver::class);
+		BleedingEdgeToggle::withBleedingEdge(true, static function () use ($resolver): void {
+			foreach ([
+				"array{ArrayObject, 'count'}",
+				'list<int>',
+				'non-empty-list<non-empty-string>',
+				'array{a?: int, b: list<string>}',
+				'array{a: array{b: 1}}',
+				'class-string<ArrayObject>',
+				'int<1, 5>',
+				'non-empty-array<string, int>',
+				"1|'x'",
+				'array{}',
+			] as $description) {
+				$type = $resolver->resolve($description);
+				self::assertSame($description, ScopeValueTyper::describe($type));
+				$readBack = $resolver->resolve(ScopeValueTyper::describe($type));
+				self::assertTrue($readBack->equals($type), $description);
+				self::assertSame($type->isCallable()->describe(), $readBack->isCallable()->describe(), $description);
+			}
+
+			self::assertTrue($resolver->resolve("array{ArrayObject, 'count'}")->isCallable()->yes());
+		});
 	}
 
 }

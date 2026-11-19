@@ -315,7 +315,7 @@ parameters:
 			identifier: phpstanApi.classConstant
 			path: ../tests/Toolkit/ScopeValueTypers.php
 		-
-			identifier: phpstanApi.classConstant
+			identifiers: [phpstanApi.classConstant, phpstanApi.method]
 			path: ../tests/Unit/Latte/Bridge/Tracing/ScopeValueTyperTest.php
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]

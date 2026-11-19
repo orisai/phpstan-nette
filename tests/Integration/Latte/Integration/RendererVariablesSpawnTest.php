@@ -7,6 +7,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function array_replace_recursive;
+use function dirname;
 use function in_array;
 use function sort;
 use function str_replace;
@@ -872,6 +873,72 @@ PHP);
 			'page.latte:3 property.nonObject Cannot access property $x on int.',
 			'part.latte:1 property.nonObject Cannot access property $x on int.',
 		], $this->analyse());
+	}
+
+	// A callable array stays callable in the template with PHPStan's bleeding edge, where an array shape written in
+	// PHPDoc is sealed: the description keeps the shape sealed.
+	public function testACallableArrayStaysCallableInTheTemplate(): void
+	{
+		$this->project->write('src/Waiter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Waiter
+{
+
+	public function isWaiting(int $id): bool
+	{
+		return $id > 0;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/CheckControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class CheckControl extends Nette\Application\UI\Control
+{
+
+	public function render(Waiter $waiter): void
+	{
+		$this->template->check = [$waiter, 'isWaiting'];
+		$this->template->render(__DIR__ . '/check.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/check.latte',
+			"{if \$check(1) === true}a{/if}\n{block list|strip}{if \$check(2) === true}b{/if}{/block}\n",
+		);
+		$root = dirname(__DIR__, 4);
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'fileExtensions' => ['php', 'latte'],
+				'orisai' => ['nette' => ['latte' => [
+					'enabled' => true,
+					'discovery' => ['enabled' => true, 'storePath' => $this->project->path('discovery')],
+					'firstPartyPaths' => [$this->project->path('src')],
+				]]],
+			],
+			['src'],
+			[],
+			[],
+			[$root . '/vendor/phpstan/phpstan/conf/bleedingEdge.neon', $this->project->extensionConfig()],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+		$findings = [];
+		foreach ($result['messages'] as $message) {
+			if (!in_array($message['identifier'], self::UNRELATED_IDENTIFIERS, true)) {
+				$findings[] = $message['message'];
+			}
+		}
+
+		self::assertSame([], $findings);
 	}
 
 	/**
