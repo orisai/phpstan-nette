@@ -1588,7 +1588,9 @@ non-qualifying classes never reach the judge.
 
 The bridge's third stage answers the question phase 1 had to leave open (*`orisai.nette.latte.unknownBlock`
 suppression* above): **which `.latte` file does a given renderer render?** Every walked class
-resolves a view set, a per-view list of candidate paths, and its layout candidates; the resulting
+resolves a view set, a per-view list of candidate paths, and its layout candidates (the default layout and every
+literal `setLayout()` a traced path of the presenter runs, each walked on its own; `setLayout(false)` adds none and a
+dynamic argument is an opaque hole); the resulting
 class→file links publish through a derived store and become real incoming edges in the
 cross-file model, which is what lifts the convention-wiring blind spot for every linked template.
 

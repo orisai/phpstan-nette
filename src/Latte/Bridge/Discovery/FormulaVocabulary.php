@@ -12,6 +12,7 @@ use function preg_match;
 use function sort;
 use function strlen;
 use function strncmp;
+use function strpbrk;
 use function substr;
 use function substr_compare;
 use const DIRECTORY_SEPARATOR;
@@ -193,10 +194,14 @@ final class FormulaVocabulary
 		string $module,
 		string $presenter,
 		callable $isDir,
-		bool $sameDirectory
+		bool $sameDirectory,
+		string $layout = 'layout'
 	): array
 	{
-		$layout = 'layout';
+		if (strpbrk($layout, '/\\') !== false) {
+			return [$layout];
+		}
+
 		$base = self::templatesBase($classFile, $isDir, $sameDirectory);
 		if ($base === null) {
 			$dir = dirname($classFile, 2);

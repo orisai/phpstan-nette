@@ -269,7 +269,7 @@ final class RenderFactsAssembler
 		}
 
 		$discovery = $this->discoveryResolver
-			->resolve($classReflection, $presenter, $viewNames, $sites->getEntries())
+			->resolve($classReflection, $presenter, $viewNames, $sites->getEntries(), $sites->getLayouts())
 			->withAddedCandidates([], $offeredProbes);
 
 		$openedFiles = $this->tracer->getOpenedFiles();

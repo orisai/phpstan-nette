@@ -17,6 +17,7 @@ use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryDynamicLayoutPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryDynamicReturnControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryFallbackDerivedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryFallbackMissingControl;
@@ -26,6 +27,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryFlatPresenter
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryInheritedBasePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryInheritedChildPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryInheritedParentPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLayoutsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyPathControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLocatorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryMethodlessPresenter;
@@ -119,6 +121,37 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 				['templates/@layout.latte', false, false, CandidatePath::KIND_LAYOUT],
 			],
 			self::tuples($discovery->getLayoutCandidates()),
+		);
+	}
+
+	// The default layout and each layout a traced setLayout() names, every one walked on its own; false names none.
+	public function testALayoutTheCodeSetsIsACandidateBesideTheDefaultOne(): void
+	{
+		$discovery = $this->discoveryFor(DiscoveryLayoutsPresenter::class);
+
+		self::assertSame(
+			[
+				['App/templates/DiscoveryLayouts/@layout.latte', false, false, CandidatePath::KIND_LAYOUT],
+				['App/templates/DiscoveryLayouts.@layout.latte', false, false, CandidatePath::KIND_LAYOUT],
+				['App/templates/@layout.latte', false, false, CandidatePath::KIND_LAYOUT],
+				['templates/@layout.latte', false, false, CandidatePath::KIND_LAYOUT],
+				['App/templates/DiscoveryLayouts/@fixtureShared.latte', false, false, CandidatePath::KIND_LAYOUT],
+				['App/templates/DiscoveryLayouts.@fixtureShared.latte', false, false, CandidatePath::KIND_LAYOUT],
+				['App/templates/@fixtureShared.latte', true, true, CandidatePath::KIND_LAYOUT],
+				['templates/@fixtureShared.latte', false, false, CandidatePath::KIND_LAYOUT],
+			],
+			self::tuples($discovery->getLayoutCandidates()),
+		);
+		self::assertSame([], $discovery->getOpaques());
+	}
+
+	public function testADynamicLayoutIsAnOpaqueHole(): void
+	{
+		$discovery = $this->discoveryFor(DiscoveryDynamicLayoutPresenter::class);
+
+		self::assertSame(
+			[['reason' => DiscoveryResolver::DYNAMIC_LAYOUT_REASON, 'line' => null]],
+			$discovery->getOpaques(),
 		);
 	}
 
@@ -852,6 +885,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 			false,
 			[],
 			$entries,
+			[],
 		);
 
 		return $discovery->getViewCandidates()[''];
