@@ -37,6 +37,7 @@ use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function array_reverse;
@@ -757,6 +758,14 @@ final class NodeContributionSummaryFactory
 		}
 
 		$resolution = $this->applyConditionalCasts($resolution, $conditionalCastReadTypes);
+
+		if (
+			$resolution->getKind() === ControlValueResolution::KIND_VALUE
+			&& in_array($resolution->getAcceptedSetSpec(), ['integer', 'float'], true)
+		) {
+			// the cast rule converts the value only while the form validates; anywhere else it is the submitted string
+			$resolution = $resolution->withUnvalidatedExtra(new StringType());
+		}
 
 		if (!$appliesNullable && $maybeNullable) {
 			$resolution = $this->applyMaybeNullable($resolution);

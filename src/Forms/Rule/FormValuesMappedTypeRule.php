@@ -383,7 +383,7 @@ final class FormValuesMappedTypeRule implements Rule
 
 		$mismatch = $this->typeMismatch(
 			$name,
-			FormValuesProjector::member($shape, $name),
+			FormValuesProjector::member($shape, $name, false, true),
 			$targetType,
 			$dtoName,
 			$targetKind,

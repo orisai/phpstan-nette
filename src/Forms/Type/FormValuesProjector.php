@@ -145,7 +145,7 @@ final class FormValuesProjector
 	 * A single field of the values object: the same per-field projection projectObject
 	 * uses, with MAYBE presence widened to nullable for direct access.
 	 */
-	public static function member(FormShape $shape, string $name, bool $filled = false): Type
+	public static function member(FormShape $shape, string $name, bool $filled = false, bool $validated = false): Type
 	{
 		$slots = $shape->getSlots();
 		if (isset($slots[$name]) && !$slots[$name]->isOmitted()) {
@@ -154,7 +154,13 @@ final class FormValuesProjector
 				return new MixedType();
 			}
 
-			$value = $filled ? $slot->getFilledValueType() : $slot->getValueType();
+			if ($filled) {
+				$value = $slot->getFilledValueType();
+			} elseif ($validated) {
+				$value = $slot->getValidatedValueType();
+			} else {
+				$value = $slot->getValueType();
+			}
 
 			return $slot->valueMaybeAbsent()
 				? TypeCombinator::union($value, new NullType())

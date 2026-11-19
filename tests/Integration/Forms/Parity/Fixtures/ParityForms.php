@@ -81,4 +81,19 @@ final class ParityForms
 		return ['single' => $values['single'], 'multi' => $values['multi']];
 	}
 
+	/**
+	 * @param array<mixed>|null $httpData
+	 * @return array<mixed>
+	 */
+	public static function castValuesAfterValidation(?array $httpData): array
+	{
+		$form = new ParitySubmittedForm($httpData);
+		$form->addText('ruled')->addRule(Form::Integer);
+		$form->addInteger('native');
+		$form->addFloat('nativeFloat');
+		$form->isValid();
+
+		return $form->getUntrustedValues('array');
+	}
+
 }

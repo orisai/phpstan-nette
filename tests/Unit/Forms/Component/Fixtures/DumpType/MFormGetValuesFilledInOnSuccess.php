@@ -28,7 +28,7 @@ final class MFormGetValuesFilledInOnSuccess extends BasicFormControl
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{name: string, age: int|null}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{name: string, age: int|string|null}
 	}
 
 }

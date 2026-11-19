@@ -27,7 +27,7 @@ final class MFormOnSuccessNarrowsRequired extends BasicFormControl
 		};
 
 		$form->onError[] = function (AppForm $form, ArrayHash $values): void {
-			dumpType($values); // => Nette\Utils\ArrayHash{name: string, note: string, age: int|null}
+			dumpType($values); // => Nette\Utils\ArrayHash{name: string, note: string, age: int|string|null}
 		};
 
 		return $form;
@@ -35,7 +35,7 @@ final class MFormOnSuccessNarrowsRequired extends BasicFormControl
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{name: string, note: string, age: int|null}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{name: string, note: string, age: int|string|null}
 	}
 
 }

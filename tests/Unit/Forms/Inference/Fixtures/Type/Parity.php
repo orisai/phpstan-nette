@@ -27,7 +27,7 @@ final class Parity
 		$form = new AppForm();
 		$c = $form->addContainer('c');
 		$c->addInteger('b');
-		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{c: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{b: int|null}}', $form);
+		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{c: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{b: int|string|null+validated(int|null)}}', $form);
 	}
 
 }

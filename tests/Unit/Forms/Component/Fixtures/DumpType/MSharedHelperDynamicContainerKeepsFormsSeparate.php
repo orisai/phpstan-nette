@@ -48,7 +48,7 @@ final class MSharedHelperDynamicContainerKeepsFormsSeparate extends Control
 	public function go(): void
 	{
 		dumpType($this['a']->getValues(true)); // => array{aOnly: string, question_filter: array<int, array{id: string|null, value: string}>}
-		dumpType($this['b']->getValues(true)); // => array{bOnly: int|null, question_filter: array<int, array{id: string|null, value: string}>}
+		dumpType($this['b']->getValues(true)); // => array{bOnly: int|string|null, question_filter: array<int, array{id: string|null, value: string}>}
 		dumpType($this['a']['bOnly']); // => *ERROR*
 		dumpType($this['b']['aOnly']); // => *ERROR*
 	}

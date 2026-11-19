@@ -1147,8 +1147,8 @@ The **read type** is what `getValue()` and the values projection give you. Every
 |-----------------------------------------------------|-------------------------------------|
 | `addText`, `addPassword`, `addEmail`, `addTextArea` | `string`                            |
 | `addColor`                                          | `string`                            |
-| `addInteger`                                        | `int\|null`                         |
-| `addFloat`                                          | `float\|null`                       |
+| `addInteger`                                        | `int\|null` when validated          |
+| `addFloat`                                          | `float\|null` when validated        |
 | `addCheckbox`                                       | `bool`                              |
 | `addHidden`                                         | `string\|null`                      |
 | `addSelect`, `addRadioList`                         | `int\|string\|null`                 |
@@ -1284,14 +1284,20 @@ $this['form']->getValues(); // => {name: string, note: string, age: int|null, ki
 
 ## Rules and conditions
 
-An unconditional `addRule()` casts the value type the same way the dedicated `add*` method would:
+An unconditional `addRule()` casts the value type the same way the dedicated `add*` method would, but only in a
+[validated context](#validation-narrowing): Nette converts the value while it validates the form, so before that (an
+unsubmitted form, `onValidate`, `onError`, `getUntrustedValues()`, `getValue()`) the value may still be the submitted
+string. Outside a validated context an `:integer` or `:float` rule, `addInteger()` and `addFloat()` included, adds
+`string`:
 
 ```php
-$form->addText('i')->addRule(Form::Integer); // => ''|int   (same as addInteger minus its setNullable)
-$form->addText('f')->addRule(Form::Float);   // => ''|float
-$form->addText('i')->setNullable()->addRule(Form::Integer); // => int|null  (== addInteger)
-$form->addText('i')->setRequired()->addRule(Form::Integer); // => ''|int
+$form->addText('i')->addRule(Form::Integer); // => int|string; ''|int when validated
+$form->addText('f')->addRule(Form::Float);   // => float|string; ''|float when validated
+$form->addText('i')->setNullable()->addRule(Form::Integer); // => int|string|null; int|null when validated (== addInteger)
+$form->addText('i')->setRequired()->addRule(Form::Integer); // => int|string; int when validated
 ```
+
+The mapped-type check (`setMappedType()`) compares the validated type, the one a mapping in `onSuccess` receives.
 
 A **conditional** rule may not run, so it widens instead of casting; `endCondition()` returns to unconditional:
 

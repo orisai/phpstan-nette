@@ -55,14 +55,14 @@ final class GetValue
 	{
 		$form = new AppForm();
 		$form->addInteger('a');
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g2_08(): void
 	{
 		$form = new AppForm();
 		$form->addFloat('a');
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g2_09(): void
