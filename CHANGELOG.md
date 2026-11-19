@@ -28,11 +28,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   handlers, helpers, subclasses and base-class hooks, fields other classes add, forms held in properties): typed
   component access and paths, `getComponents()`/`getControls()`, values (`getValues()`, `$form->values`,
   `getUntrustedValues()`, `getValue()`), `onSuccess`/`onClick` parameters, validation narrowing (casting rules cast only
-  in validated contexts), choice items, date
+  in validated contexts, `Form::Enum`), choice items, date
   formats, uploads per nette/forms version (`setNullable()` included), containers, replicators, wizards, DTO mapping
   (`forms.enabled`, `forms.defaultContainerClass`)
 - Forms: rules for missing and possibly missing components, unknown value types, invalid component names, constant
-  existence checks, incompatible writes, unmappable values and `createComponent*()` returning a non-UI form
+  existence checks, incompatible writes, unknown choice item keys of `getControlPart()`/`getLabelPart()`, unmappable values and `createComponent*()` returning a non-UI form
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
   (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`

@@ -1268,7 +1268,8 @@ The shape of a form — its children, their classes and values — is inferred w
 - validation – `setRequired()` and rules narrow values in `onSuccess` and after `isValid()`/`isSuccess()`; an
   `:integer`/`:float` rule (and `addInteger()`/`addFloat()`) converts the value only there, elsewhere it may still be the
   submitted `string`
-- choice controls – `setItems()` narrows the value to the item keys
+- choice controls – `setItems()` narrows the value to the item keys; `Form::Enum` (nette/forms 3.3) narrows a validated
+  value to the enum's backing values
 - date controls – `setFormat()` selects the value type
 - upload controls – typed as the installed nette/forms returns them: once submitted (`onSuccess`, after
   `isValid()`) `FileUpload` and a `list<FileUpload>`; before, nette/forms 3.1 gives `null`, 3.2+ one empty `FileUpload`
@@ -1294,6 +1295,7 @@ The shape of a form — its children, their classes and values — is inferred w
 | `isset()`/`??` on a component whose presence is known                         | `orisai.nette.forms.constantExistenceCheck`        | always or never exists                                  |
 | Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`                     |                                                         |
 | `setValue()` on an upload control                                             | `orisai.nette.forms.writeNoEffect`                 |                                                         |
+| `getControlPart()`/`getLabelPart()` with a key the choice control lacks      | `orisai.nette.forms.unknownChoiceItem`             | nette/forms 3.3 throws; only with known items           |
 | Form values not mappable to the mapped type                                   | `orisai.nette.forms.mappedTypeWrite`               | missing property, required member unset, type mismatch  |
 | `createComponent*()` returning `Nette\Forms\Form` instead of a UI form        | `orisai.nette.forms.createComponentNonUiForm`      | signals and submission would be lost                    |
 | Generic `add*` helper without `@form-adds`                                    | `orisai.nette.forms.unannotatedRegistrar`          | `orisai.nette.forms.reportUnannotatedRegistrars`         |

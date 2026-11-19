@@ -32,6 +32,7 @@ use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Accessory\AccessoryArrayListType;
+use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\IntegerType;
@@ -625,6 +626,7 @@ final class NodeContributionSummaryFactory
 		$itemsUseKeys = true;
 		$itemsUnknown = false;
 		$ruleCast = null;
+		$enumRuleValues = [];
 		$conditionalCastReadTypes = [];
 
 		foreach ($this->collectModifiers($statement, $node, $extraChains) as $modifier) {
@@ -698,6 +700,13 @@ final class NodeContributionSummaryFactory
 				// setRequired() does; inside a condition it is the condition's own and requires nothing.
 				$required = true;
 			} elseif ($method === 'addRule') {
+				$enumValues = $unconditional ? $this->enumRuleValues($call) : null;
+				if ($enumValues !== null) {
+					$enumRuleValues[] = $enumValues;
+
+					continue;
+				}
+
 				$cast = $this->castRuleType($call);
 				if ($cast === null) {
 					continue;
@@ -775,6 +784,10 @@ final class NodeContributionSummaryFactory
 			$resolution = $this->applyUploadNullable($resolution, $nullable);
 		}
 
+		foreach ($enumRuleValues as $enumValues) {
+			$resolution = $this->applyEnumRule($resolution, $enumValues);
+		}
+
 		if ($explicitOmitted === true || ($explicitOmitted === null && $disabled)) {
 			$resolution = $resolution->withOmitted();
 		} elseif ($explicitOmitted === null && $omissionUnknown) {
@@ -805,6 +818,89 @@ final class NodeContributionSummaryFactory
 		}
 
 		return $resolution->withValueType(TypeCombinator::union($valueType, new NullType()));
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private function enumRuleValues(Expr $call): ?Type
+	{
+		$args = $call->getArgs();
+		$enumArg = $args[2]->value ?? null;
+		if (
+			$this->resolveArgLiteral($args[0]->value ?? null) !== ':enum'
+			|| !$enumArg instanceof ClassConstFetch
+			|| !$enumArg->class instanceof Name
+			|| !$enumArg->name instanceof Identifier
+			|| $enumArg->name->toLowerString() !== 'class'
+		) {
+			return null;
+		}
+
+		$reflectionProvider = $this->getReflectionProvider();
+		if (!$reflectionProvider->hasClass($enumArg->class->toString())) {
+			return null;
+		}
+
+		$enum = $reflectionProvider->getClass($enumArg->class->toString());
+		if (!$enum->isBackedEnum()) {
+			return null;
+		}
+
+		$values = [];
+		foreach ($enum->getEnumCases() as $case) {
+			$backing = $case->getBackingValueType();
+			if ($backing === null) {
+				return null;
+			}
+
+			$values[] = $backing;
+			if ($backing->isInteger()->yes()) {
+				// Validator::validateEnum() accepts an integer string of an int-backed case
+				$values[] = TypeCombinator::intersect(new StringType(), new AccessoryNumericStringType());
+			}
+		}
+
+		return $values === [] ? null : TypeCombinator::union(...$values);
+	}
+
+	private function applyEnumRule(ControlValueResolution $resolution, Type $enumValues): ControlValueResolution
+	{
+		$valueType = $resolution->getValueType();
+		if ($resolution->getKind() !== ControlValueResolution::KIND_VALUE || $valueType === null) {
+			return $resolution;
+		}
+
+		$narrowed = $valueType->isList()->yes()
+			? TypeCombinator::intersect(
+				new ArrayType(
+					new IntegerType(),
+					TypeCombinator::intersect($valueType->getIterableValueType(), $enumValues),
+				),
+				new AccessoryArrayListType(),
+			)
+			: $this->narrowedToEnumValues($valueType, $enumValues);
+		$extra = $resolution->getUnvalidatedExtra();
+
+		return $resolution
+			->withValueType($narrowed)
+			->withUnvalidatedExtra($extra === null ? $valueType : TypeCombinator::union($extra, $valueType));
+	}
+
+	private function narrowedToEnumValues(Type $valueType, Type $enumValues): Type
+	{
+		// an empty optional value skips the rule (Rules::validate)
+		$parts = [TypeCombinator::intersect(TypeCombinator::removeNull($valueType), $enumValues)];
+		if (!$valueType->isNull()->no()) {
+			$parts[] = new NullType();
+		}
+
+		$empty = new ConstantStringType('');
+		if ($valueType->isSuperTypeOf($empty)->yes()) {
+			$parts[] = $empty;
+		}
+
+		return TypeCombinator::union(...$parts);
 	}
 
 	private function applyUploadNullable(ControlValueResolution $resolution, bool $certain): ControlValueResolution

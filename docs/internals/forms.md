@@ -1304,7 +1304,17 @@ A **conditional** rule may not run, so it widens instead of casting; `endConditi
 ```php
 $form->addText('c')->addConditionOn($form['x'], Form::Equal, 1)->addRule(Form::Integer); // => int|string
 $form->addText('c2')->addCondition(Form::Filled)->addRule(Form::Float);                  // => float|string
-$form->addText('c')->addConditionOn($form['x'], Form::Equal, 1)->endCondition()->addRule(Form::Float); // => ''|float
+$form->addText('c')->addConditionOn($form['x'], Form::Equal, 1)->endCondition()->addRule(Form::Float); // => float|string; ''|float when validated
+```
+
+`Form::Enum` (nette/forms 3.3) validates without converting: an unconditional one narrows the validated value to the
+enum's backing values, keeping the `null` and `''` an empty optional control skips the rule with; a multi-choice
+narrows its items. An int-backed enum also admits a numeric string, as `Validator::validateEnum()` reads a string
+through `FILTER_VALIDATE_INT`:
+
+```php
+$form->addText('colour')->addRule(Form::Enum, null, Colour::class); // validated: ''|'blue'|'red', else string
+$form->addSelect('size', null, [1 => 'S', 2 => 'L', 3 => 'XL'])->addRule(Form::Enum, null, Size::class); // validated: 1|2|null
 ```
 
 A control named as a condition's target (`addConditionOn($has, …)`) is only read, so a bound control passed there
