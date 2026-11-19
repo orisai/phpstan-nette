@@ -16,6 +16,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function gc_collect_cycles;
 use function gc_disable;
 use function gc_enable;
+use function implode;
 use function memory_get_usage;
 use function preg_match;
 
@@ -162,6 +163,35 @@ final class Latte3AdapterTest extends BaseTestCase
 		}
 
 		self::assertLessThan(96 * 1024 * 1024, $grown);
+	}
+
+	// nette/forms 3.3: {form scope x} inside a form is the enclosing form's container x (forms->isNested()), at the top
+	// level the component x, as {form x} is.
+	public function testANestedFormScopeIsAContainerOfTheEnclosingForm(): void
+	{
+		InstalledVersionsGuard::requireNetteLine('nette/forms', '^3.3');
+		$source = "{form user}{input name}{form scope address}{input street}{/form}{/form}\n{form scope other}{input x}{/form}\n";
+
+		$sites = [];
+		foreach ($this->adapter()->extractFacts($source, 'a.latte')->getFormSites() as $site) {
+			$references = [];
+			foreach ($site->getReferences() as $reference) {
+				$references[] = $reference->getKind() . ' ' . implode(
+					'-',
+					[...$reference->getContainerPath(), (string) $reference->getName()],
+				);
+			}
+
+			$sites[] = [$site->getFormName(), $references];
+		}
+
+		self::assertSame(
+			[
+				['user', ['input name', 'container address', 'input address-street']],
+				['other', ['input x']],
+			],
+			$sites,
+		);
 	}
 
 	private function adapter(): Latte3Adapter

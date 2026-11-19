@@ -93,6 +93,10 @@ on any other element is a control *reference*, not an opener; the two are told a
 address-street}` therefore resolves `address` → `address` → `street`, exactly as at runtime — there
 is no de-duplication between the two sources.
 
+nette/forms 3.3's `{form scope X}` inside a `{form}` is the enclosing form's container `X`
+(`forms->isNested()`), so it is a container reference and a container scope like `{formContainer X}`; at the top
+level it is the form component `X`, as `{form X}` is.
+
 **Skip, never guess**, at the granularity where the uncertainty lives:
 
 - `{form $var}`, `{formContainer $var}`, `{input $var}` — that scope or that one reference is

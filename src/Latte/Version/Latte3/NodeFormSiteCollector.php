@@ -23,6 +23,7 @@ use function array_pop;
 use function array_reverse;
 use function array_values;
 use function count;
+use function property_exists;
 
 // FormSiteScanner (Latte 2 tokens) over the node tree, fed by the same traversal as the event
 // stream: every {form}/{formContext}/<form n:name> scope with the control references lexically
@@ -67,7 +68,12 @@ final class NodeFormSiteCollector
 
 		$line = $record->getLine();
 
-		if ($node instanceof FormNode || $node instanceof FormNNameNode) {
+		if ($node instanceof FormNode && self::isScope($node) && $this->insideAForm()) {
+			// nette/forms 3.3: {form scope x} inside a form takes the enclosing form's container x.
+			$container = $this->literalName($node->name);
+			$this->addReference(ControlReference::KIND_CONTAINER, $container, $line, $record);
+			$this->frames[] = $this->frame(self::FRAME_CONTAINER, $node, 0, $container, null);
+		} elseif ($node instanceof FormNode || $node instanceof FormNNameNode) {
 			$this->sites[] = ['name' => $this->literalName($node->name), 'line' => $line];
 			$this->frames[] = $this->frame(self::FRAME_FORM, $node, count($this->sites) - 1, null, null);
 		} elseif ($node instanceof FormContainerNode) {
@@ -107,6 +113,22 @@ final class NodeFormSiteCollector
 		}
 
 		return $result;
+	}
+
+	private static function isScope(FormNode $node): bool
+	{
+		return property_exists($node, 'mode') && $node->mode === 'scope';
+	}
+
+	private function insideAForm(): bool
+	{
+		foreach ($this->frames as $frame) {
+			if ($frame['kind'] === self::FRAME_FORM) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function openGuard(IfNode $node, TagRecord $record): void
