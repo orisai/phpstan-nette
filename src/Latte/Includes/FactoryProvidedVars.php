@@ -29,6 +29,7 @@ use ReflectionType;
 use ReflectionUnionType;
 use function array_key_exists;
 use function array_keys;
+use function array_map;
 use function class_exists;
 use function count;
 use function implode;
@@ -436,7 +437,7 @@ final class FactoryProvidedVars
 				);
 			}
 
-			$typeList = array_keys($types);
+			$typeList = array_map('strval', array_keys($types));
 			sort($typeList, SORT_STRING);
 			$entry['type'] = isset($types['mixed'])
 				? 'mixed'

@@ -2,7 +2,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional01Presenter": {
         "assignments": {
             "always1": {
-                "typeString": "string",
+                "typeString": "'base-01'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -12,7 +12,7 @@
                 ]
             },
             "sometimes1": {
-                "typeString": "string",
+                "typeString": "'branch-01'",
                 "certainty": "maybe",
                 "sites": [
                     {
@@ -57,7 +57,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional02Presenter": {
         "assignments": {
             "always2": {
-                "typeString": "string",
+                "typeString": "'base-02'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -67,7 +67,7 @@
                 ]
             },
             "sometimes2": {
-                "typeString": "string",
+                "typeString": "'branch-02'",
                 "certainty": "maybe",
                 "sites": [
                     {
@@ -112,7 +112,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional03Presenter": {
         "assignments": {
             "always3": {
-                "typeString": "string",
+                "typeString": "'base-03'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -122,7 +122,7 @@
                 ]
             },
             "sometimes3": {
-                "typeString": "string",
+                "typeString": "'branch-03'",
                 "certainty": "maybe",
                 "sites": [
                     {
@@ -167,7 +167,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional04Presenter": {
         "assignments": {
             "always4": {
-                "typeString": "string",
+                "typeString": "'base-04'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -177,7 +177,7 @@
                 ]
             },
             "sometimes4": {
-                "typeString": "string",
+                "typeString": "'branch-04'",
                 "certainty": "maybe",
                 "sites": [
                     {
@@ -222,7 +222,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional05Presenter": {
         "assignments": {
             "always5": {
-                "typeString": "string",
+                "typeString": "'base-05'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -232,7 +232,7 @@
                 ]
             },
             "sometimes5": {
-                "typeString": "string",
+                "typeString": "'branch-05'",
                 "certainty": "maybe",
                 "sites": [
                     {
@@ -492,7 +492,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery01Presenter": {
         "assignments": {
             "headline1": {
-                "typeString": "string",
+                "typeString": "'discovery-01'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -680,7 +680,7 @@
                 "variables": {
                     "headline1": {
                         "always": true,
-                        "type": "string",
+                        "type": "'discovery-01'",
                         "reason": null
                     }
                 },
@@ -715,7 +715,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery02Presenter": {
         "assignments": {
             "headline2": {
-                "typeString": "string",
+                "typeString": "'discovery-02'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -903,7 +903,7 @@
                 "variables": {
                     "headline2": {
                         "always": true,
-                        "type": "string",
+                        "type": "'discovery-02'",
                         "reason": null
                     }
                 },
@@ -938,7 +938,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery03Presenter": {
         "assignments": {
             "headline3": {
-                "typeString": "string",
+                "typeString": "'discovery-03'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -1126,7 +1126,7 @@
                 "variables": {
                     "headline3": {
                         "always": true,
-                        "type": "string",
+                        "type": "'discovery-03'",
                         "reason": null
                     }
                 },
@@ -1161,7 +1161,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery04Presenter": {
         "assignments": {
             "headline4": {
-                "typeString": "string",
+                "typeString": "'discovery-04'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -1349,7 +1349,7 @@
                 "variables": {
                     "headline4": {
                         "always": true,
-                        "type": "string",
+                        "type": "'discovery-04'",
                         "reason": null
                     }
                 },
@@ -1384,7 +1384,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery05Presenter": {
         "assignments": {
             "headline5": {
-                "typeString": "string",
+                "typeString": "'discovery-05'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -1572,7 +1572,7 @@
                 "variables": {
                     "headline5": {
                         "always": true,
-                        "type": "string",
+                        "type": "'discovery-05'",
                         "reason": null
                     }
                 },
@@ -1912,7 +1912,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control": {
         "assignments": {
             "caption1": {
-                "typeString": "string",
+                "typeString": "'origin-01'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -1948,7 +1948,8 @@
             }
         ],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate01Control.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate01Control.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate01.php"
         ],
         "templateClassCandidates": [
             {
@@ -2004,7 +2005,7 @@
                 "variables": {
                     "caption1": {
                         "always": true,
-                        "type": "string",
+                        "type": "'origin-01'",
                         "reason": null
                     }
                 },
@@ -2022,7 +2023,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control": {
         "assignments": {
             "caption2": {
-                "typeString": "string",
+                "typeString": "'origin-02'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2058,7 +2059,8 @@
             }
         ],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate02Control.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate02Control.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate02.php"
         ],
         "templateClassCandidates": [
             {
@@ -2114,7 +2116,7 @@
                 "variables": {
                     "caption2": {
                         "always": true,
-                        "type": "string",
+                        "type": "'origin-02'",
                         "reason": null
                     }
                 },
@@ -2132,7 +2134,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control": {
         "assignments": {
             "caption3": {
-                "typeString": "string",
+                "typeString": "'origin-03'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2168,7 +2170,8 @@
             }
         ],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate03Control.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate03Control.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate03.php"
         ],
         "templateClassCandidates": [
             {
@@ -2224,7 +2227,7 @@
                 "variables": {
                     "caption3": {
                         "always": true,
-                        "type": "string",
+                        "type": "'origin-03'",
                         "reason": null
                     }
                 },
@@ -2242,7 +2245,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control": {
         "assignments": {
             "caption4": {
-                "typeString": "string",
+                "typeString": "'origin-04'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2278,7 +2281,8 @@
             }
         ],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate04Control.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate04Control.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate04.php"
         ],
         "templateClassCandidates": [
             {
@@ -2334,7 +2338,7 @@
                 "variables": {
                     "caption4": {
                         "always": true,
-                        "type": "string",
+                        "type": "'origin-04'",
                         "reason": null
                     }
                 },
@@ -2352,7 +2356,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control": {
         "assignments": {
             "caption5": {
-                "typeString": "string",
+                "typeString": "'origin-05'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2388,7 +2392,8 @@
             }
         ],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate05Control.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetGetTemplate05Control.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate05.php"
         ],
         "templateClassCandidates": [
             {
@@ -2444,7 +2449,7 @@
                 "variables": {
                     "caption5": {
                         "always": true,
-                        "type": "string",
+                        "type": "'origin-05'",
                         "reason": null
                     }
                 },
@@ -2462,7 +2467,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper01Presenter": {
         "assignments": {
             "fromExtras1": {
-                "typeString": "int",
+                "typeString": "11",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2472,7 +2477,7 @@
                 ]
             },
             "fromHelper1": {
-                "typeString": "string",
+                "typeString": "'helper-01'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2517,7 +2522,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper02Presenter": {
         "assignments": {
             "fromExtras2": {
-                "typeString": "int",
+                "typeString": "12",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2527,7 +2532,7 @@
                 ]
             },
             "fromHelper2": {
-                "typeString": "string",
+                "typeString": "'helper-02'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2572,7 +2577,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper03Presenter": {
         "assignments": {
             "fromExtras3": {
-                "typeString": "int",
+                "typeString": "13",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2582,7 +2587,7 @@
                 ]
             },
             "fromHelper3": {
-                "typeString": "string",
+                "typeString": "'helper-03'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2627,7 +2632,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper04Presenter": {
         "assignments": {
             "fromExtras4": {
-                "typeString": "int",
+                "typeString": "14",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2637,7 +2642,7 @@
                 ]
             },
             "fromHelper4": {
-                "typeString": "string",
+                "typeString": "'helper-04'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2682,7 +2687,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper05Presenter": {
         "assignments": {
             "fromExtras5": {
-                "typeString": "int",
+                "typeString": "15",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2692,7 +2697,7 @@
                 ]
             },
             "fromHelper5": {
-                "typeString": "string",
+                "typeString": "'helper-05'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2737,7 +2742,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral01Presenter": {
         "assignments": {
             "active1": {
-                "typeString": "bool",
+                "typeString": "true",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2747,7 +2752,7 @@
                 ]
             },
             "count1": {
-                "typeString": "int",
+                "typeString": "7",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2757,7 +2762,7 @@
                 ]
             },
             "ratio1": {
-                "typeString": "float",
+                "typeString": "1.5",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2767,7 +2772,7 @@
                 ]
             },
             "title1": {
-                "typeString": "string",
+                "typeString": "'fleet-01'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2812,7 +2817,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral02Presenter": {
         "assignments": {
             "active2": {
-                "typeString": "bool",
+                "typeString": "false",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2822,7 +2827,7 @@
                 ]
             },
             "count2": {
-                "typeString": "int",
+                "typeString": "14",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2832,7 +2837,7 @@
                 ]
             },
             "ratio2": {
-                "typeString": "float",
+                "typeString": "2.5",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2842,7 +2847,7 @@
                 ]
             },
             "title2": {
-                "typeString": "string",
+                "typeString": "'fleet-02'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2887,7 +2892,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral03Presenter": {
         "assignments": {
             "active3": {
-                "typeString": "bool",
+                "typeString": "true",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2897,7 +2902,7 @@
                 ]
             },
             "count3": {
-                "typeString": "int",
+                "typeString": "21",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2907,7 +2912,7 @@
                 ]
             },
             "ratio3": {
-                "typeString": "float",
+                "typeString": "3.5",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2917,7 +2922,7 @@
                 ]
             },
             "title3": {
-                "typeString": "string",
+                "typeString": "'fleet-03'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2962,7 +2967,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral04Presenter": {
         "assignments": {
             "active4": {
-                "typeString": "bool",
+                "typeString": "false",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2972,7 +2977,7 @@
                 ]
             },
             "count4": {
-                "typeString": "int",
+                "typeString": "28",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2982,7 +2987,7 @@
                 ]
             },
             "ratio4": {
-                "typeString": "float",
+                "typeString": "4.5",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -2992,7 +2997,7 @@
                 ]
             },
             "title4": {
-                "typeString": "string",
+                "typeString": "'fleet-04'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -3037,7 +3042,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral05Presenter": {
         "assignments": {
             "active5": {
-                "typeString": "bool",
+                "typeString": "true",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -3047,7 +3052,7 @@
                 ]
             },
             "count5": {
-                "typeString": "int",
+                "typeString": "35",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -3057,7 +3062,7 @@
                 ]
             },
             "ratio5": {
-                "typeString": "float",
+                "typeString": "5.5",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -3067,7 +3072,7 @@
                 ]
             },
             "title5": {
-                "typeString": "string",
+                "typeString": "'fleet-05'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -3112,7 +3117,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc01Presenter": {
         "assignments": {
             "headline1": {
-                "typeString": "string",
+                "typeString": "'phpdoc-01'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -3131,7 +3136,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc01Presenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc01Presenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate01.php"
         ],
         "templateClassCandidates": [
             {
@@ -3170,7 +3176,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc02Presenter": {
         "assignments": {
             "headline2": {
-                "typeString": "string",
+                "typeString": "'phpdoc-02'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -3189,7 +3195,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc02Presenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc02Presenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate02.php"
         ],
         "templateClassCandidates": [
             {
@@ -3228,7 +3235,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc03Presenter": {
         "assignments": {
             "headline3": {
-                "typeString": "string",
+                "typeString": "'phpdoc-03'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -3247,7 +3254,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc03Presenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc03Presenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate03.php"
         ],
         "templateClassCandidates": [
             {
@@ -3286,7 +3294,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc04Presenter": {
         "assignments": {
             "headline4": {
-                "typeString": "string",
+                "typeString": "'phpdoc-04'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -3305,7 +3313,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc04Presenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc04Presenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate04.php"
         ],
         "templateClassCandidates": [
             {
@@ -3344,7 +3353,7 @@
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc05Presenter": {
         "assignments": {
             "headline5": {
-                "typeString": "string",
+                "typeString": "'phpdoc-05'",
                 "certainty": "happens",
                 "sites": [
                     {
@@ -3363,7 +3372,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc05Presenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc05Presenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate05.php"
         ],
         "templateClassCandidates": [
             {

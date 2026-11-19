@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use function array_unique;
 use function array_values;
 use function dirname;
@@ -70,6 +71,7 @@ trait DescribesRenderContexts
 			[$root],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($root)),
+			ScopeValueTypers::create(self::getContainer()),
 			null,
 			[],
 		);

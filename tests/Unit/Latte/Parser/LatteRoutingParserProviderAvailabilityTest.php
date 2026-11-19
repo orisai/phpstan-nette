@@ -30,6 +30,7 @@ use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Discovery\Fixtures\FixtureRecordSourceContainer;
@@ -212,6 +213,7 @@ final class LatteRoutingParserProviderAvailabilityTest extends PHPStanTestCase
 				[$appRoot],
 				$templateFactoryDefault,
 				$discoveryResolver,
+				ScopeValueTypers::create(self::getContainer()),
 			),
 		);
 	}

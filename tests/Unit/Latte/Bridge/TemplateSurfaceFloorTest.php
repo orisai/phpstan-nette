@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DefaultTemplateSurfaceDescendantControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\SurfaceFloorControl;
@@ -116,6 +117,7 @@ final class TemplateSurfaceFloorTest extends PHPStanTestCase
 			[$appRoot, ...$extraFirstPartyPaths],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
+			ScopeValueTypers::create(self::getContainer()),
 		);
 
 		return $walk->factsFor($className);

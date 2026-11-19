@@ -89,7 +89,7 @@ final class RenderContextTracer
 
 	private AssignedValueTyper $typer;
 
-	private ?ScopeValueTyper $valueTyper;
+	private ScopeValueTyper $valueTyper;
 
 	private SmartObjectEvents $events;
 
@@ -133,9 +133,9 @@ final class RenderContextTracer
 		VendorBoundary $boundary,
 		TemplateRecognizer $recognizer,
 		NetteModel $nette,
+		ScopeValueTyper $valueTyper,
 		?TemplateLocators $locators = null,
-		?FileTypeMapper $fileTypeMapper = null,
-		?ScopeValueTyper $valueTyper = null
+		?FileTypeMapper $fileTypeMapper = null
 	)
 	{
 		$this->valueTyper = $valueTyper;
@@ -255,12 +255,12 @@ final class RenderContextTracer
 		return new TemplateEffects(
 			$this->recognizer,
 			$this->typer,
+			$this->valueTyper,
 			new TemplatePathResolver($this->reflectionProvider, $this->summaries, $this->calls),
 			$this->calls,
 			$this->summaries,
 			$this->reflectionProvider,
 			$this->locators,
-			$this->valueTyper,
 		);
 	}
 

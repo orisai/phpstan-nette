@@ -17,6 +17,7 @@ use PHPStan\File\FileExcluder;
 use PHPStan\File\FileHelper;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryStoreActionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryStoreLinkedControl;
@@ -385,6 +386,7 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 				[$this->appRoot()],
 				$templateFactoryDefault,
 				$discoveryResolver,
+				ScopeValueTypers::create(self::getContainer()),
 			),
 		);
 	}

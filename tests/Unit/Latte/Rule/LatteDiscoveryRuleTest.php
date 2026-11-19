@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryDynamicReturnControl;
@@ -78,6 +79,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 				[$appRoot],
 				$factoryDefault,
 				$discoveryResolver,
+				ScopeValueTypers::create(self::getContainer()),
 			),
 			new PhpFactsCache(
 				new LatteAnalysisCache($this->isolatedCacheDir()),
@@ -221,6 +223,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, self::AssignedFormulas, $appRoot),
+			ScopeValueTypers::create(self::getContainer()),
 		))->factsFor(DiscoveryUnmappedEndpoint::class)->getDiscovery();
 		self::assertNotNull($discovery);
 		self::assertSame(

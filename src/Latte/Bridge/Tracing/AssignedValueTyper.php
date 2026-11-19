@@ -214,7 +214,7 @@ final class AssignedValueTyper
 			return $traversed;
 		});
 
-		$description = $plain->describe(VerbosityLevel::typeOnly());
+		$description = $plain->describe(VerbosityLevel::precise());
 		if (
 			strpos($description, '*') !== false
 			|| strpos($description, '@') !== false

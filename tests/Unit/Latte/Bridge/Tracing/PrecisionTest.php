@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\Api\PrecisionApiHelpPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Precision\CreateTemplateCallsControl;
@@ -234,7 +235,7 @@ final class PrecisionTest extends PHPStanTestCase
 		}
 
 		self::assertSame(
-			['reminder' => 'bool happens', 'sender' => 'string happens', 'subject' => 'string|null happens'],
+			['reminder' => 'true happens', 'sender' => "'office' happens", 'subject' => 'string happens'],
 			$variables,
 		);
 		self::assertSame(['trimmed' => 'happens', 'upper' => 'happens'], $filters);
@@ -514,6 +515,7 @@ final class PrecisionTest extends PHPStanTestCase
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
+			ScopeValueTypers::create(self::getContainer()),
 			null,
 			$earlyTerminatingMethodCalls,
 		);

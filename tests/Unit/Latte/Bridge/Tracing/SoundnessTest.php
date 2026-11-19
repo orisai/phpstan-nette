@@ -82,14 +82,15 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(ReferencesControl::class));
 	}
 
-	// An enum case is typed as the case, a local a by-reference parameter writes with the parameter's out type joined
-	// with what it is assigned, one handed to a call the trace cannot resolve as anything; a local passed by value
-	// keeps its type.
+	// Values are typed as PHPStan's scope types them: an enum case as the case, a constant as its value, a local a
+	// by-reference parameter writes with the parameter's out type, one passed by value keeps its type, and one handed
+	// to a method PHPStan cannot find on the receiver keeps its type too, as PHPStan does not take an unknown method's
+	// parameters by reference.
 
 	/**
 	 * @requires PHP >= 8.1
 	 */
-	public function testAssignedValuesAreTypedAsWideAsTheyMayBe(): void
+	public function testAssignedValuesAreTypedByTheScope(): void
 	{
 		$root = realpath(__DIR__ . '/../Fixtures/Soundness');
 		self::assertNotFalse($root);
@@ -103,12 +104,12 @@ final class SoundnessTest extends PHPStanTestCase
 		sort($types);
 		$render = TypingControl::class . '::render() ';
 		self::assertSame([
-			$render . 'constant: string',
+			$render . "constant: 'suit'",
 			$render . 'enum: ' . Suit::class . '::Hearts',
-			$render . 'matches: array<list<int|string|null>|string|null>|null',
-			$render . 'out: int|null',
-			$render . 'read: int',
-			TypingControl::class . '::renderUnresolved() value: mixed',
+			$render . 'matches: array{}|array{non-empty-string}',
+			$render . 'out: int',
+			$render . 'read: 1',
+			TypingControl::class . '::renderUnresolved() value: 1',
 		], $types);
 	}
 

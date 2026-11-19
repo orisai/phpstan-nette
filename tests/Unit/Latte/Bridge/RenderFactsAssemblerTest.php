@@ -30,6 +30,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryChildPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryMiddleFixture;
@@ -181,6 +182,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
+			ScopeValueTypers::create(self::getContainer()),
 			null,
 			[],
 			[new LocatedMailerLocator()],
@@ -189,7 +191,11 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		$facts = $walk->factsFor(LocatedNotifier::class);
 		$locatorFile = $appRoot . '/LocatedMailerLocator.php';
 		self::assertNotContains($locatorFile, $facts->getReadSet());
-		self::assertNotContains($appRoot . '/LocatedMailerReplica.php', $facts->getReadSet());
+		self::assertContains(
+			$appRoot . '/LocatedMailerReplica.php',
+			$facts->getReadSet(),
+			'The template parameters of welcome() are typed by the scope, which depends on the replica it calls.',
+		);
 
 		$discovery = $facts->getDiscovery();
 		self::assertNotNull($discovery);
@@ -200,10 +206,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 
 		self::assertSame(DiscoveryFact::PROBE_CONTENT, $probed[$locatorFile] ?? null);
 		self::assertSame(DiscoveryFact::PROBE_CONTENT, $probed[$appRoot . '/LocatedMailerReplica.php'] ?? null);
-		self::assertSame(
-			'located-welcome',
-			$facts->getRenderContexts()[0]->getVariables()['name']['type'] === 'string' ? 'located-welcome' : null,
-		);
+		self::assertSame("'x'", $facts->getRenderContexts()[0]->getVariables()['name']['type']);
 	}
 
 	private function walk(?string $containerLoaderFile = null): RenderFactsAssembler
@@ -217,6 +220,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 			[$appRoot],
 			new TemplateFactoryDefaultResolver($containerLoaderFile),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
+			ScopeValueTypers::create(self::getContainer()),
 		);
 	}
 
@@ -349,7 +353,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		$assignments = $facts->getAssignments();
 
 		self::assertArrayHasKey('heading', $assignments);
-		self::assertSame('string', $assignments['heading']->getTypeString());
+		self::assertSame("'from-get-template'", $assignments['heading']->getTypeString());
 		self::assertSame(Certainty::HAPPENS, $assignments['heading']->getCertainty());
 
 		self::assertArrayHasKey('subtitle', $assignments);
@@ -502,7 +506,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		$facts = $this->walk()->factsFor(TemplateIshBuilderReceiverFixture::class);
 
 		self::assertArrayHasKey('subject', $facts->getAssignments());
-		self::assertSame('string', $facts->getAssignments()['subject']->getTypeString());
+		self::assertSame("'hi'", $facts->getAssignments()['subject']->getTypeString());
 	}
 
 	// The trust boundary is the receiver's createTemplate() return type - a coincidentally
@@ -571,7 +575,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		$facts = $this->walk()->factsFor(TemplateFactoryProvenanceReceiverPresenter::class);
 
 		self::assertArrayHasKey('subject', $facts->getAssignments());
-		self::assertSame('string', $facts->getAssignments()['subject']->getTypeString());
+		self::assertSame("'hi'", $facts->getAssignments()['subject']->getTypeString());
 	}
 
 	// The return-type boundary subsumes the old $this->createTemplate() name-only shortcut: the
@@ -662,17 +666,17 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 
 	// --- Assignment extraction domain (Task 3) ---
 
-	public function testLiteralRhsTypesResolveToScalarOrConstructedClassTypeStrings(): void
+	public function testLiteralRhsTypesAreTheExactLiteralTypes(): void
 	{
 		$facts = $this->walk()->factsFor(LiteralAssignmentPresenter::class);
 		$assignments = $facts->getAssignments();
 
-		self::assertSame('string', $assignments['str']->getTypeString());
-		self::assertSame('int', $assignments['num']->getTypeString());
-		self::assertSame('float', $assignments['flt']->getTypeString());
-		self::assertSame('bool', $assignments['flag']->getTypeString());
+		self::assertSame("'hello'", $assignments['str']->getTypeString());
+		self::assertSame('42', $assignments['num']->getTypeString());
+		self::assertSame('3.14', $assignments['flt']->getTypeString());
+		self::assertSame('true', $assignments['flag']->getTypeString());
 		self::assertSame('null', $assignments['nil']->getTypeString());
-		self::assertSame('array<int, int>', $assignments['arr']->getTypeString());
+		self::assertSame('array{1, 2, 3}', $assignments['arr']->getTypeString());
 		self::assertSame(LiteralAssignmentTarget::class, $assignments['obj']->getTypeString());
 
 		foreach ($assignments as $assignment) {
@@ -697,12 +701,12 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(PropertyRhsSource::class, $assignment->getTypeString());
 	}
 
-	public function testUnresolvableDynamicCallRhsFallsBackToMixed(): void
+	public function testDynamicCallRhsIsTypedByTheScope(): void
 	{
 		$facts = $this->walk()->factsFor(UnresolvableRhsPresenter::class);
 
 		$assignment = $facts->getAssignments()['x'];
-		self::assertSame('mixed', $assignment->getTypeString());
+		self::assertSame('string', $assignment->getTypeString());
 	}
 
 	public function testUnconditionalAssignmentIsHappensAndConditionalIsMaybe(): void
@@ -723,7 +727,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 
 		$members = explode('|', $assignment->getTypeString());
 		sort($members);
-		self::assertSame(['int', 'string'], $members);
+		self::assertSame(["'foo'", '5'], $members);
 	}
 
 	public function testReassignmentInLinearBodyLastWinsButAllSitesAreRecorded(): void
@@ -731,7 +735,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		$facts = $this->walk()->factsFor(ReassignmentPresenter::class);
 
 		$assignment = $facts->getAssignments()['x'];
-		self::assertSame('int', $assignment->getTypeString());
+		self::assertSame('5', $assignment->getTypeString());
 		self::assertSame(Certainty::HAPPENS, $assignment->getCertainty());
 		self::assertCount(2, $assignment->getSites());
 
@@ -764,7 +768,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 
 		$members = explode('|', $assignment->getTypeString());
 		sort($members);
-		self::assertSame(['int', 'string'], $members);
+		self::assertSame(["'foo'", '5'], $members);
 	}
 
 	public function testForeachBodyAssignmentIsMaybe(): void
@@ -1130,7 +1134,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(SetFileFact::KIND_CONVENTION, $targets[0]->getKind());
 
 		self::assertArrayHasKey('currency', $facts->getAssignments());
-		self::assertSame('string', $facts->getAssignments()['currency']->getTypeString());
+		self::assertSame("'CZK'", $facts->getAssignments()['currency']->getTypeString());
 	}
 
 	// Positive twin of the negative control below: an explicit-FQCN static createTemplate() on
@@ -1141,7 +1145,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		$facts = $this->walk()->factsFor(TrustedStaticCreateTemplateReceiverPresenter::class);
 
 		self::assertArrayHasKey('subject', $facts->getAssignments());
-		self::assertSame('string', $facts->getAssignments()['subject']->getTypeString());
+		self::assertSame("'hi'", $facts->getAssignments()['subject']->getTypeString());
 	}
 
 	// Negative control: an unrelated class's own same-named static createTemplate() returning

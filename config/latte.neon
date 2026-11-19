@@ -400,7 +400,8 @@ services:
 			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
 		autowired: false
 
-	# Scope-free per-class render-fact extraction (SP1). reflectionProvider is left to autowiring.
+	# Per-class render-fact extraction (SP1); template values are typed by latteScopeValueTyper. reflectionProvider is
+	# left to autowiring.
 	latteRenderFactsAssembler:
 		class: OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler
 		arguments:
@@ -408,9 +409,27 @@ services:
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			templateFactoryDefault: @latteTemplateFactoryDefaultResolver
 			discoveryResolver: @latteDiscoveryResolver
+			valueTyper: @latteScopeValueTyper
 			absentClassLog: @latteAbsentClassLog
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
+		autowired: false
+
+	# Template values typed by a per-body PHPStan scope pass, kept per body under the configuration's salt
+	# (docs/internals/latte.md#template-variables-assigned-in-php).
+	latteScopeValueTyper:
+		class: OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper
+		arguments:
+			parser: @orisai.nette.tracing.sharedRichParser
+			salt: @orisai.nette.phpstanConfigSalt
+			valueDependencies: @latteValueDependencyLog
+			cache: @latteAnalysisCache
+			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+		autowired: false
+
+	# The values extensions declare while a template value is typed, recorded into the envelope being computed.
+	latteValueDependencyLog:
+		class: OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog
 		autowired: false
 
 	# The classes a render walk found absent, recorded into the envelope being computed.
@@ -433,6 +452,8 @@ services:
 			absentClassLog: @latteAbsentClassLog
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
 			packageType: @orisai.nette.packageType
+			valueDependencies: @latteValueDependencyLog
+			configSalt: @orisai.nette.phpstanConfigSalt
 		autowired: false
 
 	# Per-run pure verdict component (see PairingJudge's own class doc); reflectionProvider is left

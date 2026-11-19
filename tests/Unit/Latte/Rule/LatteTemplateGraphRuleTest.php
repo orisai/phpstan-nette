@@ -32,6 +32,7 @@ use PHPStan\Rules\LineRuleError;
 use PHPStan\Rules\TipRuleError;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPUnit\Framework\MockObject\Stub;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
@@ -388,6 +389,7 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 				[$appRoot],
 				$templateFactoryDefault,
 				$discoveryResolver,
+				ScopeValueTypers::create(self::getContainer()),
 			),
 		);
 	}
