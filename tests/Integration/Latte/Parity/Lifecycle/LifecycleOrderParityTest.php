@@ -2,8 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle;
 
+use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\LifecycleProbePresenter;
 use function array_slice;
 use function count;
+use function in_array;
 
 final class LifecycleOrderParityTest extends LifecycleParityTestCase
 {
@@ -39,6 +41,33 @@ final class LifecycleOrderParityTest extends LifecycleParityTestCase
 			$this->resolvedFile($response),
 			'sendTemplate still resolves the file from formatTemplateFiles() when no explicit setFile happened',
 		);
+	}
+
+	// What Lifecycle::fired() mirrors: onStartup before startup(), onRender after beforeRender(), onShutdown before
+	// shutdown().
+	public function testPresenterEventsFireAtTheirPoints(): void
+	{
+		$presenter = $this->createPresenter();
+		foreach (['onStartup', 'onRender', 'onShutdown'] as $event) {
+			$presenter->$event[] = static function (LifecycleProbePresenter $p) use ($event): void {
+				$p->log[] = $event;
+			};
+		}
+
+		$this->runPresenter($presenter);
+
+		$order = [];
+		foreach ($presenter->log as $entry) {
+			if (in_array(
+				$entry,
+				['onStartup', 'startup', 'beforeRender', 'onRender', 'onShutdown', 'shutdown'],
+				true,
+			)) {
+				$order[] = $entry;
+			}
+		}
+
+		self::assertSame(['onStartup', 'startup', 'beforeRender', 'onRender', 'onShutdown', 'shutdown'], $order);
 	}
 
 	public function testFormatTemplateFilesEvaluatesAfterRenderMethodReturns(): void
