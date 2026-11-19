@@ -21,7 +21,7 @@ profile installs and nobody reviewed: installing it fails the guard.
 | `nikic/php-parser` | 5.9 | 5.9.0 | 5.9.0 | 2026-11-18 |
 | `latte/latte` | 2.11 | 2.11.7 | 2.11.7 | 2026-11-17 |
 | `latte/latte` | 3.0 | 3.0.26 | 3.0.27 | 2026-11-17 |
-| `latte/latte` | 3.1 | 3.1.4 | 3.1.8 | 2026-11-17 |
+| `latte/latte` | 3.1 | 3.1.4 | 3.1.9 | 2026-11-19 |
 | `nette/application` | 3.1 | 3.1.15 | 3.1.15 | 2026-11-18 |
 | `nette/application` | 3.2 | 3.2.0 | 3.2.13 | 2026-11-18 |
 | `nette/application` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |

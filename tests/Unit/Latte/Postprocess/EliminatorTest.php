@@ -383,7 +383,7 @@ final class EliminatorTest extends BaseTestCase
 		self::assertStringContainsString(
 			InstalledVersionsGuard::latteMajor() === 2
 				? '\Latte\Runtime\Filters::htmlAttributes([\'data-x\' => $cond ? 1 : \null])'
-				: '\Latte\Essential\Nodes\NAttrNode::attrs([\'data-x\' => $cond ? 1 : \null], \false)',
+				: '\Latte\Essential\Nodes\NAttrNode::attrs([\'data-x\' => $cond ? 1 : \null], \false);',
 			$php,
 		);
 		self::assertStringNotContainsString('ʟ_', $php);
