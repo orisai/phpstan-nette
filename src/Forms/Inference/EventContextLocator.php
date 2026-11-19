@@ -3,15 +3,18 @@
 namespace OriPhpstan\Nette\Forms\Inference;
 
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\NodeFinder;
+use function in_array;
 
 /**
  * Determines the on* event a node is lexically nested in — e.g. a getValues() call
@@ -52,6 +55,34 @@ final class EventContextLocator
 		}
 
 		return null;
+	}
+
+	/**
+	 * Whether the innermost closure enclosing the node is a validator or filter Nette runs while it validates the
+	 * form: the first argument of `addRule()`, `addFilter()` or `addCondition()`.
+	 *
+	 * @param array<Node> $ast
+	 */
+	public static function isInRuleCallback(array $ast, Expr $target): bool
+	{
+		$handler = self::innermostEnclosingHandler($ast, $target);
+		if ($handler === null) {
+			return false;
+		}
+
+		foreach ((new NodeFinder())->findInstanceOf($ast, MethodCall::class) as $call) {
+			$first = $call->getRawArgs()[0] ?? null;
+			if (
+				$first instanceof Arg
+				&& $first->value === $handler
+				&& $call->name instanceof Identifier
+				&& in_array($call->name->toLowerString(), ['addrule', 'addfilter', 'addcondition'], true)
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

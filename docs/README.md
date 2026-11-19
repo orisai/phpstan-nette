@@ -1297,6 +1297,8 @@ The shape of a form — its children, their classes and values — is inferred w
 | `setValue()` on an upload control                                             | `orisai.nette.forms.writeNoEffect`                 |                                                         |
 | `getControlPart()`/`getLabelPart()` with a key the choice control lacks      | `orisai.nette.forms.unknownChoiceItem`             | nette/forms 3.3 throws; only with known items           |
 | Form values not mappable to the mapped type                                   | `orisai.nette.forms.mappedTypeWrite`               | missing property, required member unset, type mismatch  |
+| `getValues()` in a rule callback                                             | `orisai.nette.forms.getValuesDuringValidation`     | throws; use `getUntrustedValues()`                      |
+| `getValues()` in an `onError` handler, or one also registered elsewhere      | `orisai.nette.forms.getValuesInvalidForm`, `orisai.nette.forms.possiblyGetValuesInvalidForm` | warns on an invalid form; `onValidate` is the possible variant |
 | `createComponent*()` returning `Nette\Forms\Form` instead of a UI form        | `orisai.nette.forms.createComponentNonUiForm`      | signals and submission would be lost                    |
 | Generic `add*` helper without `@form-adds`                                    | `orisai.nette.forms.unannotatedRegistrar`          | `orisai.nette.forms.reportUnannotatedRegistrars`         |
 | `@form-adds` outside a `Nette\Forms\Container` subclass                       | `orisai.nette.forms.outsideContainer`              |                                                         |

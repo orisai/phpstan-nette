@@ -161,6 +161,18 @@ final class FormValuesParityTest extends BaseTestCase
 		self::assertSame(['count' => 5, 'id' => 3, 'age' => '7'], ParityForms::defaultsReadBack());
 	}
 
+	public function testGetValuesThrowsInARuleCallbackAndWarnsWhereTheFormIsNotValid(): void
+	{
+		self::assertSame(
+			['rule' => 'throws', 'onValidate' => 'values', 'onSuccess' => 'values'],
+			ParityForms::getValuesInHandlers(['n' => '5', 'save' => 'x']),
+		);
+		self::assertSame(
+			['onValidate' => 'warning', 'onError' => 'warning'],
+			ParityForms::getValuesInHandlers(['n' => 'x', 'save' => 'x']),
+		);
+	}
+
 	/**
 	 * @param array<string, mixed> $values
 	 * @return array<string, string>
