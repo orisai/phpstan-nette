@@ -24,6 +24,8 @@ final class TypeDescriptionUnionTest extends PHPStanTestCase
 		self::assertSame($union->of(['Foo', 'Closure(): int']), $union->of(['Closure(): int', 'Foo']));
 		self::assertSame('(Closure(): int)|Foo', $union->of(['Closure(): int', 'Foo']));
 		self::assertSame('0', $union->of(['0']));
+		self::assertSame('string|null', $union->of(['string|null', 'null']));
+		self::assertSame('mixed', $union->of(['mixed', 'null']));
 	}
 
 	public function testADescriptionPHPStanCannotReadIsJoinedAsWritten(): void
