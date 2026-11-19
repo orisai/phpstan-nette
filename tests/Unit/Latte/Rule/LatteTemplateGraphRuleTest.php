@@ -18,7 +18,6 @@ use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteTemplateGraphRule;
-use OriPhpstan\Nette\Latte\Rule\LatteTerminatingRenderCollector;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
@@ -137,37 +136,6 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 		}
 	}
 
-	// The collector -> checker link, which is the only place the terminating-render keys travel: the
-	// rule harvests them from collected data and hands them to checkAggregate, where they suppress
-	// orisai.nette.latte.templateMissing. Same corpus and same store on both runs - one collected key of
-	// difference. The suppression direction is the only one allowed: these keys must never reach the
-	// orphan half, where a terminating renderer would ORPHAN its template instead.
-	public function testTerminatingRenderKeysFromCollectedDataSuppressTheMissingFinding(): void
-	{
-		$dir = $this->discoveryCorpus();
-
-		try {
-			$rule = $this->discoveryRule($dir);
-
-			$reported = $rule->processNode($this->collectedDataNode(['page.latte']), $this->scope());
-			self::assertCount(1, $reported);
-			self::assertSame(TemplateTypeChecker::MISSING_IDENTIFIER, $reported[0]->getIdentifier());
-
-			self::assertSame(
-				[],
-				$rule->processNode(
-					$this->collectedDataNode(
-						['page.latte'],
-						[DiscoveryVendorPresenter::class . '::renderDetail'],
-					),
-					$this->scope(),
-				),
-			);
-		} finally {
-			FileSystem::delete($dir);
-		}
-	}
-
 	// With no store at all the liveness fixpoint has no roots, and every analysed template would be
 	// reported as an orphan - a dead verdict on demonstrably live files, which is the first thing a
 	// consumer whose very first run has not derived the index yet would hit.
@@ -245,21 +213,31 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 		}
 	}
 
+	// The rule reports a view whose traced paths send its template with no file set and no candidate of which exists.
+	public function testAViewSentWithoutATemplateFileIsReportedMissing(): void
+	{
+		$dir = $this->discoveryCorpus();
+
+		try {
+			$reported = $this->discoveryRule($dir)->processNode(
+				$this->collectedDataNode(['page.latte']),
+				$this->scope(),
+			);
+			self::assertCount(1, $reported);
+			self::assertSame(TemplateTypeChecker::MISSING_IDENTIFIER, $reported[0]->getIdentifier());
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
 	/**
 	 * @param list<string> $markerRels
-	 * @param list<string> $terminatingRenderMethods
 	 */
-	private function collectedDataNode(array $markerRels, array $terminatingRenderMethods = []): CollectedDataNode
+	private function collectedDataNode(array $markerRels): CollectedDataNode
 	{
 		$data = [];
 		if ($markerRels !== []) {
 			$data['/project/any.latte'] = [LatteAnalyzedFileMarkerCollector::class => $markerRels];
-		}
-
-		if ($terminatingRenderMethods !== []) {
-			$data['/project/any.php'] = [
-				LatteTerminatingRenderCollector::class => $terminatingRenderMethods,
-			];
 		}
 
 		return new CollectedDataNode($data, false);

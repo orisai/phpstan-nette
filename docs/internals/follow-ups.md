@@ -120,8 +120,7 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 - **Discovery redesign, stage 2.** The discovery candidates are still assembled per view bucket from the formula
   and the setFile() entries (`DiscoveryResolver::resolve()`) rather than read off what each path sends;
-  `orisai.nette.latte.templateMissing` is judged from the candidates (`TemplateTypeChecker::missingDiagnostics()`)
-  and `LatteTerminatingRenderCollector` still decides which render methods always terminate.
+  `orisai.nette.latte.templateMissing` is judged from the candidates (`TemplateTypeChecker::missingDiagnostics()`).
   Stage 2 also:
   - removes the concrete/abstract asymmetry of the path for an action nothing names (`Lifecycle::UNKNOWN_ACTION`
     runs for a concrete presenter only; ruling 2026-11-19, an abstract presenter is traced through its concrete

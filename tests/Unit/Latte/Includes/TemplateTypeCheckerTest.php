@@ -27,6 +27,8 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryAbstractViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyPathControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryRedirectingRenderPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryRespondingActionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoverySetFileOpaquePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryTwoTemplateControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryVendorPresenter;
@@ -296,25 +298,41 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		self::assertCount(1, $this->discoveryDiagnostics($records, 'a-page.latte'));
 	}
 
-	// An action<View>-only view proves nothing about template resolution: the action may redirect,
-	// forward, sendJson or terminate long before sendTemplate() consults the formulas. Its formula
-	// candidates all failing existence is the NORMAL shape of such a view, not a runtime 500.
-	public function testActionOnlyViewWithoutARenderHookIsNeverReportedMissing(): void
-	{
-		$this->assertDiscoveryDiagnostics(['page.latte' => [DiscoveryDeepPresenter::class]], 'page.latte', []);
-	}
-
-	// The render side held to the same standard as the action side: a render<View> that always
-	// terminates never returns to the dispatch, so its existence proves no resolution either. Same
-	// fixture and same records as testViewWhoseCandidatesAllFailExistenceIsReported, which reports -
-	// the single collected method key is what makes the difference.
-	public function testTerminatingRenderHookIsNoEvidenceOfResolution(): void
+	// The trace decides whether a view reaches the template file resolution: a path that sends the view's template
+	// with no file set needs a formula candidate, wherever it came from - an action method, a render method or none.
+	public function testAnActionWhosePathsSendTheConventionTemplateIsReportedMissing(): void
 	{
 		$this->assertDiscoveryDiagnostics(
-			['page.latte' => [DiscoveryVendorPresenter::class]],
+			['page.latte' => [DiscoveryDeepPresenter::class]],
+			'page.latte',
+			[
+				[
+					TemplateTypeChecker::MISSING_IDENTIFIER,
+					'No template file found for ' . DiscoveryDeepPresenter::class . '::detail (tried: '
+					. 'App/templates/DiscoveryDeep/detail.latte, App/templates/DiscoveryDeep.detail.latte).',
+					1,
+				],
+			],
+		);
+	}
+
+	// An action sending another response on every path never reaches the template file resolution.
+	public function testAnActionRespondingOnEveryPathIsNeverReportedMissing(): void
+	{
+		$this->assertDiscoveryDiagnostics(
+			['page.latte' => [DiscoveryRespondingActionPresenter::class]],
 			'page.latte',
 			[],
-			[DiscoveryVendorPresenter::class . '::renderDetail'],
+		);
+	}
+
+	// A render method that always redirects never returns to the dispatch either.
+	public function testARenderMethodRedirectingOnEveryPathIsNeverReportedMissing(): void
+	{
+		$this->assertDiscoveryDiagnostics(
+			['page.latte' => [DiscoveryRedirectingRenderPresenter::class]],
+			'page.latte',
+			[],
 		);
 	}
 
@@ -593,9 +611,9 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 			$checker = $this->pairingChecker($dir, $records, $dir . '/app');
 			$analysed = array_keys($templates);
 
-			$forward = $this->findingTuples($checker->checkAggregate($analysed, [], [], []));
-			$reversed = $this->findingTuples($checker->checkAggregate(array_reverse($analysed), [], [], []));
-			$interleaved = $this->findingTuples($checker->checkAggregate($this->interleave($analysed), [], [], []));
+			$forward = $this->findingTuples($checker->checkAggregate($analysed, [], []));
+			$reversed = $this->findingTuples($checker->checkAggregate(array_reverse($analysed), [], []));
+			$interleaved = $this->findingTuples($checker->checkAggregate($this->interleave($analysed), [], []));
 
 			self::assertNotSame([], $forward);
 			self::assertSame($forward, $reversed);
@@ -636,7 +654,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 				['app/dead.latte', 'app/page.latte'],
 				[$this->declaration('app/dead.latte'), $this->declaration('app/page.latte')],
 				[],
-				[],
 			));
 		} finally {
 			FileSystem::delete($dir);
@@ -665,7 +682,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 			self::assertSame([], $checker->checkAggregate(
 				['app/dead.latte', 'app/page.latte'],
 				[$this->declaration('app/dead.latte'), $this->declaration('app/page.latte')],
-				[],
 				[],
 			));
 		} finally {
@@ -718,27 +734,21 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	/**
 	 * @param array<string, list<string>> $records
 	 * @param list<array{string, string, int}> $expected
-	 * @param list<string> $terminatingRenderMethods
 	 */
 	private function assertDiscoveryDiagnostics(
 		array $records,
 		string $rel,
-		array $expected,
-		array $terminatingRenderMethods = []
+		array $expected
 	): void
 	{
-		self::assertSame(
-			$expected,
-			$this->tuples($this->discoveryDiagnostics($records, $rel, $terminatingRenderMethods)),
-		);
+		self::assertSame($expected, $this->tuples($this->discoveryDiagnostics($records, $rel)));
 	}
 
 	/**
 	 * @param array<string, list<string>> $records
-	 * @param list<string> $terminatingRenderMethods
 	 * @return list<Diagnostic>
 	 */
-	private function discoveryDiagnostics(array $records, string $rel, array $terminatingRenderMethods = []): array
+	private function discoveryDiagnostics(array $records, string $rel): array
 	{
 		$templates = [];
 		foreach ($records as $templateRel => $classes) {
@@ -753,9 +763,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 				$dir,
 				array_keys($templates),
 				$rel,
-				[],
-				[],
-				$terminatingRenderMethods,
 			);
 		} finally {
 			FileSystem::delete($dir);
@@ -797,7 +804,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	 * @param list<string> $analysedTemplates
 	 * @param list<array{path: string, class: string|null, line: int}> $templateTypeDeclarations
 	 * @param list<array{class: string, name: string}> $conventionNameSites
-	 * @param list<string> $terminatingRenderMethods
 	 * @return list<Diagnostic>
 	 */
 	private function aggregate(
@@ -806,8 +812,7 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		array $analysedTemplates,
 		string $rel,
 		array $templateTypeDeclarations = [],
-		array $conventionNameSites = [],
-		array $terminatingRenderMethods = []
+		array $conventionNameSites = []
 	): array
 	{
 		$diagnostics = [];
@@ -816,7 +821,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 				$analysedTemplates,
 				$templateTypeDeclarations,
 				$conventionNameSites,
-				$terminatingRenderMethods,
 			)
 			as $finding
 		) {

@@ -70,7 +70,6 @@ final class LatteTemplateGraphRule implements Rule
 			$this->analysedTemplates($node),
 			$this->templateTypeDeclarations($node),
 			$this->conventionNameSites($node),
-			$this->terminatingRenderMethods($node),
 		) as $finding) {
 			$diagnostic = $finding['diagnostic'];
 
@@ -140,21 +139,6 @@ final class LatteTemplateGraphRule implements Rule
 		}
 
 		return $sites;
-	}
-
-	/**
-	 * @return list<string>
-	 */
-	private function terminatingRenderMethods(CollectedDataNode $node): array
-	{
-		$methods = [];
-		foreach ($node->get(LatteTerminatingRenderCollector::class) as $perFile) {
-			foreach ($perFile as $method) {
-				$methods[] = $method;
-			}
-		}
-
-		return $methods;
 	}
 
 }
