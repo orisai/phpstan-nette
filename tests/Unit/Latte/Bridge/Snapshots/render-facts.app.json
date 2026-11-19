@@ -654,55 +654,55 @@
                     {
                         "path": "App/branch-files/many1.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
                         "path": "App/branch-files/many2.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
                         "path": "App/branch-files/many3.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
                         "path": "App/branch-files/many4.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
                         "path": "App/branch-files/many5.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
                         "path": "App/branch-files/many6.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
                         "path": "App/branch-files/many7.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
                         "path": "App/branch-files/many8.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
                         "path": "App/branch-files/many9.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
@@ -722,7 +722,7 @@
                     {
                         "path": "App/branch-files/scenario.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
@@ -730,6 +730,18 @@
                         "exists": false,
                         "chosen": true,
                         "kind": "setFile"
+                    },
+                    {
+                        "path": "App/templates/BranchFiles/read.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/BranchFiles.read.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
                     }
                 ]
             },
@@ -848,12 +860,22 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles.read.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles/@layout.latte",
                     "kind": "file",
                     "result": false
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles/many.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BranchFiles/read.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -5517,6 +5539,232 @@
         "lifecycleTraced": true,
         "unsentSetups": []
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryOverwrittenFileControl": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryOverwritten.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryOverwrittenFileControl.php",
+                    "line": 15
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryTwoTemplateTable.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryOverwrittenFileControl.php",
+                    "line": 16
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryTwoTemplatePrimary.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryOverwrittenFileControl.php",
+                    "line": 22
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryBranch.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryOverwrittenFileControl.php",
+                    "line": 24
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryOverwrittenFileControl.php",
+                    "line": 17
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryOverwrittenFileControl.php",
+                    "line": 27
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryOverwrittenFileControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 15,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryOverwritten.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryTwoTemplateTable.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 22,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryTwoTemplatePrimary.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 24,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryBranch.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/discoveryOverwritten.latte",
+                        "exists": true,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/discoveryTwoTemplateTable.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/discoveryTwoTemplatePrimary.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/discoveryBranch.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryBranch.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryOverwritten.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryTwoTemplatePrimary.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryTwoTemplateTable.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryOverwrittenFileControl::renderBranch()",
+                "view": null,
+                "file": "App/discoveryBranch.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryOverwrittenFileControl::renderBranch()",
+                "view": null,
+                "file": "App/discoveryTwoTemplatePrimary.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryOverwrittenFileControl::render()",
+                "view": null,
+                "file": "App/discoveryTwoTemplateTable.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryPropertyNameControl": {
         "assignments": [],
         "setFileTargets": [
@@ -6433,7 +6681,7 @@
                     {
                         "path": "App/custom-conditional.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     },
                     {
@@ -48038,7 +48286,7 @@
                     {
                         "path": "App/cond.latte",
                         "exists": false,
-                        "chosen": false,
+                        "chosen": true,
                         "kind": "setFile"
                     }
                 ]
@@ -51636,6 +51884,18 @@
                         "exists": false,
                         "chosen": true,
                         "kind": "setFile"
+                    },
+                    {
+                        "path": "App/templates/UnsentSetup/export.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/UnsentSetup.export.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
                     }
                 ],
                 "gone": [
@@ -51680,34 +51940,8 @@
                         "kind": "formula"
                     }
                 ],
-                "rendered": [
-                    {
-                        "path": "App/templates/UnsentSetup/rendered.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    },
-                    {
-                        "path": "App/templates/UnsentSetup.rendered.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    }
-                ],
-                "response": [
-                    {
-                        "path": "App/templates/UnsentSetup/response.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    },
-                    {
-                        "path": "App/templates/UnsentSetup.response.latte",
-                        "exists": false,
-                        "chosen": false,
-                        "kind": "formula"
-                    }
-                ],
+                "rendered": [],
+                "response": [],
                 "shown": [
                     {
                         "path": "App/templates/UnsentSetup/shown.latte",
@@ -51783,6 +52017,11 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup.export.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup.gone.latte",
                     "kind": "file",
                     "result": false
@@ -51794,16 +52033,6 @@
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup.other.latte",
-                    "kind": "file",
-                    "result": false
-                },
-                {
-                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup.rendered.latte",
-                    "kind": "file",
-                    "result": false
-                },
-                {
-                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup.response.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -51823,6 +52052,11 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup/export.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup/gone.latte",
                     "kind": "file",
                     "result": false
@@ -51834,16 +52068,6 @@
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup/other.latte",
-                    "kind": "file",
-                    "result": false
-                },
-                {
-                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup/rendered.latte",
-                    "kind": "file",
-                    "result": false
-                },
-                {
-                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup/response.latte",
                     "kind": "file",
                     "result": false
                 },

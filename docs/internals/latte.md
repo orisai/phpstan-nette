@@ -1738,13 +1738,17 @@ tripwires the same way the include-semantics probes are. The facts the model enc
 - **`switch()` (nette/application 3.2) is a view write too** — `run()` turns its `SwitchException`
   into `changeAction()` from an action method and `setView()` from a render method, and fails the request anywhere
   else; the trace re-dispatches the path (`NetteModel::ABORT_SWITCH`), so nothing after it in the body runs.
-- **An effective `setFile()` means `formatTemplateFiles()` is never consulted** — a `setFile()` every path rendering a
-  view runs *suppresses* the formula candidates of that view, one every rendering path runs those of every view.
-  Anything less — a write some paths only run, a signal handler, a method called from outside — records its
-  candidate and suppresses nothing.
-- **A control links every template its render methods set** — `render()` and `renderX()` are
-  separate entry points (`{control x}` vs `{control x:y}`), so each method's last `setFile()` wins
-  for that method. A presenter keeps one winner per view.
+- **A path renders the file it set last, or the formula's** — the candidates are what each path sends: a path
+  rendering the own template carries the `setFile()` site that set its file (`LatteTraceHooks::VAR_FILE_SITE`, on
+  each render as `TemplateObservation::getFileSite()`), so a `setFile()` is chosen where a path running it renders
+  it, and not where every path running it renders a file set later; the formula's files are candidates of a view
+  some path renders with no file set, or no path renders, and not of one every path renders with a file set
+  (`LifecycleSiteFacts::getFormulaViews()`). A file set on another template object, or rendered with a file
+  argument, is chosen wherever it runs. A file a method called from outside sets is a candidate of every view that
+  is never chosen (ruling 2026-11-19).
+- **A control links every template its render methods render** — `render()` and `renderX()` are
+  separate entry points (`{control x}` vs `{control x:y}`), so each method's candidates are the files its renders
+  render (ruling 2026-11-19).
 - **A render with a file argument links like `setFile()`** — `$template->render($file, $params)` and
   `renderToString($file, $params)` add the same discovery entry a `setFile($file)` on that path adds, with the same
   argument classification (literal, convention, opaque). They are no `SetFileFact` and no mutation: the call renders
@@ -1763,7 +1767,8 @@ The trace observes each of those calls on the paths that run it ([tracing.md](tr
   `yes` in the window above, `no` before or after it, `maybe` from outside or where its steps disagree; a
   provably ineffective call is reported (`orisai.nette.latte.ineffectiveTemplateMutation`);
 - a `setFile()` or a render with a file argument is a candidate of the view each path running it sends (of the action,
-  for a path ending with a response), certain where every path sending that view ran it — a path ending with a
+  for a path ending with a response), chosen where such a path renders it, certain where every path sending that view
+  ran it — a path ending with a
   redirect, or a response it did not run the site on, renders nothing of it and lowers nothing; one every rendering
   path of every action runs, and one in `createTemplate()` or in a presenter hook run from outside, is a candidate
   of every view; a control's is a candidate of each render method running it;

@@ -98,6 +98,10 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   `setFile()` after a redirect or a throw inside a method that runs was meant to be used; the template stays linked
   to its renderer and the finding says it is never rendered. An orphan template is one nothing ever linked. This
   differs from a body no path enters, which contributes nothing.
+- **Discovery candidates are what each path sends** (2026-11-19). A file only a method no lifecycle path calls sets
+  stays a view-less "maybe" candidate. A control's candidates are, per render method, the files its renders render.
+  An action nothing names is covered by `viewMissing`, `actionMissing` and `templateMissing`; its path reports nothing
+  of its own.
 - **Every action is traced individually, also when one template file is set for all of them** (2026-11-18). A file
   set in a shared method (`startup`, `beforeRender`, and any later point — the file can still change until the
   template is really rendered, `afterRender` included) is what each action's path renders, and each path is checked

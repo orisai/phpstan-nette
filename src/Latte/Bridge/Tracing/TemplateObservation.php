@@ -19,6 +19,8 @@ final class TemplateObservation
 
 	private bool $conventional;
 
+	private ?string $fileSite;
+
 	private TemplateRegistry $registry;
 
 	/** @var array<TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, array<string, true>> */
@@ -36,9 +38,11 @@ final class TemplateObservation
 		?string $view,
 		?string $file,
 		bool $conventional,
-		TemplateRegistry $registry
+		TemplateRegistry $registry,
+		?string $fileSite = null
 	)
 	{
+		$this->fileSite = $fileSite;
 		$this->conventional = $conventional;
 		$this->id = $id;
 		$this->identity = $identity;
@@ -77,6 +81,13 @@ final class TemplateObservation
 	public function isConventional(): bool
 	{
 		return $this->conventional;
+	}
+
+	// The setFile() site (LatteTraceHooks::getSites()) whose file the renderer's own template renders, null for the
+	// file it was created with.
+	public function getFileSite(): ?string
+	{
+		return $this->fileSite;
 	}
 
 	public function getRegistry(): TemplateRegistry
