@@ -2,12 +2,14 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Dic\Type;
 
+use Nette\Bridges\DIPsr\PsrContainer;
 use PHPStan\Testing\TypeInferenceTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\FixtureContainerFactory;
 use function assert;
 use function basename;
+use function class_exists;
 use function glob;
 
 final class DicTypeInferenceTest extends TypeInferenceTestCase
@@ -36,6 +38,10 @@ final class DicTypeInferenceTest extends TypeInferenceTestCase
 			assert($files !== false);
 
 			foreach ($files as $file) {
+				if (basename($file) === 'PsrContainerFixture.php' && !class_exists(PsrContainer::class)) {
+					continue;
+				}
+
 				yield basename($file) => [$file];
 			}
 		}

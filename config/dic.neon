@@ -57,6 +57,13 @@ services:
 			- phpstan.rules.rule
 
 	-
+		class: OriPhpstan\Nette\Dic\Type\PsrContainerGetReturnTypeExtension
+		arguments:
+			guard: @orisai.nette.configurationGuard
+		tags:
+			- phpstan.broker.dynamicMethodReturnTypeExtension
+
+	-
 		class: OriPhpstan\Nette\Dic\Type\ServiceReturnTypeExtension
 		arguments:
 			guard: @orisai.nette.configurationGuard
