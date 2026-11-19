@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Bridge;
 
 use PHPStan\Analyser\ValueDependencyCollector;
 use Throwable;
+use function array_key_exists;
 use function array_pop;
 use function is_array;
 use function is_string;
@@ -20,6 +21,9 @@ final class ValueDependencyLog
 	private array $frames = [];
 
 	private ValueDependencyCollector $collector;
+
+	/** @var array<string, string|null> */
+	private array $current = [];
 
 	public function __construct(ValueDependencyCollector $collector)
 	{
@@ -79,21 +83,30 @@ final class ValueDependencyLog
 				return false;
 			}
 
-			$extension = $this->collector->getExtension($value[0]);
-			if ($extension === null) {
-				return false;
-			}
-
-			try {
-				if ($extension->getValue($value[1]) !== $value[2]) {
-					return false;
-				}
-			} catch (Throwable $e) {
+			if ($this->currentValue($value[0], $value[1]) !== $value[2]) {
 				return false;
 			}
 		}
 
 		return true;
+	}
+
+	// A value is the same for the whole run, as PHPStan reads it once per run too.
+	private function currentValue(string $extensionClass, string $key): ?string
+	{
+		$id = $extensionClass . "\0" . $key;
+		if (array_key_exists($id, $this->current)) {
+			return $this->current[$id];
+		}
+
+		$extension = $this->collector->getExtension($extensionClass);
+		try {
+			$value = $extension === null ? null : $extension->getValue($key);
+		} catch (Throwable $e) {
+			$value = null;
+		}
+
+		return $this->current[$id] = $value;
 	}
 
 }
