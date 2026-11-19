@@ -21,6 +21,14 @@ parameters:
 			message: '#::switch\(\)\.$#'
 			path: ../tests/Integration/Latte/Parity/Lifecycle/LifecycleStepsParityTest.php
 			reportUnmatched: false
+		# PsrContainer exists since nette/di 3.2.7; the latte2 profile installs 3.1.
+		-
+			identifiers: [class.notFound, method.notFound]
+			message: '#Nette\\Bridges\\DIPsr\\PsrContainer#'
+			paths:
+				- ../src/Dic/Type/PsrContainerGetReturnTypeExtension.php
+				- ../tests/Unit/Dic/Metadata/ContainerMetadataTest.php
+			reportUnmatched: false
 		# #[Requires] exists since nette/application 3.2; on 3.1 a class names no such attribute.
 		-
 			identifier: class.notFound

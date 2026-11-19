@@ -290,6 +290,7 @@ That's 14 identifiers in total.
 | `findByTag` | `array<string, T>` where `T` is the widened union of that tag's attribute values across profiles; `array{}` when the literal tag exists in no analysed container; `array<string, mixed>` for a dynamic tag argument |
 | `getServiceType` | union of `ConstantStringType` per profile that has the service; falls back to the native `string` return type if the name is dynamic or unknown everywhere (existence misuse for `getServiceType` is reported by `ServiceNameCallRule`, not a separate identifier) |
 | `getParameters()` / `->parameters` | the merged parameter shape (see widening policy below); open (`...<string, mixed>`) when a container computes dynamic parameters (`getDynamicParameter()`, nette/di 3.1.10+), whose keys and values no snapshot enumerates |
+| `PsrContainer::get($literal)` (nette/di 3.2.7+) | per profile of any container, the service a type with exactly one preferred autowired candidate names, else the service of that name, as `get()` resolves it; a profile where it throws adds nothing (`PsrContainerGetReturnTypeExtension`) |
 | `getParameter($literal)` (nette/di 3.1.10+) | the value type of that key in the merged shape; a key no profile compiled (a dynamic parameter, or none, which throws) and a non-literal key stay `mixed` |
 
 ## Widening policy

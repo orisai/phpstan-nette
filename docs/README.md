@@ -1212,6 +1212,7 @@ Service lookups on `Nette\DI\Container` are typed from your compiled containers:
 - `getByType(Foo::class)` – `Foo`; with a `$throw` which is not `true`, `Foo|null` unless every profile has exactly
   one autowired `Foo`; a `class-string<T>` argument gives `T`
 - `createInstance(Foo::class)` – `Foo`
+- `PsrContainer::get('name')` / `get(Foo::class)` (nette/di 3.2.7+) – resolved as nette/di's PSR-11 bridge resolves it
 - `findByType()` – the list of service names, exact when every profile agrees
 - `findByTag()` – `array<string, T>` of the tag's attribute values
 - `getServiceType()` – the service's class name

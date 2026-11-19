@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Dic\Metadata;
 
+use Nette\Bridges\DIPsr\PsrContainer;
 use Nette\DI\Compiler;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Dic\Metadata\ContainerMetadata;
@@ -13,6 +14,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\FooService;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\ImportedService;
+use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\SetupService;
 use function array_merge;
 use function array_values;
 use function assert;
@@ -121,6 +123,17 @@ final class ContainerMetadataTest extends BaseTestCase
 		$names = (new ContainerMetadataFactory())->fromContainer('names', $container)->getServiceNames();
 		self::assertContains(InstalledVersionsGuard::satisfies('nette/di', '>=3.2.8') ? 'PDO' : 'pDO', $names);
 		self::assertTrue($container->hasService('PDO'));
+	}
+
+	// What PsrContainerGetReturnTypeExtension types get() as: a type with one preferred service, else a service name.
+	public function testPsrContainerResolvesATypeThenAName(): void
+	{
+		InstalledVersionsGuard::requireNetteLine('nette/di', '>=3.2.7');
+		foreach (self::$containers as $container) {
+			$psr = new PsrContainer($container);
+			self::assertInstanceOf(SetupService::class, $psr->get(SetupService::class));
+			self::assertSame($container->getService('foo'), $psr->get('foo'));
+		}
 	}
 
 	public function testChainedAliasHopSemantics(): void
