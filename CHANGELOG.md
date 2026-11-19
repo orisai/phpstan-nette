@@ -58,7 +58,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and `#[TemplateVariable]` properties provided, template class pairing, missing and orphan templates and unavailable
   providers reported, and `setView()` and `changeAction()` naming a view or an action that does not exist
 - Latte: template variables, files, filters, functions and tags a renderer assigns or registers in PHP are traced
-  along its render paths — the presenter lifecycle, terminators, `earlyTerminatingMethodCalls`, conditions on the
+  along its render paths — the presenter lifecycle (`#[Requires(actions)]` included), terminators, `earlyTerminatingMethodCalls`, conditions on the
   action, traits, called functions, procedural scripts, renders through an engine of its own, templates sent in a response or cast to a string, templates and renderers
   followed as values through locals, references, by-reference parameters, returns and the objects created with them, closures, first-class callables,
   callable arrays and invokable objects run where they are invoked (`call_user_func()` too), handed over or fired as

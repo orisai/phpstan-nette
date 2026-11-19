@@ -21,6 +21,12 @@ parameters:
 			message: '#::switch\(\)\.$#'
 			path: ../tests/Integration/Latte/Parity/Lifecycle/LifecycleStepsParityTest.php
 			reportUnmatched: false
+		# #[Requires] exists since nette/application 3.2; on 3.1 a class names no such attribute.
+		-
+			identifier: class.notFound
+			message: '#^Class Nette\\Application\\Attributes\\Requires not found\.$#'
+			path: ../src/NetteTracing/Lifecycle.php
+			reportUnmatched: false
 		# (string) substr() for PHP 7.4, see phpstan.common.neon.
 		-
 			identifier: cast.useless
