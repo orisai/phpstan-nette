@@ -10,6 +10,20 @@ final class Latte3Engines
 {
 
 	/**
+	 * @param class-string $class
+	 */
+	public static function hasExtension(Engine $engine, string $class): bool
+	{
+		foreach ($engine->getExtensions() as $extension) {
+			if ($extension instanceof $class) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * @return list<string>
 	 */
 	public static function functionNames(Engine $engine): array
