@@ -110,7 +110,7 @@ final class FormShapeType extends ObjectType
 	public function describe(VerbosityLevel $level): string
 	{
 		if ($level->isPrecise()) {
-			return $this->getClassName() . $this->shape->describe($level);
+			return $this->getClassName() . $this->shape->describe($level, true);
 		}
 
 		return $this->getClassName();

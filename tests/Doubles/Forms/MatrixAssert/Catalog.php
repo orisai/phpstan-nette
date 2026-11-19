@@ -152,28 +152,6 @@ final class Catalog
 			OUTPUT);
 	}
 
-	public function c14(): void
-	{
-		$form = new ApplicationForm();
-		$form->addUpload('a');
-		assertComponent($form, <<<'OUTPUT'
-			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: Nette\Forms\Controls\UploadControl<*write-only*, Nette\Http\FileUpload|null>,
-			}
-			OUTPUT);
-	}
-
-	public function c15(): void
-	{
-		$form = new ApplicationForm();
-		$form->addMultiUpload('a');
-		assertComponent($form, <<<'OUTPUT'
-			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: Nette\Forms\Controls\UploadControl<*write-only*, list<Nette\Http\FileUpload>|null>,
-			}
-			OUTPUT);
-	}
-
 	public function c16(): void
 	{
 		$form = new ApplicationForm();

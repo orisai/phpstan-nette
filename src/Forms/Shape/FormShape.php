@@ -580,7 +580,7 @@ final class FormShape
 		return $result;
 	}
 
-	public function describe(VerbosityLevel $level): string
+	public function describe(VerbosityLevel $level, bool $withValidated = false): string
 	{
 		$parts = [];
 
@@ -588,9 +588,13 @@ final class FormShape
 			$presence = $slot->getPresence();
 			$optionalMarker = $presence === Certainty::MAYBE ? '?' : '';
 			$value = $slot->isTypeOpaque() ? '*UNKNOWN*' : $slot->getValueType()->describe($level);
+			if (!$slot->isTypeOpaque() && $slot->getUnvalidatedExtra() !== null && $withValidated) {
+				$value .= '+validated(' . $slot->getValidatedValueType()->describe($level) . ')';
+			}
+
 			if (isset($this->containers[$name])) {
 				$child = $this->containers[$name];
-				$value = $child->getClassName() . $child->describe($level) . '|' . $value;
+				$value = $child->getClassName() . $child->describe($level, $withValidated) . '|' . $value;
 			}
 
 			$parts[] = $name . $optionalMarker . ': ' . $value;
@@ -602,7 +606,10 @@ final class FormShape
 			}
 
 			$optionalMarker = ($this->containerPresence[$name] ?? Certainty::HAPPENS) === Certainty::MAYBE ? '?' : '';
-			$parts[] = $name . $optionalMarker . ': ' . $child->getClassName() . $child->describe($level);
+			$parts[] = $name . $optionalMarker . ': ' . $child->getClassName() . $child->describe(
+				$level,
+				$withValidated,
+			);
 		}
 
 		foreach ($this->replicators as $name => $rep) {
@@ -615,9 +622,10 @@ final class FormShape
 			// relies on that comparison to never silently collapse two distinct own shapes into one.
 			$ownSuffix = self::isTrivialOwn($repOwn)
 				? ''
-				: '+own' . $repOwn->getClassName() . $repOwn->describe($level);
+				: '+own' . $repOwn->getClassName() . $repOwn->describe($level, $withValidated);
 			$parts[] = $name . $optionalMarker . ': array<int, ' . $repInner->getClassName() . $repInner->describe(
 				$level,
+				$withValidated,
 			) . '>' . $ownSuffix;
 		}
 

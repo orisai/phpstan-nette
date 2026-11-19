@@ -62,4 +62,23 @@ final class ParityForms
 		return $form->getValues(ParityEnumDto::class);
 	}
 
+	/**
+	 * @param array<mixed>|null $httpData
+	 * @return array{single: mixed, multi: mixed}
+	 */
+	public static function uploads(?array $httpData, bool $nullable): array
+	{
+		$form = new ParitySubmittedForm($httpData);
+		$single = $form->addUpload('single');
+		$multi = $form->addMultiUpload('multi');
+		if ($nullable) {
+			$single->setNullable();
+			$multi->setNullable();
+		}
+
+		$values = $form->getValues('array');
+
+		return ['single' => $values['single'], 'multi' => $values['multi']];
+	}
+
 }

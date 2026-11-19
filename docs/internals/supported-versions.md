@@ -339,7 +339,8 @@ item):
 | F5 | fixed in 1317c3f (closures; a first-class callable handler is not recognised for `onClick[] =` either) |
 | F6 | fixed in 3a185e9 |
 | F7 | fixed in c8043c6 |
-| F8, F9, F10 | decision |
+| F8 | fixed (uploads per version: 3.2+ `FileUpload`, `FileUpload\|null` with `setNullable()`; a multi-upload reads the list once submitted, one empty `FileUpload` or `null` before; 3.1 `null` before; ruling 2026-11-19) |
+| F9, F10 | decision |
 | P1 | fixed in 89e91f2 |
 | P2 | fixed in 5ba4ebe |
 | P4 | fixed in dd52ae5 |

@@ -73,10 +73,10 @@ interface FormValueTypeCatalog
 	/** @form-read-type list<int|string> */
 	public function addCheckboxList(): void;
 
-	/** @form-read-type Nette\Http\FileUpload|null */
+	/** @form-read-type Nette\Http\FileUpload */
 	public function addUpload(): void;
 
-	/** @form-read-type list<Nette\Http\FileUpload>|null */
+	/** @form-read-type list<Nette\Http\FileUpload> */
 	public function addMultiUpload(): void;
 
 	/** @form-read-type DateTimeImmutable|null */

@@ -40,6 +40,7 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function dirname;
@@ -171,20 +172,24 @@ final class CatalogTest extends TypeInferenceTestCase
 		}
 
 		self::assertSame(ControlValueResolution::KIND_VALUE, $r['addUpload']->getKind());
+		$forms32 = InstalledVersionsGuard::satisfies('nette/forms', '>=3.2');
+		self::assertSame('Nette\\Http\\FileUpload', $this->precise($r['addUpload']->getValueType()));
 		self::assertSame(
-			$this->precise(TypeCombinator::union(new ObjectType('Nette\\Http\\FileUpload'), new NullType())),
-			$this->precise($r['addUpload']->getValueType()),
+			$forms32 ? null : 'null',
+			$r['addUpload']->getUnvalidatedExtra() === null ? null : $this->precise(
+				$r['addUpload']->getUnvalidatedExtra(),
+			),
 		);
 
-		$multiUpload = TypeCombinator::union(
-			TypeCombinator::intersect(
-				new ArrayType(new IntegerType(), new ObjectType('Nette\\Http\\FileUpload')),
-				new AccessoryArrayListType(),
-			),
-			new NullType(),
+		$multiUpload = TypeCombinator::intersect(
+			new ArrayType(new IntegerType(), new ObjectType('Nette\\Http\\FileUpload')),
+			new AccessoryArrayListType(),
 		);
 		self::assertSame(ControlValueResolution::KIND_VALUE, $r['addMultiUpload']->getKind());
 		self::assertSame($this->precise($multiUpload), $this->precise($r['addMultiUpload']->getValueType()));
+		$multiExtra = $r['addMultiUpload']->getUnvalidatedExtra();
+		self::assertNotNull($multiExtra);
+		self::assertSame($forms32 ? 'Nette\\Http\\FileUpload' : 'null', $this->precise($multiExtra));
 
 		$dateType = TypeCombinator::union(new ObjectType('DateTimeImmutable'), new NullType());
 		foreach (['addDate', 'addTime', 'addDateTime'] as $m) {

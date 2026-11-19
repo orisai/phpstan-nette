@@ -22,8 +22,7 @@ below appears as each input's second generic parameter; see the fixture for the 
 | C11 | addRadioList('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: int\|string\|null} |
 | C12 | addMultiSelect('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: list<int\|string>} |
 | C13 | addCheckboxList('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: list<int\|string>} |
-| C14 | addUpload('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: Nette\Http\FileUpload|null} |
-| C15 | addMultiUpload('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: list<Nette\Http\FileUpload>|null} |
+| C14, C15 | addUpload('a'), addMultiUpload('a') | per nette/forms version, in `tests/Unit/Forms/Component/Fixtures/DumpType/MFormUploads31.php` and `MFormUploads32.php` |
 | C16 | addDate('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: DateTimeImmutable\|null} |
 | C17 | addTime('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: DateTimeImmutable\|null} |
 | C18 | addDateTime('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: DateTimeImmutable\|null} |

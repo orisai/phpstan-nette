@@ -935,6 +935,7 @@ final class CompositionState
 					$resolution->isRequired(),
 					false,
 					$resolution->getOmission(),
+					$resolution->getUnvalidatedExtra(),
 				);
 				$slots[$name] = !$replaceSlot && isset($slots[$name]) ? $slots[$name]->mergeDuplicate($new) : $new;
 
@@ -957,6 +958,7 @@ final class CompositionState
 					false,
 					true,
 					$resolution->getOmission(),
+					$resolution->getUnvalidatedExtra(),
 				);
 				$slots[$name] = !$replaceSlot && isset($slots[$name]) ? $slots[$name]->mergeDuplicate($new) : $new;
 

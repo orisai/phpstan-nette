@@ -107,20 +107,6 @@ final class GetValue
 		assertType('list<int|string>', $form['a']->getValue());
 	}
 
-	public function g2_15(): void
-	{
-		$form = new ApplicationForm();
-		$form->addUpload('a');
-		assertType('Nette\Http\FileUpload|null', $form['a']->getValue());
-	}
-
-	public function g2_16(): void
-	{
-		$form = new ApplicationForm();
-		$form->addMultiUpload('a');
-		assertType('list<Nette\Http\FileUpload>|null', $form['a']->getValue());
-	}
-
 	public function g2_17(): void
 	{
 		$form = new ApplicationForm();

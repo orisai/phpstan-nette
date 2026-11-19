@@ -15,6 +15,7 @@ use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Controls\TextArea;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Controls\UploadControl;
+use Nette\Http\FileUpload;
 use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\AnalysedPaths;
@@ -23,6 +24,7 @@ use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use PhpParser\Node\Expr;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use function count;
@@ -121,14 +123,14 @@ final class NetteEffectiveControlValueTypeResolver implements ControlValueTypeRe
 		if ($vendorClass !== null) {
 			$valueType = $this->annotationReader->readTypeForAddMethod($methodName);
 			if ($valueType !== null) {
-				return new ControlValueResolution(
+				return (new ControlValueResolution(
 					ControlValueResolution::KIND_VALUE,
 					$valueType,
 					[],
 					$vendorClass,
 					false,
 					$this->annotationReader->writeSpecForAddMethod($methodName) ?? $this->ladderSetSpec($vendorClass),
-				);
+				))->withUnvalidatedExtra($this->uploadUnvalidatedExtra($methodName));
 			}
 		}
 
@@ -599,6 +601,21 @@ final class NetteEffectiveControlValueTypeResolver implements ControlValueTypeRe
 	public function ruleCastType(string $ruleIdentifier): ?RuleCastType
 	{
 		return $this->annotationReader->ruleCastType($ruleIdentifier);
+	}
+
+	private function uploadUnvalidatedExtra(string $methodName): ?Type
+	{
+		if ($methodName !== 'addUpload' && $methodName !== 'addMultiUpload') {
+			return null;
+		}
+
+		// nette/forms 3.1 reads null until a submission loads the control; 3.2+ reads one empty FileUpload
+		// unless nullable, which a multi-upload's submission replaces with the list
+		if (!$this->getReflectionProvider()->getClass(UploadControl::class)->hasNativeMethod('setNullable')) {
+			return new NullType();
+		}
+
+		return $methodName === 'addMultiUpload' ? new ObjectType(FileUpload::class) : null;
 	}
 
 	public function getReflectionProvider(): ReflectionProvider

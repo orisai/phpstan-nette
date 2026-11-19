@@ -40,6 +40,8 @@ final class ControlValueResolution
 
 	private ?int $replicatorFactoryArgPosition;
 
+	private ?Type $unvalidatedExtra = null;
+
 	/** @param list<string> $unknownReasons */
 	public function __construct(
 		string $kind,
@@ -72,15 +74,11 @@ final class ControlValueResolution
 				$base = TypeCombinator::intersect($base, new AccessoryNonEmptyStringType());
 			}
 
-			return new self(
-				self::KIND_VALUE,
-				TypeCombinator::union($base, new NullType()),
-				$r->getUnknownReasons(),
-				$r->getControlClass(),
-				true,
-				$r->getAcceptedSetSpec(),
-				$r->isRequired(),
-			);
+			$copy = clone $r;
+			$copy->valueType = TypeCombinator::union($base, new NullType());
+			$copy->nullable = true;
+
+			return $copy;
 		}
 
 		return $r;
@@ -114,6 +112,14 @@ final class ControlValueResolution
 	{
 		$copy = clone $this;
 		$copy->valueType = $valueType;
+
+		return $copy;
+	}
+
+	public function withUnvalidatedExtra(?Type $unvalidatedExtra): self
+	{
+		$copy = clone $this;
+		$copy->unvalidatedExtra = $unvalidatedExtra;
 
 		return $copy;
 	}
@@ -165,6 +171,11 @@ final class ControlValueResolution
 	public function getAcceptedSetSpec(): ?string
 	{
 		return $this->acceptedSetSpec;
+	}
+
+	public function getUnvalidatedExtra(): ?Type
+	{
+		return $this->unvalidatedExtra;
 	}
 
 	public function getReplicatorFactoryArgPosition(): ?int

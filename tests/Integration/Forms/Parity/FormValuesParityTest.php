@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Parity;
 
+use Nette\Http\FileUpload;
 use Nette\Utils\ArrayHash;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityEnumDto;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityForms;
@@ -13,7 +14,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use TypeError;
 use ValueError;
 use function array_map;
+use function count;
 use function get_class;
+use function get_debug_type;
+use function is_array;
 
 // What the values of a form are on the installed nette/forms, as the Forms analysis types them. The forms are run in
 // Fixtures/ParityForms, outside static analysis, which would otherwise judge the very calls asserted here.
@@ -68,6 +72,53 @@ final class FormValuesParityTest extends BaseTestCase
 			InstalledVersionsGuard::satisfies('nette/forms', '~3.2.4 <3.2.10') ? ValueError::class : TypeError::class,
 		);
 		ParityForms::enumOutsideTheCases();
+	}
+
+	public function testUploadsReadPerVersion(): void
+	{
+		$forms32 = InstalledVersionsGuard::satisfies('nette/forms', '>=3.2');
+
+		self::assertSame(
+			$forms32
+				? ['single' => 'empty FileUpload', 'multi' => 'empty FileUpload']
+				: ['single' => 'null', 'multi' => 'null'],
+			self::described(ParityForms::uploads(null, false)),
+		);
+		self::assertSame(
+			['single' => 'empty FileUpload', 'multi' => 'list of 0'],
+			self::described(ParityForms::uploads(['other' => '1'], false)),
+		);
+
+		if (!$forms32) {
+			return;
+		}
+
+		self::assertSame(
+			['single' => 'null', 'multi' => 'null'],
+			self::described(ParityForms::uploads(null, true)),
+		);
+		self::assertSame(
+			['single' => 'null', 'multi' => 'list of 0'],
+			self::described(ParityForms::uploads(['other' => '1'], true)),
+		);
+	}
+
+	/**
+	 * @param array<string, mixed> $values
+	 * @return array<string, string>
+	 */
+	private static function described(array $values): array
+	{
+		return array_map(
+			static function ($value): string {
+				if ($value instanceof FileUpload) {
+					return $value->isOk() ? 'FileUpload' : 'empty FileUpload';
+				}
+
+				return is_array($value) ? 'list of ' . count($value) : get_debug_type($value);
+			},
+			$values,
+		);
 	}
 
 }
