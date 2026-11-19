@@ -81,6 +81,8 @@ final class ContainerMetadataFactory
 			$tags,
 			$wiring,
 			$container->getParameters(),
+			$reflection->hasMethod('getDynamicParameter')
+				&& $reflection->getMethod('getDynamicParameter')->getDeclaringClass()->getName() !== Container::class,
 		);
 	}
 

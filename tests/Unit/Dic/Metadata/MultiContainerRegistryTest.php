@@ -16,6 +16,7 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\AlphaOnlyService;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\AlphaVariant;
@@ -264,6 +265,24 @@ final class MultiContainerRegistryTest extends PHPStanTestCase
 
 		$emptyParamType = $shape->getOffsetValueType(new ConstantStringType('emptyParam'));
 		self::assertSame('array', $emptyParamType->describe(VerbosityLevel::precise()));
+	}
+
+	// nette/di 3.1.10+ computes a dynamic parameter on its first read: the shape of such a container is open.
+	public function testTheParametersOfAContainerWithDynamicParametersAreOpen(): void
+	{
+		InstalledVersionsGuard::requireNetteLine('nette/di', '>=3.1.10');
+		$registry = new MultiContainerRegistry(__DIR__ . '/../Fixtures/dynamic-parameters-container-loader.php');
+
+		self::assertSame(
+			'array{dyn: string, stat: int, ...<string, mixed>}',
+			$registry->getMergedParametersType(['dynamic'])->describe(VerbosityLevel::precise()),
+		);
+		self::assertSame(
+			'array{stringParam: string, intParam: int, floatParam: float, boolParam: bool, nullParam: null, listParam: '
+				. 'array{0: int, 1: int, 2?: int}, emptyParam: array, mixedTypeParam: int|string, nested: array{shared: string, '
+				. 'alphaOnly?: list<string>}, alphaOnlyParam?: string, betaOnlyParam?: string}',
+			self::registry()->getMergedParametersType(self::All)->describe(VerbosityLevel::precise()),
+		);
 	}
 
 	public function testMergedParametersAcceptEveryProfile(): void

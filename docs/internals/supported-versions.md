@@ -332,7 +332,7 @@ item):
 | P1 | fixed in 89e91f2 |
 | P2 | fixed in 5ba4ebe |
 | P4 | fixed in dd52ae5 |
-| P5 | `getParameter()` fixed in 23acd47; the dynamic parameters `getParameters()` lacks: decision (open the shape of a container with dynamic parameters, or read the keys `getDynamicParameter()` answers) |
+| P5 | `getParameter()` fixed in 23acd47; the shape of a container with dynamic parameters is open (ruling 2026-11-19) |
 | P6 | the `$names` map fixed in 0045698; `getServiceDescriptors()` and `PsrContainer::get()`: decision (descriptors lack the wiring buckets; the PSR container is a new receiver class) |
 | P3, P8, P9 | decision (each needs a raised floor or a dropped line) |
 | P7 | fixed in 3525475 |

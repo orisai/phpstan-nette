@@ -33,6 +33,8 @@ final class ContainerMetadata
 	/** @var array<string, mixed> */
 	private array $parameters;
 
+	private bool $dynamicParameters;
+
 	/**
 	 * @param array<string, string|null> $typesByMethodName
 	 * @param list<string> $serviceNames
@@ -50,9 +52,11 @@ final class ContainerMetadata
 		array $aliases,
 		array $tags,
 		array $wiring,
-		array $parameters
+		array $parameters,
+		bool $dynamicParameters
 	)
 	{
+		$this->dynamicParameters = $dynamicParameters;
 		$this->profile = $profile;
 		$this->className = $className;
 		$this->filePath = $filePath;
@@ -175,6 +179,13 @@ final class ContainerMetadata
 	public function getParameters(): array
 	{
 		return $this->parameters;
+	}
+
+	// nette/di 3.1.10+ computes a dynamic parameter on its first read (getDynamicParameter()): its value is the
+	// snapshot's, and the set of keys is not enumerated.
+	public function hasDynamicParameters(): bool
+	{
+		return $this->dynamicParameters;
 	}
 
 	/**
