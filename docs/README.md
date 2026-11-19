@@ -1215,6 +1215,7 @@ Service lookups on `Nette\DI\Container` are typed from your compiled containers:
 - `findByType()` – the list of service names, exact when every profile agrees
 - `findByTag()` – `array<string, T>` of the tag's attribute values
 - `getServiceType()` – the service's class name
+- `getParameter('name')` – the type of that parameter, as `getParameters()` holds it
 - `getParameters()` and `->parameters` – the shape of your parameters; scalar values are widened to their types, so no
   value (e.g. a password) appears in errors or a baseline
 - `hasService()` – narrows a later `getService()` in the same branch
