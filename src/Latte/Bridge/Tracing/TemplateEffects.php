@@ -114,6 +114,8 @@ final class TemplateEffects
 
 	private AssignedValueTyper $typer;
 
+	private ?ScopeValueTyper $valueTyper;
+
 	private TemplatePathResolver $paths;
 
 	private CallResolver $calls;
@@ -143,9 +145,11 @@ final class TemplateEffects
 		CallResolver $calls,
 		MethodSummaries $summaries,
 		ReflectionProvider $reflectionProvider,
-		?TemplateLocators $locators = null
+		?TemplateLocators $locators = null,
+		?ScopeValueTyper $valueTyper = null
 	)
 	{
+		$this->valueTyper = $valueTyper;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->locators = $locators;
 		$this->recognizer = $recognizer;
@@ -160,6 +164,16 @@ final class TemplateEffects
 	public function attach(TraceHooks $hooks): void
 	{
 		$this->hooks = WeakReference::create($hooks);
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function valueType(Expr $expr, Frame $frame, array &$readSet): Type
+	{
+		return $this->valueTyper !== null
+			? $this->valueTyper->typeOf($expr, $frame, $readSet)
+			: $this->typer->typeOf($expr, $frame, $readSet);
 	}
 
 	private function hooks(): TraceHooks
@@ -974,9 +988,9 @@ final class TemplateEffects
 		if ($part) {
 			$type = new ArrayType(new MixedType(), new MixedType());
 		} elseif ($assign instanceof Assign) {
-			$type = $this->typer->typeOf($assign->expr, $frame, $readSet);
+			$type = $this->valueType($assign->expr, $frame, $readSet);
 		} elseif ($assign instanceof Coalesce) {
-			$type = $this->typer->typeOf($assign->expr, $frame, $readSet);
+			$type = $this->valueType($assign->expr, $frame, $readSet);
 			$part = true;
 		} else {
 			$type = new MixedType();
@@ -1022,7 +1036,7 @@ final class TemplateEffects
 				'kind' => 'assign',
 				'identity' => $identity,
 				'name' => $name->value,
-				'type' => $this->typer->typeOf($value, $frame, $readSet),
+				'type' => $this->valueType($value, $frame, $readSet),
 				'part' => false,
 			]];
 		}
@@ -1065,7 +1079,7 @@ final class TemplateEffects
 					return null;
 				}
 
-				$params[] = [$item->key->value, $this->typer->typeOf($item->value, $frame, $readSet), false];
+				$params[] = [$item->key->value, $this->valueType($item->value, $frame, $readSet), false];
 			}
 
 			return $params;
@@ -1181,7 +1195,7 @@ final class TemplateEffects
 		}
 
 		foreach ($writes as $write) {
-			$params[] = [$write[0], $this->typer->typeOf($write[1], $frame, $readSet), $write[2]];
+			$params[] = [$write[0], $this->valueType($write[1], $frame, $readSet), $write[2]];
 		}
 
 		return $params;

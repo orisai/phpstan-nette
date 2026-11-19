@@ -298,6 +298,17 @@ parameters:
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Cache/LatteReflectionCacheBypass.php
+		# Template values are typed by a per-body scope pass and its dependencies, through PHPStan's walk, dependency
+		# and value-dependency internals (phpstan-workarounds.md, "Template values typed by a per-body scope").
+		-
+			identifiers: [phpstanApi.constructor, phpstanApi.method]
+			path: ../src/Latte/Bridge/Tracing/ScopeValueTyper.php
+		-
+			identifier: phpstanApi.method
+			path: ../src/Latte/Bridge/ValueDependencyLog.php
+		-
+			identifier: phpstanApi.classConstant
+			path: ../tests/Toolkit/ScopeValueTypers.php
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Cache/SimplifiedAstNameScopeCache.php
