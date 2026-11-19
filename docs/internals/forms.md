@@ -2460,8 +2460,10 @@ Beyond inference, a few rules flag misuse:
   constructor parameter with no field, or a typed property with no default and no field — Nette leaves it uninitialized,
   so the first read throws *"must not be accessed before initialization"*); the target property is non-public/read-only;
   or a field's value type is not accepted by the property's declared type. The check uses the property's phpdoc type, so
-  a possibly-empty `string` field mapped into a `non-empty-string` property is reported. Nested containers and
-  self-mapped replicator items recurse to any depth.
+  a possibly-empty `string` field mapped into a `non-empty-string` property is reported. A backed-enum target
+  accepts a field whose every non-null value is one of its cases (nette/forms 3.2.4+ converts it; from 3.2.10 an
+  int-backed case also from a numeric string); a field that may hold another value is reported, because Nette leaves
+  it raw and the typed write fails. Nested containers and self-mapped replicator items recurse to any depth.
 
 # Supported vs. not supported
 

@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
+use OriPhpstan\Nette\Support\ProjectInstalledVersions;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
@@ -22,6 +23,7 @@ use PHPStan\Type\ErrorType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
@@ -31,9 +33,15 @@ use stdClass;
 use function array_keys;
 use function array_merge;
 use function count;
+use function filter_var;
 use function in_array;
+use function is_int;
+use function is_string;
 use function ltrim;
 use function sprintf;
+use function version_compare;
+use const FILTER_NULL_ON_FAILURE;
+use const FILTER_VALIDATE_INT;
 
 /**
  * Nette maps form values into a custom type (`$form->setMappedType(Dto::class)` or
@@ -431,7 +439,7 @@ final class FormValuesMappedTypeRule implements Rule
 			return null;
 		}
 
-		if ($targetType->accepts($fieldType, true)->yes()) {
+		if ($targetType->accepts($this->enumConverted($fieldType, $targetType) ?? $fieldType, true)->yes()) {
 			return null;
 		}
 
@@ -444,6 +452,55 @@ final class FormValuesMappedTypeRule implements Rule
 			$dtoName,
 			$targetType->describe(VerbosityLevel::precise()),
 		));
+	}
+
+	/**
+	 * Nette\Forms\Helpers::tryEnumConversion() (nette/forms 3.2.4+) turns a field value into the backed enum the
+	 * target declares as its single type: from() of the value up to 3.2.9, tryFrom() from 3.2.10, which also reads an
+	 * int-backed case from a numeric string. A value that is no case stays raw and fails the typed write, so the field
+	 * counts as the enum only when every non-null value it can hold is a case; null passes through unconverted.
+	 */
+	private function enumConverted(Type $fieldType, Type $targetType): ?Type
+	{
+		$forms = ProjectInstalledVersions::get()->getVersion('nette/forms');
+		$classes = TypeCombinator::removeNull($targetType)->getObjectClassNames();
+		if ($forms === null || version_compare($forms, '3.2.4', '<') || count($classes) !== 1) {
+			return null;
+		}
+
+		$class = $this->reflectionProvider->hasClass($classes[0])
+			? $this->reflectionProvider->getClass($classes[0])
+			: null;
+		if ($class === null || !$class->isBackedEnum()) {
+			return null;
+		}
+
+		$cases = [];
+		foreach ($class->getEnumCases() as $case) {
+			$backing = $case->getBackingValueType();
+			foreach ($backing !== null ? $backing->getConstantScalarValues() : [] as $value) {
+				$cases[] = $value;
+			}
+		}
+
+		$values = TypeCombinator::removeNull($fieldType);
+		if ($cases === [] || !$values->isConstantScalarValue()->yes()) {
+			return null;
+		}
+
+		$numericStrings = version_compare($forms, '3.2.10', '>=');
+		foreach ($values->getConstantScalarValues() as $value) {
+			$candidate = $numericStrings && is_string($value) && is_int($cases[0])
+				? filter_var($value, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE)
+				: $value;
+			if (!in_array($candidate, $cases, true)) {
+				return null;
+			}
+		}
+
+		$enum = new ObjectType($class->getName());
+
+		return TypeCombinator::containsNull($fieldType) ? TypeCombinator::addNull($enum) : $enum;
 	}
 
 	/**
