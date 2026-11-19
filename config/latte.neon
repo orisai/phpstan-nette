@@ -171,6 +171,8 @@ services:
 
 	latteDeclarationScanner:
 		class: OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner
+		arguments:
+			parsers: OriPhpstan\Nette\Latte\Version\Latte2\ConfiguredParser(@latteCustomsHarvester)
 		autowired: false
 
 	# The one place that knows which Latte is installed: compile, token facts, engine harvest, line

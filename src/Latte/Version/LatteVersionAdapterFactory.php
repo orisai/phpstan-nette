@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Version;
 
 use Latte\Engine;
 use LogicException;
+use OriPhpstan\Nette\Latte\Version\Latte2\ConfiguredParser;
 use OriPhpstan\Nette\Latte\Version\Latte2\FormSiteScanner;
 use OriPhpstan\Nette\Latte\Version\Latte2\Latte2Adapter;
 use OriPhpstan\Nette\Latte\Version\Latte2\Latte2EngineReader;
@@ -54,8 +55,8 @@ final class LatteVersionAdapterFactory
 					$collaborators->isDiscoveryStoreEnabled(),
 				),
 				$collaborators->getDeclarationScanner(),
-				new TemplateFactExtractor(),
-				new FormSiteScanner(),
+				new TemplateFactExtractor(new ConfiguredParser($collaborators->getHarvester())),
+				new FormSiteScanner(new ConfiguredParser($collaborators->getHarvester())),
 			);
 		}
 

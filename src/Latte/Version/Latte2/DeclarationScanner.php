@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\Latte\Version\Latte2;
 use InvalidArgumentException;
 use Latte\CompileException;
 use Latte\MacroTokens;
-use Latte\Parser;
 use Latte\RegexpException;
 use Latte\Token;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
@@ -48,6 +47,13 @@ final class DeclarationScanner
 	/** @var array<string, Declarations> */
 	private array $memo = [];
 
+	private ConfiguredParser $parsers;
+
+	public function __construct(?ConfiguredParser $parsers = null)
+	{
+		$this->parsers = $parsers ?? new ConfiguredParser();
+	}
+
 	public function scan(string $latteSource): Declarations
 	{
 		$key = sha1($latteSource);
@@ -69,7 +75,7 @@ final class DeclarationScanner
 
 	private function doScan(string $latteSource): Declarations
 	{
-		$tokens = (new Parser())->parse($latteSource);
+		$tokens = $this->parsers->create()->parse($latteSource);
 
 		$inHead = true;
 		$templateTypeClass = null;

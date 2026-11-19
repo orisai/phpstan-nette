@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\Latte\Version\Latte2;
 use InvalidArgumentException;
 use Latte\CompileException;
 use Latte\MacroTokens;
-use Latte\Parser;
 use Latte\RegexpException;
 use Latte\Token;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
@@ -81,13 +80,20 @@ final class FormSiteScanner
 		'wbr' => true, 'command' => true, 'track' => true,
 	];
 
+	private ConfiguredParser $parsers;
+
+	public function __construct(?ConfiguredParser $parsers = null)
+	{
+		$this->parsers = $parsers ?? new ConfiguredParser();
+	}
+
 	/**
 	 * @return list<FormSite>
 	 */
 	public function scan(string $latteSource): array
 	{
 		try {
-			$tokens = (new Parser())->parse($latteSource);
+			$tokens = $this->parsers->create()->parse($latteSource);
 		} catch (CompileException | RegexpException | InvalidArgumentException $e) {
 			return [];
 		}
