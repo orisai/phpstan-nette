@@ -866,6 +866,7 @@ final class NodeContributionSummaryFactory
 	/**
 	 * @param MethodCall|NullsafeMethodCall $call
 	 */
+
 	/**
 	 * @param MethodCall|NullsafeMethodCall $call
 	 */
