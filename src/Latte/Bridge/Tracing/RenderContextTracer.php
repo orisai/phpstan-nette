@@ -355,7 +355,7 @@ final class RenderContextTracer
 			$final = Lifecycle::presenter(
 				$composer,
 				$initial,
-				$actions === [] && !$class->isAbstract() ? [Lifecycle::UNKNOWN_ACTION] : $actions,
+				$actions === [] ? [Lifecycle::UNKNOWN_ACTION] : $actions,
 				$signals,
 				PhpClosure::fromCallable([$hooks, 'sendTemplate']),
 				$failed,
@@ -386,7 +386,7 @@ final class RenderContextTracer
 
 		$this->lifecycleTraced = $presenter && $actions !== [] && $final !== [];
 		$this->lifecycleStatesOf($final, $failed, $anywhere !== null);
-		$anywhere ??= self::withoutFailed($final, $failed);
+		$anywhere ??= self::rendering(self::withoutFailed($final, $failed));
 
 		$contexts = [];
 		foreach (self::observations($final) as $observation) {
@@ -558,6 +558,28 @@ final class RenderContextTracer
 	public function getLifecycleSites(): array
 	{
 		return $this->lifecycleSites;
+	}
+
+	// A path that redirects renders nothing, so it lowers nothing of what the paths sending a template register; a
+	// response the trace cannot tell from a template render still counts. With no path sending one, every path counts.
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private static function rendering(array $states): array
+	{
+		$sending = [];
+		foreach ($states as $state) {
+			if (
+				$state->getVar(NetteModel::VAR_SENT) !== null
+				|| $state->getVar(NetteModel::VAR_RESPONDED) !== NetteModel::RESPONDED_REDIRECT
+			) {
+				$sending[] = $state;
+			}
+		}
+
+		return $sending === [] ? $states : $sending;
 	}
 
 	/**

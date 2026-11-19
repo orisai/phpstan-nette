@@ -1,4 +1,133 @@
 {
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\AbstractActionlessHooksPresenter": {
+        "assignments": {
+            "shared": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/AbstractActionlessHooksPresenter.php",
+                        "line": 27
+                    }
+                ]
+            },
+            "started": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/AbstractActionlessHooksPresenter.php",
+                        "line": 19
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/AbstractActionlessHooksPresenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/AbstractActionlessHooks/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/AbstractActionlessHooks.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/AbstractActionlessHooks",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/AbstractActionlessHooks.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/AbstractActionlessHooks/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BoundaryChildPresenter": {
         "assignments": [],
         "setFileTargets": [],
@@ -1204,6 +1333,135 @@
         "renderTargetOpeners": [],
         "endContexts": [],
         "lifecycleTraced": true
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConcreteActionlessHooksPresenter": {
+        "assignments": {
+            "shared": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConcreteActionlessHooksPresenter.php",
+                        "line": 27
+                    }
+                ]
+            },
+            "started": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConcreteActionlessHooksPresenter.php",
+                        "line": 19
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConcreteActionlessHooksPresenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/ConcreteActionlessHooks/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/ConcreteActionlessHooks.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConcreteActionlessHooks",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConcreteActionlessHooks.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConcreteActionlessHooks/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConditionalAfterUnconditionalPresenter": {
         "assignments": {
@@ -14910,19 +15168,9 @@
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\DetectedCsrfPresenter": {
         "assignments": {
-            "beforeCsrf": {
-                "typeString": "1",
-                "certainty": "maybe",
-                "sites": [
-                    {
-                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/DetectedCsrfPresenter.php",
-                        "line": 19
-                    }
-                ]
-            },
             "shown": {
                 "typeString": "'default'",
-                "certainty": "maybe",
+                "certainty": "happens",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/DetectedCsrfPresenter.php",
@@ -44682,7 +44930,7 @@
         "assignments": {
             "download": {
                 "typeString": "true",
-                "certainty": "maybe",
+                "certainty": "happens",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPdfPresenter.php",
@@ -44702,7 +44950,7 @@
             },
             "greeting": {
                 "typeString": "'hello'",
-                "certainty": "maybe",
+                "certainty": "happens",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPdfPresenter.php",
@@ -44722,7 +44970,7 @@
             },
             "project": {
                 "typeString": "'project'",
-                "certainty": "maybe",
+                "certainty": "happens",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPdfPresenter.php",
@@ -44732,7 +44980,7 @@
             },
             "title": {
                 "typeString": "'preview'",
-                "certainty": "maybe",
+                "certainty": "happens",
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPdfPresenter.php",

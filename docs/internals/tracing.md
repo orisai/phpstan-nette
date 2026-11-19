@@ -480,7 +480,7 @@ ancestor (an override such as `sendResponse()` too), each after its body ran whe
 it, and an action `changeAction()` or `switch()` writes is the path's action from there on, so written before the
 action step it decides which `action<Name>()` runs (`LifecycleStepsParityTest`); a presenter none names an action of runs one path for an action nothing names
 (`Lifecycle::UNKNOWN_ACTION`, whose convention template is no template the analysis knows, so the path renders what
-a step sets and nothing else, and which no condition on the action decides), unless it is abstract: the constructor, the public `inject*()` methods (name
+a step sets and nothing else, and which no condition on the action decides), abstract or not: the constructor, the public `inject*()` methods (name
 order) — after which the path's action and view are set again, as `Presenter::run()` sets them only then, so a view
 written in the constructor or an inject method has no effect (`LifecycleStepsParityTest`) —, `checkRequirements()`,
 `startup()`, `action<Action>()` of the path's action (a `switch()` re-dispatches, up to
@@ -496,6 +496,9 @@ fails a path whose action it does not list, as `AccessPolicy` does with `error()
 arguments depend on the request and leave the path running); a path aborted with a
 template, or running to the end, is sent with its view; `shutdown()` runs on every sent or
 responded path, and the sent template is rendered after it, as `TextResponse::send()` does after `run()` returns.
+A path that redirects renders nothing and takes no part in the class-wide join of what the paths register
+(`RenderContextTracer::rendering()`), unless no path sends a template; a response the trace cannot tell from a
+template render (`sendResponse()`) still takes part.
 Each path carries the lifecycle step it is in (`NetteModel::VAR_PHASE`, `Lifecycle::PHASE_*`: construct, inject,
 checkRequirements, startup, action, signal, beforeRender, render, afterRender, shutdown, and external for a method
 called from outside), set before each step; a path ending the request with a response keeps how
@@ -628,10 +631,8 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   other path runs is only possibly what the action renders.
 - A template value is typed by a scope entered for the class declaring the body: an inherited body traced for a
   subclass types `static::m()` and `$this->m()` as the declaring class's methods, not the subclass's overrides.
-- An abstract presenter with no action the analysis knows has no lifecycle path: its hooks run from outside, each in
-  its own step, and a file they set suppresses no formula. A presenter nothing names an action of runs the path of
-  an action nothing names, which is not taken as one whose lifecycle says what the class renders
-  (`isLifecycleTraced()`).
+- A presenter nothing names an action of, abstract or not, runs the path of an action nothing names, which is not
+  taken as one whose lifecycle says what the class renders (`isLifecycleTraced()`).
 - A `setFile()` in a presenter's constructor fails at runtime (the template factory is injected later,
   `LifecycleStepsParityTest`); the trace takes it as setting the file every path renders.
 

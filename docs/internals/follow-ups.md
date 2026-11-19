@@ -122,9 +122,6 @@ The allowed directions and the rules pinning them are in the [architecture overv
   and the setFile() entries (`DiscoveryResolver::resolve()`) rather than read off what each path sends;
   `orisai.nette.latte.templateMissing` is judged from the candidates (`TemplateTypeChecker::missingDiagnostics()`).
   Stage 2 also:
-  - removes the concrete/abstract asymmetry of the path for an action nothing names (`Lifecycle::UNKNOWN_ACTION`
-    runs for a concrete presenter only; ruling 2026-11-19, an abstract presenter is traced through its concrete
-    subclasses): once candidates come from what each path sends, that path adds nothing a class needs to tell apart.
   - adds the finding "an action that sends a non-template response on every path but assigns template variables or
     sets a file" (ruling 2026-11-19, not implemented). The trace already knows what decides it: per path the
     action's view and its end (`NetteModel::VAR_RESPONDED` / `VAR_RESPONDED_IN` / `VAR_RESPONDED_AT`, a path
@@ -137,10 +134,6 @@ The allowed directions and the rules pinning them are in the [architecture overv
   `sendPayload()`, `sendTemplate($other)`) keeps a `setFile()` another path of the same action runs from being
   certain when both end at the same call and step (`NetteModel::VAR_RESPONDED_AT`); telling the responses rendering
   the template apart would let it suppress the formula.
-- An abstract presenter with no action the analysis knows runs its hooks from outside. The path of an action nothing
-  names, which a concrete one runs, is not run for it: its redirects would lower the class-wide registrations its
-  layout falls back to, as they do for a presenter with actions. Excluding the paths that render nothing from the
-  class-wide join would let it run.
 - A presenter's constructor calling `getTemplate()` fails at runtime for want of the template factory
   (`LifecycleStepsParityTest`); the trace takes the paths through it as rendering. Ending them as failed would be
   exact.
