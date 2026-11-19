@@ -449,9 +449,6 @@ final class MultiContainerRegistry
 		));
 	}
 
-	/**
-	 * @param list<mixed> $values
-	 */
 	// A container computing parameters on their first read has keys no snapshot enumerates (ruling 2026-11-19).
 	private static function opened(Type $parameters): Type
 	{
@@ -466,6 +463,9 @@ final class MultiContainerRegistry
 		return $builder->getArray();
 	}
 
+	/**
+	 * @param list<mixed> $values
+	 */
 	private function mergeValueSets(array $values): Type
 	{
 		if (count($values) > 1 && $this->allArrays($values)) {
