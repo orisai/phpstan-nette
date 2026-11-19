@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Component;
 use Nette\Forms\Container as NetteContainer;
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Support\MappedTypeDefault;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
 use PhpParser\Node\Expr\MethodCall;
@@ -106,14 +107,13 @@ final class FormGetValuesDynamicReturnTypeExtension implements DynamicMethodRetu
 
 		$shape = $this->model->resolveFormShapeFromExpression($methodCall->var, $scope);
 
-		// Only no-arg getValues() applies the form's own setMappedType(): Nette resolves
-		// `$returnType ?? $this->mappedType ?? ArrayHash` there, whereas getUntrustedValues()
-		// / getUnsafeValues() default $returnType to ArrayHash and never consult mappedType.
+		$args = $methodCall->getArgs();
+		$nullGiven = count($args) === 1 && $scope->getType($args[0]->value)->isNull()->yes();
 		if (
 			$shape !== null
-			&& $methodReflection->getName() === 'getValues'
-			&& count($methodCall->getArgs()) === 0
 			&& $shape->getMappedType() !== null
+			&& ($args === [] || $nullGiven)
+			&& MappedTypeDefault::applies($methodReflection, $nullGiven)
 		) {
 			return new ObjectType($shape->getMappedType());
 		}

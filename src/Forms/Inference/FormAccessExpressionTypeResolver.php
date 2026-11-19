@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Support\MappedTypeDefault;
 use OriPhpstan\Nette\Forms\Type\FormControlType;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
@@ -348,10 +349,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				return null;
 			}
 
-			// Only no-arg getValues() applies the form's own setMappedType(); the
-			// getUntrustedValues()/getUnsafeValues() crate ignores it (Nette defaults their
-			// $returnType to ArrayHash, never consulting mappedType).
-			if ($method === 'getValues') {
+			$receiver = $scope->getType($expr->var);
+			if (
+				$receiver->hasMethod($method)->yes()
+				&& MappedTypeDefault::applies($receiver->getMethod($method, $scope), count($args) === 1)
+			) {
 				$mapped = $base->getFormShape()->getMappedType() ?? $this->mappedType($expr, $scope);
 				if ($mapped !== null) {
 					return new ObjectType($mapped);

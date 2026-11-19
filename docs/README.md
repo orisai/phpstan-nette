@@ -1267,7 +1267,7 @@ The shape of a form — its children, their classes and values — is inferred w
 - choice controls – `setItems()` narrows the value to the item keys
 - date controls – `setFormat()` selects the value type
 - containers, replicators (including kdyby/forms-replicator), wizards
-- `setMappedType(Dto::class)` and `getValues(Dto::class)` – the DTO
+- `setMappedType(Dto::class)` and `getValues(Dto::class)` – the DTO, also from `getUntrustedValues()` on nette/forms 3.2+
 - `addProtection()` – the `_token_` control
 - `getPresenter()`, `getForm()`, `lookupPath()` – not nullable when called with the default `$throw`
 - fields another class adds to a built component (`$control['form']->addText('extra')` where the control is

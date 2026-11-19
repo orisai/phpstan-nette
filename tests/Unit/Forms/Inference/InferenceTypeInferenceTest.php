@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
 use PHPStan\Testing\TypeInferenceTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function basename;
@@ -46,6 +47,14 @@ final class InferenceTypeInferenceTest extends TypeInferenceTestCase
 	{
 		if ($file === __FILE__) {
 			self::markTestSkipped('Fixtures/Type/ is empty — nothing to assert');
+		}
+
+		$versionSkip = [
+			'MappedTypeUntrustedDefault31.php' => InstalledVersionsGuard::unmetReason('nette/forms', '<3.2'),
+			'MappedTypeUntrustedDefault32.php' => InstalledVersionsGuard::unmetReason('nette/forms', '>=3.2'),
+		][basename($file)] ?? null;
+		if ($versionSkip !== null) {
+			self::markTestSkipped($versionSkip);
 		}
 
 		foreach ($this->gatherAssertTypes($file) as $args) {
