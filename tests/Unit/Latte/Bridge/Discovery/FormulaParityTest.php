@@ -14,6 +14,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PresenterFactory;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryFallbackDerivedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryFallbackMissingControl;
@@ -26,6 +27,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryPropertyNameN
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryTemplatesPathControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryVendorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\SubModule\DiscoveryDeepPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Flat\Home\FlatHomePresenter;
 use function array_map;
 use function array_merge;
 use function is_dir;
@@ -85,6 +87,24 @@ final class FormulaParityTest extends BaseTestCase
 			$presenter->formatLayoutTemplateFiles(),
 			self::mirroredLayoutCandidates($presenter),
 		);
+	}
+
+	// No templates/ directory next to the presenter nor in its parent: nette/application 3.2.3+ looks next to the
+	// presenter, earlier releases in the parent's templates/.
+	public function testVendorFormulasMatchThePresenterWithItsTemplatesInItsOwnDirectory(): void
+	{
+		$presenter = self::presenter(FlatHomePresenter::class, 'Front:FlatHome', 'detail');
+
+		self::assertSame(
+			$presenter->formatTemplateFiles(),
+			self::mirroredViewCandidates(FormulaVocabulary::VENDOR_TWO_CANDIDATE, $presenter, 'detail'),
+		);
+		self::assertSame($presenter->formatLayoutTemplateFiles(), self::mirroredLayoutCandidates($presenter));
+
+		$offered = self::mirroredOfferedViews(FormulaVocabulary::VENDOR_TWO_CANDIDATE, $presenter);
+		self::assertNotNull($offered);
+		self::assertSame(self::sameDirectoryTemplates() ? ['default', 'detail'] : [], $offered);
+		self::assertRoundTripsThroughTheFormula($presenter, $offered);
 	}
 
 	public function testSamedirSingleMatchesTheLocatorTraitReplica(): void
@@ -398,6 +418,7 @@ final class FormulaParityTest extends BaseTestCase
 			$presenterSegment,
 			$view,
 			static fn (string $path): bool => is_dir($path),
+			self::sameDirectoryTemplates(),
 		);
 	}
 
@@ -414,6 +435,7 @@ final class FormulaParityTest extends BaseTestCase
 			$presenterSegment,
 			static fn (string $path): bool => is_dir($path),
 			static fn (string $path): array => TemplateDirectoryListing::names($path),
+			self::sameDirectoryTemplates(),
 		);
 	}
 
@@ -429,7 +451,13 @@ final class FormulaParityTest extends BaseTestCase
 			$module,
 			$presenterSegment,
 			static fn (string $path): bool => is_dir($path),
+			self::sameDirectoryTemplates(),
 		);
+	}
+
+	private static function sameDirectoryTemplates(): bool
+	{
+		return InstalledVersionsGuard::satisfies('nette/application', '>=3.2.3');
 	}
 
 	/**
