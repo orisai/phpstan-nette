@@ -108,6 +108,10 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   configuration. Literal types are taken exactly as PHPStan gives them, not generalised. Where the scope-free typer
   was narrower (an inherited body typed for the traced subclass), the precision is given up and documented as a
   limitation unless it is simple to keep.
+- **A value only ever assigned one literal keeps its literal type** (2026-11-19). A flag that every traced path sets
+  to `true` is `true` in the template, not `bool`, even though a shared template then reports its checks of the flag
+  as always true or always false. The accurate type is kept; a false "always" finding means a write the trace does
+  not see, which is fixed in the trace.
 - **PHPStan's internal APIs are acceptable where no public one exists** (2026-11-18). They rarely change and are
   rarely removed without an alternative. Each use is covered by the newest-checked-PHPStan guard, so a release that
   may have changed one fails a test until it is reviewed.
