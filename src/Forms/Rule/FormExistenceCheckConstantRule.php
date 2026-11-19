@@ -20,7 +20,7 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
-use PHPStan\Rules\Rule;
+use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\Type;
 use function array_reverse;
@@ -48,9 +48,9 @@ use function count;
  * A Maybe is silent, as is a name the shape cannot walk, an unresolvable receiver and a
  * non-constant offset.
  *
- * @implements Rule<Expr>
+ * @implements MultipleNodeTypesRule<Expr>
  */
-final class FormExistenceCheckConstantRule implements Rule
+final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 {
 
 	private const OFFSET_EXISTS = 'offsetExists';
@@ -69,6 +69,11 @@ final class FormExistenceCheckConstantRule implements Rule
 	public function getNodeType(): string
 	{
 		return Expr::class;
+	}
+
+	public function getNodeTypes(): array
+	{
+		return [Isset_::class, MethodCall::class];
 	}
 
 	public function processNode(Node $node, Scope $scope): array

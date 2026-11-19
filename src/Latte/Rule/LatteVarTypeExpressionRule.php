@@ -19,7 +19,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Node\Expr\NativeTypeExpr;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Rules\IdentifierRuleError;
-use PHPStan\Rules\Rule;
+use PHPStan\Rules\MultipleNodeTypesRule;
 use Throwable;
 use function array_key_exists;
 use function count;
@@ -38,9 +38,9 @@ use function strncmp;
 // {varType} injection adds an assignment at the tag's own line. Matching by (anchor line, variable
 // name) against the token-level answer is stable across every pipeline stage.
 /**
- * @implements Rule<Node\Stmt>
+ * @implements MultipleNodeTypesRule<Node\Stmt>
  */
-final class LatteVarTypeExpressionRule implements Rule
+final class LatteVarTypeExpressionRule implements MultipleNodeTypesRule
 {
 
 	// DeclarationInjector's own carrier for a declared type - an assignment READING one is the
@@ -79,6 +79,11 @@ final class LatteVarTypeExpressionRule implements Rule
 	public function getNodeType(): string
 	{
 		return Node\Stmt::class;
+	}
+
+	public function getNodeTypes(): array
+	{
+		return [Expression::class, Foreach_::class];
 	}
 
 	/**
