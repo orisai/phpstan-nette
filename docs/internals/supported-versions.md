@@ -26,7 +26,7 @@ profile installs and nobody reviewed: installing it fails the guard.
 | `php` | 8.4 | 8.4.0 | 8.4 | 2026-11-19 |
 | `php` | 8.5 | 8.5.0 | 8.5 | 2026-11-19 |
 | `php` | 8.6 | 8.6.0 | 8.6 | 2026-11-19 |
-| `phpstan/phpstan` | 2.3 | 2.3.6 | 2.3.6 | 2026-11-17 |
+| `phpstan/phpstan` | 2.3 | 2.3.6 | 2.3.7 | 2026-11-19 |
 | `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.15 | 2026-11-18 |
 | `nikic/php-parser` | 5.9 | 5.9.0 | 5.9.0 | 2026-11-18 |
 | `latte/latte` | 2.11 | 2.11.7 | 2.11.7 | 2026-11-17 |
@@ -300,11 +300,12 @@ To review a release:
 ## Findings
 
 The review of 2026-11-18 compared the library with the installed releases of every row above (all profiles) and
-their release notes. The two newer upstream releases it found were reviewed on 2026-11-19 and are in the table now:
+their release notes. The newer upstream releases found since were reviewed on 2026-11-19 and are in the table now:
 
 | Package | Release | Result |
 |---|---|---|
 | `latte/latte` | 3.1.9 | installed in the primary set; `n:attr` names its element (`tag: 'div'`), which the eliminator drops (a named argument, not analysable below PHP 8.0); `{include …\|noescape}` in attribute and RCDATA context, URL attributes of `n:attr` and the new `HtmlHelpers` compile without findings; partial function application is refused by Latte below PHP 8.6 (corpus `expectedFail`); default corpus refreshed (45d7ec0) |
+| `phpstan/phpstan` | 2.3.7 | installed by `php-next`; type-inference fixes only (merged-call resolution and the generalization of constant arrays in `MutatingScope`, ternary arm narrowing after an assign, the left side of `??` in a condition, conditional types kept apart in `TypeCombinator::union()`, a `range()` throw type); no class or service the library reaches changed, the phar bundles the same nikic/php-parser 5.9.0; the render-facts snapshot now relativizes the vendor directory, which differs per profile |
 | `nette/caching` | 4.0.0 | allowed in `require-dev` and installed in the primary set; `DeterministicCacheNode::of()` copies every property of the bridge's node, so 4.0's `$tagRanges` reaches the print as 3.x's `$endLine` did (3525475) |
 
 Each finding: package and version, what changed, what the library does today, the proposed support.
@@ -323,7 +324,7 @@ item):
 | L6 | fixed in 89a6cc3 (a spawn pin of a harvested engine with both features) |
 | L7 | fixed in 9e4d1b7 |
 | N1 | fixed in f8d3f7e (nette/application 3.2.3+, where the branch first appears) |
-| N2 | open: the override takes the template as a parameter, and the trace has no entry point running a method with its parameter bound to the presenter's own template |
+| N2 | fixed in 64a3d9d (nette/application 3.3: a first-party `completeTemplate()` override runs on the paths that send the presenter's own template) |
 | N3 | already fixed in 85d22ee (corrections round): action, render and signal methods run as `tryCall()` |
 | N4 | `detectedCsrf()` fixed in d1f68f4, `switch()` outside an action or render method in 85d22ee; `canonicalize()`, `lastModified()` and `restoreRequest()` have both outcomes; the switch limit stays 5 and its difference from 3.3's 20 is documented (rulings 2026-11-19) |
 | N5 | handlers the presenter appends run at their points, the AJAX limitation documented; DI-wired handlers (the bridge between the application and the DI analysis): open |
