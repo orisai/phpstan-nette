@@ -114,4 +114,5 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - The rules that filtered a broad node type (`Expr`, `Stmt`) for a few node classes register for those classes only
   (`MultipleNodeTypesRule`)
 - The coordinator releases the parses and method summaries of Latte's pre-analysis discovery build between classes and
-  once the build is over, so they no longer grow its memory with the project nor raise it for the rest of the run
+  once the build is over, so they no longer grow its memory with the project nor raise it for the rest of the run; whether
+  a class renders is read off one pass over its file's methods instead of three

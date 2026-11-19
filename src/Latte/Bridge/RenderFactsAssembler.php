@@ -41,7 +41,6 @@ use function array_merge;
 use function array_pop;
 use function array_unique;
 use function array_values;
-use function assert;
 use function basename;
 use function count;
 use function dirname;
@@ -513,28 +512,61 @@ final class RenderFactsAssembler
 			return false;
 		}
 
-		return $this->hasTemplateSurface($classReflection)
-			|| $this->callsCreateTemplate($classReflection, $ownFile)
-			|| $this->usesAnEngine($classReflection, $ownFile)
-			|| $this->callsALocatedMethod($classReflection, $ownFile);
+		if ($this->hasTemplateSurface($classReflection)) {
+			return true;
+		}
+
+		$methods = $this->callsAndInstantiations($ownFile);
+
+		return $this->callsCreateTemplate($classReflection, $methods)
+			|| $this->usesAnEngine($classReflection, $methods)
+			|| $this->callsALocatedMethod($classReflection, $methods);
 	}
 
-	private function callsALocatedMethod(ClassReflection $classReflection, string $file): bool
+	// The calls and the instantiations of each method of the file, in their order, found in one pass for the checks.
+
+	/**
+	 * @return list<array{calls: list<MethodCall|StaticCall>, news: list<New_>}>
+	 */
+	private function callsAndInstantiations(string $file): array
 	{
-		$locators = $this->locators;
+		$methods = [];
 		foreach ($this->summaries->methodNodesByLine($file) as $method) {
+			$calls = [];
+			$news = [];
 			foreach ((new NodeFinder())->find(
 				$method,
-				static fn (Node $node): bool => ($node instanceof MethodCall || $node instanceof StaticCall)
-					&& $node->name instanceof Identifier
-					&& $locators->locates($node->name->toString()),
-			) as $call) {
-				if (!$call instanceof MethodCall && !$call instanceof StaticCall) {
+				static fn (Node $node): bool => $node instanceof MethodCall
+					|| $node instanceof StaticCall
+					|| $node instanceof New_,
+			) as $node) {
+				if ($node instanceof New_) {
+					$news[] = $node;
+				} elseif ($node instanceof MethodCall || $node instanceof StaticCall) {
+					$calls[] = $node;
+				}
+			}
+
+			$methods[] = ['calls' => $calls, 'news' => $news];
+		}
+
+		return $methods;
+	}
+
+	/**
+	 * @param list<array{calls: list<MethodCall|StaticCall>, news: list<New_>}> $methods
+	 */
+	private function callsALocatedMethod(ClassReflection $classReflection, array $methods): bool
+	{
+		$locators = $this->locators;
+		foreach ($methods as ['calls' => $calls]) {
+			foreach ($calls as $call) {
+				if (!$call->name instanceof Identifier || !$locators->locates($call->name->toString())) {
 					continue;
 				}
 
 				$target = $this->calls->resolve($call, $classReflection, $classReflection);
-				if ($target === null && $call instanceof MethodCall && $call->name instanceof Identifier) {
+				if ($target === null && $call instanceof MethodCall) {
 					$receiver = $this->recognizer->classOfReceiverExpr($call->var, $classReflection, $classReflection);
 					if ($receiver === null) {
 						return true;
@@ -604,7 +636,11 @@ final class RenderFactsAssembler
 	}
 
 	// A class rendering through a Latte engine of its own - created in place or held in a property.
-	private function usesAnEngine(ClassReflection $classReflection, string $file): bool
+
+	/**
+	 * @param list<array{calls: list<MethodCall|StaticCall>, news: list<New_>}> $methods
+	 */
+	private function usesAnEngine(ClassReflection $classReflection, array $methods): bool
 	{
 		$engine = new ObjectType(LatteEngine::class);
 		foreach ($classReflection->getNativeReflection()->getProperties() as $property) {
@@ -618,8 +654,8 @@ final class RenderFactsAssembler
 			}
 		}
 
-		foreach ($this->summaries->methodNodesByLine($file) as $method) {
-			foreach ((new NodeFinder())->findInstanceOf($method, New_::class) as $new) {
+		foreach ($methods as ['news' => $news]) {
+			foreach ($news as $new) {
 				if (!$new->class instanceof Name) {
 					continue;
 				}
@@ -648,16 +684,13 @@ final class RenderFactsAssembler
 			);
 	}
 
-	private function callsCreateTemplate(ClassReflection $classReflection, string $file): bool
+	/**
+	 * @param list<array{calls: list<MethodCall|StaticCall>, news: list<New_>}> $methods
+	 */
+	private function callsCreateTemplate(ClassReflection $classReflection, array $methods): bool
 	{
-		foreach ($this->summaries->methodNodesByLine($file) as $method) {
-			$calls = (new NodeFinder())->find(
-				$method,
-				static fn (Node $candidate): bool => $candidate instanceof MethodCall || $candidate instanceof StaticCall,
-			);
-
+		foreach ($methods as ['calls' => $calls]) {
 			foreach ($calls as $call) {
-				assert($call instanceof MethodCall || $call instanceof StaticCall);
 				if ($this->recognizer->isTrustedCreateTemplateCall($call, $classReflection, $classReflection)) {
 					return true;
 				}
