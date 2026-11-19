@@ -341,6 +341,38 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 		}
 	}
 
+	public function testWalksReleasedAfterEveryClassBuildTheSameIndexAndNothingIsKeptAfterTheBuild(): void
+	{
+		$dir = $this->scratchDir();
+
+		try {
+			/** @var Parser $parser */
+			$parser = self::getContainer()->getService('currentPhpVersionRichParser');
+			$snapshots = [];
+			foreach ([0, 100_000] as $keptFiles) {
+				$summaries = new MethodSummaries($parser);
+				$storeDir = $dir . '/store-' . $keptFiles;
+				$this->builder(
+					$storeDir,
+					$dir . '/scratch-' . $keptFiles,
+					[$this->appRoot()],
+					null,
+					null,
+					$summaries,
+					$keptFiles,
+				)->build();
+
+				self::assertSame(0, $summaries->filesReadSinceRelease());
+				$snapshots[$keptFiles] = $this->snapshot($storeDir);
+			}
+
+			self::assertNotSame([], $snapshots[0]);
+			self::assertSame($snapshots[100_000], $snapshots[0]);
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
 	/**
 	 * @param list<string> $paths
 	 */
@@ -349,20 +381,23 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 		string $scratchDir,
 		array $paths,
 		?LatteUniverse $universe = null,
-		?FileExcluder $fileExcluder = null
+		?FileExcluder $fileExcluder = null,
+		?MethodSummaries $summaries = null,
+		int $keptFiles = 0
 	): PreAnalysisIndexBuilder
 	{
 		return new PreAnalysisIndexBuilder(
 			$paths,
 			new DiscoveryStore($storeDir),
-			$this->recordSource($scratchDir),
+			$this->recordSource($scratchDir, $summaries),
 			self::createReflectionProvider(),
 			$universe ?? new LatteUniverse([], $scratchDir),
 			$fileExcluder,
+			$keptFiles,
 		);
 	}
 
-	private function recordSource(string $scratchDir): DiscoveryRecordSource
+	private function recordSource(string $scratchDir, ?MethodSummaries $summaries = null): DiscoveryRecordSource
 	{
 		$fixturesRoot = realpath(__DIR__ . '/../Fixtures');
 		self::assertNotFalse($fixturesRoot);
@@ -382,7 +417,7 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 			),
 			new RenderFactsAssembler(
 				self::createReflectionProvider(),
-				new MethodSummaries($parser),
+				$summaries ?? new MethodSummaries($parser),
 				[$this->appRoot()],
 				$templateFactoryDefault,
 				$discoveryResolver,

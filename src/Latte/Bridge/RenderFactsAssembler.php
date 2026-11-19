@@ -158,10 +158,12 @@ final class RenderFactsAssembler
 		return $this->discoveryResolver->relativize($file);
 	}
 
-	// Frees what the walks parsed and summarized; a later walk reads it again.
-	public function release(): void
+	// Frees what the walks parsed and summarized once they read more files than kept; a later walk reads it again.
+	public function release(int $keptFiles = 0): void
 	{
-		$this->tracer->release();
+		if ($this->summaries->filesReadSinceRelease() > $keptFiles) {
+			$this->tracer->release();
+		}
 	}
 
 	public function factsFor(string $className): PhpRenderFacts

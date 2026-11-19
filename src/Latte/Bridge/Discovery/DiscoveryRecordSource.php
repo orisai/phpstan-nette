@@ -27,9 +27,9 @@ final class DiscoveryRecordSource
 		return $this->walk->scriptName($file);
 	}
 
-	public function release(): void
+	public function release(int $keptFiles = 0): void
 	{
-		$this->walk->release();
+		$this->walk->release($keptFiles);
 	}
 
 	public function factsFor(string $className): PhpRenderFacts

@@ -32,6 +32,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use function array_key_exists;
 use function assert;
+use function count;
 use function is_array;
 use function is_string;
 use function ltrim;
@@ -79,6 +80,8 @@ final class MethodSummaries
 
 	/** @var array<string, array<int, array<mixed>>> */
 	private array $collected = [];
+
+	private int $keptByRelease = 0;
 
 	/**
 	 * @param list<string> $analysedPaths
@@ -261,9 +264,15 @@ final class MethodSummaries
 		$this->scriptNodes = [];
 		$this->summaries = [];
 		$this->collected = [];
+		$this->keptByRelease = count($this->parsed);
 		if ($this->parser instanceof RetainingParser) {
 			$this->parser->release();
 		}
+	}
+
+	public function filesReadSinceRelease(): int
+	{
+		return count($this->parsed) - $this->keptByRelease;
 	}
 
 	/**
