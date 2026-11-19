@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LiteralAssignmentPresenter;
 use function dirname;
 use function is_array;
@@ -24,6 +25,8 @@ use function unserialize;
 // files the pass depended on keep their content, and a pass computes them again once one does not.
 final class ScopeValueTyperCacheTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	private string $cacheDirectory;
 
