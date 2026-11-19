@@ -16,6 +16,8 @@ use function array_merge;
 final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 {
 
+	private const UNVALIDATED_TIP = 'Outside a validated context Nette does not convert the value and an empty one stays as it is, so the typed write throws TypeError. Take the values as an array or ArrayHash instead (getValues(\'array\'), getValues()).';
+
 	/** @return FormValuesMappedTypeRule */
 	protected function getRule(): Rule
 	{
@@ -53,6 +55,11 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 				]),
 				[
 					[
+						'Mapping form values to Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoGood may fail here: field age has value type int|string|null, which is not accepted by property age (int|null).',
+						22,
+						self::UNVALIDATED_TIP,
+					],
+					[
 						'Form field age maps to non-public property Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoNonPublic::$age, which Nette cannot write to.',
 						32,
 					],
@@ -66,6 +73,11 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 						'It is not instantiable.',
 					],
 					[
+						'Mapping form values to Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoConstructor may fail here: field age has value type int|string|null, which is not accepted by constructor parameter age (int|null).',
+						47,
+						self::UNVALIDATED_TIP,
+					],
+					[
 						'Form field age has no matching constructor parameter on mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoConstructorMissingParam (it would be passed as an unknown named argument).',
 						52,
 					],
@@ -77,6 +89,11 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 						'Mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoUninitializedRequired has typed property $missing with no default, but the form has no matching field.',
 						58,
 						'The property is left uninitialized.',
+					],
+					[
+						'Mapping form values to Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoUninitializedRequired may fail here: field age has value type int|string|null, which is not accepted by property age (int|null).',
+						58,
+						self::UNVALIDATED_TIP,
 					],
 				],
 			),
@@ -98,17 +115,19 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 			[__DIR__ . '/Fixtures/Rule/MappedTypeEnum.php'],
 			array_merge(
 				$converted ? [] : [
-					["Form field kind has value type 'a'|'b'|null, which is not accepted by property kind of mapped type $dto ($kind|null).", 31],
+					["Form field kind has value type 'a'|'b', which is not accepted by property kind of mapped type $dto ($kind|null).", 31],
 					["Form field number has value type 1|2|null, which is not accepted by property number of mapped type $dto ($number|null).", 31],
 				],
-				[
-					["Form field kind has value type 'a'|'b'|null, which is not accepted by constructor parameter kind of mapped type $constructorDto ($kind).", 32],
+				$converted ? [
+					["Mapping form values to $constructorDto may fail here: field kind has value type $kind|null, which is not accepted by constructor parameter kind ($kind).", 32, self::UNVALIDATED_TIP],
+				] : [
+					["Form field kind has value type 'a'|'b', which is not accepted by constructor parameter kind of mapped type $constructorDto ($kind).", 32],
 				],
 				$converted ? [] : [
 					["Form field number has value type 1|2|null, which is not accepted by constructor parameter number of mapped type $constructorDto ($number|null).", 32],
 				],
 				[
-					["Form field kind has value type 'a'|'c'|null, which is not accepted by property kind of mapped type $dto ($kind|null).", 37],
+					["Form field kind has value type 'a'|'c', which is not accepted by property kind of mapped type $dto ($kind|null).", 37],
 					["Form field number has value type string, which is not accepted by property number of mapped type $dto ($number|null).", 37],
 				],
 			),
@@ -158,8 +177,14 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 			[__DIR__ . '/Fixtures/Rule/MappedTypePhpdoc.php'],
 			[
 				[
-					'Form field name has value type string, which is not accepted by property name of mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoPhpdocNarrow (non-empty-string).',
+					'Form field name has value type string, which the PHPDoc type of property name of mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoPhpdocNarrow (non-empty-string) does not allow.',
 					22,
+					'Nette checks only the native type string: the mapped object would hold a value its PHPDoc type forbids.',
+				],
+				[
+					'Mapping form values to Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoPhpdocNarrow may fail here: field age has value type int|string|null, which is not accepted by property age (int|null).',
+					22,
+					self::UNVALIDATED_TIP,
 				],
 			],
 		);
@@ -187,6 +212,35 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 					],
 				],
 			),
+		);
+	}
+
+	public function testTheMappingIsCheckedInTheContextItRunsIn(): void
+	{
+		$ns = 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\\';
+		$unvalidated = self::UNVALIDATED_TIP;
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/MappedTypeContexts.php'],
+			[
+				["Mapping form values to {$ns}MappedDtoInt may fail here: field n has value type int|string|null, which is not accepted by property n (int).", 15, $unvalidated],
+				["Mapping form values to {$ns}MappedDtoInt may fail here: field n has value type int|string|null, which is not accepted by property n (int).", 18, $unvalidated],
+				["Mapping form values to {$ns}MappedDtoInt may fail here: field n has value type int|string|null, which is not accepted by property n (int).", 17, $unvalidated],
+				[
+					"Form field n has value type int, which the PHPDoc type of property n of mapped type {$ns}MappedDtoPositive (int<1, max>) does not allow.",
+					45,
+					'Nette checks only the native type int: the mapped object would hold a value its PHPDoc type forbids.',
+				],
+				[
+					"Form field n is omitted from the values, so typed property \$n of mapped type {$ns}MappedDtoPair, which has no default, is left uninitialized.",
+					54,
+					'A disabled or omitted control is not written into the mapped object.',
+				],
+				[
+					"Form field m may be missing from the values, so typed property \$m of mapped type {$ns}MappedDtoPair, which has no default, may be left uninitialized.",
+					54,
+					'The control is added or kept in the values on some paths only.',
+				],
+			],
 		);
 	}
 

@@ -8,6 +8,8 @@ use Nette\Forms\Container;
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form;
 use Nette\InvalidStateException;
+use ReflectionObject;
+use TypeError;
 use function array_keys;
 use function array_map;
 use function assert;
@@ -208,6 +210,74 @@ final class ParityForms
 		$form->fireEvents();
 
 		return $seen;
+	}
+
+	/**
+	 * @param array<mixed>|null $httpData
+	 * @return array{getValues: string, untrustedBeforeValidation: string, untrustedAfterValidation: string}
+	 */
+	public static function intMapping(?array $httpData): array
+	{
+		$mapped = static function (callable $map): string {
+			$warned = false;
+			set_error_handler(static function () use (&$warned): bool {
+				$warned = true;
+
+				return true;
+			});
+			try {
+				$map();
+				$result = 'mapped';
+			} catch (TypeError $e) {
+				$result = 'TypeError';
+			} finally {
+				restore_error_handler();
+			}
+
+			return ($warned ? 'warning, ' : '') . $result;
+		};
+		$form = static function () use ($httpData): Form {
+			$form = new ParitySubmittedForm($httpData);
+			$form->addText('n')->addRule(Form::Integer);
+
+			return $form;
+		};
+
+		return [
+			'getValues' => $mapped(static fn () => $form()->getValues(ParityIntDto::class)),
+			'untrustedBeforeValidation' => $mapped(static fn () => $form()->getUntrustedValues(ParityIntDto::class)),
+			'untrustedAfterValidation' => $mapped(static function () use ($form) {
+				$validated = $form();
+				$validated->isValid();
+
+				return $validated->getUntrustedValues(ParityIntDto::class);
+			}),
+		];
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public static function uninitializedByMapping(): array
+	{
+		$form = new ParitySubmittedForm(
+			['kept' => '1', 'omitted' => '2', 'disabled' => '3', 'outOfScope' => '4', 'save' => 'x'],
+		);
+		$form->addInteger('kept');
+		$form->addInteger('omitted')->setOmitted();
+		$form->addInteger('disabled')->setDisabled();
+		$form->addInteger('outOfScope');
+		$form->addSubmit('save')->setValidationScope([$form['kept']]);
+		$values = $form->getValues(ParityPartialDto::class);
+		assert($values instanceof ParityPartialDto);
+		$unset = [];
+		foreach ((new ReflectionObject($values))->getProperties() as $property) {
+			if (!$property->isInitialized($values)) {
+				$unset[] = $property->getName();
+			}
+		}
+
+		return $unset;
 	}
 
 }

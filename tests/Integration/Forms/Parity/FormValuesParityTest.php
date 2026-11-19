@@ -173,6 +173,31 @@ final class FormValuesParityTest extends BaseTestCase
 		);
 	}
 
+	public function testAMappingToANativeIntFailsWhereTheValueIsNotConverted(): void
+	{
+		self::assertSame(
+			['getValues' => 'TypeError', 'untrustedBeforeValidation' => 'TypeError', 'untrustedAfterValidation' => 'TypeError'],
+			ParityForms::intMapping(null),
+		);
+		self::assertSame(
+			['getValues' => 'warning, TypeError', 'untrustedBeforeValidation' => 'TypeError', 'untrustedAfterValidation' => 'TypeError'],
+			ParityForms::intMapping(['n' => 'x']),
+		);
+		self::assertSame(
+			['getValues' => 'mapped', 'untrustedBeforeValidation' => 'TypeError', 'untrustedAfterValidation' => 'mapped'],
+			ParityForms::intMapping(['n' => '5']),
+		);
+		self::assertSame(
+			['getValues' => 'TypeError', 'untrustedBeforeValidation' => 'TypeError', 'untrustedAfterValidation' => 'TypeError'],
+			ParityForms::intMapping(['n' => '']),
+		);
+	}
+
+	public function testAMappingLeavesThePropertiesOfOmittedAndUnscopedControlsUninitialized(): void
+	{
+		self::assertSame(['omitted', 'disabled', 'outOfScope', 'absent'], ParityForms::uninitializedByMapping());
+	}
+
 	/**
 	 * @param array<string, mixed> $values
 	 * @return array<string, string>

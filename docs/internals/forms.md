@@ -1311,7 +1311,8 @@ $form->addText('i')->setNullable()->addRule(Form::Integer); // => int|string|nul
 $form->addText('i')->setRequired()->addRule(Form::Integer); // => int|string; int when validated
 ```
 
-The mapped-type check (`setMappedType()`) compares the validated type, the one a mapping in `onSuccess` receives.
+The mapped-type check (`setMappedType()`) compares the validated type, the one a mapping in `onSuccess` receives; a
+mapping outside a validated context is checked against the unconverted value (see the mapped-type finding below).
 
 A **conditional** rule may not run, so it widens instead of casting; `endCondition()` returns to unconditional:
 
@@ -2516,8 +2517,16 @@ Beyond inference, a few rules flag misuse:
   class is `#[AllowDynamicProperties]`) or no matching constructor parameter; a **required member is left unset** (a
   constructor parameter with no field, or a typed property with no default and no field — Nette leaves it uninitialized,
   so the first read throws *"must not be accessed before initialization"*); the target property is non-public/read-only;
-  or a field's value type is not accepted by the property's declared type. The check uses the property's phpdoc type, so
-  a possibly-empty `string` field mapped into a `non-empty-string` property is reported. A backed-enum target
+  or a field's validated value type is not accepted by the property's native type (`mappedTypeWrite`: Nette's typed write
+  throws `TypeError`). A value the native type takes but the PHPDoc type forbids — a possibly-empty `string` into a
+  `non-empty-string` property — is `mappedTypePhpDocWrite`: Nette does not check it, the object holds the value. Outside a
+  validated context (`getValues(Dto::class)` and `getUntrustedValues(Dto::class)` anywhere but `onSuccess` and after
+  `isValid()`, and `getValues()` of a form mapped by `setMappedType()` there) the unconverted value — `'x'` or `''` for an
+  `int` — is checked against the native type too (`possiblyMappedTypeWrite`, tip: take the array or `ArrayHash` values).
+  A typed property without default of a disabled or omitted control is left uninitialized (`mappedTypeWrite`), of a
+  control present or kept on some paths only possibly (`possiblyMappedTypeWrite`). `FormValuesParityTest` pins the
+  runtime on every nette/forms line. Not modelled: a submit button's `setValidationScope()`, whose unscoped controls
+  `getValues()` leaves uninitialized too. A backed-enum target
   accepts a field whose every non-null value is one of its cases (nette/forms 3.2.4+ converts it; from 3.2.10 an
   int-backed case also from a numeric string); a field that may hold another value is reported, because Nette leaves
   it raw and the typed write fails. Nested containers and self-mapped replicator items recurse to any depth.
