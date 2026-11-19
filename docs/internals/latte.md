@@ -1997,9 +1997,10 @@ All of them need `orisai.nette.latte.enabled`; the four Latte-side ones addition
 - **`orisai.nette.latte.templateMissing`** (template side, hosted on the renderer's first linked template) —
   `No template file found for Acme\Module\FooPresenter::bar (tried: templates/Foo/bar.latte,
   templates/Foo.bar.latte).` The runtime-500 catch: every candidate missing, for a view that
-  *provably* reaches file resolution (an explicit `setFile`/convention write, or a `render<View>`
-  hook that does not always terminate — an `action<View>` alone proves nothing, it may redirect or
-  send JSON first). Opaque discovery, an open view set and abstract renderers all skip.
+  reaches file resolution: an explicit `setFile`/convention write, or a traced path sending the view's template
+  with no file set (a render context of the view that is conventional) — an action or render method that redirects
+  or sends another response on every path sends none, whatever methods the view has. Opaque discovery, an open view
+  set and abstract renderers all skip.
 - **`orisai.nette.latte.templateTypeRequired`** (template side, opt-in) — `Template has no {templateType} and
   renderer Acme\Module\FooPresenter pairs the default template class.` Behind
   `orisai.nette.latte.templateTypeRequired` (default **off**): it is a

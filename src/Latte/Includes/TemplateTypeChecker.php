@@ -12,11 +12,9 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
-use OriPhpstan\Nette\Latte\Bridge\ViewFact;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Reflection\ReflectionProvider;
-use function array_fill_keys;
 use function array_key_exists;
 use function array_keys;
 use function array_map;
@@ -26,13 +24,11 @@ use function count;
 use function dirname;
 use function implode;
 use function in_array;
-use function is_string;
 use function ksort;
 use function lcfirst;
 use function sort;
 use function sprintf;
 use function strncmp;
-use function strpos;
 use function strrpos;
 use function substr;
 use const SORT_STRING;
@@ -90,9 +86,6 @@ final class TemplateTypeChecker
 
 	public const REFLECTION_PROVIDER_SERVICE_NAME = 'reflectionProvider';
 
-	// A view seed's own source method name; the render dispatch's entry point for that view.
-	private const RENDER_METHOD_PREFIX = 'render';
-
 	private const LATTE_SUFFIX = '.latte';
 
 	// The fallback rungs of SP1's template-class ladder - never a walked observation, so a verdict
@@ -133,9 +126,6 @@ final class TemplateTypeChecker
 	/** @var list<array{class: string, name: string}> */
 	private array $conventionNameSites = [];
 
-	/** @var array<string, true> */
-	private array $terminatingRenderMethods = [];
-
 	/**
 	 * @param list<string> $firstPartyPaths
 	 */
@@ -172,14 +162,12 @@ final class TemplateTypeChecker
 	 * @param list<string> $analysedTemplates
 	 * @param list<array{path: string, class: string|null, line: int}> $templateTypeDeclarations
 	 * @param list<array{class: string, name: string}> $conventionNameSites
-	 * @param list<string> $terminatingRenderMethods
 	 * @return list<array{file: string, diagnostic: Diagnostic}>
 	 */
 	public function checkAggregate(
 		array $analysedTemplates,
 		array $templateTypeDeclarations,
-		array $conventionNameSites,
-		array $terminatingRenderMethods
+		array $conventionNameSites
 	): array
 	{
 		if (!$this->enabled || !$this->discoveryStoreEnabled) {
@@ -196,7 +184,6 @@ final class TemplateTypeChecker
 		}
 
 		$this->conventionNameSites = $conventionNameSites;
-		$this->terminatingRenderMethods = array_fill_keys($terminatingRenderMethods, true);
 		$this->liveTemplates = null;
 		$this->firstLinkedTemplates = null;
 
@@ -410,7 +397,7 @@ final class TemplateTypeChecker
 		foreach ($discovery->getViewCandidates() as $view => $candidates) {
 			if (
 				$candidates === []
-				|| !$this->resolvesATemplateFile($className, $facts->getViews()[$view] ?? null, $candidates)
+				|| !self::resolvesATemplateFile($facts, (string) $view, $candidates)
 			) {
 				continue;
 			}
@@ -439,19 +426,14 @@ final class TemplateTypeChecker
 		return $diagnostics;
 	}
 
-	// A view only PROVABLY reaches template-file resolution when the renderer wrote a file for it
-	// explicitly (a setFile/convention candidate - that write happened, whatever comes after) or
-	// when the presenter defines the render<View> dispatch hook the vendor calls right before
-	// sendTemplate(). An action<View>-only view proves nothing: the action may redirect, forward,
-	// sendJson or terminate long before formatTemplateFiles() is ever consulted. The render side is
-	// held to the SAME standard - a render<View> whose body always terminates (PHPStan's own
-	// earlyTerminatingMethodCalls vocabulary, collected per method) never returns to the dispatch
-	// either, so its existence proves nothing. OPEN, never false-close.
+	// A view reaches the template file resolution when the renderer wrote a file for it (a setFile or convention
+	// candidate: that write happened, whatever comes after) or when a traced path sends its template with no file set:
+	// an action or render method that responds or redirects on every path sends none.
 
 	/**
 	 * @param list<CandidatePath> $candidates
 	 */
-	private function resolvesATemplateFile(string $className, ?ViewFact $viewFact, array $candidates): bool
+	private static function resolvesATemplateFile(PhpRenderFacts $facts, string $view, array $candidates): bool
 	{
 		foreach ($candidates as $candidate) {
 			if ($candidate->getKind() !== CandidatePath::KIND_FORMULA) {
@@ -459,44 +441,13 @@ final class TemplateTypeChecker
 			}
 		}
 
-		if ($viewFact === null) {
-			return false;
-		}
-
-		foreach ($viewFact->getSources() as $source) {
-			if (
-				is_string($source)
-				&& strpos($source, self::RENDER_METHOD_PREFIX) === 0
-				&& !$this->alwaysTerminates($className, $source)
-			) {
+		foreach ($facts->getRenderContexts() as $context) {
+			if ($context->getView() === $view && $context->isConventional()) {
 				return true;
 			}
 		}
 
 		return false;
-	}
-
-	// Keyed by the method's DECLARING class, so an inherited render hook is recognized through the
-	// class that actually declares its body - the class the collector saw it in.
-	private function alwaysTerminates(string $className, string $methodName): bool
-	{
-		if ($this->terminatingRenderMethods === []) {
-			return false;
-		}
-
-		$reflectionProvider = $this->reflectionProvider();
-		if (!$reflectionProvider->hasClass($className)) {
-			return false;
-		}
-
-		$native = $reflectionProvider->getClass($className)->getNativeReflection();
-		if (!$native->hasMethod($methodName)) {
-			return false;
-		}
-
-		$declaring = $native->getMethod($methodName)->getDeclaringClass()->getName();
-
-		return array_key_exists($declaring . '::' . $methodName, $this->terminatingRenderMethods);
 	}
 
 	/**

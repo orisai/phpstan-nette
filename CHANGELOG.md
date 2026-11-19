@@ -93,7 +93,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   that run them, in the lifecycle step each runs in, instead of a class-wide phase classification; the signal wiring
   the trace runs comes from a per-body pass of the tracing core, and a view a `setView()` writes is reached from the
   path writing it rather than traced as an action of its own; the template class and the control `createTemplate()`
-  is given are read off the methods the trace runs, and the render facts follow no call of their own
+  is given are read off the methods the trace runs, and the render facts follow no call of their own; whether a view
+  reaches the template file resolution for `orisai.nette.latte.templateMissing` is read off the paths that send its
+  template, replacing the collector of always-terminating render methods
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included

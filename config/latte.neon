@@ -815,15 +815,6 @@ services:
 			guard: @orisai.nette.configurationGuard
 		tags: [phpstan.collector]
 
-	# Always-terminating render<View> hooks (PHPStan's own earlyTerminatingMethodCalls vocabulary),
-	# the render-side half of orisai.nette.latte.templateMissing's evidence gate.
-	latteTerminatingRenderCollector:
-		class: OriPhpstan\Nette\Latte\Rule\LatteTerminatingRenderCollector
-		arguments:
-			guard: @orisai.nette.configurationGuard
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
-		tags: [phpstan.collector]
-
 	# Each analysed template's own {templateType} declaration, the one aggregate-stage input that is
 	# a property of the template's own bytes - the finalizer has no parser memo to read it from.
 	latteTemplateTypeDeclarationCollector:
