@@ -315,6 +315,9 @@ parameters:
 			identifier: phpstanApi.classConstant
 			path: ../tests/Toolkit/ScopeValueTypers.php
 		-
+			identifier: phpstanApi.classConstant
+			path: ../tests/Unit/Latte/Bridge/Tracing/ScopeValueTyperTest.php
+		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Cache/SimplifiedAstNameScopeCache.php
 		# The shared rich parse asks PHPStan's path routing which files it analyses, and its tests build that routing and
