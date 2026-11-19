@@ -107,6 +107,19 @@ final class FormulaParityTest extends BaseTestCase
 		self::assertRoundTripsThroughTheFormula($presenter, $offered);
 	}
 
+	public function testVendorLayoutWalkMatchesFormatLayoutTemplateFilesForALayoutTheCodeSets(): void
+	{
+		foreach (['admin', '/abs/path/@custom.latte'] as $layout) {
+			$presenter = self::presenter(DiscoveryDeepPresenter::class, 'Fixture:Sub:Deep', 'detail');
+			$presenter->setLayout($layout);
+
+			self::assertSame(
+				$presenter->formatLayoutTemplateFiles(),
+				self::mirroredLayoutCandidates($presenter, $layout),
+			);
+		}
+	}
+
 	public function testSamedirSingleMatchesTheLocatorTraitReplica(): void
 	{
 		$presenter = self::presenter(DiscoveryLocatorPresenter::class, 'Fixture:DiscoveryLocator', 'default');
@@ -442,7 +455,7 @@ final class FormulaParityTest extends BaseTestCase
 	/**
 	 * @return list<string>
 	 */
-	private static function mirroredLayoutCandidates(Presenter $presenter): array
+	private static function mirroredLayoutCandidates(Presenter $presenter, string $layout = 'layout'): array
 	{
 		[$module, $presenterSegment] = Helpers::splitName(self::nameOf($presenter));
 
@@ -452,6 +465,7 @@ final class FormulaParityTest extends BaseTestCase
 			$presenterSegment,
 			static fn (string $path): bool => is_dir($path),
 			self::sameDirectoryTemplates(),
+			$layout,
 		);
 	}
 

@@ -11,6 +11,7 @@ use OriPhpstan\Nette\NetteTracing\NetteModel;
 use function array_flip;
 use function array_key_first;
 use function count;
+use function in_array;
 use function strlen;
 use function strncmp;
 use function strrpos;
@@ -57,6 +58,9 @@ final class LifecycleSiteFacts
 		MutationFact::PHASE_SHUTDOWN => MutationFact::EFFECTIVE_NO,
 		MutationFact::PHASE_OUTSIDE => MutationFact::EFFECTIVE_MAYBE,
 	];
+
+	/** @var list<string|null> */
+	private array $layouts = [];
 
 	/** @var list<SetFileFact> */
 	private array $setFiles = [];
@@ -130,6 +134,14 @@ final class LifecycleSiteFacts
 			}
 
 			$phase = self::earliest($phases, $order);
+			if ($site['kind'] === MutationFact::KIND_SET_LAYOUT) {
+				if ($presenter && !in_array($site['argument'], $facts->layouts, true)) {
+					$facts->layouts[] = $site['argument'];
+				}
+
+				continue;
+			}
+
 			if ($site['kind'] === MutationFact::KIND_SET_FILE || $site['kind'] === LatteTraceHooks::SITE_RENDER) {
 				$facts->fileSite($presenter, $site, $states, $runs[$id], $order, $conventionPath, $phase);
 
@@ -175,6 +187,17 @@ final class LifecycleSiteFacts
 	public function getSetFiles(): array
 	{
 		return $this->setFiles;
+	}
+
+	// The layouts a setLayout() some traced path runs names, null for a dynamic one. The layout is looked for when the
+	// template renders, after every step, so any call counts.
+
+	/**
+	 * @return list<string|null>
+	 */
+	public function getLayouts(): array
+	{
+		return $this->layouts;
 	}
 
 	/**

@@ -15,6 +15,10 @@ final class MutationFact
 
 	public const KIND_SET_FILE = 'setFile';
 
+	// Presenter::setLayout() with a literal name or path, or a dynamic one; a lifecycle site of the layouts, never a
+	// MutationFact of its own.
+	public const KIND_SET_LAYOUT = 'setLayout';
+
 	// The renderer's createTemplate(), which builds the template the lifecycle steps then see.
 	public const PHASE_CREATE_TEMPLATE = 'createTemplate';
 

@@ -53,7 +53,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`latte.engineLoader`, Latte 3 extensions harvested, filter loaders asked), from `{templateType}` customs and from
   render-time registrations; names spelled in another case and names only possibly defined have their own
   identifiers
-- Latte: discovery linking templates to the presenters and controls rendering them (`latte.discovery.*`, formulas for
+- Latte: discovery linking templates to the presenters and controls rendering them, with the layouts `setLayout()` sets
+  and nette/application 3.2's templates next to the presenter (`latte.discovery.*`, formulas for
   your own conventions, `latte.firstPartyPaths`): template factory variables (`latte.templateFactoryContainerLoader`)
   and `#[TemplateVariable]` properties provided, template class pairing, missing and orphan templates and unavailable
   providers reported, and `setView()` and `changeAction()` naming a view or an action that does not exist

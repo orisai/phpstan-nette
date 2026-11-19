@@ -18,7 +18,11 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
@@ -656,6 +660,14 @@ final class LatteTraceHooks implements TraceHooks
 			))];
 		}
 
+		if (
+			$result === null
+			&& strtolower($target->getName()) === 'setlayout'
+			&& $target->getDeclaringClass()->getName() === Presenter::class
+		) {
+			$result = $this->layoutSet($call, $frame, $state);
+		}
+
 		if ($result === null || $result[0] === Flow::NEXT) {
 			return $result;
 		}
@@ -674,6 +686,35 @@ final class LatteTraceHooks implements TraceHooks
 		}
 
 		return [$bucket, $ended->withDomain($domain)];
+	}
+
+	// Presenter::setLayout(): a layout the template's {layout auto} looks for besides the default one; false disables it
+	// and true names no layout file anyone writes, so neither is a site.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array{string, PathState}|null
+	 */
+	private function layoutSet($call, Frame $frame, PathState $state): ?array
+	{
+		$first = $call->args[0] ?? null;
+		$value = $first instanceof Arg ? $first->value : null;
+		if ($value instanceof ConstFetch && in_array($value->name->toLowerString(), ['false', 'true'], true)) {
+			return null;
+		}
+
+		$domain = $state->getDomain();
+		assert($domain instanceof TemplateTraceState);
+
+		return [Flow::NEXT, $state->withDomain($this->sited(
+			$domain,
+			MutationFact::KIND_SET_LAYOUT,
+			$call,
+			$frame,
+			$state,
+			$value instanceof String_ ? $value->value : null,
+			null,
+		))];
 	}
 
 	// A setView(), changeAction(), switch(), setFile() or a render with a file argument the path ran, in the lifecycle

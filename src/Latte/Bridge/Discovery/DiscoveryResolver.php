@@ -18,6 +18,7 @@ use ReflectionProperty;
 use Throwable;
 use function array_diff_key;
 use function array_flip;
+use function array_merge;
 use function array_shift;
 use function array_values;
 use function explode;
@@ -50,6 +51,8 @@ final class DiscoveryResolver
 
 	// The opaque reason prefix for an abstract class whose convention method is abstract; "<method> on <class>" follows.
 	public const ABSTRACT_CONVENTION_REASON = 'abstract convention method ';
+
+	public const DYNAMIC_LAYOUT_REASON = 'setLayout argument is not statically resolvable';
 
 	private const FORMAT_TEMPLATE_FILES_METHOD = 'formatTemplateFiles';
 
@@ -127,12 +130,14 @@ final class DiscoveryResolver
 	/**
 	 * @param list<string> $viewNames
 	 * @param list<SetFileEntry> $setFileEntries
+	 * @param list<string|null> $layouts
 	 */
 	public function resolve(
 		ClassReflection $entryClass,
 		bool $presenter,
 		array $viewNames,
-		array $setFileEntries
+		array $setFileEntries,
+		array $layouts
 	): DiscoveryFact
 	{
 		$classFile = $entryClass->getFileName();
@@ -211,16 +216,27 @@ final class DiscoveryResolver
 					$opaques,
 				);
 				if ($layoutFormula !== null) {
-					$layoutCandidates = $this->layoutCandidatePaths(
-						FormulaVocabulary::layoutCandidates(
-							$classFile,
-							$module,
-							$presenterSegment,
-							$probeDir,
-							self::sameDirectoryTemplates(),
-						),
-						$probeFile,
-					);
+					// The default layout and each one a setLayout() some path runs sets, every one its own list of
+					// which the first existing file is chosen: the layout is looked for when the template renders.
+					foreach (array_merge(['layout'], $layouts) as $layout) {
+						if ($layout === null) {
+							$opaques[] = ['reason' => self::DYNAMIC_LAYOUT_REASON, 'line' => null];
+
+							continue;
+						}
+
+						$layoutCandidates = array_merge($layoutCandidates, $this->layoutCandidatePaths(
+							FormulaVocabulary::layoutCandidates(
+								$classFile,
+								$module,
+								$presenterSegment,
+								$probeDir,
+								self::sameDirectoryTemplates(),
+								$layout === '' ? 'layout' : $layout,
+							),
+							$probeFile,
+						));
+					}
 				}
 			}
 		}
