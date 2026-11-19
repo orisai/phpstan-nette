@@ -339,7 +339,9 @@ final class FormShapeAnalyzer
 					$shape = $shape->withMappedType($mappedType);
 				}
 
-				return TypeCanonicalizer::canonicalizeShape($shape);
+				return TypeCanonicalizer::canonicalizeShape(
+					WrittenValues::apply($shape, $rootStmts, $trackedName, $scope),
+				);
 			},
 		);
 	}

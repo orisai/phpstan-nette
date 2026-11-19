@@ -1293,7 +1293,8 @@ The shape of a form — its children, their classes and values — is inferred w
 | Component path with an empty segment (`$form['a--b']`)                        | `orisai.nette.forms.shapeInvalidComponentName`     | Nette throws                                            |
 | Component registered under an invalid name (`addText('first-name')`)          | `orisai.nette.forms.invalidComponentName`          | Nette throws                                            |
 | `isset()`/`??` on a component whose presence is known                         | `orisai.nette.forms.constantExistenceCheck`        | always or never exists                                  |
-| Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`                     |                                                         |
+| Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`, `orisai.nette.forms.possiblyWriteType` | Nette throws; a choice key the control has no item of too |
+| Value a text control reads back as written, wider than its read type        | `orisai.nette.forms.writeWiderThanRead`, `orisai.nette.forms.possiblyWriteWiderThanRead` | an `int` default of `addText()`; write a string |
 | `setValue()` on an upload control                                             | `orisai.nette.forms.writeNoEffect`                 |                                                         |
 | `getControlPart()`/`getLabelPart()` with a key the choice control lacks      | `orisai.nette.forms.unknownChoiceItem`             | nette/forms 3.3 throws; only with known items           |
 | Form values not mappable to the mapped type                                   | `orisai.nette.forms.mappedTypeWrite`               | missing property, required member unset, type mismatch  |
@@ -1337,8 +1338,8 @@ throwing rather than certainly.
   as present in it.
 - A container pulled into a variable and passed around (`$section = $form['section']`) opens the whole form's shape.
 - `@form-adds` is checked against the method's signature, not its body — a wrong tag gives a wrong shape.
-- A default written by `setDefaults()` or `setValues()` reads back as written (an `int` from a text control), which the
-  value types do not model; only a `setDefaultValue()`/`setValue()` on the control where the form is built is.
+- A default written by `setDefaults()` or `setValues()` is followed only for a literal array on the form or container
+  variable of the builder; a value array from elsewhere (`setDefaults($row)`) does not widen what the controls read.
 - A field another class adds is always optional: nothing proves the adding code runs for every instance. An addition
   the analysis cannot read exactly — through a local copy of the component, a getter, a helper it is passed to, a
   closure, or on a receiver whose class is unknown — opens the form's shape instead, and a container nested in the form

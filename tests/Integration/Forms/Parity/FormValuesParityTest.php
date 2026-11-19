@@ -198,6 +198,29 @@ final class FormValuesParityTest extends BaseTestCase
 		self::assertSame(['omitted', 'disabled', 'outOfScope', 'absent'], ParityForms::uninitializedByMapping());
 	}
 
+	public function testAWrittenValueIsAcceptedConvertedOrRejectedAsTheControlDecides(): void
+	{
+		$cases = [
+			['text', 5, '5'],
+			['text', true, 'true'],
+			['text', ['x'], InvalidArgumentException::class],
+			['integer', '7', "'7'"],
+			['hidden', 3, '3'],
+			['checkbox', 'yes', 'true'],
+			['select', '1', '1'],
+			['select', true, '1'],
+			['select', '', InvalidArgumentException::class],
+			['select', 9, InvalidArgumentException::class],
+			['multiselect', ['1', 3], InvalidArgumentException::class],
+			['color', '', InvalidArgumentException::class],
+		];
+		foreach ($cases as [$control, $value, $expected]) {
+			self::assertSame($expected, ParityForms::writtenValue($control, $value), $control);
+		}
+
+		self::assertSame(InvalidArgumentException::class, ParityForms::setDefaultsUnknownKey());
+	}
+
 	/**
 	 * @param array<string, mixed> $values
 	 * @return array<string, string>
