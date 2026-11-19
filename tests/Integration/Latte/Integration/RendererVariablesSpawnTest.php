@@ -877,6 +877,62 @@ PHP);
 		], $this->analyse());
 	}
 
+	// A closure a component factory wires to an event of the component it creates runs in the request's signal, after
+	// the action: what it writes to the template is a value the template may get.
+	public function testATemplateWriteInAClosureWiredToAComponentEventIsAMaybe(): void
+	{
+		$this->project->write('src/ReloadGrid.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ReloadGrid extends Nette\Application\UI\Control
+{
+
+	/** @var list<callable(): void> */
+	public array $onReload = [];
+
+	public function handleReload(): void
+	{
+		foreach ($this->onReload as $handler) {
+			$handler();
+		}
+	}
+
+}
+
+PHP);
+		$this->project->write('src/ProjectPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ProjectPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionUsers(): void
+	{
+		$this->getTemplate()->activeTab = 'filtered';
+	}
+
+	protected function createComponentUsersGrid(): ReloadGrid
+	{
+		$grid = new ReloadGrid();
+		$grid->onReload[] = function () use ($grid): void {
+			$this->getTemplate()->activeTab = 'users';
+			$grid->redrawControl();
+		};
+
+		return $grid;
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/templates/Project/users.latte',
+			"{if \$activeTab === 'filtered'}a{/if}\n{if \$activeTab === 'users'}b{/if}\n",
+		);
+
+		self::assertSame([], $this->analyse());
+	}
+
 	// Types joined from several renders, an engine render, include sites and block calls are one union PHPStan
 	// normalised: no member another one holds, in a stable order.
 	public function testJoinedTypesAreNormalised(): void

@@ -789,8 +789,9 @@ An edge anchor is a statement `EdgeAnchorInjector` splices right before the incl
 statement, in the `latteMain_ctx{i}` clone of the context it records. A file include inside a
 `{block}`/`{define}`/`{snippet}` body has that statement in the block's own method, so the anchor
 goes there — one per context, since every clone visits the shared block method. Block params are
-the union of the contexts' types (`DeclarationInjector::unionType()`: one flat union, a member spelled
-two ways — `\stdClass[]`, `array<stdClass>` — once, declared through `@phpstan-param` because it is the
+the union of the contexts' types (`DeclarationInjector::unionType()`: PHPStan's union of the parsed types,
+`TypeDescriptionUnion`, so a member another one holds — `0` beside `int`, `\stdClass[]` beside `array<stdClass>` —
+is not repeated, declared through `@phpstan-param` because it is the
 analysis's union, not the author's, and PHPDoc style rules such as shipmonk's `nonNormalizedType` read
 only `@param`), so such an anchor is emitted only when
 every context declares the same type for each name it would record (the manifest, or every
@@ -2390,7 +2391,13 @@ what a template's PHPDoc cannot declare: `static`/`$this` become their class, a 
 return type its resolution, an error, never, a signature-less callable or a `Closure` object `mixed`, an array of
 unknown items `array<mixed>`, and a description the template's PHPDoc cannot parse back `mixed`. A description is
 turned back into a type (`TypeStringResolver`), so a trace reading a kept entry and one computing it join the same
-types.
+types. The round trip keeps the type: a sealed array shape stays sealed (the never PHPStan's bleeding edge seals a
+shape with is not taken for a value that is never, so `[$service, 'method']` stays callable), and lists, optional and
+nested keys, class strings, integer ranges, literals and `non-empty-*` types come back equal
+(`ScopeValueTyperTest`); what the PHPDoc cannot spell is mixed, wider and never wrong. Types joined from several
+renders, an engine render, include sites and block calls (`RendererVariables`, `FactoryProvidedVars`,
+`DeclarationInjector`) are PHPStan's union of the parsed types in its description (`TypeDescriptionUnion`), in an
+order the renders do not decide; a description PHPStan cannot read is joined as written.
 
 - **Kept per body.** The descriptions of a body are kept in the Latte analysis cache under a key of the body's source,
   its file, the class it is entered for and `PhpstanConfigSalt` (what PHPStan's own result-cache metadata holds about
@@ -2780,7 +2787,9 @@ so that a change to the walk that silently shrinks or grows it is noticed.
   whose stub cannot be printed is untyped. On Latte 2 `CaseMismatchScanner` does not compare against
   render-time names.
 - **Registration paths are modelled for the renderer's own template objects only.** The render contexts
-  (*Paths* above) follow `$this->` calls, lifecycle hooks, signal handlers and form-event callbacks; a callback
+  (*Paths* above) follow `$this->` calls, lifecycle hooks, signal handlers, form-event callbacks and the callbacks
+  the renderer appends to an `on<Event>` list of another object (a component its factory creates), which run as a
+  maybe in the signal step; a callback
   of another kind, a dynamic call (`$this->$method()`, reported as a method no lifecycle path calls, so its
   registrations might exist), a template another object hands over and another object's template are not
   followed. `shutdown()` counts as before the render (the full-page render follows it; an AJAX snippet renders

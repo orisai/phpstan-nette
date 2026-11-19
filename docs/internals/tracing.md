@@ -483,8 +483,9 @@ a step sets and nothing else, and which no condition on the action decides), unl
 order) — after which the path's action and view are set again, as `Presenter::run()` sets them only then, so a view
 written in the constructor or an inject method has no effect (`LifecycleStepsParityTest`) —, `checkRequirements()`,
 `startup()`, `action<Action>()` of the path's action (a `switch()` re-dispatches, up to
-five times; one anywhere but in an action or a render method fails the request, nette/application 3.2+), the signal — no signal, or one of the public `handle<Signal>()` methods and the form-event callbacks the
-class wires (`SignalWiring`: a pass over each body of the class — its own and inherited first-party methods, the
+five times; one anywhere but in an action or a render method fails the request, nette/application 3.2+), the signal — no signal, or one of the public `handle<Signal>()` methods and the callbacks the
+class wires to a form or button event, or to an `on<Event>` list of another object (`$grid->onReload[] = …` in a
+component factory, whose component's signal may fire it after the action) (`SignalWiring`: a pass over each body of the class — its own and inherited first-party methods, the
 private ones of its ancestors, the overridden ones a `parent::` call reaches —, no body no path runs), each an arm whose registrations are maybe `in the signal handler …, which not every request runs` —
 `beforeRender()`, `render<View>()` of the path's view (a `switch()` sets the view and re-dispatches), `afterRender()`;
 each action, render and signal method runs as `Component::tryCall()` runs it — only when it is public, not static and
@@ -649,7 +650,9 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 - A generator whose value is not iterated where it is created is not run where it is iterated later: what it is handed
   opens instead.
 - A closure handed to a call, or appended to an event the class itself calls, runs once, as an arm the path may skip, at
-  the call; its parameters are bound to nothing. An event handler appended from another class runs nowhere.
+  the call; its parameters are bound to nothing. One a class appends to an `on<Event>` list of another object runs in
+  the signal step, as an arm (above), wherever it is appended: not after the statement appending it, not in another
+  step (a render). An event handler appended from another class runs nowhere.
   A callable handed to unread code runs there once, as an arm the path may skip, never at a later point: an effect it
   makes after a later statement of the caller is seen before that statement.
 - A template object passed as a `string` parameter is not taken as converted to a string there.
