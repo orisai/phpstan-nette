@@ -14,6 +14,7 @@ use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
+use PHPStan\Type\Accessory\AccessoryArrayListType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\Generic\GenericObjectType;
@@ -67,6 +68,7 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		return $name === 'offsetGet'
 			|| $name === 'getComponent'
 			|| $name === 'getComponents'
+			|| $name === 'getComponentTree'
 			|| $name === 'getControls';
 	}
 
@@ -93,6 +95,15 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			$controls = $this->enabled ? $this->model->resolveLeafControls($methodCall->var, $scope) : null;
 
 			return $controls === null ? null : $this->declaredIterable($methodReflection, $controls);
+		}
+
+		if ($name === 'getComponentTree') {
+			$tree = $this->enabled ? $this->model->resolveComponentTree($methodCall->var, $scope) : null;
+
+			return $tree === null ? null : TypeCombinator::intersect(
+				new ArrayType(new IntegerType(), $tree),
+				new AccessoryArrayListType(),
+			);
 		}
 
 		if ($name === 'getComponents') {

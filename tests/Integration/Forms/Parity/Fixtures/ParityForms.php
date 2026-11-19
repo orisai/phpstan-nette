@@ -45,6 +45,18 @@ final class ParityForms
 		return (new Form())->addSubmit('save', 'Save', $handler);
 	}
 
+	/**
+	 * @return list<object>
+	 */
+	public static function componentTree(): array
+	{
+		$form = new Form();
+		$form->addText('name');
+		$form->addContainer('address')->addCheckbox('primary');
+
+		return $form->getComponentTree();
+	}
+
 	public static function enumCases(): object
 	{
 		$form = new Form();
