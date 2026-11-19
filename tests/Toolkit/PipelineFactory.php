@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Toolkit;
 
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
+use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
 use OriPhpstan\Nette\Latte\Includes\ContextResolver;
 use OriPhpstan\Nette\Latte\Includes\DeclarationConsistencyChecker;
@@ -57,6 +58,7 @@ final class PipelineFactory
 			new TemplateEdgeIndex($universe, TestAdapter::accessor()),
 			$universe,
 			$capturedOverlay,
+			new TypeDescriptionUnion(PHPStanTestCase::getContainer()->getByType(TypeStringResolver::class)),
 			$narrowingEnabled,
 			$harvester,
 			null,

@@ -15,20 +15,18 @@ use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
-use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
+use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use PHPStan\DependencyInjection\Container;
+use PHPStan\PhpDoc\TypeStringResolver;
 use function array_diff_key;
 use function array_key_exists;
 use function array_keys;
-use function array_map;
 use function array_pop;
-use function count;
 use function in_array;
 use function ksort;
 use function reset;
 use function serialize;
 use function sha1;
-use function sort;
 use function sprintf;
 use function usort;
 use const SORT_STRING;
@@ -55,6 +53,8 @@ final class RendererVariables
 	private const RESERVED = ['this'];
 
 	private Container $container;
+
+	private ?TypeDescriptionUnion $typeUnion = null;
 
 	private DiscoveryStore $store;
 
@@ -196,7 +196,7 @@ final class RendererVariables
 			static fn (array $a, array $b): int => [$a[0], $a[1]->getLabel()] <=> [$b[0], $b[1]->getLabel()],
 		);
 
-		$resolved = self::aggregate($contexts);
+		$resolved = $this->aggregate($contexts);
 		$named = array_diff_key($selected, $byPattern);
 		if ($byPattern !== [] && $named === [] && $resolved['open'] === null) {
 			ksort($byPattern, SORT_STRING);
@@ -325,7 +325,7 @@ final class RendererVariables
 	 * @param list<array{string, RenderContextFact}> $contexts
 	 * @return Resolved
 	 */
-	private static function aggregate(array $contexts): array
+	private function aggregate(array $contexts): array
 	{
 		$resolved = ['vars' => [], 'maybe' => [], 'late' => [], 'open' => null];
 		$names = [];
@@ -375,11 +375,7 @@ final class RendererVariables
 				continue;
 			}
 
-			$typeList = array_map('strval', array_keys($types));
-			sort($typeList, SORT_STRING);
-			$resolved['vars'][$name] = count($typeList) === 1
-				? $typeList[0]
-				: DeclarationInjector::flatUnion($typeList);
+			$resolved['vars'][$name] = $this->typeUnion()->ofKeys($types);
 			if ($lacking !== null) {
 				$resolved['maybe'][$name] = $defining->getLabel() === $lacking->getLabel()
 					? sprintf('%s assigns it on some of its renders reaching this template only', $defining->getLabel())
@@ -465,6 +461,11 @@ final class RendererVariables
 		}
 
 		return $this->judge;
+	}
+
+	private function typeUnion(): TypeDescriptionUnion
+	{
+		return $this->typeUnion ??= new TypeDescriptionUnion($this->container->getByType(TypeStringResolver::class));
 	}
 
 }

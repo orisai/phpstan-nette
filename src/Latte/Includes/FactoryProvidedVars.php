@@ -18,9 +18,10 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
-use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
+use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use OriPhpstan\Nette\Support\RuntimeClasses;
 use PHPStan\DependencyInjection\Container;
+use PHPStan\PhpDoc\TypeStringResolver;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionNamedType;
@@ -29,9 +30,7 @@ use ReflectionType;
 use ReflectionUnionType;
 use function array_key_exists;
 use function array_keys;
-use function array_map;
 use function class_exists;
-use function count;
 use function implode;
 use function in_array;
 use function ksort;
@@ -166,6 +165,8 @@ final class FactoryProvidedVars
 	];
 
 	private Container $container;
+
+	private ?TypeDescriptionUnion $typeUnion = null;
 
 	private DiscoveryStore $store;
 
@@ -348,7 +349,7 @@ final class FactoryProvidedVars
 		sort($classes, SORT_STRING);
 		ksort($engineWays, SORT_STRING);
 
-		return ['vars' => self::joinedWithEngineWays($resolved, $engineWays), 'classes' => $classes];
+		return ['vars' => $this->joinedWithEngineWays($resolved, $engineWays), 'classes' => $classes];
 	}
 
 	// The ways a renderer reaches the template: renders through an engine of its own, which carry none of the factory's
@@ -394,7 +395,7 @@ final class FactoryProvidedVars
 	 * @param array<string, RenderContextFact> $engineWays
 	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>
 	 */
-	private static function joinedWithEngineWays(array $vars, array $engineWays): array
+	private function joinedWithEngineWays(array $vars, array $engineWays): array
 	{
 		if ($engineWays === []) {
 			return $vars;
@@ -437,11 +438,7 @@ final class FactoryProvidedVars
 				);
 			}
 
-			$typeList = array_map('strval', array_keys($types));
-			sort($typeList, SORT_STRING);
-			$entry['type'] = isset($types['mixed'])
-				? 'mixed'
-				: (count($typeList) === 1 ? $typeList[0] : DeclarationInjector::flatUnion($typeList));
+			$entry['type'] = isset($types['mixed']) ? 'mixed' : $this->typeUnion()->ofKeys($types);
 			if ($maybe !== null) {
 				$entry['maybe'] = $maybe;
 			}
@@ -899,8 +896,7 @@ final class FactoryProvidedVars
 		}
 
 		// A member carrying its own top-level `:` or `(` (a callable shape) re-parses with different
-		// precedence once joined by a bare `|` - DeclarationInjector::parenthesizeUnionMember()'s
-		// own rule, applied to the one union this class builds.
+		// precedence once joined by a bare `|`, so it is joined in parentheses.
 		$member = strpos($type, ':') === false && strpos($type, '(') === false ? $type : '(' . $type . ')';
 
 		return $member . '|null';
@@ -934,6 +930,11 @@ final class FactoryProvidedVars
 		}
 
 		return $this->judge;
+	}
+
+	private function typeUnion(): TypeDescriptionUnion
+	{
+		return $this->typeUnion ??= new TypeDescriptionUnion($this->container->getByType(TypeStringResolver::class));
 	}
 
 }

@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Postprocess;
 
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
@@ -13,6 +14,7 @@ use OriPhpstan\Nette\Latte\Postprocess\LineMapper;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use PhpParser\PrettyPrinter\Standard;
 use PHPStan\Parser\Parser;
+use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\Latte3\Latte3Layouts;
@@ -348,6 +350,7 @@ PHP, $this->inject(ShapeFamily::LATTE_2, 'declarations'));
 			new TemplateEdgeIndex($universe, TestAdapter::accessor()),
 			$universe,
 			new CapturedOverlay(new SiteScopeStore('/__absent_sitescope_store__'), true),
+			new TypeDescriptionUnion(PHPStanTestCase::getContainer()->getByType(TypeStringResolver::class)),
 		);
 		$declarations = TestAdapter::create()->extractFacts(
 			$source,
