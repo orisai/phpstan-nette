@@ -19,7 +19,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\FollowedGridReplic
 use function array_map;
 use function basename;
 use function dirname;
-use function hrtime;
+use function getrusage;
 use function realpath;
 use function serialize;
 use function sort;
@@ -62,13 +62,13 @@ final class RenderContextTracerTest extends PHPStanTestCase
 	// proportional to the names, and the walk does not grow with the branches.
 	public function testManyActionsAndSequentialBranchesStaySmall(): void
 	{
-		$start = hrtime(true);
+		$start = self::cpuSeconds();
 		$facts = $this->walk()->factsFor(StressPresenter::class);
-		$elapsed = (hrtime(true) - $start) / 1e9;
+		$elapsed = self::cpuSeconds() - $start;
 
 		$contexts = $facts->getRenderContexts();
 		self::assertCount(40, $contexts);
-		self::assertLessThan(10.0, $elapsed);
+		self::assertLessThan(10.0, $elapsed, 'CPU seconds of the walk');
 		self::assertLessThan(1_000_000, strlen(serialize($facts->toArray())));
 
 		$beforeRender = 'conditionally in ' . StressPresenter::class . '::beforeRender()';
@@ -200,6 +200,16 @@ PHP, $className));
 			new DiscoveryResolver(null, [], dirname($appRoot)),
 			ScopeValueTypers::create(self::getContainer()),
 		);
+	}
+
+	// CPU time of this process, user and system: a loaded machine stretches the wall clock, not this.
+	private static function cpuSeconds(): float
+	{
+		$usage = getrusage();
+		self::assertIsArray($usage);
+
+		return $usage['ru_utime.tv_sec'] + $usage['ru_utime.tv_usec'] / 1e6
+			+ $usage['ru_stime.tv_sec'] + $usage['ru_stime.tv_usec'] / 1e6;
 	}
 
 }
