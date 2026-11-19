@@ -55,6 +55,12 @@ final class LatteTraceHooks implements TraceHooks
 	// A render with a file argument: a lifecycle site linking that file without setting it.
 	public const SITE_RENDER = 'render';
 
+	// An assignment to a variable of the renderer's own template: a lifecycle site naming the variable.
+	public const SITE_ASSIGN = 'assign';
+
+	// A setFile() on the renderer's own template, beside its file site.
+	public const SITE_OWN_FILE = 'ownFile';
+
 	// The mark of a site in code of a running body no path reaches, after the step of the path that left the body.
 	public const UNREACHABLE = "\0unreachable";
 
@@ -105,7 +111,7 @@ final class LatteTraceHooks implements TraceHooks
 	/** @var array<int, array{ClassMethod, ClassReflection, string}> */
 	private array $bodies = [];
 
-	/** @var array<string, array{kind: MutationFact::KIND_*|self::SITE_RENDER, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}> */
+	/** @var array<string, array{kind: MutationFact::KIND_*|self::SITE_RENDER|self::SITE_ASSIGN|self::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}> */
 	private array $sites = [];
 
 	public function __construct(
@@ -168,11 +174,44 @@ final class LatteTraceHooks implements TraceHooks
 			}
 
 			if ($effect['kind'] === 'setFile' && $effect['identity'] === TemplateTraceState::OWN) {
+				if (!$frame->isForeign()) {
+					$domain = $this->sited(
+						$domain,
+						self::SITE_OWN_FILE,
+						$stmt,
+						$frame,
+						$state,
+						null,
+						null,
+						false,
+						"\0own",
+					);
+				}
+
 				$path = $effect['path'];
 				assert(is_string($path) || $path === null);
 				$state = $state->withVar(self::VAR_FILE, $path ?? self::FILE_OPAQUE);
 
 				continue;
+			}
+
+			if (
+				$effect['kind'] === 'assign'
+				&& $effect['identity'] === TemplateTraceState::OWN
+				&& is_string($effect['name'])
+				&& !$frame->isForeign()
+			) {
+				$domain = $this->sited(
+					$domain,
+					self::SITE_ASSIGN,
+					$stmt,
+					$frame,
+					$state,
+					$effect['name'],
+					null,
+					false,
+					"\0" . $effect['name'],
+				);
 			}
 
 			$domain = $this->anywhere($this->apply($domain, $effect, $frame, $state), $effect, $frame, $site);
@@ -722,7 +761,7 @@ final class LatteTraceHooks implements TraceHooks
 	// outside caller may also call at any time, is also run from outside.
 
 	/**
-	 * @param MutationFact::KIND_*|self::SITE_RENDER $kind
+	 * @param MutationFact::KIND_*|self::SITE_RENDER|self::SITE_ASSIGN|self::SITE_OWN_FILE $kind
 	 * @param array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null $target
 	 */
 	private function sited(
@@ -733,10 +772,11 @@ final class LatteTraceHooks implements TraceHooks
 		PathState $state,
 		?string $argument,
 		?array $target,
-		bool $unreachable = false
+		bool $unreachable = false,
+		string $discriminator = ''
 	): TemplateTraceState
 	{
-		$id = $frame->getFile() . "\0" . spl_object_id($node);
+		$id = $frame->getFile() . "\0" . spl_object_id($node) . $discriminator;
 		$this->sites[$id] ??= [
 			'kind' => $kind,
 			'file' => $frame->getFile(),
@@ -776,7 +816,7 @@ final class LatteTraceHooks implements TraceHooks
 	}
 
 	/**
-	 * @return array<string, array{kind: MutationFact::KIND_*|self::SITE_RENDER, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}>
+	 * @return array<string, array{kind: MutationFact::KIND_*|self::SITE_RENDER|self::SITE_ASSIGN|self::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}>
 	 */
 	public function getSites(): array
 	{

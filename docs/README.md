@@ -1413,6 +1413,8 @@ PHPDoc of anonymous classes from a later full run.
 | View with no existing template file                                      | `orisai.nette.latte.templateMissing`             | needs discovery                                    |
 | `setView()` naming a view with no template file (PHP side)               | `orisai.nette.latte.viewMissing`                 | needs discovery; literal views only                |
 | `changeAction()` naming an action with no action or render method and no template file (PHP side) | `orisai.nette.latte.actionMissing` | needs discovery; literal actions only |
+| Template variable or `setFile()` only on paths that redirect or send JSON or a payload (PHP side) | `orisai.nette.latte.unsentTemplateSetup` | at the write |
+| The same where a response may be the template (`sendResponse()`, `sendTemplate($template)`) (PHP side) | `orisai.nette.latte.possiblyUnsentTemplateSetup` | at the write |
 | Linked template without `{templateType}`                                 | `orisai.nette.latte.templateTypeRequired`        | needs discovery, `latte.templateTypeRequired`      |
 | Template no render, include or layout reaches                            | `orisai.nette.latte.orphanTemplate`              | needs discovery; advisory                          |
 | `{control}`, `{link}`, `{snippet}`, … where no control renders the template | `orisai.nette.latte.providerUnavailable`       | needs discovery                                    |
@@ -1452,6 +1454,8 @@ PHPDoc of anonymous classes from a later full run.
   resolved and only the tag's first line is read; a `@template` parameter of the class is what the template class's
   `@extends` chain binds it to, else its class bound, else `mixed`.
 - `orisai.nette.latte.templateMissing` is not reported for a renderer which links no template at all.
+- `orisai.nette.latte.unsentTemplateSetup` is reported in the file of the write only: a write in a trait is not
+  reported.
 - The Latte shapes are verified on latte/latte 2.11.7, 3.0.26, 3.0.27, 3.1.6, 3.1.7, 3.1.8 and 3.1.9; other patch releases are
   not tested.
 - Sandbox policies are not modelled: a template breaking a `{sandbox}` or sandbox-mode policy is not reported.

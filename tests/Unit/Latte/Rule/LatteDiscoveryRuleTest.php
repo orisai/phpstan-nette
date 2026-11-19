@@ -317,6 +317,40 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		]);
 	}
 
+	// A template variable or file set up only on paths that redirect or send another response is never used; a
+	// response that may be the template makes it possible (ruling 2026-11-19). A write after the redirect is no setup
+	// a path runs, a write in startup() serves the actions that render, and a helper two actions call is one finding.
+	public function testATemplateSetUpOnlyOnPathsSendingNoTemplateIsReported(): void
+	{
+		$this->analyse([self::FixtureDir . '/UnsentSetupPresenter.php'], [
+			[
+				'Template variable $exported is assigned on paths that send no template.',
+				25,
+				"Every path of action 'export' running it redirects or sends another response.",
+			],
+			[
+				'Call to setFile() sets a file on paths that send no template.',
+				26,
+				"Every path of action 'export' running it redirects or sends another response.",
+			],
+			[
+				'Template variable $leaving is assigned on paths that send no template.',
+				40,
+				"Every path of action 'leave' running it redirects or sends another response.",
+			],
+			[
+				'Template variable $responded might be assigned on paths that send no template.',
+				49,
+				"Every path of action 'response' running it redirects or sends a response, which may not be this template.",
+			],
+			[
+				'Template variable $prepared is assigned on paths that send no template.',
+				66,
+				"Every path of actions 'csv', 'export' running it redirects or sends another response.",
+			],
+		]);
+	}
+
 	public function testOpaqueErrorsCarryTheIgnorableFileDiscoveryOpaqueIdentifier(): void
 	{
 		$errors = $this->gatherAnalyserErrors([self::FixtureDir . '/DiscoverySetFileOpaquePresenter.php']);

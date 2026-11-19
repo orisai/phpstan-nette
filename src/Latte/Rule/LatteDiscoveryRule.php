@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Rule;
 
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
@@ -14,6 +15,7 @@ use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
@@ -23,6 +25,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_map;
 use function array_values;
+use function count;
 use function implode;
 use function sprintf;
 use function strpos;
@@ -40,6 +43,10 @@ final class LatteDiscoveryRule implements Rule
 	public const VIEW_MISSING_IDENTIFIER = 'orisai.nette.latte.viewMissing';
 
 	public const ACTION_MISSING_IDENTIFIER = 'orisai.nette.latte.actionMissing';
+
+	public const UNSENT_SETUP_IDENTIFIER = 'orisai.nette.latte.unsentTemplateSetup';
+
+	public const POSSIBLY_UNSENT_SETUP_IDENTIFIER = 'orisai.nette.latte.possiblyUnsentTemplateSetup';
 
 	private RenderFactsAssembler $renderWalk;
 
@@ -187,7 +194,61 @@ final class LatteDiscoveryRule implements Rule
 				->build();
 		}
 
+		foreach ($facts->getUnsentSetups() as $setup) {
+			if ($setup['file'] !== $scope->getFile()) {
+				continue;
+			}
+
+			$certain = $setup['certainty'] === Certainty::HAPPENS;
+			if ($setup['kind'] === 'assign') {
+				$message = sprintf(
+					$certain
+						? 'Template variable $%s is assigned on paths that send no template.'
+						: 'Template variable $%s might be assigned on paths that send no template.',
+					(string) $setup['name'],
+				);
+			} else {
+				$message = $certain
+					? 'Call to setFile() sets a file on paths that send no template.'
+					: 'Call to setFile() might set a file on paths that send no template.';
+			}
+
+			$errors[] = RuleErrorBuilder::message($message)
+				->identifier($certain ? self::UNSENT_SETUP_IDENTIFIER : self::POSSIBLY_UNSENT_SETUP_IDENTIFIER)
+				->tip(sprintf(
+					$certain
+						? 'Every path of %s running it redirects or sends another response.'
+						: 'Every path of %s running it redirects or sends a response, which may not be this template.',
+					self::actionsOf($setup['actions']),
+				))
+				->line($setup['line'])
+				->build();
+		}
+
 		return $errors;
+	}
+
+	/**
+	 * @param list<string> $actions
+	 */
+	private static function actionsOf(array $actions): string
+	{
+		$named = [];
+		$unknown = false;
+		foreach ($actions as $action) {
+			if ($action === Lifecycle::UNKNOWN_ACTION) {
+				$unknown = true;
+			} else {
+				$named[] = "'" . $action . "'";
+			}
+		}
+
+		$described = $named === [] ? [] : [(count($named) === 1 ? 'action ' : 'actions ') . implode(', ', $named)];
+		if ($unknown) {
+			$described[] = 'an action nothing names';
+		}
+
+		return implode(' and ', $described);
 	}
 
 	// An abstract class is never the class that runs: Nette's own PresenterFactory rejects an

@@ -32,7 +32,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ArrayReachedRenderer": {
         "assignments": [],
@@ -67,7 +68,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ArrayReadOnlyReachedRenderer": {
         "assignments": [],
@@ -102,7 +104,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\BareRenderer": {
         "assignments": [],
@@ -125,7 +128,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ChainReachedRenderer": {
         "assignments": [],
@@ -160,7 +164,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ClosedRenderer": {
         "assignments": [],
@@ -183,7 +188,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ConditionalRenderer": {
         "assignments": [],
@@ -206,7 +212,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\CopyReachedRenderer": {
         "assignments": [],
@@ -241,7 +248,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\DynamicNameRenderer": {
         "assignments": [],
@@ -264,7 +272,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\EventReachedRenderer": {
         "assignments": [],
@@ -299,7 +308,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ExternallyMutatedRenderer": {
         "assignments": [],
@@ -322,7 +332,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\FreeReachedRenderer": {
         "assignments": [],
@@ -357,7 +368,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\GetterReachedRenderer": {
         "assignments": [],
@@ -392,7 +404,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\HelperReachedRenderer": {
         "assignments": [],
@@ -427,7 +440,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\HookBaseControl": {
         "assignments": [],
@@ -462,7 +476,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\HookChildControl": {
         "assignments": [],
@@ -498,7 +513,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\IndirectMutator": {
         "assignments": [],
@@ -533,7 +549,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\InheritedBaseControl": {
         "assignments": [],
@@ -568,7 +585,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\InheritedChildControl": {
         "assignments": [],
@@ -604,7 +622,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\InheritedSiblingControl": {
         "assignments": [],
@@ -640,7 +659,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\LabelledButton": {
         "assignments": [],
@@ -663,7 +683,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\LostFieldRenderer": {
         "assignments": [],
@@ -686,7 +707,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NestedMutatedRenderer": {
         "assignments": [],
@@ -709,7 +731,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NestedOutsideMutator": {
         "assignments": [],
@@ -732,7 +755,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NewsManageRenderer": {
         "assignments": [],
@@ -767,7 +791,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NonFormComponent": {
         "assignments": [],
@@ -790,7 +815,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NonFormRenderer": {
         "assignments": [],
@@ -813,7 +839,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\NotAFormRenderer": {
         "assignments": [],
@@ -836,7 +863,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\OpaqueContainerRenderer": {
         "assignments": [],
@@ -859,7 +887,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\OpenRenderer": {
         "assignments": [],
@@ -882,7 +911,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\OpenSimpleRenderer": {
         "assignments": [],
@@ -905,7 +935,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\OutsideMutator": {
         "assignments": [],
@@ -928,7 +959,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\OverridingRenderer": {
         "assignments": [],
@@ -951,7 +983,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\PairingContainer": {
         "assignments": [],
@@ -974,7 +1007,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\PairingControl": {
         "assignments": [],
@@ -1008,7 +1042,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\PairingForm": {
         "assignments": [],
@@ -1031,7 +1066,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ParentPresenterReplica": {
         "assignments": [],
@@ -1054,7 +1090,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\ReadOnlyReachedRenderer": {
         "assignments": [],
@@ -1089,7 +1126,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\SecondRenderer": {
         "assignments": [],
@@ -1112,7 +1150,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\SelfMutatingRenderer": {
         "assignments": [],
@@ -1135,7 +1174,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\SharedPartialRenderer": {
         "assignments": [],
@@ -1158,7 +1198,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\SubtypedBaseControl": {
         "assignments": [],
@@ -1193,7 +1234,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\SubtypedChildControl": {
         "assignments": [],
@@ -1229,7 +1271,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypeAgreeingRenderer": {
         "assignments": [],
@@ -1252,7 +1295,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypeDivergentRenderer": {
         "assignments": [],
@@ -1275,7 +1319,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypeMutatedRenderer": {
         "assignments": [],
@@ -1298,7 +1343,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypeOutsideMutator": {
         "assignments": [],
@@ -1321,7 +1367,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypedNoFormRenderer": {
         "assignments": [],
@@ -1344,7 +1391,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypedOtherRenderer": {
         "assignments": [],
@@ -1367,7 +1415,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\TypedRenderer": {
         "assignments": [],
@@ -1390,7 +1439,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\UnscannedCalleeRenderer": {
         "assignments": [],
@@ -1425,7 +1475,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\UntouchedRenderer": {
         "assignments": [],
@@ -1448,7 +1499,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\WrapperConfiguredRenderer": {
         "assignments": [],
@@ -1471,7 +1523,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\WrapperConfiguringFormRenderer": {
         "assignments": [],
@@ -1494,6 +1547,7 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     }
 }

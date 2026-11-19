@@ -121,15 +121,6 @@ The allowed directions and the rules pinning them are in the [architecture overv
 - **Discovery redesign, stage 2.** The discovery candidates are still assembled per view bucket from the formula
   and the setFile() entries (`DiscoveryResolver::resolve()`) rather than read off what each path sends;
   `orisai.nette.latte.templateMissing` is judged from the candidates (`TemplateTypeChecker::missingDiagnostics()`).
-  Stage 2 also:
-  - adds the finding "an action that sends a non-template response on every path but assigns template variables or
-    sets a file" (ruling 2026-11-19, not implemented). The trace already knows what decides it: per path the
-    action's view and its end (`NetteModel::VAR_RESPONDED` / `VAR_RESPONDED_IN` / `VAR_RESPONDED_AT`, a path
-    aborted with `ABORT_RESPONSE` versus one sent with its view, `VAR_SENT`), and per path the template variables it
-    wrote (`TemplateTraceState`) and the `setFile()` sites it ran, with their step (`LifecycleSiteFacts`). The finding is an
-    action none of whose paths is sent with the template while some path writes a variable or a file of it before
-    responding; a response the trace cannot tell apart from a template render (`sendResponse()`, `sendTemplate()`,
-    above) must count as possibly rendering.
 - A response the trace cannot tell apart from one rendering the template (`sendResponse()`, `sendJson()`,
   `sendPayload()`, `sendTemplate($other)`) keeps a `setFile()` another path of the same action runs from being
   certain when both end at the same call and step (`NetteModel::VAR_RESPONDED_AT`); telling the responses rendering

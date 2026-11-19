@@ -10,20 +10,24 @@ use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use function array_flip;
 use function array_key_first;
+use function array_keys;
 use function count;
 use function in_array;
+use function sort;
 use function strlen;
 use function strncmp;
+use function strpos;
 use function strrpos;
 use function substr;
 use function uasort;
+use const SORT_STRING;
 
 // The view, mutation and setFile facts of a renderer, read off where its traced paths ran each setView(),
 // changeAction(), switch(), setFile() and render with a file (LatteTraceHooks::getSites()): in which lifecycle step,
 // on which way into the class, and whether every path of that way that renders ran it.
 /**
- * @phpstan-type Site array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}
- * @phpstan-type EndState array{entry: string, sent: string|null, responded: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}
+ * @phpstan-type Site array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER|LatteTraceHooks::SITE_ASSIGN|LatteTraceHooks::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}
+ * @phpstan-type EndState array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
  * @phpstan-import-type SetFileEntry from DiscoveryResolver
  */
@@ -46,6 +50,10 @@ final class LifecycleSiteFacts
 
 	// Presenter::run() sets the view after the constructor and the inject methods and reads it last in
 	// sendTemplate(), after afterRender(), before shutdown() (LifecycleStepsParityTest, ViewMutationParityTest).
+	// The responses that render nothing of the presenter's own template; sendResponse() and sendTemplate() with a
+	// template may render it.
+	private const NON_TEMPLATE_RESPONSES = ['sendjson', 'sendpayload'];
+
 	private const VIEW_EFFECTIVENESS = [
 		MutationFact::PHASE_CREATE_TEMPLATE => MutationFact::EFFECTIVE_MAYBE,
 		MutationFact::PHASE_CONSTRUCT => MutationFact::EFFECTIVE_NO,
@@ -75,6 +83,9 @@ final class LifecycleSiteFacts
 
 	/** @var list<SetFileEntry> */
 	private array $entries = [];
+
+	/** @var list<array{kind: 'assign'|'setFile', name: string|null, file: string, line: int, certainty: Certainty::HAPPENS|Certainty::MAYBE, actions: list<string>}> */
+	private array $unsentSetups = [];
 
 	private function __construct()
 	{
@@ -134,6 +145,14 @@ final class LifecycleSiteFacts
 			}
 
 			$phase = self::earliest($phases, $order);
+			if ($site['kind'] === LatteTraceHooks::SITE_ASSIGN || $site['kind'] === LatteTraceHooks::SITE_OWN_FILE) {
+				if ($presenter) {
+					$facts->unsentSetup($site, $states, $runs[$id]);
+				}
+
+				continue;
+			}
+
 			if ($site['kind'] === MutationFact::KIND_SET_LAYOUT) {
 				if ($presenter && !in_array($site['argument'], $facts->layouts, true)) {
 					$facts->layouts[] = $site['argument'];
@@ -219,6 +238,14 @@ final class LifecycleSiteFacts
 	public function hasOpenViewSet(): bool
 	{
 		return $this->open;
+	}
+
+	/**
+	 * @return list<array{kind: 'assign'|'setFile', name: string|null, file: string, line: int, certainty: Certainty::HAPPENS|Certainty::MAYBE, actions: list<string>}>
+	 */
+	public function getUnsentSetups(): array
+	{
+		return $this->unsentSetups;
 	}
 
 	/**
@@ -479,6 +506,59 @@ final class LifecycleSiteFacts
 			$site['line'],
 			$target['path'],
 		);
+	}
+
+	// A template variable or file written only on paths that send no template: every path running it redirects or
+	// responds, none of them from outside or a hook run on its own. Certain where no response may be the template.
+
+	/**
+	 * @param Site $site
+	 * @param list<EndState> $states
+	 * @param array<int, array{always: bool, live: bool, phases: array<MutationFact::PHASE_*, true>}> $runs
+	 */
+	private function unsentSetup(array $site, array $states, array $runs): void
+	{
+		$actions = [];
+		$certain = true;
+		foreach ($runs as $index => $run) {
+			$state = $states[$index];
+			if (!$run['live'] || $state['failed']) {
+				continue;
+			}
+
+			if (
+				$state['external']
+				|| $state['creation']
+				|| $state['everyAction']
+				|| $state['sent'] !== null
+				|| $state['responded'] === null
+			) {
+				return;
+			}
+
+			$at = (string) $state['respondedAt'];
+			$method = substr($at, 0, (int) strpos($at, ':'));
+			$certain = $certain && (
+				$state['responded'] === NetteModel::RESPONDED_REDIRECT
+				|| in_array($method, self::NON_TEMPLATE_RESPONSES, true)
+			);
+			$actions[$state['entry']] = true;
+		}
+
+		if ($actions === []) {
+			return;
+		}
+
+		$actions = array_keys($actions);
+		sort($actions, SORT_STRING);
+		$this->unsentSetups[] = [
+			'kind' => $site['kind'] === LatteTraceHooks::SITE_ASSIGN ? 'assign' : 'setFile',
+			'name' => $site['kind'] === LatteTraceHooks::SITE_ASSIGN ? $site['argument'] : null,
+			'file' => $site['file'],
+			'line' => $site['line'],
+			'certainty' => $certain ? Certainty::HAPPENS : Certainty::MAYBE,
+			'actions' => $actions,
+		];
 	}
 
 	/**

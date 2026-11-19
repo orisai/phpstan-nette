@@ -52,7 +52,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional02Presenter": {
         "assignments": {
@@ -107,7 +108,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional03Presenter": {
         "assignments": {
@@ -162,7 +164,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional04Presenter": {
         "assignments": {
@@ -217,7 +220,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConditional05Presenter": {
         "assignments": {
@@ -272,7 +276,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConvention01Control": {
         "assignments": [],
@@ -315,7 +320,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConvention02Control": {
         "assignments": [],
@@ -358,7 +364,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConvention03Control": {
         "assignments": [],
@@ -401,7 +408,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConvention04Control": {
         "assignments": [],
@@ -444,7 +452,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetConvention05Control": {
         "assignments": [],
@@ -487,7 +496,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery01Presenter": {
         "assignments": {
@@ -677,7 +687,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": true
+        "lifecycleTraced": true,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery02Presenter": {
         "assignments": {
@@ -867,7 +878,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": true
+        "lifecycleTraced": true,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery03Presenter": {
         "assignments": {
@@ -1057,7 +1069,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": true
+        "lifecycleTraced": true,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery04Presenter": {
         "assignments": {
@@ -1247,7 +1260,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": true
+        "lifecycleTraced": true,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery05Presenter": {
         "assignments": {
@@ -1437,7 +1451,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": true
+        "lifecycleTraced": true,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback01Control": {
         "assignments": [],
@@ -1498,7 +1513,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback02Control": {
         "assignments": [],
@@ -1559,7 +1575,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback03Control": {
         "assignments": [],
@@ -1620,7 +1637,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback04Control": {
         "assignments": [],
@@ -1681,7 +1699,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetFallback05Control": {
         "assignments": [],
@@ -1742,7 +1761,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control": {
         "assignments": {
@@ -1853,7 +1873,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control": {
         "assignments": {
@@ -1964,7 +1985,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control": {
         "assignments": {
@@ -2075,7 +2097,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control": {
         "assignments": {
@@ -2186,7 +2209,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control": {
         "assignments": {
@@ -2297,7 +2321,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper01Presenter": {
         "assignments": {
@@ -2352,7 +2377,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper02Presenter": {
         "assignments": {
@@ -2407,7 +2433,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper03Presenter": {
         "assignments": {
@@ -2462,7 +2489,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper04Presenter": {
         "assignments": {
@@ -2517,7 +2545,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetHelper05Presenter": {
         "assignments": {
@@ -2572,7 +2601,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral01Presenter": {
         "assignments": {
@@ -2647,7 +2677,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral02Presenter": {
         "assignments": {
@@ -2722,7 +2753,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral03Presenter": {
         "assignments": {
@@ -2797,7 +2829,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral04Presenter": {
         "assignments": {
@@ -2872,7 +2905,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetLiteral05Presenter": {
         "assignments": {
@@ -2947,7 +2981,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc01Presenter": {
         "assignments": {
@@ -3006,7 +3041,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc02Presenter": {
         "assignments": {
@@ -3065,7 +3101,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc03Presenter": {
         "assignments": {
@@ -3124,7 +3161,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc04Presenter": {
         "assignments": {
@@ -3183,7 +3221,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPhpdoc05Presenter": {
         "assignments": {
@@ -3242,7 +3281,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPlain01Service": {
         "assignments": [],
@@ -3265,7 +3305,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPlain02Service": {
         "assignments": [],
@@ -3288,7 +3329,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPlain03Service": {
         "assignments": [],
@@ -3311,7 +3353,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPlain04Service": {
         "assignments": [],
@@ -3334,7 +3377,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetPlain05Service": {
         "assignments": [],
@@ -3357,7 +3401,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender01Presenter": {
         "assignments": [],
@@ -3433,7 +3478,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender02Presenter": {
         "assignments": [],
@@ -3494,7 +3540,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender03Presenter": {
         "assignments": [],
@@ -3570,7 +3617,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender04Presenter": {
         "assignments": [],
@@ -3646,7 +3694,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender05Presenter": {
         "assignments": [],
@@ -3707,7 +3756,8 @@
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileConvention01Presenter": {
         "assignments": [],
@@ -3776,7 +3826,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileConvention02Presenter": {
         "assignments": [],
@@ -3845,7 +3896,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileConvention03Presenter": {
         "assignments": [],
@@ -3914,7 +3966,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileConvention04Presenter": {
         "assignments": [],
@@ -3983,7 +4036,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileConvention05Presenter": {
         "assignments": [],
@@ -4052,7 +4106,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileLiteral01Presenter": {
         "assignments": [],
@@ -4121,7 +4176,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileLiteral02Presenter": {
         "assignments": [],
@@ -4190,7 +4246,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileLiteral03Presenter": {
         "assignments": [],
@@ -4259,7 +4316,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileLiteral04Presenter": {
         "assignments": [],
@@ -4328,7 +4386,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileLiteral05Presenter": {
         "assignments": [],
@@ -4397,7 +4456,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileOpaque01Presenter": {
         "assignments": [],
@@ -4458,7 +4518,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileOpaque02Presenter": {
         "assignments": [],
@@ -4519,7 +4580,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileOpaque03Presenter": {
         "assignments": [],
@@ -4580,7 +4642,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileOpaque04Presenter": {
         "assignments": [],
@@ -4641,7 +4704,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetSetFileOpaque05Presenter": {
         "assignments": [],
@@ -4702,7 +4766,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate01": {
         "assignments": [],
@@ -4725,7 +4790,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate02": {
         "assignments": [],
@@ -4748,7 +4814,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate03": {
         "assignments": [],
@@ -4771,7 +4838,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate04": {
         "assignments": [],
@@ -4794,7 +4862,8 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetTemplate05": {
         "assignments": [],
@@ -4817,6 +4886,7 @@
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false
+        "lifecycleTraced": false,
+        "unsentSetups": []
     }
 }
