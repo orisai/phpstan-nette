@@ -321,7 +321,9 @@ marks as used:
 - constructors of every `new`-ed class, including classes declared inline (the anonymous
   factory/accessor classes Nette compiles for `implement`-based factories and accessors);
 - `$service->method(...)` calls, tracked through simple local `$var = new Foo(...)` assignment
-  (used for the container's own setup calls, e.g. `(new FooService)->setBar($x)`);
+  (used for the container's own setup calls, e.g. `(new FooService)->setBar($x)`), and through the parameter of a lazy
+  service's ghost initializer (nette/di 3.2.4+ on PHP 8.4: `new ReflectionClass(Foo::class)->newLazyGhost(function
+  ($service) { $service->__construct(...); $service->setBar(...); })`);
 - static calls (`Foo::method(...)`), skipping special class names (`self`/`static`/`parent`).
 
 This replaces a blanket `#^Unused ...__construct$#` ignore that would otherwise suppress *every*

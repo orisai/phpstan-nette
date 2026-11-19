@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Dic\DeadCode;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
@@ -18,6 +19,7 @@ use PhpParser\NodeVisitorAbstract;
 use function array_pop;
 use function is_string;
 use function ltrim;
+use function spl_object_id;
 use function strtolower;
 
 final class ContainerUsageVisitor extends NodeVisitorAbstract
@@ -32,6 +34,9 @@ final class ContainerUsageVisitor extends NodeVisitorAbstract
 	/** @var list<array<string, string>> */
 	private array $scopeStack = [];
 
+	/** @var array<int, string> */
+	private array $ghostInitializers = [];
+
 	public function enterNode(Node $node): ?Node
 	{
 		if ($node instanceof ClassMethod) {
@@ -41,7 +46,14 @@ final class ContainerUsageVisitor extends NodeVisitorAbstract
 		}
 
 		if ($node instanceof Closure) {
-			$this->pushScope($this->closureScope($node));
+			$scope = $this->closureScope($node);
+			$ghost = $this->ghostInitializers[spl_object_id($node)] ?? null;
+			$service = $node->params[0]->var ?? null;
+			if ($ghost !== null && $service instanceof Variable && is_string($service->name)) {
+				$scope[$service->name] = $ghost;
+			}
+
+			$this->pushScope($scope);
 
 			return null;
 		}
@@ -65,6 +77,7 @@ final class ContainerUsageVisitor extends NodeVisitorAbstract
 		}
 
 		if ($node instanceof MethodCall) {
+			$this->recordGhostInitializer($node);
 			$this->recordMethodCall($node);
 
 			return null;
@@ -174,6 +187,33 @@ final class ContainerUsageVisitor extends NodeVisitorAbstract
 		}
 
 		$this->localTypes[$assign->var->name] = $this->className($assign->expr->class);
+	}
+
+	// A lazy service (nette/di 3.2.4+, PHP 8.4): `new ReflectionClass(X::class)->newLazyGhost(function ($service) {
+	// $service->__construct(...); $service->setup(); })` - the initializer's parameter is the X it builds.
+	private function recordGhostInitializer(MethodCall $call): void
+	{
+		$initializer = $call->getArgs()[0]->value ?? null;
+		if (
+			!$call->name instanceof Identifier
+			|| $call->name->toLowerString() !== 'newlazyghost'
+			|| !$initializer instanceof Closure
+			|| !$call->var instanceof New_
+			|| !$call->var->class instanceof Name
+			|| strtolower($this->className($call->var->class)) !== 'reflectionclass'
+		) {
+			return;
+		}
+
+		$class = $call->var->getArgs()[0]->value ?? null;
+		if (
+			$class instanceof ClassConstFetch
+			&& $class->class instanceof Name
+			&& $class->name instanceof Identifier
+			&& $class->name->toLowerString() === 'class'
+		) {
+			$this->ghostInitializers[spl_object_id($initializer)] = $this->className($class->class);
+		}
 	}
 
 	private function recordMethodCall(MethodCall $call): void
