@@ -327,11 +327,11 @@ item):
 | N2 | fixed in 64a3d9d (nette/application 3.3: a first-party `completeTemplate()` override runs on the paths that send the presenter's own template) |
 | N3 | already fixed in 85d22ee (corrections round): action, render and signal methods run as `tryCall()` |
 | N4 | `detectedCsrf()` fixed in d1f68f4, `switch()` outside an action or render method in 85d22ee; `canonicalize()`, `lastModified()` and `restoreRequest()` have both outcomes; the switch limit stays 5 and its difference from 3.3's 20 is documented (rulings 2026-11-19) |
-| N5 | handlers the presenter appends run at their points, the AJAX limitation documented; DI-wired handlers (the bridge between the application and the DI analysis): open |
+| N5 | handlers the presenter appends run at their points, bound to the fired arguments (0e70434, 1f06e4d); the AJAX limitation documented; DI-wired handlers: open, designed in follow-ups.md (Tracing) |
 | N6 | fixed in 795ab69 (`actions`; the other arguments depend on the request) |
 | N7 | fixed in 6610597 (class-wide, as the default layout: each literal layout is a candidate list, `false` none, a dynamic one an opaque) |
 | N8 | `getComponentTree()` is not typed (ruling 2026-11-19, the typing of 2724367 removed); `getComponents()` with a truthy recursive flag or filter type on component-model 4 reported (`GetComponentsArgumentsRule`) |
-| N9 | methods fixed (second table, see the N9 commit); the `$presenter` property: open (the trace judges method calls only) |
+| N9 | methods fixed in 7d687c6 (second table); the `$presenter` property: open, what it needs is in follow-ups.md (Component attachment) |
 | F1 | fixed in 7b30e4c (per-version expectations) |
 | F2 | fixed in 56808f5 |
 | F3 | fixed in 10d5d11 |

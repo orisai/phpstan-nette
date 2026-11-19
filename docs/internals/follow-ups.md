@@ -24,6 +24,12 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 ## Forms
 
+- **`setDefaults()`/`setValues()` read back as written** (F10, open, needs a decision): only a `setDefaultValue()`/
+  `setValue()` on the control where the shape is built widens the read type. Options: (a) track writes the shape
+  sees (`setDefaults([...])` with a literal or typed array on the form or a container in the builder) — precise, partial;
+  (b) widen every text control's unvalidated read type by `int|float|bool|Stringable` — sound, noisy on every form;
+  (c) leave it documented. Recommended: (a).
+
 - **Shapes still closing empty.** Each was left for its own reason, and no test pins any of them
   ([why it matters](forms.md#a-closed-empty-shape-is-a-defect-until-proven)):
   - the fallback of `FormShapeAnalyzer` that returns `FormShape::empty()` when no fallback class is known (about 205
@@ -73,8 +79,29 @@ The allowed directions and the rules pinning them are in the [architecture overv
   name a child by its parent and name.
 - `beforeCall()` adds unknown to every escaped component at every call; a call the trace reads to its end and that
   reaches no store could keep it (a summary of what a body can reach).
+- **The `$presenter` property** (N9, open): `$component->presenter` reaches `getPresenter()` through `SmartObject::__get()`
+  and `ObjectHelpers::getMagicProperties()` (the class's `@property-read`). `Composer::magicAccess()` synthesizes a
+  `__get()` call, which `AttachmentTraceHooks::beforeCall()` does not judge. Needs: a `TraceHooks` answer naming the
+  getter a magic property runs (the core stays Nette-free), `magicAccess()` synthesizing that getter call at the fetch's
+  position, `AccessorCallVisitor` marking `PropertyFetch` nodes, and `UnattachedParentAccessRule` registered on both
+  node types (a `MultipleNodeTypesRule`), with a fixture and a runtime pin per component-model line.
 
 ## Tracing
+
+- **Presenter event handlers wired in the container** (N5, ruling 2026-11-19, open): a neon `setup: - '$onStartup[]' = …`
+  compiles into the presenter's factory method of the compiled container. Needs a bridge namespace depending on both
+  the application model (`NetteTracing\Lifecycle`, `Composer::fireEvent()`) and the DI model (`MultiContainerRegistry`,
+  the compiled factory bodies `ContainerUsageVisitor` already reads), neither depending on the other: per presenter
+  class, the appends of its factory methods as `[Expr, Frame]` handlers, a callable naming a service resolved to the
+  service class, run by `fireEvent()` beside the presenter's own; the compiled file goes to the read set.
+- **Handlers another class appends, seen only at the fire** (SmartObject events, ruling 2026-11-19, open): a
+  component's trace runs the handlers its own class appends and those appended to objects the trace follows; a handler
+  a factory of another class appends (`$cmp->onAfterSuccess[] = …` in a grid's `createComponent*()`, the dominant
+  shape) does not run where the component fires. Needs an index of `$x->on<Event>[] = …` appends over first-party
+  files, keyed by the receiver class PHPStan gives `$x` (a `createComponent*()` return type), each append site once
+  (per-site duplication), run as an arm the event may skip (a class-level match loses which instance it was appended
+  to), its file in the read set (invalidation), built once per analysis (cost); a handler whose appending method is
+  never called stays in (dead bodies: accepted as an over-approximation, or excluded with the call index).
 
 - The Latte domain keeps its own first-party boundary (`Latte\Includes\FirstPartyPaths`); `VendorBoundary::ofPaths()`
   is the same containment for the core.
