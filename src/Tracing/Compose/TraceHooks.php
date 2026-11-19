@@ -30,7 +30,7 @@ interface TraceHooks
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
-	 * @return array{string, PathState}|null
+	 * @return array{0: string, 1: PathState, 2?: PathState}|null
 	 */
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array;
 

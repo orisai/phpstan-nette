@@ -724,7 +724,9 @@ final class LatteTraceHooks implements TraceHooks
 			$domain = $this->anywhere($this->apply($domain, $effect, $frame, $ended), $effect, $frame, $site);
 		}
 
-		return [$bucket, $ended->withDomain($domain)];
+		return isset($result[2])
+			? [$bucket, $ended->withDomain($domain), $result[2]]
+			: [$bucket, $ended->withDomain($domain)];
 	}
 
 	// Presenter::setLayout(): a layout the template's {layout auto} looks for besides the default one; false disables it

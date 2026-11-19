@@ -628,6 +628,13 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 
 ## Known limitations
 
+- The trace follows at most five `switch()` hops of one request (`Lifecycle::MAX_SWITCHES`), where nette/application
+  3.3 allows twenty at runtime (`Presenter::MaxSwitches`; 3.2 has no limit). The bound is a loop guard: `switch()`
+  re-dispatches the same presenter instance with its state, so a cycle of switches would otherwise be traced without
+  end; a state left after the last hop is not traced further. `forward()` creates a new presenter and is not followed.
+- `canonicalize()`, `lastModified()` and `restoreRequest()` may send a response or let the request run on, and both
+  are paths (`NetteModel::MAY_RESPOND`, `ModelledNetteMethodsParityTest`); the trace does not decide which by the request.
+
 - A response a path sends before or instead of rendering joins the paths sending another response at the same call
   and step: the trace does not tell a response rendering a template from one that does not, so a `setFile()` the
   other path runs is only possibly what the action renders.

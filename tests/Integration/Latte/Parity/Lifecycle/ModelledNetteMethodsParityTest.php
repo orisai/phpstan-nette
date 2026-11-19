@@ -157,6 +157,29 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 		self::assertFalse($this->renderMethodDispatched($presenter, 'renderProbe'));
 	}
 
+	// canonicalize() redirects a request whose URL is not the canonical one, lastModified() without a time lets the request
+	// run on: each of these may end the request or not, and the model takes both.
+	public function testCallsThatMayRespondDoOrDoNot(): void
+	{
+		$factory = new PresenterFactory();
+		$factory->setMapping(
+			['*' => 'Tests\\OriPhpstan\\Nette\\Integration\\Latte\\Parity\\Lifecycle\\Fixtures\\*ProbePresenter'],
+		);
+
+		$canonical = $this->createPresenter($factory, new SimpleRouter());
+		$canonical->hooks['action'] = static function (LifecycleProbePresenter $p): void {
+			$p->canonicalize();
+		};
+		self::assertInstanceOf(RedirectResponse::class, $this->runPresenter($canonical));
+
+		$modified = $this->createPresenter($factory, new SimpleRouter());
+		$modified->hooks['action'] = static function (LifecycleProbePresenter $p): void {
+			$p->lastModified(null);
+		};
+		$this->runPresenter($modified);
+		self::assertTrue($this->renderMethodDispatched($modified, 'renderProbe'));
+	}
+
 	public function testErrorThrows(): void
 	{
 		$presenter = $this->createPresenter();
