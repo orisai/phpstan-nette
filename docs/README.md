@@ -1268,6 +1268,9 @@ The shape of a form — its children, their classes and values — is inferred w
 - validation – `setRequired()` and rules narrow values in `onSuccess` and after `isValid()`/`isSuccess()`
 - choice controls – `setItems()` narrows the value to the item keys
 - date controls – `setFormat()` selects the value type
+- upload controls – typed as the installed nette/forms returns them: once submitted (`onSuccess`, after
+  `isValid()`) `FileUpload` and a `list<FileUpload>`; before, nette/forms 3.1 gives `null`, 3.2+ one empty `FileUpload`
+  (also for a multi-upload) or `null` with `setNullable()`
 - containers, replicators (including kdyby/forms-replicator), wizards
 - `setMappedType(Dto::class)` and `getValues(Dto::class)` – the DTO, also from `getUntrustedValues()` on nette/forms 3.2+
 - `addProtection()` – the `_token_` control

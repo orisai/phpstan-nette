@@ -1153,14 +1153,23 @@ The **read type** is what `getValue()` and the values projection give you. Every
 | `addHidden`                                         | `string\|null`                      |
 | `addSelect`, `addRadioList`                         | `int\|string\|null`                 |
 | `addMultiSelect`, `addCheckboxList`                 | `list<int\|string>`                 |
-| `addUpload`                                         | `Nette\Http\FileUpload\|null`       |
-| `addMultiUpload`                                    | `list<Nette\Http\FileUpload>\|null` |
+| `addUpload`                                         | per version, see below              |
+| `addMultiUpload`                                    | per version, see below              |
 | `addDate`, `addTime`, `addDateTime`                 | `DateTimeImmutable\|null`           |
 
 These are sound regardless of submission state: an un-submitted form returns `null` for the nullable controls, and
 `setRequired()` alone does not strip `null` (it narrows only in a validated context — see
 [Validation narrowing](#validation-narrowing)). A nullable text is `non-empty-string|null`, not `string|null`, because
 Nette maps an empty submission to `null`.
+
+The uploads read what `UploadControl::getValue()` of the installed nette/forms returns. In a validated context (see
+[Validation narrowing](#validation-narrowing)) the form was submitted, so an upload is `Nette\Http\FileUpload` and a
+multi-upload `list<Nette\Http\FileUpload>`. Outside it the read type adds what the control holds before a submission
+loads it: nette/forms 3.1 reads `null` for both; nette/forms 3.2+ reads one empty `FileUpload` for both, `null` with
+`setNullable()` (which makes a submitted upload with no file `null` too). A multi-upload on 3.2+ therefore reads
+`list<Nette\Http\FileUpload>|Nette\Http\FileUpload` — a framework difference, not an inference gap: 3.2 replaced the
+`null` of an unloaded control with an empty upload, which a single upload expects and a multi-upload does not.
+`ParityForms::uploads()` pins each version.
 
 Three controls change their read type through a method — they are covered in their own sections:
 [date `setFormat`](#date-formats), choice [`setItems`](#choice-items), and the per-control modifier methods documented

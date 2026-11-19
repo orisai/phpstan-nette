@@ -762,6 +762,10 @@ final class NodeContributionSummaryFactory
 			$resolution = $this->applyMaybeNullable($resolution);
 		}
 
+		if ($resolution->getAcceptedSetSpec() === 'upload' && ($nullable || $maybeNullable)) {
+			$resolution = $this->applyUploadNullable($resolution, $nullable);
+		}
+
 		if ($explicitOmitted === true || ($explicitOmitted === null && $disabled)) {
 			$resolution = $resolution->withOmitted();
 		} elseif ($explicitOmitted === null && $omissionUnknown) {
@@ -792,6 +796,25 @@ final class NodeContributionSummaryFactory
 		}
 
 		return $resolution->withValueType(TypeCombinator::union($valueType, new NullType()));
+	}
+
+	private function applyUploadNullable(ControlValueResolution $resolution, bool $certain): ControlValueResolution
+	{
+		$valueType = $resolution->getValueType();
+		if ($resolution->getKind() !== ControlValueResolution::KIND_VALUE || $valueType === null) {
+			return $resolution;
+		}
+
+		if (!$valueType->isList()->yes()) {
+			return $resolution->withValueType(TypeCombinator::union($valueType, new NullType()));
+		}
+
+		// UploadControl::getValue() of a multi-upload nothing was submitted to: null when nullable, else one empty FileUpload
+		$extra = $resolution->getUnvalidatedExtra();
+
+		return $resolution->withUnvalidatedExtra(
+			$certain || $extra === null ? new NullType() : TypeCombinator::union($extra, new NullType()),
+		);
 	}
 
 	/**

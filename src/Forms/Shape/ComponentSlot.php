@@ -41,6 +41,8 @@ final class ComponentSlot
 
 	private string $omission;
 
+	private ?Type $unvalidatedExtra;
+
 	/** @param list<string> $contributingNodeIds */
 	public function __construct(
 		string $name,
@@ -52,7 +54,8 @@ final class ComponentSlot
 		?string $acceptedSetSpec = null,
 		bool $required = false,
 		bool $typeOpaque = false,
-		string $omission = Certainty::NEVER
+		string $omission = Certainty::NEVER,
+		?Type $unvalidatedExtra = null
 	)
 	{
 		$this->name = $name;
@@ -65,6 +68,7 @@ final class ComponentSlot
 		$this->required = $required;
 		$this->typeOpaque = $typeOpaque;
 		$this->omission = $omission;
+		$this->unvalidatedExtra = $unvalidatedExtra;
 	}
 
 	public function getName(): string
@@ -74,7 +78,19 @@ final class ComponentSlot
 
 	public function getValueType(): Type
 	{
+		return $this->unvalidatedExtra === null
+			? $this->valueType
+			: TypeCombinator::union($this->valueType, $this->unvalidatedExtra);
+	}
+
+	public function getValidatedValueType(): Type
+	{
 		return $this->valueType;
+	}
+
+	public function getUnvalidatedExtra(): ?Type
+	{
+		return $this->unvalidatedExtra;
 	}
 
 	public function getPresence(): string
@@ -169,7 +185,7 @@ final class ComponentSlot
 	 * The value type once the field has been submitted and passed its required
 	 * validation: Nette's isFilled() rejects null, '' and [], so a required value is
 	 * non-null, a required string is non-empty, and a required list is non-empty.
-	 * For a non-required field this is just the plain value type.
+	 * For a non-required field this is just the validated value type.
 	 */
 	public function getFilledValueType(): Type
 	{
@@ -247,6 +263,9 @@ final class ComponentSlot
 			$this->required && $other->required,
 			$this->typeOpaque || $other->typeOpaque,
 			Certainty::join($this->omission, $other->omission),
+			$this->unvalidatedExtra === null || $other->unvalidatedExtra === null
+				? $this->unvalidatedExtra ?? $other->unvalidatedExtra
+				: TypeCombinator::union($this->unvalidatedExtra, $other->unvalidatedExtra),
 		);
 
 		$result->controlClasses = $this->controlClasses === null || $other->controlClasses === null

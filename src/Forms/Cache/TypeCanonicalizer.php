@@ -30,7 +30,7 @@ final class TypeCanonicalizer
 		foreach ($shape->getSlots() as $name => $slot) {
 			$rebuilt = new ComponentSlot(
 				$slot->getName(),
-				self::canonicalize($slot->getValueType()),
+				self::canonicalize($slot->getValidatedValueType()),
 				$slot->getPresence(),
 				$slot->getContributingNodeIds(),
 				null,
@@ -39,6 +39,7 @@ final class TypeCanonicalizer
 				$slot->isRequired(),
 				$slot->isTypeOpaque(),
 				$slot->getOmission(),
+				$slot->getUnvalidatedExtra() === null ? null : self::canonicalize($slot->getUnvalidatedExtra()),
 			);
 			$slots[$name] = $rebuilt->withControlClasses($slot->getControlClasses());
 		}
