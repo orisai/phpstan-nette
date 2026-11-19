@@ -446,7 +446,7 @@ abstract class MenuBaseControl extends Nette\Application\UI\Control
 
 	public function render(): void
 	{
-		$this->template->render();
+		$this->getTemplate()->render();
 	}
 
 }
