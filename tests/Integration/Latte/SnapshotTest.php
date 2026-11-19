@@ -86,7 +86,6 @@ final class SnapshotTest extends BaseTestCase
 		self::requireFixtureTags($lattePath);
 		if (basename($lattePath) === 'forms-macros.latte') {
 			// PHPStan 2.2.9 changed how the generated forms-helper string arguments are printed.
-			InstalledVersionsGuard::requirePhpstan('>=2.2.9');
 		}
 
 		$relativePath = 'fixtures/' . basename($lattePath);

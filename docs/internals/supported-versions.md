@@ -16,7 +16,7 @@ profile installs and nobody reviewed: installing it fails the guard.
 
 | Package | Line | Lowest supported | Newest checked | Checked on |
 |---|---|---|---|---|
-| `phpstan/phpstan` | 2.3 | 2.3.5 | 2.3.6 | 2026-11-17 |
+| `phpstan/phpstan` | 2.3 | 2.3.6 | 2.3.6 | 2026-11-17 |
 | `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.15 | 2026-11-18 |
 | `nikic/php-parser` | 5.9 | 5.9.0 | 5.9.0 | 2026-11-18 |
 | `latte/latte` | 2.11 | 2.11.7 | 2.11.7 | 2026-11-17 |
@@ -334,7 +334,7 @@ item):
 | P4 | fixed in dd52ae5 |
 | P5 | `getParameter()` fixed in 23acd47; the shape of a container with dynamic parameters is open (ruling 2026-11-19) |
 | P6 | the `$names` map fixed in 0045698, `PsrContainer::get()` typed; `getServiceDescriptors()`: closed, no action (ruling 2026-11-19) |
-| P3 | see below |
+| P3 | the floor is 2.3.6 and the 2.3.5-only branches are gone (ruling 2026-11-19); the 2.3.6 APIs were not adopted where they would not simplify anything yet |
 | P8 | closed, no change (ruling 2026-11-19); the `containerNeonPaths` overlap is described in dic.md |
 | P9 | see below |
 | P7 | fixed in 3525475 |

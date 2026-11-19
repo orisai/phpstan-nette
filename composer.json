@@ -29,7 +29,7 @@
 		"nette/forms": "^3.1.15",
 		"nette/schema": "^1.2.0",
 		"nette/utils": "^3.2.0 || ^4.0.0",
-		"phpstan/phpstan": "^2.3.5",
+		"phpstan/phpstan": "^2.3.6",
 		"symfony/polyfill-php80": "^1.20"
 	},
 	"require-dev": {
