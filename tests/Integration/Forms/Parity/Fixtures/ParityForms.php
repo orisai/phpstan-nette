@@ -24,6 +24,20 @@ final class ParityForms
 		];
 	}
 
+	/**
+	 * @return array{object: object, array: array<mixed>}
+	 */
+	public static function nestedMappedContainer(): array
+	{
+		$form = new Form();
+		$form->addText('title');
+		$person = $form->addContainer('person');
+		$person->setMappedType(ParityValuesDto::class);
+		$person->addText('name');
+
+		return ['object' => $form->getValues(), 'array' => $form->getValues('array')];
+	}
+
 	public static function enumCases(): object
 	{
 		$form = new Form();

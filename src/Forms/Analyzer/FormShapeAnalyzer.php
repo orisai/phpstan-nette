@@ -1282,6 +1282,10 @@ final class FormShapeAnalyzer
 			$childShape = $this->subWalkVariable(
 				new WalkContext($rhsName, $childClassName, $recordsByNode, $rootStmts, $ctx->getScope()),
 			);
+			$mappedType = MappedTypeDetector::detectTopLevel($rootStmts, $rhsName);
+			if ($mappedType !== null) {
+				$childShape = $childShape->withMappedType($mappedType);
+			}
 
 			return $state->withContainerShape($name, $childShape);
 		}
@@ -1325,6 +1329,10 @@ final class FormShapeAnalyzer
 			new WalkContext($childVar, $childClassName, $recordsByNode, $rootStmts, $ctx->getScope()),
 			$childClassName,
 		);
+		$mappedType = MappedTypeDetector::detectTopLevel($followingStmts, $childVar);
+		if ($mappedType !== null) {
+			$childShape = $childShape->withMappedType($mappedType);
+		}
 
 		return $state->withContainerShape($name, $childShape);
 	}

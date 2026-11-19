@@ -75,7 +75,7 @@ final class FormValuesProjector
 
 		foreach ($shape->getContainers() as $name => $child) {
 			$properties[$name] = self::maybeNullable(
-				self::projectObject($child, ArrayHash::class, $filled),
+				self::containerType($child, true, $filled),
 				($shape->getContainerPresence()[$name] ?? Certainty::HAPPENS) === Certainty::MAYBE,
 			);
 		}
@@ -119,7 +119,7 @@ final class FormValuesProjector
 		foreach ($shape->getContainers() as $name => $child) {
 			$builder->setOffsetValueType(
 				new ConstantStringType($name),
-				self::projectArray($child, $filled),
+				self::containerType($child, false, $filled),
 				($shape->getContainerPresence()[$name] ?? Certainty::HAPPENS) === Certainty::MAYBE,
 			);
 		}
@@ -163,7 +163,7 @@ final class FormValuesProjector
 
 		$containers = $shape->getContainers();
 		if (isset($containers[$name])) {
-			$child = self::projectObject($containers[$name], ArrayHash::class, $filled);
+			$child = self::containerType($containers[$name], true, $filled);
 
 			return ($shape->getContainerPresence()[$name] ?? Certainty::HAPPENS) === Certainty::MAYBE
 				? TypeCombinator::union($child, new NullType())
@@ -176,6 +176,22 @@ final class FormValuesProjector
 		}
 
 		return $shape->getUnknown()->hasUnknown() ? new MixedType() : new ErrorType();
+	}
+
+	/**
+	 * A nested container's value. Nette hands the child the parent's property type as its
+	 * return type, which a crate parent (ArrayHash, stdClass, the array view) has none of,
+	 * so the child's own setMappedType() decides; without one it is the crate or array
+	 * shape of its fields. A mapped parent DTO is typed natively and not projected here.
+	 */
+	private static function containerType(FormShape $child, bool $asObject, bool $filled): Type
+	{
+		$mapped = $child->getMappedType();
+		if ($mapped !== null) {
+			return new ObjectType($mapped);
+		}
+
+		return $asObject ? self::projectObject($child, ArrayHash::class, $filled) : self::projectArray($child, $filled);
 	}
 
 	// getValues() returns a replicator's replica collection as a Nette\Utils\ArrayHash (a nested
