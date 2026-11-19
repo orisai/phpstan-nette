@@ -6,6 +6,7 @@ enum ParityKind: string
 {
 
 	case A = 'a';
+
 	case B = 'b';
 
 }
