@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Opaque\OpaqueHandOverControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\OutsideContract;
@@ -155,6 +156,7 @@ final class OpaqueCallTracingTest extends PHPStanTestCase
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
+			ScopeValueTypers::create(self::getContainer()),
 		);
 	}
 

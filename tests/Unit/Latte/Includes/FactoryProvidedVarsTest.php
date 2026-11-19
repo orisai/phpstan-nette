@@ -35,6 +35,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsAncestorBasePresenter;
@@ -1064,6 +1065,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 				[$appRoot],
 				$templateFactoryDefault,
 				$discoveryResolver,
+				ScopeValueTypers::create(self::getContainer()),
 			),
 		);
 	}

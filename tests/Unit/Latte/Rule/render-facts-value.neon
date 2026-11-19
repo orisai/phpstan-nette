@@ -11,6 +11,14 @@ services:
 		arguments: [null, [], %currentWorkingDirectory%]
 		autowired: false
 
+	testScopeValueTyper:
+		class: OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper
+		arguments:
+			parser: @currentPhpVersionRichParser
+			salt: OriPhpstan\Nette\Support\PhpstanConfigSalt()
+			valueDependencies: OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog()
+		autowired: false
+
 	-
 		class: OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension
 		arguments:
@@ -19,7 +27,8 @@ services:
 				OriPhpstan\Nette\Tracing\Summary\MethodSummaries(@currentPhpVersionRichParser),
 				[],
 				@testRenderFactsResolver,
-				@testRenderFactsDiscoveryResolver
+				@testRenderFactsDiscoveryResolver,
+				@testScopeValueTyper
 			)
 			renderFactsCache: OriPhpstan\Nette\Latte\Bridge\PhpFactsCache(
 				OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache(%tmpDir%/test-render-facts),

@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_keys;
 use function basename;
@@ -251,6 +252,7 @@ final class RenderFactsAssemblerScaleTest extends PHPStanTestCase
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(self::MappingLoaderFile, $formulas, $appRoot),
+			ScopeValueTypers::create(self::getContainer()),
 		);
 	}
 

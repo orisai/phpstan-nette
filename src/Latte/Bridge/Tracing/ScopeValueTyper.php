@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
+use Closure as PhpClosure;
 use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Support\BootstrapFilesLoader;
@@ -102,6 +103,9 @@ final class ScopeValueTyper
 	/** @var array<string, Type> */
 	private array $parsed = [];
 
+	/** @var (PhpClosure(string): bool)|null */
+	private ?PhpClosure $isFirstParty = null;
+
 	public function __construct(
 		NodeScopeResolver $nodeScopeResolver,
 		ScopeFactory $scopeFactory,
@@ -129,6 +133,20 @@ final class ScopeValueTyper
 		$this->bootstrapFilesLoader = $bootstrapFilesLoader;
 	}
 
+	// The typer of a trace whose read set holds first-party files only: a vendor declaration changes with the installed
+	// packages, which the configuration's salt holds.
+
+	/**
+	 * @param PhpClosure(string): bool $isFirstParty
+	 */
+	public function forBoundary(PhpClosure $isFirstParty): self
+	{
+		$typer = clone $this;
+		$typer->isFirstParty = $isFirstParty;
+
+		return $typer;
+	}
+
 	/**
 	 * @param list<string> $readSet
 	 */
@@ -146,7 +164,9 @@ final class ScopeValueTyper
 		}
 
 		foreach (array_keys($body['files']) as $file) {
-			$readSet[] = $file;
+			if ($this->isFirstParty === null || ($this->isFirstParty)($file)) {
+				$readSet[] = $file;
+			}
 		}
 
 		$this->valueDependencies->record($body['values']);

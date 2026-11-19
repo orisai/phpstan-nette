@@ -49,6 +49,11 @@ services:
 			analysedPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 		autowired: false
 
+	# What PHPStan's result-cache metadata holds about the configuration types depend on (PhpstanConfigSalt).
+	orisai.nette.phpstanConfigSalt:
+		class: OriPhpstan\Nette\Support\PhpstanConfigSalt
+		autowired: false
+
 	orisai.nette.packageType:
 		class: OriPhpstan\Nette\Support\PackageType
 		arguments:

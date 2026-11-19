@@ -20,6 +20,7 @@ use PHPStan\DependencyInjection\Container;
 use function array_diff_key;
 use function array_key_exists;
 use function array_keys;
+use function array_map;
 use function array_pop;
 use function count;
 use function in_array;
@@ -374,7 +375,7 @@ final class RendererVariables
 				continue;
 			}
 
-			$typeList = array_keys($types);
+			$typeList = array_map('strval', array_keys($types));
 			sort($typeList, SORT_STRING);
 			$resolved['vars'][$name] = count($typeList) === 1
 				? $typeList[0]

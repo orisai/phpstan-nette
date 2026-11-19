@@ -45,6 +45,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
@@ -650,8 +651,8 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				'class: ' . ConditionalCertaintyPresenter::class
 				. "\ntemplate class: " . UiTemplate::class . ' (templateFloor, happens)'
 				. "\nassignments:"
-				. "\n\$definite: string (happens) @ {$file}:19"
-				. "\n\$maybe: string (maybe) @ {$file}:22"
+				. "\n\$definite: 'x' (happens) @ {$file}:19"
+				. "\n\$maybe: 'y' (maybe) @ {$file}:22"
 				. "\nsetFile targets: (none)"
 				. "\nrender sites: (none)",
 				$errors[0]->getMessage(),
@@ -936,14 +937,14 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\ntemplate class candidates:"
 				. "\n" . DefaultTemplate::class . ' (genericBinding, happens)'
 				. "\nassignments:"
-				. "\n\$heading: string (happens) @ {$file}:25"
-				. "\n\$subtitle: string (maybe) @ {$file}:28"
+				. "\n\$heading: 'from-get-template' (happens) @ {$file}:25"
+				. "\n\$subtitle: 'maybe' (maybe) @ {$file}:28"
 				. "\nsetFile targets: (none)"
 				. "\nrender sites:"
 				. "\n{$file}:31 (no file arg)"
 				. "\nrender contexts:"
 				. "\n" . GetTemplateOnlySurfaceFixture::class . '::render() -> file unknown'
-				. "\n  variables: \$heading: string, \$subtitle: string (maybe: conditionally in "
+				. "\n  variables: \$heading: 'from-get-template', \$subtitle: 'maybe' (maybe: conditionally in "
 				. GetTemplateOnlySurfaceFixture::class . '::render())',
 				$errors[0]->getMessage(),
 			);
@@ -2029,6 +2030,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				[$appRoot],
 				new TemplateFactoryDefaultResolver(null),
 				new DiscoveryResolver($mappingLoaderFile, self::DiscoveryFormulas, $fixturesRoot),
+				ScopeValueTypers::create(PHPStanTestCase::getContainer()),
 			),
 			$renderFactsCache,
 			null,
@@ -2063,6 +2065,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], $appRoot),
+			ScopeValueTypers::create(PHPStanTestCase::getContainer()),
 		);
 	}
 

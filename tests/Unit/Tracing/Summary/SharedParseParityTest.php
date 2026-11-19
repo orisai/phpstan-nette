@@ -11,6 +11,7 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_keys;
 use function count;
@@ -84,6 +85,7 @@ final class SharedParseParityTest extends PHPStanTestCase
 			$roots,
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($roots[0])),
+			ScopeValueTypers::create(self::getContainer()),
 		);
 
 		$hashes = [];

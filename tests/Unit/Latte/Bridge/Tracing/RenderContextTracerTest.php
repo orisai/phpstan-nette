@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\StressPresenter;
@@ -75,11 +76,14 @@ final class RenderContextTracerTest extends PHPStanTestCase
 			$number = $index + 1;
 			$variables = $context->getVariables();
 			self::assertCount(28, $variables);
-			self::assertSame(['always' => true, 'type' => 'int', 'reason' => null], $variables['action' . $number]);
+			self::assertSame(
+				['always' => true, 'type' => (string) $number, 'reason' => null],
+				$variables['action' . $number],
+			);
 			self::assertSame(
 				[
 					'always' => false,
-					'type' => 'string',
+					'type' => "'x'",
 					'reason' => 'conditionally in ' . StressPresenter::class . '::action' . sprintf(
 						'A%02d',
 						$number,
@@ -87,9 +91,12 @@ final class RenderContextTracerTest extends PHPStanTestCase
 				],
 				$variables['deep' . $number],
 			);
-			self::assertSame(['always' => false, 'type' => 'int', 'reason' => $beforeRender], $variables['shared']);
-			self::assertSame(['always' => false, 'type' => 'int', 'reason' => $beforeRender], $variables['shared24']);
-			self::assertSame(['always' => true, 'type' => 'bool', 'reason' => null], $variables['always']);
+			self::assertSame(
+				['always' => false, 'type' => 'int<2, max>', 'reason' => $beforeRender],
+				$variables['shared'],
+			);
+			self::assertSame(['always' => false, 'type' => '24', 'reason' => $beforeRender], $variables['shared24']);
+			self::assertSame(['always' => true, 'type' => 'true', 'reason' => null], $variables['always']);
 			self::assertCount(25, $context->getRegistrations('filter'));
 			foreach ($context->getRegistrations('filter') as $registration) {
 				self::assertCount(1, $registration['fact']->getSites());
@@ -191,6 +198,7 @@ PHP, $className));
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
+			ScopeValueTypers::create(self::getContainer()),
 		);
 	}
 

@@ -127,6 +127,7 @@ LATTE);
 			[
 				'templates/@layout.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be defined. | '
 					. ucfirst($witness),
+				'templates/Article/default.latte:10 identical.alwaysTrue Strict comparison using === between \'x\' and \'x\' will always evaluate to true.',
 				'templates/Article/default.latte:10 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be defined. | ' . ucfirst(
 					$witness,
 				),
@@ -235,6 +236,7 @@ PHP);
 		self::assertSame(
 			[
 				'bag.latte:1 property.nonObject Cannot access property $x on int.',
+				'box.latte:3 ternary.alwaysTrue Ternary operator condition is always true.',
 				'box.latte:4 orisai.nette.latte.possiblyUndefinedVariable Variable $wide might not be defined. | BoxControl::render() assigns it only conditionally.',
 				'box.latte:5 variable.undefined Undefined variable: $afterwards | BoxControl::render() assigns it only after rendering the template.',
 				'box.latte:6 property.nonObject Cannot access property $x on string.',
@@ -487,9 +489,11 @@ PHP));
 			[
 				'templates/@layout.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined. | '
 					. ucfirst($witness),
+				'templates/@layout.latte:2 ternary.alwaysTrue Ternary operator condition is always true.',
 				'templates/@layout.latte:3 property.nonObject Cannot access property $x on int.',
 				'templates/lonely.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $tag might not be defined. | MovedPresenter assigns it only elsewhere, as no lifecycle path of MovedPresenter renders this template.',
 				'templates/part.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined. | It is assigned when action \'default\' of AppPresenter renders this template, but not when PartControl::render() does.',
+				'templates/part.latte:2 ternary.alwaysTrue Ternary operator condition is always true.',
 				'templates/row.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $total might not be defined. | TwiceControl::render() assigns it on some of its renders reaching this template only.',
 				'templates/shared.latte:1 property.nonObject Cannot access property $x on int.',
 			],
@@ -901,13 +905,14 @@ PHP);
 
 		self::assertSame(
 			[
-				'list.latte:1 property.nonObject Cannot access property $x on array<int|string, ListRow>.',
+				'list.latte:1 property.nonObject Cannot access property $x on list<ListRow>.',
 				'list.latte:2 property.nonObject Cannot access property $x on ListRow|null.',
-				'list.latte:3 property.nonObject Cannot access property $x on array<int|string, int|string>.',
-				'list.latte:4 property.nonObject Cannot access property $x on array<int|string, mixed>.',
+				'list.latte:3 property.nonObject Cannot access property $x on array<string, int|string>.',
+				'list.latte:4 property.nonObject Cannot access property $x on array<string, array<string, int>>.',
 				'list.latte:5 property.nonObject Cannot access property $x on int.',
 				'list.latte:6 property.nonObject Cannot access property $x on string.',
-				'list.latte:7 property.nonObject Cannot access property $x on bool.',
+				'list.latte:7 property.nonObject Cannot access property $x on true.',
+				'list.latte:8 property.nonObject Cannot access property $x on string.',
 			],
 			$this->analyse(),
 		);

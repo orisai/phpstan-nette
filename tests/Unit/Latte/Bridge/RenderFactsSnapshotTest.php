@@ -13,6 +13,7 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LocatedMailerLocator;
 use function array_keys;
@@ -63,6 +64,7 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 			$roots,
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver($loader, [], dirname($root)),
+			ScopeValueTypers::create(self::getContainer()),
 			null,
 			[],
 			[new LocatedMailerLocator()],

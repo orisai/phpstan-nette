@@ -110,11 +110,11 @@ final class RenderFactsAssembler
 		array $firstPartyPaths,
 		TemplateFactoryDefaultResolver $templateFactoryDefault,
 		DiscoveryResolver $discoveryResolver,
+		ScopeValueTyper $valueTyper,
 		?AbsentClassLog $absentClassLog = null,
 		array $earlyTerminatingMethodCalls = [],
 		array $templateLocators = [],
-		?FileTypeMapper $fileTypeMapper = null,
-		?ScopeValueTyper $valueTyper = null
+		?FileTypeMapper $fileTypeMapper = null
 	)
 	{
 		$this->locators = new TemplateLocators($templateLocators);
@@ -139,9 +139,9 @@ final class RenderFactsAssembler
 			$this->boundary,
 			$this->recognizer,
 			new NetteModel($earlyTerminatingMethodCalls),
+			$valueTyper->forBoundary(PhpClosure::fromCallable([$this->firstPartyPaths, 'contains'])),
 			$this->locators,
 			$fileTypeMapper,
-			$valueTyper,
 		);
 		$this->templateClasses = new TemplateClassCandidates(
 			$this->recognizer,

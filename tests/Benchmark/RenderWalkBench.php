@@ -9,12 +9,14 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use PHPStan\DependencyInjection\Container;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ReflectionProvider;
 use Tally\Attribute\Before;
 use Tally\Attribute\DataProvider;
 use Tally\Attribute\Warmup;
 use Tally\ScratchDirectory;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\StressPresenter;
 use function assert;
 use function count;
@@ -42,6 +44,8 @@ final class RenderWalkBench
 
 	private ReflectionProvider $reflectionProvider;
 
+	private Container $container;
+
 	private Parser $parser;
 
 	private string $root;
@@ -68,6 +72,7 @@ final class RenderWalkBench
 	public function boot(string $set): void
 	{
 		$container = BenchProject::boot($this->scratch, 'L')->getContainer();
+		$this->container = $container;
 		$this->reflectionProvider = $container->getByType(ReflectionProvider::class);
 		$parser = $container->getService('currentPhpVersionRichParser');
 		assert($parser instanceof Parser);
@@ -97,6 +102,7 @@ final class RenderWalkBench
 			[$this->root],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($this->root)),
+			ScopeValueTypers::create($this->container),
 		);
 
 		$contexts = 0;
