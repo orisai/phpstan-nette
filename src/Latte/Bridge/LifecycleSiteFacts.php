@@ -11,6 +11,7 @@ use OriPhpstan\Nette\NetteTracing\NetteModel;
 use function array_flip;
 use function array_key_first;
 use function count;
+use function strlen;
 use function strncmp;
 use function strrpos;
 use function substr;
@@ -92,17 +93,20 @@ final class LifecycleSiteFacts
 		$facts = new self();
 		$order = array_flip(MutationFact::LIFECYCLE_PHASE_ORDER);
 
-		/** @var array<string, array<int, array{always: bool, phases: array<MutationFact::PHASE_*, true>}>> $runs */
+		/** @var array<string, array<int, array{always: bool, live: bool, phases: array<MutationFact::PHASE_*, true>}>> $runs */
 		$runs = [];
 		foreach ($states as $index => $state) {
 			foreach ($state['sites'] as $key => $always) {
+				$live = substr($key, -strlen(LatteTraceHooks::UNREACHABLE)) !== LatteTraceHooks::UNREACHABLE;
+				$key = $live ? $key : substr($key, 0, -strlen(LatteTraceHooks::UNREACHABLE));
 				$cut = (int) strrpos($key, "\0");
 				$id = substr($key, 0, $cut);
 				$phase = $state['creation']
 					? MutationFact::PHASE_CREATE_TEMPLATE
 					: self::PHASES[substr($key, $cut + 1)] ?? MutationFact::PHASE_OUTSIDE;
-				$run = $runs[$id][$index] ?? ['always' => false, 'phases' => []];
-				$run['always'] = $run['always'] || $always;
+				$run = $runs[$id][$index] ?? ['always' => false, 'live' => false, 'phases' => []];
+				$run['always'] = $run['always'] || ($always && $live);
+				$run['live'] = $run['live'] || $live;
 				$run['phases'][$phase] = true;
 				$runs[$id][$index] = $run;
 			}
@@ -208,7 +212,7 @@ final class LifecycleSiteFacts
 	/**
 	 * @param array<string, Site> $sites
 	 * @param list<EndState> $states
-	 * @param array<string, array<int, array{always: bool, phases: array<MutationFact::PHASE_*, true>}>> $runs
+	 * @param array<string, array<int, array{always: bool, live: bool, phases: array<MutationFact::PHASE_*, true>}>> $runs
 	 * @param array<string, MutationFact> $mutationOf
 	 */
 	private function sentViews(array $sites, array $states, array $runs, array $mutationOf): void
@@ -302,7 +306,7 @@ final class LifecycleSiteFacts
 	/**
 	 * @param Site $site
 	 * @param list<EndState> $states
-	 * @param array<int, array{always: bool, phases: array<MutationFact::PHASE_*, true>}> $runs
+	 * @param array<int, array{always: bool, live: bool, phases: array<MutationFact::PHASE_*, true>}> $runs
 	 * @param array<MutationFact::PHASE_*, int> $order
 	 * @param Closure(string): (string|null) $conventionPath
 	 * @param MutationFact::PHASE_* $phase
@@ -325,6 +329,7 @@ final class LifecycleSiteFacts
 		/** @var array<string, array{scope: 'view'|'class'|'open', view: string|null, method: string|null, certain: bool, phases: array<MutationFact::PHASE_*, true>, ran: bool}> $groups */
 		$groups = [];
 		$all = ['certain' => true, 'phases' => [], 'states' => 0];
+		$live = [];
 		foreach ($states as $index => $state) {
 			$run = $runs[$index] ?? null;
 			if (
@@ -385,6 +390,9 @@ final class LifecycleSiteFacts
 			$groups[$key]['certain'] = $groups[$key]['certain'] && $run !== null && $run['always'];
 			$groups[$key]['phases'] += $run['phases'] ?? [];
 			$groups[$key]['ran'] = $groups[$key]['ran'] || $run !== null;
+			if ($run !== null && $run['live']) {
+				$live[$key] = true;
+			}
 		}
 
 		if ($presenter && $all['states'] > 0 && $all['certain']) {
@@ -405,7 +413,7 @@ final class LifecycleSiteFacts
 		}
 
 		$happens = false;
-		foreach ($groups as $group) {
+		foreach ($groups as $key => $group) {
 			if (!$group['ran']) {
 				continue;
 			}
@@ -425,6 +433,7 @@ final class LifecycleSiteFacts
 					? $conventionPath($target['conventionMethod'])
 					: null,
 				'method' => $group['method'],
+				'unreachable' => $key !== 'class' && !isset($live[$key]),
 			];
 		}
 

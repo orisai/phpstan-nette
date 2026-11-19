@@ -48057,6 +48057,184 @@
         "endContexts": [],
         "lifecycleTraced": false
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnreachableFilePresenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/unreachable-file.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnreachableFilePresenter.php",
+                    "line": 17
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnreachableFilePresenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": {
+            "gone": {
+                "name": "gone",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnreachableFilePresenter.php",
+                        "line": 14
+                    }
+                ],
+                "sources": [
+                    "actionGone"
+                ]
+            }
+        },
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/unreachable-file.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "gone": [
+                    {
+                        "path": "App/unreachable-file.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/templates/UnreachableFile/gone.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/UnreachableFile.gone.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/UnreachableFile/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/UnreachableFile.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnreachableFile",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnreachableFile.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnreachableFile.gone.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnreachableFile/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnreachableFile/gone.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/unreachable-file.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnrelatedAncestorFixture": {
         "assignments": [],
         "setFileTargets": [],

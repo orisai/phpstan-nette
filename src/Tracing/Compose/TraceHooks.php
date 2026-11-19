@@ -116,4 +116,13 @@ interface TraceHooks
 	// be of a subclass: the call is followed and is also an opaque call.
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool;
 
+	// The statements of a body that runs no path reaches, because every path entering the body left it before them (a
+	// return, a throw, a terminating call): each path that left the body is handed them, so a domain can tell code a
+	// running body holds but never reaches from a body nothing runs.
+
+	/**
+	 * @param list<Stmt> $stmts
+	 */
+	public function unreachable(array $stmts, Frame $frame, PathState $state): PathState;
+
 }

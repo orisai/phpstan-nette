@@ -107,6 +107,20 @@ final class MethodSummary
 		return $this->leaves;
 	}
 
+	// The statements of a part of a program, as getLeaves() flattens the whole.
+
+	/**
+	 * @param list<Node> $program
+	 * @return list<array{Stmt, bool}>
+	 */
+	public static function leavesOf(array $program): array
+	{
+		$leaves = [];
+		self::collectLeaves($program, false, $leaves);
+
+		return $leaves;
+	}
+
 	/**
 	 * @param list<Node> $program
 	 * @param list<array{Stmt, bool}> $leaves

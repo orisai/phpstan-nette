@@ -990,4 +990,12 @@ final class AttachmentTraceHooks implements TraceHooks
 		return $domain;
 	}
 
+	/**
+	 * @param list<Stmt> $stmts
+	 */
+	public function unreachable(array $stmts, Frame $frame, PathState $state): PathState
+	{
+		return $state;
+	}
+
 }

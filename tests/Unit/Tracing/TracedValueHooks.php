@@ -221,4 +221,12 @@ final class TracedValueHooks implements TraceHooks
 		return $state->withDomain($domain->with($mark));
 	}
 
+	/**
+	 * @param list<Stmt> $stmts
+	 */
+	public function unreachable(array $stmts, Frame $frame, PathState $state): PathState
+	{
+		return $state;
+	}
+
 }

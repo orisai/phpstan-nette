@@ -274,6 +274,14 @@ final class ComposerTest extends PHPStanTestCase
 					return false;
 				}
 
+				/**
+				 * @param list<Stmt> $stmts
+				 */
+				public function unreachable(array $stmts, Frame $frame, PathState $state): PathState
+				{
+					return $state;
+				}
+
 			},
 			$reflectionProvider->getClass(ComposerChild::class),
 		);

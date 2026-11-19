@@ -36,9 +36,9 @@ use function substr;
 use const DIRECTORY_SEPARATOR;
 
 /**
- * @phpstan-type SetFileEntry array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, line: int, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*, scope: 'view'|'class'|'open', scopeView: string|null, conventionMethod: string|null, conventionPath: string|null, method: string|null}
+ * @phpstan-type SetFileEntry array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, line: int, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*, scope: 'view'|'class'|'open', scopeView: string|null, conventionMethod: string|null, conventionPath: string|null, method: string|null, unreachable?: bool}
  * @phpstan-type MappingValue array<string, array{string, string, string}>
- * @phpstan-type EntryCandidate array{scopeView: string|null, path: string|null, fallbackPath: string|null, kind: CandidatePath::KIND_SET_FILE|CandidatePath::KIND_CONVENTION, suppressing: bool, phase: MutationFact::PHASE_*, line: int, method: string|null}
+ * @phpstan-type EntryCandidate array{scopeView: string|null, path: string|null, fallbackPath: string|null, kind: CandidatePath::KIND_SET_FILE|CandidatePath::KIND_CONVENTION, suppressing: bool, phase: MutationFact::PHASE_*, line: int, method: string|null, unreachable: bool}
  */
 final class DiscoveryResolver
 {
@@ -387,6 +387,7 @@ final class DiscoveryResolver
 					'phase' => $entry['phase'],
 					'line' => $entry['line'],
 					'method' => $entry['method'],
+					'unreachable' => $entry['unreachable'] ?? false,
 				];
 
 				continue;
@@ -409,6 +410,7 @@ final class DiscoveryResolver
 					'phase' => $entry['phase'],
 					'line' => $entry['line'],
 					'method' => $entry['method'],
+					'unreachable' => $entry['unreachable'] ?? false,
 				];
 
 				continue;
@@ -429,6 +431,7 @@ final class DiscoveryResolver
 				'phase' => $entry['phase'],
 				'line' => $entry['line'],
 				'method' => $entry['method'],
+				'unreachable' => $entry['unreachable'] ?? false,
 			];
 		}
 
@@ -500,7 +503,8 @@ final class DiscoveryResolver
 					continue;
 				}
 
-				$chosen = isset($winnerIndexes[$index]);
+				// A file set where no path reaches was meant to be rendered: it stays linked, and no render reaches it.
+				$chosen = isset($winnerIndexes[$index]) || $candidate['unreachable'];
 				if ($chosen) {
 					$chosenTaken = true;
 				}

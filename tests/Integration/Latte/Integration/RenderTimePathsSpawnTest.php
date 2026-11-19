@@ -471,8 +471,8 @@ PHP));
 		);
 	}
 
-	// A file set after a redirect or a throw is set by code no path runs, which links nothing (ruling 2026-11-18: code
-	// that is never called is not traced): the template is an orphan, checked without a renderer.
+	// A file set after a redirect or a throw, in a method that runs, was meant to be rendered: it stays linked to its
+	// renderer, which no path of renders it (ruling 2026-11-19).
 	public function testTemplateFilesFollowThePaths(): void
 	{
 		$this->project->write('src/FilePresenter.php', self::presenter('FilePresenter', <<<'PHP'
@@ -540,10 +540,8 @@ PHP);
 
 		self::assertSame(
 			[
-				'dead.latte:1 orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.',
-				"dead.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'ok'.",
-				'files/never.latte:1 orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.',
-				"files/never.latte:1 orisai.nette.latte.unknownFilter Unknown Latte filter 'common'.",
+				'dead.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter \'ok\' might not exist. | DeadControl registers it only elsewhere, as no lifecycle path of DeadControl renders this template.',
+				'files/never.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter \'common\' might not exist. | FilePresenter registers it only elsewhere, as no lifecycle path of FilePresenter renders this template.',
 				"templates/File/a.latte:2 orisai.nette.latte.unknownFilter Unknown Latte filter 'special'.",
 			],
 			$this->analyse(),

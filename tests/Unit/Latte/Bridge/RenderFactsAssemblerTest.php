@@ -7,10 +7,12 @@ use Nette\Application\UI\Template as UiTemplate;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
@@ -117,6 +119,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\TemplateIshBuilderRece
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\TrustedStaticCreateTemplateReceiverPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\TwoPhaseHelperViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnionAcrossBranchesPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnreachableFilePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedAncestorFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedCreateTemplateReceiverAncestorFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedCreateTemplateReceiverFixture;
@@ -1603,6 +1606,28 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 			"action 'default' of " . ChangeActionPresenter::class . ' -> default: checked, fromDefault',
 			"action 'edit' of " . ChangeActionPresenter::class . ' -> edit: checked, fromEdit',
 		], $contexts);
+	}
+
+	// A file set after the redirect of a method that runs was meant to be rendered: it stays a chosen candidate of the
+	// action's view, and no path renders it (ruling 2026-11-19).
+	public function testAFileSetWhereNoPathReachesStaysLinkedAndUnrendered(): void
+	{
+		$facts = $this->walk()->factsFor(UnreachableFilePresenter::class);
+		$discovery = $facts->getDiscovery();
+		self::assertNotNull($discovery);
+
+		$chosen = [];
+		foreach ($discovery->getViewCandidates()['gone'] as $candidate) {
+			$chosen[basename($candidate->getPath())] = $candidate->isChosen();
+		}
+
+		self::assertTrue($chosen['unreachable-file.latte']);
+		self::assertTrue(RenderContextSelection::isUnrendered(
+			$facts,
+			CandidatePath::KIND_SET_FILE,
+			'gone',
+			'App/unreachable-file.latte',
+		));
 	}
 
 	public function testNonLifecycleReachableSetFileFallsToOutsidePhaseAndStaysEffective(): void
