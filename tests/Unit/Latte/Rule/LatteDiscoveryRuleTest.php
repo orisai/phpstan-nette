@@ -296,6 +296,24 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		);
 	}
 
+	// A written view exists when its template file does, a written action when it has an action or render method or
+	// a template file (ruling 2026-11-19).
+	public function testWrittenViewsAndActionsThatDoNotExistAreReported(): void
+	{
+		$this->analyse([self::FixtureDir . '/DiscoveryMissingWritesPresenter.php'], [
+			[
+				"Call to setView() names view 'ghost', which has no template file.",
+				15,
+				'Tried: App/templates/DiscoveryMissingWrites/ghost.latte, App/templates/DiscoveryMissingWrites.ghost.latte.',
+			],
+			[
+				"Call to changeAction() names action 'phantom', which has no action or render method and no template file.",
+				24,
+				'Tried: App/templates/DiscoveryMissingWrites/phantom.latte, App/templates/DiscoveryMissingWrites.phantom.latte.',
+			],
+		]);
+	}
+
 	public function testOpaqueErrorsCarryTheIgnorableFileDiscoveryOpaqueIdentifier(): void
 	{
 		$errors = $this->gatherAnalyserErrors([self::FixtureDir . '/DiscoverySetFileOpaquePresenter.php']);
@@ -322,10 +340,17 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 	}
 
 	// EFFECTIVE_MAYBE is the conservative state (a helper reachable from both an effective and an
-	// ineffective phase) - never a diagnostic.
+	// ineffective phase) - never an ineffective-mutation diagnostic. Where it has an effect it writes a view with no
+	// template file, which is reported.
 	public function testMaybeEffectiveMutationsProduceNoDiagnostic(): void
 	{
-		$this->analyse([self::FixtureDir . '/TwoPhaseHelperViewPresenter.php'], []);
+		$this->analyse([self::FixtureDir . '/TwoPhaseHelperViewPresenter.php'], [
+			[
+				"Call to setView() names view 'contested', which has no template file.",
+				23,
+				'Tried: App/templates/TwoPhaseHelperView/contested.latte, App/templates/TwoPhaseHelperView.contested.latte.',
+			],
+		]);
 	}
 
 	public function testResolvedVendorFormulaDiscoveryIsSilent(): void

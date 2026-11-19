@@ -56,7 +56,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: discovery linking templates to the presenters and controls rendering them (`latte.discovery.*`, formulas for
   your own conventions, `latte.firstPartyPaths`): template factory variables (`latte.templateFactoryContainerLoader`)
   and `#[TemplateVariable]` properties provided, template class pairing, missing and orphan templates and unavailable
-  providers reported
+  providers reported, and `setView()` and `changeAction()` naming a view or an action that does not exist
 - Latte: template variables, files, filters, functions and tags a renderer assigns or registers in PHP are traced
   along its render paths — the presenter lifecycle, terminators, `earlyTerminatingMethodCalls`, conditions on the
   action, traits, called functions, procedural scripts, renders through an engine of its own, templates sent in a response or cast to a string, templates and renderers

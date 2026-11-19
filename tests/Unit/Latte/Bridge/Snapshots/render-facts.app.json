@@ -4288,6 +4288,582 @@
         "endContexts": [],
         "lifecycleTraced": true
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryMissingWritesPresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryMissingWritesPresenter.php",
+                        "line": 12
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "ghost": {
+                "name": "ghost",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryMissingWritesPresenter.php",
+                        "line": 15
+                    }
+                ],
+                "sources": [
+                    {
+                        "kind": "setView",
+                        "phase": "action",
+                        "effectiveness": "yes",
+                        "line": 15,
+                        "argument": "ghost"
+                    }
+                ]
+            },
+            "methodOnly": {
+                "name": "methodOnly",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryMissingWritesPresenter.php",
+                        "line": 34
+                    },
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryMissingWritesPresenter.php",
+                        "line": 26
+                    }
+                ],
+                "sources": [
+                    "actionMethodOnly",
+                    {
+                        "kind": "changeAction",
+                        "phase": "action",
+                        "effectiveness": "yes",
+                        "line": 26,
+                        "argument": "methodOnly"
+                    }
+                ]
+            },
+            "other": {
+                "name": "other",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryMissingWritesPresenter.php",
+                        "line": 21
+                    }
+                ],
+                "sources": [
+                    "actionOther"
+                ]
+            },
+            "phantom": {
+                "name": "phantom",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryMissingWritesPresenter.php",
+                        "line": 24
+                    }
+                ],
+                "sources": [
+                    {
+                        "kind": "changeAction",
+                        "phase": "action",
+                        "effectiveness": "yes",
+                        "line": 24,
+                        "argument": "phantom"
+                    }
+                ]
+            },
+            "present": {
+                "name": "present",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryMissingWritesPresenter.php",
+                        "line": 17
+                    },
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryMissingWritesPresenter.php",
+                        "line": 28
+                    }
+                ],
+                "sources": [
+                    {
+                        "kind": "setView",
+                        "phase": "action",
+                        "effectiveness": "yes",
+                        "line": 17,
+                        "argument": "present"
+                    },
+                    {
+                        "kind": "changeAction",
+                        "phase": "action",
+                        "effectiveness": "yes",
+                        "line": 28,
+                        "argument": "present"
+                    }
+                ]
+            },
+            "rendered": {
+                "name": "rendered",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryMissingWritesPresenter.php",
+                        "line": 39
+                    }
+                ],
+                "sources": [
+                    "renderRendered"
+                ]
+            }
+        },
+        "mutations": [
+            {
+                "kind": "setView",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 15,
+                "argument": "ghost"
+            },
+            {
+                "kind": "setView",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 17,
+                "argument": "present"
+            },
+            {
+                "kind": "changeAction",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 24,
+                "argument": "phantom"
+            },
+            {
+                "kind": "changeAction",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 26,
+                "argument": "methodOnly"
+            },
+            {
+                "kind": "changeAction",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 28,
+                "argument": "present"
+            },
+            {
+                "kind": "changeAction",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 30,
+                "argument": "rendered"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites/default.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "ghost": [
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites/ghost.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites.ghost.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "methodOnly": [
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites/methodOnly.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites.methodOnly.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "other": [
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites/other.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites.other.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "phantom": [
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites/phantom.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites.phantom.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "present": [
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites/present.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites.present.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "rendered": [
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites/rendered.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/DiscoveryMissingWrites.rendered.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/DiscoveryMissingWrites/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/DiscoveryMissingWrites.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites",
+                    "kind": "listing",
+                    "result": "b4dddb031e74e94044dd013a573a9aaf3aeeaf51"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites.ghost.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites.methodOnly.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites.other.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites.phantom.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites.present.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites.rendered.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites/default.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites/ghost.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites/methodOnly.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites/other.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites/phantom.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites/present.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryMissingWrites/rendered.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter",
+                "view": "other",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'present' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter",
+                "view": "present",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter (view 'ghost')",
+                "view": "ghost",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter (view 'phantom')",
+                "view": "phantom",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter (view 'present')",
+                "view": "present",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter (view 'present')",
+                "view": "present",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter (view 'methodOnly')",
+                "view": "methodOnly",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryPropertyNameControl": {
         "assignments": [],
         "setFileTargets": [
