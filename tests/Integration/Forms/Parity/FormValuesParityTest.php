@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Parity;
 
 use Nette\Http\FileUpload;
+use Nette\InvalidArgumentException;
 use Nette\Utils\ArrayHash;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityEnumDto;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityForms;
@@ -117,6 +118,37 @@ final class FormValuesParityTest extends BaseTestCase
 			['ruled' => 'x', 'native' => 'y', 'nativeFloat' => 'z'],
 			ParityForms::castValuesAfterValidation(['ruled' => 'x', 'native' => 'y', 'nativeFloat' => 'z']),
 		);
+	}
+
+	/**
+	 * @requires PHP >= 8.1
+	 */
+	public function testTheEnumRuleKeepsAValidValueUnconvertedOnForms33(): void
+	{
+		if (!InstalledVersionsGuard::satisfies('nette/forms', '^3.3')) {
+			self::markTestSkipped('Form::Enum is new in nette/forms 3.3');
+		}
+
+		self::assertSame(
+			['valid' => true, 'values' => ['kind' => 'a', 'number' => '2', 'select' => 2]],
+			ParityForms::enumRule(['kind' => 'a', 'number' => '2', 'select' => '2']),
+		);
+		self::assertSame(
+			['valid' => true, 'values' => ['kind' => '', 'number' => '', 'select' => 1]],
+			ParityForms::enumRule(['select' => '1']),
+		);
+		self::assertFalse(ParityForms::enumRule(['kind' => 'c', 'number' => '1', 'select' => '1'])['valid']);
+		self::assertFalse(ParityForms::enumRule(['kind' => 'a', 'number' => '1', 'select' => '3'])['valid']);
+	}
+
+	public function testAnUnknownChoicePartKeyThrowsFromForms33(): void
+	{
+		self::assertSame('1', ParityForms::radioControlPart('1'));
+		if (InstalledVersionsGuard::satisfies('nette/forms', '^3.3')) {
+			$this->expectException(InvalidArgumentException::class);
+		}
+
+		self::assertSame('xl', ParityForms::radioControlPart('xl'));
 	}
 
 	/**

@@ -96,4 +96,30 @@ final class ParityForms
 		return $form->getUntrustedValues('array');
 	}
 
+	/**
+	 * @param array<mixed> $httpData
+	 * @return array{valid: bool, values: array<mixed>}
+	 */
+	public static function enumRule(array $httpData): array
+	{
+		$form = new ParitySubmittedForm($httpData);
+		$form->addText('kind')->addRule(Form::Enum, null, ParityKind::class);
+		$form->addText('number')->addRule(Form::Enum, null, ParityNumber::class);
+		$form->addSelect('select', null, [1 => 'One', 2 => 'Two', 3 => 'Three'])->addRule(
+			Form::Enum,
+			null,
+			ParityNumber::class,
+		);
+
+		return ['valid' => $form->isValid(), 'values' => $form->getUntrustedValues('array')];
+	}
+
+	public static function radioControlPart(string $key): string
+	{
+		$form = new Form();
+		$form->addRadioList('size', null, ['s' => 'S', 1 => 'One']);
+
+		return (string) $form['size']->getControlPart($key)->getAttribute('value');
+	}
+
 }

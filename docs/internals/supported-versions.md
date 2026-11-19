@@ -340,7 +340,8 @@ item):
 | F6 | fixed in 3a185e9 |
 | F7 | fixed in c8043c6 |
 | F8 | fixed (uploads per version: 3.2+ `FileUpload`, `FileUpload\|null` with `setNullable()`; a multi-upload reads the list once submitted, one empty `FileUpload` or `null` before; 3.1 `null` before; ruling 2026-11-19) |
-| F9, F10 | decision |
+| F9 | fixed: `Form::Enum` narrows a validated value to the backing values (an int-backed case also to a numeric string, as `validateEnum()` accepts); an unknown constant key of `getControlPart()`/`getLabelPart()` is reported on nette/forms 3.3 (`orisai.nette.forms.unknownChoiceItem`) |
+| F10 | decision |
 | P1 | fixed in 89e91f2 |
 | P2 | fixed in 5ba4ebe |
 | P4 | fixed in dd52ae5 |
