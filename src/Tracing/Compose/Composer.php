@@ -799,6 +799,24 @@ final class Composer
 			return null;
 		}
 
+		$states = $this->handlers($handlers, $call, $frame, $states);
+
+		$arguments = [];
+		foreach ($call->getArgs() as $arg) {
+			$arguments[] = $arg->value;
+		}
+
+		return $this->opaque($call, OpaqueCall::UNRESOLVED, null, $arguments, $frame, $states);
+	}
+
+	/**
+	 * @param list<array{Expr, Frame}> $handlers
+	 * @param MethodCall|NullsafeMethodCall $call
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function handlers(array $handlers, $call, Frame $frame, array $states): array
+	{
 		$reason = sprintf('in a handler of %s, which the event may not run', $frame->label());
 		foreach ($handlers as [$handler, $written]) {
 			$joined = Flow::of($states);
@@ -832,12 +850,31 @@ final class Composer
 			$states = $joined->states(Flow::NEXT);
 		}
 
-		$arguments = [];
-		foreach ($call->getArgs() as $arg) {
-			$arguments[] = $arg->value;
+		return $states;
+	}
+
+	// An event of the traced object a framework fires where the trace does not read it: the handlers its first-party
+	// bodies append run as arms the path may skip, with the arguments evaluated in the entry frame. Handlers appended by
+	// code the trace does not read are not run.
+
+	/**
+	 * @param list<Expr> $arguments
+	 * @param list<PathState> $states
+	 */
+	public function fireEvent(string $event, array $arguments, array $states): Flow
+	{
+		$args = [];
+		foreach ($arguments as $argument) {
+			$args[] = new Arg($argument);
 		}
 
-		return $this->opaque($call, OpaqueCall::UNRESOLVED, null, $arguments, $frame, $states);
+		$frame = new Frame($this->entryClass, $this->entryClass, $event, '', 'entry', new ClassMethod($event));
+		$call = new MethodCall(new Variable('this'), new Identifier($event), $args);
+		$handlers = $this->hooks->eventHandlers($call, $this->entryClass, $frame);
+
+		return Flow::of(
+			$handlers === null || $states === [] ? $states : $this->handlers($handlers, $call, $frame, $states),
+		);
 	}
 
 	// The class a call on another object than $this names: an explicit class of a static call, or the receiver's

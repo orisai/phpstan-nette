@@ -8,9 +8,11 @@ use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PHPStan\Reflection\AttributeReflection;
 use ReflectionClass;
 use ReflectionMethod;
@@ -109,8 +111,13 @@ final class Lifecycle
 				$failed,
 			);
 			foreach ([self::PHASE_CHECK_REQUIREMENTS => 'checkRequirements', self::PHASE_STARTUP => 'startup'] as $phase => $hook) {
+				$entering = self::inPhase($live, $phase);
+				if ($phase === self::PHASE_STARTUP) {
+					$entering = self::fired($composer, 'onStartup', $entering);
+				}
+
 				$live = self::phase(
-					$composer->invokeNamed($hook, self::inPhase($live, $phase)),
+					$composer->invokeNamed($hook, $entering),
 					$sent,
 					$shutdown,
 					$final,
@@ -142,6 +149,7 @@ final class Lifecycle
 				$final,
 				$failed,
 			);
+			$live = self::fired($composer, 'onRender', $live);
 			$live = self::dispatch(
 				$composer,
 				'render',
@@ -172,7 +180,10 @@ final class Lifecycle
 				);
 			}
 
-			$after = $composer->invokeNamed('shutdown', self::inPhase($toShutdown, self::PHASE_SHUTDOWN));
+			$after = $composer->invokeNamed(
+				'shutdown',
+				self::fired($composer, 'onShutdown', self::inPhase($toShutdown, self::PHASE_SHUTDOWN)),
+			);
 			foreach ($after->buckets() as $bucket) {
 				foreach ($after->states($bucket) as $end) {
 					$final[] = $end->getVar(NetteModel::VAR_SENT) !== null ? $sendTemplate($end) : $end;
@@ -181,6 +192,23 @@ final class Lifecycle
 		}
 
 		return $final;
+	}
+
+	// Presenter::run() fires onStartup before startup(), onRender after beforeRender() and onShutdown before shutdown(),
+	// with the presenter (and the response for onShutdown, which the trace does not know).
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private static function fired(Composer $composer, string $event, array $states): array
+	{
+		$arguments = [new Variable('this')];
+		if ($event === 'onShutdown') {
+			$arguments[] = new ConstFetch(new Name('null'));
+		}
+
+		return $composer->fireEvent($event, $arguments, $states)->states(Flow::NEXT);
 	}
 
 	// nette/application 3.3: sendTemplate() hands the template to completeTemplate() before it sends it, so a first-party

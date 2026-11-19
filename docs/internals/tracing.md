@@ -632,6 +632,12 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   3.3 allows twenty at runtime (`Presenter::MaxSwitches`; 3.2 has no limit). The bound is a loop guard: `switch()`
   re-dispatches the same presenter instance with its state, so a cycle of switches would otherwise be traced without
   end; a state left after the last hop is not traced further. `forward()` creates a new presenter and is not followed.
+- `onStartup`, `onRender` and `onShutdown` run where `Presenter::run()` fires them (`Composer::fireEvent()`,
+  `LifecycleOrderParityTest`), but only the handlers the presenter's own first-party bodies append, each an arm the
+  request may skip; handlers the DI container or other code appends are not run, and a closure handler's parameters
+  are not bound to the fired arguments (use `$this`).
+- An AJAX request rendering snippets sends its response inside `run()`, before `onShutdown` and `shutdown()`; the trace
+  renders every path after `shutdown()`, so what `shutdown()` sets reaches the snippets too.
 - `canonicalize()`, `lastModified()` and `restoreRequest()` may send a response or let the request run on, and both
   are paths (`NetteModel::MAY_RESPOND`, `ModelledNetteMethodsParityTest`); the trace does not decide which by the request.
 

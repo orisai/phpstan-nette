@@ -17,6 +17,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\CompleteTemplatePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\DetectedCsrfPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\LifecycleEventsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\MayRespondPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\RequiresPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\StressPresenter;
@@ -127,6 +128,25 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		self::assertSame(
 			[$label('modified') => $after, $label('restored') => $after, $label('canonical') => $after],
 			$contexts,
+		);
+	}
+
+	// Presenter::run() fires onStartup, onRender and onShutdown; a handler the presenter appends runs there as an arm the
+	// request may skip; the template renders after run() returns, so what an onShutdown handler sets is rendered too.
+	public function testPresenterEventHandlersRunAtTheirPoints(): void
+	{
+		$contexts = $this->walk()->factsFor(LifecycleEventsPresenter::class)->getRenderContexts();
+
+		self::assertCount(1, $contexts);
+		$reason = static fn (string $event): string => 'in a handler of ' . LifecycleEventsPresenter::class
+			. '::' . $event . '(), which the event may not run';
+		self::assertSame(
+			[
+				'rendered' => ['always' => false, 'type' => "'yes'", 'reason' => $reason('onRender')],
+				'started' => ['always' => false, 'type' => '1', 'reason' => $reason('onStartup')],
+				'tooLate' => ['always' => false, 'type' => 'true', 'reason' => $reason('onShutdown')],
+			],
+			$contexts[0]->getVariables(),
 		);
 	}
 
