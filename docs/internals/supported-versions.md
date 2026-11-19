@@ -315,7 +315,7 @@ item):
 | N1 | fixed in f8d3f7e (nette/application 3.2.3+, where the branch first appears) |
 | N2 | open: the override takes the template as a parameter, and the trace has no entry point running a method with its parameter bound to the presenter's own template |
 | N3 | already fixed in 85d22ee (corrections round): action, render and signal methods run as `tryCall()` |
-| N4 | `detectedCsrf()` fixed in d1f68f4, `switch()` outside an action or render method in 85d22ee; the conditional ends (`canonicalize()`, `lastModified()`, `restoreRequest()`) and the switch budget: decision |
+| N4 | `detectedCsrf()` fixed in d1f68f4, `switch()` outside an action or render method in 85d22ee; `canonicalize()`, `lastModified()` and `restoreRequest()` have both outcomes; the switch limit stays 5 and its difference from 3.3's 20 is documented (rulings 2026-11-19) |
 | N5 | decision |
 | N6 | fixed in 795ab69 (`actions`; the other arguments depend on the request) |
 | N7 | fixed in 6610597 (class-wide, as the default layout: each literal layout is a candidate list, `false` none, a dynamic one an opaque) |

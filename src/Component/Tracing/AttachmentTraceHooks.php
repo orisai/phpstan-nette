@@ -700,7 +700,7 @@ final class AttachmentTraceHooks implements TraceHooks
 		$changed = $this->transition($target, $call, $frame, $state);
 		$result = $this->nette->boundaryCall($target, $call, $changed);
 		if ($result !== null && $result[0] !== Flow::NEXT) {
-			return [$result[0], $changed];
+			return isset($result[2]) ? [$result[0], $changed, $changed] : [$result[0], $changed];
 		}
 
 		if ($changed === $state) {

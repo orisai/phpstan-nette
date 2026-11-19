@@ -946,6 +946,9 @@ final class Composer
 				}
 
 				$flow->add($effect[0], $effect[1], '');
+				if (isset($effect[2])) {
+					$flow->add(Flow::NEXT, $effect[2], '');
+				}
 			}
 
 			return $flow;

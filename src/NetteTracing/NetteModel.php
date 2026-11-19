@@ -121,6 +121,8 @@ final class NetteModel
 
 	private const SENDS = ['sendresponse', 'sendjson', 'sendpayload'];
 
+	private const MAY_RESPOND = ['canonicalize', 'lastmodified', 'restorerequest'];
+
 	/** @var array<string, true> */
 	private array $earlyTerminating = [];
 
@@ -169,7 +171,7 @@ final class NetteModel
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
-	 * @return array{string, PathState}|null
+	 * @return array{0: string, 1: PathState, 2?: PathState}|null
 	 */
 	public function boundaryCall(ReflectionMethod $target, $call, PathState $state): ?array
 	{
@@ -189,6 +191,16 @@ final class NetteModel
 
 			if ($method === 'switch') {
 				return [self::ABORT_SWITCH, $state->withVar(self::VAR_SWITCH, self::literalArgument($call) ?? '')];
+			}
+
+			// A response these may send, or not: canonicalize() redirects to the canonical URL, lastModified() ends a
+			// conditional request with terminate(), restoreRequest() forwards or redirects to a stored request.
+			if (in_array($method, self::MAY_RESPOND, true)) {
+				return [
+					self::ABORT_RESPONSE,
+					self::responded($state, self::RESPONDED_REDIRECT, $method, $call),
+					$state,
+				];
 			}
 
 			if ($method === 'sendtemplate') {

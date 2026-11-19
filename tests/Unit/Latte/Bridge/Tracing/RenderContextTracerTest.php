@@ -17,6 +17,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\CompleteTemplatePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\DetectedCsrfPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\MayRespondPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\RequiresPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\StressPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\FollowedGridReplica;
@@ -110,6 +111,23 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		$expected['shown'] = ['always' => true, 'type' => "'default'", 'reason' => null];
 
 		self::assertSame($expected, $contexts[0]->getVariables());
+	}
+
+	// canonicalize(), lastModified() and restoreRequest() may send a response or let the request run on: the paths that
+	// render are the ones running past them, so what follows is still assigned on every path that renders.
+	public function testCallsThatMayRespondLeaveBothOutcomes(): void
+	{
+		$contexts = [];
+		foreach ($this->walk()->factsFor(MayRespondPresenter::class)->getRenderContexts() as $context) {
+			$contexts[$context->getLabel()] = $context->getVariables();
+		}
+
+		$after = ['after' => ['always' => true, 'type' => '1', 'reason' => null]];
+		$label = static fn (string $action): string => "action '$action' of " . MayRespondPresenter::class;
+		self::assertSame(
+			[$label('modified') => $after, $label('restored') => $after, $label('canonical') => $after],
+			$contexts,
+		);
 	}
 
 	public function testManyActionsAndSequentialBranchesStaySmall(): void
