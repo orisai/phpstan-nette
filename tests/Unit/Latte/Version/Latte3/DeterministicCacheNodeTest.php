@@ -12,6 +12,7 @@ use Latte\Compiler\Range;
 use Nette\Bridges\CacheLatte\Nodes\CacheNode;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Version\Latte3\DeterministicCacheNode;
+use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function preg_replace;
 use function property_exists;
@@ -32,7 +33,7 @@ final class DeterministicCacheNodeTest extends BaseTestCase
 		$vendor->content = new TextNode('c');
 		$vendor->position = new Position(2, 5);
 		if (property_exists(CacheNode::class, 'endLine')) {
-			$vendor->endLine = new Position(3, 4);
+			(new ReflectionProperty(CacheNode::class, 'endLine'))->setValue($vendor, new Position(3, 4));
 		} else {
 			$vendor->tagRanges = [new Range(new Position(2, 5), new Position(2, 12)), new Range(
 				new Position(3, 4),
