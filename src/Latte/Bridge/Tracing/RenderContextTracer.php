@@ -754,7 +754,7 @@ final class RenderContextTracer
 		$assignments = [];
 		foreach ($joined->getVariables() as $name => $assignment) {
 			$assignments[$name] = new AssignmentFact(
-				AssignedValueTyper::describe($assignment['type']),
+				ScopeValueTyper::describe($assignment['type']),
 				$assignment['always'] ? Certainty::HAPPENS : Certainty::MAYBE,
 				self::sortedSites($sites[LatteTraceHooks::anywhereKey(TemplateRegistry::VARIABLE, $name)] ?? []),
 			);
@@ -1229,7 +1229,7 @@ final class RenderContextTracer
 		foreach ($registry->getVariables() as $name => $assignment) {
 			$variables[$name] = [
 				'always' => $assignment['always'],
-				'type' => AssignedValueTyper::describe($assignment['type']),
+				'type' => ScopeValueTyper::describe($assignment['type']),
 				'reason' => $assignment['reason'],
 			];
 		}

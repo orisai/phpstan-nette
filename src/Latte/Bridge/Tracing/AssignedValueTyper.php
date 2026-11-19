@@ -3,7 +3,6 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Closure as PhpClosure;
-use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
@@ -60,26 +59,18 @@ use PHPStan\Reflection\ParameterReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
-use PHPStan\Type\CallableType;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\Enum\EnumCaseObjectType;
-use PHPStan\Type\ErrorType;
 use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\FloatType;
-use PHPStan\Type\Generic\TemplateType;
 use PHPStan\Type\IntegerType;
-use PHPStan\Type\LateResolvableType;
 use PHPStan\Type\MixedType;
-use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
-use PHPStan\Type\StaticType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-use PHPStan\Type\TypeTraverser;
-use PHPStan\Type\VerbosityLevel;
 use function array_key_exists;
 use function array_merge;
 use function array_values;
@@ -92,11 +83,12 @@ use function spl_object_id;
 use function strpos;
 use function strtolower;
 
-// The type of a value PHP code assigns to a template variable, read from the AST and reflection alone - the same
-// whichever scope asks: literals, `new`, casts, operators, properties and methods of `$this` and of what their
-// declared types name, functions, and a local assigned once in the same body or a parameter of the method. The
-// declaring file of every property, method and function read joins the read set, so an edit of the type there
-// recomputes the facts. Anything else is mixed.
+// The type the trace reads off an expression without a scope where it needs a class, not a template value (those
+// are typed by ScopeValueTyper): the receiver a call goes to, whether a value is a Latte engine, the constant strings
+// naming a template. Read from the AST and reflection alone - literals, `new`, casts, operators, properties and
+// methods of `$this` (late-bound on the traced class) and of what their declared types name, functions, a parameter
+// of the method and a local by every value the body binds it to. The declaring file of every property, method and
+// function read joins the read set, so an edit of the type there recomputes the facts. Anything else is mixed.
 final class AssignedValueTyper
 {
 
@@ -173,57 +165,6 @@ final class AssignedValueTyper
 	public function typeOf(Expr $expr, Frame $frame, array &$readSet): Type
 	{
 		return $this->resolve($expr, $frame, $readSet, 0) ?? new MixedType();
-	}
-
-	// The type as a PHPDoc type of the template's global namespace: `static` and `$this` as their class, a template
-	// type as its bound, anything the description cannot spell back as mixed.
-	public static function describe(Type $type): string
-	{
-		$plain = TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
-			if ($type instanceof StaticType) {
-				return $type->getStaticObjectType();
-			}
-
-			if ($type instanceof TemplateType) {
-				return $traverse($type->getBound());
-			}
-
-			if ($type instanceof LateResolvableType) {
-				return $traverse($type->resolve());
-			}
-
-			// A callable without a signature would be a missing type in the template's own declarations.
-			if (
-				$type instanceof ErrorType
-				|| $type instanceof NeverType
-				|| $type instanceof CallableType
-				|| ($type instanceof ObjectType && $type->getClassName() === \Closure::class)
-			) {
-				return new MixedType();
-			}
-
-			$traversed = $traverse($type);
-			if ($traversed instanceof ArrayType) {
-				$item = $traversed->getItemType();
-
-				return $item instanceof MixedType && !$item->isExplicitMixed()
-					? new ArrayType($traversed->getKeyType(), new MixedType(true))
-					: $traversed;
-			}
-
-			return $traversed;
-		});
-
-		$description = $plain->describe(VerbosityLevel::precise());
-		if (
-			strpos($description, '*') !== false
-			|| strpos($description, '@') !== false
-			|| PhpDocTypeQualifier::parse($description) === null
-		) {
-			return 'mixed';
-		}
-
-		return $description;
 	}
 
 	/**
@@ -481,12 +422,20 @@ final class AssignedValueTyper
 		foreach ($node->params as $param) {
 			if ($param->var instanceof Variable && $param->var->name === $variable->name) {
 				if ($node instanceof ClassMethod) {
-					return $this->parameterType($frame, $variable->name, $readSet);
+					$parameter = $this->parameterType($frame, $variable->name, $readSet);
+				} elseif ($node instanceof Function_) {
+					$parameter = $this->functionParameterType($frame->getMethodName(), $variable->name, $readSet);
+				} else {
+					return null;
 				}
 
-				return $node instanceof Function_
-					? $this->functionParameterType($frame->getMethodName(), $variable->name, $readSet)
-					: null;
+				if ($parameter === null || !$this->isReassigned($variable->name, $frame)) {
+					return $parameter;
+				}
+
+				$assigned = $this->assignedType($variable, $frame, $readSet, $depth);
+
+				return $assigned === null ? null : TypeCombinator::union($parameter, $assigned);
 			}
 		}
 
@@ -503,6 +452,18 @@ final class AssignedValueTyper
 		}
 
 		return $this->assignedType($variable, $frame, $readSet, $depth);
+	}
+
+	// A parameter the body assigns, not only hands to a call, holds what it is assigned too.
+	private function isReassigned(string $name, Frame $frame): bool
+	{
+		foreach ($this->assignmentsOf($frame)[$name] ?? [] as [$kind]) {
+			if ($kind !== self::SOURCE_REFERENCE) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

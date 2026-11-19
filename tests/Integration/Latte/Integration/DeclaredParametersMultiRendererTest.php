@@ -96,14 +96,14 @@ final class DeclaredParametersMultiRendererTest extends BaseTestCase
 				. "\nSpawnDeclaredTemplate (phpdoc, happens)"
 				. "\nSpawnDeclaredTemplate (genericBinding, happens)"
 				. "\nassignments:"
-				. "\n\$writtenByOneRenderer: int (happens) @ $relSrc/SpawnWritingControl.php:11"
+				. "\n\$writtenByOneRenderer: 1 (happens) @ $relSrc/SpawnWritingControl.php:11"
 				. "\nsetFile targets:"
 				. "\nliteral '$relSrc/shared.latte' (happens) @ $relSrc/SpawnWritingControl.php:12"
 				. "\nrender sites:"
 				. "\n$relSrc/SpawnWritingControl.php:13 (no file arg)"
 				. "\nrender contexts:"
 				. "\nSpawnWritingControl::render() -> '$relSrc/shared.latte'"
-				. "\n  variables: \$writtenByOneRenderer: int",
+				. "\n  variables: \$writtenByOneRenderer: 1",
 				$dumps[1]['message'],
 				'the writing renderer writes exactly one of the two declared properties',
 			);
