@@ -113,5 +113,5 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   with PHPUnit's own (`tools/coverage/`); `make coverage-html` renders the merged data without running the tests again
 - The rules that filtered a broad node type (`Expr`, `Stmt`) for a few node classes register for those classes only
   (`MultipleNodeTypesRule`)
-- The coordinator releases the parses and method summaries of Latte's pre-analysis discovery build once the build is
-  over, so they no longer raise its memory for the rest of the run
+- The coordinator releases the parses and method summaries of Latte's pre-analysis discovery build between classes and
+  once the build is over, so they no longer grow its memory with the project nor raise it for the rest of the run

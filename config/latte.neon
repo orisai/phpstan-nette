@@ -556,6 +556,8 @@ services:
 			# own analyse excluder is the exact predicate for both halves - reimplementing its glob
 			# semantics here would be a second answer to the same question.
 			fileExcluder: @fileExcluderAnalyse
+			# The files the walks keep from one class to the next, PHPStan's own AST cache limit.
+			keptFiles: %cache.nodesByStringCountMax%
 		autowired: false
 
 	# Container is autowired by type (RichAttributeDecorator precedent); the record source is

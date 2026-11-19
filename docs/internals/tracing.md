@@ -128,9 +128,13 @@ forgets every node, summary and collected value at once, with the memos keyed by
 (`AssignedValueTyper`'s locals and declarations, `SmartObjectEvents`' handlers): a freed node's identity can be taken by
 a new node, so a memo outliving its nodes would answer for another body. The released files of the analysed paths stay
 in the shared service as recent ones, within its limits, so a `--debug` run, which analyses in the coordinator, parses
-again only what fell out of them; a file outside them stays in the summaries, its parser keeps nothing. On the
-`tests/Unit` tree as one project (1718 files), the coordinator kept 403 MB after the build before and 270 MB after, and
-a `--debug` analysis of it peaked at 818 MB before and 635 MB after, its findings unchanged.
+again only what fell out of them; a file outside them stays in the summaries, its parser keeps nothing. The build also
+releases between two classes once the walks read more files since the last release than PHPStan's AST cache keeps
+(`cache.nodesByStringCountMax`), so its own peak no longer grows with the project; the ancestors the next classes share
+are then usually still among the recent parses. On the `tests/Unit` tree as one project (1718 files), the coordinator
+kept 403 MB after the build before and 267 MB after, the build peaked at 400 MB before and 292 MB after, as fast, with
+2 of 1451 files parsed once more, and a `--debug` analysis of it peaked at 818 MB before and 635 MB after; findings and
+the persisted caches unchanged.
 
 Forms' `RecordingParser` sits above the service and records every read file, a parse served from memory included, so
 what a shape depends on is recorded as before.

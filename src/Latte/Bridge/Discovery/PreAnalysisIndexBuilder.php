@@ -48,6 +48,8 @@ final class PreAnalysisIndexBuilder
 
 	private FileClassScanner $scanner;
 
+	private int $keptFiles;
+
 	/**
 	 * @param list<string> $paths
 	 */
@@ -57,7 +59,8 @@ final class PreAnalysisIndexBuilder
 		DiscoveryRecordSource $recordSource,
 		ReflectionProvider $reflectionProvider,
 		LatteUniverse $universe,
-		?FileExcluder $fileExcluder = null
+		?FileExcluder $fileExcluder = null,
+		int $keptFiles = 0
 	)
 	{
 		$this->paths = $paths;
@@ -67,6 +70,7 @@ final class PreAnalysisIndexBuilder
 		$this->universe = $universe;
 		$this->fileExcluder = $fileExcluder;
 		$this->scanner = new FileClassScanner();
+		$this->keptFiles = $keptFiles;
 	}
 
 	public function build(): void
@@ -83,6 +87,7 @@ final class PreAnalysisIndexBuilder
 			}
 
 			$facts = $this->recordSource->factsFor($className);
+			$this->recordSource->release($this->keptFiles);
 			// No discovery at all: not a renderer, outside the first-party boundary, or a class
 			// reflection cannot find. None of the three may enter the index - the writer's own skip.
 			if ($facts->getDiscovery() === null) {
@@ -102,6 +107,7 @@ final class PreAnalysisIndexBuilder
 		foreach ($this->scriptFiles() as $file) {
 			$name = $this->recordSource->scriptName($file);
 			$facts = $this->recordSource->factsFor($name);
+			$this->recordSource->release($this->keptFiles);
 			if ($facts->getDiscovery() === null) {
 				continue;
 			}
@@ -117,7 +123,9 @@ final class PreAnalysisIndexBuilder
 		// Single-writer invariant: this runs once, coordinator-side, before any worker exists.
 		$this->store->replaceWith($recordsByTemplate, $linkedClasses, $this->templateRels());
 
-		// The coordinator keeps none of the walk: the facts are cached, and its workers walk on their own.
+		// The coordinator keeps none of the walks: the facts are cached, and its workers walk on their own. Between two
+		// classes it keeps up to as many files as PHPStan's own AST cache, so the walks of the classes sharing an
+		// ancestor do not each parse it again.
 		$this->recordSource->release();
 	}
 
