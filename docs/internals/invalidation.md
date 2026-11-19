@@ -28,7 +28,11 @@ extraction of the library found two more configuration-dependent cached facts (t
   shipmonk's `DeadCodeRule` and `LatteTemplateGraphRule` do. Such a rule must track `RerunValueExtension`
   ([workarounds](phpstan-workarounds.md#collecteddatanode-rules-must-never-be-reused)).
 - A **persisted fact** (the Forms shape store, `PhpFactsCache`, the Latte analysis cache) carries in its key or
-  envelope every option it depends on and a salt over every file the code computing it can load.
+  envelope every option it depends on and a salt over every file the code computing it can load. A fact computed
+  with PHPStan's scope (the template value types of `ScopeValueTyper`) also carries `PhpstanConfigSalt`, the files
+  PHPStan's dependency resolution records for the pass and the values extensions declared through
+  `DependencyTracker` (`ValueDependencyLog`, re-asked through `ValueDependencyCollector::getExtension()`):
+  `ScopeTypedValueInvalidationTest`.
   `CodeVersionSaltReachTest` derives the areas each code-version salt (`LatteCodeVersion`, `FormsCodeVersion`,
   `LatteFormsCodeVersion`) can reach from the class references in `src/` and fails on one the salt leaves out; a new
   `*CodeVersion` class must join it.

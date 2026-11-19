@@ -156,6 +156,27 @@ when the walk still visited every body beside the trace, measured cold wall time
 | L: Latte `App` + `Fleet` | 3078 (3031–3234) | 3152 (3093–3452) |
 | LF: `LatteForms` | 2681 (2531–2725) | 2593 (2566–2739) |
 
+## Template values typed by the scope
+
+Measured when template values moved from `AssignedValueTyper` to `ScopeValueTyper` (PHP 8.4 with OPcache, no turbo,
+load average below 1.1, 2026-11-19): `phpstan analyse --debug` over the analysis-bench corpora (`tools/tally/analysis`),
+the commit before (A) and after (B) interleaved A, B three times, each a cold run in a fresh `tmpDir` and a run after
+`clear-result-cache` that keeps the Latte analysis cache (facts and the kept body types); findings byte-identical
+between A and B and between both runs of each:
+
+| corpus | cold ms A | cold ms B | facts kept ms A | facts kept ms B |
+|---|---:|---:|---:|---:|
+| L: Latte `App` + `Fleet` | 4610 (4227–4962) | 4662 (4577–4821) | 2501 (2440–2532) | 2472 (2460–2622) |
+| LF: `LatteForms` | 2936 (2842–2957) | 3080 (2941–3165) | 1556 (1517–1726) | 1535 (1505–1659) |
+
+The corpora assign few values per body. On the reference application (measured before the change, [the
+workaround's entry](phpstan-workarounds.md#template-values-typed-by-a-per-body-scope)) the 265 bodies holding a
+template value cost 11–13 s cold and 7–9 s warm in one process without turbo, 5 s and 2.5 s with it, about 25 ms per
+method, six whole legacy scripts 5 s of it; a large application pays that once, on the first run, and afterwards
+only for the bodies whose source, own file outside other bodies, dependencies or declared values changed. A kept
+entry costs a hash of each file it depends on (about 23 per body there) and one read of each declared value per run.
+PHP 7.4 runs it too, without the turbo extension (the `php74` profile).
+
 ## Profiling with php-spx
 
 - `analyse <dir>` runs workers, so SPX sees only the idle main process. Add `--debug` for a single-process profile, and

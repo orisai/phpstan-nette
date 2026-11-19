@@ -456,56 +456,51 @@ steps 3 to 6 above are the evidence that matters.
 - **Cost.** A port drifts from upstream silently.
 - **Gone when.** The helper is `@api`, or inlined statements let core's own rule see the declaration.
 
-### Expression typing reimplemented without a scope
+### Template values typed by a per-body scope
 
-- **Does.** `AssignedValueTyper` types the values PHP code assigns to a template (`$template->x = …`, render
-  parameters, `setParameters()`) from the AST and reflection alone, for the render facts of the discovery walk
-  ([latte.md, *Types without a scope*](latte.md)). It reimplements, for that slice of PHP, what `NodeScopeResolver`
-  and `MutatingScope::getType()` do: literals, `new`, casts, operators, `?:`/`??`/`match`, class constants, property,
-  method and function return types (late-bound on the traced class), parameters by their declared type, locals by
-  every value the body binds them to (flow-insensitive: assignments, `??=`, `.=`, loops, destructuring, element writes)
-  and array literals up to 32 items.
-- **Because.** The facts are built before analysis, in the coordinator, outside any `Scope`, and must come out the same
-  in the coordinator, every worker, a cold and a warm run. Asking PHPStan instead is possible but not adopted yet
-  (owner ruling 2026-11-18: PHPStan's own inference is preferred, internal APIs are acceptable; cost first). Measured
-  on the reference application with its full configuration (PHPStan 2.3.5, PHP 8.4, 2026-11-18):
-  - A scope for one body is reachable through `@api`: `ScopeFactory::create()`, `ScopeContext::create()`,
-    `MutatingScope::enterClass()`/`enterClassMethod()`, `NodeScopeResolver::processStmtNodes()`.
-  - Of 1,459 sites typing a template variable (265 bodies), the scope gives the same type at 1,110, a narrower one at
-    342, a wider one at 7 (typer defects: an unresolved conditional return type leaks), an incompatible one at none.
-  - The typer needs ~50 ms for those sites; a scope pass over the 265 bodies needs 11–13 s cold and 7–9 s warm
-    (5 s and 2.5 s with the turbo extension, which needs PHP 8.2), ~25 ms per method; six whole scripts take 5 s of it.
-  - The types are byte-identical in a fresh process, after `setAnalysedFiles()`, nested in another file's
-    `processNodes()`, on a cloned AST and in reverse order (28,300 sites).
-  - Asking only for calls, `new` and property fetches through synthetic expressions reaches the scope's type at 41 of
-    349 differing sites; most differences are locals, literals, ternaries, arrays and closures.
-- **Needs.** What PHPStan lacks to replace the typer by its own result, so no logic stays duplicated:
-  - *Dependencies of a walk outside `FileAnalyser`.* The public `processStmtNodes()` returns no dependencies; the
-    internal `processStmtNodesInternal()` with `InternalStatementResult::getDependencies()` and
-    `DependencyResolver::resolveFileDependencies()` do. Values extensions declare through `DependencyTracker` go to
-    `ValueDependencyCollector` (2,144 forms keys and 88 container keys over the 265 bodies) and are only seen by
-    bracketing the pass with its internal `startFile()`/`finishFile()`.
-  - *A subclass-context scope.* The typer types an inherited body for the traced subclass (`$this`, `static`).
-    `enterClass(subclass)` on a parent's body breaks its private members; a scope with `$this`/`static` of the subclass
-    and visibility and `self` of the declaring class, as `enterTrait()` gives a trait, does not exist. It matters at 6
-    of 13,268 sites.
-  - *A cache key for the result.* The facts cache is keyed by file content; types from a scope also depend on the
-    PHPStan configuration and its extensions, so the key needs a configuration salt, and a miss inside template
-    parsing has no scope to ask.
-  - Not missing: every branch of the typer (literals, arrays, `new`, operators, `?:`/`??`/`match`, constants, offsets,
-    properties, method and function returns, parameters, locals, inline `@var`, closures, by-reference arguments) has
-    an equal or narrower result in the scope. Only `AssignedValueTyper::describe()`, the projection into the
-    template's PHPDoc types, is not a copy of anything.
-- **Cost.** Precision, and at the 7 + 50 sites above a wrong type: a reassigned parameter keeps its declared type, an
-  inline `@var` applies to the whole body, locals are a flow-insensitive union. Whatever the typer cannot state is
-  `mixed`: magic `@property` (72 sites), offsets of untyped containers (53), locals bound by reference, list,
-  `global`, `static` or closure `use` (51), closures (29), flow-sensitive narrowing (24), ternaries (21), calls without
-  a declared return (15), dynamic return type extensions (10); literals are generalised (`true` to `bool`, 56).
-  `RendererVariablesSpawnTest::testAssignedValuesAreTypedFromTheCode` and
-  `::testLocalsBuiltByElementWritesAndDestructuring` pin the covered shapes.
-- **Gone when.** The values are typed by a per-body scope with its result cached per body and configuration, the
-  dependencies above read through the internal API or a public one; then the typer is replaced by `Scope::getType()`
-  on the same expressions and only `describe()` stays.
+- **Does.** `ScopeValueTyper` types every value PHP code assigns to a template (`$template->x = …`, render
+  parameters, `setParameters()`, `add()`, element writes of a parameter array) with `Scope::getType()` at the
+  expression, from a scope pass over the method, function or script holding it, entered for the class declaring it
+  ([latte.md, *Types from the scope*](latte.md#template-variables-assigned-in-php)). One pass types every assigned
+  value, array item and argument of the body; the descriptions are kept per body (`LatteAnalysisCache`) under a key of
+  the body's source, its file, the class it is entered for and `PhpstanConfigSalt`. A miss inside template parsing (a
+  worker computing facts the coordinator did not keep, discovery off) runs the pass there, nested in the file being
+  analysed: the pass resets no per-file state and records the extensions' values into a frame of its own.
+- **Because.** The scope-free `AssignedValueTyper` re-implemented PHPStan's inference for this slice of PHP and lost
+  precision; the owner chose the scope at the time it costs (ruling 2026-11-19). No public API walks a body outside
+  `FileAnalyser` with its dependencies, so the pass uses internals (ruling 2026-11-18):
+  - `NodeScopeResolver::processStmtNodesInternal()` with `InternalStatementResult::getDependencies()` (the public
+    `processStmtNodes()` drops them), `processFileNodes()` for a script, `suspendNodeGatherers()`/
+    `restoreNodeGatherers()`, `MutatingScope::toWalkScope()`, `push`/`popExpressionResultStorage()` and a fresh
+    `ExpressionResultStorage`, `MutatingScope::enterTrait()` for a trait method (renamed and re-scoped by the using
+    class's aliases as `TraitUseHandler` does);
+  - `DependencyResolver::resolveFileDependencies()` (with no analysed files, so a first-party file is a file and an
+    installed package's is a package) and `ResolvedDependencies`;
+  - `ValueDependencyCollector::startFile()`/`noteClassDependency()`/`finishFile()` for the values extensions declare
+    through `DependencyTracker`, its private state (`analysedFile`, `values`, `dependents`, `dependedOnClasses`,
+    `collectedDataRuleValues`) saved before and restored after, so a pass nested in another file's analysis or in a
+    rule on collected data leaves its record alone; `getExtension()` re-asks a kept value;
+  - `TypeStringResolver::resolve()` turns a kept description back into a type, so a trace reading a kept entry and
+    one computing it agree byte for byte.
+  - Each is listed for the review of a release in [supported-versions.md](supported-versions.md#phpstanphpstan), and
+    `ScopeValueTyperTest::testThePhpstanInternalsThePassReachesExist` fails when one disappears.
+- **Needs.** A public walk of a body outside `FileAnalyser` returning its dependencies, a value-dependency frame of
+  its own, and a scope for an inherited body typed for a subclass (`$this`/`static` of the subclass, visibility and
+  `self` of the declaring class, as `enterTrait()` gives a trait).
+- **Cost.** The pass, measured on the reference application before it was built (PHPStan 2.3.5, PHP 8.4, 2026-11-18):
+  - the 1,459 sites typing a template variable lie in 265 bodies; the scope gives the scope-free typer's type at 1,110,
+    a narrower one at 342, a wider one at 7 (all the typer's leaked conditional return types), an incompatible one at
+    none; the scope-free typer needed ~50 ms for them, the pass 11–13 s cold and 7–9 s warm (5 s and 2.5 s with the
+    turbo extension, which needs PHP 8.2), ~25 ms per method, six whole scripts 5 s of it;
+  - the types are byte-identical in a fresh process, after `setAnalysedFiles()`, nested in another file's
+    `processNodes()`, on a cloned AST, twice on one AST, in reverse order and with the turbo extension (28,300 sites).
+  - A warm run reads the kept types of every body whose dependencies are unchanged without a pass
+    (`ScopeValueTyperCacheTest`); the corpora's numbers are in [performance.md](performance.md#template-values-typed-by-the-scope).
+  - An inherited body is typed for the class declaring it: `static::m()` and `$this->m()` are that class's methods,
+    not the traced subclass's override (6 of 13,268 sites of the reference application were narrower before;
+    `SoundnessTest::testAnInheritedBodyIsTypedForTheClassDeclaringIt`). Entering the subclass instead makes every
+    private member of the declaring class `*ERROR*` (1,719 sites).
+- **Gone when.** PHPStan offers the walk and the frame above as API; then the internal calls become public ones.
 
 ## Type inference
 
@@ -702,6 +697,6 @@ Ordered by value to this library.
 | 7 | A volatile marker for `CollectedDataNode` rules | `RerunValueExtension` |
 | 8 | Writable object-shape properties | `FormValuesWriteIgnoreExtension` and its unchecked write types |
 | 9 | Per-member stub merging | the reflection-read catalogs (in part) |
-| 10 | The dependencies of a statement walk outside `FileAnalyser` as API (file dependencies and the values extensions declare through `DependencyTracker`), and a subclass-context scope for an inherited body | `AssignedValueTyper` except `describe()`, the value typing in `TemplateRecognizer` |
+| 10 | The dependencies of a statement walk outside `FileAnalyser` as API (file dependencies and the values extensions declare through `DependencyTracker`), and a subclass-context scope for an inherited body | the internal calls of `ScopeValueTyper`, its detached `ValueDependencyCollector` record, the inherited-body limitation |
 | 11 | `@api` on `VarTagTypeRuleHelper`, `FileFinder`, `FileExcluder`, `BootstrapFilesRunner`, `ExtensionsCollection` | the remaining `phpstanApi.*` ignores |
 | 12 | Scope state (`getStateType()`) that honours expression type resolvers for a variable | `FormExistenceCheckTypeResolver` |

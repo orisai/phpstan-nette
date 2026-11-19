@@ -590,8 +590,8 @@ arguments) reads the statements for the hooks.
   reaches a template ([latte.md](latte.md#render-time-filters-and-functions)); `LatteTraceHooks` keeps every site an
   effect is applied at and every render it observes.
 - Template variables ride the same registries: an assignment (`$template->x = …`, `setParameters()`, `add()`, a
-  render's parameters) sets the variable with the type `AssignedValueTyper` reads off the expression without a
-  scope; joins keep `always` where every path assigns it and union the types, an assignment after a render is late
+  render's parameters) sets the variable with the type PHPStan's scope gives the expression (`ScopeValueTyper`, a
+  pass per body kept per body and configuration, [latte.md](latte.md#template-variables-assigned-in-php)); joins keep `always` where every path assigns it and union the types, an assignment after a render is late
   for it, a dynamic name or an unreadable array opens the variable set ([latte.md](latte.md#template-variables-assigned-in-php)).
 
 ## The component attachment domain
@@ -621,6 +621,8 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 - A response a path sends before or instead of rendering joins the paths sending another response at the same call
   and step: the trace does not tell a response rendering a template from one that does not, so a `setFile()` the
   other path runs is only possibly what the action renders.
+- A template value is typed by a scope entered for the class declaring the body: an inherited body traced for a
+  subclass types `static::m()` and `$this->m()` as the declaring class's methods, not the subclass's overrides.
 - An abstract presenter with no action the analysis knows has no lifecycle path: its hooks run from outside, each in
   its own step, and a file they set suppresses no formula. A presenter nothing names an action of runs the path of
   an action nothing names, which is not taken as one whose lifecycle says what the class renders

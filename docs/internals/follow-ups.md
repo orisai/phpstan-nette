@@ -90,9 +90,13 @@ The allowed directions and the rules pinning them are in the [architecture overv
 - **Dead-body knowledge for dead-code detection** (ruling 2026-11-18). Where the tracer knows a body is never called
   (no path enters it) and a dead-code detector cannot determine it, provide that knowledge to the detector, e.g.
   through a usage provider next to `src/Dic/DeadCode/`.
-- **Cost out typing traced values through PHPStan's Scope** (ruling 2026-11-18). `AssignedValueTyper` re-implements
-  generics inference, narrowing and dynamic return types; measure what reading PHPStan's own types for the traced
-  expressions would cost (the trace runs scope-free, before or outside the analysis of the file).
+- **The trace's own receivers through PHPStan's scope** (ruling 2026-11-19 moved template values only).
+  `AssignedValueTyper` still types, without a scope, which class a call goes to, whether a value is a Latte engine and
+  the constant names of located templates; on the reference application those are 40,000 of 41,500 typed sites in
+  2,333 bodies, a pass over which costs 36 s cold (15 s with the turbo extension). Serving the bodies a value pass
+  walks anyway from the same pass is possible (their receivers are in the pass), but changes which bodies the trace
+  enters (11,472 receivers resolved where the typer gives up, 2,084 to a more specific class) and needs its own
+  comparison over the corpora. The typer's inline `@var` still applies to the whole body.
 - A later-invoked callable handed to a call, or stored where the trace does not follow it, runs there once, as an arm; "at any later point" would run it before every
   later observation (a render, a call the domain judges) of the path, or as a deferred arm the domains join where the
   path ends. PHPStan's `isImmediatelyInvokedCallable()` already tells the two apart (`keptCallables()`).
