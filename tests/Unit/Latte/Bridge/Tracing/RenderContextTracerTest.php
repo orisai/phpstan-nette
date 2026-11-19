@@ -14,8 +14,10 @@ use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\AppendedHandlerPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\CompleteTemplatePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\DetectedCsrfPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\EventfulWidget;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\LifecycleEventsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\MayRespondPresenter;
@@ -132,7 +134,8 @@ final class RenderContextTracerTest extends PHPStanTestCase
 	}
 
 	// Presenter::run() fires onStartup, onRender and onShutdown; a handler the presenter appends runs there as an arm the
-	// request may skip; the template renders after run() returns, so what an onShutdown handler sets is rendered too.
+	// request may skip, its parameters bound to the fired arguments; the template renders after run() returns, so what an
+	// onShutdown handler sets is rendered too.
 	public function testPresenterEventHandlersRunAtTheirPoints(): void
 	{
 		$contexts = $this->walk()->factsFor(LifecycleEventsPresenter::class)->getRenderContexts();
@@ -142,9 +145,29 @@ final class RenderContextTracerTest extends PHPStanTestCase
 			. '::' . $event . '(), which the event may not run';
 		self::assertSame(
 			[
+				'bound' => ['always' => false, 'type' => '1', 'reason' => $reason('onRender')],
 				'rendered' => ['always' => false, 'type' => "'yes'", 'reason' => $reason('onRender')],
 				'started' => ['always' => false, 'type' => '1', 'reason' => $reason('onStartup')],
 				'tooLate' => ['always' => false, 'type' => 'true', 'reason' => $reason('onShutdown')],
+			],
+			$contexts[0]->getVariables(),
+		);
+	}
+
+	// A handler code the trace reads appends to an object runs where that object fires the event, bound to the fired
+	// arguments; the handler appended to another object of the class does not run there.
+	public function testAHandlerAppendedToAnObjectRunsWhereItFires(): void
+	{
+		$contexts = $this->walk()->factsFor(AppendedHandlerPresenter::class)->getRenderContexts();
+
+		self::assertCount(1, $contexts);
+		self::assertSame(
+			[
+				'label' => [
+					'always' => false,
+					'type' => 'string',
+					'reason' => 'in a handler of ' . EventfulWidget::class . '::load(), which the event may not run',
+				],
 			],
 			$contexts[0]->getVariables(),
 		);

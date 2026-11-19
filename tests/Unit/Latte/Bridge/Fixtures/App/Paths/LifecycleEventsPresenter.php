@@ -23,6 +23,9 @@ final class LifecycleEventsPresenter extends Presenter
 		$this->onShutdown[] = function (): void {
 			$this->template->tooLate = true;
 		};
+		$this->onRender[] = static function (self $presenter): void {
+			$presenter->template->bound = 1;
+		};
 	}
 
 	public function renderDefault(): void
