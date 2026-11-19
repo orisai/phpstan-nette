@@ -80,6 +80,16 @@ pins the phar service definitions per version. Diff in the phar:
   `ResultCacheValueExtension`, `FileContentHasher`), `AnalyserResultFinalizer`, `ValueDependencyCollector`,
   `DependencyTracker`, `CollectedDataEmitter`, `Collectors\Collector` (its scope type), `Node\CollectedDataNode`;
 - `Command\BootstrapFilesRunner`, `File\FileFinder`, `File\FileExcluder`;
+- the per-body scope pass of `ScopeValueTyper` ([phpstan-workarounds.md](phpstan-workarounds.md#template-values-typed-by-a-per-body-scope)):
+  `NodeScopeResolver::processStmtNodesInternal()`, `processFileNodes()`, `suspendNodeGatherers()`,
+  `restoreNodeGatherers()`, `InternalStatementResult::getDependencies()`, `ExpressionResultStorage`,
+  `MutatingScope::toWalkScope()`, `pushExpressionResultStorage()`, `popExpressionResultStorage()`, `enterTrait()`,
+  `StmtHandler\TraitUseHandler` (the aliases it renames a trait method by), `Dependency\DependencyResolver::
+  resolveFileDependencies()`, `ResolvedDependencies`, `ValueDependencyCollector::startFile()`, `finishFile()`,
+  `noteClassDependency()`, `getExtension()` and its private `analysedFile`, `values`, `dependents`,
+  `dependedOnClasses` and `collectedDataRuleValues`, `PhpDoc\TypeStringResolver::resolve()`, and
+  `ResultCacheManager::getMeta()` with `parametersNotInvalidatingCache` and `EXTENSIONS_NOT_INVALIDATING_CACHE`, which
+  `PhpstanConfigSalt` mirrors (`ScopeValueTyperTest::testThePhpstanInternalsThePassReachesExist`);
 - `Rules\Rule`, `MultipleNodeTypesRule`, `Registry`, `LazyRegistry`, `FixableNodeRuleError`, `NodeFix`,
   `Rules\PhpDoc\VarTagTypeRuleHelper` and `WrongVariableNameInVarTagRule` (ported);
 - `Reflection\BetterReflection\BetterReflectionSourceLocatorFactory`, `OptimizedSingleFileSourceLocator`,
@@ -380,7 +390,7 @@ PHPStan, php-parser, DI, caching, dead-code detector
 - **P2** php-parser 5.9 (bundled by PHPStan 2.3.5+): `CallLike::getArgs()` asserts no partial application; about 86
   `isFirstClassCallable()` guards before `getArgs()` should be `isPartialFunctionApplication()` (exposure low while
   `php` stops at 8.4).
-- **P3** phpstan 2.3.6: `CollectedDataNode::iterate()`, the `Type` arithmetic methods (for `AssignedValueTyper`), float
+- **P3** phpstan 2.3.6: `CollectedDataNode::iterate()`, the `Type` arithmetic methods (for `AssignedValueTyper`, then the typer of template values), float
   ranges — each needs the floor raised to 2.3.6.
 - **P4** nette/di 3.2.4+: lazy services compile to `newLazyGhost()` closures; `ContainerUsageVisitor` does not bind the
   closure's `$service`, so their constructors and setups are not marked used.

@@ -66,7 +66,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   iterated — and what only some
   paths provide is reported as possibly undefined or unknown; vendor code a renderer runs or hands its template to is
   followed without configuration, and a template handed to code the analysis does not read — an `include`, `eval()`, `extract()` or a
-  variable variable reaching it included — is possibly changed
+  variable variable reaching it included — is possibly changed; the variables are typed by PHPStan's own inference of the assigning
+  method, with exact literal types
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services telling the tracer which template a library call
   renders, with a missing located file reported
 - Latte: debugging functions `dumpLatteIncluders()`, `dumpLatteVarOrigin()`, `dumpLatteCustoms()`,
@@ -79,6 +80,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through PHPStan internals
+  guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
+  values extensions declare in the facts' read set and envelope; `AssignedValueTyper` types only what the trace needs a
+  class or a constant of, and a parameter its body reassigns is no longer typed as its declaration
 - Latte: the views, view mutations and `setFile()` targets discovery uses are read off the traced lifecycle paths
   that run them, in the lifecycle step each runs in, instead of a class-wide phase classification; the signal wiring
   the trace runs comes from a per-body pass of the tracing core, and a view a `setView()` writes is reached from the

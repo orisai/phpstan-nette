@@ -67,9 +67,9 @@ use const SORT_STRING;
 
 // The type of a value PHP code assigns to a template, as PHPStan's own scope gives it at the expression: a per-body
 // scope pass over the method, function or script holding it, entered for the class declaring it, projected through
-// describe(). Every assigned value, array item and argument of the body is typed in the one pass
-// and kept under a key of the body's source and the PHPStan configuration; the entry is valid while the files PHPStan
-// records the pass depends on, the rest of the file (but the other bodies) and the values extensions declared through
+// describe(). Every assigned value, array item and argument of the body is typed in the one pass and kept under a key
+// of the body's source and the PHPStan configuration; the entry is valid while the files PHPStan records the pass
+// depends on, the rest of the file (but the other bodies) and the values extensions declared through
 // DependencyTracker stay the same. A description is turned back into a type, so a trace reading a kept entry and one
 // computing it agree.
 final class ScopeValueTyper

@@ -1002,17 +1002,19 @@ public function actionDetail(int $id): void
   is left open, so its variables, filters and functions might not exist rather than not exist.
 - An array of parameters the method builds and then hands to a by-reference parameter (`enrich($data)`) may have
   been changed by the callee: the variables of that render are not known completely.
-- Types are read from the code alone: values, `new`, enum cases, properties and methods of `$this` and of what they
-  return, functions, parameters, an inline `/** @var Type $local */`, a local assigned in the method, one a by-reference
-  parameter writes (`preg_match(…, $matches)`, `@param-out`) and one a callback captures from it
-  (`function () use ($article)`); anything else is `mixed`.
+- Types are PHPStan's own types of the assigned values in the assigning method, with your configuration's
+  extensions: exact literal types (`$this->template->wide = true` is `true`, so a condition on it is reported as always
+  true in the template), narrowing (`if ($article === null) { throw … }`), generics and dynamic return types. A method
+  inherited from a parent is typed in the parent: `static::` and `$this->` calls there are the parent's methods, not a
+  subclass's override.
 - A template declaring `{templateType}` or `{parameters}` keeps its declared variables only, and a renderer whose
   template class is your own class (not Nette's `DefaultTemplate` or `Template`) declares its variables there: what it assigns is not
   traced.
 - A template rendered in several ways — a layout every view extends, a partial some templates include and a control
   renders — has a variable defined only when every one of those ways assigns it; otherwise it might not be defined,
   naming a way lacking it.
-- Editing the assignment, or the declaration its type comes from, analyses the affected templates again.
+- Editing the assignment, a file PHPStan reads to type it, or a value an extension declares it depends on, analyses the
+  affected templates again.
 
 ### Latte vendor code
 

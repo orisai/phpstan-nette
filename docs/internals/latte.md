@@ -2380,34 +2380,51 @@ are not literal (`setParameters($values)`, `render($file, $values)`) opens the v
 (`CallableFact::OPEN_DYNAMIC_NAME`, `OPEN_PARAMETERS`). An assignment after the render is `late` for it, like a
 filter.
 
-**Types without a scope.** `AssignedValueTyper` types the assigned expression from the AST and reflection alone, so
-the coordinator, every worker, a cold and a warm run compute the same string: literals, `new`, casts, string
-operators, comparisons and logical operators, arithmetic (`int` for integers, `int|float` otherwise, `%` an `int`),
-`?:`, `??`, `match`, `X::class`, class constants (an enum case is the case, never its backing value) and static
-properties, properties and methods of `$this` (late-bound
-on the traced class, a parent's private member included), of `self`/`static`/`parent`, of a named class, and of
-whatever an earlier part of the chain is typed as (`$this->repository->find($id)->getTitle()`), array elements (a
-literal offset of a shape, else the iterable value), functions, a parameter of the method by its declared type, and a
-local by every value the body binds it to — flow-insensitively, the union of every assignment, `??=`, `.=`, loop
-over an iterable (its values or keys) and destructuring (`[$a, 'k' => $b] = $value`, each the value's offset); a local
-some statement writes elements into (`$rows[] = $row = new Row()`, `$a['k'] = …`) is `array<int|string, V>` with V
-every value it is assigned an array of and every value written (a nested write `$a['x']['y'] = …` writes `mixed`), and
-unknown when it may also hold a string or an object; an array literal of literal keys is its shape (up to 32 items).
-A local a closure captures by value (`use ($x)`) or an arrow function reads without binding it has the type the
-enclosing body binds it to (the innermost method, function, script top level or closure of the file holding the
-closure, `AssignedValueTyper::enclosingFrame()`), joined with what the closure itself assigns to it. A local handed as an argument (`preg_match('~x~', $s, $m)`,
-`$this->fill($out)`) also has the out type of the by-reference parameter it is bound to (`@param-out`, else the
-parameter's type), nothing more for a parameter taking it by value, and is unknown when the callee cannot be resolved;
-a callee resolved through the local itself (`$grid::helper($grid)`, `$grid->fill($grid)`) is resolved with what the
-local is otherwise assigned.
-A local bound any other way (by reference, a by-reference `use`, a nested list, another compound assignment, `global`,
-`static`) is unknown. `static`/`$this` types become their class, a template type its bound, a conditional
-return type its union, an array of unknown values `array<mixed>`, a callable or closure `mixed` (it would be a
-signature-less callable in the template's own declarations);
-anything else — and a description the template's PHPDoc cannot parse back — is `mixed`, never absent. The declaring
-file of every first-party class, property, method and function the typer reads joins the facts' read set, so an edit
-of the type there recomputes the facts and re-analyses the templates tracking them; vendor declarations change with
-the installed packages, which the facts cache does not track per file.
+**Types from the scope.** A value is typed by PHPStan's own scope at the expression (`ScopeValueTyper`): a scope
+pass over the method, function or script top level holding it, entered for the class declaring the method (a trait
+method for the class using it, under the name and visibility its aliases give it), with every extension of the
+configuration. One pass types every assigned value, array item and argument of the body; the description is
+PHPStan's precise one, with the exact literal types (`$x = true` is `true`, `['a' => 1]` is `array{a: 1}`), narrowing,
+generics, dynamic return type extensions and assertions as PHPStan applies them. What the description changes is only
+what a template's PHPDoc cannot declare: `static`/`$this` become their class, a template type its bound, a conditional
+return type its resolution, an error, never, a signature-less callable or a `Closure` object `mixed`, an array of
+unknown items `array<mixed>`, and a description the template's PHPDoc cannot parse back `mixed`. A description is
+turned back into a type (`TypeStringResolver`), so a trace reading a kept entry and one computing it join the same
+types.
+
+- **Kept per body.** The descriptions of a body are kept in the Latte analysis cache under a key of the body's source,
+  its file, the class it is entered for and `PhpstanConfigSalt` (what PHPStan's own result-cache metadata holds about
+  types: the PHPStan and PHP versions, the PHP version analysed for, the PHP extensions, the parameters minus
+  `parametersNotInvalidatingCache`, the installed packages, the bootstrap, stub and scanned files and the files of the
+  registered type extensions). An entry is valid while its file — without the bodies of its other methods and
+  functions, a constructor's aside — every file PHPStan records the pass depends on and every value an extension
+  declared through `DependencyTracker` stay the same. The facts envelope carries the salt and those values too, and
+  the files join the facts' read set (first-party ones; an installed package's change with the packages, which the
+  salt holds), so an edit PHPStan's dependencies name, or a declared value's change, recomputes the facts and
+  re-analyses the templates tracking them (`ScopeTypedValueInvalidationTest`).
+- **Where it runs.** Wherever the facts are computed: in the coordinator before the analysis (the discovery build and
+  the value extensions PHPStan asks while restoring its cache, after the bootstrap files are run for it), or in a
+  worker inside the analysis of a file when the facts are not kept (discovery off, a class computed there first). A
+  pass there runs nested in that file's analysis: it resets no per-file state of PHPStan and records the extensions'
+  values into a record of its own, the file's record restored after it. The types are the same in every case
+  (measured on the reference application, [phpstan-workarounds.md](phpstan-workarounds.md#template-values-typed-by-a-per-body-scope)).
+- **What the scope-free typer still types.** `AssignedValueTyper` types, without a scope, what the trace needs a
+  class or a constant of rather than a template value: the receiver a call goes to, whether a value is a Latte
+  engine, the constant strings naming a template a locator renders. A parameter the body reassigns holds what it is
+  assigned there too; an inline `@var` still applies to every read of the local in the body and locals are a
+  flow-insensitive union, which can only make a receiver unknown or wrong where PHPStan narrows.
+
+**Limitations of the scope typing.**
+
+- An inherited body is typed for the class declaring it, not for the traced subclass: `static::label()` in a parent
+  method is the parent's `label()`, even where the subclass overrides it with a narrower return type
+  (`SoundnessTest::testAnInheritedBodyIsTypedForTheClassDeclaringIt`). PHPStan has no scope typing a parent's body for
+  a subclass with the parent's visibility.
+- A local handed to a method PHPStan cannot find keeps its type: PHPStan takes no parameter of an unknown method by
+  reference (`SoundnessTest::testAssignedValuesAreTypedByTheScope`, `value: 1`).
+- Exact literal types reach the template: a variable assigned `true` is `true`, so PHPStan's own rules report
+  conditions on it as always true in the template (`identical.alwaysTrue`, `ternary.alwaysTrue`, …,
+  `RendererVariablesSpawnTest`).
 
 **Joins.** A variable assigned on every joined path keeps `always` and the union of the assigned types; on some only,
 it is `maybe` with the first reason (`conditionally in Class::method()`, `in the signal handler …`, `in …, which no
