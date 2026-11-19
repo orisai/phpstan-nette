@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   formats, uploads per nette/forms version (`setNullable()` included), containers, replicators, wizards, DTO mapping
   (`forms.enabled`, `forms.defaultContainerClass`)
 - Forms: rules for missing and possibly missing components, unknown value types, invalid component names, constant
-  existence checks, incompatible writes, unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is being validated or not valid, unmappable values and `createComponent*()` returning a non-UI form
+  existence checks, incompatible writes, mappings the unconverted values fail outside a validated context, PHPDoc types of a mapped type, unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is being validated or not valid, unmappable values and `createComponent*()` returning a non-UI form
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
   (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`

@@ -5,7 +5,9 @@ namespace OriPhpstan\Nette\Forms\Rule;
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
+use OriPhpstan\Nette\Forms\Component\ValidatedContext;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
 use OriPhpstan\Nette\Support\ProjectInstalledVersions;
 use PhpParser\Node;
@@ -13,7 +15,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
-use PHPStan\Reflection\ParameterReflection;
+use PHPStan\Reflection\ExtendedParameterReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
@@ -58,6 +60,10 @@ final class FormValuesMappedTypeRule implements Rule
 {
 
 	private const TRIGGER_METHODS = ['getValues', 'getUntrustedValues', 'getUnsafeValues', 'setMappedType'];
+
+	private const VALIDATED = 'validated';
+
+	private const UNVALIDATED = 'unvalidated';
 
 	private bool $enabled;
 
@@ -109,8 +115,9 @@ final class FormValuesMappedTypeRule implements Rule
 		}
 
 		$args = $node->getArgs();
+		$setMappedType = $node->name->toString() === 'setMappedType';
 		if (count($args) < 1) {
-			return [];
+			return $setMappedType ? [] : $this->mappedTypeValues($node, $scope);
 		}
 
 		$dtoClass = $this->mappedClass($scope->getType($args[0]->value));
@@ -123,7 +130,49 @@ final class FormValuesMappedTypeRule implements Rule
 			return [];
 		}
 
-		return $this->validate($this->reflectionProvider->getClass($dtoClass), $shape, $scope);
+		$dto = $this->reflectionProvider->getClass($dtoClass);
+		$errors = $this->validate($dto, $shape, $scope, self::VALIDATED);
+
+		return $setMappedType || $this->isValidated($node, $scope)
+			? $errors
+			: array_merge($errors, $this->validate($dto, $shape, $scope, self::UNVALIDATED));
+	}
+
+	/**
+	 * getValues() or getUntrustedValues() of a form mapped by setMappedType(), where the form may not be validated: the
+	 * mapping itself is checked where setMappedType() is called.
+	 *
+	 * @return list<IdentifierRuleError>
+	 */
+	private function mappedTypeValues(MethodCall $node, Scope $scope): array
+	{
+		if ($node->name instanceof Identifier && $node->name->toString() === 'getUnsafeValues') {
+			return [];
+		}
+
+		$shape = $this->model->resolveFormShapeFromExpression($node->var, $scope);
+		$mapped = $shape !== null ? $shape->getMappedType() : null;
+		if (
+			$shape === null
+			|| $mapped === null
+			|| !$this->reflectionProvider->hasClass($mapped)
+			|| $this->isValidated($node, $scope)
+		) {
+			return [];
+		}
+
+		return $this->validate($this->reflectionProvider->getClass($mapped), $shape, $scope, self::UNVALIDATED);
+	}
+
+	private function isValidated(MethodCall $node, Scope $scope): bool
+	{
+		$receiver = $scope->getType($node->var);
+
+		return (new ValidatedContext($this->model))->isFilledGetValues(
+			$receiver instanceof FormShapeType ? $receiver : null,
+			$node,
+			$scope,
+		);
 	}
 
 	private function mappedClass(Type $argType): ?string
@@ -142,8 +191,12 @@ final class FormValuesMappedTypeRule implements Rule
 	/**
 	 * @return list<IdentifierRuleError>
 	 */
-	private function validate(ClassReflection $dto, FormShape $shape, Scope $scope): array
+	private function validate(ClassReflection $dto, FormShape $shape, Scope $scope, string $mode): array
 	{
+		if ($mode === self::UNVALIDATED) {
+			return $this->unvalidatedErrors($dto, $shape, $scope);
+		}
+
 		if ($dto->isInterface() || $dto->isAbstract()) {
 			return [$this->error(
 				sprintf('Form values cannot be mapped to %s.', $dto->getName()),
@@ -170,6 +223,90 @@ final class FormValuesMappedTypeRule implements Rule
 		return $this->hasRequiredParameter($params)
 			? $this->validateConstructorMapping($dto, $params, $shape, $fieldNames, $scope)
 			: $this->validatePropertyMapping($dto, $shape, $fieldNames, $scope);
+	}
+
+	/**
+	 * The writes a mapping outside a validated context fails while the validated values fit: a value the rules did not
+	 * convert, an empty one, into the native type of the target.
+	 *
+	 * @return list<IdentifierRuleError>
+	 */
+	private function unvalidatedErrors(ClassReflection $dto, FormShape $shape, Scope $scope): array
+	{
+		if ($dto->isInterface() || $dto->isAbstract()) {
+			return [];
+		}
+
+		$constructor = $dto->hasConstructor() ? $dto->getConstructor() : null;
+		$params = $constructor === null ? [] : $constructor->getVariants()[0]->getParameters();
+		$byConstructor = $this->hasRequiredParameter($params);
+		$targets = [];
+		if ($byConstructor) {
+			foreach ($params as $param) {
+				$targets[$param->getName()] = [
+					$param->getNativeType(),
+					'constructor parameter',
+				];
+			}
+		}
+
+		$errors = [];
+		foreach ($shape->getSlots() as $name => $slot) {
+			if ($slot->isOmitted() || $slot->isTypeOpaque()) {
+				continue;
+			}
+
+			if (!$byConstructor) {
+				if (!$dto->hasInstanceProperty($name)) {
+					continue;
+				}
+
+				$property = $dto->getInstanceProperty($name, $scope);
+				if (!$property->isPublic() || !$property->isWritable()) {
+					continue;
+				}
+
+				$targets[$name] = [$property->getNativeType(), 'property'];
+			}
+
+			if (!isset($targets[$name])) {
+				continue;
+			}
+
+			[$native, $targetKind] = $targets[$name];
+			$validated = $this->enumConverted($slot->getFilledValueType(), $native) ?? $slot->getFilledValueType();
+			$unvalidated = $this->enumConverted($slot->getValueType(), $native) ?? $slot->getValueType();
+			if (!$native->accepts($validated, true)->yes() || $native->accepts($unvalidated, true)->yes()) {
+				continue;
+			}
+
+			$errors[] = RuleErrorBuilder::message(sprintf(
+				'Mapping form values to %s may fail here: field %s has value type %s, which is not accepted by %s %s (%s).',
+				$dto->getName(),
+				$name,
+				$unvalidated->describe(VerbosityLevel::precise()),
+				$targetKind,
+				$name,
+				$native->describe(VerbosityLevel::precise()),
+			))
+				->identifier('orisai.nette.forms.possiblyMappedTypeWrite')
+				->tip(
+					'Outside a validated context Nette does not convert the value and an empty one stays as it is, so the typed write throws TypeError. Take the values as an array or ArrayHash instead (getValues(\'array\'), getValues()).',
+				)
+				->build();
+		}
+
+		foreach ($shape->getContainers() as $name => $child) {
+			$target = $byConstructor
+				? ($targets[$name][0] ?? null)
+				: ($dto->hasInstanceProperty($name) ? $dto->getInstanceProperty($name, $scope)->getNativeType() : null);
+			$nested = $target !== null ? $this->singleCustomClass($target) : null;
+			if ($nested !== null) {
+				$errors = array_merge($errors, $this->unvalidatedErrors($nested, $child, $scope));
+			}
+		}
+
+		return $errors;
 	}
 
 	/**
@@ -231,6 +368,7 @@ final class FormValuesMappedTypeRule implements Rule
 				$this->fieldTypeErrors(
 					$name,
 					$property->getWritableType(),
+					$property->getNativeType(),
 					$shape,
 					$scope,
 					$dto->getName(),
@@ -239,7 +377,7 @@ final class FormValuesMappedTypeRule implements Rule
 			);
 		}
 
-		return array_merge($errors, $this->uninitializedPropertyErrors($dto, $fieldNames));
+		return array_merge($errors, $this->uninitializedPropertyErrors($dto, $shape, $fieldNames));
 	}
 
 	/**
@@ -251,7 +389,7 @@ final class FormValuesMappedTypeRule implements Rule
 	 * @param list<string> $fieldNames
 	 * @return list<IdentifierRuleError>
 	 */
-	private function uninitializedPropertyErrors(ClassReflection $dto, array $fieldNames): array
+	private function uninitializedPropertyErrors(ClassReflection $dto, FormShape $shape, array $fieldNames): array
 	{
 		$errors = [];
 		foreach ($dto->getNativeReflection()->getProperties() as $property) {
@@ -260,8 +398,38 @@ final class FormValuesMappedTypeRule implements Rule
 				|| $property->isStatic()
 				|| !$property->hasType()
 				|| $property->hasDefaultValue()
-				|| in_array($property->getName(), $fieldNames, true)
 			) {
+				continue;
+			}
+
+			$slot = $shape->getSlots()[$property->getName()] ?? null;
+			if ($slot !== null && $slot->isOmitted()) {
+				$errors[] = $this->error(
+					sprintf(
+						'Form field %s is omitted from the values, so typed property $%s of mapped type %s, which has no default, is left uninitialized.',
+						$property->getName(),
+						$property->getName(),
+						$dto->getName(),
+					),
+					'A disabled or omitted control is not written into the mapped object.',
+				);
+
+				continue;
+			}
+
+			if (in_array($property->getName(), $fieldNames, true)) {
+				if ($slot !== null && $slot->valueMaybeAbsent()) {
+					$errors[] = RuleErrorBuilder::message(sprintf(
+						'Form field %s may be missing from the values, so typed property $%s of mapped type %s, which has no default, may be left uninitialized.',
+						$property->getName(),
+						$property->getName(),
+						$dto->getName(),
+					))
+						->identifier('orisai.nette.forms.possiblyMappedTypeWrite')
+						->tip('The control is added or kept in the values on some paths only.')
+						->build();
+				}
+
 				continue;
 			}
 
@@ -279,7 +447,7 @@ final class FormValuesMappedTypeRule implements Rule
 	}
 
 	/**
-	 * @param array<int, ParameterReflection> $params
+	 * @param array<int, ExtendedParameterReflection> $params
 	 * @param list<string> $fieldNames
 	 * @return list<IdentifierRuleError>
 	 */
@@ -307,6 +475,7 @@ final class FormValuesMappedTypeRule implements Rule
 				$errors = array_merge($errors, $this->fieldTypeErrors(
 					$param->getName(),
 					$param->getType(),
+					$param->getNativeType(),
 					$shape,
 					$scope,
 					$dto->getName(),
@@ -341,6 +510,7 @@ final class FormValuesMappedTypeRule implements Rule
 	private function fieldTypeErrors(
 		string $name,
 		Type $targetType,
+		Type $nativeType,
 		FormShape $shape,
 		Scope $scope,
 		string $dtoName,
@@ -354,7 +524,7 @@ final class FormValuesMappedTypeRule implements Rule
 			if ($isContainer) {
 				$nested = $this->singleCustomClass($targetType);
 				if ($nested !== null) {
-					return $this->validate($nested, $shape->getContainers()[$name], $scope);
+					return $this->validate($nested, $shape->getContainers()[$name], $scope, self::VALIDATED);
 				}
 			}
 
@@ -374,20 +544,26 @@ final class FormValuesMappedTypeRule implements Rule
 				$inner = $shape->getReplicators()[$name]->getInner();
 				$itemClass = $inner->getMappedType();
 				if ($itemClass !== null && $this->reflectionProvider->hasClass($itemClass)) {
-					return $this->validate($this->reflectionProvider->getClass($itemClass), $inner, $scope);
+					return $this->validate(
+						$this->reflectionProvider->getClass($itemClass),
+						$inner,
+						$scope,
+						self::VALIDATED,
+					);
 				}
 			}
 
 			return [];
 		}
 
-		$mismatch = $this->typeMismatch(
-			$name,
-			FormValuesProjector::member($shape, $name, false, true),
-			$targetType,
-			$dtoName,
-			$targetKind,
-		);
+		$slot = $shape->getSlots()[$name] ?? null;
+		if ($slot !== null && !$slot->isOmitted()) {
+			$fieldType = $slot->isTypeOpaque() ? new MixedType() : $slot->getFilledValueType();
+		} else {
+			$fieldType = FormValuesProjector::member($shape, $name, true);
+		}
+
+		$mismatch = $this->typeMismatch($name, $fieldType, $targetType, $nativeType, $dtoName, $targetKind);
 
 		return $mismatch === null ? [] : [$mismatch];
 	}
@@ -418,19 +594,13 @@ final class FormValuesMappedTypeRule implements Rule
 		return $scalar->isSuperTypeOf(TypeCombinator::removeNull($targetType))->yes();
 	}
 
-	/**
-	 * The write target is the phpdoc-narrowed writable type, not just the native
-	 * type. Nette enforces only the native type at runtime, but the DTO's declared
-	 * phpdoc type is its contract: if the inferred form value type does not fit it
-	 * (e.g. a possibly-empty `string` field written into a `non-empty-string`
-	 * property), the mapped object would silently violate that contract, so the rule
-	 * reports it. When the inferred field type does fit (e.g. it is itself
-	 * `non-empty-string`), no error is raised.
-	 */
+	// Nette enforces only the native type, which fails the write; a value only the PHPDoc type forbids is written and the
+	// object holds it.
 	private function typeMismatch(
 		string $name,
 		Type $fieldType,
 		Type $targetType,
+		Type $nativeType,
 		string $dtoName,
 		string $targetKind
 	): ?IdentifierRuleError
@@ -439,8 +609,27 @@ final class FormValuesMappedTypeRule implements Rule
 			return null;
 		}
 
-		if ($targetType->accepts($this->enumConverted($fieldType, $targetType) ?? $fieldType, true)->yes()) {
+		$written = $this->enumConverted($fieldType, $targetType) ?? $fieldType;
+		if ($targetType->accepts($written, true)->yes()) {
 			return null;
+		}
+
+		if ($nativeType->accepts($written, true)->yes()) {
+			return RuleErrorBuilder::message(sprintf(
+				'Form field %s has value type %s, which the PHPDoc type of %s %s of mapped type %s (%s) does not allow.',
+				$name,
+				$fieldType->describe(VerbosityLevel::precise()),
+				$targetKind,
+				$name,
+				$dtoName,
+				$targetType->describe(VerbosityLevel::precise()),
+			))
+				->identifier('orisai.nette.forms.mappedTypePhpDocWrite')
+				->tip(sprintf(
+					'Nette checks only the native type %s: the mapped object would hold a value its PHPDoc type forbids.',
+					$nativeType->describe(VerbosityLevel::precise()),
+				))
+				->build();
 		}
 
 		return $this->error(sprintf(
@@ -504,7 +693,7 @@ final class FormValuesMappedTypeRule implements Rule
 	}
 
 	/**
-	 * @param array<int, ParameterReflection> $params
+	 * @param array<int, ExtendedParameterReflection> $params
 	 */
 	private function hasRequiredParameter(array $params): bool
 	{
