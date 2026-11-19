@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
+use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use OriPhpstan\Nette\Latte\Includes\ArgTyper;
 use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
 use OriPhpstan\Nette\Latte\Includes\DeclaredVarsResolver;
@@ -112,6 +113,8 @@ final class DeclarationInjector
 
 	private CapturedOverlay $capturedOverlay;
 
+	private TypeDescriptionUnion $typeUnion;
+
 	private ArgTyper $argTyper;
 
 	private DeclaredVarsResolver $declaredVarsResolver;
@@ -126,9 +129,11 @@ final class DeclarationInjector
 		Parser $phpParser,
 		TemplateEdgeIndex $edgeIndex,
 		LatteUniverse $universe,
-		CapturedOverlay $capturedOverlay
+		CapturedOverlay $capturedOverlay,
+		TypeDescriptionUnion $typeUnion
 	)
 	{
+		$this->typeUnion = $typeUnion;
 		$this->phpParser = $phpParser;
 		$this->edgeIndex = $edgeIndex;
 		$this->universe = $universe;
@@ -556,8 +561,7 @@ final class DeclarationInjector
 
 		$params = [];
 		foreach ($typesByName as $name => $types) {
-			$list = self::typeKeys($types);
-			$params[] = [$name, count($list) === 1 ? $list[0] : $this->unionType($list)];
+			$params[] = [$name, count($types) === 1 ? $this->typeUnion->ofKeys($types) : $this->unionType($types)];
 		}
 
 		return $params;
@@ -567,28 +571,12 @@ final class DeclarationInjector
 	// `array<stdClass>`) once. The union is the analysis's own, so it is declared through `@phpstan-param`, which
 	// PHPDoc style rules for the template's author leave alone.
 
-	// A type kept as an array key comes back an int when it is a numeric literal (`15`).
-
 	/**
 	 * @param array<array-key, true> $types
-	 * @return list<string>
-	 */
-	private static function typeKeys(array $types): array
-	{
-		$list = [];
-		foreach ($types as $type => $_) {
-			$list[] = (string) $type;
-		}
-
-		return $list;
-	}
-
-	/**
-	 * @param list<string> $types
 	 */
 	private function unionType(array $types): string
 	{
-		$union = self::flatUnion($types);
+		$union = $this->typeUnion->ofKeys($types);
 		$this->contextUnions[$union] = true;
 
 		return $union;
@@ -1082,9 +1070,7 @@ final class DeclarationInjector
 
 		$result = [];
 		foreach ($typesByName as $name => $types) {
-			$names = self::typeKeys($types);
-			sort($names, SORT_STRING);
-			$result[$name] = implode('|', array_map([self::class, 'parenthesizeUnionMember'], $names));
+			$result[$name] = $this->typeUnion->ofKeys($types);
 		}
 
 		return $result;
@@ -1144,9 +1130,7 @@ final class DeclarationInjector
 
 		$result = [];
 		foreach ($typesByName as $name => $types) {
-			$names = self::typeKeys($types);
-			sort($names, SORT_STRING);
-			$result[$name] = implode('|', array_map([self::class, 'parenthesizeUnionMember'], $names));
+			$result[$name] = $this->typeUnion->ofKeys($types);
 		}
 
 		ksort($result, SORT_STRING);
@@ -1167,20 +1151,6 @@ final class DeclarationInjector
 		}
 
 		return $sites;
-	}
-
-	// A captured member string carrying its own top-level `|`/`:`/`(` (a callable shape's
-	// `(params): returnType`, or an already-unioned describe()) can re-parse with different
-	// precedence once joined into a wider union by a bare `|` - wrapping it in parens makes the
-	// join point unambiguous. TypeStringResolver accepts a redundant parenthesis around any member,
-	// so a plain name passes through untouched.
-	private static function parenthesizeUnionMember(string $type): string
-	{
-		if (strpos($type, '|') === false && strpos($type, ':') === false && strpos($type, '(') === false) {
-			return $type;
-		}
-
-		return '(' . $type . ')';
 	}
 
 	private function absoluteFor(string $relativePath): string

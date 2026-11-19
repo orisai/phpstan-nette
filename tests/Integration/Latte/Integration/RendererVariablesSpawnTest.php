@@ -6,6 +6,8 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use Tests\OriPhpstan\Nette\Toolkit\TemplateDocTypesRule;
+use function array_keys;
 use function array_replace_recursive;
 use function dirname;
 use function in_array;
@@ -873,6 +875,104 @@ PHP);
 			'page.latte:3 property.nonObject Cannot access property $x on int.',
 			'part.latte:1 property.nonObject Cannot access property $x on int.',
 		], $this->analyse());
+	}
+
+	// Types joined from several renders, an engine render, include sites and block calls are one union PHPStan
+	// normalised: no member another one holds, in a stable order.
+	public function testJoinedTypesAreNormalised(): void
+	{
+		$this->project->write('src/JoinControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class JoinControl extends Nette\Application\UI\Control
+{
+
+	public function render(int $count, bool $flag, string $name): void
+	{
+		$this->template->count = $count;
+		$this->template->flag = $flag;
+		$this->template->name = $name;
+		$this->template->render(__DIR__ . '/join.latte');
+	}
+
+	/**
+	 * @param non-falsy-string $name
+	 */
+	public function renderOther(string $name): void
+	{
+		$this->template->count = 0;
+		$this->template->flag = false;
+		$this->template->name = $name;
+		$this->template->render(__DIR__ . '/join.latte');
+	}
+
+	public function renderNone(): void
+	{
+		$this->template->count = 1;
+		$this->template->flag = true;
+		$this->template->name = null;
+		$this->template->render(__DIR__ . '/join.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/JoinMailer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class JoinMailer
+{
+
+	public function render(JoinControl $control): string
+	{
+		return (new Latte\Engine())->renderToString(
+			__DIR__ . '/join.latte',
+			['control' => $control, 'count' => 2, 'flag' => true, 'name' => 'x'],
+		);
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/join.latte',
+			"{\$count}{\$flag}{\$name}\n{include 'part.latte', n: \$count}{include 'part.latte', n: 0}\n"
+				. "{define item}{\$m}{/define}\n{include item, m: \$count}{include item, m: 0}\n",
+		);
+		$this->project->write('src/part.latte', "{\$n}\n");
+
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'fileExtensions' => ['php', 'latte'],
+				'orisai' => ['nette' => ['latte' => [
+					'enabled' => true,
+					'discovery' => ['enabled' => true, 'storePath' => $this->project->path('discovery')],
+					'firstPartyPaths' => [$this->project->path('src')],
+				]]],
+			],
+			['src'],
+			['templateDocTypes' => ['class' => TemplateDocTypesRule::class, 'tags' => ['phpstan.rules.rule']]],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+		$findings = [];
+		foreach ($result['messages'] as $message) {
+			if ($message['identifier'] === 'test.templateDocType' && strpos($message['message'], '$flashes') !== 0) {
+				$file = str_replace($this->project->path('src') . '/', '', $message['file']);
+				$findings[$file . ' ' . $message['message']] = true;
+			}
+		}
+
+		self::assertSame([
+			'join.latte $control: Nette\Application\UI\Control',
+			'join.latte $count: int',
+			'join.latte $flag: bool',
+			'join.latte $name: string|null',
+			'join.latte $m: mixed',
+			'part.latte $n: int',
+		], array_keys($findings));
 	}
 
 	// A callable array stays callable in the template with PHPStan's bleeding edge, where an array shape written in

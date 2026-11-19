@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\TemplateTypeCustoms;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
+use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\RenderTimeCustoms;
@@ -85,6 +86,7 @@ final class AnalysisPipeline
 		TemplateEdgeIndex $edgeIndex,
 		LatteUniverse $universe,
 		CapturedOverlay $capturedOverlay,
+		TypeDescriptionUnion $typeUnion,
 		bool $narrowingEnabled,
 		?CustomsHarvester $harvester = null,
 		?TemplateTypeCustoms $templateTypeCustoms = null,
@@ -110,6 +112,7 @@ final class AnalysisPipeline
 			$edgeIndex,
 			$universe,
 			$capturedOverlay,
+			$typeUnion,
 		);
 		$this->providerMacroScanner = new ProviderMacroScanner();
 		$this->narrowingEnabled = $narrowingEnabled;

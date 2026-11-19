@@ -17,7 +17,6 @@ use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\ClosureType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\UnionType;
-use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use function array_keys;
@@ -397,19 +396,10 @@ final class DeclarationInjectorTest extends BaseTestCase
 		}
 	}
 
-	public function testUnionMergeOfDifferentlyOrderedEqualUnionsStaysStringExactButParsesCorrectly(): void
+	public function testUnionMergeOfDifferentlyOrderedEqualUnionsIsOneNormalisedUnion(): void
 	{
-		// Pins the CURRENT dedup mechanism: it dedupes by exact captured STRING (a set keyed by
-		// $type), not by semantic type identity. Two sites capturing the SAME semantic union
-		// (stdClass|null) with different member order - plausible, since PHPStan's own
-		// Type::describe() member order isn't guaranteed canonical across different inference
-		// paths - are NOT deduped against each other, so the merged doc stays cosmetically
-		// redundant. Each already-unioned member is parenthesized on join (see
-		// parenthesizeUnionMember()), so the merged doc reads `(null|stdClass)|(stdClass|null)`,
-		// not a flattened `null|stdClass|stdClass|null`. This is safe rather than a bug: PHPStan's
-		// own TypeStringResolver/TypeCombinator dedupes identical members by type identity when
-		// THIS string is parsed on the next analysis pass, asserted below directly rather than
-		// only reasoned about.
+		// Two sites capturing the same union in a different order join as one union PHPStan normalised: no redundant
+		// member, an order independent of the sites.
 		$dir = $this->isolatedDir('reordered-union');
 		$latte = "{define wrap, \$inner}{\$inner}{/define}\n{include #wrap, 'a'}\n{include #wrap, 'b'}\n";
 		FileSystem::write($dir . '/wrap.latte', $latte);
@@ -439,17 +429,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 
 			$php = $this->dumpWithStore($dir, $store, $latte, [$context], 'wrap.latte');
 
-			self::assertStringContainsString('@param (null|stdClass)|(stdClass|null) $inner', $php);
-
-			$typeStringResolver = PHPStanTestCase::getContainer()->getByType(TypeStringResolver::class);
-			$merged = $typeStringResolver->resolve('(null|stdClass)|(stdClass|null)');
-			$minimal = $typeStringResolver->resolve('stdClass|null');
-
-			self::assertSame(
-				$minimal->describe(VerbosityLevel::precise()),
-				$merged->describe(VerbosityLevel::precise()),
-				'redundant members must normalize away once PHPStan\'s own type system parses the merged string',
-			);
+			self::assertStringContainsString('@param stdClass|null $inner', $php);
 		} finally {
 			FileSystem::delete($dir);
 		}

@@ -227,6 +227,7 @@ services:
 			edgeIndex: @latteTemplateEdgeIndex
 			universe: @latteUniverse
 			capturedOverlay: @latteCapturedOverlay
+			typeUnion: OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion()
 			narrowingEnabled: @orisai.nette.configuration::get(latte.narrowing.enabled)
 			harvester: @latteCustomsHarvester
 			templateTypeCustoms: @latteTemplateTypeCustoms
