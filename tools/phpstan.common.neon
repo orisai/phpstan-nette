@@ -299,10 +299,12 @@ parameters:
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Cache/LatteReflectionCacheBypass.php
-		# Registered by a scratch project's config, for a class the scratch project declares.
+		# Registered by a scratch project's config, for a class the scratch project declares; the Latte 2 and 3.0
+		# profiles' dead-code pass does not report it.
 		-
 			identifiers: [shipmonk.deadMethod, return.type]
 			path: ../tests/Integration/Latte/Invalidation/Fixtures/SettingFileReturnTypeExtension.php
+			reportUnmatched: false
 
 		# Template values are typed by a per-body scope pass and its dependencies, through PHPStan's walk, dependency
 		# and value-dependency internals (phpstan-workarounds.md, "Template values typed by a per-body scope").
@@ -426,10 +428,11 @@ parameters:
 		-
 			identifiers: [new.internalClass, method.internalClass, catch.internalInterface]
 			path: ../tests/Unit/Toolkit/InstalledVersionsGuardTest.php
-		# Constructed by the container of the PHPStan the test spawns.
+		# Constructed by the container of the PHPStan the test spawns; not reported by every profile's dead-code pass.
 		-
 			identifier: shipmonk.deadMethod
 			path: ../tests/Integration/Configuration/ParameterProbeRule.php
+			reportUnmatched: false
 
 services:
 	-
