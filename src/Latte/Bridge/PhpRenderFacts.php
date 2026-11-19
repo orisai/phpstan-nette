@@ -18,7 +18,7 @@ use const SORT_STRING;
 
 /**
  * @phpstan-type MutationArrayShape array{kind: MutationFact::KIND_*, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*, line: int, argument: string|null}
- * @phpstan-type FactsArrayShape array{assignments: array<string, array{typeString: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, setFileTargets: list<array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, site: array{file: string, line: int}, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*}>, templateClass: array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}|null, renderSites: list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}>, readSet: list<string>, templateClassCandidates: list<array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}>, views: array<string, array{name: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>, sources: list<MutationArrayShape|string>}>, mutations: list<MutationArrayShape>, hasOpenViewSet: bool, discovery: DiscoveryShape|null, createTemplateControl: self::CONTROL_*|null, filters: array<string, CallableShape>, openFilterSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, functions: array<string, CallableShape>, openFunctionSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, renderContexts: list<ContextShape>, renderTargetOpeners: list<string>, endContexts: list<ContextShape>, lifecycleTraced: bool}
+ * @phpstan-type FactsArrayShape array{assignments: array<string, array{typeString: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>}>, setFileTargets: list<array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, site: array{file: string, line: int}, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*}>, templateClass: array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}|null, renderSites: list<array{fileArgPresent: bool, literalPath: string|null, site: array{file: string, line: int}}>, readSet: list<string>, templateClassCandidates: list<array{className: string, channel: TemplateClassFact::CHANNEL_*, certainty: Certainty::*, sites: list<int>}>, views: array<string, array{name: string, certainty: Certainty::*, sites: list<array{file: string, line: int}>, sources: list<MutationArrayShape|string>}>, mutations: list<MutationArrayShape>, hasOpenViewSet: bool, discovery: DiscoveryShape|null, createTemplateControl: self::CONTROL_*|null, filters: array<string, CallableShape>, openFilterSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, functions: array<string, CallableShape>, openFunctionSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, renderContexts: list<ContextShape>, renderTargetOpeners: list<string>, endContexts: list<ContextShape>, lifecycleTraced: bool, unsentSetups: list<array{kind: 'assign'|'setFile', name: string|null, file: string, line: int, certainty: Certainty::HAPPENS|Certainty::MAYBE, actions: list<string>}>}
  * @phpstan-import-type CallableShape from CallableFact
  * @phpstan-import-type DiscoveryShape from DiscoveryFact
  * @phpstan-import-type ContextShape from RenderContextFact
@@ -96,6 +96,9 @@ final class PhpRenderFacts
 
 	private bool $lifecycleTraced;
 
+	/** @var list<array{kind: 'assign'|'setFile', name: string|null, file: string, line: int, certainty: Certainty::HAPPENS|Certainty::MAYBE, actions: list<string>}> */
+	private array $unsentSetups;
+
 	/**
 	 * @param array<string, AssignmentFact> $assignments
 	 * @param list<SetFileFact> $setFileTargets
@@ -112,6 +115,7 @@ final class PhpRenderFacts
 	 * @param list<RenderContextFact> $renderContexts
 	 * @param list<string> $renderTargetOpeners
 	 * @param list<RenderContextFact> $endContexts
+	 * @param list<array{kind: 'assign'|'setFile', name: string|null, file: string, line: int, certainty: Certainty::HAPPENS|Certainty::MAYBE, actions: list<string>}> $unsentSetups
 	 */
 	public function __construct(
 		array $assignments,
@@ -132,7 +136,8 @@ final class PhpRenderFacts
 		array $renderContexts = [],
 		array $renderTargetOpeners = [],
 		array $endContexts = [],
-		bool $lifecycleTraced = false
+		bool $lifecycleTraced = false,
+		array $unsentSetups = []
 	)
 	{
 		ksort($assignments, SORT_STRING);
@@ -172,6 +177,7 @@ final class PhpRenderFacts
 		$this->renderTargetOpeners = $renderTargetOpeners;
 		$this->endContexts = $endContexts;
 		$this->lifecycleTraced = $lifecycleTraced;
+		$this->unsentSetups = $unsentSetups;
 	}
 
 	public static function empty(): self
@@ -252,6 +258,7 @@ final class PhpRenderFacts
 				$data['endContexts'],
 			),
 			$data['lifecycleTraced'],
+			$data['unsentSetups'],
 		);
 	}
 
@@ -408,6 +415,17 @@ final class PhpRenderFacts
 		return $this->lifecycleTraced;
 	}
 
+	// The template variables and files a presenter sets up only on paths that send no template: every path running the
+	// write redirects or sends another response, certain where none of those responses may render the template.
+
+	/**
+	 * @return list<array{kind: 'assign'|'setFile', name: string|null, file: string, line: int, certainty: Certainty::HAPPENS|Certainty::MAYBE, actions: list<string>}>
+	 */
+	public function getUnsentSetups(): array
+	{
+		return $this->unsentSetups;
+	}
+
 	public function getCanonicalHash(): string
 	{
 		return sha1(serialize($this->toArray()));
@@ -460,6 +478,7 @@ final class PhpRenderFacts
 				$this->endContexts,
 			),
 			'lifecycleTraced' => $this->lifecycleTraced,
+			'unsentSetups' => $this->unsentSetups,
 		];
 	}
 

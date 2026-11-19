@@ -324,6 +324,7 @@ final class RenderFactsAssembler
 			$this->tracer->getRenderTargetOpeners(),
 			$this->tracer->getEndContexts(),
 			$this->tracer->isLifecycleTraced(),
+			$sites->getUnsentSetups(),
 		);
 	}
 

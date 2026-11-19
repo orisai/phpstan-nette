@@ -1983,6 +1983,16 @@ All of them need `orisai.nette.latte.enabled`; the four Latte-side ones addition
   constructor or an inject method the request sets the action and the view afterwards, in `shutdown()` the template
   file is already chosen. Only provably-out-of-window calls report; the ambiguous state (`maybe`) is silent by
   construction.
+- **`orisai.nette.latte.unsentTemplateSetup`** / **`orisai.nette.latte.possiblyUnsentTemplateSetup`** (PHP side, at
+  the write; ruling 2026-11-19) — an assignment to a variable of the presenter's own template, or a `setFile()` on
+  it, that only paths sending no template run: every path running it redirects, forwards, terminates or sends JSON or
+  a payload (certain), or sends a response that may be the template (`sendResponse()`, `sendTemplate($template)`:
+  possibly). A path that sends the template, one run from outside, a hook run on its own, or the template created by
+  `createTemplate()` keeps it silent; a write past the point every path left its method is no write a path runs
+  (`LifecycleSiteFacts::unsentSetup()`, over the `LatteTraceHooks::SITE_ASSIGN` / `SITE_OWN_FILE` sites).
+  `Template variable $exported is assigned on paths that send no template.`, the tip naming the actions. Reported in
+  the file of the write only, so an inherited write is reported once, on the class declaring it; one in a trait is
+  not reported.
 - **`orisai.nette.latte.viewMissing`** / **`orisai.nette.latte.actionMissing`** (PHP side, at the call; ruling
   2026-11-19) — a literal `setView('x')` whose view has no existing candidate (a view exists when its template file
   does), and a literal `changeAction('x')` whose action has neither `action<X>()` nor `render<X>()` nor an existing
