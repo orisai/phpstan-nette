@@ -20,7 +20,7 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
-use PHPStan\Rules\Rule;
+use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_intersect;
 use function array_merge;
@@ -28,9 +28,9 @@ use function count;
 use function implode;
 
 /**
- * @implements Rule<Expr>
+ * @implements MultipleNodeTypesRule<Expr>
  */
-final class FormShapeUnknownAccessRule implements Rule
+final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 {
 
 	private bool $enabled;
@@ -44,6 +44,11 @@ final class FormShapeUnknownAccessRule implements Rule
 	public function getNodeType(): string
 	{
 		return Expr::class;
+	}
+
+	public function getNodeTypes(): array
+	{
+		return [PropertyFetch::class, ArrayDimFetch::class, MethodCall::class];
 	}
 
 	public function processNode(Node $node, Scope $scope): array

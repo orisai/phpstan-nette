@@ -14,16 +14,16 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
-use PHPStan\Rules\Rule;
+use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function preg_match_all;
 use function substr_count;
 use const PREG_OFFSET_CAPTURE;
 
 /**
- * @implements Rule<Expr>
+ * @implements MultipleNodeTypesRule<Expr>
  */
-final class LatteInternalAccessRule implements Rule
+final class LatteInternalAccessRule implements MultipleNodeTypesRule
 {
 
 	/** @var array<string, array<string, true>> */
@@ -37,6 +37,11 @@ final class LatteInternalAccessRule implements Rule
 	public function getNodeType(): string
 	{
 		return Expr::class;
+	}
+
+	public function getNodeTypes(): array
+	{
+		return [MethodCall::class, PropertyFetch::class];
 	}
 
 	/**
