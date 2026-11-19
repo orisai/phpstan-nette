@@ -225,7 +225,7 @@ final class FactoryProvidedVars
 		foreach ($this->resolveFor($projectRelativePath) as $name => $entry) {
 			$types[$name] = $entry['certainty'] === Certainty::HAPPENS
 				? $entry['type']
-				: self::nullable($entry['type']);
+				: $this->nullable($entry['type']);
 		}
 
 		return $types;
@@ -888,11 +888,15 @@ final class FactoryProvidedVars
 		return $intersected;
 	}
 
-	private static function nullable(string $type): string
+	private function nullable(string $type): string
 	{
 		$lower = strtolower($type);
 		if ($lower === 'mixed' || $lower === 'null' || strpos($type, '?') === 0) {
 			return $type;
+		}
+
+		if (strpos($lower, 'null') !== false || strpos($lower, 'mixed') !== false) {
+			return $this->typeUnion()->of([$type, 'null']);
 		}
 
 		// A member carrying its own top-level `:` or `(` (a callable shape) re-parses with different
