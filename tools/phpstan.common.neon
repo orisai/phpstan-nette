@@ -298,6 +298,11 @@ parameters:
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Cache/LatteReflectionCacheBypass.php
+		# Registered by a scratch project's config, for a class the scratch project declares.
+		-
+			identifiers: [shipmonk.deadMethod, return.type]
+			path: ../tests/Integration/Latte/Invalidation/Fixtures/SettingFileReturnTypeExtension.php
+
 		# Template values are typed by a per-body scope pass and its dependencies, through PHPStan's walk, dependency
 		# and value-dependency internals (phpstan-workarounds.md, "Template values typed by a per-body scope").
 		-
