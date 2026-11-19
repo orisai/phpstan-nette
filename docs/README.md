@@ -1414,7 +1414,7 @@ PHPDoc of anonymous classes from a later full run.
 | `setView()` naming a view with no template file (PHP side)               | `orisai.nette.latte.viewMissing`                 | needs discovery; literal views only                |
 | `changeAction()` naming an action with no action or render method and no template file (PHP side) | `orisai.nette.latte.actionMissing` | needs discovery; literal actions only |
 | Template variable or `setFile()` only on paths that redirect or send JSON or a payload (PHP side) | `orisai.nette.latte.unsentTemplateSetup` | at the write |
-| The same where a response may be the template (`sendResponse()`, `sendTemplate($template)`) (PHP side) | `orisai.nette.latte.possiblyUnsentTemplateSetup` | at the write |
+| The same where a response may be the template (`sendResponse()` of a response the trace does not see render the template) (PHP side) | `orisai.nette.latte.possiblyUnsentTemplateSetup` | at the write |
 | Linked template without `{templateType}`                                 | `orisai.nette.latte.templateTypeRequired`        | needs discovery, `latte.templateTypeRequired`      |
 | Template no render, include or layout reaches                            | `orisai.nette.latte.orphanTemplate`              | needs discovery; advisory                          |
 | `{control}`, `{link}`, `{snippet}`, … where no control renders the template | `orisai.nette.latte.providerUnavailable`       | needs discovery                                    |

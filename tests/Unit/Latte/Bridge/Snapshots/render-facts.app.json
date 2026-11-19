@@ -45086,38 +45086,7 @@
         "renderTargetOpeners": [],
         "endContexts": [],
         "lifecycleTraced": true,
-        "unsentSetups": [
-            {
-                "kind": "setFile",
-                "name": null,
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
-                "line": 37,
-                "certainty": "maybe",
-                "actions": [
-                    "override"
-                ]
-            },
-            {
-                "kind": "assign",
-                "name": "beforeSend",
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
-                "line": 38,
-                "certainty": "maybe",
-                "actions": [
-                    "override"
-                ]
-            },
-            {
-                "kind": "assign",
-                "name": "inOverride",
-                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionNeverPresenter.php",
-                "line": 58,
-                "certainty": "maybe",
-                "actions": [
-                    "override"
-                ]
-            }
-        ]
+        "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter": {
         "assignments": {
@@ -50658,7 +50627,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 20
+                        "line": 21
                     }
                 ]
             },
@@ -50668,7 +50637,17 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 25
+                        "line": 26
+                    }
+                ]
+            },
+            "other": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
+                        "line": 56
                     }
                 ]
             },
@@ -50678,7 +50657,17 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 66
+                        "line": 80
+                    }
+                ]
+            },
+            "rendered": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
+                        "line": 67
                     }
                 ]
             },
@@ -50688,7 +50677,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 49
+                        "line": 50
                     }
                 ]
             },
@@ -50698,7 +50687,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 55
+                        "line": 62
                     }
                 ]
             },
@@ -50708,7 +50697,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 44
+                        "line": 45
                     }
                 ]
             }
@@ -50720,7 +50709,7 @@
                 "certainty": "happens",
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                    "line": 26
+                    "line": 27
                 },
                 "phase": "action",
                 "effectiveness": "yes"
@@ -50738,7 +50727,15 @@
                 "literalPath": null,
                 "site": {
                     "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                    "line": 50
+                    "line": 51
+                }
+            },
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
+                    "line": 68
                 }
             }
         ],
@@ -50766,7 +50763,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 31
+                        "line": 32
                     }
                 ],
                 "sources": [
@@ -50779,7 +50776,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 23
+                        "line": 24
                     }
                 ],
                 "sources": [
@@ -50792,7 +50789,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 58
+                        "line": 72
                     }
                 ],
                 "sources": [
@@ -50805,11 +50802,37 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 37
+                        "line": 38
                     }
                 ],
                 "sources": [
                     "actionLeave"
+                ]
+            },
+            "other": {
+                "name": "other",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
+                        "line": 54
+                    }
+                ],
+                "sources": [
+                    "actionOther"
+                ]
+            },
+            "rendered": {
+                "name": "rendered",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
+                        "line": 65
+                    }
+                ],
+                "sources": [
+                    "actionRendered"
                 ]
             },
             "response": {
@@ -50818,7 +50841,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 47
+                        "line": 48
                     }
                 ],
                 "sources": [
@@ -50831,7 +50854,7 @@
                 "sites": [
                     {
                         "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                        "line": 53
+                        "line": 60
                     }
                 ],
                 "sources": [
@@ -50844,7 +50867,7 @@
                 "kind": "setFile",
                 "phase": "action",
                 "effectiveness": "yes",
-                "line": 26,
+                "line": 27,
                 "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/unsent-export.latte"
             }
         ],
@@ -50896,6 +50919,34 @@
                     },
                     {
                         "path": "App/templates/UnsentSetup.leave.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "other": [
+                    {
+                        "path": "App/templates/UnsentSetup/other.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/UnsentSetup.other.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "rendered": [
+                    {
+                        "path": "App/templates/UnsentSetup/rendered.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/UnsentSetup.rendered.latte",
                         "exists": false,
                         "chosen": false,
                         "kind": "formula"
@@ -51000,6 +51051,16 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup.other.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup.rendered.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup.response.latte",
                     "kind": "file",
                     "result": false
@@ -51026,6 +51087,16 @@
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup/leave.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup/other.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentSetup/rendered.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -51114,6 +51185,34 @@
                 "lateTags": []
             },
             {
+                "label": "action 'rendered' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnsentSetupPresenter",
+                "view": "rendered",
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "everywhere": {
+                        "always": true,
+                        "type": "1",
+                        "reason": null
+                    },
+                    "rendered": {
+                        "always": true,
+                        "type": "1",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
                 "label": "action 'response' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnsentSetupPresenter",
                 "view": "response",
                 "file": null,
@@ -51150,7 +51249,7 @@
                 "kind": "assign",
                 "name": "exported",
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                "line": 25,
+                "line": 26,
                 "certainty": "happens",
                 "actions": [
                     "export"
@@ -51160,7 +51259,7 @@
                 "kind": "setFile",
                 "name": null,
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                "line": 26,
+                "line": 27,
                 "certainty": "happens",
                 "actions": [
                     "export"
@@ -51170,7 +51269,7 @@
                 "kind": "assign",
                 "name": "leaving",
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                "line": 40,
+                "line": 41,
                 "certainty": "happens",
                 "actions": [
                     "leave"
@@ -51178,19 +51277,19 @@
             },
             {
                 "kind": "assign",
-                "name": "responded",
+                "name": "other",
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                "line": 49,
+                "line": 56,
                 "certainty": "maybe",
                 "actions": [
-                    "response"
+                    "other"
                 ]
             },
             {
                 "kind": "assign",
                 "name": "prepared",
                 "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentSetupPresenter.php",
-                "line": 66,
+                "line": 80,
                 "certainty": "happens",
                 "actions": [
                     "csv",

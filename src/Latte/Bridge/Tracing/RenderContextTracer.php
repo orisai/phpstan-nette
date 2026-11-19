@@ -120,7 +120,7 @@ final class RenderContextTracer
 	/** @var list<array{ClassMethod, ClassReflection, string}> */
 	private array $bodies = [];
 
-	/** @var list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}> */
+	/** @var list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}> */
 	private array $lifecycleStates = [];
 
 	/** @var array<string, array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER|LatteTraceHooks::SITE_ASSIGN|LatteTraceHooks::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}> */
@@ -522,6 +522,7 @@ final class RenderContextTracer
 				'sent' => $state->getVar(NetteModel::VAR_SENT),
 				'responded' => $state->getVar(NetteModel::VAR_RESPONDED),
 				'respondedAt' => $state->getVar(NetteModel::VAR_RESPONDED_AT),
+				'rendered' => self::rendersOwn($domain),
 				'failed' => isset($ids[spl_object_id($state)]),
 				'external' => $external,
 				'creation' => $creation,
@@ -546,7 +547,7 @@ final class RenderContextTracer
 	// (LatteTraceHooks::getSites()), true where every path joined into it ran them.
 
 	/**
-	 * @return list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}>
+	 * @return list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}>
 	 */
 	public function getLifecycleStates(): array
 	{
@@ -559,6 +560,17 @@ final class RenderContextTracer
 	public function getLifecycleSites(): array
 	{
 		return $this->lifecycleSites;
+	}
+
+	private static function rendersOwn(TemplateTraceState $domain): bool
+	{
+		foreach ($domain->getObservations() as $observation) {
+			if ($observation->getIdentity() === TemplateTraceState::OWN) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	// A path that redirects renders nothing, so it lowers nothing of what the paths sending a template register; a

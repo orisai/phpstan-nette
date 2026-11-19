@@ -27,7 +27,7 @@ use const SORT_STRING;
 // on which way into the class, and whether every path of that way that renders ran it.
 /**
  * @phpstan-type Site array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER|LatteTraceHooks::SITE_ASSIGN|LatteTraceHooks::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}
- * @phpstan-type EndState array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}
+ * @phpstan-type EndState array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
  * @phpstan-import-type SetFileEntry from DiscoveryResolver
  */
@@ -509,7 +509,8 @@ final class LifecycleSiteFacts
 	}
 
 	// A template variable or file written only on paths that send no template: every path running it redirects or
-	// responds, none of them from outside or a hook run on its own. Certain where no response may be the template.
+	// responds without rendering the template, none of them from outside or a hook run on its own. Certain where no
+	// response may be the template.
 
 	/**
 	 * @param Site $site
@@ -531,6 +532,7 @@ final class LifecycleSiteFacts
 				|| $state['creation']
 				|| $state['everyAction']
 				|| $state['sent'] !== null
+				|| $state['rendered']
 				|| $state['responded'] === null
 			) {
 				return;

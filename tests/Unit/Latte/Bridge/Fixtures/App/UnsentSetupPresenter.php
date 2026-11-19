@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 
+use Nette\Application\Responses\JsonResponse;
 use Nette\Application\Responses\TextResponse;
 use Nette\Application\UI\Presenter;
 use Nette\Bridges\ApplicationLatte\Template;
@@ -50,9 +51,22 @@ final class UnsentSetupPresenter extends Presenter
 		$this->sendResponse(new TextResponse($this->template));
 	}
 
+	public function actionOther(): void
+	{
+		$this->template->other = 1;
+		$this->sendResponse(new JsonResponse([]));
+	}
+
 	public function actionShown(): void
 	{
 		$this->template->shown = 1;
+	}
+
+	public function actionRendered(): void
+	{
+		$this->template->rendered = 1;
+		$this->getPayload()->html = (string) $this->template;
+		$this->sendPayload();
 	}
 
 	public function actionGone(): void

@@ -1986,8 +1986,9 @@ All of them need `orisai.nette.latte.enabled`; the four Latte-side ones addition
 - **`orisai.nette.latte.unsentTemplateSetup`** / **`orisai.nette.latte.possiblyUnsentTemplateSetup`** (PHP side, at
   the write; ruling 2026-11-19) — an assignment to a variable of the presenter's own template, or a `setFile()` on
   it, that only paths sending no template run: every path running it redirects, forwards, terminates or sends JSON or
-  a payload (certain), or sends a response that may be the template (`sendResponse()`, `sendTemplate($template)`:
-  possibly). A path that sends the template, one run from outside, a hook run on its own, or the template created by
+  a payload (certain), or sends a response that may be the template (`sendResponse()` of a response the trace does
+  not see render it: possibly). A path that sends or renders the template (`(string) $this->template`, a
+  `TextResponse` of it), one run from outside, a hook run on its own, or the template created by
   `createTemplate()` keeps it silent; a write past the point every path left its method is no write a path runs
   (`LifecycleSiteFacts::unsentSetup()`, over the `LatteTraceHooks::SITE_ASSIGN` / `SITE_OWN_FILE` sites).
   `Template variable $exported is assigned on paths that send no template.`, the tip naming the actions. Reported in
