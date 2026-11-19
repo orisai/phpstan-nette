@@ -1164,10 +1164,17 @@ Nette maps an empty submission to `null`.
 
 A value written into a text control (`addText`, `addTextArea`, `addHidden`, `addInteger`, `addFloat`, …) reads back as
 written until a submission replaces it — `addText('count')->setDefaultValue(5)` reads `5`, not `'5'`. A
-`setDefaultValue()` or `setValue()` on the control where the shape is built adds the written type outside a validated
-context (`5|string`). A write the shape does not see — `setDefaults()`/`setValues()` on the form or a container, a
-write from another method or file — is not modelled: the read type then assumes the control holds a submitted value.
-Choice controls and checkboxes normalize what is written, so they read their usual type.
+`setDefaultValue()` or `setValue()` on the control where the shape is built, and a `setDefaults()`/`setValues()` with a
+literal array on the form or container variable of the builder (`WrittenValues`), add the written type outside a
+validated context (`5|string`; a value that is not a literal adds what a text control accepts). A write the shape does
+not see — a value array from elsewhere, a write from another method or file — is not modelled. Choice controls and
+checkboxes normalize what is written, so they read their usual type.
+
+`FormWriteAccessRule` reports what Nette does with a write (`FormValuesParityTest` pins it on every line): a type the
+control rejects, and a choice key it has no item of, throw (`writeType`; `possiblyWriteType` for a type only some of
+whose values the control rejects); a scalar or `Stringable` a text control keeps beyond its read type — `5` into
+`addText()`, `1` into `addFloat()` — is `writeWiderThanRead` (`possiblyWriteWiderThanRead` when only some values are).
+A `checkDefaultValue(false)` that turns the choice check off is not read.
 
 The uploads read what `UploadControl::getValue()` of the installed nette/forms returns. In a validated context (see
 [Validation narrowing](#validation-narrowing)) the form was submitted, so an upload is `Nette\Http\FileUpload` and a
