@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Component;
 
 use Nette\Application\UI\Component as UiComponent;
+use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container as NetteContainer;
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form as NetteForm;
@@ -343,6 +344,65 @@ final class ContainerModel
 		}
 
 		return $this->immediateChildrenUnion($shape);
+	}
+
+	// getComponentTree() (nette/component-model 3.1+): every descendant, depth first.
+	public function resolveComponentTree(Expr $receiver, Scope $scope): ?Type
+	{
+		if (!$this->enabled) {
+			return null;
+		}
+
+		$this->evictOnFileChange($scope->getFile());
+
+		$shape = $this->shapeForIterator($receiver, $scope);
+
+		return $shape === null ? null : $this->descendantsUnion($shape);
+	}
+
+	/**
+	 * The union of the children and, recursively, of every container's descendants. Null when a
+	 * child cannot be typed or may hold descendants no shape enumerates: a replicator's rows, a
+	 * container only a component type names.
+	 */
+	private function descendantsUnion(FormShape $shape): ?Type
+	{
+		$children = $this->immediateChildrenUnion($shape);
+		if ($children === null || $shape->getReplicators() !== []) {
+			return null;
+		}
+
+		$structural = $shape->getSlots() + $shape->getContainers();
+		foreach ($shape->getComponentTypes() as $name => $childClass) {
+			if (
+				!isset($structural[$name])
+				&& !(new ObjectType(IContainer::class))->isSuperTypeOf(new ObjectType(ltrim($childClass, '\\')))->no()
+			) {
+				return null;
+			}
+		}
+
+		$types = [$children];
+		foreach ($shape->getContainers() as $container) {
+			if (self::isChildless($container)) {
+				continue;
+			}
+
+			$descendants = $this->descendantsUnion($container);
+			if ($descendants === null) {
+				return null;
+			}
+
+			$types[] = $descendants;
+		}
+
+		return TypeCombinator::union(...$types);
+	}
+
+	private static function isChildless(FormShape $shape): bool
+	{
+		return $shape->getSlots() === [] && $shape->getContainers() === [] && $shape->getReplicators() === []
+			&& $shape->getComponentTypes() === [] && !$shape->getUnknown()->hasUnknown();
 	}
 
 	public function resolveLeafControls(Expr $receiver, Scope $scope): ?Type

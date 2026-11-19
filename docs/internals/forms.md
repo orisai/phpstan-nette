@@ -327,7 +327,9 @@ When one of the names resolves to nothing, the offset falls back to the union of
 ## Iterating children
 
 `getComponents()` (no arguments) types as a collection of the **immediate** children — a union of their types — so a
-method shared by all of them, or an `instanceof` check, type-checks inside the loop:
+method shared by all of them, or an `instanceof` check, type-checks inside the loop. `getComponentTree()`
+(nette/component-model 3.1+) is the `list` of every descendant's type, or the declared type when a replicator's rows or
+a container no shape enumerates may add descendants:
 
 ```php
 $form = new ApplicationForm();
