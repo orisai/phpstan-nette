@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte;
 
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 
 // PHP 8.6's partial function application (php-parser 5.9 parses `f(?, 1)` with an ArgPlaceholder): a call that
@@ -13,6 +14,8 @@ final class PartialApplicationSpawnTest extends BaseTestCase
 
 	public function testPartialApplicationsAreCallablesNotCalls(): void
 	{
+		// PHPStan 2.3.5 itself fails on a partial application (an internal error in its ArgumentsHandler).
+		InstalledVersionsGuard::requirePhpstan('>=2.3.6');
 		$project = ScratchProject::create('partial-application');
 		try {
 			$project->write('src/PfaPresenter.php', <<<'PHP'
@@ -28,7 +31,7 @@ final class PfaPresenter extends Presenter
 
 	public function renderDefault(): void
 	{
-		$set = $this->template->setFile(?);
+		$set = $this->getTemplate()->setFile(?);
 		$set(__DIR__ . '/default.latte');
 	}
 
