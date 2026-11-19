@@ -27,7 +27,7 @@ use const SORT_STRING;
 // on which way into the class, and whether every path of that way that renders ran it.
 /**
  * @phpstan-type Site array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER|LatteTraceHooks::SITE_ASSIGN|LatteTraceHooks::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}
- * @phpstan-type EndState array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}
+ * @phpstan-type EndState array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, fileSite: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
  * @phpstan-import-type SetFileEntry from DiscoveryResolver
  */
@@ -426,6 +426,7 @@ final class LifecycleSiteFacts
 			return;
 		}
 
+		$createdFileRendered = self::rendersCreatedFile($states);
 		/** @var array<string, array{scope: 'view'|'class'|'open', view: string|null, method: string|null, certain: bool, phases: array<MutationFact::PHASE_*, true>, ran: bool, chosen: bool}> $groups */
 		$groups = [];
 		$all = ['certain' => true, 'phases' => [], 'states' => 0];
@@ -496,7 +497,9 @@ final class LifecycleSiteFacts
 			$groups[$key]['chosen'] = $groups[$key]['chosen'] || (
 				$run !== null
 				&& !($presenter && $state['external'] && !$state['everyAction'] && !$state['creation'])
-				&& (!$own || self::rendersSite($id, $state))
+				&& ($state['creation']
+					? $state['fileSite'] === $id && $createdFileRendered
+					: !$own || self::rendersSite($id, $state))
 			);
 			if ($run !== null && $run['live']) {
 				$live[$key] = true;
@@ -628,6 +631,36 @@ final class LifecycleSiteFacts
 			'certainty' => $certain ? Certainty::HAPPENS : Certainty::MAYBE,
 			'actions' => $actions,
 		];
+	}
+
+	// A file createTemplate() sets is rendered where a path renders the template with the file it was created with, or
+	// where no path renders the template at all.
+
+	/**
+	 * @param list<EndState> $states
+	 */
+	private static function rendersCreatedFile(array $states): bool
+	{
+		$rendered = false;
+		foreach ($states as $state) {
+			if ($state['creation'] || $state['failed']) {
+				continue;
+			}
+
+			foreach ($state['renders'] as $render) {
+				if (!$render['own']) {
+					continue;
+				}
+
+				if ($render['fileSite'] === null && !$render['conventional']) {
+					return true;
+				}
+
+				$rendered = true;
+			}
+		}
+
+		return !$rendered;
 	}
 
 	// A path running a setFile() on the own template renders the file it set unless it renders only files set later.

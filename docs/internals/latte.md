@@ -1744,8 +1744,10 @@ tripwires the same way the include-semantics probes are. The facts the model enc
   it, and not where every path running it renders a file set later; the formula's files are candidates of a view
   some path renders with no file set, or no path renders, and not of one every path renders with a file set
   (`LifecycleSiteFacts::getFormulaViews()`). A file set on another template object, or rendered with a file
-  argument, is chosen wherever it runs. A file a method called from outside sets is a candidate of every view that
-  is never chosen (ruling 2026-11-19).
+  argument, is chosen wherever it runs. A file `createTemplate()` sets is chosen where a path through it ends with
+  that file (an override setting another replaces it) and a render renders the file the template was created with,
+  or no path renders the template. A file a method called from outside sets is a candidate of every view that is
+  never chosen (ruling 2026-11-19).
 - **A control links every template its render methods render** — `render()` and `renderX()` are
   separate entry points (`{control x}` vs `{control x:y}`), so each method's candidates are the files its renders
   render (ruling 2026-11-19).

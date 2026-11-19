@@ -417,6 +417,75 @@ PHP));
 		self::assertSame([], $this->analyse());
 	}
 
+	// A file a parent's createTemplate() sets and an override replaces on every path is no template the overriding
+	// control renders, so the variables the parent assigns are not only possibly defined there.
+	public function testAFileAnOverriddenCreateTemplateReplacesIsNotRenderedByTheOverride(): void
+	{
+		$this->project->write('src/MenuBaseControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+abstract class MenuBaseControl extends Nette\Application\UI\Control
+{
+
+	public bool $special = false;
+
+	protected function createTemplate(?string $class = null): Nette\Application\UI\Template
+	{
+		/** @var Nette\Bridges\ApplicationLatte\Template $template */
+		$template = parent::createTemplate();
+		if ($this->special) {
+			$template->setFile(__DIR__ . '/menuSpecial.latte');
+		} elseif (file_exists(__DIR__ . '/menu.latte')) {
+			$template->setFile(__DIR__ . '/menu.latte');
+		}
+
+		$template->items = [];
+
+		return $template;
+	}
+
+	public function render(): void
+	{
+		$this->template->render();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/PlainMenuControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PlainMenuControl extends MenuBaseControl
+{
+
+}
+
+PHP);
+		$this->project->write('src/OtherMenuControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OtherMenuControl extends MenuBaseControl
+{
+
+	protected function createTemplate(?string $class = null): Nette\Application\UI\Template
+	{
+		/** @var Nette\Bridges\ApplicationLatte\Template $template */
+		$template = parent::createTemplate();
+		$template->setFile(__DIR__ . '/otherMenu.latte');
+
+		return $template;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/menu.latte', "{\$items|length}\n");
+		$this->project->write('src/menuSpecial.latte', "{\$items|length}\n");
+		$this->project->write('src/otherMenu.latte', "other\n");
+
+		self::assertSame([], $this->analyse());
+	}
+
 	// The view template of an action no path of which renders (every view ends the request in beforeRender()) is no way
 	// to the template another action of the same presenter renders as a string: what that action assigns and the
 	// filters its createTemplate() registers are certain there.
