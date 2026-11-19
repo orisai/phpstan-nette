@@ -191,11 +191,16 @@ final class ScopeValueTyper
 
 	// The type as a PHPDoc type of the template's global namespace, PHPStan's precise description with the exact
 	// literal types: `static` and `$this` as their class, a template type as its bound, a late-resolvable type
-	// resolved, an error, never, a callable without a signature or a `Closure` object as mixed (a missing type in the
-	// template's own declarations), an array of unknown items as `array<mixed>`, and anything the template's PHPDoc
-	// cannot spell back (a subtracted type, an internal marker) as mixed.
+	// resolved, an error, a value that is never, a callable without a signature or a `Closure` object as mixed (a
+	// missing type in the template's own declarations), an array of unknown items as `array<mixed>`, and anything the
+	// template's PHPDoc cannot spell back (a subtracted type, an internal marker) as mixed. The explicit never sealing
+	// an array shape stays, or the shape would come back unsealed.
 	public static function describe(Type $type): string
 	{
+		if ($type instanceof NeverType) {
+			return 'mixed';
+		}
+
 		$plain = TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
 			if ($type instanceof StaticType) {
 				return $type->getStaticObjectType();
@@ -212,7 +217,7 @@ final class ScopeValueTyper
 			// A callable without a signature would be a missing type in the template's own declarations.
 			if (
 				$type instanceof ErrorType
-				|| $type instanceof NeverType
+				|| ($type instanceof NeverType && !$type->isExplicit())
 				|| $type instanceof CallableType
 				|| ($type instanceof ObjectType && $type->getClassName() === PhpClosure::class)
 			) {
