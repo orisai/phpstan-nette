@@ -33,6 +33,12 @@ parameters:
 			identifiers: [instanceof.internalClass, classConstant.internalClass, method.internalClass]
 			message: '#internal class Latte\\Runtime\\FilterExecutor#'
 			path: ../src/Latte/Version/Latte3/Latte3EngineReader.php
+		# The nette/caching 4.0 node (tag ranges, Latte 3.1's Range) the test builds; the latte30 profile installs 3.4.
+		-
+			identifiers: [property.notFound, class.notFound]
+			message: '#(CacheNode::\$tagRanges|class Latte\\Compiler\\Range) not found|undefined property .*CacheNode::\$tagRanges#'
+			path: ../tests/Unit/Latte/Version/Latte3/DeterministicCacheNodeTest.php
+			reportUnmatched: false
 		# The Latte 3.1-only feature the scoped-foreach fixture enables; the latte30 profile analyses it too.
 		-
 			identifier: classConstant.notFound

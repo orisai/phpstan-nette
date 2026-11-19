@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Version\Latte3;
 
 use Latte\Compiler\PrintContext;
 use Nette\Bridges\CacheLatte\Nodes\CacheNode;
+use ReflectionProperty;
 use function get_object_vars;
 use function preg_replace;
 use function sprintf;
@@ -25,7 +26,7 @@ final class DeterministicCacheNode extends CacheNode
 	{
 		$deterministic = new self();
 		foreach (get_object_vars($node) as $name => $value) {
-			$deterministic->$name = $value;
+			(new ReflectionProperty(CacheNode::class, (string) $name))->setValue($deterministic, $value);
 		}
 
 		return $deterministic;
