@@ -132,7 +132,12 @@ final class SupportedVersionsTest extends BaseTestCase
 			self::assertSame(
 				0,
 				version_compare($floor, $lowest[0]) === 0 || $floor . '.0' === $lowest[0] ? 0 : 1,
-				sprintf('%s: the lowest supported release %s is the composer.json floor %s.', $package, $lowest[0], $floor),
+				sprintf(
+					'%s: the lowest supported release %s is the composer.json floor %s.',
+					$package,
+					$lowest[0],
+					$floor,
+				),
 			);
 			foreach ($lowest as $version) {
 				self::assertTrue(
