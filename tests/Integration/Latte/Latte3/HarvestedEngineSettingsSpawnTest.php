@@ -23,14 +23,14 @@ final class HarvestedEngineSettingsSpawnTest extends BaseTestCase
 		try {
 			$project->write('src/double.latte', <<<'LATTE'
 {{varType int $i}}
-{{$i|upper}}
+{{$i->length}}
 {$notATag} <div n:if="$notAVariable">text</div>
 
 LATTE);
 			$project->write('src/switched.latte', <<<'LATTE'
 {{syntax single}}
 {varType int $i}
-{$i|upper}
+{$i->length}
 {/syntax}
 
 LATTE);
@@ -58,7 +58,7 @@ LATTE);
 		}
 
 		sort($findings);
-		self::assertSame(['double.latte:2 argument.type', 'switched.latte:3 argument.type'], $findings);
+		self::assertSame(['double.latte:2 property.nonObject', 'switched.latte:3 property.nonObject'], $findings);
 	}
 
 }
