@@ -824,6 +824,56 @@ PHP);
 		);
 	}
 
+	// A type that is a numeric literal (`15`) stays a type wherever the variables of the renders are joined: a layout
+	// block reading a possibly undefined variable, a variable two renders assign different literals, include and
+	// define arguments.
+	public function testNumericLiteralTypesStayTypesInLayoutBlocksAndIncludes(): void
+	{
+		$this->project->write('src/PageControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class PageControl extends Nette\Application\UI\Control
+{
+
+	public function render(bool $wide): void
+	{
+		if ($wide) {
+			$this->template->count = 15;
+		}
+
+		$this->template->total = 7;
+		$this->template->render(__DIR__ . '/page.latte');
+	}
+
+	public function renderOther(): void
+	{
+		$this->template->total = 8;
+		$this->template->render(__DIR__ . '/page.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/page.latte',
+			"{layout 'layout.latte'}\n{block content}{include 'part.latte', n: 15}{\$total->x}{/block}\n"
+				. "{define item}{\$m->x}{/define}\n{block list}{include item, m: 16}{/block}\n",
+		);
+		$this->project->write('src/layout.latte', "{include #content}\n{block footer}{\$count->x}{/block}\n");
+		$this->project->write('src/part.latte', "{\$n->x}\n");
+
+		self::assertSame([
+			'layout.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be defined. | It is assigned when PageControl::render() renders this template, but not when PageControl::renderOther() does.',
+			'layout.latte:2 property.nonObject Cannot access property $x on int.',
+			'page.latte:2 property.nonObject Cannot access property $x on int.',
+			'page.latte:3 property.nonObject Cannot access property $x on int.',
+			'part.latte:1 property.nonObject Cannot access property $x on int.',
+		], $this->analyse());
+	}
+
 	/**
 	 * @param list<string> $findings
 	 * @return list<string>

@@ -64,8 +64,6 @@ use ReflectionClass;
 use ReflectionProperty;
 use function array_filter;
 use function array_intersect_key;
-use function array_key_first;
-use function array_keys;
 use function array_map;
 use function array_merge;
 use function array_pop;
@@ -558,7 +556,8 @@ final class DeclarationInjector
 
 		$params = [];
 		foreach ($typesByName as $name => $types) {
-			$params[] = [$name, count($types) === 1 ? array_key_first($types) : $this->unionType(array_keys($types))];
+			$list = self::typeKeys($types);
+			$params[] = [$name, count($list) === 1 ? $list[0] : $this->unionType($list)];
 		}
 
 		return $params;
@@ -567,6 +566,22 @@ final class DeclarationInjector
 	// The contexts' types as one flat union, members that are the same type spelled differently (`\\stdClass[]`,
 	// `array<stdClass>`) once. The union is the analysis's own, so it is declared through `@phpstan-param`, which
 	// PHPDoc style rules for the template's author leave alone.
+
+	// A type kept as an array key comes back an int when it is a numeric literal (`15`).
+
+	/**
+	 * @param array<array-key, true> $types
+	 * @return list<string>
+	 */
+	private static function typeKeys(array $types): array
+	{
+		$list = [];
+		foreach ($types as $type => $_) {
+			$list[] = (string) $type;
+		}
+
+		return $list;
+	}
 
 	/**
 	 * @param list<string> $types
@@ -1067,7 +1082,7 @@ final class DeclarationInjector
 
 		$result = [];
 		foreach ($typesByName as $name => $types) {
-			$names = array_keys($types);
+			$names = self::typeKeys($types);
 			sort($names, SORT_STRING);
 			$result[$name] = implode('|', array_map([self::class, 'parenthesizeUnionMember'], $names));
 		}
@@ -1129,7 +1144,7 @@ final class DeclarationInjector
 
 		$result = [];
 		foreach ($typesByName as $name => $types) {
-			$names = array_keys($types);
+			$names = self::typeKeys($types);
 			sort($names, SORT_STRING);
 			$result[$name] = implode('|', array_map([self::class, 'parenthesizeUnionMember'], $names));
 		}
