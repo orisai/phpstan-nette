@@ -1976,8 +1976,10 @@ All of them need `orisai.nette.latte.enabled`; the four Latte-side ones addition
   Acme\Control\FooBase has no assigned discovery formula.`, `setFile argument is not statically resolvable.`,
   `presenter name unresolved: no mapping reverse-maps class Acme\Module\BarPresenter.`
 - **`orisai.nette.latte.ineffectiveTemplateMutation`** (PHP side, at the call) — a write proven outside its
-  window: `Call to setView() has no effect at this point of the presenter lifecycle.` Only
-  provably-out-of-window calls report; the ambiguous state (`maybe`) is silent by construction.
+  window: `Call to setView() has no effect at this point of the presenter lifecycle.`, the tip naming why — in the
+  constructor or an inject method the request sets the action and the view afterwards, in `shutdown()` the template
+  file is already chosen. Only provably-out-of-window calls report; the ambiguous state (`maybe`) is silent by
+  construction.
 - **`orisai.nette.latte.templateTypeMismatch`** (template side) — `Template declares {templateType
   Acme\UserPanel\ListTemplate} but renderer Acme\UserPanel\ListControl pairs
   Acme\UserPanel\DetailTemplate.` Checked against *every* linked renderer; a declaration may widen
