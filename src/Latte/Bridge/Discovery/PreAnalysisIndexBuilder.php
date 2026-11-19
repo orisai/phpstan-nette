@@ -116,6 +116,9 @@ final class PreAnalysisIndexBuilder
 
 		// Single-writer invariant: this runs once, coordinator-side, before any worker exists.
 		$this->store->replaceWith($recordsByTemplate, $linkedClasses, $this->templateRels());
+
+		// The coordinator keeps none of the walk: the facts are cached, and its workers walk on their own.
+		$this->recordSource->release();
 	}
 
 	// The materialization set the aggregate writer took from LatteAnalyzedFileMarkerCollector - one

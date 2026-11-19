@@ -49,6 +49,12 @@ final class SmartObjectEvents
 		$this->boundary = $boundary;
 	}
 
+	// The handlers are the summaries' nodes, so forgotten with them.
+	public function release(): void
+	{
+		$this->handlers = [];
+	}
+
 	public function isEvent(ClassReflection $class, string $name): bool
 	{
 		$native = $class->getNativeReflection();

@@ -158,7 +158,16 @@ final class RenderContextTracer
 		);
 	}
 
-	// A script's way: its top-level statements under the label, and each function it declares that they do not
+	// Forgets what the traces kept of the summaries' nodes, with the summaries.
+	public function release(): void
+	{
+		$this->bodies = [];
+		$this->typer->release();
+		$this->events->release();
+		$this->summaries->release();
+	}
+
+	// A script's way:its top-level statements under the label, and each function it declares that they do not
 	// call, entered from outside.
 
 	/**

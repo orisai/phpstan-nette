@@ -116,10 +116,21 @@ visitors set their attributes while parsing, Forms clones a method before it rew
 
 A file is kept until it is the least recently used past the limits of PHPStan's own AST cache
 (`cache.nodesByStringCountMax` files and `cache.nodesByStringSourceBytesMax` bytes of source, never below 32 files),
-then parsed again when asked for. The summaries keep every file they read for the process, as they always did; they
-read through `RetainingParser`, which keeps the file in the service too, so Forms gets the same nodes for no extra
-memory. Each process — a worker, the coordinator — has its own service; nothing is shared across processes or runs, and
-no persisted format changed.
+then parsed again when asked for. The summaries keep every file they read until they are released; they read through
+`RetainingParser`, which keeps the file in the service too, so Forms gets the same nodes for no extra memory. Each
+process — a worker, the coordinator — has its own service; nothing is shared across processes or runs, and no persisted
+format changed.
+
+The coordinator releases them when the pre-analysis discovery build is over (`PreAnalysisIndexBuilder::build()`): the
+build walked every class of the configured paths, its facts are in the Latte analysis cache, and the workers walk on
+their own, so keeping its parses and summaries only raised the coordinator's peak for the rest of the run. A release
+forgets every node, summary and collected value at once, with the memos keyed by node identity outside the summaries
+(`AssignedValueTyper`'s locals and declarations, `SmartObjectEvents`' handlers): a freed node's identity can be taken by
+a new node, so a memo outliving its nodes would answer for another body. The released files of the analysed paths stay
+in the shared service as recent ones, within its limits, so a `--debug` run, which analyses in the coordinator, parses
+again only what fell out of them; a file outside them stays in the summaries, its parser keeps nothing. On the
+`tests/Unit` tree as one project (1718 files), the coordinator kept 403 MB after the build before and 270 MB after, and
+a `--debug` analysis of it peaked at 818 MB before and 635 MB after, its findings unchanged.
 
 Forms' `RecordingParser` sits above the service and records every read file, a parse served from memory included, so
 what a shape depends on is recorded as before.

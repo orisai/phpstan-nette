@@ -159,6 +159,13 @@ final class AssignedValueTyper
 		$this->isFirstParty = $isFirstParty;
 	}
 
+	// Keyed by the identities of the summaries' nodes, so forgotten with them.
+	public function release(): void
+	{
+		$this->locals = [];
+		$this->declared = [];
+	}
+
 	/**
 	 * @param list<string> $readSet
 	 */

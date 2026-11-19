@@ -39,6 +39,21 @@ final class SharedMethodSummariesTest extends PHPStanTestCase
 		self::assertSame($node, $summaries->methodNodesByLine(__DIR__ . '/Fixtures/ComposerBase.php'));
 	}
 
+	public function testAReleaseForgetsTheSummariesAndKeepsTheParseWithinTheLimits(): void
+	{
+		$summaries = self::getContainer()->getService('orisai.nette.tracing.methodSummaries');
+		self::assertInstanceOf(MethodSummaries::class, $summaries);
+
+		$nodes = $summaries->methodNodesByLine(__DIR__ . '/Fixtures/ComposerBase.php');
+		self::assertNotSame([], $nodes);
+		$first = $nodes[array_key_first($nodes)];
+		$summary = $summaries->of($first);
+		$summaries->release();
+
+		self::assertSame($nodes, $summaries->methodNodesByLine(__DIR__ . '/Fixtures/ComposerBase.php'));
+		self::assertNotSame($summary, $summaries->of($first));
+	}
+
 	/**
 	 * @return list<string>
 	 */
