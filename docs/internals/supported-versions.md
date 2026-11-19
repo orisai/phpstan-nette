@@ -290,15 +290,45 @@ To review a release:
 ## Findings
 
 The review of 2026-11-18 compared the library with the installed releases of every row above (all profiles) and
-their release notes. Upstream releases newer than the table:
+their release notes. The two newer upstream releases it found were reviewed on 2026-11-19 and are in the table now:
 
-| Package | Release | Status |
+| Package | Release | Result |
 |---|---|---|
-| `latte/latte` | 3.1.9 | not yet checked: diverged from the 3.1.8 tag; read from source only — `n:attr` prints a `tag:` argument and checks URLs, `{include …\|noescape}` emits a content-filter closure, new `HtmlHelpers` (`convertHtmlToRcData()` can appear in generated code), partial function application on PHP 8.6 |
-| `nette/caching` | 4.0.0 | outside `require-dev` `^3.1.4`, but nothing stops a consumer installing it: `CacheNode` has no `$endLine` but `$tagRanges`, which `DeterministicCacheNode::of()` does not copy (read from source only) |
+| `latte/latte` | 3.1.9 | installed in the primary set; `n:attr` names its element (`tag: 'div'`), which the eliminator drops (a named argument, not analysable below PHP 8.0); `{include …\|noescape}` in attribute and RCDATA context, URL attributes of `n:attr` and the new `HtmlHelpers` compile without findings; partial function application is refused by Latte below PHP 8.6 (corpus `expectedFail`); default corpus refreshed (45d7ec0) |
+| `nette/caching` | 4.0.0 | allowed in `require-dev` and installed in the primary set; `DeterministicCacheNode::of()` copies every property of the bridge's node, so 4.0's `$tagRanges` reaches the print as 3.x's `$endLine` did (3525475) |
 
-Every other package's newest release is the one checked. Each finding: package and version, what changed, what the
-library does today, the proposed support.
+Each finding: package and version, what changed, what the library does today, the proposed support.
+
+Status (fixes of 2026-11-19 unless noted; "open" = not done in this pass, "decision" = needs the owner, see the
+item):
+
+| Finding | Status |
+|---|---|
+| L1, L2 | fixed in 7078879 |
+| A1 | fixed in 6a9b086 |
+| D1 | fixed in d90a103 |
+| L3 | fixed in 65dbbe7: floors raised to 3.0.26 and 3.1.4 |
+| L4 | decision |
+| L5 | fixed in e743e8f |
+| L6 | open |
+| L7 | fixed in 9e4d1b7 |
+| N1 | fixed in f8d3f7e (nette/application 3.2.3+, where the branch first appears) |
+| N2 | open |
+| N3 | already fixed in 85d22ee (corrections round): action, render and signal methods run as `tryCall()` |
+| N4 | `detectedCsrf()` fixed in d1f68f4, `switch()` outside an action or render method in 85d22ee; the conditional ends (`canonicalize()`, `lastModified()`, `restoreRequest()`) and the switch budget: decision |
+| N5 | decision |
+| N6 | fixed in 795ab69 (`actions`; the other arguments depend on the request) |
+| N7 | fixed in 6610597 (class-wide, as the default layout: each literal layout is a candidate list, `false` none, a dynamic one an opaque) |
+| N8, N9 | open |
+| F1 | fixed in 7b30e4c (per-version expectations) |
+| F2 | open |
+| F3 | fixed in 10d5d11 |
+| F4 | decision |
+| F5, F6, F7 | open |
+| F8, F9, F10 | decision |
+| P1, P2, P4, P5, P6 | open |
+| P3, P8, P9 | decision (each needs a raised floor or a dropped line) |
+| P7 | fixed in 3525475 |
 
 Implemented in this review:
 
