@@ -69,6 +69,10 @@ final class FormulaVocabulary
 			|| $formula === self::VENDOR_LAYOUT_WALK;
 	}
 
+	// nette/application 3.2.3+ (the $sameDirectory argument): when neither the presenter's directory nor its parent
+	// has a templates/ directory, the view is <dir>/<view>.latte and the layouts are <dir>/@<layout>.latte, then
+	// @<layout>.latte up one directory per module level. Earlier releases always take the parent's templates/.
+
 	/**
 	 * @param self::VENDOR_TWO_CANDIDATE|self::SAMEDIR_SINGLE $formula
 	 * @param callable(string): bool $isDir
@@ -79,12 +83,15 @@ final class FormulaVocabulary
 		string $classFile,
 		string $presenter,
 		string $view,
-		callable $isDir
+		callable $isDir,
+		bool $sameDirectory
 	): array
 	{
 		if ($formula === self::VENDOR_TWO_CANDIDATE) {
-			$dir = dirname($classFile);
-			$dir = $isDir("$dir/templates") ? $dir : dirname($dir);
+			$dir = self::templatesBase($classFile, $isDir, $sameDirectory);
+			if ($dir === null) {
+				return [dirname($classFile) . "/$view.latte"];
+			}
 
 			return [
 				"$dir/templates/$presenter/$view.latte",
@@ -121,16 +128,18 @@ final class FormulaVocabulary
 		string $classFile,
 		string $presenter,
 		callable $isDir,
-		callable $listDirectory
+		callable $listDirectory,
+		bool $sameDirectory
 	): ?array
 	{
 		if ($formula === self::VENDOR_TWO_CANDIDATE) {
-			$dir = dirname($classFile);
-			$dir = $isDir("$dir/templates") ? $dir : dirname($dir);
-			$scans = [
-				["$dir/templates/$presenter", ''],
-				["$dir/templates", "$presenter."],
-			];
+			$dir = self::templatesBase($classFile, $isDir, $sameDirectory);
+			$scans = $dir === null
+				? [[dirname($classFile), '']]
+				: [
+					["$dir/templates/$presenter", ''],
+					["$dir/templates", "$presenter."],
+				];
 		} elseif ($formula === self::SAMEDIR_SINGLE) {
 			$scans = [[dirname($classFile), "$presenter."]];
 		} elseif (in_array($formula, self::VIEW_FORMULAS, true)) {
@@ -183,18 +192,27 @@ final class FormulaVocabulary
 		string $classFile,
 		string $module,
 		string $presenter,
-		callable $isDir
+		callable $isDir,
+		bool $sameDirectory
 	): array
 	{
 		$layout = 'layout';
-		$dir = dirname($classFile);
-		$dir = $isDir("$dir/templates") ? $dir : dirname($dir);
-		$list = [
-			"$dir/templates/$presenter/@$layout.latte",
-			"$dir/templates/$presenter.@$layout.latte",
-		];
+		$base = self::templatesBase($classFile, $isDir, $sameDirectory);
+		if ($base === null) {
+			$dir = dirname($classFile, 2);
+			$list = [dirname($classFile) . "/@$layout.latte"];
+			$templates = '';
+		} else {
+			$dir = $base;
+			$list = [
+				"$dir/templates/$presenter/@$layout.latte",
+				"$dir/templates/$presenter.@$layout.latte",
+			];
+			$templates = '/templates';
+		}
+
 		while (true) {
-			$list[] = "$dir/templates/@$layout.latte";
+			$list[] = "$dir$templates/@$layout.latte";
 			$dir = dirname($dir);
 
 			// The vendor do/while condition with its string truthiness spelled out ('' and '0'
@@ -207,6 +225,21 @@ final class FormulaVocabulary
 		}
 
 		return $list;
+	}
+
+	/**
+	 * @param callable(string): bool $isDir
+	 */
+	private static function templatesBase(string $classFile, callable $isDir, bool $sameDirectory): ?string
+	{
+		$dir = dirname($classFile);
+		if ($isDir("$dir/templates")) {
+			return $dir;
+		}
+
+		$parent = dirname($dir);
+
+		return $sameDirectory && !$isDir("$parent/templates") ? null : $parent;
 	}
 
 	/**

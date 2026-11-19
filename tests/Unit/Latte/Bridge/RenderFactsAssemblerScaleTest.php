@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_keys;
@@ -166,27 +167,40 @@ final class RenderFactsAssemblerScaleTest extends PHPStanTestCase
 		);
 		self::assertSame(15, $renderSiteTotal);
 
+		$sameDirectory = InstalledVersionsGuard::satisfies('nette/application', '>=3.2.3');
 		ksort($discoveryCandidateKinds, SORT_STRING);
 		self::assertSame(
 			[
 				CandidatePath::KIND_CONVENTION => 16,
-				CandidatePath::KIND_FORMULA => 20,
+				// The fleet presenters have no templates/ in reach: nette/application 3.2.3+ offers one candidate per
+				// view next to the presenter, earlier releases the two of the parent's templates/.
+				CandidatePath::KIND_FORMULA => $sameDirectory ? 10 : 20,
 				CandidatePath::KIND_SET_FILE => 7,
 			],
 			$discoveryCandidateKinds,
 		);
-		self::assertSame(20, $discoveryLayoutTotal);
-		self::assertSame(5, $discoveryOpaqueTotal);
-		self::assertSame(78, $discoveryProbeTotal);
-
-		ksort($discoveryProbeKinds, SORT_STRING);
+		// Next to the presenter: one layout and one listing less, a second directory probe per presenter.
 		self::assertSame(
 			[
-				DiscoveryFact::PROBE_DIR => 5,
-				DiscoveryFact::PROBE_FILE => 63,
-				DiscoveryFact::PROBE_LISTING => 10,
+				'layouts' => $sameDirectory ? 15 : 20,
+				'opaques' => 5,
+				'probes' => $sameDirectory ? 63 : 78,
+				'probeKinds' => [
+					DiscoveryFact::PROBE_DIR => $sameDirectory ? 10 : 5,
+					DiscoveryFact::PROBE_FILE => $sameDirectory ? 48 : 63,
+					DiscoveryFact::PROBE_LISTING => $sameDirectory ? 5 : 10,
+				],
 			],
-			$discoveryProbeKinds,
+			[
+				'layouts' => $discoveryLayoutTotal,
+				'opaques' => $discoveryOpaqueTotal,
+				'probes' => $discoveryProbeTotal,
+				'probeKinds' => (static function (array $kinds): array {
+					ksort($kinds, SORT_STRING);
+
+					return $kinds;
+				})($discoveryProbeKinds),
+			],
 		);
 	}
 

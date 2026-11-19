@@ -14424,6 +14424,182 @@
         "endContexts": [],
         "lifecycleTraced": false
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\RequiresPresenter": {
+        "assignments": {
+            "shown": {
+                "typeString": "'default'|'edit'|'post'",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/RequiresPresenter.php",
+                        "line": 18
+                    },
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/RequiresPresenter.php",
+                        "line": 23
+                    },
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/RequiresPresenter.php",
+                        "line": 35
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/RequiresPresenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/RequiresPresenter.php",
+                        "line": 16
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "edit": {
+                "name": "edit",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/RequiresPresenter.php",
+                        "line": 21
+                    }
+                ],
+                "sources": [
+                    "actionEdit"
+                ]
+            },
+            "post": {
+                "name": "post",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/RequiresPresenter.php",
+                        "line": 32
+                    }
+                ],
+                "sources": [
+                    "actionPost"
+                ]
+            },
+            "show": {
+                "name": "show",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/RequiresPresenter.php",
+                        "line": 26
+                    }
+                ],
+                "sources": [
+                    "actionShow"
+                ]
+            }
+        },
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": [],
+                "edit": [],
+                "post": [],
+                "show": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\RequiresPresenter",
+                    "line": null
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'post' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\RequiresPresenter",
+                "view": "post",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "shown": {
+                        "always": true,
+                        "type": "'post'",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\RequiresPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "shown": {
+                        "always": true,
+                        "type": "'default'",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter": {
         "assignments": {
             "action1": {
@@ -46629,6 +46805,11 @@
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SubModule/templates",
                     "kind": "dir",
                     "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",

@@ -1607,8 +1607,8 @@ is a single static `return` (below) — so it must be *assigned* a vocabulary na
 
 | Formula | Derives |
 |---|---|
-| `vendor-two-candidate` | `<dir>/templates/<Presenter>/<view>.latte`, then `<dir>/templates/<Presenter>.<view>.latte` (the vendor `formatTemplateFiles()`, `<dir>` ascending once when the class's own directory has no `templates/`) |
-| `vendor-layout-walk` | the vendor `formatLayoutTemplateFiles()` ascent: `<dir>/templates/<Presenter>/@layout.latte`, `<dir>/templates/<Presenter>.@layout.latte`, then `templates/@layout.latte` at each level upwards, one per module part |
+| `vendor-two-candidate` | `<dir>/templates/<Presenter>/<view>.latte`, then `<dir>/templates/<Presenter>.<view>.latte` (the vendor `formatTemplateFiles()`, `<dir>` ascending once when the class's own directory has no `templates/`; from nette/application 3.2.3, `<dir>/<view>.latte` when its parent has none either) |
+| `vendor-layout-walk` | the vendor `formatLayoutTemplateFiles()` ascent: `<dir>/templates/<Presenter>/@layout.latte`, `<dir>/templates/<Presenter>.@layout.latte`, then `templates/@layout.latte` at each level upwards, one per module part; from 3.2.3 with no `templates/` in reach, `<dir>/@layout.latte` and `@layout.latte` upwards |
 | `samedir-single` | `<dir>/<Presenter>.<view>.latte` |
 | `dirname-lcfirst` | `<dir>/<lcfirst class name>.latte` |
 | `dirname-templates-lcfirst` | `<dir>/templates/<lcfirst class name>.latte` |

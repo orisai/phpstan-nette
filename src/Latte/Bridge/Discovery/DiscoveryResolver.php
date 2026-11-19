@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Support\BootstrapFilesLoader;
+use OriPhpstan\Nette\Support\ProjectInstalledVersions;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionClass;
 use ReflectionProperty;
@@ -33,6 +34,7 @@ use function str_replace;
 use function strlen;
 use function strncmp;
 use function substr;
+use function version_compare;
 use const DIRECTORY_SEPARATOR;
 
 /**
@@ -83,6 +85,14 @@ final class DiscoveryResolver
 
 		$real = realpath($projectRootPath);
 		$this->projectRootPath = $real === false ? $projectRootPath : $real;
+	}
+
+	// nette/application 3.2.3+ looks for the templates next to a presenter without a templates/ directory.
+	private static function sameDirectoryTemplates(): bool
+	{
+		$application = ProjectInstalledVersions::get()->getVersion('nette/application');
+
+		return $application !== null && version_compare($application, '3.2.3', '>=');
 	}
 
 	// The raw configured assignment map - like the resolved mapping, a live config input no
@@ -202,7 +212,13 @@ final class DiscoveryResolver
 				);
 				if ($layoutFormula !== null) {
 					$layoutCandidates = $this->layoutCandidatePaths(
-						FormulaVocabulary::layoutCandidates($classFile, $module, $presenterSegment, $probeDir),
+						FormulaVocabulary::layoutCandidates(
+							$classFile,
+							$module,
+							$presenterSegment,
+							$probeDir,
+							self::sameDirectoryTemplates(),
+						),
 						$probeFile,
 					);
 				}
@@ -290,6 +306,7 @@ final class DiscoveryResolver
 
 				return $names;
 			},
+			self::sameDirectoryTemplates(),
 		);
 
 		return ['views' => $offered ?? [], 'probes' => $probes];
@@ -335,6 +352,7 @@ final class DiscoveryResolver
 			$presenterSegment,
 			$probeDir,
 			$probeListing,
+			self::sameDirectoryTemplates(),
 		);
 		if ($offered === null) {
 			return $viewNames;
@@ -555,6 +573,7 @@ final class DiscoveryResolver
 					$presenterSegment,
 					$view,
 					$probeDir,
+					self::sameDirectoryTemplates(),
 				);
 				foreach ($paths as $path) {
 					$exists = $probeFile($path);
