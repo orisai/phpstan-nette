@@ -23,7 +23,7 @@ use function array_pop;
 use function array_reverse;
 use function array_values;
 use function count;
-use function property_exists;
+use function get_object_vars;
 
 // FormSiteScanner (Latte 2 tokens) over the node tree, fed by the same traversal as the event
 // stream: every {form}/{formContext}/<form n:name> scope with the control references lexically
@@ -117,7 +117,7 @@ final class NodeFormSiteCollector
 
 	private static function isScope(FormNode $node): bool
 	{
-		return property_exists($node, 'mode') && $node->mode === 'scope';
+		return (get_object_vars($node)['mode'] ?? null) === 'scope';
 	}
 
 	private function insideAForm(): bool
