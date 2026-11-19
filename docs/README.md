@@ -1305,6 +1305,7 @@ The shape of a form — its children, their classes and values — is inferred w
 | `getPresenter()`, `getForm()` and similar on a component not attached yet     | `orisai.nette.component.unattachedParentAccess`    | always throws; `component.enabled`                      |
 | The same where the component is not attached on some path reaching the call  | `orisai.nette.component.possiblyUnattachedParentAccess` | may throw; the tip names why; `component.enabled`  |
 | `action*()`, `render*()`, `handle*()` returning a value                       | `orisai.nette.component.magicMethodReturnType`     | must return `void` or `never`; `component.enabled`      |
+| `getComponents()` with a recursive flag or a filter type (nette/component-model 4 throws) | `orisai.nette.component.getComponentsArguments`, `orisai.nette.component.possiblyGetComponentsArguments` | use `getComponentTree()`; `component.enabled` |
 
 Whether a component is attached is traced along the paths of the method holding the call, into the methods,
 classes and files it calls — the component's own methods and constructor included, vendor code too — so a component
