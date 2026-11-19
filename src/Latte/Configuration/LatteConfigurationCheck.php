@@ -108,7 +108,8 @@ final class LatteConfigurationCheck implements ConfigurationCheck
 		$latte = $this->installedVersions->getVersion('latte/latte') ?? Engine::VERSION;
 		if (!ShapeFamily::supports($latte)) {
 			throw new InvalidConfiguration(sprintf(
-				'orisai.nette.latte.enabled requires a supported latte/latte version (2.11, 3.0 or 3.1); installed %s.',
+				'orisai.nette.latte.enabled requires a supported latte/latte version (%s); installed %s.',
+				ShapeFamily::SUPPORTED_LINES,
 				$this->prettyVersion('latte/latte') ?? $latte,
 			));
 		}

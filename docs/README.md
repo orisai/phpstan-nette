@@ -483,7 +483,7 @@ Checks beyond the schema run when the first file is analysed. Each rejection is 
 
 - `orisai.nette.latte.enabled requires "latte" in fileExtensions.`
 - `orisai.nette.latte.narrowing.enabled requires orisai.nette.latte.enabled.`
-- `orisai.nette.latte.enabled requires a supported latte/latte version (2.11, 3.0 or 3.1); installed <v>.`
+- `orisai.nette.latte.enabled requires a supported latte/latte version (2.11, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed <v>.`
 - `Latte 3 requires nette/forms >= 3.1.7 (FormsExtension); installed <v>.` — the Latte 3 rows are checked only with
   `orisai.nette.latte.enabled` on and Latte 3 installed
 - `Latte 3 requires nette/application >= 3.1.6 (UIExtension); installed <v>.`

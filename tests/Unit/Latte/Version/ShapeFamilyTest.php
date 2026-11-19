@@ -37,6 +37,7 @@ final class ShapeFamilyTest extends BaseTestCase
 		yield 'latte 3.1 without forms' => ['3.1.6', null, '3.1/item'];
 		yield 'latte 3.1 composer-normalized' => ['3.1.6.0', '3.3.0.0', '3.1/provider'];
 		yield 'latte 3.1 dev branch alias' => ['3.1.x-dev', '3.3.x-dev', '3.1/provider'];
+		yield 'latte 3.1 floor' => ['3.1.4', '3.2.7', '3.1/item'];
 		yield 'v-prefixed' => ['v3.0.26', 'v3.3.0', '3.0/provider'];
 	}
 
@@ -56,6 +57,9 @@ final class ShapeFamilyTest extends BaseTestCase
 	 */
 	public function provideUnsupported(): iterable
 	{
+		yield 'latte 3.0 before Latte\Feature' => ['3.0.25'];
+		yield 'latte 3.1 before Latte\Feature' => ['3.1.3'];
+		yield 'latte 3.1.0 composer-normalized' => ['3.1.0.0'];
 		yield 'latte 3.2' => ['3.2.0'];
 		yield 'latte 4' => ['4.0.0'];
 		yield 'latte 1' => ['1.9.0'];

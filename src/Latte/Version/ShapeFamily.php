@@ -23,6 +23,12 @@ final class ShapeFamily
 
 	public const FORMS_PROVIDER = 'provider';
 
+	public const SUPPORTED_LINES = '2.11, 3.0 from 3.0.26 or 3.1 from 3.1.4';
+
+	private const LATTE_30_FLOOR = 26;
+
+	private const LATTE_31_FLOOR = 4;
+
 	public const LINE_MARKER_PATTERN_LINE = '~/\* line (?<line>\d+) \*/~';
 
 	public const LINE_MARKER_PATTERN_POS = '~/\* pos (?<line>\d+):\d+ \*/~';
@@ -57,11 +63,26 @@ final class ShapeFamily
 		return new self($minor === 0 ? self::LATTE_30 : self::LATTE_31, $formsBridge);
 	}
 
+	// Latte\Feature and Engine::$features, which the Latte 3 compile and harvest use, exist from 3.0.26 and 3.1.4.
 	public static function supports(string $latteVersion): bool
 	{
 		$latte = self::majorMinor($latteVersion);
+		if ($latte === null) {
+			return false;
+		}
 
-		return $latte !== null && ($latte[0] === 2 || ($latte[0] === 3 && $latte[1] <= 1));
+		if ($latte[0] === 2) {
+			return true;
+		}
+
+		if ($latte[0] !== 3 || $latte[1] > 1) {
+			return false;
+		}
+
+		$floor = $latte[1] === 0 ? self::LATTE_30_FLOOR : self::LATTE_31_FLOOR;
+		$patch = preg_match('~^v?\d+\.\d+\.(\d+)~', $latteVersion, $m) === 1 ? (int) $m[1] : null;
+
+		return $patch === null || $patch >= $floor;
 	}
 
 	// Every combination detect() can produce.
