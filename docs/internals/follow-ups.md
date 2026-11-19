@@ -100,6 +100,11 @@ The allowed directions and the rules pinning them are in the [architecture overv
 - A later-invoked callable handed to a call, or stored where the trace does not follow it, runs there once, as an arm; "at any later point" would run it before every
   later observation (a render, a call the domain judges) of the path, or as a deferred arm the domains join where the
   path ends. PHPStan's `isImmediatelyInvokedCallable()` already tells the two apart (`keptCallables()`).
+- A closure escaping into a property or array element of the renderer itself, or of another object under a name that is
+  not an `on<Event>` list, runs nowhere unless the class calls it; one appended to another object's `on<Event>` list runs
+  in the signal step only (`SignalWiring`), not in a render or after the factory statement that appends it. The general
+  rule — every escaping first-party closure joins as a maybe arm on each path after the escape — needs the deferred arm
+  above, and a component factory, which runs only when the component is requested, a point where it is requested.
 - A component a closure captures, or a by-reference parameter writes, is not exact in the attachment domain, so an
   attach through it is weak (`possibly`). Carrying the creating frame's must-alias entry into the closure's fields, and
   the callee's exact entry back through the by-reference write, would make it strong.

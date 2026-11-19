@@ -75,7 +75,7 @@ use const SORT_STRING;
 final class ScopeValueTyper
 {
 
-	private const FORMAT_VERSION = 1;
+	private const FORMAT_VERSION = 2;
 
 	private const NODE_PREFIX = 'scope-values|';
 
