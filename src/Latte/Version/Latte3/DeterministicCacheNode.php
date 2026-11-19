@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Version\Latte3;
 
 use Latte\Compiler\PrintContext;
 use Nette\Bridges\CacheLatte\Nodes\CacheNode;
+use function get_object_vars;
 use function preg_replace;
 use function sprintf;
 
@@ -18,13 +19,14 @@ final class DeterministicCacheNode extends CacheNode
 
 	private const KEY_ARGUMENT_PATTERN = "~(createCache\\((?:\\\$this->global->cacheStorage,\\s*)?)'[^']*'~";
 
+	// Every property the installed node carries: nette/caching 4.0 prints the end of its last tag range where 3.x
+	// printed $endLine.
 	public static function of(CacheNode $node): self
 	{
 		$deterministic = new self();
-		$deterministic->args = $node->args;
-		$deterministic->content = $node->content;
-		$deterministic->endLine = $node->endLine;
-		$deterministic->position = $node->position;
+		foreach (get_object_vars($node) as $name => $value) {
+			$deterministic->$name = $value;
+		}
 
 		return $deterministic;
 	}

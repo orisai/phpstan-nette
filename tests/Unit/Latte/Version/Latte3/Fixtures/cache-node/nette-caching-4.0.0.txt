@@ -1,0 +1,10 @@
+if ($this->global->cache->createCache('29lReAT7PSYkIw==', [$k, 'expire' => '1 hour'])) /* pos 1:1 */
+try {
+	echo 'c
+';
+
+	$this->global->cache->end() /* pos 3:1 */;
+} catch (\Throwable $ʟ_e) {
+	$this->global->cache->rollback();
+	throw $ʟ_e;
+}

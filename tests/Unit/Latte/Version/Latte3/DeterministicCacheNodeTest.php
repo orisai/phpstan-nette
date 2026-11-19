@@ -8,11 +8,13 @@ use Latte\Compiler\Nodes\Php\Scalar\StringNode;
 use Latte\Compiler\Nodes\TextNode;
 use Latte\Compiler\Position;
 use Latte\Compiler\PrintContext;
+use Latte\Compiler\Range;
 use Nette\Bridges\CacheLatte\Nodes\CacheNode;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Version\Latte3\DeterministicCacheNode;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function preg_replace;
+use function property_exists;
 use function str_replace;
 use function substr_count;
 
@@ -28,8 +30,15 @@ final class DeterministicCacheNodeTest extends BaseTestCase
 		$vendor = new CacheNode();
 		$vendor->args = new ArrayNode([new ArrayItemNode(new StringNode('x'))]);
 		$vendor->content = new TextNode('c');
-		$vendor->endLine = new Position(3, 4);
 		$vendor->position = new Position(2, 5);
+		if (property_exists(CacheNode::class, 'endLine')) {
+			$vendor->endLine = new Position(3, 4);
+		} else {
+			$vendor->tagRanges = [new Range(new Position(2, 5), new Position(2, 12)), new Range(
+				new Position(3, 4),
+				new Position(3, 13),
+			)];
+		}
 
 		$deterministic = DeterministicCacheNode::of($vendor);
 		$printed = $deterministic->print(new PrintContext());
@@ -69,6 +78,7 @@ final class DeterministicCacheNodeTest extends BaseTestCase
 		yield 'nette/caching 3.1' => ['nette-caching-3.1.4.txt', '6p4a6aw7na'];
 		yield 'nette/caching 3.2' => ['nette-caching-3.2.3.txt', 'VoFdv8w0pGMUdA=='];
 		yield 'nette/caching 3.3' => ['nette-caching-3.3.1.txt', '2NZ9gpJYaqMceA=='];
+		yield 'nette/caching 4.0' => ['nette-caching-4.0.0.txt', '29lReAT7PSYkIw=='];
 	}
 
 	public function testAShapeWithoutACreateCacheKeyKeepsTheVendorPrint(): void

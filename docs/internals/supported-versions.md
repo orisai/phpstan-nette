@@ -44,6 +44,7 @@ profile installs and nobody reviewed: installing it fails the guard.
 | `nette/caching` | 3.2 | 3.2.2 | 3.2.3 | 2026-11-18 |
 | `nette/caching` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
 | `nette/caching` | 3.4 | 3.4.0 | 3.4.3 | 2026-11-18 |
+| `nette/caching` | 4.0 | 4.0.0 | 4.0.0 | 2026-11-19 |
 | `kdyby/forms-replicator` | 2.0 | 2.0.0 | 2.0.0 | 2026-11-18 |
 | `kdyby/forms-replicator` | 3.0 | 3.0.0 | 3.0.1 | 2026-11-18 |
 | `shipmonk/dead-code-detector` | 0.15 | 0.15.0 | 0.15.1 | 2026-11-18 |

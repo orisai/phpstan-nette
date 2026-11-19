@@ -233,7 +233,7 @@ and creating or deleting an auto-layout re-analyses every presenter class of the
 ### Dependency profiles
 
 The primary set is the newest one `composer.json` allows: `make update` (a plain `composer update`) installs Latte 3.1
-with nette/application and nette/forms 3.3, nette/caching 3.4 and kdyby/forms-replicator 3 into `vendor/`, on PHP 8.3
+with nette/application and nette/forms 3.3, nette/caching 4.0 and kdyby/forms-replicator 3 into `vendor/`, on PHP 8.3
 or 8.4. The CI `coding-standard`, `static-analysis` and `tests` jobs install it the same way. The other supported sets
 are profiles in `tools/profiles/<name>.json`, each a set of constraint overrides (`require`, `require-dev`), Composer
 update flags (`update-flags`), ignored platform requirements (`ignore-platform-req`) and a PHP ceiling
@@ -241,7 +241,7 @@ update flags (`update-flags`), ignored platform requirements (`ignore-platform-r
 
 | Profile          | Installs                                                                   | component-model | dead-code-detector | PHP (CI) |
 |------------------|----------------------------------------------------------------------------|-----------------|--------------------|----------|
-| (primary)        | Latte 3.1, nette/application and nette/forms 3.3, nette/caching 3.4        | 4.0             | 1.4                | 8.3, 8.4 |
+| (primary)        | Latte 3.1, nette/application and nette/forms 3.3, nette/caching 4.0        | 4.0             | 1.4                | 8.3, 8.4 |
 | `lowest`         | the lowest dependencies (`--prefer-lowest --prefer-stable`)                | 3.0             | 0.15               | 7.4      |
 | `php74`          | the newest set PHP 7.4 resolves: Latte 2.11, nette 3.1, the newest PHPStan | 3.0             | 0.15               | 7.4      |
 | `latte2`         | Latte 2.11, nette/application and nette/forms 3.1, forms-replicator 2      | 3.0             | 1.4                | 8.3      |
