@@ -43,7 +43,7 @@ parameters:
 		# The extension-harvest accessors are called from the Latte 3 seam and its tests, which phpstan.neon analyses.
 		-
 			identifier: shipmonk.deadMethod
-			message: '#^Unused OriPhpstan\\Nette\\Latte\\Customs\\HarvestedCustoms::(fromExtensions|getExtensions|getFeatures|getProviderTypes)$#'
+			message: '#^Unused OriPhpstan\\Nette\\Latte\\Customs\\HarvestedCustoms::(fromExtensions|getExtensions|getFeatures|getProviderTypes|withEngineSettings|getEngineSettings)$#'
 			path: ../src/Latte/Customs/HarvestedCustoms.php
 		# Latte ships no public accessor for its filter/function registry or macro-tag tokenizer.
 		-
