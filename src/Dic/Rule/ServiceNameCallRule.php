@@ -65,7 +65,7 @@ final class ServiceNameCallRule implements Rule
 
 		$recursiveAliases = self::Methods[$method];
 
-		if ($node->isFirstClassCallable()) {
+		if ($node->isPartialFunctionApplication()) {
 			return [];
 		}
 

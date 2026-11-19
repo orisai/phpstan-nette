@@ -1176,7 +1176,7 @@ final class RenderContextTracer
 				static fn (Node $candidate): bool => ($candidate instanceof String_
 						&& strtolower($candidate->value) === $name)
 					|| ($candidate instanceof CallLike
-						&& $candidate->isFirstClassCallable()
+						&& $candidate->isPartialFunctionApplication()
 						&& ($candidate instanceof MethodCall || $candidate instanceof StaticCall)
 						&& $candidate->name instanceof Identifier
 						&& strtolower($candidate->name->toString()) === $name),

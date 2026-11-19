@@ -99,7 +99,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 
 		if (
 			!$node instanceof MethodCall
-			|| $node->isFirstClassCallable()
+			|| $node->isPartialFunctionApplication()
 			|| !$node->name instanceof Identifier
 			|| $node->name->toString() !== self::OFFSET_EXISTS
 		) {

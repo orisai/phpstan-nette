@@ -273,7 +273,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private function methodCallType(MethodCall $expr, Scope $scope): ?Type
 	{
-		if (!$expr->name instanceof Identifier || $expr->isFirstClassCallable()) {
+		if (!$expr->name instanceof Identifier || $expr->isPartialFunctionApplication()) {
 			return null;
 		}
 

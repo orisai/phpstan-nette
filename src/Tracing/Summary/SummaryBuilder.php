@@ -522,7 +522,7 @@ final class SummaryBuilder
 				['iterator_to_array', 'iterator_count', 'iterator_apply'],
 				true,
 			)
-			&& !$expr->isFirstClassCallable()
+			&& !$expr->isPartialFunctionApplication()
 			&& isset($expr->getArgs()[0])
 		) {
 			$iterated = $expr->getArgs()[0]->value;
@@ -575,7 +575,7 @@ final class SummaryBuilder
 		if ($expr instanceof NullsafeMethodCall || (($expr instanceof MethodCall) && self::shortCircuits($expr->var))) {
 			$guarded = self::calls($expr->name, $closures);
 			$guarded = array_merge($guarded, self::callsOfList($expr->args, $closures));
-			if (!$expr->isFirstClassCallable()) {
+			if (!$expr->isPartialFunctionApplication()) {
 				$guarded[] = new CallSite($expr);
 			}
 
@@ -607,7 +607,7 @@ final class SummaryBuilder
 		if (
 			(
 				($expr instanceof MethodCall || $expr instanceof StaticCall || $expr instanceof FuncCall)
-				&& !$expr->isFirstClassCallable()
+				&& !$expr->isPartialFunctionApplication()
 			)
 			|| $expr instanceof New_
 		) {
@@ -638,7 +638,7 @@ final class SummaryBuilder
 			$expr instanceof FuncCall
 			&& $expr->name instanceof Name
 			&& in_array(strtolower($expr->name->toString()), ['count', 'sizeof'], true)
-			&& !$expr->isFirstClassCallable()
+			&& !$expr->isPartialFunctionApplication()
 			&& isset($expr->getArgs()[0])
 		) {
 			array_splice($program, count($program) - 1, 0, [self::magic($expr->getArgs()[0]->value, 'count')]);
@@ -678,11 +678,11 @@ final class SummaryBuilder
 		$args = [new Arg($pipe->left, false, false, $pipe->left->getAttributes())];
 		$right = $pipe->right;
 		$attributes = $pipe->getAttributes();
-		if ($right instanceof MethodCall && $right->isFirstClassCallable()) {
+		if ($right instanceof MethodCall && $right->isPartialFunctionApplication()) {
 			$piped = new MethodCall($right->var, $right->name, $args, $attributes);
-		} elseif ($right instanceof StaticCall && $right->isFirstClassCallable()) {
+		} elseif ($right instanceof StaticCall && $right->isPartialFunctionApplication()) {
 			$piped = new StaticCall($right->class, $right->name, $args, $attributes);
-		} elseif ($right instanceof FuncCall && $right->isFirstClassCallable()) {
+		} elseif ($right instanceof FuncCall && $right->isPartialFunctionApplication()) {
 			$piped = new FuncCall($right->name, $args, $attributes);
 		} else {
 			$piped = new FuncCall($right, $args, $attributes);

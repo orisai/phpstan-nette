@@ -926,7 +926,7 @@ final class Composer
 		if ($target->isInternal()) {
 			$declaring = $target->getDeclaringClass()->getName();
 			if (
-				!$call->isFirstClassCallable()
+				!$call->isPartialFunctionApplication()
 				&& $this->reflectionProvider->hasClass($declaring)
 				&& $this->reflectionProvider->getClass($declaring)->hasNativeMethod($target->getName())
 			) {
@@ -1252,7 +1252,7 @@ final class Composer
 				$call instanceof FuncCall
 				&& $call->name instanceof Name
 				&& in_array(strtolower($call->name->toString()), ScopeAccess::FUNCTIONS, true)
-				&& !$call->isFirstClassCallable()
+				&& !$call->isPartialFunctionApplication()
 			) {
 				foreach ($call->getArgs() as $arg) {
 					$ids += $this->held($arg->value, $frame, $state);
@@ -1301,7 +1301,7 @@ final class Composer
 	 */
 	private function handedToModel(ReflectionMethod $target, CallLike $call, Frame $frame, array $states): array
 	{
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return $states;
 		}
 
@@ -1412,7 +1412,7 @@ final class Composer
 	 */
 	private function closureArms(CallLike $call, Frame $frame, array $states): array
 	{
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return $states;
 		}
 
@@ -1509,7 +1509,7 @@ final class Composer
 			}
 		}
 
-		if (!$call->isFirstClassCallable()) {
+		if (!$call->isPartialFunctionApplication()) {
 			foreach ($call->getArgs() as $arg) {
 				$handed[] = $arg->value;
 			}
@@ -1535,7 +1535,7 @@ final class Composer
 	 */
 	private static function unboundArguments(CallLike $call, $node): array
 	{
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return [];
 		}
 
@@ -2023,7 +2023,7 @@ final class Composer
 			);
 		}
 
-		if ($call->name->toLowerString() === 'clone' && !$call->isFirstClassCallable()) {
+		if ($call->name->toLowerString() === 'clone' && !$call->isPartialFunctionApplication()) {
 			return $this->cloneWith($call, $frame, $states);
 		}
 
@@ -2033,7 +2033,7 @@ final class Composer
 			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
 		}
 
-		if ($function->getFileName() === null && !$call->isFirstClassCallable()) {
+		if ($function->getFileName() === null && !$call->isPartialFunctionApplication()) {
 			$userFunction = $this->userFunction($function, $call, $frame, $states);
 			if ($userFunction !== null) {
 				return $userFunction;
@@ -2196,7 +2196,7 @@ final class Composer
 	private static function argumentsOf(CallLike $call): array
 	{
 		$arguments = [];
-		if (!$call->isFirstClassCallable()) {
+		if (!$call->isPartialFunctionApplication()) {
 			foreach ($call->getArgs() as $arg) {
 				$arguments[] = $arg->value;
 			}

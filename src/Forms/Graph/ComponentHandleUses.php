@@ -253,7 +253,7 @@ final class ComponentHandleUses
 			static fn (Node $n): bool => ($n instanceof MethodCall || $n instanceof NullsafeMethodCall)
 				&& $n->name instanceof Identifier
 				&& $n->name->toLowerString() === 'addconditionon'
-				&& !$n->isFirstClassCallable(),
+				&& !$n->isPartialFunctionApplication(),
 		) as $call) {
 			assert($call instanceof MethodCall || $call instanceof NullsafeMethodCall);
 			$arg = $call->getArgs()[0] ?? null;
@@ -316,7 +316,7 @@ final class ComponentHandleUses
 		while ($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall) {
 			if (
 				!$expr->name instanceof Identifier
-				|| $expr->isFirstClassCallable()
+				|| $expr->isPartialFunctionApplication()
 				|| RegisteringMethodName::matches($expr->name->toString())
 				|| ContainerLazyRead::isLazyRead($expr->name->toString())
 			) {

@@ -20,7 +20,7 @@ final class VariableEscapeDetector
 	public static function passedAsDirectArgument(Node $scope, string $varName, ?callable $excludeCall = null): bool
 	{
 		foreach (self::callsIn($scope) as $call) {
-			if ($call->isFirstClassCallable()) {
+			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
 
@@ -51,7 +51,7 @@ final class VariableEscapeDetector
 	{
 		$found = [];
 		foreach (self::callsIn($scope) as $call) {
-			if ($call->isFirstClassCallable()) {
+			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
 

@@ -158,7 +158,7 @@ final class NetteModel
 	 */
 	public function callsBack(ReflectionMethod $target, $call): array
 	{
-		$response = $call->isFirstClassCallable() ? null : ($call->getArgs()[0]->value ?? null);
+		$response = $call->isPartialFunctionApplication() ? null : ($call->getArgs()[0]->value ?? null);
 
 		return $response !== null
 			&& $target->getDeclaringClass()->getName() === Presenter::class

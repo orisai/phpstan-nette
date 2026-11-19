@@ -133,7 +133,7 @@ trait CallableComposition
 	 */
 	private function createdInArguments(CallLike $call, Frame $frame, array $states): array
 	{
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return $states;
 		}
 
@@ -1261,7 +1261,7 @@ trait CallableComposition
 	 */
 	private function callableArms(CallLike $call, Frame $frame, array $states): array
 	{
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return $states;
 		}
 

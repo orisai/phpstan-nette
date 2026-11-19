@@ -879,7 +879,7 @@ final class ContainerModel
 
 	private function isComponentAccessCall(MethodCall $call): bool
 	{
-		if (!$call->name instanceof Identifier || $call->isFirstClassCallable()) {
+		if (!$call->name instanceof Identifier || $call->isPartialFunctionApplication()) {
 			return false;
 		}
 
@@ -1532,7 +1532,7 @@ final class ContainerModel
 		}
 
 		return $expr instanceof MethodCall
-		&& $expr->isFirstClassCallable()
+		&& $expr->isPartialFunctionApplication()
 		&& $expr->var instanceof Variable
 		&& $expr->var->name === 'this'
 		&& $expr->name instanceof Identifier
@@ -2347,7 +2347,7 @@ final class ContainerModel
 				if (
 					$call->name instanceof Identifier
 					&& $call->name->toLowerString() === 'addsubmit'
-					&& !$call->isFirstClassCallable()
+					&& !$call->isPartialFunctionApplication()
 					&& self::onSubmitArgument($call) === $closure
 				) {
 					return [$call, RegistrationRecognizer::BUTTON_EVENT];
@@ -3406,7 +3406,7 @@ final class ContainerModel
 			$preferClass = $existing === null ? null : $existing->getClassName();
 
 			foreach ($finder->findInstanceOf($stmts, MethodCall::class) as $call) {
-				if (!$call->name instanceof Identifier || $call->isFirstClassCallable()) {
+				if (!$call->name instanceof Identifier || $call->isPartialFunctionApplication()) {
 					continue;
 				}
 

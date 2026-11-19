@@ -45,7 +45,7 @@ abstract class BaseDumpAssertRule implements Rule
 			return [];
 		}
 
-		if ($node->isFirstClassCallable()) {
+		if ($node->isPartialFunctionApplication()) {
 			return [];
 		}
 

@@ -142,7 +142,7 @@ final class LatteDebugDumpRule implements Rule
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
-		if (!$node->name instanceof Name || $node->isFirstClassCallable()) {
+		if (!$node->name instanceof Name || $node->isPartialFunctionApplication()) {
 			return [];
 		}
 

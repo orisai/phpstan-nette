@@ -345,7 +345,7 @@ final class TemplatePathResolver
 		array $stack
 	): array
 	{
-		$argument = $call->isFirstClassCallable() ? null : ($call->getArgs()[0]->value ?? null);
+		$argument = $call->isPartialFunctionApplication() ? null : ($call->getArgs()[0]->value ?? null);
 		if ($function === 'lcfirst' || $function === 'ucfirst') {
 			return $this->casedParts($function, $argument, $entryClass, $lexicalClass, $file, $node, $depth, $stack);
 		}
