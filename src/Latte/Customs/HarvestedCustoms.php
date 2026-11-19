@@ -55,6 +55,9 @@ final class HarvestedCustoms
 	private array $features;
 
 	/** @var array<string, string> */
+	private array $engineSettings;
+
+	/** @var array<string, string> */
 	private array $providerTypes;
 
 	// The salt walk's findings (ExtensionSourceSalt); the per-class sources it produced only reach the
@@ -93,6 +96,7 @@ final class HarvestedCustoms
 	 * @param list<string> $sourceNotes
 	 * @param list<string> $sourceProblems
 	 * @param array<string, callable(mixed...): mixed> $loaderFilters
+	 * @param array<string, string> $engineSettings
 	 */
 	public function __construct(
 		array $filters,
@@ -109,9 +113,12 @@ final class HarvestedCustoms
 		array $sourceProblems = [],
 		?FilterLoaderProbe $filterLoaders = null,
 		array $loaderFilters = [],
-		?string $unaskedFilterLoaders = null
+		?string $unaskedFilterLoaders = null,
+		array $engineSettings = []
 	)
 	{
+		ksort($engineSettings, SORT_STRING);
+		$this->engineSettings = $engineSettings;
 		$this->filters = $filters;
 		$this->functions = $functions;
 		$this->macroSets = $macroSets;
@@ -139,6 +146,7 @@ final class HarvestedCustoms
 			$extensionSources,
 			$loaderFilters,
 			$unaskedFilterLoaders,
+			$this->engineSettings,
 		);
 	}
 
@@ -224,6 +232,7 @@ final class HarvestedCustoms
 			$this->filterLoaders,
 			$this->loaderFilters,
 			$this->unaskedFilterLoaders,
+			$this->engineSettings,
 		);
 	}
 
@@ -249,6 +258,7 @@ final class HarvestedCustoms
 			$filterLoaders,
 			$this->loaderFilters,
 			$this->unaskedFilterLoaders,
+			$this->engineSettings,
 		);
 	}
 
@@ -297,6 +307,7 @@ final class HarvestedCustoms
 			$filterLoaders,
 			$loaderFilters,
 			$this->unaskedFilterLoaders,
+			$this->engineSettings,
 		);
 	}
 
@@ -318,6 +329,7 @@ final class HarvestedCustoms
 			null,
 			[],
 			$reason,
+			$this->engineSettings,
 		);
 	}
 
@@ -432,6 +444,42 @@ final class HarvestedCustoms
 		return $this->functionOriginalNames;
 	}
 
+	// Engine::setContentType() and setSyntax() of the harvested engine (Latte 3): what a template compiles under unless
+	// its own {contentType} or {syntax} changes it.
+
+	/**
+	 * @param array<string, string> $settings
+	 */
+	public function withEngineSettings(array $settings): self
+	{
+		return new self(
+			$this->filters,
+			$this->functions,
+			$this->macroSets,
+			$this->macroClassesByName,
+			$this->filterOriginalNames,
+			$this->functionOriginalNames,
+			$this->extensions,
+			$this->features,
+			$this->providerTypes,
+			$this->extensionSources,
+			$this->sourceNotes,
+			$this->sourceProblems,
+			$this->filterLoaders,
+			$this->loaderFilters,
+			$this->unaskedFilterLoaders,
+			$settings,
+		);
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	public function getEngineSettings(): array
+	{
+		return $this->engineSettings;
+	}
+
 	public function getSaltHash(): string
 	{
 		return $this->saltHash;
@@ -448,6 +496,7 @@ final class HarvestedCustoms
 	 * @param array<string, string> $providerTypes
 	 * @param array<string, string> $extensionSources
 	 * @param array<string, callable(mixed...): mixed> $loaderFilters
+	 * @param array<string, string> $engineSettings
 	 */
 	private static function computeSaltHash(
 		array $filters,
@@ -460,7 +509,8 @@ final class HarvestedCustoms
 		array $providerTypes,
 		array $extensionSources,
 		array $loaderFilters,
-		?string $unaskedFilterLoaders
+		?string $unaskedFilterLoaders,
+		array $engineSettings
 	): string
 	{
 		$lines = self::canonicalCallableLines('filter', $filters);
@@ -503,6 +553,10 @@ final class HarvestedCustoms
 
 		if ($unaskedFilterLoaders !== null) {
 			$lines[] = "unaskedFilterLoaders\x1f" . $unaskedFilterLoaders;
+		}
+
+		foreach ($engineSettings as $setting => $value) {
+			$lines[] = "engine\x1f" . $setting . "\x1f" . $value;
 		}
 
 		return sha1(implode("\n", $lines));

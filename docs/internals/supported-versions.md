@@ -308,7 +308,7 @@ item):
 | A1 | fixed in 6a9b086 |
 | D1 | fixed in d90a103 |
 | L3 | fixed in 65dbbe7: floors raised to 3.0.26 and 3.1.4 |
-| L4 | decision |
+| L4 | fixed for Latte 3 (the harvest applies and salts the engine's content type and syntax); Latte 2's engine settings: open |
 | L5 | fixed in e743e8f |
 | L6 | fixed in 89a6cc3 (a spawn pin of a harvested engine with both features) |
 | L7 | fixed in 9e4d1b7 |
