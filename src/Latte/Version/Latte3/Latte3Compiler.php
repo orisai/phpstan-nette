@@ -8,6 +8,7 @@ use Latte\Compiler\Nodes\Php\Expression\FunctionCallNode;
 use Latte\Compiler\Nodes\Php\NameNode;
 use Latte\Compiler\NodeTraverser;
 use Latte\Engine;
+use Latte\Essential\Filters;
 use Latte\Essential\TranslatorExtension;
 use Latte\Extension;
 use Latte\Feature;
@@ -16,6 +17,7 @@ use Nette\Bridges\ApplicationLatte\UIExtension;
 use Nette\Bridges\CacheLatte\CacheExtension;
 use Nette\Bridges\FormsLatte\FormsExtension;
 use Nette\Caching\Storages\DevNullStorage;
+use Nette\Utils\Strings;
 use OriPhpstan\Nette\Latte\Compile\CompileResult;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use OriPhpstan\Nette\Latte\Compile\VendorCompileFailure;
@@ -319,7 +321,8 @@ final class Latte3Compiler
 
 	// The stock filters and functions of the fixed set, so the table the rewriter resolves against
 	// and the names the compiler accepts agree; harvested ones join the tables as HarvestedCustoms.
-	// CoreExtension's inline lambdas (|limit, hasBlock(), hasTemplate()) have no static target of
+	// CoreExtension's inline lambdas (|limit, hasBlock(), hasTemplate(), and without mbstring or nette/utils the
+	// throwing stand-ins of the case filters and |webalize) have no static target of
 	// their own and UIExtension registers isLinkCurrent()/isModuleCurrent() and, from nette/application
 	// 3.2, |absoluteUrl only with a presenter; Helpers stands in for all of them.
 	public function defaultCallables(): DefaultCallables
@@ -335,7 +338,15 @@ final class Latte3Compiler
 				'isLinkCurrent' => [Helpers::class, 'presenterIsLinkCurrent'],
 				'isModuleCurrent' => [Helpers::class, 'presenterIsModuleCurrent'],
 			],
-			['limit' => [Helpers::class, 'limit']],
+			[
+				'limit' => [Helpers::class, 'limit'],
+				'capitalize' => [Filters::class, 'capitalize'],
+				'firstlower' => [Filters::class, 'firstLower'],
+				'firstupper' => [Filters::class, 'firstUpper'],
+				'lower' => [Filters::class, 'lower'],
+				'upper' => [Filters::class, 'upper'],
+				'webalize' => [Strings::class, 'webalize'],
+			],
 			['hasblock' => [Helpers::class, 'hasBlock'], 'hastemplate' => [Helpers::class, 'hasTemplate']],
 		);
 	}
