@@ -1,0 +1,44 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures;
+
+use Nette\Forms\Form;
+
+final class ParityForms
+{
+
+	/**
+	 * @return array{getValues: object, getValuesNull: object, getUntrustedValues: object, getUntrustedValuesNull: object}
+	 */
+	public static function mappedValues(): array
+	{
+		$form = new Form();
+		$form->setMappedType(ParityValuesDto::class);
+		$form->addText('name');
+
+		return [
+			'getValues' => $form->getValues(),
+			'getValuesNull' => $form->getValues(null),
+			'getUntrustedValues' => $form->getUntrustedValues(),
+			'getUntrustedValuesNull' => $form->getUntrustedValues(null),
+		];
+	}
+
+	public static function enumCases(): object
+	{
+		$form = new Form();
+		$form->addSelect('kind', null, ['a' => 'A', 'b' => 'B'])->setDefaultValue('a');
+		$form->addSelect('number', null, [1 => 'One', 2 => 'Two'])->setDefaultValue(2);
+
+		return $form->getValues(ParityEnumDto::class);
+	}
+
+	public static function enumOutsideTheCases(): object
+	{
+		$form = new Form();
+		$form->addText('kind')->setDefaultValue('c');
+
+		return $form->getValues(ParityEnumDto::class);
+	}
+
+}
