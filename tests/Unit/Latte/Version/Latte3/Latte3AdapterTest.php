@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Version\Latte3;
 
+use Latte\Essential\Filters;
+use Nette\Utils\Strings;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\Version\AdapterCollaborators;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
@@ -117,7 +119,10 @@ final class Latte3AdapterTest extends BaseTestCase
 		self::assertSame([Helpers::class, 'presenterIsModuleCurrent'], $functions['isModuleCurrent'] ?? null);
 		self::assertSame([Helpers::class, 'hasBlock'], $defaults->functionFallback('hasblock'));
 		self::assertSame([Helpers::class, 'limit'], $defaults->filterFallback('limit'));
-		self::assertNull($defaults->filterFallback('upper'));
+		self::assertSame([Filters::class, 'upper'], $defaults->filterFallback('upper'));
+		self::assertSame([Filters::class, 'firstLower'], $defaults->filterFallback('firstlower'));
+		self::assertSame([Strings::class, 'webalize'], $defaults->filterFallback('webalize'));
+		self::assertNull($defaults->filterFallback('trim'));
 	}
 
 	public function testCreateIsTheFactorySeam(): void
