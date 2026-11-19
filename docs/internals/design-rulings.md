@@ -79,6 +79,17 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   written by `changeAction()` is the action from there on, so written before the action step it decides which
   `action<Name>()` runs. What each does in every lifecycle step is taken from the real framework, per supported
   version, not assumed.
+- **A written view or action that does not exist is reported** (2026-11-19). A view exists when its template file
+  exists. An action exists when it has an `action<Name>()` or a `render<Name>()` method; it needs no template, since
+  it can send a response before the default template render. A literal `setView()` naming a view without a template,
+  or a `changeAction()` naming an action without a method and without a template, refers to something that is not
+  there. A presenter whose only named view or action is such a write is still traced through the path that writes it.
+- **An action that always sends another response should not set up a template** (2026-11-19, to be added). An action
+  that sends a non-template response on every path and still assigns template variables or sets a template file
+  configures a template it never uses; this is worth reporting.
+- **An abstract presenter is traced through its concrete subclasses, not on its own** (2026-11-19). The path for an
+  action nothing names runs for concrete presenters only until candidates come from what each path sends (discovery
+  stage 2), which removes the difference.
 - **`setView()`/`changeAction()` in a constructor or an inject method has no effect and is reported as such**
   (2026-11-19). The request sets action and view afterwards.
 - **Inject methods and inject properties are additional constructors** (2026-11-19). The library declares both to
