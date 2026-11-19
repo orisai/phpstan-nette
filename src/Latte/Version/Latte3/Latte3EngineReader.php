@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Customs\FilterLoaderProbe;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\OriginalNameCollisionMap;
 use OriPhpstan\Nette\Latte\Version\LatteEngineReader;
+use OriPhpstan\Nette\Support\ProjectInstalledVersions;
 use ReflectionFunction;
 use ReflectionProperty;
 use stdClass;
@@ -22,6 +23,7 @@ use function get_debug_type;
 use function is_callable;
 use function strpos;
 use function strtolower;
+use function version_compare;
 
 // Reads what Engine::parse()/addExtension() would use: the extensions in registration order (their
 // getTags() keys are the tag names), the static filters, functions and providers, and the feature
@@ -102,9 +104,10 @@ final class Latte3EngineReader implements LatteEngineReader
 	}
 
 	// Extensions nette/application adds to the engine only at render time: TemplateFactory adds
-	// UIExtension when LatteFactory::create() was called without a control (application 3.2) and
-	// Template::setTranslator() adds TranslatorExtension. A harvested engine without them would call
-	// {link}, {control} or {_} unknown although they work at runtime.
+	// UIExtension to an engine without one up to nette/application 3.2 (3.3 leaves it to the DI
+	// extension's LatteFactory setup) and Template::setTranslator() adds TranslatorExtension. A
+	// harvested engine without them would call {link}, {control} or {_} unknown although they work at
+	// runtime.
 
 	/**
 	 * @param array<Extension> $registered
@@ -121,7 +124,8 @@ final class Latte3EngineReader implements LatteEngineReader
 			$hasTranslator = $hasTranslator || $extension instanceof TranslatorExtension;
 		}
 
-		if (!$hasUi) {
+		$application = ProjectInstalledVersions::get()->getVersion('nette/application');
+		if (!$hasUi && ($application === null || version_compare($application, '3.3.0', '<'))) {
 			$extensions[] = new UIExtension(null);
 		}
 

@@ -12,11 +12,14 @@ use OriPhpstan\Nette\Latte\Postprocess\FilterTable;
 use OriPhpstan\Nette\Latte\Postprocess\FunctionTable;
 use OriPhpstan\Nette\Latte\Version\Latte3\Latte3Compiler;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Latte3\Fixtures\FixtureExtension;
 use function array_map;
+use function array_slice;
 use function class_exists;
 use function get_class;
+use function in_array;
 use function strpos;
 
 /**
@@ -55,20 +58,24 @@ final class Latte3EngineReaderTest extends BaseTestCase
 		self::assertSame('greet', $harvested->getFunctionOriginalNames()['greet'] ?? null);
 	}
 
-	// Neither loader registers the UI or translator extension; nette/application adds both only at
-	// render time, so the harvest adds them after the project's own.
+	// Neither loader registers the UI or translator extension. nette/application adds the translator at render
+	// time, and the UI extension to an engine without one up to 3.2 (3.3 leaves it to the DI extension's
+	// LatteFactory setup), so the harvest adds what the runtime would after the project's own.
 	public function testMissingRuntimeExtensionsAreAddedAfterTheProjectOnes(): void
 	{
 		$classes = array_map(
 			static fn (object $extension): string => get_class($extension),
 			$this->harvest(self::EngineLoaderFile)->getExtensions(),
 		);
+		$ui = InstalledVersionsGuard::satisfies('nette/application', '<3.3');
 
 		self::assertSame(
-			[FixtureExtension::class, UIExtension::class, TranslatorExtension::class],
-			[$classes[2], $classes[3], $classes[4]],
+			$ui
+				? [FixtureExtension::class, UIExtension::class, TranslatorExtension::class]
+				: [FixtureExtension::class, TranslatorExtension::class],
+			array_slice($classes, 2),
 		);
-		self::assertContains('link', $this->harvest(self::EngineLoaderFile)->getMacroNames());
+		self::assertSame($ui, in_array('link', $this->harvest(self::EngineLoaderFile)->getMacroNames(), true));
 		self::assertContains('_', $this->harvest(self::EngineLoaderFile)->getMacroNames());
 	}
 
