@@ -262,8 +262,36 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		$this->analyse(
 			[self::FixtureDir . '/ShutdownOnlyViewPresenter.php'],
 			[
-				['Call to setView() has no effect at this point of the presenter lifecycle.', 13],
-				['Call to changeAction() has no effect at this point of the presenter lifecycle.', 19],
+				[
+					'Call to setView() has no effect at this point of the presenter lifecycle.',
+					13,
+					'The template file of the view is chosen before shutdown() runs.',
+				],
+				[
+					'Call to changeAction() has no effect at this point of the presenter lifecycle.',
+					19,
+					'The template file of the view is chosen before shutdown() runs.',
+				],
+			],
+		);
+	}
+
+	// The request sets the action and the view after the constructor and the inject methods (ruling 2026-11-19).
+	public function testMutationsInTheConstructorAndInjectMethodsAreReportedAsNoOps(): void
+	{
+		$this->analyse(
+			[self::FixtureDir . '/ConstructorViewPresenter.php'],
+			[
+				[
+					'Call to setView() has no effect at this point of the presenter lifecycle.',
+					17,
+					'The request sets the action and the view after the constructor and the inject methods run.',
+				],
+				[
+					'Call to changeAction() has no effect at this point of the presenter lifecycle.',
+					22,
+					'The request sets the action and the view after the constructor and the inject methods run.',
+				],
 			],
 		);
 	}

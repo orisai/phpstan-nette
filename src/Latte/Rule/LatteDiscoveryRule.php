@@ -159,6 +159,9 @@ final class LatteDiscoveryRule implements Rule
 				$mutation->getKind(),
 			))
 				->identifier(self::MUTATION_IDENTIFIER)
+				->tip($mutation->getPhase() === MutationFact::PHASE_CONSTRUCT
+					? 'The request sets the action and the view after the constructor and the inject methods run.'
+					: 'The template file of the view is chosen before shutdown() runs.')
 				->line($mutation->getLine())
 				->build();
 		}
