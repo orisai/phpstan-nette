@@ -71,7 +71,8 @@ final class MappedType
 		$form = new ApplicationForm();
 		$form->setMappedType(Dto::class);
 		$form->addText('name');
-		assertType('Nette\Utils\ArrayHash{name: string}', $form->getUntrustedValues());
+		assertType('Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Dto', $form->getUntrustedValues(null));
+		assertType('Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Dto', $form->getValues(null));
 	}
 
 }

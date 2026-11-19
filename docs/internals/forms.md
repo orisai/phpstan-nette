@@ -1581,8 +1581,12 @@ $this['form']->getValues();       // => Tests\...\MappedFormDto
 $this['form']->getValues()->name; // => string
 $this['form']->getValues()->age;  // => int|null
 
-// getValues(true) / getUntrustedValues() ignore the mapped type:
+// getValues(true) ignores the mapped type:
 $this['form']->getValues(true);   // => array{name: string, age: int|null}
+// getUntrustedValues() applies it from nette/forms 3.2, which defaults its return type to null (ArrayHash before);
+// an explicit null applies it on every version:
+$this['form']->getUntrustedValues();     // => MappedFormDto on 3.2+, ArrayHash{name: string, age: int|null} on 3.1
+$this['form']->getUntrustedValues(null); // => MappedFormDto
 ```
 
 ---

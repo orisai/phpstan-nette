@@ -10,7 +10,8 @@ use function PHPStan\dumpType;
 /**
  * A form-level setMappedType(Dto::class) makes no-arg getValues() return the DTO, both
  * when read cross-scope via $this['form'] and inside an onSuccess closure. getValues(true)
- * and getUntrustedValues() ignore the mapped type (Nette returns array / ArrayHash there).
+ * ignores the mapped type (Nette returns an array there); getUntrustedValues() applies it
+ * from nette/forms 3.2 (MFormSetMappedTypeUntrusted31/32).
  */
 final class MFormSetMappedTypeGetValues extends BaseFormControl
 {
@@ -35,7 +36,6 @@ final class MFormSetMappedTypeGetValues extends BaseFormControl
 		dumpType($this['form']->getValues()->name); // => string
 		dumpType($this['form']->getValues()->age); // => int|null
 		dumpType($this['form']->getValues(true)); // => array{name: string, age: int|null}
-		dumpType($this['form']->getUntrustedValues()); // => Nette\Utils\ArrayHash{name: string, age: int|null}
 	}
 
 }
