@@ -3,7 +3,6 @@
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
-use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 
 // The discovery build rewrites its store inside ResultCacheManager::restore(), after PHPStan took the stat of the
 // analysed files. Since PHPStan 2.3.6 a store inside %paths% is therefore saved as changed during the analysis, and the
@@ -25,9 +24,7 @@ final class DiscoveryStoreInsidePathsTest extends LatteInvalidationMatrixCase
 			$template = $scenario->projectRelative('shared.latte');
 			$storeFile = 'discovery/' . DiscoveryClassName::forPath($template) . '.php';
 			self::assertSame(
-				InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=2.3.6')
-					? [$storeFile, 'discovery/class-index.php', 'shared.latte']
-					: [],
+				[$storeFile, 'discovery/class-index.php', 'shared.latte'],
 				$warm->getAnalysedFiles(),
 				$warm->getDiagnostics(),
 			);

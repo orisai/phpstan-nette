@@ -25,7 +25,7 @@ final class MetaPhaseStubReflectionSpawnTest extends BaseTestCase
 
 	public function testTheMetaPhaseResolvesAnAttributedStubMethod(): void
 	{
-		if (PHP_VERSION_ID >= 80000 || !InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=2.2.10')) {
+		if (PHP_VERSION_ID >= 80000) {
 			self::markTestSkipped(sprintf(
 				'The meta-phase stub crash needs PHP 7 with PHPStan 2.2.10+ (spawned: PHP %s, PHPStan %s)',
 				PHP_VERSION,
