@@ -13,6 +13,10 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 final class InferenceWriteRuleTest extends InferenceRuleTest
 {
 
+	private const CHOICE_TIP = 'Nette checks a written choice against the items unless checkDefaultValue(false) is called.';
+
+	private const READ_BACK_TIP = 'Nette keeps a value written into a text control as it is until a submission replaces it, so getValue() returns it instead of a string. Write a string.';
+
 	/** @return FormWriteAccessRule */
 	protected function getRule(): Rule
 	{
@@ -28,6 +32,11 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/Write.php'],
 			[
+				[
+					"Form field 'a' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.",
+					25,
+					self::READ_BACK_TIP,
+				],
 				[
 					"Form field 'a' (Nette\\Forms\\Controls\\TextInput) accepts scalar|Stringable|null, array{1, 2} given.",
 					41,
@@ -111,6 +120,23 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 					"Form field 'x' (Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\WriteRating) accepts 'a'|'b'|'c', string given.",
 					21,
 				],
+			],
+		);
+	}
+
+	public function testAWriteTheControlRejectsOrReadsBackWiderIsReported(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/WriteReadBack.php'],
+			[
+				["Form field 'count' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.", 17, self::READ_BACK_TIP],
+				["Form field 'ratio' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.", 18, self::READ_BACK_TIP],
+				["Form field 'label' (Nette\\Forms\\Controls\\TextInput) reads int|string back as written, which its read type may not allow.", 20, self::READ_BACK_TIP],
+				["Form field 'note' (Nette\\Forms\\Controls\\TextInput) accepts scalar|Stringable|null, list<string>|string given, which it may not accept.", 21],
+				["Form field 'size' (Nette\\Forms\\Controls\\SelectBox) has no item 'xl', setDefaultValue() throws.", 25, self::CHOICE_TIP],
+				["Form field 'tags' (Nette\\Forms\\Controls\\MultiSelectBox) has no item 'b', setDefaultValue() throws.", 27, self::CHOICE_TIP],
+				["Form field 'size' (Nette\\Forms\\Controls\\SelectBox) has no item 'xl', setDefaults() throws.", 28, self::CHOICE_TIP],
+				["Form field 'name' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.", 28, self::READ_BACK_TIP],
 			],
 		);
 	}

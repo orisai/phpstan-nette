@@ -197,6 +197,19 @@ final class FormShape
 		return $this->mappedType;
 	}
 
+	/**
+	 * @param array<string, ComponentSlot> $slots
+	 * @param array<string, FormShape> $containers
+	 */
+	public function withSlotsAndContainers(array $slots, array $containers): self
+	{
+		$copy = clone $this;
+		$copy->slots = $slots;
+		$copy->containers = $containers;
+
+		return $copy;
+	}
+
 	public function withMappedType(?string $mappedType): self
 	{
 		return new self(

@@ -17,7 +17,7 @@ final class Write
 		$form['a']->setValue('x');
 	}
 
-	// G8-02: no error (scalar accepted)
+	// G8-02: accepted, but an int is read back as written
 	public function g8_02(): void
 	{
 		$form = new ApplicationForm();

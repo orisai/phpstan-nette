@@ -9,13 +9,17 @@ use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form;
 use Nette\InvalidStateException;
 use ReflectionObject;
+use Throwable;
 use TypeError;
 use function array_keys;
 use function array_map;
 use function assert;
+use function get_class;
+use function is_object;
 use function iterator_to_array;
 use function restore_error_handler;
 use function set_error_handler;
+use function var_export;
 
 final class ParityForms
 {
@@ -278,6 +282,46 @@ final class ParityForms
 		}
 
 		return $unset;
+	}
+
+	/**
+	 * @param mixed $value
+	 */
+	public static function writtenValue(string $control, $value): string
+	{
+		$form = new Form();
+		$controls = [
+			'text' => static fn () => $form->addText('c'),
+			'integer' => static fn () => $form->addInteger('c'),
+			'checkbox' => static fn () => $form->addCheckbox('c'),
+			'select' => static fn () => $form->addSelect('c', null, [1 => 'One', 2 => 'Two']),
+			'multiselect' => static fn () => $form->addMultiSelect('c', null, [1 => 'One', 2 => 'Two']),
+			'hidden' => static fn () => $form->addHidden('c'),
+			'color' => static fn () => $form->addColor('c'),
+		];
+		$created = $controls[$control]();
+		try {
+			$created->setDefaultValue($value);
+		} catch (Throwable $e) {
+			return get_class($e);
+		}
+
+		$read = $created->getValue();
+
+		return is_object($read) ? get_class($read) : var_export($read, true);
+	}
+
+	public static function setDefaultsUnknownKey(): string
+	{
+		$form = new Form();
+		$form->addSelect('size', null, [1 => 'One']);
+		try {
+			$form->setDefaults(['size' => 9]);
+		} catch (Throwable $e) {
+			return get_class($e);
+		}
+
+		return 'written';
 	}
 
 }
