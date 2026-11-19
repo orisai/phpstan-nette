@@ -14,6 +14,7 @@ use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\ObjectWithoutClassType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function array_key_exists;
@@ -345,12 +346,19 @@ final class MultiContainerRegistry
 		}
 
 		$parameterSets = [];
+		$dynamic = false;
 
 		foreach ($this->loadSubset($profiles) as $metadata) {
 			$parameterSets[] = $metadata->getParameters();
+			$dynamic = $dynamic || $metadata->hasDynamicParameters();
 		}
 
-		return $this->parametersTypeBySubset[$subsetKey] = $this->mergeValueSets($parameterSets);
+		$merged = $this->mergeValueSets($parameterSets);
+		if ($dynamic) {
+			$merged = self::opened($merged);
+		}
+
+		return $this->parametersTypeBySubset[$subsetKey] = $merged;
 	}
 
 	/**
@@ -444,6 +452,20 @@ final class MultiContainerRegistry
 	/**
 	 * @param list<mixed> $values
 	 */
+	// A container computing parameters on their first read has keys no snapshot enumerates (ruling 2026-11-19).
+	private static function opened(Type $parameters): Type
+	{
+		$arrays = $parameters->getConstantArrays();
+		if (count($arrays) !== 1) {
+			return $parameters;
+		}
+
+		$builder = ConstantArrayTypeBuilder::createFromConstantArray($arrays[0]);
+		$builder->makeUnsealed(new StringType(), new MixedType());
+
+		return $builder->getArray();
+	}
+
 	private function mergeValueSets(array $values): Type
 	{
 		if (count($values) > 1 && $this->allArrays($values)) {

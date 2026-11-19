@@ -149,6 +149,7 @@ final class ContainerMetadataTest extends BaseTestCase
 			[],
 			[],
 			[],
+			false,
 		);
 
 		self::assertFalse($meta->hasServiceRecursive('a'));
