@@ -947,7 +947,9 @@ come from `getFunctions()` only.
 The engine's content type and syntax (`setContentType()`, `setSyntax()`, private `Engine::$contentType` and
 `$syntax`) are harvested too and applied to the compile engine, which parses with them, so a template's own
 `{contentType}` and `{syntax}` still switch them as Latte lets them; both are in the harvest salt
-(`HarvestedEngineSettingsSpawnTest`). Latte 2's engine settings are not harvested.
+(`HarvestedEngineSettingsSpawnTest`). On Latte 2 the content type (private `Engine::$contentType`) and the default
+syntax of the engine's parser (`Parser::$defaultSyntax`) are harvested and applied to every Latte 2 parser and compiler
+(`ConfiguredParser`: the compile, the declaration, fact and form-site scanners).
 
 nette/application adds two extensions only at render time: up to 3.2 `TemplateFactory` adds
 `UIExtension($control)` to an engine without one (3.3 leaves it to the DI extension's `LatteFactory`

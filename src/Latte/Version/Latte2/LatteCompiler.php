@@ -7,7 +7,6 @@ use Latte\Compiler;
 use Latte\Macro;
 use Latte\Macros\BlockMacros;
 use Latte\Macros\CoreMacros;
-use Latte\Parser;
 use Latte\Runtime\Defaults;
 use Latte\Token;
 use LogicException;
@@ -139,7 +138,9 @@ final class LatteCompiler
 
 	private function doCompile(string $latteSource, string $className): CompileResult
 	{
-		$parser = new Parser();
+		$configured = new ConfiguredParser($this->harvester);
+		$parser = $configured->create();
+		$contentType = $configured->contentType();
 
 		try {
 			$tokens = $parser->parse($latteSource);
@@ -161,6 +162,9 @@ final class LatteCompiler
 		for ($attempt = 0; $attempt <= self::MAX_UNKNOWN_MACRO_RETRIES; $attempt++) {
 			try {
 				$compiler = $this->createCompiler($passthroughNames);
+				if ($contentType !== null) {
+					$compiler->setContentType($contentType);
+				}
 			} catch (LogicException $e) {
 				// addMacro() validates the name against a stricter charset than matchUnknownName's
 				// extraction regex allows (e.g. a leading digit) - a mismatch throws here instead of

@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\Latte\Version\Latte2;
 use InvalidArgumentException;
 use Latte\CompileException;
 use Latte\MacroTokens;
-use Latte\Parser;
 use Latte\RegexpException;
 use Latte\Token;
 use OriPhpstan\Nette\Latte\Includes\BlockBodyTracker;
@@ -33,6 +32,13 @@ final class TemplateFactExtractor
 	// transformation, so it is excluded from lineMacros (see getLineMacros()'s own doc).
 	private const IMPLICIT_PRINT_TAG = '=';
 
+	private ConfiguredParser $parsers;
+
+	public function __construct(?ConfiguredParser $parsers = null)
+	{
+		$this->parsers = $parsers ?? new ConfiguredParser();
+	}
+
 	public function extract(string $latteSource, string $projectRelativePath): TemplateFacts
 	{
 		try {
@@ -44,7 +50,7 @@ final class TemplateFactExtractor
 
 	private function doExtract(string $latteSource, string $projectRelativePath): TemplateFacts
 	{
-		$tokens = (new Parser())->parse($latteSource);
+		$tokens = $this->parsers->create()->parse($latteSource);
 
 		$includeSites = [];
 		$blockNames = [];

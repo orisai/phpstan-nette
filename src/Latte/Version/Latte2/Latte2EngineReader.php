@@ -19,6 +19,7 @@ use function end;
 use function get_class;
 use function get_object_vars;
 use function is_callable;
+use function is_string;
 use function spl_object_id;
 use function strtolower;
 
@@ -43,7 +44,22 @@ final class Latte2EngineReader implements LatteEngineReader
 			$this->macroClassesByName($macrosByName),
 			$filterOriginalNames,
 			$functionOriginalNames,
-		))->withFilterLoaders($this->filterLoaders($engine));
+		))->withFilterLoaders($this->filterLoaders($engine))->withEngineSettings(self::engineSettings($engine));
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private static function engineSettings(Engine $engine): array
+	{
+		$property = new ReflectionProperty(Engine::class, 'contentType');
+		$property->setAccessible(true);
+		$contentType = $property->getValue($engine);
+
+		return [
+			'contentType' => is_string($contentType) ? $contentType : Engine::CONTENT_HTML,
+			'syntax' => $engine->getParser()->defaultSyntax,
+		];
 	}
 
 	// Engine::addFilterLoader() wraps its loader in a dynamic filter that adds the loader's answer as
