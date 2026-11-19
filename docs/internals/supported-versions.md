@@ -334,7 +334,9 @@ item):
 | P4 | fixed in dd52ae5 |
 | P5 | `getParameter()` fixed in 23acd47; the shape of a container with dynamic parameters is open (ruling 2026-11-19) |
 | P6 | the `$names` map fixed in 0045698, `PsrContainer::get()` typed; `getServiceDescriptors()`: closed, no action (ruling 2026-11-19) |
-| P3, P8, P9 | decision (each needs a raised floor or a dropped line) |
+| P3 | see below |
+| P8 | closed, no change (ruling 2026-11-19); the `containerNeonPaths` overlap is described in dic.md |
+| P9 | see below |
 | P7 | fixed in 3525475 |
 
 Implemented in this review:
