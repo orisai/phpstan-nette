@@ -80,11 +80,17 @@ phpstan-baseline: ## Add PHPStan errors to baseline
 tests: ## Run all tests
 	$(PROFILE_ENV) $(PRE_PHP) $(PHPUNIT_COMMAND) $(ARGS)
 
-coverage-clover: ## Generate code coverage in XML format
-	$(PROFILE_ENV) $(PRE_PHP) $(PHPUNIT_COVERAGE) --coverage-clover=var/coverage/clover.xml $(ARGS)
+coverage-clover: ## Generate code coverage of the tests and the PHPStan processes they spawn in XML format (var/coverage/clover.xml), needs pcov
+	rm -rf $(COVERAGE_DIR)
+	mkdir -p $(COVERAGE_DIR)/ini $(COVERAGE_DIR)/parts
+	$(PRE_PHP) tools/coverage/ini.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" $(COVERAGE_DIR)/ini/coverage.ini
+	$(PROFILE_ENV) PHP_INI_SCAN_DIR=":$(CURDIR)/$(COVERAGE_DIR)/ini" COVERAGE_PARTS_DIR="$(CURDIR)/$(COVERAGE_DIR)/parts" $(PRE_PHP) $(PHPUNIT_COMMAND) --passthru="'--extensions' 'Tests\OriPhpstan\Nette\Toolkit\CoverageTestIdExtension'" --coverage-php=$(COVERAGE_DIR)/phpunit.cov $(ARGS)
+	$(PRE_PHP) tools/coverage/merge.php "$(VENDOR_DIR)" $(COVERAGE_DIR)/phpunit.cov $(COVERAGE_DIR)/parts $(COVERAGE_DIR)/clover.xml $(COVERAGE_DIR)/merged.cov
 
-coverage-html: ## Generate code coverage in HTML format
-	$(PROFILE_ENV) $(PRE_PHP) $(PHPUNIT_COVERAGE) --coverage-html=var/coverage/html $(ARGS)
+coverage-html: ## Render the coverage of the last coverage-clover in HTML format (var/coverage/html), runs coverage-clover when there is none
+	test -f $(COVERAGE_DIR)/merged.cov || make coverage-clover
+	rm -rf $(COVERAGE_DIR)/html
+	$(PRE_PHP) tools/coverage/html.php "$(VENDOR_DIR)" $(COVERAGE_DIR)/merged.cov $(COVERAGE_DIR)/html
 
 
 ## Benchmarks
@@ -136,6 +142,6 @@ list:
 PRE_PHP=XDEBUG_MODE=off
 
 PHPUNIT_COMMAND="$(VENDOR_DIR)/bin/paratest" -c $(PHPUNIT_CONFIG) --runner=WrapperRunner -p$(LOGICAL_CORES)
-PHPUNIT_COVERAGE=php -d pcov.enabled=1 -d pcov.directory=./src $(PHPUNIT_COMMAND)
+COVERAGE_DIR=var/coverage
 
 LOGICAL_CORES=$(shell nproc || sysctl -n hw.logicalcpu || wmic cpu get NumberOfLogicalProcessors || echo 4)
