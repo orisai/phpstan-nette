@@ -3,12 +3,17 @@
 namespace OriPhpstan\Nette\NetteTracing;
 
 use Closure;
+use Nette\Application\Attributes\Requires;
+use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
+use PHPStan\Reflection\AttributeReflection;
 use ReflectionMethod;
 use function array_merge;
 use function implode;
+use function in_array;
+use function is_string;
 use function preg_match;
 use function sprintf;
 use function strlen;
@@ -92,6 +97,13 @@ final class Lifecycle
 			$live = self::constructed($composer, [$state], $injects, $final, $failed);
 			// run() sets the action and the view of the request after the presenter is created and injected.
 			$live = self::requested($live, $action);
+			$live = self::phase(
+				self::requiredActions($composer->getEntryClass()->getAttributes(), true, $live),
+				$sent,
+				$shutdown,
+				$final,
+				$failed,
+			);
 			foreach ([self::PHASE_CHECK_REQUIREMENTS => 'checkRequirements', self::PHASE_STARTUP => 'startup'] as $phase => $hook) {
 				$live = self::phase(
 					$composer->invokeNamed($hook, self::inPhase($live, $phase)),
@@ -387,12 +399,70 @@ final class Lifecycle
 			return Flow::of($states);
 		}
 
-		$flow = $composer->invokeNamed('checkRequirements', $states);
+		$entry = $composer->getEntryClass();
+		$required = self::requiredActions(
+			$entry->getNativeMethod($name)->getAttributes(),
+			$entry->is(Presenter::class),
+			$states,
+		);
+		$flow = $composer->invokeNamed('checkRequirements', $required->states(Flow::NEXT));
+		$required->take(Flow::NEXT);
 		$called = $composer->invoke($method, $flow->states(Flow::NEXT));
 		$flow->take(Flow::NEXT);
 		$called->absorb($flow, '');
+		$called->absorb($required, '');
 
 		return $called;
+	}
+
+	// AccessPolicy (nette/application 3.2+) checks the #[Requires] of the presenter class before checkRequirements(),
+	// and of each action, render and signal method before it runs: a request whose action is not listed in `actions`
+	// fails with error(), and `actions` on a method of a class other than a presenter throws. The other arguments
+	// depend on the request, which may pass them.
+
+	/**
+	 * @param list<AttributeReflection> $attributes
+	 * @param list<PathState> $states
+	 */
+	private static function requiredActions(array $attributes, bool $presenter, array $states): Flow
+	{
+		$lists = [];
+		foreach ($attributes as $attribute) {
+			if ($attribute->getName() !== Requires::class) {
+				continue;
+			}
+
+			$actions = $attribute->getArgumentTypes()['actions'] ?? null;
+			if ($actions === null || $actions->isNull()->yes()) {
+				continue;
+			}
+
+			$list = $actions->isArray()->yes();
+			$names = [];
+			foreach (($list ? $actions->getIterableValueType() : $actions)->getConstantStrings() as $string) {
+				$names[] = $string->getValue();
+			}
+
+			$constant = $list ? $actions->isConstantArray()->yes() : $actions->isConstantValue()->yes();
+			$lists[] = $names !== [] && $constant ? $names : null;
+		}
+
+		$flow = Flow::of([]);
+		foreach ($states as $state) {
+			$action = $state->getVar(NetteModel::VAR_ACTION);
+			$allowed = true;
+			foreach ($lists as $names) {
+				if ($names === null || !is_string($action) || $action === self::UNKNOWN_ACTION) {
+					continue;
+				}
+
+				$allowed = $allowed && $presenter && in_array($action, $names, true);
+			}
+
+			$flow->add($allowed ? Flow::NEXT : Flow::THROW, $state, 'its action is not allowed by #[Requires]');
+		}
+
+		return $flow;
 	}
 
 	/**

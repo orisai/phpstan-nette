@@ -11,9 +11,11 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\RequiresPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\StressPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\FollowedGridReplica;
 use function array_map;
@@ -60,6 +62,28 @@ final class RenderContextTracerTest extends PHPStanTestCase
 
 	// Joins at every branch of a deep beforeRender() shared by forty actions keep each fact once: the facts stay
 	// proportional to the names, and the walk does not grow with the branches.
+	public function testRequiresActionsFailsEveryOtherAction(): void
+	{
+		$contexts = [];
+		foreach ($this->walk()->factsFor(RequiresPresenter::class)->getRenderContexts() as $context) {
+			$contexts[$context->getLabel()] = $context->getVariables()['shown'] ?? null;
+		}
+
+		$label = static fn (string $action): string => "action '$action' of " . RequiresPresenter::class;
+		$context = static fn (string $action): array => ['always' => true, 'type' => "'$action'", 'reason' => null];
+		self::assertSame(
+			InstalledVersionsGuard::satisfies('nette/application', '>=3.2')
+				? [$label('post') => $context('post'), $label('default') => $context('default')]
+				: [
+					$label('edit') => $context('edit'),
+					$label('post') => $context('post'),
+					$label('show') => $context('show'),
+					$label('default') => $context('default'),
+				],
+			$contexts,
+		);
+	}
+
 	public function testManyActionsAndSequentialBranchesStaySmall(): void
 	{
 		$start = self::cpuSeconds();

@@ -489,7 +489,10 @@ component factory, whose component's signal may fire it after the action) (`Sign
 private ones of its ancestors, the overridden ones a `parent::` call reaches —, no body no path runs), each an arm whose registrations are maybe `in the signal handler …, which not every request runs` —
 `beforeRender()`, `render<View>()` of the path's view (a `switch()` sets the view and re-dispatches), `afterRender()`;
 each action, render and signal method runs as `Component::tryCall()` runs it — only when it is public, not static and
-not abstract, after `checkRequirements()` is given its reflection (`Lifecycle::tryCall()`); a path aborted with a
+not abstract, after `checkRequirements()` is given its reflection (`Lifecycle::tryCall()`); on nette/application 3.2+
+`#[Requires(actions: …)]` of the presenter class (checked before `checkRequirements()`) or of the method about to run
+fails a path whose action it does not list, as `AccessPolicy` does with `error()` (`RequiresParityTest`; the other
+arguments depend on the request and leave the path running); a path aborted with a
 template, or running to the end, is sent with its view; `shutdown()` runs on every sent or
 responded path, and the sent template is rendered after it, as `TextResponse::send()` does after `run()` returns.
 Each path carries the lifecycle step it is in (`NetteModel::VAR_PHASE`, `Lifecycle::PHASE_*`: construct, inject,
