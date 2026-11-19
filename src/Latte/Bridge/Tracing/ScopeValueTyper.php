@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 use Closure as PhpClosure;
 use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Support\BootstrapFilesLoader;
 use OriPhpstan\Nette\Support\PhpstanConfigSalt;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
@@ -27,9 +28,19 @@ use PHPStan\Dependency\DependencyResolver;
 use PHPStan\Parser\Parser;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\ArrayType;
+use PHPStan\Type\CallableType;
+use PHPStan\Type\ErrorType;
+use PHPStan\Type\Generic\TemplateType;
+use PHPStan\Type\LateResolvableType;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeTraverser;
+use PHPStan\Type\VerbosityLevel;
 use Throwable;
 use function array_key_exists;
 use function array_keys;
@@ -47,6 +58,7 @@ use function serialize;
 use function sha1;
 use function sha1_file;
 use function sort;
+use function strpos;
 use function strrpos;
 use function strtolower;
 use function substr;
@@ -55,7 +67,7 @@ use const SORT_STRING;
 
 // The type of a value PHP code assigns to a template, as PHPStan's own scope gives it at the expression: a per-body
 // scope pass over the method, function or script holding it, entered for the class declaring it, projected through
-// AssignedValueTyper::describe(). Every assigned value, array item and argument of the body is typed in the one pass
+// describe(). Every assigned value, array item and argument of the body is typed in the one pass
 // and kept under a key of the body's source and the PHPStan configuration; the entry is valid while the files PHPStan
 // records the pass depends on, the rest of the file (but the other bodies) and the values extensions declared through
 // DependencyTracker stay the same. A description is turned back into a type, so a trace reading a kept entry and one
@@ -175,6 +187,60 @@ final class ScopeValueTyper
 			?? 'mixed';
 
 		return $this->parsed[$description] ??= $this->parse($description);
+	}
+
+	// The type as a PHPDoc type of the template's global namespace, PHPStan's precise description with the exact
+	// literal types: `static` and `$this` as their class, a template type as its bound, a late-resolvable type
+	// resolved, an error, never, a callable without a signature or a `Closure` object as mixed (a missing type in the
+	// template's own declarations), an array of unknown items as `array<mixed>`, and anything the template's PHPDoc
+	// cannot spell back (a subtracted type, an internal marker) as mixed.
+	public static function describe(Type $type): string
+	{
+		$plain = TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
+			if ($type instanceof StaticType) {
+				return $type->getStaticObjectType();
+			}
+
+			if ($type instanceof TemplateType) {
+				return $traverse($type->getBound());
+			}
+
+			if ($type instanceof LateResolvableType) {
+				return $traverse($type->resolve());
+			}
+
+			// A callable without a signature would be a missing type in the template's own declarations.
+			if (
+				$type instanceof ErrorType
+				|| $type instanceof NeverType
+				|| $type instanceof CallableType
+				|| ($type instanceof ObjectType && $type->getClassName() === PhpClosure::class)
+			) {
+				return new MixedType();
+			}
+
+			$traversed = $traverse($type);
+			if ($traversed instanceof ArrayType) {
+				$item = $traversed->getItemType();
+
+				return $item instanceof MixedType && !$item->isExplicitMixed()
+					? new ArrayType($traversed->getKeyType(), new MixedType(true))
+					: $traversed;
+			}
+
+			return $traversed;
+		});
+
+		$description = $plain->describe(VerbosityLevel::precise());
+		if (
+			strpos($description, '*') !== false
+			|| strpos($description, '@') !== false
+			|| PhpDocTypeQualifier::parse($description) === null
+		) {
+			return 'mixed';
+		}
+
+		return $description;
 	}
 
 	private static function key(string $class, int $start, int $end): string
@@ -515,7 +581,7 @@ final class ScopeValueTyper
 		$types = [];
 		foreach ($collected as $key => $list) {
 			$parts = self::splitKey($key);
-			$types[self::key($parts[0], $parts[1] - $topStart, $parts[2] - $topStart)] = AssignedValueTyper::describe(
+			$types[self::key($parts[0], $parts[1] - $topStart, $parts[2] - $topStart)] = self::describe(
 				TypeCombinator::union(...$list),
 			);
 		}

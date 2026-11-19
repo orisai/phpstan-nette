@@ -192,8 +192,8 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 				"class: $fqcn"
 				. "\ntemplate class: Nette\\Application\\UI\\Template (templateFloor, happens)"
 				. "\nassignments:"
-				. "\n\$definite: string (happens) @ $fixtureRel:19"
-				. "\n\$maybe: string (maybe) @ $fixtureRel:22"
+				. "\n\$definite: 'x' (happens) @ $fixtureRel:19"
+				. "\n\$maybe: 'y' (maybe) @ $fixtureRel:22"
 				. "\nsetFile targets: (none)"
 				. "\nrender sites: (none)",
 				$messages[0]['message'],

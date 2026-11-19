@@ -13,11 +13,16 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallab
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GeneratorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\GotoControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\KeptCallablePresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\LateBindingBaseControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\LateBindingControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\MagicControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\PropertyHooksControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ReassignedReceiverControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\RebindingControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ReferencesControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeReachControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeTypingControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeTypingRow;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\Suit;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TypingControl;
 use function realpath;
@@ -92,16 +97,7 @@ final class SoundnessTest extends PHPStanTestCase
 	 */
 	public function testAssignedValuesAreTypedByTheScope(): void
 	{
-		$root = realpath(__DIR__ . '/../Fixtures/Soundness');
-		self::assertNotFalse($root);
-		$types = [];
-		foreach ($this->walk($root)->factsFor(TypingControl::class)->getRenderContexts() as $context) {
-			foreach ($context->getVariables() as $name => $variable) {
-				$types[] = $context->getLabel() . ' ' . $name . ': ' . $variable['type'];
-			}
-		}
-
-		sort($types);
+		$types = $this->types(TypingControl::class);
 		$render = TypingControl::class . '::render() ';
 		self::assertSame([
 			$render . "constant: 'suit'",
@@ -226,6 +222,60 @@ final class SoundnessTest extends PHPStanTestCase
 			PropertyHooksControl::class . '::renderRead() Soundness/t.latte: ',
 			PropertyHooksControl::class . '::renderSet() Soundness/t.latte: counted',
 		], $this->described(PropertyHooksControl::class));
+	}
+
+	// The values the scope-free typer typed wrongly: a conditional return type is resolved for the arguments, a
+	// reassigned parameter holds what it is assigned, an inline @var types the statement it annotates only.
+	public function testValuesAreTypedAtTheirStatementByTheScope(): void
+	{
+		$control = ScopeTypingControl::class;
+		$row = ScopeTypingRow::class;
+		self::assertSame([
+			$control . '::renderConditionalReturn() address: string|false',
+			$control . '::renderInlineVar() any: ' . $row,
+			$control . '::renderInlineVar() first: ' . $row . '|null',
+			$control . '::renderReassignedParameter() row: ' . $row,
+		], $this->types($control));
+	}
+
+	// An inherited body is typed for the class declaring it, not for the traced subclass: static:: is the declaring
+	// class's method here (a known limitation).
+	public function testAnInheritedBodyIsTypedForTheClassDeclaringIt(): void
+	{
+		self::assertSame(
+			[LateBindingBaseControl::class . '::render() label: string|null'],
+			$this->types(LateBindingControl::class),
+		);
+	}
+
+	// A parameter the body reassigns is no receiver of its declared class: the call on it is not the declared class's
+	// method.
+	public function testAReassignedParameterIsNoReceiverOfItsDeclaredClass(): void
+	{
+		self::assertSame([
+			ReassignedReceiverControl::class . '::render() Soundness/t.latte: ; open: filter:unread call, '
+				. 'function:unread call, tag:unread call, variable:unread call',
+		], $this->described(ReassignedReceiverControl::class));
+	}
+
+	/**
+	 * @param class-string $class
+	 * @return list<string>
+	 */
+	private function types(string $class): array
+	{
+		$root = realpath(__DIR__ . '/../Fixtures/Soundness');
+		self::assertNotFalse($root);
+		$types = [];
+		foreach ($this->walk($root)->factsFor($class)->getRenderContexts() as $context) {
+			foreach ($context->getVariables() as $name => $variable) {
+				$types[] = $context->getLabel() . ' ' . $name . ': ' . $variable['type'];
+			}
+		}
+
+		sort($types);
+
+		return $types;
 	}
 
 }
