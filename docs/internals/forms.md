@@ -1289,6 +1289,13 @@ $this['form']->getValues(); // => {name: string, note: string, age: int|null, ki
 
 `onError`/`onValidate`/`onSubmit` keep the broad type.
 
+`getValues()` where the form is not valid is reported (`GetValuesOnInvalidFormRule`), as the runtime behaves on every
+nette/forms line (`FormValuesParityTest`): in a closure handed to `addRule()`, `addFilter()` or `addCondition()` it
+throws `InvalidStateException` (`getValuesDuringValidation`); in an `onError` handler — a closure, or a method registered
+only there — it warns and returns the values the rules did not convert (`getValuesInvalidForm`); in an `onValidate`
+handler, or a method also registered for another event, it does so for an invalid form
+(`possiblyGetValuesInvalidForm`). A validator named by a callable array is not recognised.
+
 ## Rules and conditions
 
 An unconditional `addRule()` casts the value type the same way the dedicated `add*` method would, but only in a

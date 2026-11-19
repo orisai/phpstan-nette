@@ -1412,12 +1412,21 @@ final class ContainerModel
 	 */
 	public function isOnSuccessContext(Expr $expr, Scope $scope): bool
 	{
+		return $this->enclosingEventName($expr, $scope) === 'onSuccess';
+	}
+
+	public function enclosingEventName(Expr $expr, Scope $scope): ?string
+	{
 		$this->evictOnFileChange($scope->getFile());
 
-		return EventContextLocator::enclosingEventName(
-			$this->parser->parseFile($scope->getFile()),
-			$expr,
-		) === 'onSuccess';
+		return EventContextLocator::enclosingEventName($this->parser->parseFile($scope->getFile()), $expr);
+	}
+
+	public function isRuleCallbackContext(Expr $expr, Scope $scope): bool
+	{
+		$this->evictOnFileChange($scope->getFile());
+
+		return EventContextLocator::isInRuleCallback($this->parser->parseFile($scope->getFile()), $expr);
 	}
 
 	/**
@@ -1427,18 +1436,30 @@ final class ContainerModel
 	 */
 	public function isOnSuccessHandlerMethod(Scope $scope): bool
 	{
+		return in_array('onSuccess', $this->handlerMethodEvents($scope), true);
+	}
+
+	/**
+	 * The events the enclosing method is registered for in its class: `$x->onError[] = [$this, 'method']` or
+	 * `$this->method(...)`.
+	 *
+	 * @return list<string>
+	 */
+	public function handlerMethodEvents(Scope $scope): array
+	{
 		$this->evictOnFileChange($scope->getFile());
 
 		if (!$scope->isInClass() || $scope->getFunctionName() === null) {
-			return false;
+			return [];
 		}
 
 		$ownerNode = $this->ownerClassNode($scope);
 		if ($ownerNode === null) {
-			return false;
+			return [];
 		}
 
 		$method = $scope->getFunctionName();
+		$events = [];
 		foreach ((new NodeFinder())->findInstanceOf($ownerNode->stmts, Assign::class) as $assign) {
 			$var = $assign->var;
 			if ($var instanceof ArrayDimFetch) {
@@ -1447,17 +1468,20 @@ final class ContainerModel
 
 			if (!$var instanceof Node\Expr\PropertyFetch
 				|| !$var->name instanceof Identifier
-				|| $var->name->toString() !== 'onSuccess'
+				|| !EventPropertyName::matches($var->name->toString())
 			) {
 				continue;
 			}
 
-			if ($this->callableTargetsMethod($assign->expr, $method)) {
-				return true;
+			if (
+				$this->callableTargetsMethod($assign->expr, $method)
+				&& !in_array($var->name->toString(), $events, true)
+			) {
+				$events[] = $var->name->toString();
 			}
 		}
 
-		return false;
+		return $events;
 	}
 
 	private function callableTargetsMethod(Expr $expr, string $method): bool
