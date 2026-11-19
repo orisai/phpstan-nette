@@ -20,8 +20,8 @@ profile installs and nobody reviewed: installing it fails the guard.
 | `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.15 | 2026-11-18 |
 | `nikic/php-parser` | 5.9 | 5.9.0 | 5.9.0 | 2026-11-18 |
 | `latte/latte` | 2.11 | 2.11.7 | 2.11.7 | 2026-11-17 |
-| `latte/latte` | 3.0 | 3.0.0 | 3.0.27 | 2026-11-17 |
-| `latte/latte` | 3.1 | 3.1.0 | 3.1.8 | 2026-11-17 |
+| `latte/latte` | 3.0 | 3.0.26 | 3.0.27 | 2026-11-17 |
+| `latte/latte` | 3.1 | 3.1.4 | 3.1.8 | 2026-11-17 |
 | `nette/application` | 3.1 | 3.1.15 | 3.1.15 | 2026-11-18 |
 | `nette/application` | 3.2 | 3.2.0 | 3.2.13 | 2026-11-18 |
 | `nette/application` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
@@ -56,7 +56,8 @@ own declaration), `tracy/tracy` (`Debugger::barDump()` in Latte's generated code
 and nette/security behaviour is reached only through nette/application and nette/forms, whose rows cover it.
 
 The configuration guard narrows the Latte rows: Latte 3 needs nette/forms ≥ 3.1.7 and nette/application ≥ 3.1.6,
-Latte 3.1 needs both ≥ 3.2.7 (`LatteConfigurationCheck`). See [finding L3](#findings) on the Latte 3 floors.
+Latte 3.1 needs both ≥ 3.2.7 (`LatteConfigurationCheck`). The Latte 3 floors are the releases that added `Latte\Feature`
+and `Engine::$features`, which the compile and the harvest use (`ShapeFamily::supports()`).
 
 ## What depends on each package
 

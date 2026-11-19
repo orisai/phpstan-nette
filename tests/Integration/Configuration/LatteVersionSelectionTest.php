@@ -48,7 +48,7 @@ final class LatteVersionSelectionTest extends BaseTestCase
 		$output = implode("\n", $result['errors']) . "\n" . $result['stderr'];
 		self::assertNotFalse(strpos(
 			$output,
-			'orisai.nette.latte.enabled requires a supported latte/latte version (2.11, 3.0 or 3.1); installed dev-master.',
+			'orisai.nette.latte.enabled requires a supported latte/latte version (2.11, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed dev-master.',
 		), $output);
 		self::assertFalse(strpos($output, 'Unsupported latte/latte version'), $output);
 	}
