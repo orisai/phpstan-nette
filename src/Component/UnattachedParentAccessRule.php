@@ -84,13 +84,19 @@ final class UnattachedParentAccessRule implements Rule
 			return [];
 		}
 
-		$noThrow = ParentAccessors::noThrowSpelling($method);
+		$called = $receiverType->getMethod($method, $scope);
+		$accessor = ParentAccessors::throughAccessor($called->getDeclaringClass()->getName(), $called->getName());
+		$noThrow = $accessor === null ? ParentAccessors::noThrowSpelling($method) : null;
 		$advice = $noThrow === null
 			? 'Attach the component first — $container[\'name\'] = $component — and ask afterwards.'
 			: sprintf(
 				'Attach the component first — $container[\'name\'] = $component — or use %s, which answers null instead of throwing.',
 				$noThrow,
 			);
+
+		if ($accessor !== null) {
+			$advice = sprintf('It calls %s(). %s', $accessor, $advice);
+		}
 
 		if ($verdict->isCertain()) {
 			return [

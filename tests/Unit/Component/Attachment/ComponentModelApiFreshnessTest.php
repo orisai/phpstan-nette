@@ -344,6 +344,46 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 	}
 
 	/**
+	 * The second table, behaviourally: each method throws on a detached component, and its installed body calls the
+	 * accessor the tip names.
+	 *
+	 * @param class-string $declaringClass
+	 *
+	 * @dataProvider provideThroughAccessor
+	 */
+	public function testEachMethodThrowingThroughAnAccessorReallyThrowsOnADetachedComponent(
+		string $declaringClass,
+		string $method,
+		string $accessor
+	): void
+	{
+		$component = new class extends Control {
+
+		};
+		self::assertInstanceOf($declaringClass, $component);
+
+		$threw = false;
+		try {
+			$component->$method('this');
+		} catch (InvalidStateException $e) {
+			$threw = true;
+		}
+
+		self::assertTrue($threw, "$declaringClass::$method() no longer throws on a detached component");
+		self::assertStringContainsString($accessor . '(', $this->sourceOf($declaringClass, $method));
+	}
+
+	/**
+	 * @return iterable<string, array{class-string, string, string}>
+	 */
+	public function provideThroughAccessor(): iterable
+	{
+		foreach (ParentAccessors::allThroughAccessor() as $entry) {
+			yield $entry[0] . '::' . $entry[1] => $entry;
+		}
+	}
+
+	/**
 	 * @return iterable<string, array{string, string, int|null}>
 	 */
 	public function provideThrowingAccessors(): iterable

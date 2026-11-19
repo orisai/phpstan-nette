@@ -76,6 +76,14 @@ inside a body the trace entered is not judged there: only the calls of the trace
 | `getPresenter()` | `Nette\Application\UI\Component`, `Nette\Application\UI\Form` | argument 0 | `getPresenterIfExists()` |
 | `getUniqueId()` | `Nette\Application\UI\Component` | none — always throws | *(none)* |
 
+A second table (`ParentAccessors::THROUGH_ACCESSOR`) holds the public methods that throw because they call an
+accessor: `link()`, `isLinkCurrent()`, `redirect()`, `redirectPermanent()` and `flashMessage()` call `getPresenter()`,
+`getParameterId()` and `getSnippetId()` call `getUniqueId()`. Whether one throws is the accessor's answer for the
+receiver, so a presenter, which answers both itself, is silent; the tip names the accessor and offers no no-throw
+spelling. `lazyLink()` defers the call and stays out, as does `getTemplate()`, which reaches `getPresenter()` only
+without a template factory. The `$presenter` property, read through SmartObject, is not covered yet: the trace judges
+method calls only. The freshness test re-derives the second table the same way.
+
 Nette **overrides** several of these to stop throwing — `Nette\Forms\Form::getForm()` and
 `Presenter::getPresenter()` / `getPresenterIfExists()` / `getUniqueId()` all answer themselves — and
 resolving by declaring class is what keeps those, and any override of your own, out of the rule.

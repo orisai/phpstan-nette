@@ -40,6 +40,19 @@ final class ThrowingAccessorCall
 	{
 		$declaringClass = $method->getDeclaringClass()->getName();
 		$name = $method->getName();
+		$accessor = ParentAccessors::throughAccessor($declaringClass, $name);
+		if ($accessor !== null) {
+			$receiver = $scope->getType($call->var);
+			if (!$receiver->hasMethod($accessor)->yes()) {
+				return false;
+			}
+
+			$called = $receiver->getMethod($accessor, $scope);
+
+			// The vendor body calls it with its default $throw.
+			return ParentAccessors::isThrowingAccessor($called->getDeclaringClass()->getName(), $accessor);
+		}
+
 		if (!ParentAccessors::isThrowingAccessor($declaringClass, $name)) {
 			return false;
 		}
