@@ -343,7 +343,7 @@ item):
 | F9 | fixed: `Form::Enum` narrows a validated value to the backing values (an int-backed case also to a numeric string, as `validateEnum()` accepts); an unknown constant key of `getControlPart()`/`getLabelPart()` is reported on nette/forms 3.3 (`orisai.nette.forms.unknownChoiceItem`) |
 | F10 | fixed: forms.md no longer claims the read types hold regardless of writes; a `setDefaultValue()`/`setValue()` on the control where the shape is built adds the written type outside a validated context; kdyby's last `setFactory()` builds the rows; `setDefaults()`/`setValues()` on a form or container: open, documented as a limitation (needs a decision, see the report) |
 | P1 | fixed in 89e91f2 |
-| P2 | fixed in 5ba4ebe |
+| P2 | fixed in 5ba4ebe; audit of 2026-11-19: of 147 `getArgs()` calls, 76 have no partial-application guard in their own function — the tracer's call sites (`SummaryBuilder` turns a partial application into a `CallableCreation`, never a `CallSite`), the Forms analyzer behind `FirstClassCallableDetector::inSubtree()` or on `new`/compiled-container nodes, and PHPStan entry points; `PartialApplicationSpawnTest` analyses a partial application of every read call (DI lookups, component access, links, forms reads and writes, rules, a constructor-built form, `setFile()` with discovery on) without an error or warning |
 | P4 | fixed in dd52ae5 |
 | P5 | `getParameter()` fixed in 23acd47; the shape of a container with dynamic parameters is open (ruling 2026-11-19) |
 | P6 | the `$names` map fixed in 0045698, `PsrContainer::get()` typed; `getServiceDescriptors()`: closed, no action (ruling 2026-11-19) |
