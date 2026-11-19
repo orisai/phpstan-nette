@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormValuesMappedTypeRule;
 use PHPStan\Php\PhpVersion;
 use PHPStan\Rules\Rule;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use function array_merge;
 
@@ -77,6 +78,38 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 						58,
 						'The property is left uninitialized.',
 					],
+				],
+			),
+		);
+	}
+
+	/**
+	 * @requires PHP >= 8.1
+	 */
+	public function testBackedEnumTargetsAreConverted(): void
+	{
+		$dto = 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoEnum';
+		$constructorDto = 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedDtoEnumConstructor';
+		$kind = 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedEnumKind';
+		$number = 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedEnumNumber';
+		$converted = InstalledVersionsGuard::satisfies('nette/forms', '>=3.2.4');
+
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/MappedTypeEnum.php'],
+			array_merge(
+				$converted ? [] : [
+					["Form field kind has value type 'a'|'b'|null, which is not accepted by property kind of mapped type $dto ($kind|null).", 31],
+					["Form field number has value type 1|2|null, which is not accepted by property number of mapped type $dto ($number|null).", 31],
+				],
+				[
+					["Form field kind has value type 'a'|'b'|null, which is not accepted by constructor parameter kind of mapped type $constructorDto ($kind).", 32],
+				],
+				$converted ? [] : [
+					["Form field number has value type 1|2|null, which is not accepted by constructor parameter number of mapped type $constructorDto ($number|null).", 32],
+				],
+				[
+					["Form field kind has value type 'a'|'c'|null, which is not accepted by property kind of mapped type $dto ($kind|null).", 37],
+					["Form field number has value type string, which is not accepted by property number of mapped type $dto ($number|null).", 37],
 				],
 			),
 		);
