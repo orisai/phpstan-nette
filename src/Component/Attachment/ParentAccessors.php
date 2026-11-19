@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Attachment;
 
 use Nette\Application\UI\Component as UiComponent;
+use Nette\Application\UI\Control as UiControl;
 use Nette\Application\UI\Form as UiForm;
 use Nette\ComponentModel\Component;
 use Nette\Forms\Container as FormsContainer;
@@ -85,6 +86,20 @@ final class ParentAccessors
 	 * The spelling of the same question that answers null instead of throwing. `getUniqueId()` has
 	 * none: an id is a path through ancestors and there is no path to hand back.
 	 */
+	/**
+	 * Methods that throw on a detached component because they call an accessor of the table above: method => declaring
+	 * class => that accessor. Whether they throw is the accessor's answer for the receiver (a presenter answers itself).
+	 */
+	private const THROUGH_ACCESSOR = [
+		'link' => [UiComponent::class => self::GET_PRESENTER],
+		'isLinkCurrent' => [UiComponent::class => self::GET_PRESENTER],
+		'redirect' => [UiComponent::class => self::GET_PRESENTER],
+		'redirectPermanent' => [UiComponent::class => self::GET_PRESENTER],
+		'getParameterId' => [UiComponent::class => self::GET_UNIQUE_ID],
+		'flashMessage' => [UiControl::class => self::GET_PRESENTER],
+		'getSnippetId' => [UiControl::class => self::GET_UNIQUE_ID],
+	];
+
 	private const NO_THROW_SPELLING = [
 		self::LOOKUP => 'lookup($type, false)',
 		self::LOOKUP_PATH => 'lookupPath($type, false)',
@@ -105,7 +120,7 @@ final class ParentAccessors
 	 */
 	public static function methodNames(): array
 	{
-		return array_fill_keys(array_keys(self::THROW_ARGUMENT), true);
+		return array_fill_keys([...array_keys(self::THROW_ARGUMENT), ...array_keys(self::THROUGH_ACCESSOR)], true);
 	}
 
 	public static function isThrowingAccessor(string $declaringClass, string $method): bool
@@ -122,6 +137,29 @@ final class ParentAccessors
 	public static function throwArgument(string $declaringClass, string $method): ?int
 	{
 		return self::THROW_ARGUMENT[$method][$declaringClass] ?? null;
+	}
+
+	// The accessor a method of the second table calls, null for any other method.
+	public static function throughAccessor(string $declaringClass, string $method): ?string
+	{
+		return self::THROUGH_ACCESSOR[$method][$declaringClass] ?? null;
+	}
+
+	/**
+	 * The second table, flattened, for the freshness gate.
+	 *
+	 * @return list<array{class-string, string, string}> declaring class, method, accessor
+	 */
+	public static function allThroughAccessor(): array
+	{
+		$entries = [];
+		foreach (self::THROUGH_ACCESSOR as $method => $classes) {
+			foreach ($classes as $class => $accessor) {
+				$entries[] = [$class, $method, $accessor];
+			}
+		}
+
+		return $entries;
 	}
 
 	public static function noThrowSpelling(string $method): ?string

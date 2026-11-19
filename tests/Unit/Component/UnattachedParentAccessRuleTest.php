@@ -39,6 +39,25 @@ final class UnattachedParentAccessRuleTest extends RuleTestCase
 		];
 	}
 
+	public function testMethodsThrowingThroughAnAccessor(): void
+	{
+		$tip = static fn (string $accessor): string => 'The component is not attached to a parent here. It calls '
+			. $accessor . '(). Attach the component first — $container[\'name\'] = $component — and ask afterwards.';
+
+		$this->analyse(
+			[__DIR__ . '/../../Doubles/Component/ThroughAccessorRuleFixture.php'],
+			[
+				[$this->message('link'), 18, $tip('getPresenter')],
+				[$this->message('isLinkCurrent'), 19, $tip('getPresenter')],
+				[$this->message('getParameterId'), 20, $tip('getUniqueId')],
+				[$this->message('flashMessage'), 21, $tip('getPresenter')],
+				[$this->message('getSnippetId'), 22, $tip('getUniqueId')],
+				[$this->message('redirect'), 28, $tip('getPresenter')],
+				[$this->message('redirectPermanent'), 33, $tip('getPresenter')],
+			],
+		);
+	}
+
 	public function testRule(): void
 	{
 		$attachTip = 'The component is not attached to a parent here. Attach the component first — $container[\'name\'] = $component — ';
