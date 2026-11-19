@@ -310,23 +310,30 @@ item):
 | L3 | fixed in 65dbbe7: floors raised to 3.0.26 and 3.1.4 |
 | L4 | decision |
 | L5 | fixed in e743e8f |
-| L6 | open |
+| L6 | fixed in 89a6cc3 (a spawn pin of a harvested engine with both features) |
 | L7 | fixed in 9e4d1b7 |
 | N1 | fixed in f8d3f7e (nette/application 3.2.3+, where the branch first appears) |
-| N2 | open |
+| N2 | open: the override takes the template as a parameter, and the trace has no entry point running a method with its parameter bound to the presenter's own template |
 | N3 | already fixed in 85d22ee (corrections round): action, render and signal methods run as `tryCall()` |
 | N4 | `detectedCsrf()` fixed in d1f68f4, `switch()` outside an action or render method in 85d22ee; the conditional ends (`canonicalize()`, `lastModified()`, `restoreRequest()`) and the switch budget: decision |
 | N5 | decision |
 | N6 | fixed in 795ab69 (`actions`; the other arguments depend on the request) |
 | N7 | fixed in 6610597 (class-wide, as the default layout: each literal layout is a candidate list, `false` none, a dynamic one an opaque) |
-| N8, N9 | open |
+| N8 | `getComponentTree()` fixed in 2724367; reporting `getComponents()` with arguments on component-model 4 (always throws): decision (a new rule) |
+| N9 | decision: the attachment table holds accessors with a no-throw spelling; methods throwing through one (`link()`, `redirect()`, `flashMessage()`, …) need their own entries and tip |
 | F1 | fixed in 7b30e4c (per-version expectations) |
-| F2 | open |
+| F2 | fixed in 56808f5 |
 | F3 | fixed in 10d5d11 |
 | F4 | decision |
-| F5, F6, F7 | open |
+| F5 | fixed in 1317c3f (closures; a first-class callable handler is not recognised for `onClick[] =` either) |
+| F6 | fixed in 3a185e9 |
+| F7 | fixed in c8043c6 |
 | F8, F9, F10 | decision |
-| P1, P2, P4, P5, P6 | open |
+| P1 | fixed in 89e91f2 |
+| P2 | fixed in 5ba4ebe |
+| P4 | fixed in dd52ae5 |
+| P5 | `getParameter()` fixed in 23acd47; the dynamic parameters `getParameters()` lacks: decision (open the shape of a container with dynamic parameters, or read the keys `getDynamicParameter()` answers) |
+| P6 | the `$names` map fixed in 0045698; `getServiceDescriptors()` and `PsrContainer::get()`: decision (descriptors lack the wiring buckets; the PSR container is a new receiver class) |
 | P3, P8, P9 | decision (each needs a raised floor or a dropped line) |
 | P7 | fixed in 3525475 |
 
