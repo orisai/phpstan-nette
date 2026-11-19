@@ -33,6 +33,10 @@ final class ComponentDumpTypeTest extends BatchedDumpTypeTestCase
 			return 'requires a PHPStan which types (string) $int as decimal-int-string';
 		}
 
+		if ($fixture === 'MButtonOnSubmitArgument33.php') {
+			return InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
+		}
+
 		if ($fixture === 'MFormSetMappedTypeUntrusted31.php') {
 			return InstalledVersionsGuard::unmetReason('nette/forms', '<3.2');
 		}
