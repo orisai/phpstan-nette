@@ -319,7 +319,7 @@ item):
 | N5 | decision |
 | N6 | fixed in 795ab69 (`actions`; the other arguments depend on the request) |
 | N7 | fixed in 6610597 (class-wide, as the default layout: each literal layout is a candidate list, `false` none, a dynamic one an opaque) |
-| N8 | `getComponentTree()` is not typed (ruling 2026-11-19, the typing of 2724367 removed); `getComponents()` with arguments on component-model 4: see below |
+| N8 | `getComponentTree()` is not typed (ruling 2026-11-19, the typing of 2724367 removed); `getComponents()` with a truthy recursive flag or filter type on component-model 4 reported (`GetComponentsArgumentsRule`) |
 | N9 | decision: the attachment table holds accessors with a no-throw spelling; methods throwing through one (`link()`, `redirect()`, `flashMessage()`, …) need their own entries and tip |
 | F1 | fixed in 7b30e4c (per-version expectations) |
 | F2 | fixed in 56808f5 |

@@ -56,6 +56,14 @@ services:
 			- phpstan.rules.rule
 
 	-
+		class: OriPhpstan\Nette\Component\GetComponentsArgumentsRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(component.enabled)
+		tags:
+			- phpstan.rules.rule
+
+	-
 		class: OriPhpstan\Nette\Component\MagicMethodReturnTypeRule
 		arguments:
 			guard: @orisai.nette.configurationGuard
