@@ -25,6 +25,7 @@ use function strpos;
 use function trim;
 use function usort;
 use function version_compare;
+use const PHP_VERSION;
 use const PREG_SET_ORDER;
 
 // The table of docs/internals/supported-versions.md is the one source: every row is a line of a package with its
@@ -36,19 +37,24 @@ final class SupportedVersionsTest extends BaseTestCase
 
 	private const UNCHECKED = '–';
 
-	private const NOT_MODELLED = ['php', 'symfony/polyfill-php80'];
+	private const NOT_MODELLED = ['symfony/polyfill-php80'];
+
+	// PHP is checked per minor version: a patch release is not reviewed.
+	private const PHP = 'php';
 
 	/**
 	 * @dataProvider providePackages
 	 */
 	public function testInstalledReleaseWasChecked(string $package): void
 	{
-		$installed = InstalledVersionsGuard::version($package);
+		$installed = $package === self::PHP ? PHP_VERSION : InstalledVersionsGuard::version($package);
 		if ($installed === null) {
 			self::markTestSkipped(sprintf('%s is not installed.', $package));
 		}
 
-		$pretty = ProjectInstalledVersions::get()->getPrettyVersion($package) ?? $installed;
+		$pretty = $package === self::PHP
+			? PHP_VERSION
+			: ProjectInstalledVersions::get()->getPrettyVersion($package) ?? $installed;
 		$lines = self::rows()[$package];
 		$row = null;
 		foreach ($lines as $candidate) {
@@ -75,7 +81,7 @@ final class SupportedVersionsTest extends BaseTestCase
 			self::DOC,
 		));
 
-		self::assertTrue(Semver::satisfies($installed, '<=' . $row['newest']), sprintf(
+		self::assertTrue($package === self::PHP || Semver::satisfies($installed, '<=' . $row['newest']), sprintf(
 			'%s %s is newer than %s, the newest release of its %s line the library was checked against. Review the'
 			. ' releases in between as %s describes (release notes, docs, a diff of the classes listed for the'
 			. ' package), support or record what changed, then raise the newest checked release and the date in its row.',
@@ -121,12 +127,12 @@ final class SupportedVersionsTest extends BaseTestCase
 
 			$lowest = array_map(static fn (array $row): string => $row['lowest'], $rows[$package]);
 			usort($lowest, static fn (string $a, string $b): int => version_compare($a, $b));
-			$floor = ltrim(trim(explode('||', $constraint)[0]), '^');
+			$floor = ltrim(explode(' ', trim(explode('||', $constraint)[0]))[0], '^~>=');
 
 			self::assertSame(
-				$floor,
-				$lowest[0],
-				sprintf('%s: the lowest supported release is the composer.json floor.', $package),
+				0,
+				version_compare($floor, $lowest[0]) === 0 || $floor . '.0' === $lowest[0] ? 0 : 1,
+				sprintf('%s: the lowest supported release %s is the composer.json floor %s.', $package, $lowest[0], $floor),
 			);
 			foreach ($lowest as $version) {
 				self::assertTrue(
@@ -182,7 +188,7 @@ final class SupportedVersionsTest extends BaseTestCase
 	{
 		$source = FileSystem::read(dirname(__DIR__, 3) . '/' . self::DOC);
 		preg_match_all(
-			'~^\| `(?<package>[a-z0-9_.-]+/[a-z0-9_.-]+)` +\| (?<line>\d+(?:\.\d+)*) +\| (?<lowest>\d+(?:\.\d+)*) +\|'
+			'~^\| `(?<package>php|[a-z0-9_.-]+/[a-z0-9_.-]+)` +\| (?<line>\d+(?:\.\d+)*) +\| (?<lowest>\d+(?:\.\d+)*) +\|'
 			. ' (?<newest>\d+(?:\.\d+)*|–) +\| (?<date>\d{4}-\d{2}-\d{2}|–) +\|~mu',
 			$source,
 			$matches,
