@@ -216,6 +216,53 @@ The directions below are requirements (2026-11-17); architecture tests (phpat) p
 - **Configuration has a base layer.** The base knows no area; each area — forms, Latte, the bridge — contributes its
   own configuration and checks to it.
 
+## Version review
+
+The owner's rulings on the findings of the version review ([supported-versions.md](supported-versions.md#findings)),
+all of 2026-11-19.
+
+- **`completeTemplate()` runs where Nette runs it.** The tracing core gets an entry point running a method with a
+  parameter bound to a traced value; a first-party override of nette/application 3.3's `completeTemplate()` runs on
+  every path that sends the presenter's own template, with that template bound.
+- **`getComponentTree()` is not typed.** It is not a usual use case in an application, and generic tooling working
+  with it does not type against specific types; its declared type stays.
+- **`getComponents()` with arguments on nette/component-model 4 is reported.** It always throws there.
+- **Methods throwing through an accessor are covered.** `link()`, `isLinkCurrent()`, `redirect()`, `flashMessage()`,
+  `getParameterId()`, the `$presenter` property and the other public methods reaching `getPresenter()` or
+  `getUniqueId()` on a detached component throw like the accessors do: a second table beside the accessors, the same
+  identifier, a tip naming the accessor, behaviour-tested like the first.
+- **Dynamic DI parameters are not enumerated.** The `getParameters()` shape of a container with dynamic parameters is
+  open.
+- **`PsrContainer::get()` is a receiver.** It resolves names and types as `getService()` and `getByType()` do.
+  `getServiceDescriptors()` needs nothing.
+- **The engine's content type and syntax are harvested.** `setContentType()` and `setSyntax()` of the project's engine
+  are applied to the compile and salted; a template's own `{contentType}` and `{syntax}` keep winning where Latte lets
+  them.
+- **A request may or may not end in `canonicalize()`, `lastModified()` and `restoreRequest()`.** Both outcomes are
+  paths.
+- **The switch limit stays at 5.** It guards the loop of `switch()`, which re-dispatches the same presenter instance
+  with its state; `forward()` creates a new presenter and is not followed.
+- **The presenter events run at their points.** `onStartup`, `onRender` and `onShutdown` handlers run where `run()`
+  fires them. Handlers wired in the DI container belong to a bridge between the application and the DI analysis that
+  depends on both, while neither depends on the other.
+- **SmartObject events are one mechanism.** A handler appended to an `on*` event of any class using `Nette\SmartObject`,
+  Nette's own events and the application's alike, runs where the owning class fires the event with the fired
+  arguments, when the trace sees the fire; otherwise it stays a possible later arm.
+- **A cast rule casts only where the form validated.** Outside a validated context the type of an `:integer` or
+  `:float` rule is widened by `string`.
+- **Uploads are typed per version.** From nette/forms 3.2 an upload is `FileUpload`, `FileUpload|null` with
+  `setNullable()`. An unsubmitted multi-upload returning one empty `FileUpload` is documented as a difference, not
+  modelled.
+- **`Form::Enum` narrows, and an unknown choice part key is reported** (`getControlPart()`/`getLabelPart()`, nette/forms
+  3.3).
+- **A default reads back as written, and a replicator's last `setFactory()` is its row factory.**
+- **PHPStan 2.3.6 is the floor.** Its APIs are used where they simplify, and the 2.3.5-only branches go.
+- **shipmonk/dead-code-detector 0.15 stays.** The provider is activated by including `dic-dead-code.neon`.
+- **Option descriptions only through a compatibility wrapper.** nette/schema 1.4's descriptions are added when it is
+  installed and only if no floor rises.
+- **PHP 8.5 and 8.6 are supported versions.** CI runs them, and PHP's minor versions are rows of the supported-versions
+  table its guard reads.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,
