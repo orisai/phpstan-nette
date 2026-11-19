@@ -23,6 +23,7 @@ parameters:
 			- ../tests/Unit/Forms/Inference/Fixtures
 			- ../tests/Unit/Forms/Inference/Unit/Support
 			- ../tests/Unit/Dic/Fixtures
+			- ../tests/Unit/Dic/Inject/Fixtures
 			- ../tests/Unit/Dic/Metadata/Fixtures
 			- ../tests/Unit/Dic/Rule/Fixtures
 			- ../tests/Unit/Dic/Type/Fixtures
