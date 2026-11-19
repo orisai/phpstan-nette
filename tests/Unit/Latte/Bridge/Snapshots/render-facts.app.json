@@ -2397,6 +2397,513 @@
         "lifecycleTraced": false,
         "unsentSetups": []
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\CreationMenu\\CreationMenuBaseControl": {
+        "assignments": {
+            "items": {
+                "typeString": "array{}",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                        "line": 25
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuSpecial.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                    "line": 20
+                },
+                "phase": "createTemplate",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuDefault.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                    "line": 22
+                },
+                "phase": "createTemplate",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "genericBinding",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                    "line": 32
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "createTemplate",
+                "effectiveness": "yes",
+                "line": 20,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuSpecial.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "createTemplate",
+                "effectiveness": "yes",
+                "line": 22,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuDefault.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/CreationMenu/menuSpecial.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/CreationMenu/menuDefault.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuDefault.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuSpecial.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\CreationMenu\\CreationMenuBaseControl::render()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "items": {
+                        "always": true,
+                        "type": "array{}",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [
+                    {
+                        "kind": "literal",
+                        "path": "App/CreationMenu/menuDefault.latte"
+                    },
+                    {
+                        "kind": "literal",
+                        "path": "App/CreationMenu/menuSpecial.latte"
+                    },
+                    {
+                        "kind": "unknown",
+                        "path": ""
+                    }
+                ],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\CreationMenu\\CreationMenuOverrideControl": {
+        "assignments": {
+            "items": {
+                "typeString": "array{}",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                        "line": 25
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuSpecial.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                    "line": 20
+                },
+                "phase": "createTemplate",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuDefault.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                    "line": 22
+                },
+                "phase": "createTemplate",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuOverride.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuOverrideControl.php",
+                    "line": 14
+                },
+                "phase": "createTemplate",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "genericBinding",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                    "line": 32
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuOverrideControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "createTemplate",
+                "effectiveness": "yes",
+                "line": 14,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuOverride.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "createTemplate",
+                "effectiveness": "yes",
+                "line": 20,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuSpecial.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "createTemplate",
+                "effectiveness": "yes",
+                "line": 22,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuDefault.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/CreationMenu/menuSpecial.latte",
+                        "exists": true,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/CreationMenu/menuDefault.latte",
+                        "exists": true,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/CreationMenu/menuOverride.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuDefault.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuOverride.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuSpecial.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\CreationMenu\\CreationMenuBaseControl::render()",
+                "view": null,
+                "file": "App/CreationMenu/menuOverride.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "items": {
+                        "always": true,
+                        "type": "array{}",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\CreationMenu\\CreationMenuPlainControl": {
+        "assignments": {
+            "items": {
+                "typeString": "array{}",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                        "line": 25
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuSpecial.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                    "line": 20
+                },
+                "phase": "createTemplate",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuDefault.latte",
+                "certainty": "maybe",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                    "line": 22
+                },
+                "phase": "createTemplate",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "genericBinding",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+                    "line": 32
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuBaseControl.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/CreationMenuPlainControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "createTemplate",
+                "effectiveness": "yes",
+                "line": 20,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuSpecial.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "createTemplate",
+                "effectiveness": "yes",
+                "line": 22,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuDefault.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/CreationMenu/menuSpecial.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/CreationMenu/menuDefault.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuDefault.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/CreationMenu/menuSpecial.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\CreationMenu\\CreationMenuBaseControl::render()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "items": {
+                        "always": true,
+                        "type": "array{}",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [
+                    {
+                        "kind": "literal",
+                        "path": "App/CreationMenu/menuDefault.latte"
+                    },
+                    {
+                        "kind": "literal",
+                        "path": "App/CreationMenu/menuSpecial.latte"
+                    },
+                    {
+                        "kind": "unknown",
+                        "path": ""
+                    }
+                ],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\CycleTerminationPresenter": {
         "assignments": [],
         "setFileTargets": [],

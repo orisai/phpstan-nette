@@ -53,6 +53,9 @@ final class LatteTraceHooks implements TraceHooks
 	// The setFile() site (getSites()) that set the own template's file last, null for the file it was created with.
 	public const VAR_FILE_SITE = 'fileSite';
 
+	// The file site of a render with a file argument, which renders that file whatever the template's own is.
+	public const FILE_SITE_EXPLICIT = "\0explicit";
+
 	public const FILE_OPAQUE = "\0opaque";
 
 	// A render with a file argument: a lifecycle site linking that file without setting it.
@@ -174,6 +177,10 @@ final class LatteTraceHooks implements TraceHooks
 					null,
 					$this->effects->fileTarget($argument, $frame->getFile()),
 				);
+			}
+
+			if ($effect['kind'] === 'setFile' && $effect['identity'] === TemplateTraceState::CREATED) {
+				$state = $state->withVar(self::VAR_FILE_SITE, $frame->getFile() . "\0" . spl_object_id($stmt));
 			}
 
 			if ($effect['kind'] === 'setFile' && $effect['identity'] === TemplateTraceState::OWN) {
@@ -466,9 +473,9 @@ final class LatteTraceHooks implements TraceHooks
 			$file,
 			$conventional,
 			$domain->registry($identity),
-			!$explicit && $identity === TemplateTraceState::OWN && $state->hasVar(self::VAR_FILE_SITE)
-				? $state->getVar(self::VAR_FILE_SITE)
-				: null,
+			$identity !== TemplateTraceState::OWN
+				? null
+				: ($explicit ? self::FILE_SITE_EXPLICIT : $state->getVar(self::VAR_FILE_SITE)),
 		));
 	}
 

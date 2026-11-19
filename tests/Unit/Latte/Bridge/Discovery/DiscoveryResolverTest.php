@@ -17,6 +17,8 @@ use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CreationMenu\CreationMenuOverrideControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CreationMenu\CreationMenuPlainControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryDynamicLayoutPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryDynamicReturnControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryFallbackDerivedControl;
@@ -647,6 +649,31 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 				['App/discoveryBranch.latte', true, true, CandidatePath::KIND_SET_FILE],
 			],
 			self::tuples($discovery->getViewCandidates()['']),
+		);
+	}
+
+	// A file createTemplate() sets is chosen where the creation leaves it and a render renders the file the template
+	// was created with: each branch of the parent's, none the override replaces.
+	public function testAFileCreateTemplateSetsIsChosenWhereTheCreationKeepsIt(): void
+	{
+		$tuples = [];
+		foreach ([CreationMenuPlainControl::class, CreationMenuOverrideControl::class] as $class) {
+			$tuples[] = self::tuples($this->discoveryFor($class)->getViewCandidates()['']);
+		}
+
+		self::assertSame(
+			[
+				[
+					['App/CreationMenu/menuSpecial.latte', true, true, CandidatePath::KIND_SET_FILE],
+					['App/CreationMenu/menuDefault.latte', true, true, CandidatePath::KIND_SET_FILE],
+				],
+				[
+					['App/CreationMenu/menuSpecial.latte', true, false, CandidatePath::KIND_SET_FILE],
+					['App/CreationMenu/menuDefault.latte', true, false, CandidatePath::KIND_SET_FILE],
+					['App/CreationMenu/menuOverride.latte', true, true, CandidatePath::KIND_SET_FILE],
+				],
+			],
+			$tuples,
 		);
 	}
 

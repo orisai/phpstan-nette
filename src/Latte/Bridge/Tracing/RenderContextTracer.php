@@ -120,7 +120,7 @@ final class RenderContextTracer
 	/** @var list<array{ClassMethod, ClassReflection, string}> */
 	private array $bodies = [];
 
-	/** @var list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}> */
+	/** @var list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, fileSite: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}> */
 	private array $lifecycleStates = [];
 
 	/** @var array<string, array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER|LatteTraceHooks::SITE_ASSIGN|LatteTraceHooks::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}> */
@@ -524,6 +524,7 @@ final class RenderContextTracer
 				'respondedAt' => $state->getVar(NetteModel::VAR_RESPONDED_AT),
 				'rendered' => self::rendersOwn($domain),
 				'renders' => self::rendersOf($domain),
+				'fileSite' => $state->getVar(LatteTraceHooks::VAR_FILE_SITE),
 				'failed' => isset($ids[spl_object_id($state)]),
 				'external' => $external,
 				'creation' => $creation,
@@ -548,7 +549,7 @@ final class RenderContextTracer
 	// (LatteTraceHooks::getSites()), true where every path joined into it ran them.
 
 	/**
-	 * @return list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}>
+	 * @return list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, fileSite: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}>
 	 */
 	public function getLifecycleStates(): array
 	{
