@@ -341,6 +341,18 @@ both cases the closure's own parameter names are then unset from the copy so a s
 parameter shadows rather than inherits the outer binding. Each is popped, restoring the exact
 prior scope, on leaving the node.
 
+## Inject members
+
+`Dic\Inject\InjectMembers` mirrors nette/di's `InjectExtension::getInjectMethods()` and `getInjectProperties()`
+(3.1 and 3.2, pinned on the real container by `InjectMembersParityTest`): public methods starting with `inject`, and
+public non-static, non-read-only properties with `#[Inject]` or a `@inject` tag (a read-only one nette/di refuses). `InjectConstructorsExtension`
+(`AdditionalConstructorsExtension`) makes the methods additional constructors, so what they assign is initialised;
+`InjectPropertiesExtension` (`ReadWritePropertiesExtension::isInitialized()` and `isAlwaysWritten()`) covers the
+properties, which no method of the class assigns — an additional constructor cannot express that, and PHPStan's
+uninitialised- and never-written-property rules both ask this extension. phpstan/phpstan-nette registers the same
+property answer for `@inject` (`PresenterInjectedPropertiesExtension`) and no additional constructors; the
+extensions are or-ed, so both installed give the same result (`InjectMembersWithPhpstanNetteRuleTest`).
+
 ## Known limitations
 
 - **Container-derived state outside the registry is invisible to the result cache.** Only the

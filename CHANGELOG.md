@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - DI: `Nette\DI\Container` lookups (`getService()`, `getByType()`, `createInstance()`, `findByType()`, `findByTag()`,
   `getParameters()`, …) typed from your compiled containers (`dic.containerLoader`), across every profile; missing,
   partial, ambiguous and dynamic services, types and tags reported; `hasService()` narrows
+- DI: inject methods and inject properties initialise what they set, for `checkUninitializedProperties`
 - DI: usage provider for shipmonk/dead-code-detector 0.15 and 1.x (`config/dic-dead-code.neon`) marking constructors
   and methods the containers call
 - Forms: shape inference for every form and component wherever it is reachable (builders, `createComponent*()`,

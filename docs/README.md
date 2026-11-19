@@ -1234,6 +1234,12 @@ Service lookups on `Nette\DI\Container` are typed from your compiled containers:
 | Tag missing in some profiles                                    | `orisai.nette.dic.tagNotInAllContainers`       |                                         |
 | Tag is not a literal                                            | `orisai.nette.dic.dynamicTag`                  |                                         |
 | Constructors and setup methods called by the container are used | –                                             | [dead code detection](#dead-code-detection) |
+| Properties an inject method assigns, and inject properties, are initialised | –                                 | `checkUninitializedProperties`          |
+
+Inject methods (public methods named `inject*()`) are additional constructors, and inject properties (public, not read-only,
+non-static, marked `#[Inject]` or `@inject`) are initialised and written, as nette/di's `InjectExtension` sets them
+after the constructor: PHPStan's `checkUninitializedProperties` does not report them, with phpstan/phpstan-nette
+installed or not.
 
 #### DI limitations
 
