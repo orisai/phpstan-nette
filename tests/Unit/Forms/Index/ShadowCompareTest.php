@@ -53,6 +53,7 @@ final class ShadowCompareTest extends BaseTestCase
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HelperFormParamResolves::renderForm#0',
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MClosureLocalCtorDoesNotPollute::process#0',
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MClosureLocalFactoryDoesNotPollute::process#0',
+		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MConstructorAddRuleFilled::process#0',
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MConstructorBuiltForm::process#0',
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MConstructorConfigureOnlyClosed::process#0',
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MConstructorConfigureOnlyRebindClosed::process#0',

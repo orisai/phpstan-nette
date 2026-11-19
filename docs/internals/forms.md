@@ -1057,6 +1057,10 @@ public function handleSuccess(RawForm $form): void
 }
 ```
 
+`addRule(Form::Filled)` (and `Form::Required`, the same rule) outside a condition requires the control exactly as
+`setRequired()` does — Nette stores it as the control's required rule — while inside `addCondition()` it belongs to the
+condition (`FormRulesParityTest`).
+
 The handler parameter is shaped as the form **only when the handler is bound on the form that
 `createComponentX` returns**. If a factory builds several forms and binds a handler on one it does
 not return, that handler's parameter stays open — the analysis never attributes the returned

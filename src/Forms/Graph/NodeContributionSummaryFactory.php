@@ -54,6 +54,8 @@ final class NodeContributionSummaryFactory
 	// addProtection() takes no name; Nette registers the control under Form::PROTECTOR_ID.
 	private const FIXED_NAME_ADD_METHODS = ['addProtection' => Form::PROTECTOR_ID];
 
+	private const FILLED_RULE = ':filled';
+
 	private ControlValueTypeResolver $catalog;
 
 	private ChoiceItemKeyResolver $choiceItemKeyResolver;
@@ -684,6 +686,10 @@ final class NodeContributionSummaryFactory
 
 				$itemsArg = $call->getArgs()[0]->value ?? null;
 				$itemsUseKeys = $useKeysArg === null || !$scope->getType($useKeysArg)->isFalse()->yes();
+			} elseif ($method === 'addRule' && $unconditional && $this->isFilledRule($call)) {
+				// Rules::addRule() stores Form::Filled (= Form::Required) as the control's required rule, as
+				// setRequired() does; inside a condition it is the condition's own and requires nothing.
+				$required = true;
 			} elseif ($method === 'addRule') {
 				$cast = $this->castRuleType($call);
 				if ($cast === null) {
@@ -854,6 +860,13 @@ final class NodeContributionSummaryFactory
 	/**
 	 * @param MethodCall|NullsafeMethodCall $call
 	 */
+	private function isFilledRule(Expr $call): bool
+	{
+		$arg = $call->getArgs()[0]->value ?? null;
+
+		return $arg !== null && $this->resolveArgLiteral($arg) === self::FILLED_RULE;
+	}
+
 	private function castRuleType(Expr $call): ?RuleCastType
 	{
 		$arg = $call->getArgs()[0]->value ?? null;

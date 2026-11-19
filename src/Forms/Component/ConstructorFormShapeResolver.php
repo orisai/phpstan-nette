@@ -16,6 +16,7 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
@@ -24,6 +25,7 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeFinder;
@@ -32,6 +34,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
+use function count;
 use function in_array;
 use function is_string;
 use function ltrim;
@@ -80,6 +83,8 @@ final class ConstructorFormShapeResolver
 	 * class's AST, so it is unprovable by construction.
 	 */
 	private const INERT_INHERITED_ACCESSORS = ['getRenderer', 'getElementPrototype'];
+
+	private const FILLED_RULE = ':filled';
 
 	private ReflectionProvider $reflectionProvider;
 
@@ -366,7 +371,10 @@ final class ConstructorFormShapeResolver
 			}
 
 			$method = $call->name->toString();
-			if ($method === 'setRequired' && !$this->isDisabledByFalse($call)) {
+			if (
+				($method === 'setRequired' && !$this->isDisabledByFalse($call))
+				|| ($method === 'addRule' && $this->isFilledRule($call) && !self::isInCondition($call))
+			) {
 				$required[$name] = true;
 			} elseif ($method === 'setNullable') {
 				$nullable[$name] = true;
@@ -374,6 +382,49 @@ final class ConstructorFormShapeResolver
 				$omitted[$name] = true;
 			}
 		}
+	}
+
+	// Rules::addRule() stores Form::Filled (= Form::Required) as the control's required rule, as setRequired() does.
+	private function isFilledRule(MethodCall $call): bool
+	{
+		$arg = $call->getArgs()[0]->value ?? null;
+		if ($arg instanceof String_) {
+			return $arg->value === self::FILLED_RULE;
+		}
+
+		if (
+			!$arg instanceof ClassConstFetch
+			|| !$arg->class instanceof Name
+			|| $arg->class->isSpecialClassName()
+			|| !$arg->name instanceof Identifier
+			|| !$this->reflectionProvider->hasClass($arg->class->toString())
+		) {
+			return false;
+		}
+
+		$class = $this->reflectionProvider->getClass($arg->class->toString());
+		if (!$class->hasConstant($arg->name->toString())) {
+			return false;
+		}
+
+		$values = $class->getConstant($arg->name->toString())->getValueType()->getConstantStrings();
+
+		return count($values) === 1 && $values[0]->getValue() === self::FILLED_RULE;
+	}
+
+	// A rule chained onto addCondition()/addConditionOn() belongs to the condition's rules.
+	private static function isInCondition(MethodCall $call): bool
+	{
+		for ($var = $call->var; $var instanceof MethodCall; $var = $var->var) {
+			if (
+				$var->name instanceof Identifier
+				&& in_array($var->name->toLowerString(), ['addcondition', 'addconditionon'], true)
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function isDisabledByFalse(MethodCall $call): bool
