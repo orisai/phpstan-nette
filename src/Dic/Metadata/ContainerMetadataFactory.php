@@ -31,6 +31,9 @@ final class ContainerMetadataFactory
 		$wiring = $this->readProperty($container, 'wiring');
 
 		$containerClass = $reflection->getName();
+		// nette/di 3.2.8: the names createService<Name>() does not decode reversibly (an upper-case first letter).
+		/** @var array<string, string> $names */
+		$names = $reflection->hasProperty('names') ? $this->readProperty($container, 'names') : [];
 
 		$typesByMethodName = [];
 		$serviceNames = [];
@@ -43,6 +46,7 @@ final class ContainerMetadataFactory
 			}
 
 			$serviceName = lcfirst(str_replace('__', '.', $m[1]));
+			$serviceName = $names[$serviceName] ?? $serviceName;
 
 			if (Container::getMethodName($serviceName) !== $methodName) {
 				throw new LogicException(
