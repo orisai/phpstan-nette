@@ -24,7 +24,8 @@ Architecture, invariants, cache design, test layout and known limitations, for s
   rule and extension dispatch
 - [invalidation.md](invalidation.md) – keeping a warm run equal to a cold one: the defect class, where an input goes,
   the scenario template
-- [testing.md](testing.md) – fixtures, shape snapshots, traps of PHPStan's test harnesses, the coding standard
+- [testing.md](testing.md) – fixtures, shape snapshots, traps of PHPStan's test harnesses, coverage of the spawned
+  analyses, the coding standard
 - [performance.md](performance.md) – measuring and profiling without fooling yourself, debugging a segfault
 - [follow-ups.md](follow-ups.md) – known open work and accepted residuals
 
@@ -274,7 +275,8 @@ visibly, when the installed versions do not match it, so each suite runs everyth
 set skips about 760 tests. An unknown group name throws.
 
 Coverage (`make coverage-clover`) does not process uncovered files (`processUncoveredFiles="false"` in
-`tools/phpunit.xml`): loading them would include the other Latte line's classes.
+`tools/phpunit.xml`): loading them would include the other Latte line's classes. It includes the PHPStan processes the
+tests spawn ([testing.md](testing.md#coverage)).
 
 ### Static analysis
 
@@ -321,7 +323,7 @@ there.
 
 The primary set and `latte30` develop on PHP 8.4; the `lowest` and `php74` profiles on PHP 7.4; the Latte 2 profiles on
 PHP 8.3, or on PHP 8.4, above their ceiling, with the php platform requirement ignored. Coverage runs with pcov on the
-default `php`: `make coverage-clover ARGS=<test>`.
+`php` of `PRE_PHP`: `make coverage-clover ARGS=<test>`, then `make coverage-html` from the same data.
 
 ```
 make update PRE_PHP="php8.4"

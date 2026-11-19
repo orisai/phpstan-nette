@@ -96,3 +96,5 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included
+- Code coverage (`make coverage-clover`, CI's Coveralls upload) includes the PHPStan processes the tests spawn, merged
+  with PHPUnit's own (`tools/coverage/`); `make coverage-html` renders the merged data without running the tests again

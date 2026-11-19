@@ -71,6 +71,40 @@ a test whose name claims the shape is closed.
 - At level 8 with bleeding edge, an `object{count: int}` PHPDoc shape is read-only (`assign.propertyReadOnly`); use
   `stdClass` for a mutable holder in tests.
 
+## Coverage
+
+Most integration tests spawn `phpstan analyse`, and PHPUnit alone sees only its own processes: 78 % of the lines of
+`src/` against 89 % with the spawned analyses (primary set, PHP 8.4). `make coverage-clover` measures both and needs
+pcov in the running PHP; without it the target stops instead of reporting PHPUnit's figure alone.
+
+- `tools/coverage/ini.php` writes `var/coverage/ini/coverage.ini` (`pcov.enabled`, `pcov.directory` = the absolute
+  `src/`, `auto_prepend_file` = `tools/coverage/prepend.php`, `phpstan.restarted=1` and, where PHPStan ships one for the
+  running PHP, its turbo extension). PHPUnit runs with `PHP_INI_SCAN_DIR=":var/coverage/ini"` (the leading `:` keeps the
+  compiled-in scan dir), which every process inherits: paratest's workers, the spawned PHPStan and its workers.
+- `phpstan.restarted=1` stops PHPStan's restart, which would turn pcov off. It is an internal marker of PHPStan, not
+  an option; if an upgrade drops it, the merge fails on parts without data. The restart also loads the turbo extension
+  that gives PHPStan its forked workers; the ini loads it instead. With it, coverage costs the spawning tests about
+  +5 % (`tests/Integration/Latte/Latte3`, plain PHPUnit, A/B twice: 34.2 and 33.0 s without, 35.2 and 35.2 s with);
+  without it, +57 %.
+- The prepend file acts only in a process started as `phpstan` with `COVERAGE_PARTS_DIR` set: it starts pcov and, on
+  shutdown, writes the raw data with the current test's id to `var/coverage/parts/<pid>-<random>.raw`, forked workers
+  included; a killed or crashed process writes none. `Toolkit\CoverageTestIdExtension`, which only the target passes to
+  PHPUnit (`--passthru`), puts the test id in the environment. `make tests` loads neither.
+- `tools/coverage/merge.php` appends every part to PHPUnit's `--coverage-php` data, prints both figures, fails when a
+  part is unreadable or holds no data, and writes `var/coverage/clover.xml` (hit counts per covering test) and
+  `var/coverage/merged.cov`, the same lines with the tests collapsed into one: the per-test lists made a 1.2 GB HTML
+  report.
+- `make coverage-html` renders `merged.cov` into `var/coverage/html` without running the tests again (it runs
+  `coverage-clover` first only when there is no `merged.cov`), so it shows the last `coverage-clover` run, `ARGS`
+  included.
+- The full suite writes about 1700 parts, 450 MB; `var/coverage` is removed at the start of every run.
+- `make coverage-clover ARGS=tests/Integration/Latte/Latte3/ArrayAttributeSpawnTest.php` checks the mechanism: the
+  test runs no rule in its own process, so the PHPUnit figure stays near 0 % while its two PHPStan processes (the main
+  one and its forked worker) bring it to about 10 %. `LatteVarTypeExpressionRule::processNode()` past its early returns
+  is covered only through them.
+- Wall-clock assertions get close to their budget under coverage at `-p$(nproc)` on a large machine
+  (`RenderContextTracerTest`'s 10 s, at 32 workers); `LOGICAL_CORES=16` keeps the full run green.
+
 ## Coding standard
 
 `make cs` and `make csf` run phpcs and phpcbf with the ruleset prepared from `tools/phpcs.xml`. Never run them without
