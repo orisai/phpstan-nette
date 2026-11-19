@@ -8,7 +8,11 @@ use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PHPStan\Reflection\AttributeReflection;
+use ReflectionClass;
 use ReflectionMethod;
 use function array_merge;
 use function implode;
@@ -159,6 +163,7 @@ final class Lifecycle
 				$sent[] = $done;
 			}
 
+			$sent = self::completed($composer, $sent, $shutdown, $final, $failed);
 			$toShutdown = $shutdown;
 			foreach ($sent as $sentState) {
 				$toShutdown[] = $sentState->withVar(
@@ -176,6 +181,45 @@ final class Lifecycle
 		}
 
 		return $final;
+	}
+
+	// nette/application 3.3: sendTemplate() hands the template to completeTemplate() before it sends it, so a first-party
+	// override runs on every path sending the presenter's own template, with that template.
+
+	/**
+	 * @param list<PathState> $sent
+	 * @param list<PathState> $shutdown
+	 * @param list<PathState> $final
+	 * @param list<PathState> $failed
+	 * @return list<PathState>
+	 */
+	private static function completed(
+		Composer $composer,
+		array $sent,
+		array &$shutdown,
+		array &$final,
+		array &$failed
+	): array
+	{
+		$native = $composer->getEntryClass()->getNativeReflection();
+		if (
+			$sent === []
+			|| !(new ReflectionClass(Presenter::class))->hasMethod('completeTemplate')
+			|| !$native->hasMethod('completeTemplate')
+		) {
+			return $sent;
+		}
+
+		$method = $native->getMethod('completeTemplate');
+		if ($method->getDeclaringClass()->getName() === Presenter::class) {
+			return $sent;
+		}
+
+		$template = new MethodCall(new Variable('this'), new Identifier('getTemplate'));
+		$completed = [];
+		$next = self::phase($composer->invokeWith($method, [$template], $sent), $completed, $shutdown, $final, $failed);
+
+		return array_merge($next, $completed);
 	}
 
 	/**

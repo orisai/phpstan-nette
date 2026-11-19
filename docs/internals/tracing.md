@@ -494,7 +494,9 @@ not abstract, after `checkRequirements()` is given its reflection (`Lifecycle::t
 `#[Requires(actions: …)]` of the presenter class (checked before `checkRequirements()`) or of the method about to run
 fails a path whose action it does not list, as `AccessPolicy` does with `error()` (`RequiresParityTest`; the other
 arguments depend on the request and leave the path running); a path aborted with a
-template, or running to the end, is sent with its view; `shutdown()` runs on every sent or
+template, or running to the end, is sent with its view (on nette/application 3.3 after a first-party
+`completeTemplate()` override ran with the template bound to its parameter, `Composer::invokeWith()`,
+`CompleteTemplateParityTest`); `shutdown()` runs on every sent or
 responded path, and the sent template is rendered after it, as `TextResponse::send()` does after `run()` returns.
 A path that redirects renders nothing and takes no part in the class-wide join of what the paths register
 (`RenderContextTracer::rendering()`), unless no path sends a template; a response the trace cannot tell from a

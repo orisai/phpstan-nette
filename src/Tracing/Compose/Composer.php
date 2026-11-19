@@ -283,6 +283,34 @@ final class Composer
 		return $this->invoke($native->getMethod($methodName), $states);
 	}
 
+	// A first-party method of the traced object run by the driver of the trace with arguments: each expression is what the
+	// parameter at its position holds, evaluated in the entry frame, whose $this is the traced object. A method that is not
+	// first-party is run as invoke() runs it.
+
+	/**
+	 * @param list<Expr> $arguments
+	 * @param list<PathState> $states
+	 */
+	public function invokeWith(ReflectionMethod $target, array $arguments, array $states): Flow
+	{
+		$file = $target->getFileName();
+		if ($file === false || !$this->boundary->isFirstParty($file)) {
+			return $this->invoke($target, $states);
+		}
+
+		$args = [];
+		foreach ($arguments as $argument) {
+			$args[] = new Arg($argument);
+		}
+
+		$caller = new Frame($this->entryClass, $this->entryClass, 'entry', '', 'entry', new ClassMethod('entry'));
+		$call = new MethodCall(new Variable('this'), new Identifier($target->getName()), $args);
+		$refusal = null;
+
+		return $this->enter($target, $file, $states, $caller, $call, $this->entryClass, false, null, $refusal)
+			?? $this->invoke($target, $states);
+	}
+
 	// A method of the traced object run by the driver of the trace: entered when first-party, answered by a model, followed
 	// outside the first-party paths, and opaque - handed the traced object - when it cannot be read.
 

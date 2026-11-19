@@ -14,6 +14,7 @@ use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\CompleteTemplatePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\DetectedCsrfPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\RequiresPresenter;
@@ -95,6 +96,20 @@ final class RenderContextTracerTest extends PHPStanTestCase
 			['shown' => ['always' => true, 'type' => "'default'", 'reason' => null]],
 			$contexts[0]->getVariables(),
 		);
+	}
+
+	// nette/application 3.3: sendTemplate() runs completeTemplate() with the template it sends.
+	public function testACompleteTemplateOverrideRunsWithTheSentTemplate(): void
+	{
+		$contexts = $this->walk()->factsFor(CompleteTemplatePresenter::class)->getRenderContexts();
+
+		self::assertCount(1, $contexts);
+		$expected = InstalledVersionsGuard::satisfies('nette/application', '^3.3')
+			? ['completed' => ['always' => true, 'type' => '1', 'reason' => null]]
+			: [];
+		$expected['shown'] = ['always' => true, 'type' => "'default'", 'reason' => null];
+
+		self::assertSame($expected, $contexts[0]->getVariables());
 	}
 
 	public function testManyActionsAndSequentialBranchesStaySmall(): void
