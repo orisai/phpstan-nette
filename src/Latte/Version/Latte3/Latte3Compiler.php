@@ -408,6 +408,15 @@ final class Latte3Compiler
 		$features->setAccessible(true);
 		$features->setValue($engine, $harvested->getFeatures());
 
+		$settings = $harvested->getEngineSettings();
+		if (isset($settings['contentType'])) {
+			$engine->setContentType($settings['contentType']);
+		}
+
+		if (isset($settings['syntax'])) {
+			$engine->setSyntax($settings['syntax']);
+		}
+
 		return $engine;
 	}
 

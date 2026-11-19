@@ -21,6 +21,7 @@ use function array_keys;
 use function get_class;
 use function get_debug_type;
 use function is_callable;
+use function is_string;
 use function strpos;
 use function strtolower;
 use function version_compare;
@@ -57,7 +58,23 @@ final class Latte3EngineReader implements LatteEngineReader
 			OriginalNameCollisionMap::build(self::origToLower($functions)),
 			self::features($engine),
 			$providerTypes,
-		)->withFilterLoaders(self::filterLoaders($engine));
+		)->withFilterLoaders(self::filterLoaders($engine))->withEngineSettings(self::engineSettings($engine));
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private static function engineSettings(Engine $engine): array
+	{
+		$settings = [];
+		foreach (['contentType', 'syntax'] as $name) {
+			$value = self::privateValue(Engine::class, $name, $engine);
+			if (is_string($value)) {
+				$settings[$name] = $value;
+			}
+		}
+
+		return $settings;
 	}
 
 	// FilterExecutor::__get() is the runtime's own question: it answers a static filter, else asks

@@ -944,6 +944,11 @@ harvest, whose salt is therefore unchanged. Filter loaders are invisible to `Eng
 and asked per name (*Loader-provided filters* below); Latte 3 has no function loaders, so functions
 come from `getFunctions()` only.
 
+The engine's content type and syntax (`setContentType()`, `setSyntax()`, private `Engine::$contentType` and
+`$syntax`) are harvested too and applied to the compile engine, which parses with them, so a template's own
+`{contentType}` and `{syntax}` still switch them as Latte lets them; both are in the harvest salt
+(`HarvestedEngineSettingsSpawnTest`). Latte 2's engine settings are not harvested.
+
 nette/application adds two extensions only at render time: up to 3.2 `TemplateFactory` adds
 `UIExtension($control)` to an engine without one (3.3 leaves it to the DI extension's `LatteFactory`
 setup, so an engine built without it has no `{link}` at runtime either), and `Template::setTranslator()`
