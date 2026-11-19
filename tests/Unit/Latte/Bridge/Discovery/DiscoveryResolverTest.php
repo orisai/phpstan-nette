@@ -31,6 +31,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLayoutsPresen
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyPathControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLocatorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryMethodlessPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryOverwrittenFileControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryPropertyNameControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryPropertyNameNullControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoverySetFileActionPresenter;
@@ -615,27 +616,12 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		);
 	}
 
-	public function testTwoRenderMethodsOfAControlEachChooseTheirOwnSetFile(): void
+	// The resolver chooses what the trace says a path renders (LifecycleSiteFacts), whatever the step or line.
+	public function testAnEntryIsChosenWhereTheTraceSaysAPathRendersIt(): void
 	{
 		$candidates = $this->resolveControlEntries([
-			self::controlSetFileEntry('discoveryTwoTemplatePrimary.latte', 10, 'render'),
-			self::controlSetFileEntry('discoveryTwoTemplateTable.latte', 20, 'renderShared'),
-		]);
-
-		self::assertSame(
-			[
-				['App/discoveryTwoTemplatePrimary.latte', true, true, CandidatePath::KIND_SET_FILE],
-				['App/discoveryTwoTemplateTable.latte', true, true, CandidatePath::KIND_SET_FILE],
-			],
-			self::tuples($candidates),
-		);
-	}
-
-	public function testSameMethodSetFilesOfAControlChooseTheLastWrite(): void
-	{
-		$candidates = $this->resolveControlEntries([
-			self::controlSetFileEntry('discoveryTwoTemplatePrimary.latte', 10, 'render'),
-			self::controlSetFileEntry('discoveryTwoTemplateTable.latte', 20, 'render'),
+			self::controlSetFileEntry('discoveryTwoTemplatePrimary.latte', 20, 'render', false),
+			self::controlSetFileEntry('discoveryTwoTemplateTable.latte', 10, 'render', true),
 		]);
 
 		self::assertSame(
@@ -644,6 +630,23 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 				['App/discoveryTwoTemplateTable.latte', true, true, CandidatePath::KIND_SET_FILE],
 			],
 			self::tuples($candidates),
+		);
+	}
+
+	// Each render method renders the file its last write before the render sets: one every path overwrites is not
+	// chosen, one a branch keeps is.
+	public function testTheWalkChoosesTheFileEachRenderOfAControlRenders(): void
+	{
+		$discovery = $this->discoveryFor(DiscoveryOverwrittenFileControl::class);
+
+		self::assertSame(
+			[
+				['App/discoveryOverwritten.latte', true, false, CandidatePath::KIND_SET_FILE],
+				['App/discoveryTwoTemplateTable.latte', true, true, CandidatePath::KIND_SET_FILE],
+				['App/discoveryTwoTemplatePrimary.latte', true, true, CandidatePath::KIND_SET_FILE],
+				['App/discoveryBranch.latte', true, true, CandidatePath::KIND_SET_FILE],
+			],
+			self::tuples($discovery->getViewCandidates()['']),
 		);
 	}
 
@@ -673,13 +676,14 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		self::assertCount(4, $discovery->getLayoutCandidates());
 	}
 
-	public function testConditionalSetFileDoesNotSuppressAndUnionsWithFormulaCandidates(): void
+	// A conditional setFile() is what the paths running it render, the formula what the others render.
+	public function testConditionalSetFileIsChosenBesideTheFormulaCandidates(): void
 	{
 		$discovery = $this->discoveryFor(DiscoverySetFileConditionalPresenter::class);
 
 		self::assertSame(
 			[
-				['App/custom-conditional.latte', false, false, CandidatePath::KIND_SET_FILE],
+				['App/custom-conditional.latte', false, true, CandidatePath::KIND_SET_FILE],
 				['App/templates/DiscoverySetFileConditional/foo.latte', false, false, CandidatePath::KIND_FORMULA],
 				['App/templates/DiscoverySetFileConditional.foo.latte', false, false, CandidatePath::KIND_FORMULA],
 			],
@@ -894,7 +898,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 	/**
 	 * @return SetFileEntry
 	 */
-	private static function controlSetFileEntry(string $file, int $line, string $method): array
+	private static function controlSetFileEntry(string $file, int $line, string $method, bool $chosen): array
 	{
 		return [
 			'kind' => SetFileFact::KIND_LITERAL,
@@ -908,6 +912,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 			'conventionMethod' => null,
 			'conventionPath' => null,
 			'method' => $method,
+			'chosen' => $chosen,
 		];
 	}
 

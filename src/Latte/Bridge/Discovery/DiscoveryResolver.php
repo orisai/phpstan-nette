@@ -17,7 +17,6 @@ use ReflectionClass;
 use ReflectionProperty;
 use Throwable;
 use function array_diff_key;
-use function array_flip;
 use function array_merge;
 use function array_shift;
 use function array_values;
@@ -39,9 +38,9 @@ use function version_compare;
 use const DIRECTORY_SEPARATOR;
 
 /**
- * @phpstan-type SetFileEntry array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, line: int, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*, scope: 'view'|'class'|'open', scopeView: string|null, conventionMethod: string|null, conventionPath: string|null, method: string|null, unreachable?: bool}
+ * @phpstan-type SetFileEntry array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, line: int, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*, scope: 'view'|'class'|'open', scopeView: string|null, conventionMethod: string|null, conventionPath: string|null, method: string|null, unreachable?: bool, chosen?: bool}
  * @phpstan-type MappingValue array<string, array{string, string, string}>
- * @phpstan-type EntryCandidate array{scopeView: string|null, path: string|null, fallbackPath: string|null, kind: CandidatePath::KIND_SET_FILE|CandidatePath::KIND_CONVENTION, suppressing: bool, phase: MutationFact::PHASE_*, line: int, method: string|null, unreachable: bool}
+ * @phpstan-type EntryCandidate array{scopeView: string|null, path: string|null, fallbackPath: string|null, kind: CandidatePath::KIND_SET_FILE|CandidatePath::KIND_CONVENTION, chosen: bool, unreachable: bool}
  */
 final class DiscoveryResolver
 {
@@ -131,13 +130,15 @@ final class DiscoveryResolver
 	 * @param list<string> $viewNames
 	 * @param list<SetFileEntry> $setFileEntries
 	 * @param list<string|null> $layouts
+	 * @param array<string, bool> $formulaViews
 	 */
 	public function resolve(
 		ClassReflection $entryClass,
 		bool $presenter,
 		array $viewNames,
 		array $setFileEntries,
-		array $layouts
+		array $layouts,
+		array $formulaViews = []
 	): DiscoveryFact
 	{
 		$classFile = $entryClass->getFileName();
@@ -247,7 +248,7 @@ final class DiscoveryResolver
 			$presenter,
 			self::withFileDerivedViews(
 				$viewNames,
-				$entryCandidates,
+				$formulaViews,
 				$viewFormula,
 				$classFile,
 				$presenterSegment,
@@ -255,6 +256,7 @@ final class DiscoveryResolver
 				$probeListing,
 			),
 			$entryCandidates,
+			$formulaViews,
 			$viewFormula,
 			$classFile,
 			$presenterSegment,
@@ -276,7 +278,7 @@ final class DiscoveryResolver
 
 	// The views a presenter's template files give where its formula would put them (withFileDerivedViews()), with the
 	// probes reading them: the actions the trace runs besides the method-derived ones, before the trace says which
-	// setFile() suppresses the formula.
+	// paths render a file a setFile() set.
 
 	/**
 	 * @return array{views: list<string>, probes: list<array{path: string, kind: DiscoveryFact::PROBE_*, result: bool|string}>}
@@ -333,18 +335,18 @@ final class DiscoveryResolver
 	 * formula would put it renders on request with no action<View>/render<View> anywhere. The
 	 * method-derived view set therefore UNDER-approximates the renderable set, and the formulas'
 	 * reverse operation closes the gap - strictly by ADDING views, which can only add liveness.
-	 * Skipped when a proven class-wide setFile already suppresses the formula for every view: the
+	 * Skipped when every path rendering the own template renders a file a setFile() set: the
 	 * formula's own output never reaches the renderer there, so a file at its path proves nothing.
 	 *
 	 * @param list<string> $viewNames
-	 * @param list<EntryCandidate> $entryCandidates
+	 * @param array<string, bool> $formulaViews
 	 * @param callable(string): bool $probeDir
 	 * @param callable(string): list<string> $probeListing
 	 * @return list<string>
 	 */
 	private static function withFileDerivedViews(
 		array $viewNames,
-		array $entryCandidates,
+		array $formulaViews,
 		?string $viewFormula,
 		string $classFile,
 		?string $presenterSegment,
@@ -356,10 +358,8 @@ final class DiscoveryResolver
 			return $viewNames;
 		}
 
-		foreach ($entryCandidates as $candidate) {
-			if ($candidate['scopeView'] === null && $candidate['suppressing']) {
-				return $viewNames;
-			}
+		if ($formulaViews !== [] && !in_array(true, $formulaViews, true)) {
+			return $viewNames;
 		}
 
 		$offered = FormulaVocabulary::offeredViews(
@@ -385,12 +385,8 @@ final class DiscoveryResolver
 
 	/**
 	 * Candidate seeds derived from setFile entries: 'view' scoped seeds land only on their view,
-	 * everything else lands on every view (the conservative union). A seed suppresses the formula
-	 * candidates of its scope only when the write provably runs and provably precedes the
-	 * template-file resolution: unconditional (HAPPENS), EFFECTIVE_YES and lexically inside a
-	 * dispatch method whose lifecycle window is proven (an action or render method for its own
-	 * view, startup/checkRequirements/beforeRender class-wide). Everything else - conditional writes,
-	 * helpers, signals, outside phases - records its candidate without suppressing.
+	 * everything else lands on every view (the conservative union), chosen where a path renders the
+	 * file they set (LifecycleSiteFacts).
 	 *
 	 * @param list<SetFileEntry> $setFileEntries
 	 * @param list<array{reason: string, line: int|null}> $opaques
@@ -405,10 +401,7 @@ final class DiscoveryResolver
 	{
 		$candidates = [];
 		foreach ($setFileEntries as $entry) {
-			$suppressing = $entry['certainty'] === Certainty::HAPPENS
-				&& $entry['effectiveness'] === MutationFact::EFFECTIVE_YES
-				&& (!$presenter || $entry['scope'] !== 'open');
-
+			$chosen = $entry['chosen'] ?? false;
 			$scopeView = $presenter && $entry['scope'] === 'view' ? $entry['scopeView'] : null;
 
 			if ($entry['kind'] === SetFileFact::KIND_LITERAL) {
@@ -417,10 +410,7 @@ final class DiscoveryResolver
 					'path' => $entry['path'],
 					'fallbackPath' => null,
 					'kind' => CandidatePath::KIND_SET_FILE,
-					'suppressing' => $suppressing,
-					'phase' => $entry['phase'],
-					'line' => $entry['line'],
-					'method' => $entry['method'],
+					'chosen' => $chosen,
 					'unreachable' => $entry['unreachable'] ?? false,
 				];
 
@@ -440,18 +430,15 @@ final class DiscoveryResolver
 					'path' => $conventionPaths['path'],
 					'fallbackPath' => $conventionPaths['fallbackPath'],
 					'kind' => CandidatePath::KIND_CONVENTION,
-					'suppressing' => $suppressing,
-					'phase' => $entry['phase'],
-					'line' => $entry['line'],
-					'method' => $entry['method'],
+					'chosen' => $chosen,
 					'unreachable' => $entry['unreachable'] ?? false,
 				];
 
 				continue;
 			}
 
-			// KIND_OPAQUE: the write is real (still suppresses when proven), the path is not
-			// derivable - recorded as an opaque hole instead of a candidate.
+			// KIND_OPAQUE: the write is real, the path is not derivable - recorded as an opaque hole
+			// instead of a candidate.
 			$opaques[] = [
 				'reason' => 'setFile argument is not statically resolvable',
 				'line' => $entry['line'],
@@ -461,10 +448,7 @@ final class DiscoveryResolver
 				'path' => null,
 				'fallbackPath' => null,
 				'kind' => CandidatePath::KIND_SET_FILE,
-				'suppressing' => $suppressing,
-				'phase' => $entry['phase'],
-				'line' => $entry['line'],
-				'method' => $entry['method'],
+				'chosen' => $chosen,
 				'unreachable' => $entry['unreachable'] ?? false,
 			];
 		}
@@ -475,6 +459,7 @@ final class DiscoveryResolver
 	/**
 	 * @param list<string> $viewNames
 	 * @param list<EntryCandidate> $entryCandidates
+	 * @param array<string, bool> $formulaViews
 	 * @param callable(string): bool $probeFile
 	 * @param callable(string): bool $probeDir
 	 * @return array<array-key, list<CandidatePath>>
@@ -483,6 +468,7 @@ final class DiscoveryResolver
 		bool $presenter,
 		array $viewNames,
 		array $entryCandidates,
+		array $formulaViews,
 		?string $viewFormula,
 		string $classFile,
 		?string $presenterSegment,
@@ -496,53 +482,19 @@ final class DiscoveryResolver
 			$viewNames = $entryCandidates === [] ? [] : [''];
 		}
 
-		$phaseOrder = array_flip(MutationFact::LIFECYCLE_PHASE_ORDER);
-
 		$viewCandidates = [];
 		foreach ($viewNames as $view) {
-			$applicable = [];
-			foreach ($entryCandidates as $candidate) {
-				if ($candidate['scopeView'] === null || $candidate['scopeView'] === $view) {
-					$applicable[] = $candidate;
-				}
-			}
-
-			// Presenters: one runtime winner per view bucket - the LAST proven write before
-			// resolution (latest phase, then latest line). Controls: every render method is its own
-			// entry point ({control x} vs {control x:y}), so the last write wins PER METHOD.
-			$winners = [];
-			foreach ($applicable as $index => $candidate) {
-				if (!$candidate['suppressing']) {
-					continue;
-				}
-
-				$group = $presenter ? '' : ($candidate['method'] ?? '');
-				$current = $winners[$group] ?? null;
-				if (
-					$current === null
-					|| $phaseOrder[$candidate['phase']] > $phaseOrder[$applicable[$current]['phase']]
-					|| ($phaseOrder[$candidate['phase']] === $phaseOrder[$applicable[$current]['phase']]
-						&& $candidate['line'] > $applicable[$current]['line'])
-				) {
-					$winners[$group] = $index;
-				}
-			}
-
-			$winnerIndexes = array_flip($winners);
-
 			$list = [];
-			$chosenTaken = false;
-			foreach ($applicable as $index => $candidate) {
-				if ($candidate['path'] === null) {
+			foreach ($entryCandidates as $candidate) {
+				if (
+					$candidate['path'] === null
+					|| ($candidate['scopeView'] !== null && $candidate['scopeView'] !== $view)
+				) {
 					continue;
 				}
 
 				// A file set where no path reaches was meant to be rendered: it stays linked, and no render reaches it.
-				$chosen = isset($winnerIndexes[$index]) || $candidate['unreachable'];
-				if ($chosen) {
-					$chosenTaken = true;
-				}
-
+				$chosen = $candidate['chosen'] || $candidate['unreachable'];
 				$exists = $probeFile($candidate['path']);
 
 				if ($candidate['fallbackPath'] === null) {
@@ -573,12 +525,12 @@ final class DiscoveryResolver
 				);
 			}
 
-			$suppressed = $winners !== [];
-
+			// The formula's file is what a path rendering the own template with no file set renders; a view no path
+			// renders keeps it, a view every path renders with a file set does not.
 			if (
 				$presenter
 				&& $view !== ''
-				&& !$suppressed
+				&& ($formulaViews[$view] ?? true)
 				&& $viewFormula !== null
 				&& $presenterSegment !== null
 			) {
@@ -591,13 +543,11 @@ final class DiscoveryResolver
 					$probeDir,
 					self::sameDirectoryTemplates(),
 				);
+				$chosenTaken = false;
 				foreach ($paths as $path) {
 					$exists = $probeFile($path);
 					$chosen = !$chosenTaken && $exists;
-					if ($chosen) {
-						$chosenTaken = true;
-					}
-
+					$chosenTaken = $chosenTaken || $chosen;
 					$list[] = new CandidatePath(
 						self::relativized($path, $this->projectRootPath),
 						$exists,

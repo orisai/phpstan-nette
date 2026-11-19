@@ -27,7 +27,7 @@ use const SORT_STRING;
 // on which way into the class, and whether every path of that way that renders ran it.
 /**
  * @phpstan-type Site array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER|LatteTraceHooks::SITE_ASSIGN|LatteTraceHooks::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}
- * @phpstan-type EndState array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}
+ * @phpstan-type EndState array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
  * @phpstan-import-type SetFileEntry from DiscoveryResolver
  */
@@ -83,6 +83,9 @@ final class LifecycleSiteFacts
 
 	/** @var list<SetFileEntry> */
 	private array $entries = [];
+
+	/** @var array<string, bool> */
+	private array $formulaViews = [];
 
 	/** @var list<array{kind: 'assign'|'setFile', name: string|null, file: string, line: int, certainty: Certainty::HAPPENS|Certainty::MAYBE, actions: list<string>}> */
 	private array $unsentSetups = [];
@@ -162,7 +165,17 @@ final class LifecycleSiteFacts
 			}
 
 			if ($site['kind'] === MutationFact::KIND_SET_FILE || $site['kind'] === LatteTraceHooks::SITE_RENDER) {
-				$facts->fileSite($presenter, $site, $states, $runs[$id], $order, $conventionPath, $phase);
+				$facts->fileSite(
+					$presenter,
+					$id,
+					isset($sites[$id . "\0own"]),
+					$site,
+					$states,
+					$runs[$id],
+					$order,
+					$conventionPath,
+					$phase,
+				);
 
 				continue;
 			}
@@ -195,6 +208,7 @@ final class LifecycleSiteFacts
 
 		if ($presenter) {
 			$facts->sentViews($sites, $states, $runs, $mutationOf);
+			$facts->formulaViews($states);
 		}
 
 		return $facts;
@@ -246,6 +260,38 @@ final class LifecycleSiteFacts
 	public function getUnsentSetups(): array
 	{
 		return $this->unsentSetups;
+	}
+
+	// The views a path renders the own template of: true where some path renders it with no file set, the formula's
+	// file, false where every one renders a file a setFile() set.
+
+	/**
+	 * @return array<string, bool>
+	 */
+	public function getFormulaViews(): array
+	{
+		return $this->formulaViews;
+	}
+
+	/**
+	 * @param list<EndState> $states
+	 */
+	private function formulaViews(array $states): void
+	{
+		foreach ($states as $state) {
+			if ($state['failed'] || $state['external']) {
+				continue;
+			}
+
+			foreach ($state['renders'] as $render) {
+				if (!$render['own'] || $render['view'] === null) {
+					continue;
+				}
+
+				$this->formulaViews[$render['view']] = ($this->formulaViews[$render['view']] ?? false)
+					|| $render['conventional'];
+			}
+		}
 	}
 
 	/**
@@ -351,7 +397,9 @@ final class LifecycleSiteFacts
 
 	// A setFile() or a render with a file argument: a candidate of the view each path running it sends (of the way into
 	// the class it is, for a control), certain where every such path that renders ran it; of every view when every path
-	// that renders did. One run from outside is a candidate of no view that suppresses nothing.
+	// that renders did. It is the chosen file where a path running it renders it: a setFile() on the own template unless
+	// every path running it renders another file it sets later, a render or a file of another template object wherever
+	// it runs. One run from outside is a candidate of no view that is never chosen.
 
 	/**
 	 * @param Site $site
@@ -363,6 +411,8 @@ final class LifecycleSiteFacts
 	 */
 	private function fileSite(
 		bool $presenter,
+		string $id,
+		bool $own,
 		array $site,
 		array $states,
 		array $runs,
@@ -376,7 +426,7 @@ final class LifecycleSiteFacts
 			return;
 		}
 
-		/** @var array<string, array{scope: 'view'|'class'|'open', view: string|null, method: string|null, certain: bool, phases: array<MutationFact::PHASE_*, true>, ran: bool}> $groups */
+		/** @var array<string, array{scope: 'view'|'class'|'open', view: string|null, method: string|null, certain: bool, phases: array<MutationFact::PHASE_*, true>, ran: bool, chosen: bool}> $groups */
 		$groups = [];
 		$all = ['certain' => true, 'phases' => [], 'states' => 0];
 		$live = [];
@@ -404,6 +454,7 @@ final class LifecycleSiteFacts
 					'certain' => true,
 					'phases' => [],
 					'ran' => false,
+					'chosen' => false,
 				];
 			} elseif ($presenter && !$state['external']) {
 				$all['states']++;
@@ -424,6 +475,7 @@ final class LifecycleSiteFacts
 					'certain' => true,
 					'phases' => [],
 					'ran' => false,
+					'chosen' => false,
 				];
 			} else {
 				$key = 'entry:' . $state['entry'];
@@ -434,18 +486,31 @@ final class LifecycleSiteFacts
 					'certain' => true,
 					'phases' => [],
 					'ran' => false,
+					'chosen' => false,
 				];
 			}
 
 			$groups[$key]['certain'] = $groups[$key]['certain'] && $run !== null && $run['always'];
 			$groups[$key]['phases'] += $run['phases'] ?? [];
 			$groups[$key]['ran'] = $groups[$key]['ran'] || $run !== null;
+			$groups[$key]['chosen'] = $groups[$key]['chosen'] || (
+				$run !== null
+				&& !($presenter && $state['external'] && !$state['everyAction'] && !$state['creation'])
+				&& (!$own || self::rendersSite($id, $state))
+			);
 			if ($run !== null && $run['live']) {
 				$live[$key] = true;
 			}
 		}
 
-		if ($presenter && $all['states'] > 0 && $all['certain']) {
+		$everyViewChosen = true;
+		foreach ($groups as $key => $group) {
+			if (strncmp($key, 'view:', 5) === 0) {
+				$everyViewChosen = $everyViewChosen && $group['chosen'];
+			}
+		}
+
+		if ($presenter && $all['states'] > 0 && $all['certain'] && $everyViewChosen) {
 			foreach ($groups as $key => $_) {
 				if (strncmp($key, 'view:', 5) === 0) {
 					unset($groups[$key]);
@@ -459,6 +524,7 @@ final class LifecycleSiteFacts
 				'certain' => true,
 				'phases' => $all['phases'],
 				'ran' => true,
+				'chosen' => true,
 			]] + $groups;
 		}
 
@@ -484,6 +550,7 @@ final class LifecycleSiteFacts
 					: null,
 				'method' => $group['method'],
 				'unreachable' => $key !== 'class' && !isset($live[$key]),
+				'chosen' => $group['chosen'],
 			];
 		}
 
@@ -561,6 +628,29 @@ final class LifecycleSiteFacts
 			'certainty' => $certain ? Certainty::HAPPENS : Certainty::MAYBE,
 			'actions' => $actions,
 		];
+	}
+
+	// A path running a setFile() on the own template renders the file it set unless it renders only files set later.
+
+	/**
+	 * @param EndState $state
+	 */
+	private static function rendersSite(string $id, array $state): bool
+	{
+		$other = false;
+		foreach ($state['renders'] as $render) {
+			if (!$render['own']) {
+				continue;
+			}
+
+			if ($render['fileSite'] === $id) {
+				return true;
+			}
+
+			$other = true;
+		}
+
+		return !$other;
 	}
 
 	/**

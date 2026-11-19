@@ -50,6 +50,9 @@ final class LatteTraceHooks implements TraceHooks
 	// The file setFile() gave the renderer's own template on this path: paths setting different files stay apart.
 	public const VAR_FILE = 'file';
 
+	// The setFile() site (getSites()) that set the own template's file last, null for the file it was created with.
+	public const VAR_FILE_SITE = 'fileSite';
+
 	public const FILE_OPAQUE = "\0opaque";
 
 	// A render with a file argument: a lifecycle site linking that file without setting it.
@@ -190,7 +193,9 @@ final class LatteTraceHooks implements TraceHooks
 
 				$path = $effect['path'];
 				assert(is_string($path) || $path === null);
-				$state = $state->withVar(self::VAR_FILE, $path ?? self::FILE_OPAQUE);
+				$state = $state
+					->withVar(self::VAR_FILE, $path ?? self::FILE_OPAQUE)
+					->withVar(self::VAR_FILE_SITE, $frame->getFile() . "\0" . spl_object_id($stmt));
 
 				continue;
 			}
@@ -378,7 +383,14 @@ final class LatteTraceHooks implements TraceHooks
 
 				$domain = $domain->withRegistry($identity, $registry);
 
-				return $this->observed($domain, $identity, $state, is_string($file) ? $file : null, false);
+				return $this->observed(
+					$domain,
+					$identity,
+					$state,
+					is_string($file) ? $file : null,
+					false,
+					$effect['hasFile'] === true,
+				);
 		}
 	}
 
@@ -438,7 +450,8 @@ final class LatteTraceHooks implements TraceHooks
 		string $identity,
 		PathState $state,
 		?string $file,
-		bool $conventional
+		bool $conventional,
+		bool $explicit = false
 	): TemplateTraceState
 	{
 		$view = $state->hasVar(NetteModel::VAR_SENT) && $state->getVar(NetteModel::VAR_SENT) !== null
@@ -453,6 +466,9 @@ final class LatteTraceHooks implements TraceHooks
 			$file,
 			$conventional,
 			$domain->registry($identity),
+			!$explicit && $identity === TemplateTraceState::OWN && $state->hasVar(self::VAR_FILE_SITE)
+				? $state->getVar(self::VAR_FILE_SITE)
+				: null,
 		));
 	}
 
