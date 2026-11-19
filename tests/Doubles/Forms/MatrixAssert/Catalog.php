@@ -70,7 +70,7 @@ final class Catalog
 		$form->addInteger('a');
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, int|null>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, int|string|null>,
 			}
 			OUTPUT);
 	}
@@ -81,7 +81,7 @@ final class Catalog
 		$form->addFloat('a');
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, float|null>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, float|string|null>,
 			}
 			OUTPUT);
 	}

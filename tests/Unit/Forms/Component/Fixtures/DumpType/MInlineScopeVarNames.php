@@ -22,7 +22,7 @@ final class MInlineScopeVarNamesSingle extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{email: string, age: int|null}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{email: string, age: int|string|null}
 	}
 
 }

@@ -14,8 +14,8 @@ below appears as each input's second generic parameter; see the fixture for the 
 | C03 | addPassword('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: string} |
 | C04 | addTextArea('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: string} |
 | C05 | addEmail('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: string} |
-| C06 | addInteger('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: int\|null} |
-| C07 | addFloat('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: float\|null} |
+| C06 | addInteger('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: int\|string\|null} |
+| C07 | addFloat('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: float\|string\|null} |
 | C08 | addCheckbox('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: bool} |
 | C09 | addHidden('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: string\|null} |
 | C10 | addSelect('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: int\|string\|null} |
@@ -93,7 +93,7 @@ below appears as each input's second generic parameter; see the fixture for the 
 | ID | structure | Expected describe() |
 |----|-----------|---------------------|
 | X01 | addContainer('c'); $c->addText('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{c: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}} |
-| X02 | 3-level nested addContainer + leaf addInteger | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{b: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{c: int\|null}}} |
+| X02 | 3-level nested addContainer + leaf addInteger | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{a: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{b: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{c: int\|string\|null}}} |
 | X03 | addDynamic('d', fn(FormContainer $c) => $c->addText('a')) | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{d: array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>} |
 | X04 | addContainer('c') in if; $c->addText('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{c?: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}} |
 | X05 | addDynamic('d', $factory) where $factory is a variable (non-enumerable) | Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{d: array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{}>, …+unknown(non_enumerable_closure)} |

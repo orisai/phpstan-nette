@@ -35,7 +35,7 @@ final class MFormSetMappedTypeGetValues extends BaseFormControl
 		dumpType($this['form']->getValues()); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\Support\MappedFormDto
 		dumpType($this['form']->getValues()->name); // => string
 		dumpType($this['form']->getValues()->age); // => int|null
-		dumpType($this['form']->getValues(true)); // => array{name: string, age: int|null}
+		dumpType($this['form']->getValues(true)); // => array{name: string, age: int|string|null}
 	}
 
 }

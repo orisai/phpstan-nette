@@ -21,8 +21,8 @@ final class RuleCast
 		$native = new ApplicationForm();
 		$native->addInteger('i');
 
-		assertType('\'\'|int', $ruled['i']->getValue());
-		assertType('int|null', $native['i']->getValue());
+		assertType('int|string', $ruled['i']->getValue());
+		assertType('int|string|null', $native['i']->getValue());
 	}
 
 	public function integerEqualsAddIntegerViaGetValues(): void
@@ -33,22 +33,22 @@ final class RuleCast
 		$native = new ApplicationForm();
 		$native->addInteger('i');
 
-		assertType('\'\'|int', $ruled->getValues()->i);
-		assertType('int|null', $native->getValues()->i);
+		assertType('int|string', $ruled->getValues()->i);
+		assertType('int|string|null', $native->getValues()->i);
 	}
 
 	public function integerViaLegacyAlias(): void
 	{
 		$form = new ApplicationForm();
 		$form->addText('i')->addRule(Form::INTEGER);
-		assertType('\'\'|int', $form['i']->getValue());
+		assertType('int|string', $form['i']->getValue());
 	}
 
 	public function floatRule(): void
 	{
 		$form = new ApplicationForm();
 		$form->addText('f')->addRule(Form::Float);
-		assertType('\'\'|float', $form['f']->getValue());
+		assertType('float|string', $form['f']->getValue());
 	}
 
 	public function conditionalRuleWidens(): void
@@ -89,7 +89,7 @@ final class RuleCast
 		$form = new ApplicationForm();
 		$form->addText('x');
 		$form->addText('c')->addConditionOn($form['x'], Form::Equal, 1)->endCondition()->addRule(Form::Float);
-		assertType('\'\'|float', $form['c']->getValue());
+		assertType('float|string', $form['c']->getValue());
 	}
 
 	public function nestedConditionsClosedToRootThenRule(): void
@@ -103,7 +103,7 @@ final class RuleCast
 			->endCondition()
 			->endCondition()
 			->addRule(Form::Float);
-		assertType('\'\'|float|int', $form['c']->getValue());
+		assertType('float|int|string', $form['c']->getValue());
 	}
 
 	public function conditionalCastWidensInNestedContainer(): void
@@ -133,7 +133,7 @@ final class RuleCast
 	{
 		$form = new ApplicationForm();
 		$form->addText('i')->setNullable()->addRule(Form::Integer);
-		assertType('int|null', $form['i']->getValue());
+		assertType('int|string|null', $form['i']->getValue());
 	}
 
 	public function nullableRuledEqualsAddInteger(): void
@@ -144,15 +144,15 @@ final class RuleCast
 		$native = new ApplicationForm();
 		$native->addInteger('i');
 
-		assertType('int|null', $nullableRuled['i']->getValue());
-		assertType('int|null', $native['i']->getValue());
+		assertType('int|string|null', $nullableRuled['i']->getValue());
+		assertType('int|string|null', $native['i']->getValue());
 	}
 
 	public function requiredRuledDropsEmpty(): void
 	{
 		$form = new ApplicationForm();
 		$form->addText('i')->setRequired()->addRule(Form::Integer);
-		assertType('\'\'|int', $form['i']->getValue());
+		assertType('int|string', $form['i']->getValue());
 	}
 
 	public function separateStatementRuleEqualsInline(): void
@@ -160,7 +160,7 @@ final class RuleCast
 		$form = new ApplicationForm();
 		$d = $form->addText('d');
 		$d->addRule(Form::Integer);
-		assertType('\'\'|int', $form['d']->getValue());
+		assertType('int|string', $form['d']->getValue());
 	}
 
 	public function separateStatementConditionalRuleWidens(): void
@@ -179,7 +179,7 @@ final class RuleCast
 		$d = $form->addText('d');
 		$d->addConditionOn($form['x'], Form::Equal, 1)->addRule(Form::Integer);
 		$d->addRule(Form::Float);
-		assertType('\'\'|float|int', $form['d']->getValue());
+		assertType('float|int|string', $form['d']->getValue());
 	}
 
 	public function rulesVariableConditionalRuleWidens(): void
@@ -198,7 +198,7 @@ final class RuleCast
 		$c = $form->addText('i');
 		$rules = $c->getRules();
 		$rules->addRule(Form::Integer);
-		assertType('\'\'|int', $form['i']->getValue());
+		assertType('int|string', $form['i']->getValue());
 	}
 
 	public function separateStatementNullableEqualsInline(): void
@@ -260,7 +260,7 @@ final class RuleCast
 		$c = $form->addText('d');
 		$c->addRule(Form::Integer);
 		assertType('string', $form['c']->getValue());
-		assertType('\'\'|int', $form['d']->getValue());
+		assertType('int|string', $form['d']->getValue());
 	}
 
 	public function separateStatementControlEscapesToHelperOpens(): void
@@ -321,7 +321,7 @@ final class RuleCast
 		$c = $form->addText('c');
 		$d = $c;
 		$d->addRule(Form::Integer);
-		assertType('\'\'|int', $form['c']->getValue());
+		assertType('int|string', $form['c']->getValue());
 	}
 
 	public function conditionalBranchAliasFormatAppliesInBranchAndJoins(): void

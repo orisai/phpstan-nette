@@ -26,7 +26,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 		self::assertSame(
 			<<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  age: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, int|null>,
+			  age: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, int|string|null>,
 			  name: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  save: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			}

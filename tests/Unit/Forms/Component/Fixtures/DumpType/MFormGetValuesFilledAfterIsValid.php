@@ -28,7 +28,7 @@ final class MFormGetValuesFilledAfterIsValid extends BaseFormControl
 			dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{name: non-empty-string, age: int|null}
 		}
 
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{name: string, age: int|null}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{name: string, age: int|string|null}
 	}
 
 }

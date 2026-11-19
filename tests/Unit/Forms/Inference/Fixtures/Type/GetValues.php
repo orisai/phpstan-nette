@@ -36,7 +36,7 @@ final class GetValues
 	{
 		$form = new ApplicationForm();
 		$form->addInteger('p');
-		assertType('int|null', $form->getValues()->p);
+		assertType('int|string|null', $form->getValues()->p);
 	}
 
 	public function g3_05(): void

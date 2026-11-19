@@ -22,7 +22,7 @@ final class CatalogInvalidationTest extends FormsInvalidationMatrixCase
 						'ScratchRuleCatalog.php',
 						$this->catalogSource('float float'),
 					),
-					'expect' => array_merge($this->seedErrors(), [$this->catalogDump("''|float")]),
+					'expect' => array_merge($this->seedErrors(), [$this->catalogDump('float|string')]),
 					'reanalysed' => [
 						'ScratchCatalogControl.php',
 						'ScratchChildControl.php',
@@ -37,7 +37,7 @@ final class CatalogInvalidationTest extends FormsInvalidationMatrixCase
 				$scenario->write('ScratchRuleCatalog.php', $this->catalogSource('int integer'));
 				$scenario->write('ScratchCatalogControl.php', $this->catalogControlSource());
 			},
-			array_merge($this->seedErrors(), [$this->catalogDump("''|int")]),
+			array_merge($this->seedErrors(), [$this->catalogDump('int|string')]),
 		);
 	}
 

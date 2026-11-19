@@ -16,7 +16,7 @@ final class DeepNested
 		$b = $a->addContainer('b');
 		$b->addInteger('c');
 		assertType(
-			'Nette\Utils\ArrayHash{a: Nette\Utils\ArrayHash{b: Nette\Utils\ArrayHash{c: int|null}}}',
+			'Nette\Utils\ArrayHash{a: Nette\Utils\ArrayHash{b: Nette\Utils\ArrayHash{c: int|string|null}}}',
 			$form->getValues(),
 		);
 	}
@@ -27,7 +27,7 @@ final class DeepNested
 		$a = $form->addContainer('a');
 		$b = $a->addContainer('b');
 		$b->addInteger('c');
-		assertType('int|null', $form->getValues()->a->b->c);
+		assertType('int|string|null', $form->getValues()->a->b->c);
 	}
 
 	public function g7_03(): void
@@ -36,7 +36,7 @@ final class DeepNested
 		$a = $form->addContainer('a');
 		$b = $a->addContainer('b');
 		$b->addInteger('c');
-		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{b: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{c: int|null}}', $form['a']);
+		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{b: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{c: int|string|null+validated(int|null)}}', $form['a']);
 	}
 
 	public function g7_04(): void
@@ -54,7 +54,7 @@ final class DeepNested
 		$a = $form->addContainer('a');
 		$b = $a->addContainer('b');
 		$b->addInteger('c');
-		assertType('int|null', $form['a']['b']['c']->getValue());
+		assertType('int|string|null', $form['a']['b']['c']->getValue());
 	}
 
 	public function g7_06(): void
@@ -89,7 +89,7 @@ final class DeepNested
 	{
 		$form = new ApplicationForm();
 		$form->addDynamic('d', fn (FormContainer $c) => $c->addInteger('a'));
-		assertType('Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{a: int|null}>', $form->getValues()->d);
+		assertType('Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{a: int|string|null}>', $form->getValues()->d);
 	}
 
 }

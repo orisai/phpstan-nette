@@ -103,6 +103,22 @@ final class FormValuesParityTest extends BaseTestCase
 		);
 	}
 
+	public function testACastRuleCastsOnlyAValidValue(): void
+	{
+		self::assertSame(
+			['ruled' => '', 'native' => null, 'nativeFloat' => null],
+			ParityForms::castValuesAfterValidation(null),
+		);
+		self::assertSame(
+			['ruled' => 5, 'native' => 7, 'nativeFloat' => 1.5],
+			ParityForms::castValuesAfterValidation(['ruled' => '5', 'native' => '7', 'nativeFloat' => '1.5']),
+		);
+		self::assertSame(
+			['ruled' => 'x', 'native' => 'y', 'nativeFloat' => 'z'],
+			ParityForms::castValuesAfterValidation(['ruled' => 'x', 'native' => 'y', 'nativeFloat' => 'z']),
+		);
+	}
+
 	/**
 	 * @param array<string, mixed> $values
 	 * @return array<string, string>

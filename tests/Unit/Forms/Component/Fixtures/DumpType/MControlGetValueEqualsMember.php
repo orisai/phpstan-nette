@@ -33,7 +33,7 @@ final class MControlGetValueEqualsMember extends BaseFormControl
 	{
 		dumpType($this['form']['name']->getValue()); // => string
 		dumpType($this['form']['agree']->getValue()); // => bool
-		dumpType($this['form']['count']->getValue()); // => int|null
+		dumpType($this['form']['count']->getValue()); // => int|string|null
 		dumpType($this['form']['country']->getValue()); // => 1|2|null
 		dumpType($this['form']['bag']['inner']->getValue()); // => string
 	}

@@ -189,12 +189,12 @@ final class InvalidCodeDateFormat
 final class InvalidCodeRuleCast
 {
 
-	public function compareIntegerRuledToNonNumericAlwaysFalse(): void
+	public function compareIntegerRuledToNonNumericReachableBeforeValidation(): void
 	{
 		$form = new ApplicationForm();
 		$form->addText('i')->addRule(Form::Integer);
 		if ($form['i']->getValue() === 'notnum') {
-			echo 'unreachable';
+			echo 'reachable';
 		}
 	}
 

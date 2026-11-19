@@ -27,7 +27,7 @@ final class GetValuesArray
 	{
 		$form = new ApplicationForm();
 		$form->addInteger('p');
-		assertType('array{p: int|null}', $form->getValues(true));
+		assertType('array{p: int|string|null}', $form->getValues(true));
 	}
 
 	public function g4_04(): void

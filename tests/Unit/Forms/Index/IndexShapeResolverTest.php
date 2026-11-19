@@ -67,7 +67,7 @@ final class IndexShapeResolverTest extends FormShapeTestCase
 		self::assertShape($shape, <<<'OUTPUT'
 			Nette\Application\UI\Form{
 			  name: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  qty: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, int|null>,
+			  qty: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, int|string|null>,
 			}
 			OUTPUT);
 	}

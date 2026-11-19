@@ -1265,7 +1265,9 @@ The shape of a form — its children, their classes and values — is inferred w
   controls and buttons are handled
 - `onSuccess` and other callbacks – the form and `$values` parameters typed; in an `onClick` handler,
   `$button->getForm()` is the form the button was added to
-- validation – `setRequired()` and rules narrow values in `onSuccess` and after `isValid()`/`isSuccess()`
+- validation – `setRequired()` and rules narrow values in `onSuccess` and after `isValid()`/`isSuccess()`; an
+  `:integer`/`:float` rule (and `addInteger()`/`addFloat()`) converts the value only there, elsewhere it may still be the
+  submitted `string`
 - choice controls – `setItems()` narrows the value to the item keys
 - date controls – `setFormat()` selects the value type
 - upload controls – typed as the installed nette/forms returns them: once submitted (`onSuccess`, after

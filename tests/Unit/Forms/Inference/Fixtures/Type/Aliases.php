@@ -48,7 +48,7 @@ final class Aliases
 		$form = new ApplicationForm();
 		$a = $form->addContainer('a');
 		$a->addInteger('b');
-		assertType('int|null', $form->getUnsafeValues()->a->b);
+		assertType('int|string|null', $form->getUnsafeValues()->a->b);
 	}
 
 }

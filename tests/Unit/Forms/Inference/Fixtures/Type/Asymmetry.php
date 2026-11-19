@@ -143,7 +143,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a');
 		$form['a']->setValue('');
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_02(): void
@@ -151,7 +151,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a');
 		$form['a']->setValue(null);
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_03(): void
@@ -159,7 +159,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a');
 		$form['a']->setValue('5');
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_04(): void
@@ -167,7 +167,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a');
 		$form['a']->setValue(5);
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_05(): void
@@ -175,7 +175,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setRequired();
 		$form['a']->setValue('');
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_06(): void
@@ -183,7 +183,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setRequired();
 		$form['a']->setValue(null);
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_07(): void
@@ -191,7 +191,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setRequired();
 		$form['a']->setValue('5');
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_08(): void
@@ -199,7 +199,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setRequired();
 		$form['a']->setValue(5);
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_09(): void
@@ -207,7 +207,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setNullable();
 		$form['a']->setValue('');
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_10(): void
@@ -215,7 +215,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setNullable();
 		$form['a']->setValue(null);
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_11(): void
@@ -223,7 +223,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setNullable();
 		$form['a']->setValue('5');
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_12(): void
@@ -231,7 +231,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setNullable();
 		$form['a']->setValue(5);
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_13(): void
@@ -239,7 +239,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setNullable()->setRequired();
 		$form['a']->setValue('');
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_14(): void
@@ -247,7 +247,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setNullable()->setRequired();
 		$form['a']->setValue(null);
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_15(): void
@@ -255,7 +255,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setNullable()->setRequired();
 		$form['a']->setValue('5');
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_int_16(): void
@@ -263,7 +263,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setNullable()->setRequired();
 		$form['a']->setValue(5);
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_01(): void
@@ -271,7 +271,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a');
 		$form['a']->setValue('');
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_02(): void
@@ -279,7 +279,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a');
 		$form['a']->setValue(null);
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_03(): void
@@ -287,7 +287,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a');
 		$form['a']->setValue('1.5');
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_04(): void
@@ -295,7 +295,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a');
 		$form['a']->setValue(1.5);
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_05(): void
@@ -303,7 +303,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setRequired();
 		$form['a']->setValue('');
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_06(): void
@@ -311,7 +311,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setRequired();
 		$form['a']->setValue(null);
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_07(): void
@@ -319,7 +319,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setRequired();
 		$form['a']->setValue('1.5');
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_08(): void
@@ -327,7 +327,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setRequired();
 		$form['a']->setValue(1.5);
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_09(): void
@@ -335,7 +335,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setNullable();
 		$form['a']->setValue('');
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_10(): void
@@ -343,7 +343,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setNullable();
 		$form['a']->setValue(null);
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_11(): void
@@ -351,7 +351,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setNullable();
 		$form['a']->setValue('1.5');
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_12(): void
@@ -359,7 +359,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setNullable();
 		$form['a']->setValue(1.5);
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_13(): void
@@ -367,7 +367,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setNullable()->setRequired();
 		$form['a']->setValue('');
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_14(): void
@@ -375,7 +375,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setNullable()->setRequired();
 		$form['a']->setValue(null);
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_15(): void
@@ -383,7 +383,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setNullable()->setRequired();
 		$form['a']->setValue('1.5');
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_float_16(): void
@@ -391,7 +391,7 @@ final class Asymmetry
 		$form = new ApplicationForm();
 		$form->addFloat('a')->setNullable()->setRequired();
 		$form['a']->setValue(1.5);
-		assertType('float|null', $form['a']->getValue());
+		assertType('float|string|null', $form['a']->getValue());
 	}
 
 	public function g11_cb_01(): void
@@ -1076,14 +1076,14 @@ final class Asymmetry
 	{
 		$form = new ApplicationForm();
 		$form->addInteger('a');
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_req_04(): void
 	{
 		$form = new ApplicationForm();
 		$form->addInteger('a')->setRequired();
-		assertType('int|null', $form['a']->getValue());
+		assertType('int|string|null', $form['a']->getValue());
 	}
 
 	public function g11_req_05(): void

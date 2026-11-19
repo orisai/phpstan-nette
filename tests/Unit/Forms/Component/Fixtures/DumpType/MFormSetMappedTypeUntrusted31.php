@@ -25,7 +25,7 @@ final class MFormSetMappedTypeUntrusted31 extends BaseFormControl
 
 	public function go(): void
 	{
-		dumpType($this['form']->getUntrustedValues()); // => Nette\Utils\ArrayHash{name: string, age: int|null}
+		dumpType($this['form']->getUntrustedValues()); // => Nette\Utils\ArrayHash{name: string, age: int|string|null}
 		dumpType($this['form']->getUntrustedValues(null)); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\Support\MappedFormDto
 	}
 

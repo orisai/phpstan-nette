@@ -33,7 +33,7 @@ final class Nested
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    b: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      c: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, int|null>,
+			      c: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, int|string|null>,
 			    },
 			  },
 			}

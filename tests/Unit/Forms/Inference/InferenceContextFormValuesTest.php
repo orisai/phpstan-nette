@@ -34,7 +34,7 @@ final class InferenceContextFormValuesTest extends InferenceRuleTest
 					25,
 				],
 				[
-					'Nette\Utils\ArrayHash{name: string, age: int|null}',
+					'Nette\Utils\ArrayHash{name: string, age: int|string|null}',
 					29,
 				],
 			],

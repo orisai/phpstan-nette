@@ -335,7 +335,7 @@ item):
 | F1 | fixed in 7b30e4c (per-version expectations) |
 | F2 | fixed in 56808f5 |
 | F3 | fixed in 10d5d11 |
-| F4 | decision |
+| F4 | fixed: outside a validated context an `:integer`/`:float` rule, `addInteger()` and `addFloat()` add `string` (ruling 2026-11-19); the mapped-type check compares the validated type |
 | F5 | fixed in 1317c3f (closures; a first-class callable handler is not recognised for `onClick[] =` either) |
 | F6 | fixed in 3a185e9 |
 | F7 | fixed in c8043c6 |
