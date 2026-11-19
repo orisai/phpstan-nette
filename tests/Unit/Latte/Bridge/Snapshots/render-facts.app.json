@@ -15290,6 +15290,125 @@
         "lifecycleTraced": false,
         "unsentSetups": []
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\CompleteTemplatePresenter": {
+        "assignments": {
+            "completed": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/CompleteTemplatePresenter.php",
+                        "line": 23
+                    }
+                ]
+            },
+            "shown": {
+                "typeString": "'default'",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/CompleteTemplatePresenter.php",
+                        "line": 17
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/CompleteTemplatePresenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/CompleteTemplatePresenter.php",
+                        "line": 15
+                    }
+                ],
+                "sources": [
+                    "renderDefault"
+                ]
+            }
+        },
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\CompleteTemplatePresenter",
+                    "line": null
+                }
+            ],
+            "missing": [],
+            "existenceSet": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\CompleteTemplatePresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "completed": {
+                        "always": true,
+                        "type": "1",
+                        "reason": null
+                    },
+                    "shown": {
+                        "always": true,
+                        "type": "'default'",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true,
+        "unsentSetups": []
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\DetectedCsrfPresenter": {
         "assignments": {
             "shown": {
