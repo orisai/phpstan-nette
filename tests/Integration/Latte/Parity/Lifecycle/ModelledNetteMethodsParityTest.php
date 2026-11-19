@@ -5,10 +5,12 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle;
 use Latte\Engine;
 use Nette\Application\AbortException;
 use Nette\Application\BadRequestException;
+use Nette\Application\PresenterFactory;
 use Nette\Application\Response;
 use Nette\Application\Responses\JsonResponse;
 use Nette\Application\Responses\RedirectResponse;
 use Nette\Application\Responses\TextResponse;
+use Nette\Application\Routers\SimpleRouter;
 use Nette\Application\UI\Link;
 use Nette\Application\UI\Presenter;
 use Nette\Application\UI\Template;
@@ -134,6 +136,25 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 		if ($response instanceof TextResponse) {
 			self::assertNotInstanceOf(Template::class, $response->getSource());
 		}
+	}
+
+	// detectedCsrf() redirects to the current link, or fails the request when there is none to make.
+	public function testDetectedCsrfRedirectsAndRendersNothing(): void
+	{
+		self::assertTrue((new NetteModel())->models(new ReflectionMethod(Presenter::class, 'detectedCsrf')));
+
+		$factory = new PresenterFactory();
+		$factory->setMapping(
+			['*' => 'Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\*ProbePresenter'],
+		);
+		$presenter = $this->createPresenter($factory, new SimpleRouter());
+
+		$presenter->hooks['action'] = static function (LifecycleProbePresenter $p): void {
+			$p->detectedCsrf();
+		};
+
+		self::assertInstanceOf(RedirectResponse::class, $this->runPresenter($presenter));
+		self::assertFalse($this->renderMethodDispatched($presenter, 'renderProbe'));
 	}
 
 	public function testErrorThrows(): void

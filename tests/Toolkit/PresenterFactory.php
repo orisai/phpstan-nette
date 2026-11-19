@@ -2,9 +2,11 @@
 
 namespace Tests\OriPhpstan\Nette\Toolkit;
 
+use Nette\Application\IPresenterFactory;
 use Nette\Application\UI\Presenter;
 use Nette\Application\UI\TemplateFactory;
 use Nette\Http;
+use Nette\Routing\Router;
 use ReflectionMethod;
 use ReflectionNamedType;
 
@@ -19,7 +21,9 @@ final class PresenterFactory
 	public static function inject(
 		Presenter $presenter,
 		?Http\IRequest $httpRequest = null,
-		?TemplateFactory $templateFactory = null
+		?TemplateFactory $templateFactory = null,
+		?IPresenterFactory $presenterFactory = null,
+		?Router $router = null
 	): Presenter
 	{
 		$httpRequest ??= new Http\Request(new Http\UrlScript('http://localhost/'));
@@ -28,6 +32,8 @@ final class PresenterFactory
 			Http\IRequest::class => $httpRequest,
 			Http\IResponse::class => new Http\Response(),
 			TemplateFactory::class => $templateFactory,
+			IPresenterFactory::class => $presenterFactory,
+			Router::class => $router,
 		];
 
 		$arguments = [];

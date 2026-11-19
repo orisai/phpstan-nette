@@ -375,7 +375,7 @@ base class declares) or a traced value is handed to it, unless a tested model an
 Models are pinned against the installed vendor: `ModelledNetteMethodsParityTest` runs a real presenter — the methods the
 model takes as changing no template (`link()`, `getParameter()`, `redrawControl()`, `getComponent()`, …) leave the sent
 template's parameters and filters as they are, the responses it aborts with (`redirectUrl()`, `sendJson()`,
-`sendPayload()`, `sendResponse()`, `terminate()`) render nothing, `error()` throws, `sendTemplate()` sends the template
+`sendPayload()`, `sendResponse()`, `terminate()`, `detectedCsrf()`) render nothing, `error()` throws, `sendTemplate()` sends the template
 it is given — next to the lifecycle parity tests (`ViewMutationParityTest`: `setView()`, `changeAction()`; `SetFileParityTest`;
 `LifecycleStepsParityTest`: the constructor, the inject methods, `checkRequirements()`, `afterRender()`, `switch()`, a
 control's signal).
@@ -459,7 +459,8 @@ of every body entered or followed (added to the facts' read set).
 models the vendor calls a body does not enter: `setView()` and `changeAction()` set the view (and the action) of the
 path, a dynamic argument an unknown one; `switch()` (3.2+) aborts to a re-dispatch; `sendTemplate()` aborts with the
 template sent (with an explicit template, with another response); `redirect()`, `redirectPermanent()`,
-`redirectUrl()`, `forward()`, `sendResponse()`, `sendJson()`, `sendPayload()` and `terminate()` abort with a response
+`redirectUrl()`, `forward()`, `sendResponse()`, `sendJson()`, `sendPayload()`, `terminate()` and `detectedCsrf()` (a
+`redirect('this')`, or `error()` without a link) abort with a response
 that renders nothing; `error()` and PHPStan's `earlyTerminatingMethodCalls` (of a vendor method) throw. It decides a
 condition on the presenter's own action or view — `$this->action`, `$this->view`, `getAction()` (without the
 fully-qualified flag), `getView()`, compared (`===`, `==`, `!==`, `!=`) with a literal, `in_array()` with a literal
