@@ -328,6 +328,11 @@ marks as used:
   ($service) { $service->__construct(...); $service->setBar(...); })`);
 - static calls (`Foo::method(...)`), skipping special class names (`self`/`static`/`parent`).
 
+shipmonk/dead-code-detector's own `NetteUsageProvider` (1.2+) can also mark the constructors of the services it finds
+in NEON files (its `containerNeonPaths` option); with both on, a constructor is marked used twice, which is harmless.
+`DicUsageProvider` reads the compiled containers instead, so it also covers services an extension or a factory
+defines. It stays compatible with the detector's 0.15 line and is activated by including `config/dic-dead-code.neon`.
+
 This replaces a blanket `#^Unused ...__construct$#` ignore that would otherwise suppress *every*
 unused-constructor finding project-wide. Consumers include it through `config/dic-dead-code.neon`,
 which is kept out of `extension.neon` so that shipmonk/dead-code-detector stays optional. The provider
