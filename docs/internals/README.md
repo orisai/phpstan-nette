@@ -256,9 +256,9 @@ component-model majors reads the installed declaration (`ComponentModelAccessDyn
 Latte 3.0 with nette/application and nette/forms 3.1 is allowed by the guard but not covered by CI. `lowest` resolves
 the floors `composer.json` declares — Latte 2.11.7, nette/application and nette/forms 3.1.15, phpstan/phpstan 2.3.6 on
 PHP 7.4 — which are the lowest versions the suite passes on: raise a floor rather than let the `lowest` suite fail. A
-test whose expectation needs a newer PHPStan skips by capability (e.g.
-`BootstrapFilesRunner::mergeNewAutoloadFunctions()`, `decimal-int-string` typing) or by version
-(`InstalledVersionsGuard::requirePhpstan()`, e.g. the forms-helper string arguments printed differently before 2.2.9).
+test whose expectation needs a newer PHPStan than the floor skips by capability (e.g.
+`BootstrapFilesRunner::mergeNewAutoloadFunctions()`, `decimal-int-string` typing) or branches on
+`InstalledVersionsGuard::satisfies('phpstan/phpstan', …)`.
 The `nikic/php-parser` floor (require-dev) follows the php-parser the lowest PHPStan phar bundles, as PHPUnit loads the
 vendor copy first.
 
