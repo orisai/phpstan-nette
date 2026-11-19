@@ -32,10 +32,12 @@ use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\AbstractActionlessHooksPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryChildPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryMiddleFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BranchFilesPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ChangeActionPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConcreteActionlessHooksPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConditionalAfterUnconditionalPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConditionalCertaintyPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConstructorViewPresenter;
@@ -140,6 +142,8 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\NamespacedBaseCont
 use function array_column;
 use function array_keys;
 use function array_map;
+use function array_unique;
+use function array_values;
 use function basename;
 use function dirname;
 use function explode;
@@ -147,6 +151,7 @@ use function implode;
 use function ksort;
 use function realpath;
 use function sort;
+use const SORT_REGULAR;
 
 final class RenderFactsAssemblerTest extends PHPStanTestCase
 {
@@ -1632,6 +1637,27 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 			'gone',
 			'App/unreachable-file.latte',
 		));
+	}
+
+	// An abstract presenter no action names runs the path of an action nothing names as a concrete one does, and a
+	// redirect lowers nothing of what the paths sending a template register (ruling 2026-11-19).
+	public function testAnAbstractPresenterRunsThePathOfAnActionNothingNamesAsAConcreteOneDoes(): void
+	{
+		$described = [];
+		foreach ([AbstractActionlessHooksPresenter::class, ConcreteActionlessHooksPresenter::class] as $class) {
+			$assignments = [];
+			foreach ($this->walk()->factsFor($class)->getAssignments() as $name => $assignment) {
+				$assignments[$name] = $assignment->getCertainty();
+			}
+
+			ksort($assignments);
+			$described[] = $assignments;
+		}
+
+		self::assertSame(
+			[['shared' => Certainty::HAPPENS, 'started' => Certainty::HAPPENS]],
+			array_values(array_unique($described, SORT_REGULAR)),
+		);
 	}
 
 	public function testNonLifecycleReachableSetFileFallsToOutsidePhaseAndStaysEffective(): void

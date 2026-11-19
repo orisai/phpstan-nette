@@ -95,7 +95,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   path writing it rather than traced as an action of its own; the template class and the control `createTemplate()`
   is given are read off the methods the trace runs, and the render facts follow no call of their own; whether a view
   reaches the template file resolution for `orisai.nette.latte.templateMissing` is read off the paths that send its
-  template, replacing the collector of always-terminating render methods
+  template, replacing the collector of always-terminating render methods; an abstract presenter no action names runs
+  the path of an action nothing names as a concrete one does, and a path that redirects takes no part in the
+  class-wide join of what the renderer registers
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included
