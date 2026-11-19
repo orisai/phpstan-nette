@@ -3,11 +3,14 @@
 namespace Tests\OriPhpstan\Nette\Unit\Dic\DeadCode;
 
 use LogicException;
+use Nette\DI\Compiler;
 use Nette\DI\Container;
+use Nette\DI\Extensions\DIExtension;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\AlphaOnlyService;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\AlphaVariant;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\BarService;
@@ -51,6 +54,38 @@ final class ContainerUsageExtractorTest extends BaseTestCase
 
 		self::assertArrayNotHasKey(ImportedService::class, $usages);
 		self::assertArrayNotHasKey(Container::class, $usages);
+	}
+
+	// nette/di 3.2.4+ on PHP 8.4 builds a lazy service as a ghost whose initializer constructs and sets it up.
+
+	/**
+	 * @requires PHP >= 8.4
+	 */
+	public function testALazyServiceIsConstructedAndSetUpInItsGhostInitializer(): void
+	{
+		InstalledVersionsGuard::requireNetteLine('nette/di', '>=3.2.4');
+		$compiler = new Compiler();
+		$compiler->addExtension('di', new DIExtension());
+		$compiler->addConfig([
+			'di' => ['lazy' => true],
+			'services' => [
+				'foo' => FooService::class,
+				'setup' => ['factory' => SetupService::class, 'setup' => ['setDependency']],
+				'bar' => BarService::class,
+			],
+		]);
+		$code = '<?php ' . $compiler->setClassName('LazyGhostContainer')->compile();
+		self::assertStringContainsString('newLazyGhost', $code);
+
+		[$base, $file] = $this->writeTempContainerFile($code);
+		try {
+			$usages = (new ContainerUsageExtractor())->extractFromFile($file);
+		} finally {
+			$this->deleteTempContainerFile($base, $file);
+		}
+
+		self::assertArrayHasKey('setdependency', $usages[SetupService::class] ?? []);
+		self::assertArrayHasKey('__construct', $usages[BarService::class] ?? []);
 	}
 
 	public function testUnparseableFileThrows(): void
