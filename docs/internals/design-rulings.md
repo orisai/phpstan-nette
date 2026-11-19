@@ -271,6 +271,30 @@ all of 2026-11-19.
 - **PHP 8.5 and 8.6 are supported versions.** CI runs them, and PHP's minor versions are rows of the supported-versions
   table its guard reads.
 
+## Form values
+
+The owner's answers to the forms decisions of the version review round, all of 2026-11-20.
+
+- **`addInteger()` and `addFloat()` read `int|string` and `float|string` outside a validated context**, as an
+  `:integer` or `:float` rule does: the cast runs only while the form validates.
+- **`getValues()` where the form is not valid is reported.** Inside an `onError` or `onValidate` handler and inside a
+  rule callback, `getValues()` and `getValues(Dto::class)` warn (on an invalid form) or throw (during validation); the
+  tip says to use `getUntrustedValues()`.
+- **A mapping is checked against the context it runs in.** In a validated context the mapped type is compared with the
+  validated type. Outside it, a mapping to a DTO whose native property types the unvalidated value does not fit is
+  reported, because it throws `TypeError`, with a tip to take the array or `ArrayHash` values instead; the untrusted
+  values (`getUntrustedValues(Dto::class)`) are never cast, and an empty optional value (`''`) is not an `int`.
+  Outside a validated context the properties are not assumed to be set: a typed property without default a mapping
+  leaves uninitialized is reported, as the runtime leaves it (pinned per nette/forms line first).
+- **PHPDoc property types of a mapped type are checked under their own identifier.** Nette enforces only native types:
+  a value its PHPDoc type forbids does not throw, the object just holds it, so it is a separate, weaker finding than the
+  runtime failure.
+- **Writes are tracked, and a write wider than the control accepts is reported.** `setDefaults()`/`setValues()` on a
+  form or container the shape sees widen the unvalidated read of each control they name, as `setDefaultValue()` and
+  `setValue()` do. A default or value whose type the control does not accept is reported — a write the runtime rejects
+  under one identifier, a write it accepts but the read type does not allow under a weaker one, like a property default
+  its PHPDoc forbids; a write on some paths only is the "possibly" variant.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,
