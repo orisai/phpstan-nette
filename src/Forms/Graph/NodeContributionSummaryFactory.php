@@ -36,6 +36,7 @@ use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
@@ -627,6 +628,7 @@ final class NodeContributionSummaryFactory
 		$itemsUnknown = false;
 		$ruleCast = null;
 		$enumRuleValues = [];
+		$writtenTypes = [];
 		$conditionalCastReadTypes = [];
 
 		foreach ($this->collectModifiers($statement, $node, $extraChains) as $modifier) {
@@ -642,7 +644,14 @@ final class NodeContributionSummaryFactory
 			$conditional = $modifier['certainty'] !== Certainty::HAPPENS;
 			$unconditional = $modifier['depth'] === 0 && !$conditional;
 			$method = $modifier['method'];
-			if ($method === 'setNullable') {
+			if ($method === 'setDefaultValue' || $method === 'setValue') {
+				$arg = $call->getArgs()[0]->value ?? null;
+				if ($arg !== null) {
+					$writtenTypes[] = $this->readsBodyBoundVariable($arg, $bodyBoundNames)
+						? new MixedType()
+						: $scope->getType($arg);
+				}
+			} elseif ($method === 'setNullable') {
 				$arg = $call->getArgs()[0]->value ?? null;
 				if ($this->readsBodyBoundVariable($arg, $bodyBoundNames)) {
 					// The shared scope cannot type a body-bound argument: nullable-unknown
@@ -786,6 +795,19 @@ final class NodeContributionSummaryFactory
 
 		foreach ($enumRuleValues as $enumValues) {
 			$resolution = $this->applyEnumRule($resolution, $enumValues);
+		}
+
+		if (
+			$writtenTypes !== []
+			&& $resolution->getKind() === ControlValueResolution::KIND_VALUE
+			&& in_array($resolution->getAcceptedSetSpec(), ['text', 'integer', 'float', 'hidden'], true)
+		) {
+			// a text control keeps a written default as it is (an int stays an int) until a submission replaces it
+			$extra = $resolution->getUnvalidatedExtra();
+			$written = TypeCombinator::removeNull(TypeCombinator::union(...$writtenTypes));
+			$resolution = $resolution->withUnvalidatedExtra(
+				$extra === null ? $written : TypeCombinator::union($extra, $written),
+			);
 		}
 
 		if ($explicitOmitted === true || ($explicitOmitted === null && $disabled)) {

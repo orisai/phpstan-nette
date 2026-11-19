@@ -1447,6 +1447,11 @@ final class FormShapeAnalyzer
 		$rootStmts = $ctx->getRootStmts();
 
 		$factoryArg = $this->replicatorFactoryArg($taggedNode, $factoryArgPosition);
+		$replacedFactoryArg = $this->lastSetFactoryArg($expr, $followingStmts);
+		if ($replacedFactoryArg !== false) {
+			$factoryArg = $replacedFactoryArg;
+		}
+
 		$ownShape = $this->composeReplicatorOwnShape(
 			$expr,
 			$taggedNode,
@@ -1573,6 +1578,42 @@ final class FormShapeAnalyzer
 			),
 			$ownClassName,
 		);
+	}
+
+	/**
+	 * Kdyby\Replicator\Container::setFactory() replaces the row factory: the factory of the last call on the captured
+	 * replicator, null (unknown) when a call runs only on some path, false when nothing replaces it.
+	 *
+	 * @param array<Node\Stmt> $followingStmts
+	 * @return Expr|false|null
+	 */
+	private function lastSetFactoryArg(Expr $expr, array $followingStmts)
+	{
+		if (!$expr instanceof Assign || !$expr->var instanceof Variable || !is_string($expr->var->name)) {
+			return false;
+		}
+
+		$name = $expr->var->name;
+		$isSetFactory = static fn (Node $node): bool => $node instanceof MethodCall
+				&& $node->var instanceof Variable
+				&& $node->var->name === $name
+				&& $node->name instanceof Identifier
+				&& $node->name->toLowerString() === 'setfactory';
+		$found = false;
+		foreach ($followingStmts as $stmt) {
+			if ($stmt instanceof Expression && $isSetFactory($stmt->expr)) {
+				assert($stmt->expr instanceof MethodCall);
+				$found = $stmt->expr->getArgs()[0]->value ?? null;
+
+				continue;
+			}
+
+			if ((new NodeFinder())->findFirst($stmt, $isSetFactory) !== null) {
+				return null;
+			}
+		}
+
+		return $found;
 	}
 
 	/**

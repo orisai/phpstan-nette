@@ -3,8 +3,14 @@
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures;
 
 use Closure;
+use Kdyby\Replicator\Container as Replicator;
+use Nette\Forms\Container;
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form;
+use function array_keys;
+use function array_map;
+use function assert;
+use function iterator_to_array;
 
 final class ParityForms
 {
@@ -120,6 +126,39 @@ final class ParityForms
 		$form->addRadioList('size', null, ['s' => 'S', 1 => 'One']);
 
 		return (string) $form['size']->getControlPart($key)->getAttribute('value');
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public static function replicatorRowAfterSetFactory(): array
+	{
+		$form = new Form();
+		$replicator = new Replicator(static function (Container $row): void {
+			$row->addText('first');
+		});
+		$form['rows'] = $replicator;
+		$replicator->setFactory(static function (Container $row): void {
+			$row->addText('second');
+		});
+		$row = $replicator[0];
+		assert($row instanceof Container);
+
+		return array_map('strval', array_keys(iterator_to_array($row->getComponents())));
+	}
+
+	/**
+	 * @return array<mixed>
+	 */
+	public static function defaultsReadBack(): array
+	{
+		$form = new Form();
+		$form->addText('count')->setDefaultValue(5);
+		$form->addHidden('id');
+		$form->addInteger('age');
+		$form->setDefaults(['id' => 3, 'age' => '7']);
+
+		return $form->getValues('array');
 	}
 
 }
