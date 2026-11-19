@@ -240,8 +240,10 @@ all of 2026-11-19.
   them.
 - **A request may or may not end in `canonicalize()`, `lastModified()` and `restoreRequest()`.** Both outcomes are
   paths.
-- **The switch limit stays at 5.** It guards the loop of `switch()`, which re-dispatches the same presenter instance
-  with its state; `forward()` creates a new presenter and is not followed.
+- **The switch limit stays at 5, and the difference is documented.** It guards the loop of `switch()`, which
+  re-dispatches the same presenter instance with its state; `forward()` creates a new presenter and is not followed.
+  The documentation states plainly that the trace follows at most 5 `switch()` hops where nette/application 3.3 allows
+  20 at runtime, and why.
 - **The presenter events run at their points.** `onStartup`, `onRender` and `onShutdown` handlers run where `run()`
   fires them. Handlers wired in the DI container belong to a bridge between the application and the DI analysis that
   depends on both, while neither depends on the other.
@@ -250,9 +252,11 @@ all of 2026-11-19.
   arguments, when the trace sees the fire; otherwise it stays a possible later arm.
 - **A cast rule casts only where the form validated.** Outside a validated context the type of an `:integer` or
   `:float` rule is widened by `string`.
-- **Uploads are typed per version.** From nette/forms 3.2 an upload is `FileUpload`, `FileUpload|null` with
-  `setNullable()`. An unsubmitted multi-upload returning one empty `FileUpload` is documented as a difference, not
-  modelled.
+- **Uploads are typed per version, the multi-upload included.** From nette/forms 3.2 an upload is `FileUpload`,
+  `FileUpload|null` with `setNullable()`. A multi-upload reads what `UploadControl::getValue()` really returns there: the
+  list of `FileUpload` when submitted, the single empty `FileUpload` when nothing was and it is not nullable, `null` with
+  `setNullable()`; nette/forms 3.1 keeps its own behaviour. The oddity is documented as a framework difference
+  (2026-11-19, superseding the same day's "documented, not modelled").
 - **`Form::Enum` narrows, and an unknown choice part key is reported** (`getControlPart()`/`getLabelPart()`, nette/forms
   3.3).
 - **A default reads back as written, and a replicator's last `setFactory()` is its row factory.**
