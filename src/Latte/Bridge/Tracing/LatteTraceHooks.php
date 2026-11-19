@@ -876,7 +876,9 @@ final class LatteTraceHooks implements TraceHooks
 		PathState $state
 	): ?PathState
 	{
-		return null;
+		// a first-party object firing events is followed, so a handler code the trace reads appends to it runs where it
+		// fires
+		return $this->events->declaresFirstPartyEvents($class) ? $state : null;
 	}
 
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState

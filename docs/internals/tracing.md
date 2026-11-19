@@ -634,8 +634,13 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   end; a state left after the last hop is not traced further. `forward()` creates a new presenter and is not followed.
 - `onStartup`, `onRender` and `onShutdown` run where `Presenter::run()` fires them (`Composer::fireEvent()`,
   `LifecycleOrderParityTest`), but only the handlers the presenter's own first-party bodies append, each an arm the
-  request may skip; handlers the DI container or other code appends are not run, and a closure handler's parameters
-  are not bound to the fired arguments (use `$this`).
+  request may skip, bound to the fired arguments; handlers the DI container or other code appends are not run.
+- A SmartObject event (`$this->onChange($x)`) runs the handlers its class appends and those code the trace reads
+  appends to the firing object (`$widget->onChange[] = …`, held in the object's field: only an object of a first-party
+  class declaring an event is followed for this), each an arm the path may skip, bound to the fired arguments. A handler
+  appended by code the trace does not read — a presenter appending to a component's event while the component's own
+  render is traced — does not run where the component fires it; such a handler stays the callback arm
+  `SignalWiring` gives every handler a class appends to another object, which also keeps a handler that ran at a fire.
 - An AJAX request rendering snippets sends its response inside `run()`, before `onShutdown` and `shutdown()`; the trace
   renders every path after `shutdown()`, so what `shutdown()` sets reaches the snippets too.
 - `canonicalize()`, `lastModified()` and `restoreRequest()` may send a response or let the request run on, and both

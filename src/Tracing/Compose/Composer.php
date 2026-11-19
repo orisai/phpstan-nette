@@ -764,7 +764,8 @@ final class Composer
 			&& ($this->declaresNever($target) || $this->hooks->terminates($target, $receiver, $frame));
 	}
 
-	// The paths on which the call hands over a traced value, and those on which it does not.
+	// The paths on which the call hands over a traced value, or calls an object holding a handler whose body the trace
+	// reads (an event it fires runs the handler), and those on which it does not.
 
 	/**
 	 * @param list<PathState> $states
@@ -775,7 +776,7 @@ final class Composer
 		$handing = [];
 		$passing = [];
 		foreach ($states as $state) {
-			if ($this->hooks->handsOver($call, $frame, $state)) {
+			if ($this->hooks->handsOver($call, $frame, $state) || $this->holdsReadHandler($call, $frame, $state)) {
 				$handing[] = $state;
 			} else {
 				$passing[] = $state;
@@ -785,8 +786,32 @@ final class Composer
 		return [$handing, $passing];
 	}
 
-	// An event of the receiver: each handler known runs as an arm the path may skip, and the handlers appended by code
-	// the trace does not read are handed the arguments - the receiver only when an argument is it.
+	private function holdsReadHandler(CallLike $call, Frame $frame, PathState $state): bool
+	{
+		if (!$call instanceof MethodCall && !$call instanceof NullsafeMethodCall) {
+			return false;
+		}
+
+		foreach (Values::of($call->var, $frame, $state, $this->hooks) as $object => $_) {
+			if (!ValueId::isAllocation($object)) {
+				continue;
+			}
+
+			foreach ($state->fields($object) as $held) {
+				foreach ($held as $id => $__) {
+					if (ValueId::isCallable($id) && $state->field($id, Values::READABLE) !== []) {
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	// An event of the receiver: each handler known runs as an arm the path may skip - those its class appends and those
+	// code the trace reads appends to the object (held in its field) - and the handlers appended by code the trace does
+	// not read are handed the arguments, the receiver only when an argument is it.
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall $call
@@ -799,7 +824,7 @@ final class Composer
 			return null;
 		}
 
-		$states = $this->handlers($handlers, $call, $frame, $states);
+		$states = $this->appendedHandlers($handlers, $call, $frame, $this->handlers($handlers, $call, $frame, $states));
 
 		$arguments = [];
 		foreach ($call->getArgs() as $arg) {
@@ -807,6 +832,68 @@ final class Composer
 		}
 
 		return $this->opaque($call, OpaqueCall::UNRESOLVED, null, $arguments, $frame, $states);
+	}
+
+	/**
+	 * @param list<array{Expr, Frame}> $own
+	 * @param MethodCall|NullsafeMethodCall $call
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function appendedHandlers(array $own, $call, Frame $frame, array $states): array
+	{
+		if (!$call->name instanceof Identifier) {
+			return $states;
+		}
+
+		$event = $call->name->toString();
+		$ownNodes = [];
+		foreach ($own as [$handler]) {
+			$ownNodes[spl_object_id($handler)] = true;
+		}
+
+		$reason = sprintf('in a handler of %s, which the event may not run', $frame->label());
+		$hidden = "\0handlers:" . spl_object_id($call);
+		$out = [];
+		foreach ($states as $state) {
+			$ids = [];
+			foreach (Values::of($call->var, $frame, $state, $this->hooks) as $object => $_) {
+				if (!ValueId::isAllocation($object)) {
+					continue;
+				}
+
+				foreach ($state->field($object, $event) as $id => $__) {
+					if (
+						ValueId::isCallable($id)
+						&& isset($this->callables[$id])
+						&& !isset($ownNodes[spl_object_id($this->callables[$id][0])])
+					) {
+						$ids[$id] = true;
+					}
+				}
+			}
+
+			if ($ids === []) {
+				$out[] = $state;
+
+				continue;
+			}
+
+			$flow = $this->runCallableValue(
+				new Variable($hidden),
+				$call,
+				$call->getArgs(),
+				false,
+				$reason,
+				$frame,
+				[$state->withLocal($frame->activation(), $hidden, $ids)],
+			);
+			foreach ($flow->states(Flow::NEXT) as $ran) {
+				$out[] = $ran->withLocal($frame->activation(), $hidden, []);
+			}
+		}
+
+		return $out;
 	}
 
 	/**
@@ -821,13 +908,7 @@ final class Composer
 		foreach ($handlers as [$handler, $written]) {
 			$joined = Flow::of($states);
 			if ($handler instanceof Closure || $handler instanceof ArrowFunction) {
-				$flow = $this->invokeClosure(
-					$handler,
-					$written->getLexicalClass(),
-					$written->getFile(),
-					$states,
-					$written,
-				);
+				$flow = $this->runClosure($handler, $written, null, $call, $frame, $states);
 				foreach ($flow->buckets() as $bucket) {
 					$joined->addAll(Flow::NEXT, $flow->states($bucket), $reason);
 				}

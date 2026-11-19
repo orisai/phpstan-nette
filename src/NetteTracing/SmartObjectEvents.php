@@ -23,7 +23,8 @@ use function array_shift;
 // nette/utils' SmartObject events: `$this->onChange(...$args)` is no method but runs every handler the public
 // `$onChange` property holds with the arguments given (SmartObject::__call(), ObjectHelpers::hasProperty()). The
 // handlers a class's own first-party bodies append (`$this->onChange[] = function () {…}`, a first-class callable, a
-// callable array) are known; others are appended by code the trace does not read and are handed only the arguments.
+// callable array) are known, and Composer runs those code the trace reads appends to an object it follows (a first-party
+// class declaring an event, `declaresFirstPartyEvents()`); others are handed only the arguments.
 // SmartObjectEventsParityTest runs it.
 final class SmartObjectEvents
 {
@@ -58,6 +59,22 @@ final class SmartObjectEvents
 		$property = $native->getProperty($name);
 
 		return $property->isPublic() && !$property->isStatic() && self::usesSmartObject($native);
+	}
+
+	public function declaresFirstPartyEvents(ClassReflection $class): bool
+	{
+		foreach ($class->getNativeReflection()->getProperties() as $property) {
+			$file = $property->getDeclaringClass()->getFileName();
+			if (
+				$file !== false
+				&& $this->boundary->isFirstParty($file)
+				&& $this->isEvent($class, $property->getName())
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
