@@ -225,7 +225,7 @@ final class StatementMentions
 
 		if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
 			$this->noteCall($node);
-			$this->walk($node->var, $node->isFirstClassCallable(), $conditional);
+			$this->walk($node->var, $node->isPartialFunctionApplication(), $conditional);
 			$this->name($node->name, $conditional);
 			$this->arguments($node, $conditional);
 			$this->value($node, $escape);
@@ -603,7 +603,7 @@ final class StatementMentions
 
 	private function arguments(CallLike $call, bool $conditional): void
 	{
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return;
 		}
 

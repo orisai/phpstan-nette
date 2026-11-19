@@ -235,7 +235,7 @@ final class RegistrationRecognizer
 			if (
 				$expr instanceof MethodCall
 				&& $expr->name instanceof Identifier
-				&& !$expr->isFirstClassCallable()
+				&& !$expr->isPartialFunctionApplication()
 				&& (
 					RegisteringMethodName::matches($expr->name->toString())
 					|| $this->literalAccess($expr) !== null
@@ -282,7 +282,7 @@ final class RegistrationRecognizer
 
 			// A first-class callable passes no argument here; a later invocation with the
 			// form escapes through the walk's argument-pass detection instead.
-			if ($call->isFirstClassCallable()) {
+			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
 
@@ -378,7 +378,7 @@ final class RegistrationRecognizer
 		}
 
 		foreach ($finder->findInstanceOf($stmts, MethodCall::class) as $call) {
-			if (!$call->name instanceof Identifier || $call->isFirstClassCallable()) {
+			if (!$call->name instanceof Identifier || $call->isPartialFunctionApplication()) {
 				continue;
 			}
 
@@ -521,7 +521,7 @@ final class RegistrationRecognizer
 		}
 
 		foreach ($finder->findInstanceOf($stmts, MethodCall::class) as $call) {
-			if (!$call->name instanceof Identifier || $call->isFirstClassCallable()) {
+			if (!$call->name instanceof Identifier || $call->isPartialFunctionApplication()) {
 				continue;
 			}
 
@@ -546,7 +546,7 @@ final class RegistrationRecognizer
 		}
 
 		foreach ($finder->findInstanceOf($stmts, CallLike::class) as $call) {
-			if ($call->isFirstClassCallable()) {
+			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
 
@@ -741,7 +741,7 @@ final class RegistrationRecognizer
 	{
 		$handOvers = [];
 		foreach ($finder->findInstanceOf($stmts, CallLike::class) as $call) {
-			if ($call->isFirstClassCallable()) {
+			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
 
@@ -999,7 +999,7 @@ final class RegistrationRecognizer
 			$expr instanceof MethodCall
 			&& $expr->name instanceof Identifier
 			&& $expr->name->toString() === 'getComponent'
-			&& !$expr->isFirstClassCallable()
+			&& !$expr->isPartialFunctionApplication()
 		) {
 			$args = $expr->getArgs();
 

@@ -76,7 +76,7 @@ final class ComponentNameRegistrationRule implements Rule
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
-		if (!$this->enabled || !$node->name instanceof Identifier || $node->isFirstClassCallable()) {
+		if (!$this->enabled || !$node->name instanceof Identifier || $node->isPartialFunctionApplication()) {
 			return [];
 		}
 

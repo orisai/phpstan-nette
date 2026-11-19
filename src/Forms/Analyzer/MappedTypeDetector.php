@@ -70,7 +70,7 @@ final class MappedTypeDetector
 	{
 		if (
 			!$call->name instanceof Identifier
-			|| $call->isFirstClassCallable()
+			|| $call->isPartialFunctionApplication()
 			|| $call->name->toString() !== 'setMappedType'
 			|| !$call->var instanceof Variable
 			|| $call->var->name !== $varName

@@ -120,7 +120,7 @@ final class ContainerRegistrationDetector
 
 		// A first-class callable REFERENCES the adder without running it; whatever registers does so
 		// wherever the callable is later invoked, which is not this body.
-		if (!$this->isThis($node->var) || !$node->name instanceof Identifier || $node->isFirstClassCallable()) {
+		if (!$this->isThis($node->var) || !$node->name instanceof Identifier || $node->isPartialFunctionApplication()) {
 			return null;
 		}
 

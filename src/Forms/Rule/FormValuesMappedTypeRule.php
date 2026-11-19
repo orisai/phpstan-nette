@@ -104,7 +104,7 @@ final class FormValuesMappedTypeRule implements Rule
 			return [];
 		}
 
-		if ($node->isFirstClassCallable()) {
+		if ($node->isPartialFunctionApplication()) {
 			return [];
 		}
 

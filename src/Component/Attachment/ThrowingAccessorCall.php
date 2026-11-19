@@ -50,7 +50,7 @@ final class ThrowingAccessorCall
 			return true;
 		}
 
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return false;
 		}
 

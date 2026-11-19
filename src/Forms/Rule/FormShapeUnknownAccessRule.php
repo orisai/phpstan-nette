@@ -95,7 +95,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		if ($node->isFirstClassCallable()) {
+		if ($node->isPartialFunctionApplication()) {
 			return [];
 		}
 

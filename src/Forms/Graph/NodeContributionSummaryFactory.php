@@ -184,7 +184,7 @@ final class NodeContributionSummaryFactory
 		$opKind = $tagged->getOperationKind();
 		$nodeId = $tagged->getNodeId();
 
-		if (($node instanceof MethodCall || $node instanceof NullsafeMethodCall) && $node->isFirstClassCallable()) {
+		if (($node instanceof MethodCall || $node instanceof NullsafeMethodCall) && $node->isPartialFunctionApplication()) {
 			return new NodeContributionSummary(
 				$nodeId,
 				NodeContributionSummary::OP_ADD,
@@ -624,7 +624,7 @@ final class NodeContributionSummaryFactory
 			$call = $modifier['call'];
 			// A first-class callable in the chain does not run the modifier; it closes over
 			// the control — the same escape as an aliased control, so the slot opens.
-			if ($call->isFirstClassCallable()) {
+			if ($call->isPartialFunctionApplication()) {
 				return $this->openEscapedControl($resolution);
 			}
 

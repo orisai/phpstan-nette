@@ -40,7 +40,7 @@ final class ExistenceCheckMarkingNodeVisitor extends NodeVisitorAbstract
 			$node->var->setAttribute(self::ATTRIBUTE, true);
 		} elseif (
 			($node instanceof MethodCall || $node instanceof NullsafeMethodCall)
-			&& !$node->isFirstClassCallable()
+			&& !$node->isPartialFunctionApplication()
 			&& $node->name instanceof Identifier
 			&& $node->name->toString() === 'removeComponent'
 		) {

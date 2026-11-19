@@ -601,7 +601,7 @@ final class FormShapeAnalyzer
 			return false;
 		}
 
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return false;
 		}
 
@@ -667,7 +667,7 @@ final class FormShapeAnalyzer
 		if ($stmt instanceof Expression && $stmt->expr instanceof FuncCall) {
 			$directCallee = $stmt->expr->name;
 			if (
-				!$stmt->expr->isFirstClassCallable()
+				!$stmt->expr->isPartialFunctionApplication()
 				&& ($directCallee instanceof Closure || $directCallee instanceof ArrowFunction)
 				&& $this->byRefMutatesForm($directCallee, $trackedName, $recordsByNode)
 			) {
@@ -867,7 +867,7 @@ final class FormShapeAnalyzer
 	{
 		$vars = [];
 		foreach ((new NodeFinder())->findInstanceOf([$stmt], FuncCall::class) as $call) {
-			if ($call->isFirstClassCallable()) {
+			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
 
@@ -891,7 +891,7 @@ final class FormShapeAnalyzer
 		// may run anywhere later.
 		foreach ($finder->findInstanceOf([$stmt], FuncCall::class) as $call) {
 			if (
-				$call->isFirstClassCallable()
+				$call->isPartialFunctionApplication()
 				&& $call->name instanceof Variable
 				&& $call->name->name === $varName
 			) {
@@ -2169,7 +2169,7 @@ final class FormShapeAnalyzer
 	private function chainLeaksVariable(Expr $expr, string $controlVar, array $rulesVars): bool
 	{
 		foreach (MethodChainSpine::calls($expr) as $call) {
-			if ($call->isFirstClassCallable()) {
+			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
 
@@ -3360,7 +3360,7 @@ final class FormShapeAnalyzer
 		$expr = $stmt->expr;
 
 		return ($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
-			&& !$expr->isFirstClassCallable()
+			&& !$expr->isPartialFunctionApplication()
 			&& $expr->var instanceof Variable
 			&& $expr->var->name === $trackedName
 			&& $expr->name instanceof Identifier
@@ -3811,7 +3811,7 @@ final class FormShapeAnalyzer
 		$expr = $stmt->expr;
 		if (
 			(!$expr instanceof MethodCall && !$expr instanceof NullsafeMethodCall)
-			|| $expr->isFirstClassCallable()
+			|| $expr->isPartialFunctionApplication()
 			|| !$expr->var instanceof Variable
 			|| $expr->var->name !== $trackedName
 			|| !$expr->name instanceof Identifier
@@ -4170,7 +4170,7 @@ final class FormShapeAnalyzer
 			&& ltrim($expr->class->toString(), '\\') === \Closure::class
 			&& $expr->name instanceof Identifier
 			&& $expr->name->toString() === 'fromCallable'
-			&& !$expr->isFirstClassCallable()
+			&& !$expr->isPartialFunctionApplication()
 		) {
 			$args = $expr->getArgs();
 
@@ -4221,7 +4221,7 @@ final class FormShapeAnalyzer
 				: $this->callees->methodNodeOf($class, $method->value);
 		}
 
-		if ($expr instanceof MethodCall && $expr->isFirstClassCallable() && $expr->name instanceof Identifier) {
+		if ($expr instanceof MethodCall && $expr->isPartialFunctionApplication() && $expr->name instanceof Identifier) {
 			$class = $this->callableTargetClass($expr->var);
 
 			return $class === null ? null : $this->callees->methodNodeOf($class, $expr->name->toString());
@@ -4229,7 +4229,7 @@ final class FormShapeAnalyzer
 
 		if (
 			$expr instanceof StaticCall
-			&& $expr->isFirstClassCallable()
+			&& $expr->isPartialFunctionApplication()
 			&& $expr->name instanceof Identifier
 			&& $expr->class instanceof Node\Name
 		) {
@@ -4388,7 +4388,7 @@ final class FormShapeAnalyzer
 				|| $n instanceof FuncCall,
 		) as $call) {
 			assert($call instanceof CallLike);
-			if ($call->isFirstClassCallable()) {
+			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
 
@@ -4504,7 +4504,7 @@ final class FormShapeAnalyzer
 			$stmt,
 			static fn (Node $n): bool => $n instanceof FuncCall
 				&& $n->name instanceof Closure
-				&& !$n->isFirstClassCallable(),
+				&& !$n->isPartialFunctionApplication(),
 		) as $call) {
 			if (!$call instanceof FuncCall || !$call->name instanceof Closure) {
 				continue;

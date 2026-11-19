@@ -935,7 +935,7 @@ final class AssignedValueTyper
 	 */
 	private static function argumentSources(CallLike $call): array
 	{
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return [];
 		}
 

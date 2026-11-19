@@ -440,7 +440,7 @@ final class AttachmentTraceHooks implements TraceHooks
 
 	private function keepsArguments(FuncCall $call): bool
 	{
-		if (!$call->name instanceof Name || $call->isFirstClassCallable()) {
+		if (!$call->name instanceof Name || $call->isPartialFunctionApplication()) {
 			return false;
 		}
 
@@ -603,7 +603,7 @@ final class AttachmentTraceHooks implements TraceHooks
 			&& isset(ParentAccessors::methodNames()[$call->name->toString()]);
 		if (
 			$accessor
-			&& !$call->isFirstClassCallable()
+			&& !$call->isPartialFunctionApplication()
 			&& $frame->getCallSite() === ''
 			&& $frame->getFile() === $this->entryFile
 			&& $frame->getNode()->getStartFilePos() === $this->entryPosition
@@ -720,7 +720,7 @@ final class AttachmentTraceHooks implements TraceHooks
 	 */
 	private function transition(ReflectionMethod $target, $call, Frame $frame, PathState $state): PathState
 	{
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return $state;
 		}
 
@@ -863,7 +863,7 @@ final class AttachmentTraceHooks implements TraceHooks
 			$handed[] = $call->name;
 		}
 
-		if (!$call->isFirstClassCallable()) {
+		if (!$call->isPartialFunctionApplication()) {
 			foreach ($call->getArgs() as $arg) {
 				$handed[] = $arg->value;
 			}

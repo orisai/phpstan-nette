@@ -48,7 +48,7 @@ final class LatteDiagnosticRule implements Rule
 		}
 
 		$argCount = count($node->getArgs());
-		if ($node->isFirstClassCallable() || $argCount < 2 || $argCount > 3) {
+		if ($node->isPartialFunctionApplication() || $argCount < 2 || $argCount > 3) {
 			return [$this->buildInternalError($node)];
 		}
 

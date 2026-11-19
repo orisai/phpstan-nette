@@ -35,7 +35,7 @@ final class CallableCreation
 		}
 
 		if ($expr instanceof CallLike) {
-			return !$expr instanceof New_ && $expr->isFirstClassCallable();
+			return !$expr instanceof New_ && $expr->isPartialFunctionApplication();
 		}
 
 		return $expr instanceof Array_ && self::methodArray($expr) !== null;

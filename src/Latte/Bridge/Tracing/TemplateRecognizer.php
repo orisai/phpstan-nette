@@ -339,7 +339,7 @@ final class TemplateRecognizer
 				);
 		}
 
-		if ($expr instanceof FuncCall && $expr->isFirstClassCallable()) {
+		if ($expr instanceof FuncCall && $expr->isPartialFunctionApplication()) {
 			return $expr->name instanceof Name
 				? $this->functionFilterTarget(
 					$expr->name->toString(),
@@ -348,7 +348,7 @@ final class TemplateRecognizer
 				: $untyped;
 		}
 
-		if ($expr instanceof StaticCall && $expr->isFirstClassCallable()) {
+		if ($expr instanceof StaticCall && $expr->isPartialFunctionApplication()) {
 			$className = $expr->class instanceof Name
 				? $this->callableClassName(new ClassConstFetch($expr->class, 'class'), $entryClass, $declaringClass)
 				: null;
@@ -358,7 +358,7 @@ final class TemplateRecognizer
 				: $this->methodFilterTarget($className, $expr->name->toString(), true, $readSet);
 		}
 
-		if ($expr instanceof MethodCall && $expr->isFirstClassCallable()) {
+		if ($expr instanceof MethodCall && $expr->isPartialFunctionApplication()) {
 			$class = $this->classOfReceiverExpr($expr->var, $entryClass, $declaringClass);
 
 			return $class === null || !$expr->name instanceof Identifier

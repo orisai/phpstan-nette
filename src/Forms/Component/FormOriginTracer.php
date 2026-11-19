@@ -201,7 +201,7 @@ final class FormOriginTracer
 
 				// A first-class callable lets the method run later with arbitrary arguments,
 				// so no canonical origin chain can be claimed.
-				if ($call->isFirstClassCallable()) {
+				if ($call->isPartialFunctionApplication()) {
 					return null;
 				}
 

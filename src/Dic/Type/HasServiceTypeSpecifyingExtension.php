@@ -54,7 +54,7 @@ final class HasServiceTypeSpecifyingExtension implements MethodTypeSpecifyingExt
 		return $this->registry->isActive()
 			&& ($context->true() || $context->false())
 			&& strtolower($methodReflection->getName()) === 'hasservice'
-			&& !$node->isFirstClassCallable()
+			&& !$node->isPartialFunctionApplication()
 			&& $node->getArgs() !== [];
 	}
 

@@ -57,7 +57,7 @@ final class TagCallRule implements Rule
 			return [];
 		}
 
-		if ($node->isFirstClassCallable()) {
+		if ($node->isPartialFunctionApplication()) {
 			return [];
 		}
 

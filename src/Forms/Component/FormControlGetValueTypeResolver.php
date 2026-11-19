@@ -62,7 +62,7 @@ final class FormControlGetValueTypeResolver implements ExpressionTypeResolverExt
 			!$expr instanceof MethodCall
 			|| !$expr->name instanceof Identifier
 			|| $expr->name->toString() !== 'getValue'
-			|| $expr->isFirstClassCallable()
+			|| $expr->isPartialFunctionApplication()
 			|| $expr->getArgs() !== []
 		) {
 			return null;

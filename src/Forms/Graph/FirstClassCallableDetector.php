@@ -23,7 +23,7 @@ final class FirstClassCallableDetector
 	{
 		return (new NodeFinder())->findFirst(
 			$node,
-			static fn (Node $n): bool => $n instanceof CallLike && $n->isFirstClassCallable(),
+			static fn (Node $n): bool => $n instanceof CallLike && $n->isPartialFunctionApplication(),
 		) !== null;
 	}
 
@@ -32,7 +32,7 @@ final class FirstClassCallableDetector
 		foreach ((new NodeFinder())->find(
 			$node,
 			static fn (Node $n): bool => ($n instanceof MethodCall || $n instanceof NullsafeMethodCall)
-				&& $n->isFirstClassCallable(),
+				&& $n->isPartialFunctionApplication(),
 		) as $call) {
 			assert($call instanceof MethodCall || $call instanceof NullsafeMethodCall);
 			$root = MethodChainSpine::rootReceiver($call);

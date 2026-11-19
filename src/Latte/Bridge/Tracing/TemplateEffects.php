@@ -1200,7 +1200,7 @@ final class TemplateEffects
 	private function passedByReference(string $name, array $stmts, Frame $frame, array &$readSet): bool
 	{
 		foreach (BodyNodes::find($stmts, static fn (Node $node): bool => $node instanceof Expr\CallLike) as $call) {
-			if (!$call instanceof Expr\CallLike || $call->isFirstClassCallable()) {
+			if (!$call instanceof Expr\CallLike || $call->isPartialFunctionApplication()) {
 				continue;
 			}
 
@@ -1461,7 +1461,7 @@ final class TemplateEffects
 		array &$readSet
 	): array
 	{
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return [];
 		}
 
@@ -1473,7 +1473,7 @@ final class TemplateEffects
 			if ($method === 'sendtemplate') {
 				$sent = $argument;
 			} elseif ($method === 'sendresponse' && $argument instanceof New_ && $this->isTextResponse($argument)) {
-				$sent = $argument->isFirstClassCallable() ? null : ($argument->getArgs()[0]->value ?? null);
+				$sent = $argument->isPartialFunctionApplication() ? null : ($argument->getArgs()[0]->value ?? null);
 			}
 
 			$render = $sent === null ? null : $this->stringRender($sent, $frame, $state);
@@ -1520,7 +1520,7 @@ final class TemplateEffects
 		) as $call) {
 			if (
 				$call instanceof MethodCall
-				&& !$call->isFirstClassCallable()
+				&& !$call->isPartialFunctionApplication()
 				&& ($call->getArgs()[0]->value ?? null) === $new
 				&& $this->isRenderer($call->var, $frame, $state)
 			) {
@@ -1948,7 +1948,7 @@ final class TemplateEffects
 			$values[] = $call->name;
 		}
 
-		if (!$call->isFirstClassCallable()) {
+		if (!$call->isPartialFunctionApplication()) {
 			foreach ($call->getArgs() as $arg) {
 				$values[] = $arg->value;
 			}

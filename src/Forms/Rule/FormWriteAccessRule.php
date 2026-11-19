@@ -53,7 +53,7 @@ final class FormWriteAccessRule implements Rule
 			return [];
 		}
 
-		if ($node->isFirstClassCallable()) {
+		if ($node->isPartialFunctionApplication()) {
 			return [];
 		}
 
