@@ -35,6 +35,15 @@ final class FormValuesParityTest extends BaseTestCase
 		);
 	}
 
+	public function testANestedContainerMapsItselfInTheCrateAndTheArrayView(): void
+	{
+		$values = ParityForms::nestedMappedContainer();
+
+		self::assertInstanceOf(ArrayHash::class, $values['object']);
+		self::assertInstanceOf(ParityValuesDto::class, $values['object']['person']);
+		self::assertInstanceOf(ParityValuesDto::class, $values['array']['person']);
+	}
+
 	/**
 	 * @requires PHP >= 8.1
 	 */

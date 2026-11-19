@@ -1591,6 +1591,13 @@ $this['form']->getValues(true);   // => array{name: string, age: int|null}
 // an explicit null applies it on every version:
 $this['form']->getUntrustedValues();     // => MappedFormDto on 3.2+, ArrayHash{name: string, age: int|null} on 3.1
 $this['form']->getUntrustedValues(null); // => MappedFormDto
+
+// A nested container's own setMappedType() maps its part of the crate and of the array view alike (Nette hands the
+// child the parent's property type, which a crate has none of):
+$person = $form->addContainer('person');
+$person->setMappedType(MappedFormDto::class);
+$form->getValues()->person;          // => MappedFormDto
+$form->getValues('array')['person']; // => MappedFormDto
 ```
 
 ---
