@@ -11,11 +11,21 @@ new release, and the findings of the last review.
 
 One row per line of a package: the lowest release the library supports (what `composer.json` allows, the
 configuration guard's version rows aside) and the newest release whose changes were reviewed against the library.
-A line is the `major.minor` series that receives releases on its own. `–` marks a line `composer.json` allows but no
+A line is the `major.minor` series that receives releases on its own. PHP is checked per minor version: its patch
+releases are not reviewed, so its rows name the minor as the newest checked and the guard compares the minor only;
+CI runs every checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6). `–` marks a line `composer.json` allows but no
 profile installs and nobody reviewed: installing it fails the guard.
 
 | Package | Line | Lowest supported | Newest checked | Checked on |
 |---|---|---|---|---|
+| `php` | 7.4 | 7.4.0 | 7.4 | 2026-11-19 |
+| `php` | 8.0 | 8.0.0 | – | – |
+| `php` | 8.1 | 8.1.0 | – | – |
+| `php` | 8.2 | 8.2.0 | – | – |
+| `php` | 8.3 | 8.3.0 | 8.3 | 2026-11-19 |
+| `php` | 8.4 | 8.4.0 | 8.4 | 2026-11-19 |
+| `php` | 8.5 | 8.5.0 | 8.5 | 2026-11-19 |
+| `php` | 8.6 | 8.6.0 | 8.6 | 2026-11-19 |
 | `phpstan/phpstan` | 2.3 | 2.3.6 | 2.3.6 | 2026-11-17 |
 | `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.15 | 2026-11-18 |
 | `nikic/php-parser` | 5.9 | 5.9.0 | 5.9.0 | 2026-11-18 |
@@ -336,7 +346,7 @@ item):
 | P6 | the `$names` map fixed in 0045698, `PsrContainer::get()` typed; `getServiceDescriptors()`: closed, no action (ruling 2026-11-19) |
 | P3 | the floor is 2.3.6 and the 2.3.5-only branches are gone (ruling 2026-11-19); the 2.3.6 APIs were not adopted where they would not simplify anything yet |
 | P8 | closed, no change (ruling 2026-11-19); the `containerNeonPaths` overlap is described in dic.md |
-| P9 | see below |
+| P9 | closed: descriptions would need text for every option and nothing exports the schema (ruling 2026-11-19 allows it) |
 | P7 | fixed in 3525475 |
 
 Implemented in this review:

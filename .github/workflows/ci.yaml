@@ -66,12 +66,16 @@ jobs:
       github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
 
-    # src/ must parse on the oldest supported PHP, except the Latte 3 adapter: Latte 3 needs PHP 8.
+    # src/ must parse on the oldest supported PHP, except the Latte 3 adapter: Latte 3 needs PHP 8; and on the newest ones.
     strategy:
       matrix:
         include:
           - operating-system: "ubuntu-latest"
             php-version: "7.4"
+          - operating-system: "ubuntu-latest"
+            php-version: "8.5"
+          - operating-system: "ubuntu-latest"
+            php-version: "8.6"
 
     steps:
       - name: "Checkout"
@@ -253,6 +257,15 @@ jobs:
           - operating-system: "ubuntu-latest"
             profile: "latte30"
             php-version: "8.4"
+            experimental: false
+          # The newest set on the PHPs above orisai/coding-standard's ceiling (8.4), which php-next ignores there.
+          - operating-system: "ubuntu-latest"
+            profile: "php-next"
+            php-version: "8.5"
+            experimental: false
+          - operating-system: "ubuntu-latest"
+            profile: "php-next"
+            php-version: "8.6"
             experimental: false
 
     steps:
