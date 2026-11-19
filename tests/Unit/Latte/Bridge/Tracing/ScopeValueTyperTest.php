@@ -4,6 +4,13 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing;
 
 use Closure;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
+use PHPStan\Analyser\ExpressionResultStorage;
+use PHPStan\Analyser\InternalStatementResult;
+use PHPStan\Analyser\MutatingScope;
+use PHPStan\Analyser\NodeScopeResolver;
+use PHPStan\Analyser\ValueDependencyCollector;
+use PHPStan\Dependency\DependencyResolver;
+use PHPStan\Dependency\ResolvedDependencies;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\ArrayType;
@@ -19,6 +26,9 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\UnionType;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function class_exists;
+use function method_exists;
+use function property_exists;
 
 final class ScopeValueTyperTest extends PHPStanTestCase
 {
@@ -58,6 +68,37 @@ final class ScopeValueTyperTest extends PHPStanTestCase
 				),
 			),
 		);
+	}
+
+	// The PHPStan internals the per-body scope pass reaches (docs/internals/supported-versions.md lists them for the
+	// review of a release): a release dropping one fails here, not as a template typed mixed.
+	public function testThePhpstanInternalsThePassReachesExist(): void
+	{
+		$methods = [
+			NodeScopeResolver::class => [
+				'processStmtNodesInternal',
+				'processFileNodes',
+				'suspendNodeGatherers',
+				'restoreNodeGatherers',
+			],
+			MutatingScope::class => ['toWalkScope', 'pushExpressionResultStorage', 'popExpressionResultStorage', 'enterTrait'],
+			InternalStatementResult::class => ['getDependencies'],
+			DependencyResolver::class => ['resolveFileDependencies'],
+			ResolvedDependencies::class => ['getFileDependencies', 'getUsedTraitFileDependencies', 'getClassReflections'],
+			ValueDependencyCollector::class => ['startFile', 'finishFile', 'noteClassDependency', 'getExtension'],
+			TypeStringResolver::class => ['resolve'],
+		];
+		foreach ($methods as $class => $names) {
+			foreach ($names as $name) {
+				self::assertTrue(method_exists($class, $name), $class . '::' . $name . '()');
+			}
+		}
+
+		foreach (['analysedFile', 'values', 'dependents', 'dependedOnClasses', 'collectedDataRuleValues'] as $property) {
+			self::assertTrue(property_exists(ValueDependencyCollector::class, $property), $property);
+		}
+
+		self::assertTrue(class_exists(ExpressionResultStorage::class));
 	}
 
 }
