@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge;
 
+use Composer\Autoload\ClassLoader;
 use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
 use Nette\Utils\Json;
@@ -13,6 +14,7 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LocatedMailerLocator;
@@ -25,7 +27,7 @@ use function is_array;
 use function is_string;
 use function ksort;
 use function realpath;
-use function str_replace;
+use function strtr;
 use const SORT_STRING;
 
 /**
@@ -77,7 +79,8 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 
 		$library = self::real(__DIR__ . '/../../../..');
 		$snapshot = __DIR__ . '/Snapshots/render-facts.' . $corpus . '.json';
-		$actual = self::relativized($facts, $library);
+		$vendor = self::real(dirname((string) (new ReflectionClass(ClassLoader::class))->getFileName(), 2));
+		$actual = self::relativized($facts, [$vendor => '%root%/vendor', $library => '%root%']);
 		if (getenv('UPDATE_SNAPSHOTS') === '1') {
 			FileSystem::write($snapshot, Json::encode($actual, Json::PRETTY) . "\n");
 		}
@@ -156,12 +159,13 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 
 	/**
 	 * @param mixed $value
+	 * @param array<string, string> $roots
 	 * @return mixed
 	 */
-	private static function relativized($value, string $library)
+	private static function relativized($value, array $roots)
 	{
 		if (is_string($value)) {
-			return str_replace($library, '%root%', $value);
+			return strtr($value, $roots);
 		}
 
 		if (!is_array($value)) {
@@ -170,10 +174,7 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 
 		$relativized = [];
 		foreach ($value as $key => $item) {
-			$relativized[is_string($key) ? str_replace($library, '%root%', $key) : $key] = self::relativized(
-				$item,
-				$library,
-			);
+			$relativized[is_string($key) ? strtr($key, $roots) : $key] = self::relativized($item, $roots);
 		}
 
 		return $relativized;
