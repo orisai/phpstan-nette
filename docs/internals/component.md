@@ -81,8 +81,15 @@ accessor: `link()`, `isLinkCurrent()`, `redirect()`, `redirectPermanent()` and `
 `getParameterId()` and `getSnippetId()` call `getUniqueId()`. Whether one throws is the accessor's answer for the
 receiver, so a presenter, which answers both itself, is silent; the tip names the accessor and offers no no-throw
 spelling. `lazyLink()` defers the call and stays out, as does `getTemplate()`, which reaches `getPresenter()` only
-without a template factory. The `$presenter` property, read through SmartObject, is not covered yet: the trace judges
-method calls only. The freshness test re-derives the second table the same way.
+without a template factory. The freshness test re-derives the second table the same way.
+
+A SmartObject magic property reads its getter (`ObjectHelpers::getMagicProperties()`: a `@property`, `@property-read`
+or `@property-deprecated` tag of the class, a trait or an ancestor, read through `get…()` or `is…()`), and
+`MagicProperties` reads the same tags: `$presenter` (`getPresenter()`), `$linkCurrent` (`isLinkCurrent()`) and the `$form`
+of a form control or container (`getForm()`) throw on a detached component like their getter, reported as "Reading
+$presenter always throws …". The trace runs the getter where the property is read (`TraceHooks::magicGetter()`, which the
+attachment domain answers and the core does not interpret), so the read is judged as the call is; the freshness test pins
+each property's getter and its throw per line.
 
 Nette **overrides** several of these to stop throwing — `Nette\Forms\Form::getForm()` and
 `Presenter::getPresenter()` / `getPresenterIfExists()` / `getUniqueId()` all answer themselves — and

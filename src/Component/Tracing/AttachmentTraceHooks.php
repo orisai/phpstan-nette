@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tracing;
 use Nette\ComponentModel\Container as ModelContainer;
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
+use OriPhpstan\Nette\Component\Attachment\MagicProperties;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
@@ -594,6 +595,11 @@ final class AttachmentTraceHooks implements TraceHooks
 		}
 
 		return $state->withDomain(self::domain($state)->withAllocated($id));
+	}
+
+	public function magicGetter(ClassReflection $class, string $property): ?string
+	{
+		return MagicProperties::getter($class, $property);
 	}
 
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState

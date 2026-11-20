@@ -331,7 +331,7 @@ item):
 | N6 | fixed in 795ab69 (`actions`; the other arguments depend on the request) |
 | N7 | fixed in 6610597 (class-wide, as the default layout: each literal layout is a candidate list, `false` none, a dynamic one an opaque) |
 | N8 | `getComponentTree()` is not typed (ruling 2026-11-19, the typing of 2724367 removed); `getComponents()` with a truthy recursive flag or filter type on component-model 4 reported (`GetComponentsArgumentsRule`) |
-| N9 | methods fixed in 7d687c6 (second table); the `$presenter` property: open, what it needs is in follow-ups.md (Component attachment) |
+| N9 | methods fixed in 7d687c6 (second table); the `$presenter`, `$linkCurrent` and `$form` magic properties fixed (`MagicProperties`, `TraceHooks::magicGetter()`) |
 | F1 | fixed in 7b30e4c (per-version expectations) |
 | F2 | fixed in 56808f5 |
 | F3 | fixed in 10d5d11 |

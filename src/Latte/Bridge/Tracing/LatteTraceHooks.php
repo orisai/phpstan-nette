@@ -904,6 +904,11 @@ final class LatteTraceHooks implements TraceHooks
 		return $this->events->declaresFirstPartyEvents($class) ? $state : null;
 	}
 
+	public function magicGetter(ClassReflection $class, string $property): ?string
+	{
+		return null;
+	}
+
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
 	{
 		return $state;

@@ -109,6 +109,10 @@ interface TraceHooks
 		PathState $state
 	): ?PathState;
 
+	// The method `__get()` of the class runs for a read of a property it does not declare, when the domain knows it; null
+	// for `__get()` itself.
+	public function magicGetter(ClassReflection $class, string $property): ?string;
+
 	// A path reaching a call, before the call runs.
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState;
 

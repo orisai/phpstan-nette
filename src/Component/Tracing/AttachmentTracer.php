@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Tracing;
 
 use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
+use OriPhpstan\Nette\Component\Attachment\MagicProperties;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
@@ -84,7 +85,19 @@ final class AttachmentTracer
 		}
 
 		$judges = false;
+		$properties = MagicProperties::readingOneOf(ParentAccessors::methodNames());
 		foreach (self::calls($node->getStmts() ?? []) as $call) {
+			if (
+				$call instanceof Expr\PropertyFetch
+				&& $call->name instanceof Identifier
+				&& isset($properties[$call->name->toString()])
+				&& !($call->var instanceof Variable && $call->var->name === 'this')
+			) {
+				$judges = true;
+
+				break;
+			}
+
 			if (!$call instanceof MethodCall || !$call->name instanceof Identifier) {
 				continue;
 			}
@@ -170,7 +183,7 @@ final class AttachmentTracer
 
 	/**
 	 * @param array<mixed> $nodes
-	 * @return list<Expr\CallLike>
+	 * @return list<Expr\CallLike|Expr\PropertyFetch>
 	 */
 	private static function calls(array $nodes): array
 	{
@@ -188,7 +201,7 @@ final class AttachmentTracer
 				continue;
 			}
 
-			if ($node instanceof Expr\CallLike) {
+			if ($node instanceof Expr\CallLike || $node instanceof Expr\PropertyFetch) {
 				$calls[] = $node;
 			}
 
