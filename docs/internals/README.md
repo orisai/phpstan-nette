@@ -41,7 +41,7 @@ every one of them ([testing.md](testing.md#architecture-rules)).
 | Area | May depend on | Never on |
 |---|---|---|
 | `Tracing` (core) | itself, PHPStan, PhpParser, PHP | any area |
-| `NetteTracing` | `Tracing` | any other area |
+| `NetteTracing` | `Tracing` | any other area (an `EventHandlerSource` is how another area adds handlers) |
 | `Support` | – | any area |
 | `Configuration` (base) | – | any area, `Support` included |
 | `Component` | `Configuration`; `Component\Tracing` also `Tracing`, `NetteTracing` | `Forms`, `Latte`, `LatteForms`, `Dic`; outside `Component\Tracing` the tracing |
@@ -49,6 +49,7 @@ every one of them ([testing.md](testing.md#architecture-rules)).
 | `Forms` | `Component`, `Configuration`, `Support` | `Latte`, `LatteForms`, `Dic`, the tracing, `Component\Tracing` |
 | `Latte` | `Tracing`, `NetteTracing`, `Component\Shape`, `Configuration`, `Support` | `Forms`, `LatteForms`, `Dic`, the rest of `Component` |
 | `LatteForms` (bridge) | the extension points of `Latte` and `Forms`, `Component\Shape`, `Configuration`, `Support` | `Dic`, the tracing, any other class of `Latte` or `Forms` |
+| `DicTracing` (bridge) | `Dic`, `NetteTracing`, `Tracing`, `Support` | `Component`, `Configuration`, `Forms`, `Latte`, `LatteForms`; nothing depends on it but the configuration wiring it as an `EventHandlerSource` |
 
 - What Forms and Latte share with components lives in `Component\Shape`: `Certainty` and the name syntax of
   `ComponentPath` ([component.md](component.md)).

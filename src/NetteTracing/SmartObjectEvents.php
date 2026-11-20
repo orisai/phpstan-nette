@@ -35,18 +35,29 @@ final class SmartObjectEvents
 
 	private VendorBoundary $boundary;
 
+	/** @var list<EventHandlerSource> */
+	private array $sources;
+
 	/** @var array<string, list<array{Expr, Frame}>> */
 	private array $handlers = [];
 
+	/** @var array<string, list<string>> */
+	private array $files = [];
+
+	/**
+	 * @param list<EventHandlerSource> $sources
+	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
-		VendorBoundary $boundary
+		VendorBoundary $boundary,
+		array $sources = []
 	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
 		$this->boundary = $boundary;
+		$this->sources = $sources;
 	}
 
 	// The handlers are the summaries' nodes, so forgotten with them.
@@ -130,7 +141,33 @@ final class SmartObjectEvents
 			}
 		}
 
+		$files = [];
+		foreach ($this->sources as $source) {
+			$appended = $source->appendedHandlers($class, $name);
+			foreach ($appended->getHandlers() as $handler) {
+				$found[] = $handler;
+			}
+
+			foreach ($appended->getFiles() as $file) {
+				$files[] = $file;
+			}
+		}
+
+		$this->files[$key] = $files;
+
 		return $this->handlers[$key] = $found;
+	}
+
+	/**
+	 * The files the handlers of an event the sources answer were read from.
+	 *
+	 * @return list<string>
+	 */
+	public function handlerFiles(ClassReflection $class, string $name): array
+	{
+		$this->handlers($class, $name);
+
+		return $this->files[$class->getName() . '::' . $name] ?? [];
 	}
 
 	private static function appends(Node $node, string $name): bool

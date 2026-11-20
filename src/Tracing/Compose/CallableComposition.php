@@ -896,6 +896,19 @@ trait CallableComposition
 					? $this->classMethodTarget($receiver->class->toString(), $name, $creation)
 					: null;
 			}
+
+			if (
+				$receiver instanceof New_
+				&& $receiver->class instanceof Name
+				&& $this->reflectionProvider->hasClass($receiver->class->toString())
+			) {
+				// a method of an object created there
+				return CallableTarget::object(
+					Values::of($receiver, $creation, $state, $this->hooks),
+					$name,
+					$this->reflectionProvider->getClass($receiver->class->toString()),
+				);
+			}
 		} else {
 			return null;
 		}

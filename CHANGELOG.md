@@ -80,7 +80,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   method, with exact literal types, a callable array staying callable, and types joined from several renders, include
   sites and block calls as one normalised union; a template write in a callback appended to another object's event (a
   grid's `onReload[]` in its factory) is a maybe in the signal, and runs where the object fires the event when the
-  trace sees both, with the fired arguments
+  trace sees both, with the fired arguments; presenter event handlers a DI container setup appends
+  (`'$onStartup[]' = [@handler, method]`) run where the presenter fires the event
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services telling the tracer which template a library call
   renders, with a missing located file reported
 - Latte: debugging functions `dumpLatteIncluders()`, `dumpLatteVarOrigin()`, `dumpLatteCustoms()`,

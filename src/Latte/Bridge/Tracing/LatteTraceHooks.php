@@ -687,9 +687,17 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array
 	{
-		return $call->name instanceof Identifier && $this->events->isEvent($receiver, $call->name->toString())
-			? $this->events->handlers($receiver, $call->name->toString())
-			: null;
+		if (!$call->name instanceof Identifier || !$this->events->isEvent($receiver, $call->name->toString())) {
+			return null;
+		}
+
+		foreach ($this->events->handlerFiles($receiver, $call->name->toString()) as $file) {
+			if (!in_array($file, $this->readSet, true)) {
+				$this->readSet[] = $file;
+			}
+		}
+
+		return $this->events->handlers($receiver, $call->name->toString());
 	}
 
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool

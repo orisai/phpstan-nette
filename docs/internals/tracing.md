@@ -649,7 +649,13 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   end; a state left after the last hop is not traced further. `forward()` creates a new presenter and is not followed.
 - `onStartup`, `onRender` and `onShutdown` run where `Presenter::run()` fires them (`Composer::fireEvent()`,
   `LifecycleOrderParityTest`), but only the handlers the presenter's own first-party bodies append, each an arm the
-  request may skip, bound to the fired arguments; handlers the DI container or other code appends are not run.
+  request may skip, bound to the fired arguments; so do the handlers an `EventHandlerSource` answers. The DI bridge
+  (`DicTracing\ContainerEventHandlers`) reads the presenter's factory methods of the compiled containers: a setup
+  `- '$onStartup[]' = [@handler, started]` (compiled `[$this->getService('handler'), 'started']`), a type
+  (`getByType()`), a class or an object created there runs as a method of an object of that class, a static method as
+  itself, each as an arm the event may skip, and the compiled container joins the read set. A handler the compiled code
+  does not name that way — a closure, an expression, a dynamically built setup — and a handler appended by other code
+  the trace does not read are not run, as before: no opaque arm stands for them.
 - A SmartObject event (`$this->onChange($x)`) runs the handlers its class appends and those code the trace reads
   appends to the firing object (`$widget->onChange[] = …`, held in the object's field: only an object of a first-party
   class declaring an event is followed for this), each an arm the path may skip, bound to the fired arguments. A handler
