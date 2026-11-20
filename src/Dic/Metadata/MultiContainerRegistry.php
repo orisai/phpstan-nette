@@ -32,7 +32,7 @@ use function is_string;
 use function ksort;
 use function ltrim;
 use function sprintf;
-use function strcasecmp;
+use function strtolower;
 
 final class MultiContainerRegistry
 {
@@ -41,6 +41,9 @@ final class MultiContainerRegistry
 
 	/** @var array<string, ContainerMetadata>|null */
 	private ?array $metadata = null;
+
+	/** @var array<string, list<array{string, string, string}>>|null */
+	private ?array $servicesByClass = null;
 
 	/** @var array<string, Type> */
 	private array $parametersTypeBySubset = [];
@@ -172,17 +175,21 @@ final class MultiContainerRegistry
 	 */
 	public function getServicesOfClass(string $className): array
 	{
-		$found = [];
-		foreach ($this->load() as $profile => $metadata) {
-			foreach ($metadata->getServiceNames() as $name) {
-				$type = $metadata->getServiceTypeName($name);
-				if ($type !== null && strcasecmp(ltrim($type, '\\'), ltrim($className, '\\')) === 0) {
-					$found[] = [$profile, $name, $metadata->getFilePath()];
+		if ($this->servicesByClass === null) {
+			$this->servicesByClass = [];
+			foreach ($this->load() as $profile => $metadata) {
+				foreach ($metadata->getServiceNames() as $name) {
+					$type = $metadata->getServiceTypeName($name);
+					if ($type !== null) {
+						$this->servicesByClass[strtolower(
+							ltrim($type, '\\'),
+						)][] = [$profile, $name, $metadata->getFilePath()];
+					}
 				}
 			}
 		}
 
-		return $found;
+		return $this->servicesByClass[strtolower(ltrim($className, '\\'))] ?? [];
 	}
 
 	/**

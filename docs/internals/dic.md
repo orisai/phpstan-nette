@@ -10,7 +10,10 @@ runtime profiles) is caught statically instead of surfacing as a runtime `Missin
 The bridge `src/DicTracing/` (`ContainerEventHandlers`, depending on both this area and `NetteTracing`, neither on it)
 reads the factory methods of the compiled containers for the handlers a setup appends to a presenter's events, which
 the render trace runs where the presenter fires them ([tracing.md](tracing.md#known-limitations));
-`MultiContainerRegistry::getServicesOfClass()` names the services of the class.
+`MultiContainerRegistry::getServicesOfClass()` names the services of the class, from one index built per process. The
+bridge parses only the appended expressions of a compiled container (`$service->onStartup[] = …`, found by their
+generated line) and keeps them as plain facts per factory method — event, receiver kind, receiver, method — never a
+syntax tree: a container of a large application parses into hundreds of megabytes.
 
 ## What is analysed
 
