@@ -416,6 +416,7 @@ services:
 			absentClassLog: @latteAbsentClassLog
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
+			eventHandlerSources: tagged(orisai.nette.tracing.eventHandlerSource)
 		autowired: false
 
 	# Template values typed by a per-body PHPStan scope pass, kept per body under the configuration's salt

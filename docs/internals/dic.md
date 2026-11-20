@@ -7,6 +7,11 @@ so calls like `$container->getService('foo')` or `$container->getByType(Bar::cla
 return types and container misuse (missing services/types/tags, drift between the application's
 runtime profiles) is caught statically instead of surfacing as a runtime `MissingServiceException`.
 
+The bridge `src/DicTracing/` (`ContainerEventHandlers`, depending on both this area and `NetteTracing`, neither on it)
+reads the factory methods of the compiled containers for the handlers a setup appends to a presenter's events, which
+the render trace runs where the presenter fires them ([tracing.md](tracing.md#known-limitations));
+`MultiContainerRegistry::getServicesOfClass()` names the services of the class.
+
 ## What is analysed
 
 The loader configured in `orisai.nette.dic.containerLoader` returns one compiled container per

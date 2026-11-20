@@ -1,0 +1,10 @@
+services:
+	# The bridge between the DI analysis and the Nette tracing: handlers the compiled container appends to an event of a
+	# service, run where the traced class fires the event.
+	dicTracingContainerEventHandlers:
+		class: OriPhpstan\Nette\DicTracing\ContainerEventHandlers
+		arguments:
+			registry: @dicContainerRegistry
+		tags:
+			- orisai.nette.tracing.eventHandlerSource
+		autowired: false

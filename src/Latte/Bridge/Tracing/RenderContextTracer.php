@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderSiteFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
+use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SignalArm;
@@ -126,6 +127,9 @@ final class RenderContextTracer
 	/** @var array<string, array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER|LatteTraceHooks::SITE_ASSIGN|LatteTraceHooks::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}> */
 	private array $lifecycleSites = [];
 
+	/**
+	 * @param list<EventHandlerSource> $eventHandlerSources
+	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
@@ -135,7 +139,8 @@ final class RenderContextTracer
 		NetteModel $nette,
 		ScopeValueTyper $valueTyper,
 		?TemplateLocators $locators = null,
-		?FileTypeMapper $fileTypeMapper = null
+		?FileTypeMapper $fileTypeMapper = null,
+		array $eventHandlerSources = []
 	)
 	{
 		$this->valueTyper = $valueTyper;
@@ -146,7 +151,7 @@ final class RenderContextTracer
 		$this->boundary = $boundary;
 		$this->recognizer = $recognizer;
 		$this->nette = $nette;
-		$this->events = new SmartObjectEvents($reflectionProvider, $summaries, $boundary);
+		$this->events = new SmartObjectEvents($reflectionProvider, $summaries, $boundary, $eventHandlerSources);
 		$this->wiring = new SignalWiring($reflectionProvider, $summaries, $boundary);
 		$this->typer = new AssignedValueTyper(
 			$reflectionProvider,

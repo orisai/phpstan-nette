@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
+use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
@@ -102,6 +103,7 @@ final class RenderFactsAssembler
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
 	 * @param list<TemplateLocator> $templateLocators
+	 * @param list<EventHandlerSource> $eventHandlerSources
 	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -113,7 +115,8 @@ final class RenderFactsAssembler
 		?AbsentClassLog $absentClassLog = null,
 		array $earlyTerminatingMethodCalls = [],
 		array $templateLocators = [],
-		?FileTypeMapper $fileTypeMapper = null
+		?FileTypeMapper $fileTypeMapper = null,
+		array $eventHandlerSources = []
 	)
 	{
 		$this->locators = new TemplateLocators($templateLocators);
@@ -141,6 +144,7 @@ final class RenderFactsAssembler
 			$valueTyper->forBoundary(PhpClosure::fromCallable([$this->firstPartyPaths, 'contains'])),
 			$this->locators,
 			$fileTypeMapper,
+			$eventHandlerSources,
 		);
 		$this->templateClasses = new TemplateClassCandidates(
 			$this->recognizer,

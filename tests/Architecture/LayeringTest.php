@@ -48,7 +48,18 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\NetteTracing'))
 			->shouldNotDependOn()
-			->classes(...self::areas('Latte', 'LatteForms', 'Forms', 'Component', 'Dic', 'Configuration', 'Support'))
+			->classes(
+				...self::areas(
+					'Latte',
+					'LatteForms',
+					'Forms',
+					'Component',
+					'Dic',
+					'DicTracing',
+					'Configuration',
+					'Support',
+				),
+			)
 			->because('the Nette tracing extends the core for nette/application only');
 	}
 
@@ -61,6 +72,7 @@ final class LayeringTest
 				'Component',
 				'Configuration',
 				'Dic',
+				'DicTracing',
 				'Forms',
 				'Latte',
 				'LatteForms',
@@ -75,8 +87,19 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Dic'))
 			->shouldNotDependOn()
-			->classes(...self::areas('Component', 'Forms', 'Latte', 'LatteForms', 'NetteTracing', 'Tracing'))
+			->classes(
+				...self::areas('Component', 'DicTracing', 'Forms', 'Latte', 'LatteForms', 'NetteTracing', 'Tracing'),
+			)
 			->because('the DI analysis stands alone');
+	}
+
+	public function testTheDiTracingBridgeJoinsOnlyTheDiAnalysisAndTheNetteTracing(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\DicTracing'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Component', 'Configuration', 'Forms', 'Latte', 'LatteForms'))
+			->because('the bridge reads the compiled containers for the Nette tracing; neither depends on the other');
 	}
 
 	public function testFormsDependNeitherOnLatteNorOnTheBridgeNorOnTheTracing(): Rule
@@ -84,7 +107,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
 			->shouldNotDependOn()
-			->classes(...self::areas('Dic', 'Latte', 'LatteForms', 'NetteTracing', 'Tracing'))
+			->classes(...self::areas('Dic', 'DicTracing', 'Latte', 'LatteForms', 'NetteTracing', 'Tracing'))
 			->because('forms build on components and are independent of Latte; the bridge builds on both');
 	}
 
@@ -93,7 +116,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Component'))
 			->shouldNotDependOn()
-			->classes(...self::areas('Dic', 'Forms', 'Latte', 'LatteForms'))
+			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'Latte', 'LatteForms'))
 			->because('forms are built on components, never the opposite way');
 	}
 
@@ -123,7 +146,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Latte'))
 			->shouldNotDependOn()
-			->classes(...self::areas('Dic', 'Forms', 'LatteForms'))
+			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'LatteForms'))
 			->because('Latte and forms are independent of each other, the bridge builds on both');
 	}
 
@@ -157,7 +180,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\LatteForms'))
 			->shouldNotDependOn()
-			->classes(...self::areas('Dic', 'NetteTracing', 'Tracing'))
+			->classes(...self::areas('Dic', 'DicTracing', 'NetteTracing', 'Tracing'))
 			->because('the bridge joins Latte templates and form shapes only');
 	}
 
@@ -208,6 +231,7 @@ final class LayeringTest
 			->classes(...self::areas(
 				'Component',
 				'Dic',
+				'DicTracing',
 				'Forms',
 				'Latte',
 				'LatteForms',

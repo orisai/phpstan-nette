@@ -87,12 +87,6 @@ The allowed directions and the rules pinning them are in the [architecture overv
   reaches no store could keep it (a summary of what a body can reach).
 ## Tracing
 
-- **Presenter event handlers wired in the container** (N5, ruling 2026-11-19, open): a neon `setup: - '$onStartup[]' = …`
-  compiles into the presenter's factory method of the compiled container. Needs a bridge namespace depending on both
-  the application model (`NetteTracing\Lifecycle`, `Composer::fireEvent()`) and the DI model (`MultiContainerRegistry`,
-  the compiled factory bodies `ContainerUsageVisitor` already reads), neither depending on the other: per presenter
-  class, the appends of its factory methods as `[Expr, Frame]` handlers, a callable naming a service resolved to the
-  service class, run by `fireEvent()` beside the presenter's own; the compiled file goes to the read set.
 - **Handlers another class appends, seen only at the fire** (SmartObject events, ruling 2026-11-19, open): a
   component's trace runs the handlers its own class appends and those appended to objects the trace follows; a handler
   a factory of another class appends (`$cmp->onAfterSuccess[] = …` in a grid's `createComponent*()`, the dominant
@@ -100,7 +94,8 @@ The allowed directions and the rules pinning them are in the [architecture overv
   files, keyed by the receiver class PHPStan gives `$x` (a `createComponent*()` return type), each append site once
   (per-site duplication), run as an arm the event may skip (a class-level match loses which instance it was appended
   to), its file in the read set (invalidation), built once per analysis (cost); a handler whose appending method is
-  never called stays in (dead bodies: accepted as an over-approximation, or excluded with the call index).
+  never called stays in (dead bodies: accepted as an over-approximation, or excluded with the call index). It is the
+  second `NetteTracing\EventHandlerSource` beside the DI bridge (`DicTracing\ContainerEventHandlers`).
 
 - The Latte domain keeps its own first-party boundary (`Latte\Includes\FirstPartyPaths`); `VendorBoundary::ofPaths()`
   is the same containment for the core.

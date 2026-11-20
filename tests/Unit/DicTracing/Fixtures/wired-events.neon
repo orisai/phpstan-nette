@@ -1,0 +1,7 @@
+services:
+	handler: Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsHandler
+	presenter:
+		factory: Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsPresenter
+		setup:
+			- '$onStartup[]' = [@handler, started]
+			- '$onRender[]' = [Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsHandler, rendered]

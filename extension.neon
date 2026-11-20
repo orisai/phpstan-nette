@@ -4,6 +4,7 @@ includes:
 	- config/dic.neon
 	- config/latte.neon
 	- config/latteForms.neon
+	- config/dicTracing.neon
 
 parameters:
 	orisai:
