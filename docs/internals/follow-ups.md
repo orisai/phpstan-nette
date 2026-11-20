@@ -85,13 +85,6 @@ The allowed directions and the rules pinning them are in the [architecture overv
   name a child by its parent and name.
 - `beforeCall()` adds unknown to every escaped component at every call; a call the trace reads to its end and that
   reaches no store could keep it (a summary of what a body can reach).
-- **The `$presenter` property** (N9, open): `$component->presenter` reaches `getPresenter()` through `SmartObject::__get()`
-  and `ObjectHelpers::getMagicProperties()` (the class's `@property-read`). `Composer::magicAccess()` synthesizes a
-  `__get()` call, which `AttachmentTraceHooks::beforeCall()` does not judge. Needs: a `TraceHooks` answer naming the
-  getter a magic property runs (the core stays Nette-free), `magicAccess()` synthesizing that getter call at the fetch's
-  position, `AccessorCallVisitor` marking `PropertyFetch` nodes, and `UnattachedParentAccessRule` registered on both
-  node types (a `MultipleNodeTypesRule`), with a fixture and a runtime pin per component-model line.
-
 ## Tracing
 
 - **Presenter event handlers wired in the container** (N5, ruling 2026-11-19, open): a neon `setup: - '$onStartup[]' = …`

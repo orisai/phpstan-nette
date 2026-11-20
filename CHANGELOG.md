@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
   default `$throw`, access to a parent that is not attached yet (`link()`, `redirect()`, `flashMessage()` and the
-  other methods calling an accessor included) — traced into the methods, classes and files it calls,
+  other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,
   vendor code included, and reported as possibly throwing where some path attaches it or code the analysis does not
   read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
   nette/component-model 4 reported

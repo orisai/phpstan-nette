@@ -10,6 +10,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function dirname;
+use function sprintf;
 
 /**
  * @extends RuleTestCase<UnattachedParentAccessRule>
@@ -54,6 +55,26 @@ final class UnattachedParentAccessRuleTest extends RuleTestCase
 				[$this->message('getSnippetId'), 22, $tip('getUniqueId')],
 				[$this->message('redirect'), 28, $tip('getPresenter')],
 				[$this->message('redirectPermanent'), 33, $tip('getPresenter')],
+			],
+		);
+	}
+
+	public function testMagicPropertiesReadingAThrowingAccessor(): void
+	{
+		$attach = 'The component is not attached to a parent here. It calls %s(). Attach the component first — $container[\'name\'] = $component — ';
+		$noThrow = static fn (string $accessor, string $spelling): string => sprintf($attach, $accessor)
+			. 'or use ' . $spelling . ', which answers null instead of throwing.';
+
+		$this->analyse(
+			[__DIR__ . '/../../Doubles/Component/MagicPropertyRuleFixture.php'],
+			[
+				['Reading $presenter always throws Nette\InvalidStateException here.', 19, $noThrow('getPresenter', 'getPresenterIfExists()')],
+				['Reading $linkCurrent always throws Nette\InvalidStateException here.', 20, sprintf(
+					$attach,
+					'getPresenter',
+				) . 'and ask afterwards.'],
+				['Reading $form always throws Nette\InvalidStateException here.', 21, $noThrow('getForm', 'getForm(false)')],
+				['Reading $form always throws Nette\InvalidStateException here.', 22, $noThrow('getForm', 'getForm(false)')],
 			],
 		);
 	}

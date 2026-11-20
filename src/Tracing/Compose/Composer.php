@@ -1210,7 +1210,7 @@ final class Composer
 	}
 
 	// A property the class does not declare, read or written on an object of a class declaring `__get()` or
-	// `__set()`, runs it.
+	// `__set()`, runs it; a read the domain names the getter of (`TraceHooks::magicGetter()`) runs that method.
 	private function magicAccess(ClassReflection $class, PropertyAccess $node, string $name): ?MagicCall
 	{
 		$method = $node->isWrite() ? '__set' : '__get';
@@ -1225,6 +1225,13 @@ final class Composer
 		}
 
 		$fetch = $node->getFetch();
+		$getter = $node->isWrite() ? null : $this->hooks->magicGetter($class, $name);
+		if ($getter !== null && $class->getNativeReflection()->hasMethod($getter)) {
+			return $this->magicAccesses[spl_object_id($fetch) . "\0" . $getter] ??= new MagicCall(
+				new MethodCall($fetch->var, new Identifier($getter), [], $fetch->getAttributes()),
+			);
+		}
+
 		$key = spl_object_id($fetch) . "\0" . $method;
 		$args = [new Arg(new String_($name), false, false, $fetch->getAttributes())];
 		if ($node->isWrite()) {

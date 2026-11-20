@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component;
 
 use Nette\InvalidStateException;
+use OriPhpstan\Nette\Component\Attachment\MagicProperties;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Component\Attachment\ThrowingAccessorCall;
 use OriPhpstan\Nette\Component\Tracing\AccessorCallVisitor;
@@ -10,18 +11,21 @@ use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tracing\AttachmentVerdict;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\FunctionLike;
 use PHPStan\Analyser\Scope;
-use PHPStan\Rules\Rule;
+use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function assert;
 use function implode;
 use function sprintf;
 
 /**
- * @implements Rule<MethodCall>
+ * @implements MultipleNodeTypesRule<Expr>
  */
-final class UnattachedParentAccessRule implements Rule
+final class UnattachedParentAccessRule implements MultipleNodeTypesRule
 {
 
 	private const REASONS = [
@@ -44,13 +48,39 @@ final class UnattachedParentAccessRule implements Rule
 
 	public function getNodeType(): string
 	{
-		return MethodCall::class;
+		return Expr::class;
+	}
+
+	public function getNodeTypes(): array
+	{
+		return [MethodCall::class, PropertyFetch::class];
 	}
 
 	public function processNode(Node $node, Scope $scope): array
 	{
+		assert($node instanceof MethodCall || $node instanceof PropertyFetch);
 		if (!$this->enabled || !$node->name instanceof Node\Identifier) {
 			return [];
+		}
+
+		$subject = $node->name->toString() . '()';
+		if ($node instanceof PropertyFetch) {
+			$getter = null;
+			foreach ($scope->getType($node->var)->getObjectClassReflections() as $class) {
+				$getter = $class->getNativeReflection()->hasProperty($node->name->toString())
+					? null
+					: MagicProperties::getter($class, $node->name->toString());
+				if ($getter !== null) {
+					break;
+				}
+			}
+
+			if ($getter === null) {
+				return [];
+			}
+
+			$subject = 'Reading $' . $node->name->toString();
+			$node = new MethodCall($node->var, new Node\Identifier($getter), [], $node->getAttributes());
 		}
 
 		$body = $node->getAttribute(AccessorCallVisitor::AttributeName);
@@ -74,6 +104,7 @@ final class UnattachedParentAccessRule implements Rule
 			return [];
 		}
 
+		assert($node->name instanceof Node\Identifier);
 		$method = $node->name->toString();
 		$receiverType = $scope->getType($node->var);
 		if (!$receiverType->hasMethod($method)->yes()) {
@@ -86,7 +117,11 @@ final class UnattachedParentAccessRule implements Rule
 
 		$called = $receiverType->getMethod($method, $scope);
 		$accessor = ParentAccessors::throughAccessor($called->getDeclaringClass()->getName(), $called->getName());
-		$noThrow = $accessor === null ? ParentAccessors::noThrowSpelling($method) : null;
+		if ($accessor === null && $subject !== $method . '()') {
+			$accessor = $method;
+		}
+
+		$noThrow = $accessor === null || $accessor === $method ? ParentAccessors::noThrowSpelling($method) : null;
 		$advice = $noThrow === null
 			? 'Attach the component first — $container[\'name\'] = $component — and ask afterwards.'
 			: sprintf(
@@ -100,7 +135,7 @@ final class UnattachedParentAccessRule implements Rule
 
 		if ($verdict->isCertain()) {
 			return [
-				RuleErrorBuilder::message(sprintf('%s() always throws %s here.', $method, InvalidStateException::class))
+				RuleErrorBuilder::message(sprintf('%s always throws %s here.', $subject, InvalidStateException::class))
 					->identifier('orisai.nette.component.unattachedParentAccess')
 					->tip('The component is not attached to a parent here. ' . $advice)
 					->build(),
@@ -115,7 +150,7 @@ final class UnattachedParentAccessRule implements Rule
 		}
 
 		return [
-			RuleErrorBuilder::message(sprintf('%s() may throw %s here.', $method, InvalidStateException::class))
+			RuleErrorBuilder::message(sprintf('%s may throw %s here.', $subject, InvalidStateException::class))
 				->identifier('orisai.nette.component.possiblyUnattachedParentAccess')
 				->tip(sprintf(
 					'The component is not attached to a parent on some path reaching the call: %s. %s',

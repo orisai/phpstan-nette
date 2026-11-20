@@ -18,6 +18,7 @@ use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form as NetteForm;
 use Nette\InvalidStateException;
 use Nette\Utils\FileSystem;
+use Nette\Utils\ObjectHelpers;
 use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
@@ -34,7 +35,10 @@ use function count;
 use function explode;
 use function implode;
 use function preg_match;
+use function restore_error_handler;
+use function set_error_handler;
 use function sort;
+use const E_USER_DEPRECATED;
 
 /**
  * The freshness gate for the component-model facts the transitions are literal about.
@@ -547,6 +551,50 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 		}
 
 		return $names;
+	}
+
+	/**
+	 * @param class-string $class
+	 *
+	 * @dataProvider provideMagicPropertiesReadingAThrowingAccessor
+	 */
+	public function testAMagicPropertyReadsTheGetterNetteNamesAndThrowsOnADetachedComponent(
+		string $class,
+		string $property,
+		string $getter
+	): void
+	{
+		// @phpstan-ignore staticMethod.internal
+		$magic = ObjectHelpers::getMagicProperties($class)[$property] ?? null;
+		self::assertNotNull($magic, "$class::\$$property is no magic property of nette/utils any more");
+		self::assertSame($getter[0] === 'g', ($magic & 0b0010) !== 0);
+
+		$threw = false;
+		set_error_handler(static fn (): bool => true, E_USER_DEPRECATED);
+		try {
+			$object = $class === Control::class ? new class extends Control {
+
+			} : new $class();
+			// @phpstan-ignore property.dynamicName, expr.resultUnused
+			$object->$property;
+		} catch (InvalidStateException $e) {
+			$threw = true;
+		} finally {
+			restore_error_handler();
+		}
+
+		self::assertTrue($threw, "$class::\$$property no longer throws on a detached component");
+	}
+
+	/**
+	 * @return iterable<string, array{class-string, string, string}>
+	 */
+	public static function provideMagicPropertiesReadingAThrowingAccessor(): iterable
+	{
+		yield 'presenter' => [Control::class, 'presenter', 'getPresenter'];
+		yield 'linkCurrent' => [Control::class, 'linkCurrent', 'isLinkCurrent'];
+		yield 'control form' => [TextInput::class, 'form', 'getForm'];
+		yield 'container form' => [FormsContainer::class, 'form', 'getForm'];
 	}
 
 }
