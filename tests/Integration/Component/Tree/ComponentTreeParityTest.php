@@ -25,9 +25,9 @@ use const PREG_SET_ORDER;
 
 // Every read of a literal child path of `$this` in the fixtures of the suite: the type the analysis gives it against the
 // class the component tree answers, read in one analysis of the fixtures by ComponentTreeParityRule. The type is the
-// tree's wherever the tree knows a class, so a difference is a read whose type does not come from the tree: the
-// fallback to the Forms shape where the tree knows none, and an absence the Forms shape proves. A read both leave
-// unknown, or answer alike, is no difference.
+// tree's wherever the tree knows a class, so a difference is a read whose type does not come from the tree: an absence
+// the Forms shape proves, or the fallback to the Forms shape where the tree knows no class, which no fixture reaches.
+// A read both leave unknown, or answer alike, is no difference.
 final class ComponentTreeParityTest extends BaseTestCase
 {
 
@@ -38,21 +38,10 @@ final class ComponentTreeParityTest extends BaseTestCase
 		// A Forms shape proving a name absent at the read (a field a callback adds later) keeps its answer: presence is not
 		// the tree's yet.
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:104:later-viaLater' => 'mixed -> TextInput maybe',
-
-		// The tree does not follow a form created by code it does not read (a generated factory's create()) or by an object
-		// it does not follow (a builder held in a property): the type falls back to the Forms shape, which knows the
-		// children added to it.
-		'Unit/Forms/Component/Fixtures/DumpType/ClassComponentFactoryResolves.php:36:edit-email' => 'TextInput ->  maybe',
-		'Unit/Forms/Component/Fixtures/DumpType/CrossControlNestedFormFieldResolves.php:52:child-form-id' => 'HiddenField ->  maybe',
-		'Unit/Forms/Component/Fixtures/DumpType/MBuilderChainReturnResolves.php:43:form-builderField' => 'TextInput ->  maybe',
-		'Unit/Forms/Component/Fixtures/DumpType/MFactoryCallReturnResolves.php:34:form-fromFactory' => 'TextInput ->  maybe',
-		'Unit/Forms/Component/Fixtures/DumpType/MSelfChainReturnResolves.php:61:form-profileField' => 'TextInput ->  maybe',
-		'Unit/Forms/Index/Fixtures/OffsetOrder/OffsetOrderInner.php:16:form-field' => 'TextInput ->  maybe',
-		'Unit/Forms/Index/Fixtures/OffsetOrder/OffsetOrderOuter.php:15:inner-form-field' => 'TextInput ->  maybe',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 
-	public function testTheTypesComeFromTheTreeButForTheListedFallbacks(): void
+	public function testTheTypesComeFromTheTreeButForTheListedReads(): void
 	{
 		if (VendorDirectory::name() !== 'vendor') {
 			self::markTestSkipped('The differences are pinned for the primary dependency profile.');
@@ -116,10 +105,8 @@ final class ComponentTreeParityTest extends BaseTestCase
 			$differences[$key] = self::short($parts[1]) . ' -> ' . self::short($parts[2]) . ' ' . ($parts[3] ?? '');
 		}
 
-		$expected = self::DIFFERENCES;
-		ksort($expected);
 		ksort($differences);
-		self::assertSame($expected, $differences);
+		self::assertSame(self::DIFFERENCES, $differences);
 	}
 
 	private static function short(string $classes): string

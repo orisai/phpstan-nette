@@ -33,6 +33,8 @@ use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
@@ -45,8 +47,12 @@ use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
+use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\StaticType;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use ReflectionClass;
 use ReflectionMethod;
 use function assert;
@@ -327,7 +333,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 			$first = $expr->getArgs()[0] ?? null;
 			$name = $first === null ? null : $this->literalOf($first->value, $frame);
 		} else {
-			return [];
+			return $this->madeValue($expr, $frame, $state);
 		}
 
 		$tree = self::tree($state);
@@ -367,6 +373,20 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		return $ids;
 	}
 
+	/**
+	 * @return array<string, true>
+	 */
+	private function madeValue(Expr $expr, Frame $frame, PathState $state): array
+	{
+		if (!$expr instanceof CallLike || $state->local($frame->activation(), ValueId::result($expr)) !== []) {
+			return [];
+		}
+
+		$made = $this->madeId($expr, $frame);
+
+		return $made !== null && self::tree($state)->tracks($made) ? [$made => true] : [];
+	}
+
 	public function holdsFields(string $id): bool
 	{
 		return ComponentTree::isChild($id);
@@ -374,6 +394,11 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	public function handsOver(CallLike $call, Frame $frame, PathState $state): bool
 	{
+		// A call that may create a container is followed into its body, where the children are added.
+		if ($this->madeId($call, $frame) !== null) {
+			return true;
+		}
+
 		$handed = [];
 		if ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) {
 			$handed[] = $call->var;
@@ -391,7 +416,11 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		}
 
 		foreach (Values::reachable($ids, $state) as $id => $_) {
-			if ($id === ValueId::ENTRY || ValueId::isAllocation($id) || ComponentTree::isChild($id)) {
+			if (
+				$id === ValueId::ENTRY
+				|| ValueId::isAllocation($id)
+				|| ComponentTree::isChild($id)
+			) {
 				return true;
 			}
 		}
@@ -438,7 +467,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection
 	{
-		return null;
+		return $this->declaredClassOf($receiver, $frame, 0);
 	}
 
 	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array
@@ -485,7 +514,84 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
 	{
-		return $state;
+		$made = $this->madeId($call, $frame);
+		if ($made === null) {
+			return $state;
+		}
+
+		return $state->withDomain(self::tree($state)->withParent($made, ComponentTreeState::UNREAD_CREATOR));
+	}
+
+	// The container a method call may return when its body is not entered: one of the class the call declares, opened.
+	private function madeId(CallLike $call, Frame $frame): ?string
+	{
+		if (
+			!($call instanceof MethodCall || $call instanceof NullsafeMethodCall)
+			|| !$call->name instanceof Identifier
+			|| $call->isPartialFunctionApplication()
+			|| in_array(strtolower($call->name->toString()), ['getcomponent', 'offsetget'], true)
+		) {
+			return null;
+		}
+
+		$class = $this->declaredClassOf($call, $frame, 0);
+		if ($class === null || !$class->is(IContainer::class)) {
+			return null;
+		}
+
+		// An allocation for the core, which then knows its class and follows the bodies it is handed to; positioned at
+		// the method name, so no `new` shares it.
+		return ValueId::allocation($class->getName(), $frame->getFile(), $call->name->getStartFilePos());
+	}
+
+	private function declaredClassOf(Expr $expr, Frame $frame, int $depth): ?ClassReflection
+	{
+		if ($expr instanceof Variable && $expr->name === 'this') {
+			return $frame->getEntryClass();
+		}
+
+		if ($depth > ComponentTree::MAX_DEPTH) {
+			return null;
+		}
+
+		if (
+			($expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch)
+			&& $expr->name instanceof Identifier
+		) {
+			$owner = $this->declaredClassOf($expr->var, $frame, $depth + 1);
+			$name = $expr->name->toString();
+			if ($owner === null || !$owner->hasInstanceProperty($name)) {
+				return null;
+			}
+
+			return self::singleClass($owner->getInstanceProperty($name, new OutOfClassScope())->getReadableType());
+		}
+
+		if (
+			($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
+			&& $expr->name instanceof Identifier
+		) {
+			$owner = $this->declaredClassOf($expr->var, $frame, $depth + 1);
+			$name = $expr->name->toString();
+			if ($owner === null || !$owner->hasMethod($name)) {
+				return null;
+			}
+
+			$returned = TypeCombinator::removeNull(
+				$owner->getMethod($name, new OutOfClassScope())->getVariants()[0]->getReturnType(),
+			);
+
+			return $returned instanceof StaticType ? $owner : self::singleClass($returned);
+		}
+
+		return null;
+	}
+
+	private static function singleClass(Type $type): ?ClassReflection
+	{
+		$classes = TypeCombinator::removeNull($type)->getObjectClassReflections();
+
+		return count($classes) === 1 ? $classes[0] : null;
 	}
 
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
