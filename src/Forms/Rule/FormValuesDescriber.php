@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
+use OriPhpstan\Nette\Forms\Component\SubmitterContext;
 use OriPhpstan\Nette\Forms\Component\ValidatedContext;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
@@ -58,7 +59,11 @@ final class FormValuesDescriber
 			$scope,
 		);
 
-		return FormValuesProjector::projectObject($shape, ArrayHash::class, $filled)
+		return FormValuesProjector::projectObject(
+			(new SubmitterContext($this->model))->shapeAt($shape, $call, $scope),
+			ArrayHash::class,
+			$filled,
+		)
 			->describe(VerbosityLevel::precise());
 	}
 

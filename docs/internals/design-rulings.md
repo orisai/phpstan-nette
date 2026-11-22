@@ -313,6 +313,11 @@ The owner's answers of 2026-11-22:
   with the expected one is always reported.
 - **A form-side guard turns a certain uninitialized property into a possible one** (a control disabled, omitted or out
   of a validation scope on some paths only); read-site `isset()` tracking is not built.
+- **A validation scope reaches a read only through the handlers that run after the button.** A button whose click
+  handlers certainly end the request, or empty `onSuccess` (the replicator's buttons), does not make fields missing in
+  `onSuccess`; an unreadable handler may continue and a conditional end is "maybe". Inside a button's own `onClick` its
+  scope is exact, and `isSubmittedBy()` / `isSubmitted() === $button` / `instanceof` narrow which button submitted.
+  `onError` and `onSubmit` keep every scoped button: they run for an invalid form, where the click handlers do not.
 - **Magic properties read and write through their getters and setters in every trace domain**, so an overridden
   `getTemplate()` is traced; gaps in the analysis are fixed even where no current code hits them.
 - **The DI bridge is generic and matches subtypes.** Handlers a compiled container appends to an event of any traced

@@ -90,6 +90,13 @@ final class FormGetValuesDynamicReturnTypeExtension implements DynamicMethodRetu
 
 		if ($returnKind === self::ARRAY) {
 			$shape = $this->model->resolveFormShapeFromExpression($methodCall->var, $scope);
+			$shape = $shape === null
+				? null
+				: (new SubmitterContext($this->model))->shapeAt(
+					$shape,
+					$methodCall,
+					$scope,
+				);
 
 			return $shape === null
 			? new ArrayType(new StringType(), new MixedType())
@@ -106,6 +113,7 @@ final class FormGetValuesDynamicReturnTypeExtension implements DynamicMethodRetu
 		}
 
 		$shape = $this->model->resolveFormShapeFromExpression($methodCall->var, $scope);
+		$shape = $shape === null ? null : (new SubmitterContext($this->model))->shapeAt($shape, $methodCall, $scope);
 
 		$args = $methodCall->getArgs();
 		$nullGiven = count($args) === 1 && $scope->getType($args[0]->value)->isNull()->yes();

@@ -131,6 +131,8 @@ final class FormShapeAnalyzer
 
 	private ?ConstructedFormShapeResolver $constructedResolver = null;
 
+	private ?HandlerEnds $handlerEnds = null;
+
 	/** @var array<string, bool> */
 	private array $registersOnThis = [];
 
@@ -173,6 +175,15 @@ final class FormShapeAnalyzer
 				$this->callees->getRichParser(),
 				$this->cache,
 			),
+		);
+	}
+
+	private function handlerEnds(): HandlerEnds
+	{
+		return $this->handlerEnds ??= new HandlerEnds(
+			$this->factory->getReflectionProvider(),
+			$this->callees->getRichParser(),
+			$this->cache->recorder(),
 		);
 	}
 
@@ -344,6 +355,8 @@ final class FormShapeAnalyzer
 						WrittenValues::apply($shape, $rootStmts, $trackedName, $scope),
 						$rootStmts,
 						$trackedName,
+						$this->handlerEnds(),
+						$scope,
 					),
 				);
 			},

@@ -111,6 +111,7 @@ services:
 			richParser: @formShapeRecordingRichParser
 			cache: @formShapeCache
 			catalogReader: @formControlValueTypeReader
+			model: @containerModel
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 

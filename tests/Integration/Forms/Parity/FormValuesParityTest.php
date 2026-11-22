@@ -200,6 +200,45 @@ final class FormValuesParityTest extends BaseTestCase
 		self::assertSame(['omitted', 'disabled', 'outOfScope', 'absent'], ParityForms::uninitializedByMapping());
 	}
 
+	public function testAScopedButtonSubmitsOnlyItsScopeAndItsClickHandlerRunsFirst(): void
+	{
+		$save = ['name' => 'a', 'box' => ['inner' => 'i'], 'save' => 'x'];
+		$cancel = ['name' => '', 'box' => ['inner' => 'i'], 'cancel' => 'x'];
+		$partial = ['name' => 'a', 'box' => ['inner' => 'i'], 'partial' => 'x'];
+		$all = 'array name,box, box inner, ArrayHash name,box, mapped name,box';
+		$none = 'array box, box , ArrayHash box, mapped box';
+		$scoped = 'array name,box, box , ArrayHash name,box, mapped name,box';
+		self::assertSame(
+			["onClick save: $all", "onSuccess: $all", "onSubmit: $all"],
+			ParityForms::scopedSubmission($save, 'none'),
+		);
+		self::assertSame(
+			["onClick cancel: $none", "onSuccess: $none", "onSubmit: $none"],
+			ParityForms::scopedSubmission($cancel, 'none'),
+		);
+		self::assertSame(
+			["onClick partial: $scoped", "onSuccess: $scoped", "onSubmit: $scoped"],
+			ParityForms::scopedSubmission($partial, 'none'),
+		);
+		self::assertSame(["onClick cancel: $none", 'aborted'], ParityForms::scopedSubmission($cancel, 'abort'));
+		self::assertSame(
+			["onClick cancel: $none", "onSubmit: $none"],
+			ParityForms::scopedSubmission($cancel, 'clear'),
+		);
+	}
+
+	public function testTheReplicatorButtonsEmptyOnSuccessAndTheRemoveButtonHasAnEmptyScope(): void
+	{
+		self::assertSame(
+			['remove scope empty', 'remove scope empty', 'add callback', 'onSubmit rows'],
+			ParityForms::replicatorButtons(['name' => '', 'rows' => ['add' => 'x', 0 => ['label' => 'l']]]),
+		);
+		self::assertSame(
+			['remove scope empty', 'remove callback', 'onSubmit rows'],
+			ParityForms::replicatorButtons(['name' => '', 'rows' => [0 => ['label' => 'l', 'remove' => 'x']]]),
+		);
+	}
+
 	public function testAWrittenValueIsAcceptedConvertedOrRejectedAsTheControlDecides(): void
 	{
 		$cases = [

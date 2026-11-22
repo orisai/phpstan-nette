@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   handlers, helpers, subclasses and base-class hooks, fields other classes add, forms held in properties): typed
   component access and paths, `getComponents()`/`getControls()`, values (`getValues()`, `$form->values`,
   `getUntrustedValues()`, `getValue()`), `onSuccess`/`onClick` parameters, validation narrowing (casting rules cast only
-  in validated contexts, `Form::Enum`), choice items, date
+  in validated contexts, `Form::Enum`), validation scopes of submit buttons (per handler, after click handlers that end
+  the request, narrowed by `isSubmittedBy()`), choice items, date
   formats, uploads per nette/forms version (`setNullable()` included), containers, replicators, wizards, DTO mapping
   (`forms.enabled`, `forms.defaultContainerClass`)
 - Forms: rules for missing and possibly missing components, unknown value types, invalid component names, constant

@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures;
 
 use Closure;
 use Kdyby\Replicator\Container as Replicator;
+use Nette\Application\AbortException;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form;
@@ -15,10 +16,13 @@ use function array_keys;
 use function array_map;
 use function assert;
 use function get_class;
+use function implode;
+use function is_array;
 use function is_object;
 use function iterator_to_array;
 use function restore_error_handler;
 use function set_error_handler;
+use function sprintf;
 use function var_export;
 use const E_USER_DEPRECATED;
 
@@ -283,6 +287,116 @@ final class ParityForms
 		}
 
 		return $unset;
+	}
+
+	/**
+	 * The handlers run for a submission by $button, and what getValues() reads in each, as array keys, ArrayHash keys
+	 * and the initialized properties of a mapped object. $click is what the button's click handler does.
+	 *
+	 * @param array<mixed> $httpData
+	 * @return list<string>
+	 */
+	public static function scopedSubmission(array $httpData, string $click): array
+	{
+		$log = [];
+		$read = static function (string $event, Form $form) use (&$log): void {
+			$array = $form->getValues('array');
+			$hash = $form->getValues();
+			$mapped = $form->getValues(ParityScopedDto::class);
+			assert($mapped instanceof ParityScopedDto);
+			$initialized = [];
+			foreach ((new ReflectionObject($mapped))->getProperties() as $property) {
+				if ($property->isInitialized($mapped)) {
+					$initialized[] = $property->getName();
+				}
+			}
+
+			$box = $array['box'];
+			assert(is_array($box));
+			$log[] = sprintf(
+				'%s: array %s, box %s, ArrayHash %s, mapped %s',
+				$event,
+				implode(',', array_keys($array)),
+				implode(',', array_keys($box)),
+				implode(',', array_keys(iterator_to_array($hash))),
+				implode(',', $initialized),
+			);
+		};
+		$form = new ParitySubmittedForm($httpData);
+		$name = $form->addText('name')->setRequired();
+		$form->addContainer('box')->addText('inner');
+		$form->addSubmit('save');
+		$form->addSubmit('cancel')->setValidationScope([]);
+		$form->addSubmit('partial')->setValidationScope([$name]);
+		foreach (['save', 'cancel', 'partial'] as $buttonName) {
+			$button = $form[$buttonName];
+			assert($button instanceof SubmitButton);
+			$button->onClick[] = static function (SubmitButton $button) use ($read, $click): void {
+				$form = $button->getForm();
+				assert($form instanceof Form);
+				$read('onClick ' . $button->getName(), $form);
+				if ($click === 'abort') {
+					throw new AbortException();
+				}
+
+				if ($click === 'clear') {
+					$form->onSuccess = [];
+				}
+			};
+		}
+
+		$form->onSuccess[] = static function (Form $form) use ($read): void {
+			$read('onSuccess', $form);
+		};
+		$form->onError[] = static function () use (&$log): void {
+			$log[] = 'onError';
+		};
+		$form->onSubmit[] = static function (Form $form) use ($read): void {
+			$read('onSubmit', $form);
+		};
+		try {
+			$form->fireEvents();
+		} catch (AbortException $e) {
+			$log[] = 'aborted';
+		}
+
+		return $log;
+	}
+
+	/**
+	 * The handlers run when the replicator's add or remove button submits, and the validation scope of each button.
+	 *
+	 * @param array<mixed> $httpData
+	 * @return list<string>
+	 */
+	public static function replicatorButtons(array $httpData): array
+	{
+		Replicator::register();
+		$log = [];
+		$form = new ParitySubmittedForm($httpData);
+		$form->addText('name')->setRequired();
+		$rows = new Replicator(static function (Container $row) use (&$log): void {
+			$row->addText('label');
+			$remove = $row->addSubmit('remove');
+			$remove->addRemoveOnClick(static function () use (&$log): void {
+				$log[] = 'remove callback';
+			});
+			$log[] = $remove->getValidationScope() === [] ? 'remove scope empty' : 'remove scope other';
+		}, 1);
+		$form['rows'] = $rows;
+		$add = $rows->addSubmit('add');
+		$add->setValidationScope([])->addCreateOnClick(true, static function () use (&$log): void {
+			$log[] = 'add callback';
+		});
+		$form->onSuccess[] = static function () use (&$log): void {
+			$log[] = 'onSuccess';
+		};
+		$form->onSubmit[] = static function (Form $form) use (&$log): void {
+			$log[] = 'onSubmit ' . implode(',', array_keys($form->getValues('array')));
+		};
+		$form->fireEvents();
+
+		return $log;
 	}
 
 	/**

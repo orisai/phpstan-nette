@@ -11,7 +11,9 @@ use OriPhpstan\Nette\Forms\Analyzer\FormShapeAnalyzer;
 use OriPhpstan\Nette\Forms\Analyzer\MappedTypeDetector;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
+use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
+use OriPhpstan\Nette\Forms\Component\SubmitterContext;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Support\MappedTypeDefault;
 use OriPhpstan\Nette\Forms\Type\FormControlType;
@@ -59,6 +61,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	/** @var array<string, true> */
 	private array $resolving = [];
 
+	private SubmitterContext $submitters;
+
 	/**
 	 * @param list<string> $analysedPaths
 	 */
@@ -69,9 +73,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		Parser $richParser,
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
+		ContainerModel $model,
 		array $analysedPaths = []
 	)
 	{
+		$this->submitters = new SubmitterContext($model);
 		// PHPStan builds type extensions with the container, before the reflection provider knows the
 		// analysed paths (and in the stub validator's container too), so validate on first use.
 		$this->guard = $guard;
@@ -336,14 +342,15 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			}
 
 			$filled = $base->isValidated() || $this->isValidatedContext($expr, $scope);
+			$shape = $this->submitters->shapeAt($base->getFormShape(), $expr, $scope);
 
 			if ($argType !== null) {
 				if ($argType->isClassString()->yes()) {
-					return $this->crateType($argType, $base->getFormShape(), $filled);
+					return $this->crateType($argType, $shape, $filled);
 				}
 
 				if ($argType->isTrue()->yes() || $this->isArrayLiteral($argType)) {
-					return FormValuesProjector::projectArray($base->getFormShape(), $filled);
+					return FormValuesProjector::projectArray($shape, $filled);
 				}
 
 				return null;
@@ -360,7 +367,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				}
 			}
 
-			return FormValuesProjector::projectObject($base->getFormShape(), ArrayHash::class, $filled);
+			return FormValuesProjector::projectObject($shape, ArrayHash::class, $filled);
 		} finally {
 			unset($this->resolving[$guardKey]);
 		}

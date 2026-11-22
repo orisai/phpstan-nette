@@ -2562,9 +2562,21 @@ Beyond inference, a few rules flag misuse:
   of the name makes it disappear; an `isset()` or initialization check where the object is read does not. A
   `setDisabled()`/`setOmitted()` is followed on a control the builder holds in a variable; on `$form['x']` or on a
   variable holding a chained modifier's result it is not. `FormValuesParityTest` pins the
-  runtime on every nette/forms line. A submit button's `setValidationScope([...])` in the builder (`ValidationScopes`) makes every control outside the
-  scope possibly missing from `getValues()`, as when that button submits (a join over the buttons: "maybe"); a scope
-  naming what the builder cannot resolve makes every control possibly missing. A backed-enum target
+  runtime on every nette/forms line. A submit button's `setValidationScope([...])` in the builder (`ValidationScopes`) records the button on every
+  control outside the scope (`ComponentSlot::getScopedOutBy()`); a scope naming what the builder cannot resolve records
+  it on every control. Which recorded buttons reach a values read is decided where it is read (`SubmitterContext`):
+  each reaching button makes its out-of-scope controls possibly missing (absent key, absent `ArrayHash` member,
+  uninitialized property), the submitting button itself (inside its own `onClick`, or proven by a condition) certainly
+  missing. A click handler runs before `onSuccess` for a valid form, so a button whose click handlers end the request on
+  every path (`HandlerEnds`: a throw, exit, or a call of a method returning `never` — `redirect()`, `redirectUrl()`,
+  `forward()`, `sendResponse()`, `sendJson()`, `sendPayload()`, `terminate()`, `error()` — through `$this`, typed
+  parameters, properties and method return types) or empties `onSuccess` (the replicator's `addCreateOnClick()` and
+  `addRemoveOnClick()`, the latter also setting an empty scope) does not reach `onSuccess`; an unreadable handler may
+  continue, a conditional end is "may continue". `onError` and `onSubmit` run for an invalid form, without the click
+  handlers, so every scoped button reaches them. `$form['x']->isSubmittedBy()` and `$button->isSubmittedBy()` (as
+  PHPStan remembers the call), `$form->isSubmitted() === $form['x']` / `!==` around or before the read (an early
+  return), and `$form->isSubmitted() instanceof ...` narrow the buttons. `FormValuesParityTest` pins the order, the
+  values per carrier (a scope `[]` reads no field, only the containers, empty) and the replicator buttons. A backed-enum target
   accepts a field whose every non-null value is one of its cases (nette/forms 3.2.4+ converts it; from 3.2.10 an
   int-backed case also from a numeric string); a field that may hold another value is reported, because Nette leaves
   it raw and the typed write fails. Nested containers and self-mapped replicator items recurse to any depth.
