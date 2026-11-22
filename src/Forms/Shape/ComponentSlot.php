@@ -43,6 +43,9 @@ final class ComponentSlot
 
 	private ?Type $unvalidatedExtra;
 
+	/** @var array<string, ScopedSubmitter> */
+	private array $scopedOutBy = [];
+
 	/** @param list<string> $contributingNodeIds */
 	public function __construct(
 		string $name,
@@ -256,6 +259,34 @@ final class ComponentSlot
 		return $copy;
 	}
 
+	/**
+	 * The scoped buttons whose validation scope leaves the control out: when one of them submits, getValues() does
+	 * not read it. Which of them reach a getValues() call is the call's context (SubmitterContext).
+	 *
+	 * @return array<string, ScopedSubmitter>
+	 */
+	public function getScopedOutBy(): array
+	{
+		return $this->scopedOutBy;
+	}
+
+	public function withScopedOutBy(ScopedSubmitter $submitter): self
+	{
+		$copy = clone $this;
+		$copy->scopedOutBy[$submitter->getKey()] = $submitter;
+
+		return $copy;
+	}
+
+	/** @param array<string, ScopedSubmitter> $submitters */
+	public function withScopedOutBySet(array $submitters): self
+	{
+		$copy = clone $this;
+		$copy->scopedOutBy = $submitters;
+
+		return $copy;
+	}
+
 	public function withOmitted(): self
 	{
 		if ($this->omission === Certainty::HAPPENS) {
@@ -293,6 +324,7 @@ final class ComponentSlot
 		$result->controlClasses = $this->controlClasses === null || $other->controlClasses === null
 			? null
 			: array_values(array_unique(array_merge($this->controlClasses, $other->controlClasses)));
+		$result->scopedOutBy = $this->scopedOutBy + $other->scopedOutBy;
 
 		return $result;
 	}

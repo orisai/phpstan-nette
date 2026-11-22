@@ -78,8 +78,15 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 		// onSuccess fires only when the form is valid, so its values are the
 		// post-validation (filled) shape; onValidate/onError/onSubmit are not.
 		$filled = (new ValidatedContext($this->model))->isFilledEventParam($expr, $scope);
-
 		$paramTypeName = ltrim($paramTypeName, '\\');
+		if (
+			$paramTypeName === 'array'
+			|| $paramTypeName === stdClass::class
+			|| (new ObjectType(ArrayHash::class))->isSuperTypeOf(new ObjectType($paramTypeName))->yes()
+		) {
+			$shape = (new SubmitterContext($this->model))->shapeAt($shape, $expr, $scope);
+		}
+
 		if ($paramTypeName === 'array') {
 			return FormValuesProjector::projectArray($shape, $filled);
 		}

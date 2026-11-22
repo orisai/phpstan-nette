@@ -58,6 +58,47 @@ final class EventContextLocator
 	}
 
 	/**
+	 * The on* event and the object whose event it is (`$button` of `$button->onClick[] = function () {...}`) of the
+	 * closure enclosing the node, when that closure is an event handler.
+	 *
+	 * @param array<Node> $ast
+	 * @return array{string, Expr}|null
+	 */
+	public static function enclosingEventRegistration(array $ast, Expr $target): ?array
+	{
+		$handler = self::innermostEnclosingHandler($ast, $target);
+		if ($handler === null) {
+			return null;
+		}
+
+		foreach ((new NodeFinder())->findInstanceOf($ast, Assign::class) as $assign) {
+			if ($assign->expr !== $handler) {
+				continue;
+			}
+
+			$var = $assign->var instanceof ArrayDimFetch ? $assign->var->var : $assign->var;
+			if (
+				$var instanceof PropertyFetch
+				&& $var->name instanceof Identifier
+				&& EventPropertyName::matches($var->name->toString())
+			) {
+				return [$var->name->toString(), $var->var];
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param array<Node> $ast
+	 * @return Closure|ArrowFunction|null
+	 */
+	public static function innermostClosure(array $ast, Expr $target): ?Expr
+	{
+		return self::innermostEnclosingHandler($ast, $target);
+	}
+
+	/**
 	 * @param array<Node> $ast
 	 */
 	public static function isInClosure(array $ast, Expr $target): bool
@@ -95,6 +136,7 @@ final class EventContextLocator
 
 	/**
 	 * @param array<Node> $ast
+	 * @return Closure|ArrowFunction|null
 	 */
 	private static function innermostEnclosingHandler(array $ast, Expr $target): ?Expr
 	{

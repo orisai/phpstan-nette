@@ -6,6 +6,7 @@ use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\FormValidatedTypeSpecifyingExtension;
+use OriPhpstan\Nette\Forms\Component\SubmitterContext;
 use OriPhpstan\Nette\Forms\Component\ValidatedContext;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
@@ -131,6 +132,7 @@ final class FormValuesMappedTypeRule implements Rule
 			return [];
 		}
 
+		$shape = (new SubmitterContext($this->model))->shapeAt($shape, $node, $scope);
 		$dto = $this->reflectionProvider->getClass($dtoClass);
 		$errors = $this->validate($dto, $shape, $scope, self::VALIDATED);
 
@@ -152,6 +154,7 @@ final class FormValuesMappedTypeRule implements Rule
 		}
 
 		$shape = $this->model->resolveFormShapeFromExpression($node->var, $scope);
+		$shape = $shape === null ? null : (new SubmitterContext($this->model))->shapeAt($shape, $node, $scope);
 		$mapped = $shape !== null ? $shape->getMappedType() : null;
 		if (
 			$shape === null

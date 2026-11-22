@@ -1488,6 +1488,66 @@ final class ContainerModel
 	 */
 	public function handlerMethodRegistrations(Scope $scope): array
 	{
+		$registrations = [];
+		foreach ($this->handlerMethodAssigns($scope) as [$event, $registering]) {
+			if (!in_array($registering, $registrations[$event] ?? [], true)) {
+				$registrations[$event][] = $registering;
+			}
+		}
+
+		return $registrations;
+	}
+
+	/**
+	 * The events a values read at $at runs in, each with the object whose event it is (`$button` of
+	 * `$button->onClick[] = ...`): the closure enclosing it, or else the enclosing method's registrations. Null outside
+	 * an event handler.
+	 *
+	 * @return list<array{string, Expr}>|null
+	 */
+	public function handlerContextsAt(Expr $at, Scope $scope): ?array
+	{
+		$this->evictOnFileChange($scope->getFile());
+
+		$ast = $this->parser->parseFile($scope->getFile());
+		if (EventContextLocator::isInClosure($ast, $at)) {
+			$registration = EventContextLocator::enclosingEventRegistration($ast, $at);
+
+			return $registration === null ? null : [$registration];
+		}
+
+		$contexts = [];
+		foreach ($this->handlerMethodAssigns($scope) as [$event, , $receiver]) {
+			$contexts[] = [$event, $receiver];
+		}
+
+		return $contexts === [] ? null : $contexts;
+	}
+
+	// The closure or arrow function enclosing $at, or else the enclosing method.
+	public function enclosingFunctionAt(Expr $at, Scope $scope): ?FunctionLike
+	{
+		$this->evictOnFileChange($scope->getFile());
+
+		$closure = EventContextLocator::innermostClosure($this->parser->parseFile($scope->getFile()), $at);
+		if ($closure !== null) {
+			return $closure;
+		}
+
+		if (!$scope->isInClass() || $scope->getFunctionName() === null) {
+			return null;
+		}
+
+		$pair = $this->ownerAndEnclosing($scope);
+
+		return $pair === null ? null : $pair[1];
+	}
+
+	/**
+	 * @return list<array{string, string, Expr}> event, registering method, the object whose event it is
+	 */
+	private function handlerMethodAssigns(Scope $scope): array
+	{
 		$this->evictOnFileChange($scope->getFile());
 
 		if (!$scope->isInClass() || $scope->getFunctionName() === null) {
@@ -1500,7 +1560,7 @@ final class ContainerModel
 		}
 
 		$method = $scope->getFunctionName();
-		$registrations = [];
+		$assigns = [];
 		foreach ($ownerNode->getMethods() as $registering) {
 			foreach ((new NodeFinder())->findInstanceOf($registering->stmts ?? [], Assign::class) as $assign) {
 				$var = $assign->var;
@@ -1516,15 +1576,13 @@ final class ContainerModel
 					continue;
 				}
 
-				$event = $var->name->toString();
-				if (!in_array($registering->name->toString(), $registrations[$event] ?? [], true)) {
-					$registrations[$event][] = $registering->name->toString();
-				}
+				$assigns[] = [$var->name->toString(), $registering->name->toString(), $var->var];
 			}
 		}
 
-		return $registrations;
+		return $assigns;
 	}
+
 	// `[$this, 'method']`, `$this->method(...)`, and with the class given: `[self::class, 'method']`,
 	// `'Class::method'`, `self::method(...)`.
 	private function callableTargetsMethod(Expr $expr, string $method, ?string $class = null): bool
