@@ -11,7 +11,7 @@ final class LatteFormsCodeVersion
 
 	// Every area the bridge code can load (CodeVersionSaltReachTest).
 	public const SALTED_PACKAGES = [
-		'Component/Attachment',
+		'Component/Model',
 		'Component/Shape',
 		'Configuration',
 		'Forms',

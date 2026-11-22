@@ -1,11 +1,11 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Component\Attachment;
+namespace Tests\OriPhpstan\Nette\Unit\Component\Model;
 
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Multiplier;
 use Nette\ComponentModel\Container;
-use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;

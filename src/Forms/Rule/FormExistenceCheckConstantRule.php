@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Rule;
 
-use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;

@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tracing;
 
-use OriPhpstan\Nette\Component\Attachment\AttachmentTransitions;
+use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Support\MagicProperties;
