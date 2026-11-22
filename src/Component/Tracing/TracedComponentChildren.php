@@ -1,0 +1,332 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Component\Tracing;
+
+use Nette\ComponentModel\IContainer;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use OriPhpstan\Nette\Component\Tree\ChildAnswer;
+use OriPhpstan\Nette\Component\Tree\ComponentChildren;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
+use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Tracing\Compose\Composer;
+use OriPhpstan\Nette\Tracing\Compose\Flow;
+use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Compose\PathState;
+use OriPhpstan\Nette\Tracing\Compose\ValueId;
+use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Ir\CallSite;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\ClassMethod;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use ReflectionNamedType;
+use function array_keys;
+use function array_merge;
+use function array_slice;
+use function count;
+use function implode;
+use function in_array;
+use function ltrim;
+use function sort;
+use function strtolower;
+
+// The component tree traced per class: an object of the class runs its constructor, then the read of the path runs as
+// the component model runs it, a name at a time (its factory, entered on the class asking, or an overriding
+// createComponent()). A child whose object the trace does not know is of the class its factory declares, and what it
+// holds is read for that class.
+final class TracedComponentChildren implements ComponentChildren
+{
+
+	private const UNKNOWN_CLASS = 'the class of a container on the path is not known';
+
+	private ReflectionProvider $reflectionProvider;
+
+	private MethodSummaries $summaries;
+
+	private CallResolver $calls;
+
+	private VendorBoundary $boundary;
+
+	private NetteModel $nette;
+
+	/** @var array<string, ChildAnswer|false> */
+	private array $answers = [];
+
+	/** @var array<string, true> */
+	private array $resolving = [];
+
+	/**
+	 * @param list<string> $firstPartyPaths
+	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
+	 */
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		MethodSummaries $summaries,
+		array $firstPartyPaths,
+		array $earlyTerminatingMethodCalls = []
+	)
+	{
+		$this->reflectionProvider = $reflectionProvider;
+		$this->summaries = $summaries;
+		$this->calls = new CallResolver();
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
+		$this->nette = new NetteModel($earlyTerminatingMethodCalls);
+	}
+
+	public function childOf(string $ownerClass, string $path): ?ChildAnswer
+	{
+		$key = $ownerClass . "\0" . $path;
+		if (isset($this->answers[$key])) {
+			return $this->answers[$key] === false ? null : $this->answers[$key];
+		}
+
+		if (isset($this->resolving[$key])) {
+			return null;
+		}
+
+		$this->resolving[$key] = true;
+		try {
+			$answer = $this->compute($ownerClass, $path);
+		} finally {
+			unset($this->resolving[$key]);
+		}
+
+		$this->answers[$key] = $answer ?? false;
+
+		return $answer;
+	}
+
+	private function compute(string $ownerClass, string $path): ?ChildAnswer
+	{
+		if (!$this->reflectionProvider->hasClass($ownerClass)) {
+			return null;
+		}
+
+		$class = $this->reflectionProvider->getClass($ownerClass);
+		$segments = ComponentPath::split($path);
+		foreach ($segments as $segment) {
+			if (!ComponentPath::isValidSegment($segment)) {
+				return null;
+			}
+		}
+
+		if (!$class->is(IContainer::class)) {
+			return null;
+		}
+
+		$tree = $this->traced($class, $segments);
+		if ($tree === null) {
+			return new ChildAnswer([], Certainty::NEVER, []);
+		}
+
+		$parents = [ValueId::ENTRY => $class->getName()];
+		$presence = Certainty::HAPPENS;
+		$reasons = [];
+		$classes = [];
+		foreach ($segments as $index => $segment) {
+			$last = $index === count($segments) - 1;
+			$next = [];
+			$step = null;
+			foreach ($parents as $parent => $parentClass) {
+				if (!$tree->tracks($parent)) {
+					$inner = $this->childOf($parentClass, implode('-', array_slice($segments, $index)));
+					if ($inner === null) {
+						return new ChildAnswer([], Certainty::UNKNOWN, self::merged($reasons, [self::UNKNOWN_CLASS]));
+					}
+
+					foreach ($inner->getClasses() as $innerClass) {
+						$classes[$innerClass] = true;
+					}
+
+					$step = $step === null ? $inner->getPresence() : self::joined($step, $inner->getPresence());
+					$reasons = self::merged($reasons, $inner->getOpenReasons());
+
+					continue;
+				}
+
+				$childPresence = $tree->presence($parent, $segment);
+				$step = $step === null ? $childPresence : self::joined($step, $childPresence);
+				$reasons = self::merged($reasons, $tree->openReasons($parent));
+				$held = $tree->held($parent, $segment);
+				$unknown = $held === [];
+				foreach ($held as $id => $_) {
+					if (ValueId::isAllocation($id)) {
+						$next[$id] = ValueId::allocatedClass($id);
+					} else {
+						$unknown = true;
+					}
+				}
+
+				$declared = $unknown ? $this->declaredClass($parentClass, $segment) : null;
+				$child = ComponentTree::childId($parent, $segment);
+				if ($declared !== null && $child !== null) {
+					$next[$child] = $declared;
+				} elseif ($unknown && !$last) {
+					return new ChildAnswer([], Certainty::UNKNOWN, self::merged($reasons, [self::UNKNOWN_CLASS]));
+				}
+			}
+
+			$presence = self::chained($presence, $step);
+			if ($last || $presence === Certainty::NEVER || $next === []) {
+				foreach ($next as $childClass) {
+					$classes[$childClass] = true;
+				}
+
+				break;
+			}
+
+			$parents = $next;
+		}
+
+		return new ChildAnswer(self::sorted($classes), $presence, $reasons);
+	}
+
+	// The tree an object of the class holds after its constructor and a read of the path, joined over the paths
+	// returning from the read; null when no path does.
+
+	/**
+	 * @param non-empty-list<string> $segments
+	 */
+	private function traced(ClassReflection $class, array $segments): ?ComponentTreeState
+	{
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			new ComponentTreeTraceHooks($this->reflectionProvider, $this->nette),
+			$class,
+		);
+		$states = [new PathState([], ComponentTreeState::empty()->withParent(ValueId::ENTRY))];
+		$constructor = $class->getNativeReflection()->getConstructor();
+		if ($constructor !== null) {
+			$flow = $composer->invoke($constructor, $states);
+			$states = array_merge($flow->states(Flow::NEXT), $flow->states(Flow::RETURN));
+		}
+
+		$later = [];
+		foreach ($states as $state) {
+			$tree = $state->getDomain();
+			if ($tree instanceof ComponentTreeState) {
+				$later[] = $state->withDomain($tree->withOpened(ValueId::ENTRY, ComponentTreeState::LATER));
+			}
+		}
+
+		$program = [];
+		$read = new Variable('this');
+		foreach ($segments as $segment) {
+			$read = new MethodCall($read, new Identifier('getComponent'), [new Arg(new String_($segment))]);
+			$program[] = new CallSite($read);
+		}
+
+		$frame = new Frame($class, $class, 'entry', '', 'entry', new ClassMethod('entry'));
+		$tree = null;
+		foreach ($composer->program($program, $frame, $later)->states(Flow::NEXT) as $state) {
+			$domain = $state->getDomain();
+			if ($domain instanceof ComponentTreeState) {
+				$joined = $tree === null ? $domain : $tree->joinedWith($domain, '');
+				$tree = $joined instanceof ComponentTreeState ? $joined : null;
+			}
+		}
+
+		return $tree;
+	}
+
+	// The class the factory the name reads declares it returns, resolved on the class asking.
+	private function declaredClass(string $className, string $name): ?string
+	{
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return null;
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		$native = $class->getNativeReflection();
+		$factory = ContainerLazyRead::factoryOf($native, $name) === Certainty::UNKNOWN
+			? 'createComponent'
+			: ContainerLazyRead::factoryMethodFor($name);
+		if ($factory === null || !$native->hasMethod($factory)) {
+			return null;
+		}
+
+		$type = $native->getMethod($factory)->getReturnType();
+		if (!$type instanceof ReflectionNamedType || $type->isBuiltin()) {
+			return null;
+		}
+
+		$declared = ltrim($type->getName(), '\\');
+
+		return in_array(strtolower($declared), ['self', 'static'], true) ? $class->getName() : $declared;
+	}
+
+	/**
+	 * @param Certainty::* $left
+	 * @param Certainty::* $right
+	 * @return Certainty::*
+	 */
+	private static function joined(string $left, string $right): string
+	{
+		if ($left === Certainty::UNKNOWN || $right === Certainty::UNKNOWN) {
+			return Certainty::UNKNOWN;
+		}
+
+		return $left === $right ? $left : Certainty::MAYBE;
+	}
+
+	// The presence of a child of a child: there only when both are.
+
+	/**
+	 * @param Certainty::* $outer
+	 * @param Certainty::* $inner
+	 * @return Certainty::*
+	 */
+	private static function chained(string $outer, string $inner): string
+	{
+		if ($outer === Certainty::NEVER || $inner === Certainty::NEVER) {
+			return Certainty::NEVER;
+		}
+
+		if ($outer === Certainty::UNKNOWN || $inner === Certainty::UNKNOWN) {
+			return Certainty::UNKNOWN;
+		}
+
+		return $outer === Certainty::HAPPENS && $inner === Certainty::HAPPENS ? Certainty::HAPPENS : Certainty::MAYBE;
+	}
+
+	/**
+	 * @param list<string> $left
+	 * @param list<string> $right
+	 * @return list<string>
+	 */
+	private static function merged(array $left, array $right): array
+	{
+		foreach ($right as $reason) {
+			if (!in_array($reason, $left, true)) {
+				$left[] = $reason;
+			}
+		}
+
+		return $left;
+	}
+
+	/**
+	 * @param array<string, true> $classes
+	 * @return list<string>
+	 */
+	private static function sorted(array $classes): array
+	{
+		$sorted = array_keys($classes);
+		sort($sorted);
+
+		return $sorted;
+	}
+
+}
