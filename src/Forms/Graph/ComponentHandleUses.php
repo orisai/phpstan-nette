@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Graph;
 use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Instanceof_;
@@ -17,6 +18,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
 use function assert;
+use function in_array;
 use function is_string;
 use function spl_object_id;
 
@@ -252,13 +254,22 @@ final class ComponentHandleUses
 			$nodes,
 			static fn (Node $n): bool => ($n instanceof MethodCall || $n instanceof NullsafeMethodCall)
 				&& $n->name instanceof Identifier
-				&& $n->name->toLowerString() === 'addconditionon'
+				&& in_array($n->name->toLowerString(), ['addconditionon', 'setvalidationscope'], true)
 				&& !$n->isPartialFunctionApplication(),
 		) as $call) {
 			assert($call instanceof MethodCall || $call instanceof NullsafeMethodCall);
 			$arg = $call->getArgs()[0] ?? null;
 			if ($arg !== null && $arg->name === null && !$arg->unpack && $arg->value instanceof Variable) {
 				$targets[] = $arg->value;
+			}
+
+			// the controls of a button's validation scope are only read
+			if ($arg !== null && $arg->value instanceof Array_) {
+				foreach ($arg->value->items as $item) {
+					if ($item->value instanceof Variable) {
+						$targets[] = $item->value;
+					}
+				}
 			}
 		}
 

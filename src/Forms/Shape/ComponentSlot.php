@@ -244,6 +244,18 @@ final class ComponentSlot
 		return $copy;
 	}
 
+	public function withOmissionMaybe(): self
+	{
+		if ($this->omission !== Certainty::NEVER) {
+			return $this;
+		}
+
+		$copy = clone $this;
+		$copy->omission = Certainty::MAYBE;
+
+		return $copy;
+	}
+
 	public function withOmitted(): self
 	{
 		if ($this->omission === Certainty::HAPPENS) {

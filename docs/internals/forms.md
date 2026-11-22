@@ -2562,8 +2562,9 @@ Beyond inference, a few rules flag misuse:
   of the name makes it disappear; an `isset()` or initialization check where the object is read does not. A
   `setDisabled()`/`setOmitted()` is followed on a control the builder holds in a variable; on `$form['x']` or on a
   variable holding a chained modifier's result it is not. `FormValuesParityTest` pins the
-  runtime on every nette/forms line. Not modelled: a submit button's `setValidationScope()`, whose unscoped controls
-  `getValues()` leaves uninitialized too. A backed-enum target
+  runtime on every nette/forms line. A submit button's `setValidationScope([...])` in the builder (`ValidationScopes`) makes every control outside the
+  scope possibly missing from `getValues()`, as when that button submits (a join over the buttons: "maybe"); a scope
+  naming what the builder cannot resolve makes every control possibly missing. A backed-enum target
   accepts a field whose every non-null value is one of its cases (nette/forms 3.2.4+ converts it; from 3.2.10 an
   int-backed case also from a numeric string); a field that may hold another value is reported, because Nette leaves
   it raw and the typed write fails. Nested containers and self-mapped replicator items recurse to any depth.

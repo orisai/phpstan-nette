@@ -340,7 +340,11 @@ final class FormShapeAnalyzer
 				}
 
 				return TypeCanonicalizer::canonicalizeShape(
-					WrittenValues::apply($shape, $rootStmts, $trackedName, $scope),
+					ValidationScopes::apply(
+						WrittenValues::apply($shape, $rootStmts, $trackedName, $scope),
+						$rootStmts,
+						$trackedName,
+					),
 				);
 			},
 		);
