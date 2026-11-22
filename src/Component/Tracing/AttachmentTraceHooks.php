@@ -4,8 +4,8 @@ namespace OriPhpstan\Nette\Component\Tracing;
 
 use Nette\ComponentModel\Container as ModelContainer;
 use Nette\ComponentModel\IComponent;
-use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
+use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
