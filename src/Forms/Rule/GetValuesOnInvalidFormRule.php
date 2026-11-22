@@ -6,6 +6,8 @@ use Nette\Forms\Container;
 use Nette\InvalidStateException;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
+use OriPhpstan\Nette\Forms\Component\FormValidatedTypeSpecifyingExtension;
+use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
@@ -14,6 +16,8 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use function array_diff;
+use function array_keys;
+use function implode;
 use function in_array;
 use function sprintf;
 
@@ -64,32 +68,52 @@ final class GetValuesOnInvalidFormRule implements Rule
 			];
 		}
 
+		$receiver = $scope->getType($node->var);
+		$hasErrors = $scope->getType(FormValidatedTypeSpecifyingExtension::hasErrorsOf($node->var));
+		if ($hasErrors->isFalse()->yes() || ($receiver instanceof FormShapeType && $receiver->isValidated())) {
+			return [];
+		}
+
 		$event = $this->model->enclosingEventName($node, $scope);
-		$events = $event !== null ? [$event] : $this->model->handlerMethodEvents($scope);
+		$registrations = $event !== null ? [$event => []] : $this->model->handlerMethodRegistrations($scope);
+		$events = array_keys($registrations);
 		if (!in_array('onError', $events, true) && !in_array('onValidate', $events, true)) {
 			return [];
 		}
 
-		if ($events === ['onError']) {
+		$invalid = $hasErrors->isTrue()->yes();
+		if ($events === ['onError'] || $invalid) {
 			return [
 				RuleErrorBuilder::message('getValues() always warns here: the form is not valid.')
 					->identifier('orisai.nette.forms.getValuesInvalidForm')
 					->tip(
-						'Nette calls an onError handler for an invalid form, and getValues() then triggers a warning and returns the values the rules did not convert. ' . self::ADVICE,
+						($invalid
+							? 'The condition proves the form has errors, and getValues()'
+							: 'Nette calls an onError handler for an invalid form, and getValues() then')
+						. ' triggers a warning and returns the values the rules did not convert. ' . self::ADVICE,
 					)
 					->build(),
 			];
 		}
 
-		$why = array_diff($events, ['onError', 'onValidate']) === [] || !in_array('onError', $events, true)
-			? 'an onValidate handler runs for a form whose controls failed their rules too'
-			: 'the handler runs for an invalid form on some paths';
+		if (array_diff($events, ['onError', 'onValidate']) === [] || !in_array('onError', $events, true)) {
+			$why = 'Where an onValidate handler runs for a form whose controls failed their rules';
+		} else {
+			$where = [];
+			foreach ($registrations['onError'] as $method) {
+				$where[] = $scope->getClassReflection() !== null
+					? $scope->getClassReflection()->getName() . '::' . $method . '()'
+					: $method . '()';
+			}
+
+			$why = sprintf('The method is also an onError handler (registered in %s); there', implode(', ', $where));
+		}
 
 		return [
 			RuleErrorBuilder::message('getValues() may warn here: the form may not be valid.')
 				->identifier('orisai.nette.forms.possiblyGetValuesInvalidForm')
 				->tip(sprintf(
-					'Where %s, getValues() triggers a warning and returns the values the rules did not convert. %s',
+					'%s, getValues() triggers a warning and returns the values the rules did not convert. A condition on $form->isValid() or $form->hasErrors() decides it. %s',
 					$why,
 					self::ADVICE,
 				))

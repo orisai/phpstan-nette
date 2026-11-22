@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Rule;
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
+use OriPhpstan\Nette\Forms\Component\FormValidatedTypeSpecifyingExtension;
 use OriPhpstan\Nette\Forms\Component\ValidatedContext;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
@@ -167,6 +168,9 @@ final class FormValuesMappedTypeRule implements Rule
 	private function isValidated(MethodCall $node, Scope $scope): bool
 	{
 		$receiver = $scope->getType($node->var);
+		if ($scope->getType(FormValidatedTypeSpecifyingExtension::hasErrorsOf($node->var))->isFalse()->yes()) {
+			return true;
+		}
 
 		return (new ValidatedContext($this->model))->isFilledGetValues(
 			$receiver instanceof FormShapeType ? $receiver : null,

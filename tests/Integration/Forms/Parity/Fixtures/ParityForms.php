@@ -324,4 +324,52 @@ final class ParityForms
 		return 'written';
 	}
 
+	/**
+	 * @param array<mixed>|null $httpData
+	 * @return array<string, string>
+	 */
+	public static function getValuesUnderValidityConditions(?array $httpData): array
+	{
+		$seen = [];
+		$attempt = static function (Form $form): string {
+			$warned = false;
+			set_error_handler(static function () use (&$warned): bool {
+				$warned = true;
+
+				return true;
+			});
+			try {
+				$form->getValues();
+				$result = $warned ? 'warning' : 'values';
+			} catch (InvalidStateException $e) {
+				$result = 'throws';
+			} finally {
+				restore_error_handler();
+			}
+
+			return $result;
+		};
+		$form = new ParitySubmittedForm($httpData);
+		$form->addText('n')->addRule(Form::Integer)->addRule(static function () use ($form, $attempt, &$seen): bool {
+			$seen['rule, hasErrors() ' . ($form->hasErrors() ? 'true' : 'false')] = $attempt($form);
+
+			return true;
+		}, 'x');
+		$form->addSubmit('save');
+		$form->onValidate[] = static function (Form $form) use ($attempt, &$seen): void {
+			$seen['onValidate, isValid() ' . ($form->isValid() ? 'true' : 'false')] = $attempt($form);
+			$seen['onValidate, hasErrors() ' . ($form->hasErrors() ? 'true' : 'false')] = $attempt($form);
+			$seen['onValidate, isSuccess() ' . ($form->isSuccess() ? 'true' : 'false')] = $attempt($form);
+			$seen['onValidate, control hasErrors() ' . ($form['n']->hasErrors() ? 'true' : 'false')] = $attempt($form);
+		};
+		$form->onError[] = static function (Form $form) use (&$seen): void {
+			$seen['onError, hasErrors()'] = $form->hasErrors() ? 'true' : 'false';
+		};
+		$form->onSuccess[] = static function (): void {
+		};
+		$form->fireEvents();
+
+		return $seen;
+	}
+
 }

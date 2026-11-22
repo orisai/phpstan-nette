@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   existence checks, incompatible writes (choice keys the control has no item of included), values a text control
   reads back wider than its read type, unmappable values (outside a validated context against the unconverted values,
   PHPDoc types apart), unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is
-  being validated or not valid and `createComponent*()` returning a non-UI form
+  being validated or not valid (narrowed by `isValid()`/`hasErrors()` conditions) and `createComponent*()` returning a non-UI form
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
   (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`

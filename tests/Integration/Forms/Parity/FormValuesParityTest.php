@@ -221,6 +221,30 @@ final class FormValuesParityTest extends BaseTestCase
 		self::assertSame(InvalidArgumentException::class, ParityForms::setDefaultsUnknownKey());
 	}
 
+	public function testTheValidityOfTheFormDecidesGetValuesInAHandlerButNotInARuleCallback(): void
+	{
+		self::assertSame(
+			[
+				'rule, hasErrors() false' => 'throws',
+				'onValidate, isValid() true' => 'values',
+				'onValidate, hasErrors() false' => 'values',
+				'onValidate, isSuccess() true' => 'values',
+				'onValidate, control hasErrors() false' => 'values',
+			],
+			ParityForms::getValuesUnderValidityConditions(['n' => '5', 'save' => 'x']),
+		);
+		self::assertSame(
+			[
+				'onValidate, isValid() false' => 'warning',
+				'onValidate, hasErrors() true' => 'warning',
+				'onValidate, isSuccess() false' => 'warning',
+				'onValidate, control hasErrors() true' => 'warning',
+				'onError, hasErrors()' => 'true',
+			],
+			ParityForms::getValuesUnderValidityConditions(['n' => 'x', 'save' => 'x']),
+		);
+	}
+
 	/**
 	 * @param array<string, mixed> $values
 	 * @return array<string, string>
