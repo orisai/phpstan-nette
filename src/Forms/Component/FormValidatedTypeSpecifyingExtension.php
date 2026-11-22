@@ -5,13 +5,16 @@ namespace OriPhpstan\Nette\Forms\Component;
 use Nette\Forms\Form as NetteForm;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 use PHPStan\Analyser\SpecifiedTypes;
 use PHPStan\Analyser\TypeSpecifier;
 use PHPStan\Analyser\TypeSpecifierAwareExtension;
 use PHPStan\Analyser\TypeSpecifierContext;
 use PHPStan\Reflection\MethodReflection;
+use PHPStan\Type\Constant\ConstantBooleanType;
 use PHPStan\Type\MethodTypeSpecifyingExtension;
 use function in_array;
 
@@ -59,8 +62,9 @@ final class FormValidatedTypeSpecifyingExtension implements MethodTypeSpecifying
 		$this->guard->validate();
 
 		return $this->enabled
-			&& $context->truthy()
-			&& in_array($methodReflection->getName(), ['isValid', 'isSuccess'], true);
+			&& ($context->truthy() || $context->falsey())
+			&& !$node->isPartialFunctionApplication()
+			&& in_array($methodReflection->getName(), ['isValid', 'isSuccess', 'hasErrors'], true);
 	}
 
 	public function specifyTypes(
@@ -70,17 +74,40 @@ final class FormValidatedTypeSpecifyingExtension implements MethodTypeSpecifying
 		TypeSpecifierContext $context
 	): SpecifiedTypes
 	{
+		$method = $methodReflection->getName();
+		$hasErrors = $method === 'hasErrors' ? $context->truthy() : $context->falsey();
+		if ($hasErrors && $method === 'isSuccess') {
+			// isSuccess() is false for a form not submitted as well
+			return new SpecifiedTypes();
+		}
+
+		$validity = $this->typeSpecifier->create(
+			self::hasErrorsOf($node->var),
+			new ConstantBooleanType($hasErrors),
+			TypeSpecifierContext::createTruthy(),
+			$scope,
+		);
+		if ($hasErrors) {
+			return $validity;
+		}
+
 		return $this->model->trackDependencies(
 			$scope,
-			fn (): SpecifiedTypes => $this->specifyTypesUntracked($node, $scope, $context),
-		);
+			fn (): SpecifiedTypes => $this->specifyTypesUntracked($node, $scope),
+		)->unionWith($validity);
 	}
 
-	private function specifyTypesUntracked(
-		MethodCall $node,
-		Scope $scope,
-		TypeSpecifierContext $context
-	): SpecifiedTypes
+	/**
+	 * What a condition on the form's validity proves is remembered as the value of `$form->hasErrors()`: false where
+	 * `isValid()`, `isSuccess()` or `!hasErrors()` holds, true where `!isValid()` or `hasErrors()` does; a join of the
+	 * two forgets it.
+	 */
+	public static function hasErrorsOf(Expr $form): MethodCall
+	{
+		return new MethodCall($form, new Identifier('hasErrors'));
+	}
+
+	private function specifyTypesUntracked(MethodCall $node, Scope $scope): SpecifiedTypes
 	{
 		$shape = $this->model->resolveFormShapeFromExpression($node->var, $scope);
 		if ($shape === null) {
@@ -94,7 +121,7 @@ final class FormValidatedTypeSpecifyingExtension implements MethodTypeSpecifying
 
 		$validated = new FormShapeType($className, $shape, true);
 
-		return $this->typeSpecifier->create($node->var, $validated, $context, $scope);
+		return $this->typeSpecifier->create($node->var, $validated, TypeSpecifierContext::createTruthy(), $scope);
 	}
 
 }

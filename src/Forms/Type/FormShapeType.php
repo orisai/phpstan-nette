@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use PHPStan\TrinaryLogic;
 use PHPStan\Type\ErrorType;
+use PHPStan\Type\IsSuperTypeOfResult;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
@@ -94,6 +95,16 @@ final class FormShapeType extends ObjectType
 		}
 
 		return parent::getOffsetValueType($offsetType);
+	}
+
+	// A form proven validated is a narrower form: a join with one not proven so keeps the latter.
+	public function isSuperTypeOf(Type $type): IsSuperTypeOfResult
+	{
+		$result = parent::isSuperTypeOf($type);
+
+		return $this->validated && !($type instanceof self && $type->validated) && $result->yes()
+			? IsSuperTypeOfResult::createMaybe()
+			: $result;
 	}
 
 	public function equals(Type $type): bool

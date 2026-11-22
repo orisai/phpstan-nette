@@ -58,6 +58,14 @@ final class EventContextLocator
 	}
 
 	/**
+	 * @param array<Node> $ast
+	 */
+	public static function isInClosure(array $ast, Expr $target): bool
+	{
+		return self::innermostEnclosingHandler($ast, $target) !== null;
+	}
+
+	/**
 	 * Whether the innermost closure enclosing the node is a validator or filter Nette runs while it validates the
 	 * form: the first argument of `addRule()`, `addFilter()` or `addCondition()`.
 	 *

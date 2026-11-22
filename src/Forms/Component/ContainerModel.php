@@ -66,6 +66,7 @@ use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use function array_intersect;
 use function array_key_exists;
+use function array_keys;
 use function array_merge;
 use function array_slice;
 use function array_unshift;
@@ -79,8 +80,11 @@ use function lcfirst;
 use function ltrim;
 use function sha1;
 use function spl_object_id;
+use function strcasecmp;
 use function strlen;
 use function strncmp;
+use function strpos;
+use function strtolower;
 use function substr;
 use function ucfirst;
 
@@ -1426,7 +1430,34 @@ final class ContainerModel
 	{
 		$this->evictOnFileChange($scope->getFile());
 
-		return EventContextLocator::isInRuleCallback($this->parser->parseFile($scope->getFile()), $expr);
+		if (EventContextLocator::isInRuleCallback($this->parser->parseFile($scope->getFile()), $expr)) {
+			return true;
+		}
+
+		// a method of the class handed to addRule(), addFilter() or addCondition() as a callable
+		$ownerNode = $scope->isInClass() && $scope->getFunctionName() !== null ? $this->ownerClassNode($scope) : null;
+		if (
+			$ownerNode === null
+			|| EventContextLocator::isInClosure($this->parser->parseFile($scope->getFile()), $expr)
+		) {
+			return false;
+		}
+
+		$method = $scope->getFunctionName();
+		$class = $scope->getClassReflection()->getName();
+		foreach ((new NodeFinder())->findInstanceOf($ownerNode->stmts, MethodCall::class) as $call) {
+			$first = $call->getRawArgs()[0] ?? null;
+			if (
+				$first instanceof Node\Arg
+				&& $call->name instanceof Identifier
+				&& in_array($call->name->toLowerString(), ['addrule', 'addfilter', 'addcondition'], true)
+				&& $this->callableTargetsMethod($first->value, $method, $class)
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -1447,6 +1478,16 @@ final class ContainerModel
 	 */
 	public function handlerMethodEvents(Scope $scope): array
 	{
+		return array_keys($this->handlerMethodRegistrations($scope));
+	}
+
+	/**
+	 * The events the enclosing method is registered for, each with the methods of its class registering it.
+	 *
+	 * @return array<string, list<string>>
+	 */
+	public function handlerMethodRegistrations(Scope $scope): array
+	{
 		$this->evictOnFileChange($scope->getFile());
 
 		if (!$scope->isInClass() || $scope->getFunctionName() === null) {
@@ -1459,40 +1500,68 @@ final class ContainerModel
 		}
 
 		$method = $scope->getFunctionName();
-		$events = [];
-		foreach ((new NodeFinder())->findInstanceOf($ownerNode->stmts, Assign::class) as $assign) {
-			$var = $assign->var;
-			if ($var instanceof ArrayDimFetch) {
-				$var = $var->var;
-			}
+		$registrations = [];
+		foreach ($ownerNode->getMethods() as $registering) {
+			foreach ((new NodeFinder())->findInstanceOf($registering->stmts ?? [], Assign::class) as $assign) {
+				$var = $assign->var;
+				if ($var instanceof ArrayDimFetch) {
+					$var = $var->var;
+				}
 
-			if (!$var instanceof Node\Expr\PropertyFetch
-				|| !$var->name instanceof Identifier
-				|| !EventPropertyName::matches($var->name->toString())
-			) {
-				continue;
-			}
+				if (!$var instanceof Node\Expr\PropertyFetch
+					|| !$var->name instanceof Identifier
+					|| !EventPropertyName::matches($var->name->toString())
+					|| !$this->callableTargetsMethod($assign->expr, $method)
+				) {
+					continue;
+				}
 
-			if (
-				$this->callableTargetsMethod($assign->expr, $method)
-				&& !in_array($var->name->toString(), $events, true)
-			) {
-				$events[] = $var->name->toString();
+				$event = $var->name->toString();
+				if (!in_array($registering->name->toString(), $registrations[$event] ?? [], true)) {
+					$registrations[$event][] = $registering->name->toString();
+				}
 			}
 		}
 
-		return $events;
+		return $registrations;
 	}
-
-	private function callableTargetsMethod(Expr $expr, string $method): bool
+	// `[$this, 'method']`, `$this->method(...)`, and with the class given: `[self::class, 'method']`,
+	// `'Class::method'`, `self::method(...)`.
+	private function callableTargetsMethod(Expr $expr, string $method, ?string $class = null): bool
 	{
-		if ($expr instanceof Node\Expr\Array_
+		$names = static fn (string $name): bool => $class !== null
+			&& (in_array(strtolower($name), ['self', 'static'], true) || strcasecmp(ltrim($name, '\\'), $class) === 0);
+		if (
+			$expr instanceof Node\Expr\Array_
 			&& count($expr->items) === 2
-			&& $expr->items[0]->value instanceof Variable
-			&& $expr->items[0]->value->name === 'this'
 			&& $expr->items[1]->value instanceof String_
 		) {
-			return $expr->items[1]->value->value === $method;
+			$receiver = $expr->items[0]->value;
+
+			return strcasecmp($expr->items[1]->value->value, $method) === 0
+				&& (
+					($receiver instanceof Variable && $receiver->name === 'this')
+					|| (
+						$receiver instanceof Node\Expr\ClassConstFetch
+						&& $receiver->class instanceof Node\Name
+						&& $names($receiver->class->toString())
+					)
+				);
+		}
+
+		if ($expr instanceof String_ && $class !== null && strpos($expr->value, '::') !== false) {
+			[$named, $namedMethod] = explode('::', $expr->value, 2);
+
+			return strcasecmp($namedMethod, $method) === 0 && $names($named);
+		}
+
+		if (
+			$expr instanceof Node\Expr\StaticCall
+			&& $expr->isPartialFunctionApplication()
+			&& $expr->class instanceof Node\Name
+			&& $expr->name instanceof Identifier
+		) {
+			return strcasecmp($expr->name->toString(), $method) === 0 && $names($expr->class->toString());
 		}
 
 		return $expr instanceof MethodCall
@@ -1500,7 +1569,7 @@ final class ContainerModel
 		&& $expr->var instanceof Variable
 		&& $expr->var->name === 'this'
 		&& $expr->name instanceof Identifier
-		&& $expr->name->toString() === $method;
+		&& strcasecmp($expr->name->toString(), $method) === 0;
 	}
 
 	public function resolveFormShapeFromExpression(Expr $expr, Scope $scope): ?FormShape

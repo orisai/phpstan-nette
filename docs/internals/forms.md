@@ -1301,7 +1301,18 @@ nette/forms line (`FormValuesParityTest`): in a closure handed to `addRule()`, `
 throws `InvalidStateException` (`getValuesDuringValidation`); in an `onError` handler — a closure, or a method registered
 only there — it warns and returns the values the rules did not convert (`getValuesInvalidForm`); in an `onValidate`
 handler, or a method also registered for another event, it does so for an invalid form
-(`possiblyGetValuesInvalidForm`). A validator named by a callable array is not recognised.
+(`possiblyGetValuesInvalidForm`; for a method also registered for another event the tip names the methods registering it
+for `onError`). A validator named by a callable (`[$this, 'validate']`, `[self::class, 'validate']`, `'Class::validate'`,
+`$this->validate(...)`) is a rule callback too.
+
+The form's validity narrows these (`FormValidatedTypeSpecifyingExtension` remembers it as the value of
+`$form->hasErrors()`): in a branch where `isValid()` or `isSuccess()` holds, or `hasErrors()` does not (an early
+`if ($form->hasErrors()) { return; }` included), the form is valid and nothing is reported; where `hasErrors()` holds or
+`isValid()` does not, the warning is certain (`getValuesInvalidForm`). A join of both forgets it. A control's own
+`hasErrors()`/`getErrors()` proves nothing about the form, and `isSuccess()` false may be a form not submitted, so
+neither narrows. Inside a rule callback nothing helps: Nette throws for `getValues()` whatever the errors are. The same
+narrowing makes a mapping a validated one for the mapped-type check. `FormValuesParityTest` pins each condition on
+every line.
 
 ## Rules and conditions
 
