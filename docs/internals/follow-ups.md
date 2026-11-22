@@ -43,9 +43,6 @@ The allowed directions and the rules pinning them are in the [architecture overv
   finding shows it.
 - `$c['form']['nope']` on a bare receiver reports nothing; it shares its cause with the presence gap of
   `$this['form']['x'] ?? null` ([known limitations](forms.md#known-limitations)).
-- **`ComponentClassResolver` and `ComponentConstructionLocator` are still load-bearing.** `ContainerModel`'s vendor
-  shaping is weaker for `$this->formFactory->create()` builders whose form is a magic `@property-read` factory, so the
-  two engines diverge on a whole project. Removing them needs that model work first.
 - **Accepted residuals of the registration index:**
   - `FormShapeAnalyzer`'s use of `FormShapeCache::remember()` is not salted by configuration identity;
   - `ContainerModel::aliasRootChain()` has a whole-file channel;
@@ -122,24 +119,26 @@ The allowed directions and the rules pinning them are in the [architecture overv
   reaches no store could keep it (a summary of what a body can reach).
 ## Component tree
 
-The tree is traced in shadow (slice T1, [tracing.md](tracing.md#the-component-tree)); nothing consults it. Next, in
-order:
+Component types come from the tree (slices T1, T2; [component.md](component.md#component-types-from-the-tree)). Open
+from T2:
 
-- **T2 — component types from the tree.** `ComponentModelAccessDynamicReturnTypeExtension`, `ComponentAccessTypeResolver`
-  and `ContainerModel::classHop()`/`createComponentChildrenShape()` ask `Component\Tree\ComponentChildren` first and
-  fall back to today's answer where the tree knows no class. On the fixtures (`ComponentTreeParityTest`) that changes
-  12 reads, all to a more precise class: a child assigned in the constructor (`IComponent` to its class), an untyped
-  `add*` helper and a callable invoked in the factory (`mixed` to the control class), a child's child's child through
-  the classes the factories declare (`TwoHopStaysIComponent`: `IComponent` to `HiddenField`, which retires that
-  fixture's name), and the concrete replicator class instead of `Kdyby\Replicator\Container`. Until the tree follows
-  what creates them, the fallback is needed for the 7 reads of a form created by code the tree does not read (a
-  generated factory's `create()`, a builder held in a property: `$this->factory->create()`, `$this->builder->…->create()`).
-  The re-entrance guard `TracedComponentChildren` keeps per (class, path) is not reachable in T1 (the trace reads no
-  scope and calls no type extension); T2 needs a test for a Forms type extension re-entered from inside the trace, as
-  `ComponentAccessTypeResolver` guards itself today. Known gaps to decide there: a joined name in one argument
-  (`getComponent('a-b')`) is not split by the trace (the per-class answer splits the path); `getComponents()` iteration
-  is not modelled; a class's own map is open after its constructor (`LATER`), so a name with no factory is `maybe`,
-  never `never`, until lifecycle paths close it (T5).
+- **Static calls and local receivers.** A factory returning `Maker::make()` is not followed for its result (the core
+  enters static calls for their effects only), and a call on a local variable or a parameter is not followed for a
+  container it may create (`TraceHooks::receiverClass()` reads no path state). Both leave the factory's declared class.
+- **`FormReplicatorType` and `FormShapeType` describe without their class.** PHPStan caches `isSuperTypeOf()` by the
+  description, so two carriers of one shape over different classes collide; `ComponentReadTypeResolver` compares them
+  by class. A description naming the class would remove the trap for every consumer.
+- **Latte reads the tree only through the PHPStan type of a read.** A template value assigned a child, and a read in
+  a template, are typed by the scope and so by the tree; the shared-template limitation
+  ([latte.md](latte.md#templatefactory-provided-variables), the merged renderer class) stays, because the receiver
+  is the merged class. Lifting it needs Latte to ask the tree per renderer, which the layering forbids today
+  (Latte reads only `Component\Shape`): a decision for the owner.
+- Known gaps from T1: a joined name in one argument (`getComponent('a-b')`) is not split by the trace (the per-class
+  answer splits the path); `getComponents()` iteration is not modelled; a class's own map is open after its
+  constructor (`LATER`), so a name with no factory is `maybe`, never `never`, until lifecycle paths close it (T5).
+
+Next, in order:
+
 - **T3 — the lazy read enters factories in the Latte and attachment domains.** Both domains embed
   `ComponentTreeState` in their own state and run `ComponentTreeTraceHooks`' lazy read (the `callsBack()` factory), so
   what a `createComponent<Name>()` does to the renderer's template, or to a component it attaches, is read where the

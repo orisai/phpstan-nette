@@ -506,7 +506,7 @@ steps 3 to 6 above are the evidence that matters.
 
 ### `isset()` on a component offset skips `offsetGet()` extensions
 
-- **Does.** `ComponentAccessTypeResolver::offsetGetType()` answers a read whose scope type is the bare `IComponent`
+- **Does.** `ComponentReadTypeResolver::offsetGetType()` answers a read whose scope type is the bare `IComponent`
   with the type of the equivalent `offsetGet()` call. `FormShapeType::getOffsetValueType()` answers a form's own
   offset from its shape. See [forms.md](forms.md#existence-checks-whose-answer-is-already-known).
 - **Because.** PHPStan 2.3 prices the narrowing `isset($c['x'])` and `$c['x'] ?? …` leave through
@@ -555,7 +555,7 @@ steps 3 to 6 above are the evidence that matters.
 ### Several return type extensions are unioned
 
 - **Does.** Form values and component offsets are typed by `ExpressionTypeResolverExtension`s
-  (`FormAccessExpressionTypeResolver`, `ComponentAccessTypeResolver`, …), not `DynamicMethodReturnTypeExtension`s, and
+  (`FormAccessExpressionTypeResolver`, `ComponentReadTypeResolver`, …), not `DynamicMethodReturnTypeExtension`s, and
   re-enter `$scope->getType()` under a guard to see what the others answer.
 - **Because.** PHPStan unions the non-null results of every matching `DynamicMethodReturnTypeExtension`, so a
   competing phpstan-nette extension (`ArrayHash`, `IComponent`) would pollute the answer; an
@@ -693,7 +693,7 @@ Ordered by value to this library.
 | 3 | A non-deprecated pre-analysis hook, run once in the coordinator after `bootstrapFiles`, before `restore()` | `LatteResultCacheMeta`, `BootstrapFilesLoader`, `PhpstanRuntimeStubs` |
 | 4 | A per-file fix veto (`FixableFileExtension`), consulted before the file is re-parsed | `FixSupport`, the fix-stripping registry and rule |
 | 5 | A `DependencyTracker` for parsers | `LatteDependencyRule` |
-| 6 | Offset narrowing that asks `offsetGet()` return type extensions | `ComponentAccessTypeResolver::offsetGetType()`, the `??` limitation |
+| 6 | Offset narrowing that asks `offsetGet()` return type extensions | `ComponentReadTypeResolver::offsetGetType()`, the `??` limitation |
 | 7 | A volatile marker for `CollectedDataNode` rules | `RerunValueExtension` |
 | 8 | Writable object-shape properties | `FormValuesWriteIgnoreExtension` and its unchecked write types |
 | 9 | Per-member stub merging | the reflection-read catalogs (in part) |
