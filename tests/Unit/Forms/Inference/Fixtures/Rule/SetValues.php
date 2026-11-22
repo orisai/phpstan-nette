@@ -20,7 +20,7 @@ final class SetValues
 		$form->setValues(['a' => 'x', 'b' => 1]);
 	}
 
-	// G9-02: no error (extra key silently ignored)
+	// G9-02: a key naming no control, which Nette ignores
 	public function g9_02(): void
 	{
 		$form = new ApplicationForm();

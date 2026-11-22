@@ -313,6 +313,11 @@ The owner's answers of 2026-11-22:
   with the expected one is always reported.
 - **A form-side guard turns a certain uninitialized property into a possible one** (a control disabled, omitted or out
   of a validation scope on some paths only); read-site `isset()` tracking is not built.
+- **`setDefaults()`/`setValues()` take a closed array shape of the form's fields, every key optional.** Each key has
+  to be given explicitly: values of unknown structure are always reported (`writeUnknownValues`, certain: the
+  structure is unknown, whatever the value type), as a form extended in a vendor and a project easily gains fields
+  they would not fit. A key of a known shape naming no control is reported under its own, weaker identifier
+  (`writeUnknownKey`) — the coordinator's reading of "closed", to be confirmed by the owner.
 - **A validation scope reaches a read only through the handlers that run after the button.** A button whose click
   handlers certainly end the request, or empty `onSuccess` (the replicator's buttons), does not make fields missing in
   `onSuccess`; an unreadable handler may continue and a conditional end is "maybe". Inside a button's own `onClick` its

@@ -1294,7 +1294,8 @@ The shape of a form — its children, their classes and values — is inferred w
 | Component registered under an invalid name (`addText('first-name')`)          | `orisai.nette.forms.invalidComponentName`          | Nette throws                                            |
 | `isset()`/`??` on a component whose presence is known                         | `orisai.nette.forms.constantExistenceCheck`        | always or never exists                                  |
 | Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`, `orisai.nette.forms.possiblyWriteType` | Nette throws; a choice key the control has no item of too |
-| Values of unknown structure written by `setDefaults()`/`setValues()`        | `orisai.nette.forms.possiblyWriteUnknownValues`    | `array<string, mixed>`, `ArrayHash`, `Traversable`; names the controls |
+| Values of unknown structure written by `setDefaults()`/`setValues()`        | `orisai.nette.forms.writeUnknownValues`            | `array<string, mixed>`, `ArrayHash`, `Traversable`; tip shows the shape the form takes |
+| A key `setDefaults()`/`setValues()` writes which names no control           | `orisai.nette.forms.writeUnknownKey`               | Nette ignores it                                        |
 | Value a text control reads back as written, wider than its read type        | `orisai.nette.forms.writeWiderThanRead`, `orisai.nette.forms.possiblyWriteWiderThanRead` | an `int` default of `addText()`; write a string |
 | `setValue()` on an upload control                                             | `orisai.nette.forms.writeNoEffect`                 |                                                         |
 | `getControlPart()`/`getLabelPart()` with a key the choice control lacks      | `orisai.nette.forms.unknownChoiceItem`             | nette/forms 3.3 throws; only with known items           |

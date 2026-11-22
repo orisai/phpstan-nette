@@ -25,7 +25,6 @@ use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
-use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
@@ -416,8 +415,9 @@ final class FormWriteAccessRule implements Rule
 	}
 
 	/**
-	 * Values whose keys the analysis does not know reach any control: reported when their value type does not fit what a
-	 * control accepts or reads.
+	 * The values are written as a closed array shape of the form's fields, every key optional and typed by what its
+	 * control accepts: values whose keys the analysis does not know never prove that shape, whatever their value type,
+	 * so a field added later, in a subclass or a vendor form, would receive them unchecked.
 	 *
 	 * @param list<IdentifierRuleError> $errors
 	 */
@@ -429,48 +429,43 @@ final class FormWriteAccessRule implements Rule
 		array &$errors
 	): void
 	{
-		$value = $values->isIterable()->yes() ? $values->getIterableValueType() : new MixedType();
-		$controls = [];
+		$errors[] = RuleErrorBuilder::message(sprintf(
+			'%s() writes values of unknown structure (%s) into the form.',
+			$method,
+			$values->describe(VerbosityLevel::typeOnly()),
+		))
+			->identifier('orisai.nette.forms.writeUnknownValues')
+			->tip(sprintf(
+				'The form takes %s, each key given explicitly. Write an array whose keys and value types the analysis knows.',
+				$this->expectedShape($shape),
+			))
+			->line($node->getStartLine())
+			->build();
+	}
+
+	private function expectedShape(FormShape $shape): string
+	{
+		$parts = [];
 		foreach ($shape->getSlots() as $slot) {
 			$spec = $slot->getAcceptedSetSpec();
 			if ($spec === null || $this->resolver->isNoOp($spec)) {
 				continue;
 			}
 
-			$fits = $this->resolver->accepted($spec, false)->accepts($value, true)->yes();
-			$read = self::TEXT_READ_TYPES[$spec] ?? null;
-			if ($fits && $read !== null) {
-				$fits = TypeCombinator::union(new StringType(), ...array_map(
-					static fn (string $type): Type => $type === 'int' ? new IntegerType() : new FloatType(),
-					$read,
-				))->isSuperTypeOf(TypeCombinator::removeNull($value))->yes();
-			}
-
-			if ($fits && ($spec === 'choice' || $spec === 'multichoice')) {
-				$fits = false;
-			}
-
-			if (!$fits) {
-				$controls[] = "'" . $slot->getName() . "'";
-			}
+			$parts[] = $slot->getName() . '?: ' . $this->resolver->accepted($spec, false)->describe(
+				VerbosityLevel::typeOnly(),
+			);
 		}
 
-		if ($controls === []) {
-			return;
+		foreach ($shape->getContainers() as $name => $child) {
+			$parts[] = $name . '?: ' . $this->expectedShape($child);
 		}
 
-		$errors[] = RuleErrorBuilder::message(sprintf(
-			'%s() writes values of unknown structure (%s) into the form; controls %s may receive a value they do not accept or read back.',
-			$method,
-			$values->describe(VerbosityLevel::typeOnly()),
-			implode(', ', $controls),
-		))
-			->identifier('orisai.nette.forms.possiblyWriteUnknownValues')
-			->tip(
-				'Any change of the values flows into the form unchecked. Write an array whose keys and value types the analysis knows, or check the values first.',
-			)
-			->line($node->getStartLine())
-			->build();
+		foreach (array_keys($shape->getReplicators()) as $name) {
+			$parts[] = $name . '?: iterable';
+		}
+
+		return 'array{' . implode(', ', $parts) . ($shape->getUnknown()->hasUnknown() ? ', ...' : '') . '}';
 	}
 
 	/**
@@ -533,6 +528,22 @@ final class FormWriteAccessRule implements Rule
 			}
 
 			if (!isset($slots[$key])) {
+				if (
+					!isset($shape->getReplicators()[$key])
+					&& !isset($shape->getComponentTypes()[$key])
+					&& !$shape->getUnknown()->hasUnknown()
+				) {
+					$errors[] = RuleErrorBuilder::message(sprintf(
+						"%s() writes key '%s', which names no control of the form.",
+						$node->name instanceof Identifier ? $node->name->toString() : 'setValues',
+						$key,
+					))
+						->identifier('orisai.nette.forms.writeUnknownKey')
+						->tip('Nette ignores a key no control of the form has. Remove it, or add the control.')
+						->line($node->getStartLine())
+						->build();
+				}
+
 				continue;
 			}
 

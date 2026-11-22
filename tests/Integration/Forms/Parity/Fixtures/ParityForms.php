@@ -19,12 +19,15 @@ use function get_class;
 use function implode;
 use function is_array;
 use function is_object;
+use function is_string;
 use function iterator_to_array;
 use function restore_error_handler;
 use function set_error_handler;
 use function sprintf;
 use function var_export;
+use const E_NOTICE;
 use const E_USER_DEPRECATED;
+use const E_WARNING;
 
 final class ParityForms
 {
@@ -424,6 +427,68 @@ final class ParityForms
 		$read = $created->getValue();
 
 		return is_object($read) ? get_class($read) : var_export($read, true);
+	}
+
+	public static function writeKeyNamingNoControl(): string
+	{
+		$form = new Form();
+		$form->addText('a');
+		$form->setDefaults(['nope' => 1, 'a' => 'x']);
+		$form->setValues(['nope' => 1], false);
+		$value = $form['a']->getValue();
+		assert(is_string($value));
+
+		return $value;
+	}
+
+	/**
+	 * Reading a control the values leave out of an ArrayHash: an omitted and a disabled one.
+	 *
+	 * @return list<string>
+	 */
+	public static function missingArrayHashReads(): array
+	{
+		$form = new Form();
+		$form->addText('a');
+		$form->addText('omitted')->setOmitted();
+		$form->addText('disabled')->setDisabled();
+		$values = $form->getValues();
+		$seen = [];
+		set_error_handler(static function (int $level) use (&$seen): bool {
+			$seen[] = $level === E_WARNING ? 'warning' : ($level === E_NOTICE ? 'notice' : 'other');
+
+			return true;
+		});
+		try {
+			$seen[] = var_export($values->omitted, true);
+			$seen[] = var_export($values->disabled, true);
+		} finally {
+			restore_error_handler();
+		}
+
+		$seen[] = isset($values->omitted) ? 'isset' : 'not isset';
+		$seen[] = $values->omitted ?? 'coalesced';
+
+		return $seen;
+	}
+
+	/**
+	 * Reading an uninitialized property of a mapped object.
+	 */
+	public static function missingMappedRead(): string
+	{
+		$form = new Form();
+		$form->addText('name')->setOmitted();
+		$values = $form->getValues(ParityScopedDto::class);
+		assert($values instanceof ParityScopedDto);
+		$isset = isset($values->name) ? 'isset' : 'not isset';
+		try {
+			$values->name;
+		} catch (Throwable $e) {
+			return get_class($e) . ', ' . $isset;
+		}
+
+		return 'read, ' . $isset;
 	}
 
 	public static function setDefaultsUnknownKey(): string
