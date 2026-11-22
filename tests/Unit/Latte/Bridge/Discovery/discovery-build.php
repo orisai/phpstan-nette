@@ -6,6 +6,7 @@
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
+use OriPhpstan\Nette\Support\PhpstanRuntimeStubs;
 use PHPStan\DependencyInjection\ContainerFactory;
 
 require __DIR__ . '/../../../../autoload.php';
@@ -22,6 +23,7 @@ $container = $factory->create(
 	'8',
 );
 
+PhpstanRuntimeStubs::ensureLoaded();
 $builder = $container->getService('latteDiscoveryPreAnalysisIndexBuilder');
 assert($builder instanceof PreAnalysisIndexBuilder);
 $builder->build();
