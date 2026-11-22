@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
+use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Type\ComponentTypeNarrowing;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
@@ -22,6 +23,7 @@ use PHPStan\Type\TypeCombinator;
 use function array_unshift;
 use function count;
 use function implode;
+use function in_array;
 use function spl_object_id;
 use function strtolower;
 
@@ -43,6 +45,9 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 
 	/** @var array<string, true> */
 	private array $resolving = [];
+
+	/** @var array<string, true> */
+	private array $fromMixed = [];
 
 	/**
 	 * @param list<ComponentTypeNarrowing> $narrowings
@@ -110,7 +115,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			$scope,
 		);
 		if ($tree === null) {
-			return null;
+			return $this->readOnNarrowedMixed($expr, $receiver, $scope);
 		}
 
 		$would = $scope->getType($expr);
@@ -122,7 +127,29 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			return $would;
 		}
 
+		if ($would instanceof MixedType) {
+			$this->fromMixed[self::nodeKey($scope, $expr)] = true;
+		}
+
 		return $nullable ? TypeCombinator::addNull($narrowed) : $narrowed;
+	}
+
+	// A read on a receiver this resolver narrowed from mixed is what a read on mixed is, unless the rest of the analysis
+	// knows better than the component model's own IComponent: narrowing the receiver must not make the read wider.
+	private function readOnNarrowedMixed(Expr $expr, Expr $receiver, Scope $scope): ?Type
+	{
+		if (!isset($this->fromMixed[self::nodeKey($scope, $receiver)])) {
+			return null;
+		}
+
+		$would = $scope->getType($expr);
+
+		return TypeCombinator::removeNull($would)->equals(new ObjectType(IComponent::class)) ? new MixedType() : $would;
+	}
+
+	private static function nodeKey(Scope $scope, Expr $expr): string
+	{
+		return $scope->getFile() . '|' . $expr->getStartFilePos() . '|' . $expr->getEndFilePos();
 	}
 
 	/**
@@ -165,7 +192,8 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 				}
 			}
 
-			if ($answer->getClasses() === []) {
+			// The component model's own declared type is no class the tree traced: it does not narrow what was given.
+			if ($answer->getClasses() === [] || in_array(IComponent::class, $answer->getClasses(), true)) {
 				$known = false;
 			}
 

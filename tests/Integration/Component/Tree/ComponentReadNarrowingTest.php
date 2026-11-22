@@ -11,6 +11,7 @@ use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_keys;
 use function dirname;
+use function explode;
 use function ksort;
 use function preg_match;
 use function preg_match_all;
@@ -36,6 +37,8 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:85:2801-2823' => 'mixed -> TextInput',
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:105:3354-3383' => 'Nette\\ComponentModel\\IComponent -> TextInput',
 		'Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:22:709-742' => 'Nette\\ComponentModel\\IComponent|null -> TextInput|null',
+		'Unit/Forms/Component/Fixtures/DumpType/TreeMagicFactoryProperty.php:118:5076-5090' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\MagicFactoryWidget',
+		'Unit/Forms/Component/Fixtures/DumpType/TreeMagicFactoryProperty.php:118:5076-5098' => 'mixed~null -> ~Doubles\\Forms\\Form\\ApplicationForm',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1806' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\OnlyNarrowWidget',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1814' => 'mixed~null -> ~Doubles\\Forms\\Form\\ApplicationForm',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1822' => 'mixed -> SelectBox',
@@ -79,6 +82,14 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 			if ($type !== $without[$key]) {
 				$narrowings[$key] = self::short($without[$key]) . ' -> ' . self::short($type);
 			}
+		}
+
+		foreach ($narrowings as $key => $narrowing) {
+			self::assertNotContains(
+				explode(' -> ', $narrowing)[1],
+				['Nette\\ComponentModel\\IComponent', 'Nette\\ComponentModel\\IComponent|null'],
+				$key . ': the generic component type is no narrowing',
+			);
 		}
 
 		self::assertSame(self::NARROWINGS, $narrowings);
