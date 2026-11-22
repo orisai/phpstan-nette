@@ -27,7 +27,7 @@ interface SubFactory
 
 }
 
-final class Inner_TwoHopStaysIComponent extends BaseFormControl
+final class Inner_TwoHopResolvesThroughDeclaredClasses extends BaseFormControl
 {
 
 	private SubFactory $factory;
@@ -54,24 +54,24 @@ final class Inner_TwoHopStaysIComponent extends BaseFormControl
 
 }
 
-interface InnerFactory_TwoHopStaysIComponent
+interface InnerFactory_TwoHopResolvesThroughDeclaredClasses
 {
 
-	public function create(): Inner_TwoHopStaysIComponent;
+	public function create(): Inner_TwoHopResolvesThroughDeclaredClasses;
 
 }
 
-final class Outer_TwoHopStaysIComponent extends Control
+final class Outer_TwoHopResolvesThroughDeclaredClasses extends Control
 {
 
-	private InnerFactory_TwoHopStaysIComponent $factory;
+	private InnerFactory_TwoHopResolvesThroughDeclaredClasses $factory;
 
-	public function __construct(InnerFactory_TwoHopStaysIComponent $factory)
+	public function __construct(InnerFactory_TwoHopResolvesThroughDeclaredClasses $factory)
 	{
 		$this->factory = $factory;
 	}
 
-	protected function createComponentInner(): Inner_TwoHopStaysIComponent
+	protected function createComponentInner(): Inner_TwoHopResolvesThroughDeclaredClasses
 	{
 		$inner = $this->factory->create();
 
@@ -80,7 +80,7 @@ final class Outer_TwoHopStaysIComponent extends Control
 
 	public function go(): void
 	{
-		dumpType($this['inner']['sub']['form']['id']); // => Nette\ComponentModel\IComponent
+		dumpType($this['inner']['sub']['form']['id']); // => Nette\Forms\Controls\HiddenField
 	}
 
 }

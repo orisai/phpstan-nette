@@ -23,9 +23,11 @@ use function substr;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
-// Every read of a literal child path of `$this` in the fixtures of the suite: the type the analysis gives it today (the
-// Forms resolvers and phpstan-nette) against the class the component tree answers, read in one analysis of the
-// fixtures by ComponentTreeParityRule. A read both leave unknown, or answer alike, is no difference.
+// Every read of a literal child path of `$this` in the fixtures of the suite: the type the analysis gives it against the
+// class the component tree answers, read in one analysis of the fixtures by ComponentTreeParityRule. The type is the
+// tree's wherever the tree knows a class, so a difference is a read whose type does not come from the tree: the
+// fallback to the Forms shape where the tree knows none, and an absence the Forms shape proves. A read both leave
+// unknown, or answer alike, is no difference.
 final class ComponentTreeParityTest extends BaseTestCase
 {
 
@@ -33,25 +35,13 @@ final class ComponentTreeParityTest extends BaseTestCase
 
 	private const DIFFERENCES = [
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
-		// The tree names the concrete replicator class the factory creates; the Forms index names the catalog's class.
-		'Unit/Forms/Component/Fixtures/DumpType/ContainerRefDynamicReassignMirror.php:32:form-monitored_areas-areas' => 'Kdyby\\Replicator\\Container -> ~Doubles\\Forms\\Form\\CustomReplicatorContainer happens',
-		'Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby2/ReplicatorNestedInPlainContainerResolves.php:26:form-outer-rep' => 'Kdyby\\Replicator\\Container -> ~Doubles\\Forms\\Form\\CustomReplicatorContainer happens',
-		'Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby2/ReplicatorNestedInPlainContainerResolves.php:27:form-outer-rep' => 'Kdyby\\Replicator\\Container -> ~Doubles\\Forms\\Form\\CustomReplicatorContainer happens',
-		'Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby3/ReplicatorNestedInPlainContainerResolves.php:26:form-outer-rep' => 'Kdyby\\Replicator\\Container -> ~Doubles\\Forms\\Form\\CustomReplicatorContainer happens',
-		'Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby3/ReplicatorNestedInPlainContainerResolves.php:27:form-outer-rep' => 'Kdyby\\Replicator\\Container -> ~Doubles\\Forms\\Form\\CustomReplicatorContainer happens',
-
-		// The tree follows the bodies the old resolvers give up on: a child the constructor assigns, an untyped add helper, a
-		// callable invoked in the factory, a child of a child's child read through the classes the factories declare.
-		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:assigned' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf happens',
-		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:84:form-arms' => 'mixed -> TextArea,TextInput happens',
-		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:85:form-opaque' => 'mixed -> TextInput happens',
+		// A Forms shape proving a name absent at the read (a field a callback adds later) keeps its answer: presence is not
+		// the tree's yet.
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:104:later-viaLater' => 'mixed -> TextInput maybe',
-		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:105:unknown-viaUnknown' => 'Nette\\ComponentModel\\IComponent -> TextInput maybe',
-		'Unit/Forms/Component/Fixtures/DumpType/TwoHopStaysIComponent.php:83:inner-sub-form-id' => 'Nette\\ComponentModel\\IComponent -> HiddenField happens',
-		'Unit/Forms/Component/Fixtures/DumpTypePhp84/FirstClassCallableImmediateInvoke.php:28:form-firstClass' => 'Nette\\ComponentModel\\IComponent -> TextInput happens',
 
 		// The tree does not follow a form created by code it does not read (a generated factory's create()) or by an object
-		// it does not follow (a builder held in a property): the Forms shape knows the children added to it.
+		// it does not follow (a builder held in a property): the type falls back to the Forms shape, which knows the
+		// children added to it.
 		'Unit/Forms/Component/Fixtures/DumpType/ClassComponentFactoryResolves.php:36:edit-email' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/CrossControlNestedFormFieldResolves.php:52:child-form-id' => 'HiddenField ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/MBuilderChainReturnResolves.php:43:form-builderField' => 'TextInput ->  maybe',
@@ -61,9 +51,8 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Index/Fixtures/OffsetOrder/OffsetOrderOuter.php:15:inner-form-field' => 'TextInput ->  maybe',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
-	// phpcs:enable
 
-	public function testTheTreeAgreesWithTodaysTypesButForTheListedDifferences(): void
+	public function testTheTypesComeFromTheTreeButForTheListedFallbacks(): void
 	{
 		if (VendorDirectory::name() !== 'vendor') {
 			self::markTestSkipped('The differences are pinned for the primary dependency profile.');

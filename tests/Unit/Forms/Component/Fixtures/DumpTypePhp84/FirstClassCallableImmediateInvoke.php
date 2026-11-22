@@ -25,7 +25,7 @@ final class FirstClassCallableImmediateInvoke extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']['firstClass']); // => Nette\ComponentModel\IComponent
+		dumpType($this['form']['firstClass']); // => Nette\Forms\Controls\TextInput
 	}
 
 }

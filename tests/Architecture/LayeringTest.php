@@ -168,6 +168,17 @@ final class LayeringTest
 			->because('forms build on the component model, the attachment domain is the rule\'s');
 	}
 
+	public function testFormsPlugIntoComponentTypesOnlyThroughTheirNarrowing(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Component\Tree'))
+			->because(
+				'a read of a child is typed by the component area; forms narrow their own carrier through Component\Type',
+			);
+	}
+
 	public function testLatteDependsNeitherOnFormsNorOnTheBridgeNorOnDi(): Rule
 	{
 		return PHPat::rule()

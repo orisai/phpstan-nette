@@ -42,12 +42,12 @@ final class FormsOffSwitchTest extends BaseTestCase
 		$result = $this->project->analyse($this->parameters(false), self::PATHS);
 		self::assertSame([], $result['errors'], $result['stderr']);
 
-		// Rows.php:21 degrades with the component access it composes on; Rows.php:29 narrows the
-		// receiver itself, so the replicator extension runs and must fall back to the declared return.
+		// The component tree types the replicator without Forms, so on Rows.php:21 and on Rows.php:29, which
+		// narrows the receiver itself, the replicator extension runs and must fall back to the declared return.
 		self::assertSame(
 			[
 				'src/Events.php:13 phpstan.dumpType Dumped type: *ERROR*',
-				'src/Rows.php:21 phpstan.dumpType Dumped type: mixed',
+				'src/Rows.php:21 phpstan.dumpType Dumped type: Nette\Forms\Container',
 				'src/Rows.php:29 phpstan.dumpType Dumped type: Nette\Forms\Container',
 			],
 			$this->findings($result['messages']),
