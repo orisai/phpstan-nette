@@ -14,7 +14,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 final class InferenceWriteRuleTest extends InferenceRuleTest
 {
 
-	private const UNKNOWN_TIP = 'Any change of the values flows into the form unchecked. Write an array whose keys and value types the analysis knows, or check the values first.';
+	private const UNKNOWN_KEY_TIP = 'Nette ignores a key no control of the form has. Remove it, or add the control.';
 
 	private const LOCAL_TIP = 'The value reads a local variable, which the form\'s shape does not follow, so the control reads any scalar outside a validated context. Write a literal or a typed property, or a string.';
 
@@ -81,33 +81,38 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 
 	public function testSetValues(): void
 	{
-		$unknown = static fn (string $type): string => "setValues() writes values of unknown structure ($type) into the form; controls 'a' may receive a value they do not accept or read back.";
+		$unknown = static fn (string $type): string => "setValues() writes values of unknown structure ($type) into the form.";
+		$tip = 'The form takes array{a?: bool|float|int|string|Stringable|null}, each key given explicitly. Write an array whose keys and value types the analysis knows.';
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/SetValues.php'],
 			[
-				[$unknown('Nette\Utils\ArrayHash'), 61, self::UNKNOWN_TIP],
-				[$unknown('Traversable'), 77, self::UNKNOWN_TIP],
+				["setValues() writes key 'extra', which names no control of the form.", 28, self::UNKNOWN_KEY_TIP],
+				[$unknown('Nette\Utils\ArrayHash'), 61, $tip],
+				["setValues() writes key 'age', which names no control of the form.", 69, self::UNKNOWN_KEY_TIP],
+				[$unknown('Traversable'), 77, $tip],
 				[
 					'Form values must be an array or Traversable, string given.',
 					85,
 				],
-				[$unknown('iterable'), 93, self::UNKNOWN_TIP],
+				[$unknown('iterable'), 93, $tip],
 			],
 		);
 	}
 
 	public function testValuesOfAType(): void
 	{
+		$tip = 'The form takes array{count?: bool|float|int|string|Stringable|null, size?: BackedEnum|int|string|null}, each key given explicitly. Write an array whose keys and value types the analysis knows.';
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/SetValuesTyped.php'],
 			[
 				["Form field 'count' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.", 24, self::READ_BACK_TIP],
 				["Form field 'size' (Nette\\Forms\\Controls\\SelectBox) has no item 'xl', setDefaults() may throw.", 24, self::CHOICE_TIP],
-				["setDefaults() writes values of unknown structure (array<string, mixed>) into the form; controls 'count', 'size' may receive a value they do not accept or read back.", 25, self::UNKNOWN_TIP],
+				['setDefaults() writes values of unknown structure (array<string, mixed>) into the form.', 25, $tip],
+				["setDefaults() writes key 'n', which names no control of the form.", 26, self::UNKNOWN_KEY_TIP],
 				["Form field 'count' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.", 27, self::READ_BACK_TIP],
 				["Form field 'count' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.", 28, self::READ_BACK_TIP],
 				["Form field 'count' (Nette\\Forms\\Controls\\TextInput) reads back any scalar the value written here may be, which its read type may not allow.", 29, self::LOCAL_TIP],
-				["setDefaults() writes values of unknown structure (array<string, mixed>) into the form; controls 'count', 'size' may receive a value they do not accept or read back.", 39, self::UNKNOWN_TIP],
+				['setDefaults() writes values of unknown structure (array<string, mixed>) into the form.', 39, $tip],
 			],
 		);
 	}

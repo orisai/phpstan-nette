@@ -1184,9 +1184,12 @@ outside the items then reads `null`, already in the read type; `FormValuesParity
 `$this['form']->setDefaults($row)` in an action): an array shape key by key as a literal array is (an optional key, or
 a key of only some shapes of a union, the "possibly" variant); an object by the public properties `(array)` casts it to
 (a `stdClass` by the properties its type proves; nette/forms 3.3 also deprecates an object that is neither `Traversable`
-nor `stdClass`); values of unknown structure — `array<string, mixed>`, an `ArrayHash`, a `Traversable`, `iterable` — are
-`possiblyWriteUnknownValues` at the call, naming the controls their value type may not fit (a choice control always:
-its keys are not known to match). Keys naming no control are ignored, as Nette ignores them (`FormValuesParityTest`).
+nor `stdClass`); the argument is checked as if the parameter were a closed array shape of the form's fields, every key optional and
+typed by what its control accepts. Values of unknown structure — `array<string, mixed>`, an `ArrayHash`, a
+`Traversable`, `iterable`, an object without provable properties — never prove that shape, whatever their value type,
+and are `writeUnknownValues` at the call, the tip spelling the shape the form takes. A key of a known shape naming no
+control (nor container, replicator or button) of a closed shape is `writeUnknownKey`: Nette ignores it
+(`FormValuesParityTest`).
 In the builder the written values also widen what the controls read: a value reading a local variable by any scalar,
 reported at the write (`possiblyWriteWiderThanRead`), a typed value by its type, values of unknown structure every text
 control by any scalar. A write from outside the builder widens nothing: the shape is the builder's.

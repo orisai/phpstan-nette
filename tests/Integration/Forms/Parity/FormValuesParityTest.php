@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Parity;
 
 use ArrayIterator;
+use Error;
 use Nette\Http\FileUpload;
 use Nette\InvalidArgumentException;
 use Nette\Utils\ArrayHash;
@@ -21,6 +22,7 @@ use function count;
 use function get_class;
 use function get_debug_type;
 use function is_array;
+use const PHP_VERSION_ID;
 
 // What the values of a form are on the installed nette/forms, as the Forms analysis types them. The forms are run in
 // Fixtures/ParityForms, outside static analysis, which would otherwise judge the very calls asserted here.
@@ -227,6 +229,16 @@ final class FormValuesParityTest extends BaseTestCase
 		);
 	}
 
+	public function testAMissingValueReadsWithAWarningFromAnArrayHashAndThrowsFromAMappedObject(): void
+	{
+		$level = PHP_VERSION_ID >= 80_000 ? 'warning' : 'notice';
+		self::assertSame(
+			[$level, 'NULL', $level, 'NULL', 'not isset', 'coalesced'],
+			ParityForms::missingArrayHashReads(),
+		);
+		self::assertSame(Error::class . ', not isset', ParityForms::missingMappedRead());
+	}
+
 	public function testTheReplicatorButtonsEmptyOnSuccessAndTheRemoveButtonHasAnEmptyScope(): void
 	{
 		self::assertSame(
@@ -260,6 +272,7 @@ final class FormValuesParityTest extends BaseTestCase
 		}
 
 		self::assertSame(InvalidArgumentException::class, ParityForms::setDefaultsUnknownKey());
+		self::assertSame('x', ParityForms::writeKeyNamingNoControl());
 	}
 
 	public function testTheValidityOfTheFormDecidesGetValuesInAHandlerButNotInARuleCallback(): void
