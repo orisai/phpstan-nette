@@ -60,4 +60,17 @@ final class MappedTypeContexts extends Presenter
 		return $form;
 	}
 
+	protected function createComponentConditionallyDisabled(): AppForm
+	{
+		$form = new AppForm();
+		$form->setMappedType(MappedDtoInt::class);
+		$n = $form->addInteger('n');
+		$n->setRequired();
+		if ($this->flag) {
+			$n->setDisabled();
+		}
+
+		return $form;
+	}
+
 }

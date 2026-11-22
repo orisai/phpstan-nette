@@ -100,6 +100,14 @@ final class ControlValueResolution
 		return $copy;
 	}
 
+	public function withOmissionMaybe(): self
+	{
+		$copy = clone $this;
+		$copy->omission = Certainty::MAYBE;
+
+		return $copy;
+	}
+
 	public function withOmissionUnknown(): self
 	{
 		$copy = clone $this;
