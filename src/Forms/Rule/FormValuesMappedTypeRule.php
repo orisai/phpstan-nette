@@ -408,7 +408,11 @@ final class FormValuesMappedTypeRule implements Rule
 				continue;
 			}
 
-			if (in_array($property->getName(), $fieldNames, true) || isset($shape->getSlots()[$property->getName()])) {
+			if (
+				in_array($property->getName(), $fieldNames, true)
+				|| isset($shape->getSlots()[$property->getName()])
+				|| $shape->getUnknown()->hasUnknown()
+			) {
 				continue;
 			}
 

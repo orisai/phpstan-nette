@@ -1,0 +1,185 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures;
+
+use Nette\Forms\Container;
+use Nette\Forms\Controls\BaseControl;
+use Nette\Forms\Controls\SubmitButton;
+use Nette\Forms\Form;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Control\BaseFormControl;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
+use function PHPStan\dumpType;
+
+/**
+ * A form built from configuration rows: every control name, type, item list, rule and flag comes from runtime data.
+ */
+final class DynamicForm extends BaseFormControl
+{
+
+	/** @var list<array{name: string, type: string, label: string, items: array<string, string>, required: bool, disabled: bool, omitted: bool, default: mixed, rule: string|null, scope: list<string>}> */
+	private array $rows = [];
+
+	/** @var list<string> */
+	private array $buttons = [];
+
+	/** @var array<string, mixed> */
+	private array $stored = [];
+
+	protected function createComponentForm(): ApplicationForm
+	{
+		$form = new ApplicationForm();
+		foreach ($this->rows as $row) {
+			switch ($row['type']) {
+				case 'select':
+					$control = $form->addSelect($row['name'], $row['label'], $row['items']);
+					break;
+				case 'checkbox':
+					$control = $form->addCheckbox($row['name'], $row['label']);
+					break;
+				case 'integer':
+					$control = $form->addInteger($row['name'], $row['label']);
+					break;
+				default:
+					$control = $form->{'add' . $row['type']}($row['name'], $row['label']);
+			}
+
+			if (!$control instanceof BaseControl) {
+				continue;
+			}
+
+			$control->setRequired($row['required']);
+			$control->setDisabled($row['disabled']);
+			$control->setOmitted($row['omitted']);
+			$control->setDefaultValue($row['default']);
+			if ($row['rule'] !== null) {
+				$control->addRule($row['rule'], null)
+					->addFilter(static function ($value) use ($form) {
+						dumpType($form->getValues());
+
+						return $value;
+					});
+			}
+		}
+
+		$group = $form->addContainer('extra');
+		foreach ($this->rows as $row) {
+			$group->addText($row['name']);
+		}
+
+		$form->addDynamic('lines', function (FormContainer $line): void {
+			foreach ($this->rows as $row) {
+				$line->addText($row['name']);
+			}
+		});
+
+		$form->addSubmit('save');
+		foreach ($this->buttons as $buttonName) {
+			$button = $form->addSubmit($buttonName);
+			$button->setValidationScope([$form[$this->rows[0]['name']]]);
+			$button->onClick[] = static function (SubmitButton $button) use ($form): void {
+				dumpType($form->getValues());
+			};
+		}
+
+		$static = $form->addText('title');
+		dumpType($form->getValues());
+		dumpType($form->getValues('array'));
+		dumpType($form['title']);
+		dumpType($form[$this->rows[0]['name']]);
+		dumpType($form->getComponent($this->rows[0]['name']));
+		dumpType($static->getValue());
+
+		$form->setDefaults(['title' => 'x', 'titel' => 'y']);
+		$form->setDefaults($this->rows[0]);
+		$form->setDefaults($this->stored);
+		$form[$this->rows[0]['name']]->setValue('x');
+		$named = $form[$this->rows[0]['name']];
+		if ($named instanceof BaseControl) {
+			$named->setDefaultValue(5);
+		}
+
+		$form->onValidate[] = static function (Form $form): void {
+			dumpType($form->getValues());
+		};
+		$form->onError[] = static function (Form $form): void {
+			dumpType($form->getUntrustedValues());
+			$form->getValues();
+		};
+		$form->onSubmit[] = static function (Form $form): void {
+			dumpType($form->getValues());
+			if ($form->hasErrors()) {
+				dumpType($form->getUntrustedValues());
+			} else {
+				dumpType($form->getValues());
+			}
+		};
+		$form->onSuccess[] = function (Form $form): void {
+			$object = $form->getValues();
+			dumpType($object);
+			echo $object->title;
+			echo $object->{$this->rows[0]['name']};
+			$array = $form->getValues('array');
+			echo $array['title'];
+			echo $array['anything'];
+			$mapped = $form->getValues(DynamicFormDto::class);
+			echo $mapped->title;
+			echo $mapped->code;
+		};
+
+		return $form;
+	}
+
+	public function handleSubmitted(): void
+	{
+		$form = $this['form'];
+		dumpType($form->getValues());
+		if ($form->isSubmitted() && $form->isValid()) {
+			dumpType($form->getValues());
+		}
+
+		if ($form->isSuccess()) {
+			dumpType($form->getValues('array'));
+		}
+
+		if (!$form->isSubmitted()) {
+			dumpType($form->getUntrustedValues());
+		}
+
+		$form->setDefaults($this->rows[0]);
+		$form->setDefaults(['title' => 'x', 'titel' => 'y']);
+		$form->setMappedType(DynamicFormDto::class);
+	}
+
+}
+
+final class DynamicFormDto
+{
+
+	public string $title;
+
+	public string $code;
+
+}
+
+/**
+ * A static form beside the dynamic one: a key naming no control is reported only where the shape is closed.
+ */
+final class StaticFormBeside extends BaseFormControl
+{
+
+	protected function createComponentForm(): ApplicationForm
+	{
+		$form = new ApplicationForm();
+		$form->addText('title');
+		$form->setDefaults(['title' => 'x', 'titel' => 'y']);
+
+		return $form;
+	}
+
+	public function container(Container $container): void
+	{
+		$container->setDefaults(['title' => 'x', 'titel' => 'y']);
+	}
+
+}

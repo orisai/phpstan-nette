@@ -110,6 +110,23 @@ final class FormShapeAnalyzer
 
 	private const REBIND_CLEAN = 'clean';
 
+	private const VALUE_READS = [
+		'getvalue',
+		'getrawvalue',
+		'isfilled',
+		'getname',
+		'gethtmlname',
+		'gethtmlid',
+		'getcaption',
+		'geterror',
+		'geterrors',
+		'haserrors',
+		'isdisabled',
+		'isrequired',
+		'isomitted',
+		'getoption',
+	];
+
 	private const REBIND_OPEN = 'open';
 
 	private NodeContributionSummaryFactory $factory;
@@ -2256,6 +2273,7 @@ final class FormShapeAnalyzer
 			$conditionTargets[spl_object_id($target)] = true;
 		}
 
+		$conditionTargets += self::valueReads($node);
 		foreach ((new NodeFinder())->findInstanceOf($node, Variable::class) as $variable) {
 			if (!is_string($variable->name) || isset($conditionTargets[spl_object_id($variable)])) {
 				continue;
@@ -2274,8 +2292,9 @@ final class FormShapeAnalyzer
 	 */
 	private function referencesAnyVariable(Node $node, string $controlVar, array $rulesVars): bool
 	{
+		$valueReads = self::valueReads($node);
 		foreach ((new NodeFinder())->findInstanceOf($node, Variable::class) as $variable) {
-			if (!is_string($variable->name)) {
+			if (!is_string($variable->name) || isset($valueReads[spl_object_id($variable)])) {
 				continue;
 			}
 
@@ -2285,6 +2304,29 @@ final class FormShapeAnalyzer
 		}
 
 		return false;
+	}
+
+	/**
+	 * The variables a call only reads the control's state through — `$control->getValue()` in an `echo` or an
+	 * argument hands a value elsewhere, never the control.
+	 *
+	 * @return array<int, true>
+	 */
+	private static function valueReads(Node $node): array
+	{
+		$reads = [];
+		foreach ((new NodeFinder())->findInstanceOf($node, MethodCall::class) as $call) {
+			if (
+				$call->var instanceof Variable
+				&& $call->name instanceof Identifier
+				&& !$call->isPartialFunctionApplication()
+				&& in_array($call->name->toLowerString(), self::VALUE_READS, true)
+			) {
+				$reads[spl_object_id($call->var)] = true;
+			}
+		}
+
+		return $reads;
 	}
 
 	/**
