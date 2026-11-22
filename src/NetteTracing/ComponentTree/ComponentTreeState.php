@@ -21,6 +21,8 @@ final class ComponentTreeState implements DomainState
 
 	public const LATER = 'a method running after the constructor may add a child';
 
+	public const UNREAD_CREATOR = 'the container is created by code the trace does not read';
+
 	/** @var array<string, array<int|string, array{Certainty::*, array<string, true>}>> */
 	private array $children;
 
