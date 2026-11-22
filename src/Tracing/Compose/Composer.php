@@ -1147,7 +1147,7 @@ final class Composer
 			$class = $onThis ? $frame->getEntryClass() : $this->receiverClass($fetch->var, $frame, $state);
 			$hook = $class === null ? null : $this->hook($class, $name, $kind);
 			if ($hook === null) {
-				$magic = $class === null ? null : $this->magicAccess($class, $node, $name);
+				$magic = $class === null ? null : $this->magicAccess($class, $node, $name, $frame);
 				if ($magic !== null) {
 					$out->absorb($this->magicCall($magic, $frame, [$state]), self::reasonFor($frame));
 
@@ -1210,25 +1210,42 @@ final class Composer
 	}
 
 	// A property the class does not declare, read or written on an object of a class declaring `__get()` or
-	// `__set()`, runs it; a read the domain names the getter of (`TraceHooks::magicGetter()`) runs that method.
-	private function magicAccess(ClassReflection $class, PropertyAccess $node, string $name): ?MagicCall
+	// `__set()`, runs it; a property the domain names the getter or setter of (`TraceHooks::magicAccessor()`) runs that method.
+	private function magicAccess(ClassReflection $class, PropertyAccess $node, string $name, Frame $frame): ?MagicCall
 	{
 		$method = $node->isWrite() ? '__set' : '__get';
 		if (!$class->getNativeReflection()->hasMethod($method)) {
 			return null;
 		}
 
+		// a declared property is read directly, unless it is a private one of another class than the one reading it
 		for ($declaring = $class; $declaring !== null; $declaring = $declaring->getParentClass()) {
-			if ($declaring->getNativeReflection()->hasProperty($name)) {
+			$native = $declaring->getNativeReflection();
+			if (!$native->hasProperty($name)) {
+				continue;
+			}
+
+			$property = $native->getProperty($name);
+			if (
+				!$property->isPrivate()
+				|| $property->getDeclaringClass()->getName() === $frame->getLexicalClass()->getName()
+			) {
 				return null;
 			}
 		}
 
 		$fetch = $node->getFetch();
-		$getter = $node->isWrite() ? null : $this->hooks->magicGetter($class, $name);
-		if ($getter !== null && $class->getNativeReflection()->hasMethod($getter)) {
-			return $this->magicAccesses[spl_object_id($fetch) . "\0" . $getter] ??= new MagicCall(
-				new MethodCall($fetch->var, new Identifier($getter), [], $fetch->getAttributes()),
+		$accessor = $this->hooks->magicAccessor($class, $name, $node->isWrite());
+		if ($accessor !== null && $class->getNativeReflection()->hasMethod($accessor)) {
+			$value = $node->getValue();
+
+			return $this->magicAccesses[spl_object_id($fetch) . "\0" . $accessor] ??= new MagicCall(
+				new MethodCall(
+					$fetch->var,
+					new Identifier($accessor),
+					$node->isWrite() && $value !== null ? [new Arg($value, false, false, $fetch->getAttributes())] : [],
+					$fetch->getAttributes(),
+				),
 			);
 		}
 

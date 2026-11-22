@@ -17040,6 +17040,143 @@
         "lifecycleTraced": true,
         "unsentSetups": []
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\OverriddenGetterControl": {
+        "assignments": {
+            "fromGetter": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/OverriddenGetterControl.php",
+                        "line": 18
+                    }
+                ]
+            },
+            "fromSetter": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/OverriddenGetterControl.php",
+                        "line": 25
+                    }
+                ]
+            },
+            "heading": {
+                "typeString": "string",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/OverriddenGetterControl.php",
+                        "line": 30
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/precision.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/OverriddenGetterControl.php",
+                    "line": 32
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Paths/OverriddenGetterControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/Precision/precision.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/precision.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ]
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\OverriddenGetterControl::render()",
+                "view": null,
+                "file": "App/Precision/precision.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "fromGetter": {
+                        "always": true,
+                        "type": "1",
+                        "reason": null
+                    },
+                    "fromSetter": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    },
+                    "heading": {
+                        "always": true,
+                        "type": "string",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\RequiresPresenter": {
         "assignments": {
             "shown": {

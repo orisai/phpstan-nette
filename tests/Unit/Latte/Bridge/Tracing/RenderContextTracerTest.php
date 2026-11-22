@@ -21,6 +21,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\EventfulWidget;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\FollowedGridControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\LifecycleEventsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\MayRespondPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\OverriddenGetterControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\RequiresPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\StressPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\FollowedGridReplica;
@@ -170,6 +171,18 @@ final class RenderContextTracerTest extends PHPStanTestCase
 				],
 			],
 			$contexts[0]->getVariables(),
+		);
+	}
+
+	// A SmartObject magic property is read through its getter and written through its setter.
+	public function testAMagicPropertyRunsItsGetterAndSetter(): void
+	{
+		$contexts = $this->walk()->factsFor(OverriddenGetterControl::class)->getRenderContexts();
+
+		self::assertCount(1, $contexts);
+		self::assertSame(
+			['always' => true, 'type' => '1', 'reason' => null],
+			$contexts[0]->getVariables()['fromGetter'] ?? null,
 		);
 	}
 

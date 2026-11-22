@@ -3,7 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Component\Attachment;
 
 use Nette\Application\UI\Control;
-use OriPhpstan\Nette\Component\Attachment\MagicProperties;
+use OriPhpstan\Nette\Support\MagicProperties;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 

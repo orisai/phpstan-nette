@@ -1,10 +1,13 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Component\Attachment;
+namespace OriPhpstan\Nette\Support;
 
 use PHPStan\Reflection\ClassReflection;
+use function array_merge;
 use function lcfirst;
+use function preg_match;
 use function preg_match_all;
+use function preg_quote;
 use function strlen;
 use function substr;
 use function ucfirst;
@@ -26,6 +29,38 @@ final class MagicProperties
 	public static function getter(ClassReflection $class, string $property): ?string
 	{
 		return self::of($class)[$property] ?? null;
+	}
+
+	// `__set()` writes a `@property` or `@property-deprecated` (not `@property-read`) through its `set…()` method.
+	public static function setter(ClassReflection $class, string $property): ?string
+	{
+		for ($current = $class; $current !== null; $current = $current->getParentClass()) {
+			foreach (array_merge([$current], $current->getTraits()) as $declaring) {
+				if (preg_match(
+					'~^  [ \t*]*  @property(|-write|-deprecated)  [ \t]+  [^\s$]+  [ \t]+  \$' . preg_quote(
+						$property,
+						'~',
+					) . '\b~mx',
+					(string) $declaring->getNativeReflection()->getDocComment(),
+				) !== 1) {
+					continue;
+				}
+
+				$method = 'set' . ucfirst($property);
+				$native = $class->getNativeReflection();
+				if (!$native->hasMethod($method)) {
+					return null;
+				}
+
+				$reflection = $native->getMethod($method);
+
+				return $reflection->getName() === $method && !$reflection->isPrivate() && !$reflection->isStatic()
+					? $method
+					: null;
+			}
+		}
+
+		return null;
 	}
 
 	/**

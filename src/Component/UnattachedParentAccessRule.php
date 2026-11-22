@@ -3,13 +3,13 @@
 namespace OriPhpstan\Nette\Component;
 
 use Nette\InvalidStateException;
-use OriPhpstan\Nette\Component\Attachment\MagicProperties;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Component\Attachment\ThrowingAccessorCall;
 use OriPhpstan\Nette\Component\Tracing\AccessorCallVisitor;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tracing\AttachmentVerdict;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Support\MagicProperties;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;

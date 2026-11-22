@@ -87,7 +87,7 @@ A SmartObject magic property reads its getter (`ObjectHelpers::getMagicPropertie
 or `@property-deprecated` tag of the class, a trait or an ancestor, read through `get…()` or `is…()`), and
 `MagicProperties` reads the same tags: `$presenter` (`getPresenter()`), `$linkCurrent` (`isLinkCurrent()`) and the `$form`
 of a form control or container (`getForm()`) throw on a detached component like their getter, reported as "Reading
-$presenter always throws …". The trace runs the getter where the property is read (`TraceHooks::magicGetter()`, which the
+$presenter always throws …". The trace runs the getter where the property is read (`TraceHooks::magicAccessor()`, which the
 attachment domain answers and the core does not interpret), so the read is judged as the call is; the freshness test pins
 each property's getter and its throw per line.
 
