@@ -48,6 +48,8 @@ services:
 
 	# A read of a child is the type the rest of the analysis gives it, narrowed to the classes the tree proves; an
 	# area's own carrier (a form shape) is narrowed by its orisai.nette.component.typeNarrowing service.
+	# Anonymous on purpose: the expression type resolvers run in the order of definition, and this one has to run before
+	# the Forms ones; a named service is ordered apart.
 	-
 		class: OriPhpstan\Nette\Component\Tree\ComponentReadTypeResolver
 		arguments:

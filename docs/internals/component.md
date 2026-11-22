@@ -191,7 +191,13 @@ phpstan-nette already types `offsetGet()` ([workarounds](phpstan-workarounds.md#
 It takes the type the rest of the analysis gives the read (phpstan-nette, the Forms resolvers, a narrowing of the
 scope) and narrows it to the classes the tree answers: for a read on `$this` through literal names the tree is asked
 for the scope's class and the whole path, so an override in the asking subclass answers; on any other receiver per
-class of the receiver, joined. Where the tree knows no class the read keeps the type it had.
+class of the receiver, joined. It only narrows: where the tree knows no class, the name is not a literal or the
+arguments are unpacked it does not answer, and where the tree's classes are no narrower it answers the type it was
+given, so that a resolver running after it does not take its own answer back (`ComponentReadNarrowingTest` pins every
+difference to the type without the tree over the fixtures). The Forms resolvers stay the fallback: the declared
+return type of a `createComponent<Name>()` factory (`createComponentFallback()`), the shape of a form a factory or a
+constructor builds (`ComponentAccessTypeResolver`, `ComponentClassResolver`); the tree replaces neither, since an
+answer it does not know falls back to them, and it reads no Forms shape.
 
 ```php
 protected function createComponentList(): Control
@@ -200,14 +206,14 @@ protected function createComponentList(): Control
 }
 
 $this['list'];                      // SortedList, was Control
-$this->getComponent('list', false); // SortedList|null
+$this->getComponent('list', false); // SortedList, as Control was
 ```
 
 An area plugs into it through `Component\Type\ComponentTypeNarrowing` (tag `orisai.nette.component.typeNarrowing`):
-Forms narrows its own carriers to the subclass the tree proves and answers for the children of a form container,
-whose Forms answer wins where it is narrower ([forms.md](forms.md#which-machinery-answers)). Presence is not the
-tree's yet: a throwing read has no `null`, `getComponent('x', false)` adds it, and a name the Forms shape proves absent
-keeps its `*ERROR*`. Each first-party file the answer was read from is a value dependency of the reading file
+Forms narrows its own carriers to the subclass the tree proves ([forms.md](forms.md#which-machinery-answers)).
+Presence is not the tree's yet: the nullability of the read is the one it was given, and a name the Forms shape proves
+absent keeps its `*ERROR*`; so is a factory's first return the Forms vendor shape takes, which the tree's union of
+returns does not widen. Each first-party file the answer was read from is a value dependency of the reading file
 (`ComponentTreeValueExtension`, valued by its tokens without layout), so an edit of a factory or a body it calls
 re-analyses the readers and a comment does not (`ComponentTreeInvalidationTest`). Answers are kept per process,
 per class and path.

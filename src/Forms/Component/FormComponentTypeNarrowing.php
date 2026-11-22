@@ -2,11 +2,9 @@
 
 namespace OriPhpstan\Nette\Forms\Component;
 
-use Nette\Forms\Container as NetteContainer;
 use OriPhpstan\Nette\Component\Type\ComponentTypeNarrowing;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
-use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 
 final class FormComponentTypeNarrowing implements ComponentTypeNarrowing
@@ -34,11 +32,6 @@ final class FormComponentTypeNarrowing implements ComponentTypeNarrowing
 		}
 
 		return null;
-	}
-
-	public function answersChildrenOf(Type $containerType): bool
-	{
-		return $this->enabled && (new ObjectType(NetteContainer::class))->isSuperTypeOf($containerType)->yes();
 	}
 
 }

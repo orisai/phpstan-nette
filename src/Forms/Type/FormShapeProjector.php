@@ -156,8 +156,8 @@ final class FormShapeProjector
 	 * This answers on the VALUE axis only, and a maybe-present child is therefore NOT widened with
 	 * null on any of the three channels. The access being modelled is the THROWING one — Nette's
 	 * Container::getComponent() throws for a name that is not attached rather than returning null
-	 * (Component\Tree\ComponentReadTypeResolver removes NullType from a throwing read for exactly
-	 * that reason) — so `X|null` was never the runtime type of
+	 * (ComponentModelAccessDynamicReturnTypeExtension::createComponentFallback() removes NullType
+	 * for exactly that reason on the offsetGet channel) — so `X|null` was never the runtime type of
 	 * `$form['x']`; the null arm only made every later member access on a conditionally-added
 	 * control report method.nonObject, property.nonObject or argument.type against a null that
 	 * cannot reach it.
