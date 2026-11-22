@@ -170,6 +170,12 @@ final class Values
 		return $allocations;
 	}
 
+	// An object whose fields the trace keeps besides a callable's: an allocation, or a domain's object its hooks say so of.
+	public static function holdsFields(string $id, TraceHooks $hooks): bool
+	{
+		return ValueId::isAllocation($id) || (!ValueId::isCore($id) && $hooks->holdsFields($id));
+	}
+
 	/**
 	 * @param PropertyFetch|NullsafePropertyFetch $fetch
 	 * @return array<string, true>
@@ -325,7 +331,7 @@ final class Values
 			}
 
 			foreach (self::of($field->var, $frame, $state, $hooks) as $object => $_) {
-				if (ValueId::isAllocation($object)) {
+				if (self::holdsFields($object, $hooks)) {
 					$state = $state->withField($object, $field->name->toString(), $stored);
 				}
 			}

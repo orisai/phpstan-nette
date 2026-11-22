@@ -27,6 +27,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionMethod;
+use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\ComposerChild;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Outside\ComposerOutside;
@@ -121,6 +122,16 @@ final class ComposerTest extends PHPStanTestCase
 		);
 	}
 
+	public function testAFieldOfAnObjectTheHooksSaySoOfIsKept(): void
+	{
+		self::assertSame(['field:made' => 'always'], $this->marks('fields'));
+	}
+
+	public function testACallAModelMakesIsHandedItsArgumentsAndItsResultIsTheModelledCallsValue(): void
+	{
+		self::assertSame(['calledBack:made' => 'always', 'given:made' => 'always'], $this->marks('calledBack'));
+	}
+
 	/**
 	 * @return array<string, 'always'|'maybe'>
 	 */
@@ -204,9 +215,18 @@ final class ComposerTest extends PHPStanTestCase
 					return $state;
 				}
 
-				public function callsBack(ReflectionMethod $target, $call, Frame $frame): array
+				public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
 				{
-					return [];
+					$first = $call->getArgs()[0]->value ?? null;
+
+					return $target->getName() === 'modelled' && $first instanceof Variable && $first->name === 'value'
+						? [[new Variable('this'), 'factory', [new New_(new Name(stdClass::class))], true]]
+						: [];
+				}
+
+				public function holdsFields(string $id): bool
+				{
+					return $id === 'made';
 				}
 
 				public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState

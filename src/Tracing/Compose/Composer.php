@@ -793,7 +793,7 @@ final class Composer
 		}
 
 		foreach (Values::of($call->var, $frame, $state, $this->hooks) as $object => $_) {
-			if (!ValueId::isAllocation($object)) {
+			if (!Values::holdsFields($object, $this->hooks)) {
 				continue;
 			}
 
@@ -858,7 +858,7 @@ final class Composer
 		foreach ($states as $state) {
 			$ids = [];
 			foreach (Values::of($call->var, $frame, $state, $this->hooks) as $object => $_) {
-				if (!ValueId::isAllocation($object)) {
+				if (!Values::holdsFields($object, $this->hooks)) {
 					continue;
 				}
 
@@ -1190,7 +1190,7 @@ final class Composer
 			$ids = Values::of($call->var, $frame, $state, $this->hooks);
 			$class = null;
 			foreach ($ids as $id => $_) {
-				if ($id === ValueId::ENTRY || ValueId::isAllocation($id)) {
+				if ($id === ValueId::ENTRY || Values::holdsFields($id, $this->hooks)) {
 					$class = $this->receiverClass($call->var, $frame, $state);
 
 					break;
@@ -1464,8 +1464,9 @@ final class Composer
 		return $flow;
 	}
 
-	// A modelled call handed an object holding a traced value: the calls the model says it makes on its arguments run
-	// first (a response sent), and any other such object is out of sight from there on.
+	// A modelled call handed an object holding a traced value: the calls the model says it makes on the path run first
+	// (a response sent, a factory a lazy read runs, whose result may become the call's value), and any other such object
+	// is out of sight from there on.
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
@@ -1478,33 +1479,74 @@ final class Composer
 			return $states;
 		}
 
-		$calledBack = [];
-		foreach ($this->hooks->callsBack($target, $call, $frame) as $index => [$receiver, $method]) {
-			$key = spl_object_id($call) . '#' . $index;
-			$this->callbacks[$key] ??= new MethodCall($receiver, new Identifier($method), [], $call->getAttributes());
-			$states = $this->callSite(new CallSite($this->callbacks[$key]), $frame, $states)->states(Flow::NEXT);
-			$calledBack[spl_object_id($receiver)] = true;
-		}
-
 		$escaping = [];
 		foreach ($states as $state) {
-			$holders = [];
-			foreach ($call->getArgs() as $arg) {
-				if (isset($calledBack[spl_object_id($arg->value)])) {
-					continue;
+			$calledBack = [];
+			$after = [$state];
+			$results = null;
+			foreach ($this->hooks->callsBack($target, $call, $frame, $state) as $index => $callBack) {
+				[$receiver, $method] = $callBack;
+				$arguments = $callBack[2] ?? [];
+				$key = spl_object_id($call) . '#' . $index . '#' . $method . '#' . count($arguments);
+				if (!isset($this->callbacks[$key])) {
+					$args = [];
+					foreach ($arguments as $argument) {
+						$args[] = new Arg($argument, false, false, $call->getAttributes());
+					}
+
+					$this->callbacks[$key] = new MethodCall(
+						$receiver,
+						new Identifier($method),
+						$args,
+						$call->getAttributes(),
+					);
 				}
 
-				foreach (Values::of($arg->value, $frame, $state, $this->hooks) as $id => $_) {
-					if (ValueId::isAllocation($id) && $state->fields($id) !== []) {
-						$holders[$id] = true;
-					}
+				$after = $this->callSite(new CallSite($this->callbacks[$key]), $frame, $after)->states(Flow::NEXT);
+				$calledBack[spl_object_id($receiver)] = true;
+				if (($callBack[3] ?? false) === true) {
+					$results[] = $this->callbacks[$key];
 				}
 			}
 
-			$escaping[] = $holders === [] ? $state : $this->hooks->escaped($holders, $frame, $state);
+			foreach ($after as $calledState) {
+				if ($results !== null) {
+					$activation = $frame->activation();
+					$value = [];
+					foreach ($results as $result) {
+						$value += $calledState->local($activation, ValueId::result($result));
+						$calledState = $calledState->withLocal($activation, ValueId::result($result), []);
+					}
+
+					$calledState = $calledState->withLocal($activation, ValueId::result($call), $value);
+				}
+
+				$escaping[] = $this->escapingArguments($call, $frame, $calledState, $calledBack);
+			}
 		}
 
 		return $escaping;
+	}
+
+	/**
+	 * @param array<int, true> $calledBack
+	 */
+	private function escapingArguments(CallLike $call, Frame $frame, PathState $state, array $calledBack): PathState
+	{
+		$holders = [];
+		foreach ($call->getArgs() as $arg) {
+			if (isset($calledBack[spl_object_id($arg->value)])) {
+				continue;
+			}
+
+			foreach (Values::of($arg->value, $frame, $state, $this->hooks) as $id => $_) {
+				if (Values::holdsFields($id, $this->hooks) && $state->fields($id) !== []) {
+					$holders[$id] = true;
+				}
+			}
+		}
+
+		return $holders === [] ? $state : $this->hooks->escaped($holders, $frame, $state);
 	}
 
 	/**
@@ -1891,7 +1933,7 @@ final class Composer
 				}
 
 				foreach (Values::thisOf($frame, $entering) as $object => $_) {
-					if (ValueId::isAllocation($object)) {
+					if (Values::holdsFields($object, $this->hooks)) {
 						$entering = $entering->withField($object, $param->var->name, $ids);
 					}
 				}
@@ -1974,7 +2016,7 @@ final class Composer
 	{
 		$holders = [];
 		foreach ($returned as $id => $_) {
-			if (ValueId::isHolder($id) && $state->fields($id) !== []) {
+			if ((ValueId::isHolder($id) || Values::holdsFields($id, $this->hooks)) && $state->fields($id) !== []) {
 				$holders[$id] = true;
 			}
 		}
