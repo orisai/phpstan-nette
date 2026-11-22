@@ -73,8 +73,8 @@ final class OpaqueSlotOffset
 		$c->addConditionOn($a, $form::EQUAL, true)->setRequired();
 
 		// componentTypes is READ for an opaque slot, never consulted for a name no channel holds:
-		// that stays unknownLeaf()'s answer, mixed on this open shape.
-		assertType('mixed', $form['nope']);
+		// on this open shape it is the wrapped class's IComponent.
+		assertType('Nette\ComponentModel\IComponent', $form['nope']);
 	}
 
 }

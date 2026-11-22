@@ -154,7 +154,8 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	/** @return list<IdentifierRuleError> */
 	private function processArrayDimFetch(ArrayDimFetch $node, Scope $scope): array
 	{
-		if ($node->dim === null) {
+		// isset() of the same access around it, or before it with an early return, proved it there.
+		if ($node->dim === null || $scope->hasExpressionType($node)->yes()) {
 			return [];
 		}
 
