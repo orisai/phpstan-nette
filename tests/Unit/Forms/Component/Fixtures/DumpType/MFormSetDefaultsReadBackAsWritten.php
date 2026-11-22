@@ -25,7 +25,7 @@ final class MFormSetDefaultsReadBackAsWritten extends BaseFormControl
 		$address->addText('zip');
 		$form->setDefaults(['count' => 5, 'label' => $this->label, 'size' => 1, 'address' => ['zip' => 12345]]);
 
-		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{count: 5|string, label: bool|float|int|string|Stringable, size: 1|null, address: Nette\Utils\ArrayHash{zip: 12345|string}}
+		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{count: 5|string, label: string, size: 1|null, address: Nette\Utils\ArrayHash{zip: 12345|string}}
 
 		$form->onSuccess[] = function (ApplicationForm $form): void {
 			dumpType($form->getValues()); // => Nette\Utils\ArrayHash{count: string, label: string, size: 1|null, address: Nette\Utils\ArrayHash{zip: string}}

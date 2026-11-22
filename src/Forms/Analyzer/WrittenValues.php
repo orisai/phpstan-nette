@@ -15,8 +15,10 @@ use PhpParser\Node\Scalar;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\BooleanType;
+use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
@@ -58,15 +60,25 @@ final class WrittenValues
 				|| !$call->name instanceof Identifier
 				|| !in_array($call->name->toLowerString(), ['setdefaults', 'setvalues'], true)
 				|| !$values instanceof Node\Arg
-				|| !$values->value instanceof Array_
 			) {
 				continue;
 			}
 
-			$shape = self::written($shape, $values->value, $scope);
+			$shape = $values->value instanceof Array_
+				? self::written($shape, $values->value, $scope)
+				: self::writtenType($shape, self::followed($values->value) ? $scope->getType($values->value) : null);
 		}
 
 		return $shape;
+	}
+
+	// A value whose type the scope of the builder's start gives: one reading no local variable.
+	public static function followed(Expr $value): bool
+	{
+		return (new NodeFinder())->findFirst(
+			$value,
+			static fn (Node $node): bool => $node instanceof Variable && $node->name !== 'this',
+		) === null;
 	}
 
 	private static function written(FormShape $shape, Array_ $values, Scope $scope): FormShape
@@ -98,14 +110,74 @@ final class WrittenValues
 		return $shape->withSlotsAndContainers($slots, $containers);
 	}
 
-	// A literal is typed as written; any other value as what a text control accepts, the scope of the builder's start
-	// not being the one of the write.
-	private static function valueType(Expr $value, Scope $scope): Type
+	// Values given as a typed value: a shape writes the controls its keys name, anything else every control.
+	private static function writtenType(FormShape $shape, ?Type $values): FormShape
 	{
-		if ($value instanceof Scalar || $value instanceof Expr\ConstFetch || $value instanceof Expr\ClassConstFetch) {
-			return $scope->getType($value);
+		$slots = $shape->getSlots();
+		$containers = $shape->getContainers();
+		$arrays = $values !== null ? $values->getConstantArrays() : [];
+		foreach ($slots as $name => $slot) {
+			if (!in_array($slot->getAcceptedSetSpec(), self::TEXT_SPECS, true)) {
+				continue;
+			}
+
+			$written = null;
+			if ($arrays !== []) {
+				foreach ($arrays as $array) {
+					$value = $array->hasOffsetValueType(new ConstantStringType($name))->no()
+						? null
+						: $array->getOffsetValueType(new ConstantStringType($name));
+					$written = $value === null
+						? $written
+						: ($written === null ? $value : TypeCombinator::union(
+							$written,
+							$value,
+						));
+				}
+			} else {
+				$written = $values !== null && $values->isIterable()->yes() && !self::unknown(
+					$values->getIterableValueType(),
+				)
+					? $values->getIterableValueType()
+					: self::accepted();
+			}
+
+			if ($written !== null) {
+				$slots[$name] = $slot->withUnvalidatedValue(TypeCombinator::removeNull($written));
+			}
 		}
 
+		foreach ($containers as $name => $child) {
+			$containers[$name] = self::writtenType(
+				$child,
+				$arrays !== [] || $values === null ? null : $values->getIterableValueType(),
+			);
+		}
+
+		return $shape->withSlotsAndContainers($slots, $containers);
+	}
+
+	private static function unknown(Type $type): bool
+	{
+		return $type instanceof MixedType;
+	}
+
+	// A literal is typed as written, a value the builder's start types by that type; any other value as what a text
+	// control accepts.
+	private static function valueType(Expr $value, Scope $scope): Type
+	{
+		if (self::followed($value)) {
+			$type = $scope->getType($value);
+			if (!self::unknown($type)) {
+				return $type;
+			}
+		}
+
+		return self::accepted();
+	}
+
+	private static function accepted(): Type
+	{
 		return TypeCombinator::union(
 			new StringType(),
 			new IntegerType(),

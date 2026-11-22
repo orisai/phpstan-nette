@@ -3,8 +3,11 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\Forms\Container as NetteContainer;
+use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Analyzer\WrittenValues;
 use OriPhpstan\Nette\Forms\Catalog\ControlAcceptedTypeResolver;
+use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Type\FormControlType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
@@ -17,17 +20,24 @@ use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\TrinaryLogic;
+use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
+use stdClass;
+use function array_keys;
 use function array_map;
+use function array_merge;
 use function count;
+use function implode;
 use function in_array;
 use function is_bool;
 use function is_int;
@@ -66,10 +76,18 @@ final class FormWriteAccessRule implements Rule
 
 	private ControlAcceptedTypeResolver $resolver;
 
-	public function __construct(ConfigurationGuard $guard, bool $enabled, TypeStringResolver $typeStringResolver)
+	private ContainerModel $model;
+
+	public function __construct(
+		ConfigurationGuard $guard,
+		bool $enabled,
+		TypeStringResolver $typeStringResolver,
+		ContainerModel $model
+	)
 	{
 		$guard->validate();
 		$this->enabled = $enabled;
+		$this->model = $model;
 		$this->resolver = new ControlAcceptedTypeResolver($typeStringResolver);
 	}
 
@@ -78,7 +96,18 @@ final class FormWriteAccessRule implements Rule
 		return MethodCall::class;
 	}
 
+	/**
+	 * @return list<IdentifierRuleError>
+	 */
 	public function processNode(Node $node, Scope $scope): array
+	{
+		return $this->model->trackDependencies($scope, fn (): array => $this->processNodeUntracked($node, $scope));
+	}
+
+	/**
+	 * @return list<IdentifierRuleError>
+	 */
+	private function processNodeUntracked(MethodCall $node, Scope $scope): array
 	{
 		if (!$this->enabled) {
 			return [];
@@ -166,11 +195,16 @@ final class FormWriteAccessRule implements Rule
 		?Type $readType,
 		Type $written,
 		string $method,
-		int $line
+		int $line,
+		bool $maybe = false
 	): array
 	{
 		$field = "Form field '" . $name . "' (" . $class . ')';
 		$accepts = $this->resolver->accepted($spec, false)->accepts($written, true);
+		if ($maybe && $accepts->no()) {
+			$accepts = TrinaryLogic::createMaybe();
+		}
+
 		if (!$accepts->yes()) {
 			return [
 				RuleErrorBuilder::message(
@@ -202,12 +236,13 @@ final class FormWriteAccessRule implements Rule
 
 				return [
 					RuleErrorBuilder::message(sprintf(
-						'%s has no item %s, %s() throws.',
+						'%s has no item %s, %s() %s.',
 						$field,
 						$key->describe(VerbosityLevel::value()),
 						$method,
+						$maybe ? 'may throw' : 'throws',
 					))
-						->identifier('orisai.nette.forms.writeType')
+						->identifier($maybe ? 'orisai.nette.forms.possiblyWriteType' : 'orisai.nette.forms.writeType')
 						->tip(
 							'Nette checks a written choice against the items unless checkDefaultValue(false) is called.',
 						)
@@ -231,6 +266,10 @@ final class FormWriteAccessRule implements Rule
 		))->isSuperTypeOf($readBack);
 		if ($fits->yes() || $readBack instanceof NeverType) {
 			return [];
+		}
+
+		if ($maybe) {
+			$fits = TrinaryLogic::createMaybe();
 		}
 
 		return [
@@ -289,45 +328,188 @@ final class FormWriteAccessRule implements Rule
 		}
 
 		$base = $scope->getType($node->var);
-		if (!$base instanceof FormShapeType) {
+		$shape = $base instanceof FormShapeType
+			? $base->getFormShape()
+			: $this->model->resolveFormShapeFromExpression($node->var, $scope);
+		if ($shape === null) {
 			return [];
 		}
 
 		$argType = $scope->getType($args[0]->value);
+		$method = $node->name instanceof Identifier ? $node->name->toString() : 'setValues';
+		if ($argType->isObject()->yes() && !$argType->isIterable()->yes()) {
+			$argType = $this->publicProperties($argType, $shape, $scope) ?? $argType;
+		}
 
 		if (
-			$argType->isArray()->yes()
-			|| $argType->isObject()->yes()
-			|| $argType->isIterable()->yes()
+			!$argType->isArray()->yes()
+			&& !$argType->isObject()->yes()
+			&& !$argType->isIterable()->yes()
+			&& !$argType->isConstantArray()->yes()
 		) {
-			$errors = [];
-			$this->checkShape($base->getFormShape(), $argType, $node, $errors);
+			return [
+				RuleErrorBuilder::message(
+					'Form values must be an array or Traversable, '
+					. $argType->describe(VerbosityLevel::typeOnly()) . ' given.',
+				)
+					->identifier('orisai.nette.forms.writeType')
+					->line($node->getStartLine())
+					->build(),
+			];
+		}
+
+		$errors = [];
+		$arrays = $argType->getConstantArrays();
+		if ($arrays === []) {
+			$this->checkUnknownStructure($shape, $argType, $node, $method, $errors);
 
 			return $errors;
 		}
 
-		return [
-			RuleErrorBuilder::message(
-				'Form values must be an array or Traversable, '
-				. $argType->describe(VerbosityLevel::typeOnly()) . ' given.',
+		foreach ($arrays as $array) {
+			$this->checkShape($shape, $array, $node, $errors, count($arrays) > 1, $args[0]->value);
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * The public properties of an object, as the array `(array)` casts it to: those of its class, or of a `stdClass` the
+	 * properties the type proves for the names of the form.
+	 */
+	private function publicProperties(Type $type, FormShape $shape, Scope $scope): ?Type
+	{
+		$classes = $type->getObjectClassReflections();
+		if (count($classes) !== 1 || $classes[0]->getName() === ArrayHash::class) {
+			return null;
+		}
+
+		$builder = ConstantArrayTypeBuilder::createEmpty();
+		if ($classes[0]->getName() === stdClass::class) {
+			$found = false;
+			foreach (array_merge(array_keys($shape->getSlots()), array_keys($shape->getContainers())) as $name) {
+				$has = $type->hasInstanceProperty($name);
+				if ($has->yes()) {
+					$found = true;
+					$builder->setOffsetValueType(
+						new ConstantStringType($name),
+						$type->getInstanceProperty($name, $scope)->getReadableType(),
+					);
+				}
+			}
+
+			return $found ? $builder->getArray() : null;
+		}
+
+		foreach ($classes[0]->getNativeReflection()->getProperties() as $property) {
+			if (!$property->isPublic() || $property->isStatic()) {
+				continue;
+			}
+
+			$builder->setOffsetValueType(
+				new ConstantStringType($property->getName()),
+				$classes[0]->getInstanceProperty($property->getName(), $scope)->getReadableType(),
+			);
+		}
+
+		return $builder->getArray();
+	}
+
+	/**
+	 * Values whose keys the analysis does not know reach any control: reported when their value type does not fit what a
+	 * control accepts or reads.
+	 *
+	 * @param list<IdentifierRuleError> $errors
+	 */
+	private function checkUnknownStructure(
+		FormShape $shape,
+		Type $values,
+		MethodCall $node,
+		string $method,
+		array &$errors
+	): void
+	{
+		$value = $values->isIterable()->yes() ? $values->getIterableValueType() : new MixedType();
+		$controls = [];
+		foreach ($shape->getSlots() as $slot) {
+			$spec = $slot->getAcceptedSetSpec();
+			if ($spec === null || $this->resolver->isNoOp($spec)) {
+				continue;
+			}
+
+			$fits = $this->resolver->accepted($spec, false)->accepts($value, true)->yes();
+			$read = self::TEXT_READ_TYPES[$spec] ?? null;
+			if ($fits && $read !== null) {
+				$fits = TypeCombinator::union(new StringType(), ...array_map(
+					static fn (string $type): Type => $type === 'int' ? new IntegerType() : new FloatType(),
+					$read,
+				))->isSuperTypeOf(TypeCombinator::removeNull($value))->yes();
+			}
+
+			if ($fits && ($spec === 'choice' || $spec === 'multichoice')) {
+				$fits = false;
+			}
+
+			if (!$fits) {
+				$controls[] = "'" . $slot->getName() . "'";
+			}
+		}
+
+		if ($controls === []) {
+			return;
+		}
+
+		$errors[] = RuleErrorBuilder::message(sprintf(
+			'%s() writes values of unknown structure (%s) into the form; controls %s may receive a value they do not accept or read back.',
+			$method,
+			$values->describe(VerbosityLevel::typeOnly()),
+			implode(', ', $controls),
+		))
+			->identifier('orisai.nette.forms.possiblyWriteUnknownValues')
+			->tip(
+				'Any change of the values flows into the form unchecked. Write an array whose keys and value types the analysis knows, or check the values first.',
 			)
-				->identifier('orisai.nette.forms.writeType')
-				->line($node->getStartLine())
-				->build(),
-		];
+			->line($node->getStartLine())
+			->build();
 	}
 
 	/**
 	 * @param list<IdentifierRuleError> $errors
 	 */
-	private function checkShape(FormShape $shape, Type $argType, MethodCall $node, array &$errors): void
+	private function checkShape(
+		FormShape $shape,
+		Type $argType,
+		MethodCall $node,
+		array &$errors,
+		bool $maybe = false,
+		?Node\Expr $literal = null
+	): void
 	{
 		$constantArrays = $argType->getConstantArrays();
 		if (count($constantArrays) !== 1) {
+			if ($constantArrays === [] && !$argType instanceof NeverType) {
+				$this->checkUnknownStructure(
+					$shape,
+					$argType,
+					$node,
+					$node->name instanceof Identifier ? $node->name->toString() : 'setValues',
+					$errors,
+				);
+			}
+
 			return;
 		}
 
 		$constantArray = $constantArrays[0];
+		$items = [];
+		if ($literal instanceof Node\Expr\Array_) {
+			foreach ($literal->items as $item) {
+				if ($item->key instanceof Node\Scalar\String_) {
+					$items[$item->key->value] = $item->value;
+				}
+			}
+		}
+
 		$keyTypes = $constantArray->getKeyTypes();
 		$valueTypes = $constantArray->getValueTypes();
 
@@ -343,8 +525,9 @@ final class FormWriteAccessRule implements Rule
 			$key = $keyStrings[0]->getValue();
 			$valueType = $valueTypes[$i];
 
+			$keyMaybe = $maybe || $constantArray->isOptionalKey($i);
 			if (isset($containers[$key])) {
-				$this->checkShape($containers[$key], $valueType, $node, $errors);
+				$this->checkShape($containers[$key], $valueType, $node, $errors, $keyMaybe, $items[$key] ?? null);
 
 				continue;
 			}
@@ -354,6 +537,7 @@ final class FormWriteAccessRule implements Rule
 			}
 
 			$slot = $slots[$key];
+			unset($written);
 			$spec = $slot->getAcceptedSetSpec();
 			if ($spec === null || $this->resolver->isNoOp($spec)) {
 				continue;
@@ -367,8 +551,30 @@ final class FormWriteAccessRule implements Rule
 				$valueType,
 				$node->name instanceof Identifier ? $node->name->toString() : 'setValues',
 				$node->getStartLine(),
+				$keyMaybe,
 			) as $error) {
 				$errors[] = $error;
+				$written = true;
+			}
+
+			if (
+				!isset($written)
+				&& isset($items[$key])
+				&& isset(self::TEXT_READ_TYPES[$spec])
+				&& $node->var instanceof Node\Expr\Variable
+				&& !WrittenValues::followed($items[$key])
+			) {
+				$errors[] = RuleErrorBuilder::message(sprintf(
+					"Form field '%s' (%s) reads back any scalar the value written here may be, which its read type may not allow.",
+					$slot->getName(),
+					$slot->getControlClass() ?? '\\mixed',
+				))
+					->identifier('orisai.nette.forms.possiblyWriteWiderThanRead')
+					->tip(
+						'The value reads a local variable, which the form\'s shape does not follow, so the control reads any scalar outside a validated context. Write a literal or a typed property, or a string.',
+					)
+					->line($node->getStartLine())
+					->build();
 			}
 		}
 	}

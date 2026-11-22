@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`forms.enabled`, `forms.defaultContainerClass`)
 - Forms: rules for missing and possibly missing components, unknown value types, invalid component names, constant
   existence checks, incompatible writes (choice keys the control has no item of included), values a text control
-  reads back wider than its read type, unmappable values (outside a validated context against the unconverted values,
+  reads back wider than its read type, values of unknown structure written into a form, unmappable values (outside a validated context against the unconverted values,
   PHPDoc types apart), unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is
   being validated or not valid (narrowed by `isValid()`/`hasErrors()` conditions) and `createComponent*()` returning a non-UI form
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules

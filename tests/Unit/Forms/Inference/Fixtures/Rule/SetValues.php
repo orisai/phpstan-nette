@@ -53,7 +53,7 @@ final class SetValues
 		$form->setValues((object) ['a' => 'x']);
 	}
 
-	// G9-06: no error (ArrayHash accepted)
+	// G9-06: values of unknown structure (an ArrayHash of mixed)
 	public function g9_06(): void
 	{
 		$form = new ApplicationForm();
@@ -69,7 +69,7 @@ final class SetValues
 		$form->setValues(new Dto());
 	}
 
-	// G9-08: no error (Traversable accepted)
+	// G9-08: values of unknown structure
 	public function g9_08(Traversable $it): void
 	{
 		$form = new ApplicationForm();
@@ -85,7 +85,7 @@ final class SetValues
 		$form->setValues('nope');
 	}
 
-	// G9-10: no error (opaque silently accepted)
+	// G9-10: values of unknown structure
 	public function g9_10(iterable $opaque): void
 	{
 		$form = new ApplicationForm();

@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Parity;
 
+use ArrayIterator;
 use Nette\Http\FileUpload;
 use Nette\InvalidArgumentException;
 use Nette\Utils\ArrayHash;
@@ -9,6 +10,7 @@ use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityEnumDto;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityForms;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityKind;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityNumber;
+use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityRow;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityValuesDto;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
@@ -242,6 +244,31 @@ final class FormValuesParityTest extends BaseTestCase
 				'onError, hasErrors()' => 'true',
 			],
 			ParityForms::getValuesUnderValidityConditions(['n' => 'x', 'save' => 'x']),
+		);
+	}
+
+	public function testValuesWrittenFromAnArrayAnObjectOrAnIterableReachTheControlsTheyName(): void
+	{
+		$written = ['count' => 5, 'hidden' => ''];
+		self::assertSame(
+			['values' => $written, 'deprecated' => false],
+			ParityForms::defaultsFrom(['count' => 5, 'unknown' => 'x']),
+		);
+		self::assertSame(
+			['values' => $written, 'deprecated' => false],
+			ParityForms::defaultsFrom((object) ['count' => 5]),
+		);
+		self::assertSame(
+			['values' => $written, 'deprecated' => false],
+			ParityForms::defaultsFrom(ArrayHash::from(['count' => 5])),
+		);
+		self::assertSame(
+			['values' => $written, 'deprecated' => false],
+			ParityForms::defaultsFrom(new ArrayIterator(['count' => 5])),
+		);
+		self::assertSame(
+			['values' => $written, 'deprecated' => InstalledVersionsGuard::satisfies('nette/forms', '^3.3')],
+			ParityForms::defaultsFrom(new ParityRow()),
 		);
 	}
 
