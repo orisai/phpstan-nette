@@ -429,6 +429,17 @@ services:
 			# universe to validate an embedding entry's recorded contributor fingerprints.
 			- @formShapeDependencyRecorder::setFingerprintValidator(@self)
 
+	# Reads each file's registration facts in the pre-analysis pass, with the parse the pass holds, so the fold the
+	# discovery build may need reads them instead of parsing every file again.
+	-
+		class: OriPhpstan\Nette\Forms\Index\RegistrationFactsReader
+		arguments:
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+			index: @registrationIndex
+		tags:
+			- orisai.nette.firstPartyFileReader
+		autowired: false
+
 	indexShapeResolver:
 		class: OriPhpstan\Nette\Forms\Index\IndexShapeResolver
 		arguments:

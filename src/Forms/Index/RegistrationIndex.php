@@ -18,6 +18,7 @@ use function ksort;
 use function sha1;
 use function sha1_file;
 use function sort;
+use function strcmp;
 
 /**
  * The order-independent fold over every analysed file's registration facts. Reverse maps answer
@@ -71,6 +72,11 @@ class RegistrationIndex implements FingerprintValidator
 
 	/** @var array<string, true> */
 	private array $traitNames = [];
+
+	/** @var list<string>|null */
+	private ?array $unprimed = null;
+
+	private int $primed = 0;
 
 	/**
 	 * @param list<string> $analysedPaths
@@ -190,6 +196,22 @@ class RegistrationIndex implements FingerprintValidator
 		}
 	}
 
+	// Reads the facts of the files of the universe up to this one ahead of the fold, in the fold's order: of two files
+	// of one source, the first records the shared entry's dependencies, as in the fold.
+	public function prime(string $file): void
+	{
+		if ($this->built) {
+			return;
+		}
+
+		$this->unprimed ??= $this->enumerateUniverse();
+		$count = count($this->unprimed);
+		while ($this->primed < $count && strcmp($this->unprimed[$this->primed], $file) <= 0) {
+			$next = $this->unprimed[$this->primed++];
+			$this->facts->factsFor($next, self::contentHash($next));
+		}
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -214,8 +236,7 @@ class RegistrationIndex implements FingerprintValidator
 		// its later appearance still moves the manifest.
 		$hashes = [];
 		foreach ($this->enumerateUniverse() as $file) {
-			$fileHash = is_file($file) ? sha1_file($file) : false;
-			$hashes[$file] = $fileHash === false ? sha1($file) : $fileHash;
+			$hashes[$file] = self::contentHash($file);
 		}
 
 		// The fold is a pure function of the universe's file set + contents; the manifest is the sorted
@@ -518,6 +539,13 @@ class RegistrationIndex implements FingerprintValidator
 	private function contributorId(array $entry): string
 	{
 		return $entry['file'] . "\x1f" . $this->factIdentity($entry['fact']);
+	}
+
+	private static function contentHash(string $file): string
+	{
+		$fileHash = is_file($file) ? sha1_file($file) : false;
+
+		return $fileHash === false ? sha1($file) : $fileHash;
 	}
 
 	private function factIdentity(RegistrationFact $fact): string
