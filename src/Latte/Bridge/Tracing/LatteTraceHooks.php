@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
+use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
@@ -912,9 +913,9 @@ final class LatteTraceHooks implements TraceHooks
 		return $this->events->declaresFirstPartyEvents($class) ? $state : null;
 	}
 
-	public function magicGetter(ClassReflection $class, string $property): ?string
+	public function magicAccessor(ClassReflection $class, string $property, bool $write): ?string
 	{
-		return null;
+		return $write ? MagicProperties::setter($class, $property) : MagicProperties::getter($class, $property);
 	}
 
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState

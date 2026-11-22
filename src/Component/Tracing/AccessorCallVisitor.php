@@ -2,8 +2,8 @@
 
 namespace OriPhpstan\Nette\Component\Tracing;
 
-use OriPhpstan\Nette\Component\Attachment\MagicProperties;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
+use OriPhpstan\Nette\Support\MagicProperties;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;

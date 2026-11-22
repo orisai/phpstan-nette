@@ -264,7 +264,7 @@ final class ComposerTest extends PHPStanTestCase
 					return null;
 				}
 
-				public function magicGetter(ClassReflection $class, string $property): ?string
+				public function magicAccessor(ClassReflection $class, string $property, bool $write): ?string
 				{
 					return null;
 				}
