@@ -1866,6 +1866,9 @@ artifact a previous run left behind. Deleting the directory costs nothing but th
   every analysed file (seconds on an application). A name declared more than once is left to
   reflection, and a class reflection cannot find still gets no discovery from the walk. On a warm run
   the facts come from the `PhpFactsCache` envelopes, so the build reflects only what changed.
+- **A pass over the files runs ahead of the walks** (`readAhead()`, [parses](tracing.md#parses)): the facts of every
+  class and script that renders nothing are found there, and the areas reading every first-party file (Forms'
+  registration facts) read it from the same parse; the renderers are walked afterwards in class-name order, as before.
 - What a template reads from the store is tracked per template: its `neighbourhood` value (below)
   folds the records, discovery edges and auto-layout ancestors of every template it is connected to,
   so a record change re-analyses exactly those templates on the same run, wherever the store lives.

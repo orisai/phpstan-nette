@@ -203,13 +203,11 @@ The allowed directions and the rules pinning them are in the [architecture overv
   exact.
 - A `LatteUsageProvider` modelled on shipmonk's `TwigUsageProvider` (extension point `MemberUsageProvider`) could report
   the members templates use to the dead-code detector, next to the DI provider in `src/Dic/DeadCode/`.
-- **The cold discovery build parses most files twice once Forms folds its registration index.** A template value whose
-  scope type reads a form component (`$this['form']['x']`) makes Forms fold `RegistrationIndex` over every file of the
-  configured paths in the middle of the build (`FileFactIndex::factsFor()`), through the shared rich parse; the walks
-  then parse again every class file that fell out of its limits. On `tests/Unit` with one such presenter (1719 files)
-  1422 files were parsed twice and the build took 21 s against 14 s without the fold. One pass per file reading both
-  the registration facts and what qualifying a class needs, before the walks, would parse each file once without
-  keeping more of them.
+- **A renderer's file is parsed twice by a cold discovery build of a project larger than the kept files.** The pass
+  ahead of the walks ([parses](tracing.md#parses)) reads it, and its walk reads it again once the kept files no longer
+  hold it (670 of 1746 files on `tests/Unit`), which makes a build without a fold slower than before the pass (about
+  20 % there). Reading ahead only when something folds, from the fold's own parse of the files not walked yet, would
+  keep that build as it was, at the price of the files walked before the fold being parsed twice.
 - A feature consuming the dead-code detector's verdicts (a template rendered only by dead PHP is orphaned) yields
   little for presenters and controls: the detector's `NetteUsageProvider` marks their convention methods as used by
   name, by design.

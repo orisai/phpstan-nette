@@ -2394,6 +2394,12 @@ and every file recorded into it becomes a value dependency of the analysed file:
   answered) is keyed `FormsValueExtension::contributorsKey()` and valued by `RegistrationIndex::fingerprint()`, so a
   registration appearing in or leaving any file of the universe re-analyses the readers of that key.
 
+The per-file registration facts the fold reads are content-addressed entries of the shape store
+(`FileFactIndex::factsFor()`). The coordinator's Latte discovery build reads them in its pass over the first-party
+files ([parses](tracing.md#parses)) through `RegistrationFactsReader` and `RegistrationIndex::prime()`, in the fold's
+order, from the parse the pass holds, so a fold during the build, and a worker's, finds them instead of parsing every
+file; a file the pass does not reach (a `.latte` file of the universe) is read by the fold as before.
+
 - a **missing class** is handed to PHPStan as `trackClassDependency()`, whose value moves when the class is created.
 
 The records are the same ones the shape store validates its entries by, so a reader depends on exactly what the store
