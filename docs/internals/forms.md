@@ -1176,6 +1176,17 @@ whose values the control rejects); a scalar or `Stringable` a text control keeps
 `addText()`, `1` into `addFloat()` — is `writeWiderThanRead` (`possiblyWriteWiderThanRead` when only some values are).
 A `checkDefaultValue(false)` that turns the choice check off is not read.
 
+`setDefaults()`/`setValues()` are checked by the PHPStan type of their argument wherever they are called (a builder,
+`$this['form']->setDefaults($row)` in an action): an array shape key by key as a literal array is (an optional key, or
+a key of only some shapes of a union, the "possibly" variant); an object by the public properties `(array)` casts it to
+(a `stdClass` by the properties its type proves; nette/forms 3.3 also deprecates an object that is neither `Traversable`
+nor `stdClass`); values of unknown structure — `array<string, mixed>`, an `ArrayHash`, a `Traversable`, `iterable` — are
+`possiblyWriteUnknownValues` at the call, naming the controls their value type may not fit (a choice control always:
+its keys are not known to match). Keys naming no control are ignored, as Nette ignores them (`FormValuesParityTest`).
+In the builder the written values also widen what the controls read: a value reading a local variable by any scalar,
+reported at the write (`possiblyWriteWiderThanRead`), a typed value by its type, values of unknown structure every text
+control by any scalar. A write from outside the builder widens nothing: the shape is the builder's.
+
 The uploads read what `UploadControl::getValue()` of the installed nette/forms returns. In a validated context (see
 [Validation narrowing](#validation-narrowing)) the form was submitted, so an upload is `Nette\Http\FileUpload` and a
 multi-upload `list<Nette\Http\FileUpload>`. Outside it the read type adds what the control holds before a submission

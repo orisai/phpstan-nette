@@ -1294,6 +1294,7 @@ The shape of a form — its children, their classes and values — is inferred w
 | Component registered under an invalid name (`addText('first-name')`)          | `orisai.nette.forms.invalidComponentName`          | Nette throws                                            |
 | `isset()`/`??` on a component whose presence is known                         | `orisai.nette.forms.constantExistenceCheck`        | always or never exists                                  |
 | Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`, `orisai.nette.forms.possiblyWriteType` | Nette throws; a choice key the control has no item of too |
+| Values of unknown structure written by `setDefaults()`/`setValues()`        | `orisai.nette.forms.possiblyWriteUnknownValues`    | `array<string, mixed>`, `ArrayHash`, `Traversable`; names the controls |
 | Value a text control reads back as written, wider than its read type        | `orisai.nette.forms.writeWiderThanRead`, `orisai.nette.forms.possiblyWriteWiderThanRead` | an `int` default of `addText()`; write a string |
 | `setValue()` on an upload control                                             | `orisai.nette.forms.writeNoEffect`                 |                                                         |
 | `getControlPart()`/`getLabelPart()` with a key the choice control lacks      | `orisai.nette.forms.unknownChoiceItem`             | nette/forms 3.3 throws; only with known items           |
@@ -1338,8 +1339,8 @@ throwing rather than certainly.
   as present in it.
 - A container pulled into a variable and passed around (`$section = $form['section']`) opens the whole form's shape.
 - `@form-adds` is checked against the method's signature, not its body — a wrong tag gives a wrong shape.
-- A default written by `setDefaults()` or `setValues()` is followed only for a literal array on the form or container
-  variable of the builder; a value array from elsewhere (`setDefaults($row)`) does not widen what the controls read.
+- A default written by `setDefaults()` or `setValues()` outside the builder (`$this['form']->setDefaults($row)` in an
+  action) is checked but does not widen what the controls read.
 - A field another class adds is always optional: nothing proves the adding code runs for every instance. An addition
   the analysis cannot read exactly — through a local copy of the component, a getter, a helper it is passed to, a
   closure, or on a receiver whose class is unknown — opens the form's shape instead, and a container nested in the form

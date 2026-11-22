@@ -42,6 +42,7 @@ final class InferenceKillSwitchRuleTest extends RuleTestCase
 			TestGuard::of(self::getContainer()),
 			false,
 			self::getContainer()->getByType(TypeStringResolver::class),
+			self::getContainer()->getByType(ContainerModel::class),
 		);
 		$this->analyse([__DIR__ . '/Fixtures/Rule/Write.php'], []);
 	}

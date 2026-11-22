@@ -20,6 +20,7 @@ use function iterator_to_array;
 use function restore_error_handler;
 use function set_error_handler;
 use function var_export;
+use const E_USER_DEPRECATED;
 
 final class ParityForms
 {
@@ -370,6 +371,30 @@ final class ParityForms
 		$form->fireEvents();
 
 		return $seen;
+	}
+
+	/**
+	 * @param array<mixed>|object $values
+	 * @return array{values: array<mixed>, deprecated: bool}
+	 */
+	public static function defaultsFrom($values): array
+	{
+		$form = new Form();
+		$form->addText('count');
+		$form->addText('hidden');
+		$deprecated = false;
+		set_error_handler(static function () use (&$deprecated): bool {
+			$deprecated = true;
+
+			return true;
+		}, E_USER_DEPRECATED);
+		try {
+			$form->setDefaults($values);
+		} finally {
+			restore_error_handler();
+		}
+
+		return ['values' => $form->getValues('array'), 'deprecated' => $deprecated];
 	}
 
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
+use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormWriteAccessRule;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Rules\Rule;
@@ -12,6 +13,10 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
  */
 final class InferenceWriteRuleTest extends InferenceRuleTest
 {
+
+	private const UNKNOWN_TIP = 'Any change of the values flows into the form unchecked. Write an array whose keys and value types the analysis knows, or check the values first.';
+
+	private const LOCAL_TIP = 'The value reads a local variable, which the form\'s shape does not follow, so the control reads any scalar outside a validated context. Write a literal or a typed property, or a string.';
 
 	private const CHOICE_TIP = 'Nette checks a written choice against the items unless checkDefaultValue(false) is called.';
 
@@ -24,6 +29,7 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 			TestGuard::of(self::getContainer()),
 			true,
 			self::getContainer()->getByType(TypeStringResolver::class),
+			self::getContainer()->getByType(ContainerModel::class),
 		);
 	}
 
@@ -75,13 +81,33 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 
 	public function testSetValues(): void
 	{
+		$unknown = static fn (string $type): string => "setValues() writes values of unknown structure ($type) into the form; controls 'a' may receive a value they do not accept or read back.";
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/SetValues.php'],
 			[
+				[$unknown('Nette\Utils\ArrayHash'), 61, self::UNKNOWN_TIP],
+				[$unknown('Traversable'), 77, self::UNKNOWN_TIP],
 				[
 					'Form values must be an array or Traversable, string given.',
 					85,
 				],
+				[$unknown('iterable'), 93, self::UNKNOWN_TIP],
+			],
+		);
+	}
+
+	public function testValuesOfAType(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/SetValuesTyped.php'],
+			[
+				["Form field 'count' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.", 24, self::READ_BACK_TIP],
+				["Form field 'size' (Nette\\Forms\\Controls\\SelectBox) has no item 'xl', setDefaults() may throw.", 24, self::CHOICE_TIP],
+				["setDefaults() writes values of unknown structure (array<string, mixed>) into the form; controls 'count', 'size' may receive a value they do not accept or read back.", 25, self::UNKNOWN_TIP],
+				["Form field 'count' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.", 27, self::READ_BACK_TIP],
+				["Form field 'count' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.", 28, self::READ_BACK_TIP],
+				["Form field 'count' (Nette\\Forms\\Controls\\TextInput) reads back any scalar the value written here may be, which its read type may not allow.", 29, self::LOCAL_TIP],
+				["setDefaults() writes values of unknown structure (array<string, mixed>) into the form; controls 'count', 'size' may receive a value they do not accept or read back.", 39, self::UNKNOWN_TIP],
 			],
 		);
 	}

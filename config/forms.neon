@@ -126,6 +126,7 @@ services:
 		arguments:
 			guard: @orisai.nette.configurationGuard
 			enabled: @orisai.nette.configuration::get(forms.enabled)
+			model: @containerModel
 		tags:
 			- phpstan.rules.rule
 
