@@ -318,6 +318,17 @@ The owner's answers of 2026-11-22:
   structure is unknown, whatever the value type), as a form extended in a vendor and a project easily gains fields
   they would not fit. A key of a known shape naming no control is reported under its own, weaker identifier
   (`writeUnknownKey`) — the coordinator's reading of "closed", to be confirmed by the owner.
+- **A method registered as a validator keeps the certain `getValuesDuringValidation`.** No change.
+- **Missing values are reported where they are read.** For an `ArrayHash` (a warning, `null`), an array (a missing
+  key) and a mapped object (an uninitialized property, which throws `Error`), each pinned on forms 3.1–3.3, a read of a
+  field certainly or possibly missing — omitted, disabled, added/disabled/omitted on some paths only, out of the
+  validation scope of a button that may have submitted the form — is `missingValue`/`possiblyMissingValue`, the tip
+  naming the cause. `isset()`, `??`, `empty()`, `array_key_exists()`, a null check and an early return or throw guard
+  it (PHPStan's own narrowing), as does a condition proving which button submitted the form. The mapping site keeps
+  only a typed property without default the form has no field of; an omitted, disabled or conditional field is judged
+  at its reads. A certainly missing array key is left to PHPStan's own `offsetAccess.notFound`; where this rule
+  reports, PHPStan's `offsetAccess.notFound`/`property.notFound` of the same read is ignored. Reads in other methods
+  are a follow-up (a framework-neutral per-field presence facility in the tracing core).
 - **A validation scope reaches a read only through the handlers that run after the button.** A button whose click
   handlers certainly end the request, or empty `onSuccess` (the replicator's buttons), does not make fields missing in
   `onSuccess`; an unreadable handler may continue and a conditional end is "maybe". Inside a button's own `onClick` its

@@ -2,8 +2,10 @@
 
 namespace OriPhpstan\Nette\Forms\Component;
 
+use Nette\ComponentModel\IComponent;
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Type\FormMappedValuesType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Closure;
@@ -95,13 +97,18 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 			return FormValuesProjector::projectObject($shape, $paramTypeName, $filled);
 		}
 
-		// A custom ArrayHash subclass still behaves as the crate; anything else
-		// (a mapped DTO) keeps its declared type — reading it is covered by PHPStan.
+		// A custom ArrayHash subclass still behaves as the crate; a mapped DTO keeps its declared type, with the
+		// form's shape for the reads of its properties.
 		if ((new ObjectType(ArrayHash::class))->isSuperTypeOf(new ObjectType($paramTypeName))->yes()) {
 			return FormValuesProjector::projectObject($shape, $paramTypeName, $filled);
 		}
 
-		return null;
+		$declared = new ObjectType($paramTypeName);
+
+		return $declared->getClassReflection() !== null
+			&& (new ObjectType(IComponent::class))->isSuperTypeOf($declared)->no()
+			? new FormMappedValuesType($paramTypeName, $shape)
+			: null;
 	}
 
 	private function findClosureParam(Variable $node, Scope $scope): ?Param

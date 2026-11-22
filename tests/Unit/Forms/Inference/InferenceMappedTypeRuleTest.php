@@ -230,21 +230,6 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 					45,
 					'Nette checks only the native type int: the mapped object would hold a value its PHPDoc type forbids.',
 				],
-				[
-					"Form field n is omitted from the values, so typed property \$n of mapped type {$ns}MappedDtoPair, which has no default, is left uninitialized.",
-					54,
-					'A disabled or omitted control is not written into the mapped object.',
-				],
-				[
-					"Form field m may be missing from the values, so typed property \$m of mapped type {$ns}MappedDtoPair, which has no default, may be left uninitialized.",
-					54,
-					'The control is added, disabled or omitted on some paths only.',
-				],
-				[
-					"Form field n may be missing from the values, so typed property \$n of mapped type {$ns}MappedDtoInt, which has no default, may be left uninitialized.",
-					66,
-					'The control is added, disabled or omitted on some paths only.',
-				],
 			],
 		);
 	}

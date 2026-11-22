@@ -2559,10 +2559,18 @@ Beyond inference, a few rules flag misuse:
   validated context (`getValues(Dto::class)` and `getUntrustedValues(Dto::class)` anywhere but `onSuccess` and after
   `isValid()`, and `getValues()` of a form mapped by `setMappedType()` there) the unconverted value — `'x'` or `''` for an
   `int` — is checked against the native type too (`possiblyMappedTypeWrite`, tip: take the array or `ArrayHash` values).
-  A typed property without default of a disabled or omitted control is left uninitialized (`mappedTypeWrite`), of a
-  control added, disabled or omitted on some paths only possibly (`possiblyMappedTypeWrite`). The finding is decided at
-  the mapping site from the form alone: a default, a nullable-with-default or untyped property, or a non-omitted control
-  of the name makes it disappear; an `isset()` or initialization check where the object is read does not. A
+  A typed property without default the form has no field of is left uninitialized by every mapping
+  (`mappedTypeWrite`). A field that may be missing — a disabled or omitted control, one added, disabled or omitted on
+  some paths only, one out of the validation scope of a button that may have submitted the form — is judged where it
+  is read (`FormValueReadRule`): `$values->x` of an `ArrayHash` (Nette warns and gives `null`), `$values['x']` of an
+  array, `$dto->x` of a mapped object whose typed property without default stays uninitialized (reading throws
+  `Error`), each `missingValue` when certainly missing and `possiblyMissingValue` otherwise, the tip naming the cause.
+  The values are recognised by their type (`FormValuesObjectShapeType`, `FormMappedValuesType`), or as the variable
+  last assigned from `getValues()` or the values parameter of an event handler in the same function; a guard is
+  PHPStan's own narrowing of the read — `isset()`, `??`, `empty()`, `array_key_exists()`, `property_exists()`, a null
+  check, before the read or around it, an early return or throw included — and `SubmitterContext` at the read. A
+  certainly missing array key is PHPStan's own `offsetAccess.notFound`; where the rule reports, PHPStan's
+  `offsetAccess.notFound`/`property.notFound` of the same read is ignored (`FormValueReadIgnoreExtension`). A
   `setDisabled()`/`setOmitted()` is followed on a control the builder holds in a variable; on `$form['x']` or on a
   variable holding a chained modifier's result it is not. `FormValuesParityTest` pins the
   runtime on every nette/forms line. A submit button's `setValidationScope([...])` in the builder (`ValidationScopes`) records the button on every

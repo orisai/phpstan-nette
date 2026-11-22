@@ -65,6 +65,13 @@ The allowed directions and the rules pinning them are in the [architecture overv
 - The Forms core architecture (the registration index) is described only in the maintainer's design record
   (`docs/superpowers/specs/2026-07-11-forms-registration-index-design.md`, not committed); forms.md covers it barely.
 
+- **Missing form values read in other methods** (ruling R3 2026-11-22, open): a read of a possibly missing field is
+  judged where it is read (`FormValueReadRule`) only while the values keep their carrier type — the variable a
+  `getValues()` call or a handler parameter was assigned to, in the same function. Passed to another method, the
+  values take that method's parameter type and the read there is not judged; an ArrayHash narrowed by
+  `property_exists()` (an intersection) and nested container values of an array are not judged either. The fix is a
+  framework-neutral facility in the tracing core, see "Per-field presence carried by a value" under Tracing.
+
 ## DI
 
 - Rename `MultiContainerRegistry::resolveProfiles()` to `resolveReceiver()`.
@@ -96,6 +103,26 @@ The allowed directions and the rules pinning them are in the [architecture overv
   to), its file in the read set (invalidation), built once per analysis (cost); a handler whose appending method is
   never called stays in (dead bodies: accepted as an over-approximation, or excluded with the call index). It is the
   second `NetteTracing\EventHandlerSource` beside the DI bridge (`DicTracing\ContainerEventHandlers`).
+
+- **Per-field presence carried by a value** (design note for ruling R3 2026-11-22, open; also wanted by another
+  package for ORM entities whose select filter narrows which properties are loaded). A *record value*: a value with
+  a set of named fields, each `present`, `maybe` or `missing`, with a cause per non-present field (a free-form
+  string the producer supplies). Extension points, all domain-neutral:
+  - a **producer** hook: an expression whose result is a record value (`getValues()`, a repository `select()`), giving
+    the field set and causes; the domain decides how (here: the form shape and `SubmitterContext`);
+  - **carriage** by the trace: the record identity flows like any traced value — through assignments, returns,
+    arguments of followed calls (same-class private methods first, then any followed callee), properties of traced
+    objects — so a read in a callee sees the producer's fields; a callee reached from several producers joins them
+    per field (`present` only if present in all);
+  - **guards** as path-state facts keyed by (record, field): `isset()`, `??`, `array_key_exists()`/`property_exists()`,
+    a comparison with null, and a domain predicate (here `$button->isSubmittedBy()`, there a "was loaded" check)
+    narrow a field to `present` on the true arm; early return/throw keep the narrowing after the condition, joins
+    meet it;
+  - a **judge** at read sites (property fetch, offset fetch) with the field state at the read: `missing` certain,
+    `maybe` possible, reported with the producer's cause; the domain picks the identifiers and messages.
+  The current forms implementation is the intra-procedural special case: the carrier is a PHPStan type
+  (`FormValuesObjectShapeType`, `FormMappedValuesType`) or the last assignment from `getValues()`, guards are PHPStan's
+  own narrowing (`hasExpressionType()`, the narrowed array type) plus `SubmitterContext`.
 
 - The Latte domain keeps its own first-party boundary (`Latte\Includes\FirstPartyPaths`); `VendorBoundary::ofPaths()`
   is the same containment for the core.

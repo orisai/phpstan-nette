@@ -388,10 +388,9 @@ final class FormValuesMappedTypeRule implements Rule
 	}
 
 	/**
-	 * A typed property with no default is uninitialized unless the form provides a matching
-	 * (non-omitted) field; the mapped object is created but reading that property throws
-	 * "must not be accessed before initialization". Untyped (defaults to null) and
-	 * defaulted/nullable-with-default properties are fine when unmapped.
+	 * A typed property with no default the form has no field of is never initialized by the mapping. A field which
+	 * may be missing (omitted, disabled, out of a validation scope) is judged where the property is read
+	 * (FormValueReadRule).
 	 *
 	 * @param list<string> $fieldNames
 	 * @return list<IdentifierRuleError>
@@ -409,34 +408,7 @@ final class FormValuesMappedTypeRule implements Rule
 				continue;
 			}
 
-			$slot = $shape->getSlots()[$property->getName()] ?? null;
-			if ($slot !== null && $slot->isOmitted()) {
-				$errors[] = $this->error(
-					sprintf(
-						'Form field %s is omitted from the values, so typed property $%s of mapped type %s, which has no default, is left uninitialized.',
-						$property->getName(),
-						$property->getName(),
-						$dto->getName(),
-					),
-					'A disabled or omitted control is not written into the mapped object.',
-				);
-
-				continue;
-			}
-
-			if (in_array($property->getName(), $fieldNames, true)) {
-				if ($slot !== null && $slot->valueMaybeAbsent()) {
-					$errors[] = RuleErrorBuilder::message(sprintf(
-						'Form field %s may be missing from the values, so typed property $%s of mapped type %s, which has no default, may be left uninitialized.',
-						$property->getName(),
-						$property->getName(),
-						$dto->getName(),
-					))
-						->identifier('orisai.nette.forms.possiblyMappedTypeWrite')
-						->tip('The control is added, disabled or omitted on some paths only.')
-						->build();
-				}
-
+			if (in_array($property->getName(), $fieldNames, true) || isset($shape->getSlots()[$property->getName()])) {
 				continue;
 			}
 

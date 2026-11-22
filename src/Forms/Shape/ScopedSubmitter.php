@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Shape;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use function sprintf;
 
 // A submit button with a validation scope: when it submits the form, getValues() reads only the controls of its
 // scope. Its click handlers run, for a valid form, before onSuccess: one ending the request (a redirect, a response,
@@ -23,6 +24,8 @@ final class ScopedSubmitter
 	private string $endsRequest;
 
 	private bool $clearsOnSuccess;
+
+	private int $line;
 
 	private bool $scopeKnown;
 
@@ -45,6 +48,7 @@ final class ScopedSubmitter
 		$this->buttonClass = $buttonClass;
 		$this->endsRequest = $endsRequest;
 		$this->clearsOnSuccess = $clearsOnSuccess;
+		$this->line = $line;
 		$this->scopeKnown = $scopeKnown;
 	}
 
@@ -78,6 +82,13 @@ final class ScopedSubmitter
 	public function reachesOnSuccess(): bool
 	{
 		return $this->endsRequest !== Certainty::HAPPENS && !$this->clearsOnSuccess;
+	}
+
+	public function describe(): string
+	{
+		return $this->name === null
+			? sprintf('the button on line %d', $this->line)
+			: sprintf("button '%s' (line %d)", $this->name, $this->line);
 	}
 
 }
