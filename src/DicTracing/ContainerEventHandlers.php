@@ -2,7 +2,6 @@
 
 namespace OriPhpstan\Nette\DicTracing;
 
-use Nette\DI\Container;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
 use OriPhpstan\Nette\NetteTracing\AppendedHandlers;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
@@ -15,6 +14,7 @@ use PhpParser\Node\Expr\ArrayItem;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
@@ -35,8 +35,8 @@ use function strtolower;
 use const PREG_OFFSET_CAPTURE;
 use const PREG_SET_ORDER;
 
-// Handlers the DI container appends to an event of a service of the class: a setup such as
-// `- '$onStartup[]' = [@handler, started]` compiles into the service's factory method of the compiled container as
+// Handlers the DI container appends to an event of what its factories create (a service's factory method, a generated
+// factory's create()), for the class or a subclass of it: a setup such as `- '$onStartup[]' = [@handler, started]` compiles to
 // `$service->onStartup[] = [$this->getService('handler'), 'started']`. A handler naming a service, a type or a class
 // runs as a method of an object of that class; one the compiled code does not name that way (a closure, an expression)
 // is not run.
@@ -64,34 +64,50 @@ final class ContainerEventHandlers implements EventHandlerSource
 
 		$handlers = [];
 		$files = [];
-		foreach ($this->registry->getServicesOfClass($class->getName()) as [$profile, $service, $file]) {
-			if (!in_array($file, $files, true)) {
-				$files[] = $file;
-			}
-
-			$method = Container::getMethodName($service);
-			$frame = null;
-			foreach ($this->appends($file)[strtolower($method)] ?? [] as $append) {
-				if ($append[0] !== $event) {
+		foreach ($this->registry->getContainerFilesByProfile() as $profile => $file) {
+			foreach ($this->appends($file) as $produced => $appends) {
+				if (!$this->produces($produced, $class)) {
 					continue;
 				}
 
-				$handler = $this->handler($append, $profile);
-				if ($handler !== null) {
-					$frame ??= new Frame(
-						$class,
-						$class,
-						$method,
-						$file,
-						$file . ':' . $method,
-						new ClassMethod($method),
-					);
-					$handlers[] = [$handler, $frame];
+				if (!in_array($file, $files, true)) {
+					$files[] = $file;
+				}
+
+				$frame = null;
+				foreach ($appends as $append) {
+					if ($append[0] !== $event) {
+						continue;
+					}
+
+					$handler = $this->handler($append, $profile);
+					if ($handler !== null) {
+						$frame ??= new Frame(
+							$class,
+							$class,
+							'create',
+							$file,
+							$file . ':' . $produced,
+							new ClassMethod('create'),
+						);
+						$handlers[] = [$handler, $frame];
+					}
 				}
 			}
 		}
 
 		return new AppendedHandlers($handlers, $files);
+	}
+
+	// The class a factory of the container creates is the traced class or a subclass of it.
+	private function produces(string $produced, ClassReflection $class): bool
+	{
+		if ($produced === strtolower($class->getName())) {
+			return true;
+		}
+
+		return $this->reflectionProvider->hasClass($produced)
+			&& $this->reflectionProvider->getClass($produced)->isSubclassOfClass($class);
 	}
 
 	/**
@@ -155,10 +171,20 @@ final class ContainerEventHandlers implements EventHandlerSource
 			return ['class', $receiver->class->toString(), $method];
 		}
 
+		// the container itself: `$this` in a factory method, `$this->container` in a generated factory's create()
+		$container = $receiver instanceof MethodCall ? $receiver->var : null;
+		if (
+			$container instanceof PropertyFetch
+			&& $container->name instanceof Identifier
+			&& $container->name->toString() === 'container'
+		) {
+			$container = $container->var;
+		}
+
 		if (
 			!$receiver instanceof MethodCall
-			|| !$receiver->var instanceof Variable
-			|| $receiver->var->name !== 'this'
+			|| !$container instanceof Variable
+			|| $container->name !== 'this'
 			|| !$receiver->name instanceof Identifier
 		) {
 			return null;
@@ -180,8 +206,9 @@ final class ContainerEventHandlers implements EventHandlerSource
 	}
 
 	/**
-	 * The appends of each factory method of a compiled container, as plain facts: the event, the kind of the receiver, the
-	 * receiver and the method. Only the appended expressions are parsed, and none is kept.
+	 * The appends of a compiled container per class its factories create (a service's factory method, a generated
+	 * factory's create()), as plain facts: the event, the kind of the receiver, the receiver and the method. Only the
+	 * appended expressions are parsed, and none is kept.
 	 *
 	 * @return array<string, list<array{string, string, string, string}>>
 	 */
@@ -196,26 +223,26 @@ final class ContainerEventHandlers implements EventHandlerSource
 		if (
 			is_string($code)
 			&& preg_match_all(
-				'~^\t\t\$service->(on[A-Z]\w*)\[\] = (.+?);$~ms',
+				'~^\s+\$service->(on[A-Z]\w*)\[\] = (.+?);$~ms',
 				$code,
 				$matches,
 				PREG_SET_ORDER | PREG_OFFSET_CAPTURE,
 			) > 0
 			&& preg_match_all(
-				'~^\tpublic function (createService\w+)\(~m',
+				'~^\s+\$service = new \\\\?([\w\\\\]+)~m',
 				$code,
-				$methods,
+				$creations,
 				PREG_SET_ORDER | PREG_OFFSET_CAPTURE,
 			) > 0
 		) {
 			$parser = (new ParserFactory())->createForHostVersion();
-			$m = -1;
+			$c = -1;
 			foreach ($matches as [, [$event], [$expression, $offset]]) {
-				while (isset($methods[$m + 1]) && $methods[$m + 1][0][1] < $offset) {
-					$m++;
+				while (isset($creations[$c + 1]) && $creations[$c + 1][0][1] < $offset) {
+					$c++;
 				}
 
-				if ($m < 0) {
+				if ($c < 0) {
 					continue;
 				}
 
@@ -228,7 +255,7 @@ final class ContainerEventHandlers implements EventHandlerSource
 				$statement = $statements[0] ?? null;
 				$callable = $statement instanceof Expression ? self::callable($statement->expr) : null;
 				if ($callable !== null) {
-					$appends[strtolower($methods[$m][1][0])][] = [$event, ...$callable];
+					$appends[strtolower($creations[$c][1][0])][] = [$event, ...$callable];
 				}
 			}
 		}

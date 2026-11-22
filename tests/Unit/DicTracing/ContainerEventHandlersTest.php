@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\DicTracing;
 
+use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
 use OriPhpstan\Nette\DicTracing\ContainerEventHandlers;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
@@ -19,6 +20,8 @@ use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsHandler;
 use Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsPresenter;
+use Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsWidget;
+use Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsWidgetFactory;
 use function array_map;
 use function assert;
 use function count;
@@ -42,6 +45,9 @@ final class ContainerEventHandlersTest extends PHPStanTestCase
 		self::assertSame([$container->getService('handler'), 'started'], $presenter->onStartup[0]);
 		self::assertSame([WiredEventsHandler::class, 'rendered'], $presenter->onRender[0]);
 		self::assertSame([], $presenter->onShutdown);
+		$factory = $container->getService('widgetFactory');
+		assert($factory instanceof WiredEventsWidgetFactory);
+		self::assertSame([$container->getService('handler'), 'started'], $factory->create()->onLoad[0]);
 	}
 
 	public function testTheHandlersAreReadAsMethodsOfTheirClass(): void
@@ -110,6 +116,26 @@ final class ContainerEventHandlersTest extends PHPStanTestCase
 
 		$containerFile = (new MultiContainerRegistry(self::LOADER))->getContainerFilePaths()[0];
 		self::assertContains($containerFile, $facts->toArray()['readSet']);
+	}
+
+	public function testAGeneratedFactoryAndASubclassServiceAppendTheHandlersOfWhatTheyCreate(): void
+	{
+		$source = new ContainerEventHandlers(
+			new MultiContainerRegistry(self::LOADER),
+			self::createReflectionProvider(),
+		);
+		$provider = self::createReflectionProvider();
+
+		self::assertSame(
+			['[new \\' . WiredEventsHandler::class . '(), \'started\']'],
+			self::printed(
+				$source->appendedHandlers($provider->getClass(WiredEventsWidget::class), 'onLoad')->getHandlers(),
+			),
+		);
+		self::assertSame(
+			['[new \\' . WiredEventsHandler::class . '(), \'started\']'],
+			self::printed($source->appendedHandlers($provider->getClass(Presenter::class), 'onStartup')->getHandlers()),
+		);
 	}
 
 	/**

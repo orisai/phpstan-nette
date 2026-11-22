@@ -650,12 +650,18 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 - `onStartup`, `onRender` and `onShutdown` run where `Presenter::run()` fires them (`Composer::fireEvent()`,
   `LifecycleOrderParityTest`), but only the handlers the presenter's own first-party bodies append, each an arm the
   request may skip, bound to the fired arguments; so do the handlers an `EventHandlerSource` answers. The DI bridge
-  (`DicTracing\ContainerEventHandlers`) reads the presenter's factory methods of the compiled containers: a setup
+  (`DicTracing\ContainerEventHandlers`) is a source for every SmartObject event, not the presenter's only: it reads what
+  the factories of the compiled containers append to an event of the object they create — a service's factory method, a
+  generated factory's `create()`, a service of the traced class or of a subclass of it (each a possible arm) — such as a
+  setup
   `- '$onStartup[]' = [@handler, started]` (compiled `[$this->getService('handler'), 'started']`), a type
   (`getByType()`), a class or an object created there runs as a method of an object of that class, a static method as
   itself, each as an arm the event may skip, and the compiled container joins the read set. A handler the compiled code
   does not name that way — a closure, an expression, a dynamically built setup — and a handler appended by other code
-  the trace does not read are not run, as before: no opaque arm stands for them.
+  the trace does not read are not run, as before: no opaque arm stands for them. nette/application's
+  `PresenterFactoryCallback` creates a presenter from the one service `findByType()` names (the one of the exact class when
+  several fit; up to 3.2 a presenter of no service by `createInstance()`, without any setup), which the match by created
+  class covers; a replaced `IPresenterFactory` is not read, so handlers of a presenter it creates otherwise are not run.
 - A SmartObject event (`$this->onChange($x)`) runs the handlers its class appends and those code the trace reads
   appends to the firing object (`$widget->onChange[] = …`, held in the object's field: only an object of a first-party
   class declaring an event is followed for this), each an arm the path may skip, bound to the fired arguments. A handler

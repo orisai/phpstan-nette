@@ -30,9 +30,7 @@ use function is_file;
 use function is_int;
 use function is_string;
 use function ksort;
-use function ltrim;
 use function sprintf;
-use function strtolower;
 
 final class MultiContainerRegistry
 {
@@ -41,9 +39,6 @@ final class MultiContainerRegistry
 
 	/** @var array<string, ContainerMetadata>|null */
 	private ?array $metadata = null;
-
-	/** @var array<string, list<array{string, string, string}>>|null */
-	private ?array $servicesByClass = null;
 
 	/** @var array<string, Type> */
 	private array $parametersTypeBySubset = [];
@@ -166,30 +161,6 @@ final class MultiContainerRegistry
 		}
 
 		return $existence;
-	}
-
-	/**
-	 * The services of a class in every profile, each with its profile, its name and the file of the compiled container.
-	 *
-	 * @return list<array{string, string, string}>
-	 */
-	public function getServicesOfClass(string $className): array
-	{
-		if ($this->servicesByClass === null) {
-			$this->servicesByClass = [];
-			foreach ($this->load() as $profile => $metadata) {
-				foreach ($metadata->getServiceNames() as $name) {
-					$type = $metadata->getServiceTypeName($name);
-					if ($type !== null) {
-						$this->servicesByClass[strtolower(
-							ltrim($type, '\\'),
-						)][] = [$profile, $name, $metadata->getFilePath()];
-					}
-				}
-			}
-		}
-
-		return $this->servicesByClass[strtolower(ltrim($className, '\\'))] ?? [];
 	}
 
 	/**

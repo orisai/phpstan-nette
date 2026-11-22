@@ -5,3 +5,7 @@ services:
 		setup:
 			- '$onStartup[]' = [@handler, started]
 			- '$onRender[]' = [Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsHandler, rendered]
+	widgetFactory:
+		implement: Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsWidgetFactory
+		setup:
+			- '$onLoad[]' = [@handler, started]
