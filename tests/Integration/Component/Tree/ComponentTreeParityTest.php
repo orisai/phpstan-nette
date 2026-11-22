@@ -38,6 +38,8 @@ final class ComponentTreeParityTest extends BaseTestCase
 		// A Forms shape proving a name absent at the read (a field a callback adds later) keeps its answer: presence is not
 		// the tree's yet.
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:104:later-viaLater' => 'mixed -> TextInput maybe',
+		// The type is only narrowed: the Forms vendor shape takes the first of a factory's returns, the tree knows both.
+		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:66:branches' => '~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedLeaf -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedLeaf,~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedOtherLeaf happens',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

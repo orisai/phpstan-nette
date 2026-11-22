@@ -1,0 +1,142 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Component\Tree;
+
+use Nette\Utils\FileSystem;
+use Nette\Utils\Finder;
+use Symfony\Component\Process\Process;
+use Tests\OriPhpstan\Nette\Integration\Component\Tree\Narrowing\ComponentReadTypeRule;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
+use function array_keys;
+use function dirname;
+use function ksort;
+use function preg_match;
+use function preg_match_all;
+use function sort;
+use function str_replace;
+use function strlen;
+use function strpos;
+use function substr;
+use const PHP_BINARY;
+use const PREG_SET_ORDER;
+
+// Every read of a literal child of a container in the fixtures, typed with the component tree and without it: the tree
+// only narrows what the rest of the analysis gives, so every difference is listed here and each is a narrowing.
+final class ComponentReadNarrowingTest extends BaseTestCase
+{
+
+	private const PREFIX = 'Tests\\OriPhpstan\\Nette\\';
+
+	private const NARROWINGS = [
+		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
+		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
+		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:84:2699-2719' => 'mixed -> TextArea|TextInput',
+		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:85:2801-2823' => 'mixed -> TextInput',
+		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:105:3354-3383' => 'Nette\\ComponentModel\\IComponent -> TextInput',
+		'Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:22:709-742' => 'Nette\\ComponentModel\\IComponent|null -> TextInput|null',
+		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1806' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\OnlyNarrowWidget',
+		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1814' => 'mixed~null -> ~Doubles\\Forms\\Form\\ApplicationForm',
+		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1822' => 'mixed -> SelectBox',
+		'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:83:1601-1635' => 'Nette\\ComponentModel\\IComponent -> HiddenField',
+		'Unit/Forms/Component/Fixtures/DumpTypePhp84/FirstClassCallableImmediateInvoke.php:28:629-655' => 'Nette\\ComponentModel\\IComponent -> TextInput',
+		'Unit/Forms/Component/Fixtures/TypeInference/G11ComponentPathEquivalenceType.php:67:3271-3288' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:154:4408-4428' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:197:6029-6043' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:222:6980-7003' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:234:7397-7420' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
+	];
+
+	public function testTheTreeOnlyNarrowsTheTypeOfARead(): void
+	{
+		if (VendorDirectory::name() !== 'vendor') {
+			self::markTestSkipped('The narrowings are pinned for the primary dependency profile.');
+		}
+
+		$root = dirname(__DIR__, 3);
+		$files = [];
+		foreach (Finder::findFiles('*.php')->from($root)->exclude('Corpus') as $file) {
+			$path = (string) $file;
+			if (
+				strpos($path, '/Tree/Parity/') === false
+				&& strpos($path, '/Tree/Narrowing/') === false
+				&& preg_match('~\$this\[[\'"]|->getComponent\(~', FileSystem::read($path)) === 1
+			) {
+				$files[] = $path;
+			}
+		}
+
+		sort($files);
+		$with = self::types($root, $files, __DIR__ . '/Narrowing/narrowing.neon');
+		$without = self::types($root, $files, __DIR__ . '/Narrowing/narrowing-off.neon');
+		self::assertNotSame([], $with);
+		self::assertSame(array_keys($without), array_keys($with));
+
+		$narrowings = [];
+		foreach ($with as $key => $type) {
+			if ($type !== $without[$key]) {
+				$narrowings[$key] = self::short($without[$key]) . ' -> ' . self::short($type);
+			}
+		}
+
+		self::assertSame(self::NARROWINGS, $narrowings);
+	}
+
+	/**
+	 * @param list<string> $files
+	 * @return array<string, string>
+	 */
+	private static function types(string $root, array $files, string $config): array
+	{
+		$isolated = IsolatedPhpstanConfig::create($config);
+		try {
+			$process = new Process(
+				[
+					PHP_BINARY,
+					dirname($root) . '/' . VendorDirectory::name() . '/bin/phpstan',
+					'analyse',
+					...$files,
+					'-c',
+					$isolated->getConfigPath(),
+					'--error-format=raw',
+					'--no-progress',
+					'--memory-limit=4G',
+				],
+				dirname($root),
+			);
+			$process->setTimeout(600.0);
+			$process->run();
+			$out = $process->getOutput() . $process->getErrorOutput();
+		} finally {
+			$isolated->cleanup();
+		}
+
+		preg_match_all(
+			'~^(?<file>.+?\.php):(?<line>\d+):' . ComponentReadTypeRule::PREFIX . '\|(?<pos>\d+-\d+)\|(?<type>.*?)(?: \[identifier=[^\]]+\])?$~m',
+			$out,
+			$matches,
+			PREG_SET_ORDER,
+		);
+		self::assertNotSame([], $matches, $out);
+
+		$types = [];
+		foreach ($matches as $match) {
+			$types[substr(
+				$match['file'],
+				strlen($root) + 1,
+			) . ':' . $match['line'] . ':' . $match['pos']] = $match['type'];
+		}
+
+		ksort($types);
+
+		return $types;
+	}
+
+	private static function short(string $type): string
+	{
+		return str_replace([self::PREFIX, 'Nette\\Forms\\Controls\\'], ['~', ''], $type);
+	}
+
+}

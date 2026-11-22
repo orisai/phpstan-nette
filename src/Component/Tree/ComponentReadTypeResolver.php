@@ -2,11 +2,9 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
-use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Type\ComponentTypeNarrowing;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
-use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
@@ -16,6 +14,7 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\ExpressionTypeResolverExtension;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
@@ -80,13 +79,13 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		$this->guard->validate();
 		$this->resolving[$key] = true;
 		try {
-			return $this->resolve($expr, $read[0], $read[1], $read[2], $scope);
+			return $this->resolve($expr, $read[0], $read[1], $scope);
 		} finally {
 			unset($this->resolving[$key]);
 		}
 	}
 
-	private function resolve(Expr $expr, Expr $receiver, Expr $name, ?Expr $throw, Scope $scope): ?Type
+	private function resolve(Expr $expr, Expr $receiver, Expr $name, Scope $scope): ?Type
 	{
 		$class = $scope->getClassReflection();
 		$prefix = $class !== null && $class->is(IContainer::class) ? self::pathFromThis($receiver, $scope) : null;
@@ -104,47 +103,26 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			return null;
 		}
 
-		$would = $scope->getType($expr);
-		$base = $would->isNull()->no() ? $would : TypeCombinator::removeNull($would);
-
-		if ($expr instanceof ArrayDimFetch && $expr->dim !== null) {
-			$base = $this->offsetGetType($expr->var, $expr->dim, $base, $scope);
-		}
-
 		$tree = $this->treeType(
 			$class === null || $prefix === null ? null : [$class->getName(), $prefix],
 			$receiverType,
 			$names,
 			$scope,
 		);
-		$type = $tree === null
-			? $base
-			: $this->combined($base, $tree, $this->owned($receiverType), $scope->hasExpressionType($expr)->yes());
-
-		if ($throw === null || $scope->getType($throw)->isTrue()->yes()) {
-			return $type;
+		if ($tree === null) {
+			return null;
 		}
 
-		return $scope->hasExpressionType($expr)->yes() && $would->isNull()->no()
-			? $type
-			: TypeCombinator::addNull($type);
-	}
-
-	// PHPStan narrows isset($c['x']) through Type::getOffsetValueType(), which never asks the offsetGet() extensions,
-	// and later reads of the offset keep that answer: the declared IComponent. The plain read's answer is the
-	// offsetGet() call's.
-	private function offsetGetType(Expr $receiver, Expr $dim, Type $base, Scope $scope): Type
-	{
-		$component = new ObjectType(IComponent::class);
-		if ($base->getObjectClassNames() !== [IComponent::class]) {
-			return $base;
+		$would = $scope->getType($expr);
+		$nullable = !$would instanceof MixedType && !$would->isNull()->no();
+		$narrowed = $this->narrowed($nullable ? TypeCombinator::removeNull($would) : $would, $tree);
+		if ($narrowed === null) {
+			// Answered rather than declined: an extension after this one re-entering the scope would otherwise get this
+			// one's answer and stand aside, leaving a narrowing of the scope in place of the type.
+			return $would;
 		}
 
-		$read = TypeCombinator::removeNull(
-			$scope->getType(new MethodCall($receiver, new Identifier('offsetGet'), [new Arg($dim)])),
-		);
-
-		return $read->equals($component) || !$component->isSuperTypeOf($read)->yes() ? $base : $read;
+		return $nullable ? TypeCombinator::addNull($narrowed) : $narrowed;
 	}
 
 	/**
@@ -199,12 +177,12 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		return $known ? TypeCombinator::union(...$types) : null;
 	}
 
-	// A child of a container an area answers for (a form's field) keeps the area's narrower answer; the class of any other
-	// child is the tree's, the area's carrier narrowed to it. A read the scope narrowed keeps the narrowing.
-	private function combined(Type $base, Type $tree, bool $owned, bool $narrowedRead): Type
+	// The type the rest of the analysis gives narrowed to the tree's classes, an area's carrier keeping its shape; null
+	// when that narrows nothing.
+	private function narrowed(Type $base, Type $tree): ?Type
 	{
 		if ($base instanceof ErrorType || $base instanceof NeverType) {
-			return $base;
+			return null;
 		}
 
 		// Compared by class: a form shape's description leaves its class out, and PHPStan caches isSuperTypeOf() by it.
@@ -219,28 +197,14 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			$plain = TypeCombinator::union(...$plain);
 		}
 
-		if (($owned || $narrowedRead) && $tree->isSuperTypeOf($plain)->yes()) {
-			return $base;
-		}
-
-		if (!$owned && !$narrowedRead) {
-			if (TypeCombinator::intersect($plain, $tree) instanceof NeverType) {
-				return $base;
-			}
-
-			$types = [];
-			foreach ($tree->getObjectClassNames() as $class) {
-				$child = new ObjectType($class);
-				$types[] = $plain->isSuperTypeOf($child)->yes() ? $this->narrowed($base, $class) ?? $child : $child;
-			}
-
-			return TypeCombinator::union(...$types);
+		if ($tree->isSuperTypeOf($plain)->yes()) {
+			return null;
 		}
 
 		if ($plain->isSuperTypeOf($tree)->yes()) {
 			$types = [];
 			foreach ($tree->getObjectClassNames() as $class) {
-				$types[] = $this->narrowed($base, $class) ?? new ObjectType($class);
+				$types[] = $this->carrier($base, $class) ?? new ObjectType($class);
 			}
 
 			return TypeCombinator::union(...$types);
@@ -248,21 +212,10 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 
 		$common = TypeCombinator::intersect($base, $tree);
 
-		return $common instanceof NeverType ? $base : $common;
+		return $common instanceof NeverType ? null : $common;
 	}
 
-	private function owned(Type $receiverType): bool
-	{
-		foreach ($this->narrowings as $narrowing) {
-			if ($narrowing->answersChildrenOf($receiverType)) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	private function narrowed(Type $base, string $class): ?Type
+	private function carrier(Type $base, string $class): ?Type
 	{
 		foreach ($this->narrowings as $narrowing) {
 			$narrowed = $narrowing->narrowedTo($base, $class);
@@ -275,12 +228,12 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 	}
 
 	/**
-	 * @return array{Expr, Expr, Expr|null}|null
+	 * @return array{Expr, Expr, bool}|null
 	 */
 	private static function read(Expr $expr): ?array
 	{
 		if ($expr instanceof ArrayDimFetch) {
-			return $expr->dim === null ? null : [$expr->var, $expr->dim, null];
+			return $expr->dim === null ? null : [$expr->var, $expr->dim, false];
 		}
 
 		if (
@@ -301,11 +254,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			return null;
 		}
 
-		if ($method === 'getcomponent' && isset($args[1])) {
-			return [$expr->var, $args[0]->value, $args[1]->value];
-		}
-
-		return [$expr->var, $args[0]->value, null];
+		return [$expr->var, $args[0]->value, isset($args[1])];
 	}
 
 	// The path of literal names a receiver reads from `$this` ('' for `$this` itself), or null.
@@ -318,7 +267,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			}
 
 			$read = self::read($receiver);
-			if ($read === null || $read[2] !== null) {
+			if ($read === null || $read[2]) {
 				return null;
 			}
 

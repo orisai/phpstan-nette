@@ -50,7 +50,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: `$c['x']`, `getComponent()` and `offsetGet()` typed by the classes the factories and constructors really
   create, traced into the bodies they call (an override in the asking subclass, every return of a factory, the
   concrete replicator, the children a generated factory's or a builder's form gets in the factory), with or without
-  Forms; `getComponent('x', false)` includes `null`
+  Forms; the type a read had before is only narrowed
 - Latte: `.latte` files compiled with the installed Latte and analysed like PHP, PHPStan's own rules included, with
   errors on the template's lines (`latte.enabled`); compile errors, unknown tags, deprecations and `$this` access to
   the compiled class reported
@@ -120,8 +120,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`NetteTracing\ComponentTree`) answer a child path's classes, presence, open reasons and read files per class
   (`Component\Tree\ComponentChildren`), which `Component\Tree\ComponentReadTypeResolver` types reads from, with
   `Component\Type\ComponentTypeNarrowing` for an area's own carriers and `ComponentTreeValueExtension` for
-  invalidation; Forms' `ComponentAccessTypeResolver`, `ComponentClassResolver`, `ComponentConstructionLocator` and
-  the `createComponent<Name>()` fallback of its return type extension are removed; the token digest of a source moved
+  invalidation, narrowing the Forms answer, which stays the fallback; the token digest of a source moved
   to `Support\SourceTokenDigest`; the core keeps the fields of objects a domain names
   (`TraceHooks::holdsFields()`) and runs the calls a model makes per path, with arguments and a result that becomes
   the call's value (`callsBack()`); the vendor facts of nette/component-model moved to `Component\Model`

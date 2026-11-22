@@ -1,0 +1,15 @@
+includes:
+	- ../../../../Unit/Forms/Component/component-real.neon
+
+parameters:
+	orisai:
+		nette:
+			latte:
+				firstPartyPaths:
+					- %currentWorkingDirectory%/tests
+
+services:
+	-
+		class: Tests\OriPhpstan\Nette\Integration\Component\Tree\Narrowing\ComponentReadTypeRule
+		tags:
+			- phpstan.rules.rule

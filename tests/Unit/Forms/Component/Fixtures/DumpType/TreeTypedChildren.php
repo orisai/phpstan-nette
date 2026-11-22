@@ -62,8 +62,8 @@ class TreeTypedChildren extends Control
 	{
 		dumpType($this['concrete']); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\TreeTypedLeaf
 		dumpType($this->getComponent('concrete')); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\TreeTypedLeaf
-		dumpType($this->getComponent('concrete', false)); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\TreeTypedLeaf|null
-		dumpType($this['branches']); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\TreeTypedLeaf|Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\TreeTypedOtherLeaf
+		dumpType($this->getComponent('concrete', false)); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\TreeTypedLeaf
+		dumpType($this['branches']); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\TreeTypedLeaf
 		dumpType($this['form']['field']); // => Nette\Forms\Controls\TextInput
 		dumpType($this['form']['box']['rows'] instanceof CustomReplicatorContainer); // => true
 		dumpType($this['form']['box']['rows']); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{name: string}>

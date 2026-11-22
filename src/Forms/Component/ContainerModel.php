@@ -973,8 +973,8 @@ final class ContainerModel
 		//
 		// The QUESTION first, because the rest follows from it. This arm resolves a COMPONENT-TREE
 		// lookup, and that lookup THROWS: Nette's Container::getComponent() raises for a name that is not
-		// attached rather than returning anything (which is also why ComponentReadTypeResolver strips
-		// NullType off a throwing read). So no name this arm may refuse - whatever it cannot resolve
+		// attached rather than returning anything (which is also why createComponentFallback() strips
+		// NullType off this channel). So no name this arm may refuse - whatever it cannot resolve
 		// degrades, through classHop() below and then to null and the wrapped class's own
 		// ArrayAccess<string, IComponent>, and this arm still never yields an ErrorType itself. What it
 		// no longer means is that the CHANNEL never answers an absence: when the accessed expression's
