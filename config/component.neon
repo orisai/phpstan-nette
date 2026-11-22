@@ -37,7 +37,7 @@ services:
 		autowired: false
 
 	# The component tree on the tracing core: the class, presence and open reasons of a child path, traced from the
-	# constructor and the component model's lazy read (docs/internals/component.md). Consulted by nothing yet.
+	# constructor and the component model's lazy read (docs/internals/component.md).
 	orisai.nette.component.children:
 		class: OriPhpstan\Nette\Component\Tracing\TracedComponentChildren
 		arguments:
@@ -45,6 +45,25 @@ services:
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 		autowired: false
+
+	# A read of a child is the type the rest of the analysis gives it, narrowed to the classes the tree proves; an
+	# area's own carrier (a form shape) is narrowed by its orisai.nette.component.typeNarrowing service.
+	-
+		class: OriPhpstan\Nette\Component\Tree\ComponentReadTypeResolver
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(component.enabled)
+			children: @orisai.nette.component.children
+			narrowings: tagged(orisai.nette.component.typeNarrowing)
+		tags:
+			- phpstan.broker.expressionTypeResolverExtension
+
+	-
+		class: OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension
+		arguments:
+			projectRoot: %currentWorkingDirectory%
+		tags:
+			- phpstan.resultCacheValueExtension
 
 	# `?Presenter` and `?Form` are lies on the default path: with $throw left true the lookup
 	# behind each throws instead of answering null, so a no-argument call never returns null.

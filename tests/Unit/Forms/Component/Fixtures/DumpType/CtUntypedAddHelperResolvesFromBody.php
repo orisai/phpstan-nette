@@ -81,8 +81,8 @@ final class CtUntypedAddHelperResolvesFromBody extends Control
 	{
 		dumpType($this['form']['q']); // => Nette\Forms\Controls\TextInput
 		dumpType($this['form']['chained']); // => Nette\Forms\Controls\TextInput
-		dumpType($this['form']['arms']); // => mixed
-		dumpType($this['form']['opaque']); // => mixed
+		dumpType($this['form']['arms']); // => Nette\Forms\Controls\TextArea|Nette\Forms\Controls\TextInput
+		dumpType($this['form']['opaque']); // => Nette\Forms\Controls\TextInput
 		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{q: string, chained: string, arms: mixed, opaque: mixed, ...<mixed>}
 	}
 

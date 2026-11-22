@@ -115,8 +115,8 @@ final class InvalidationControlsTest extends FormsInvalidationMatrixCase
 		]);
 	}
 
-	// Switching the extension off takes the five dumps away, and with them the offset resolver, so the
-	// setRequired() consumer is left with the vendor IComponent answer.
+	// Switching the extension off takes the five dumps away; the setRequired() consumer keeps the class
+	// the component tree gives it, which needs no Forms.
 	public function testFormsParameterChangeReachesTheConsumers(): void
 	{
 		$this->assertScenario('d1-parameter', [
@@ -124,7 +124,7 @@ final class InvalidationControlsTest extends FormsInvalidationMatrixCase
 				'mutate' => function (): void {
 					$this->setParameter('orisai.nette.forms.enabled', false);
 				},
-				'expect' => [$this->undefinedSetRequired()],
+				'expect' => [],
 			],
 			[
 				'mutate' => function (): void {

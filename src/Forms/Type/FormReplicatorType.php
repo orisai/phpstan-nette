@@ -53,6 +53,11 @@ final class FormReplicatorType extends ObjectType
 		return $this->own;
 	}
 
+	public function withClass(string $replicatorClass): self
+	{
+		return new self($replicatorClass, $this->innerRow->getClassName(), $this->innerRowShape, $this->own);
+	}
+
 	public function isOffsetAccessible(): TrinaryLogic
 	{
 		return TrinaryLogic::createYes();

@@ -121,9 +121,11 @@ final class TracedComponentChildren implements ComponentChildren
 			return null;
 		}
 
-		$tree = $this->traced($class, $segments);
+		$files = [];
+		$this->read($class, $files);
+		$tree = $this->traced($class, $segments, $files);
 		if ($tree === null) {
-			return new ChildAnswer([], Certainty::NEVER, []);
+			return new ChildAnswer([], Certainty::NEVER, [], $this->firstParty($files));
 		}
 
 		$parents = [ValueId::ENTRY => $class->getName()];
@@ -138,11 +140,20 @@ final class TracedComponentChildren implements ComponentChildren
 				if (!$tree->tracks($parent)) {
 					$inner = $this->childOf($parentClass, implode('-', array_slice($segments, $index)));
 					if ($inner === null) {
-						return new ChildAnswer([], Certainty::UNKNOWN, self::merged($reasons, [self::UNKNOWN_CLASS]));
+						return new ChildAnswer(
+							[],
+							Certainty::UNKNOWN,
+							self::merged($reasons, [self::UNKNOWN_CLASS]),
+							$this->firstParty($files),
+						);
 					}
 
 					foreach ($inner->getClasses() as $innerClass) {
 						$classes[$innerClass] = true;
+					}
+
+					foreach ($inner->getReadFiles() as $file) {
+						$files[$file] = true;
 					}
 
 					$step = $step === null ? $inner->getPresence() : self::joined($step, $inner->getPresence());
@@ -164,14 +175,19 @@ final class TracedComponentChildren implements ComponentChildren
 					}
 				}
 
-				$declared = $unknown ? $this->declaredClasses($parentClass, $segment) : [];
+				$declared = $unknown ? $this->declaredClasses($parentClass, $segment, $files) : [];
 				$child = ComponentTree::childId($parent, $segment);
 				foreach ($child === null ? [] : $declared as $declaredClass) {
 					$next[$child . "\0" . $declaredClass] = $declaredClass;
 				}
 
 				if ($unknown && $declared === [] && !$last) {
-					return new ChildAnswer([], Certainty::UNKNOWN, self::merged($reasons, [self::UNKNOWN_CLASS]));
+					return new ChildAnswer(
+						[],
+						Certainty::UNKNOWN,
+						self::merged($reasons, [self::UNKNOWN_CLASS]),
+						$this->firstParty($files),
+					);
 				}
 			}
 
@@ -187,7 +203,36 @@ final class TracedComponentChildren implements ComponentChildren
 			$parents = $next;
 		}
 
-		return new ChildAnswer(self::sorted($classes), $presence, $reasons);
+		return new ChildAnswer(self::sorted($classes), $presence, $reasons, $this->firstParty($files));
+	}
+
+	/**
+	 * @param array<string, true> $files
+	 */
+	private function read(ClassReflection $class, array &$files): void
+	{
+		$file = $class->getFileName();
+		if ($file !== null) {
+			$files[$file] = true;
+		}
+	}
+
+	/**
+	 * @param array<string, true> $files
+	 * @return list<string>
+	 */
+	private function firstParty(array $files): array
+	{
+		$firstParty = [];
+		foreach ($files as $file => $_) {
+			if ($this->boundary->isFirstParty($file)) {
+				$firstParty[] = $file;
+			}
+		}
+
+		sort($firstParty);
+
+		return $firstParty;
 	}
 
 	// The tree an object of the class holds after its constructor and a read of the path, joined over the paths
@@ -195,8 +240,9 @@ final class TracedComponentChildren implements ComponentChildren
 
 	/**
 	 * @param non-empty-list<string> $segments
+	 * @param array<string, true> $files
 	 */
-	private function traced(ClassReflection $class, array $segments): ?ComponentTreeState
+	private function traced(ClassReflection $class, array $segments, array &$files): ?ComponentTreeState
 	{
 		$composer = new Composer(
 			$this->reflectionProvider,
@@ -238,15 +284,20 @@ final class TracedComponentChildren implements ComponentChildren
 			}
 		}
 
+		foreach ($composer->getReadFiles() as $file) {
+			$files[$file] = true;
+		}
+
 		return $tree;
 	}
 
 	// The classes the factory the name reads declares it returns, its PHPDoc included, resolved on the class asking.
 
 	/**
+	 * @param array<string, true> $files
 	 * @return list<string>
 	 */
-	private function declaredClasses(string $className, string $name): array
+	private function declaredClasses(string $className, string $name, array &$files): array
 	{
 		if (!$this->reflectionProvider->hasClass($className)) {
 			return [];
@@ -260,9 +311,10 @@ final class TracedComponentChildren implements ComponentChildren
 			return [];
 		}
 
-		return TypeCombinator::removeNull(
-			$class->getNativeMethod($factory)->getVariants()[0]->getReturnType(),
-		)->getObjectClassNames();
+		$method = $class->getNativeMethod($factory);
+		$this->read($method->getDeclaringClass(), $files);
+
+		return TypeCombinator::removeNull($method->getVariants()[0]->getReturnType())->getObjectClassNames();
 	}
 
 	/**

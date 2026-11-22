@@ -1,6 +1,7 @@
 includes:
-	- config/forms.neon
+	# The component read type resolver runs before the Forms expression type resolvers, whose answers it narrows.
 	- config/component.neon
+	- config/forms.neon
 	- config/dic.neon
 	- config/latte.neon
 	- config/latteForms.neon

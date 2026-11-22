@@ -89,7 +89,8 @@ final class BodyLevelInvalidationTest extends FormsInvalidationMatrixCase
 	// The condition reads $_SERVER so PHPStan cannot decide it: a decidable one would either fold
 	// the branch away (no edit at all) or add a notIdentical.alwaysTrue line that has nothing to do
 	// with invalidation. What the extension answers for an undecided add is the whole shape going
-	// OPEN, which is why the no-longer-certain field's consumer reports method.notFound here too.
+	// OPEN; the no-longer-certain field keeps its class from the component tree, so its consumer
+	// reports nothing until the tree's presence decides existence.
 	public function testStatementWrappedInAConditional(): void
 	{
 		$this->assertScenario('c4-conditional', [
@@ -102,15 +103,12 @@ final class BodyLevelInvalidationTest extends FormsInvalidationMatrixCase
 						. "\t\t}\n",
 					),
 				),
-				'expect' => array_merge(
-					$this->dumps(
-						'childField: string, pairField: string, ...<mixed>',
-						'sharedField: string, ...<mixed>',
-						'grandField: string, ...<mixed>',
-						'traitField: string, ...<mixed>',
-						'factoryField: string, ...<mixed>',
-					),
-					[$this->undefinedSetRequired()],
+				'expect' => $this->dumps(
+					'childField: string, pairField: string, ...<mixed>',
+					'sharedField: string, ...<mixed>',
+					'grandField: string, ...<mixed>',
+					'traitField: string, ...<mixed>',
+					'factoryField: string, ...<mixed>',
 				),
 			],
 		]);

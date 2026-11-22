@@ -56,8 +56,8 @@ final class LocalNewFactoryReader
 	public function readDynamic(): void
 	{
 		$form = $this->factory->buildDynamic();
-		assertComponent($form['alpha'], 'Nette\ComponentModel\IComponent');
-		assertComponent($form['beta'], 'Nette\ComponentModel\IComponent');
+		assertComponent($form['alpha'], 'Nette\Forms\Controls\TextInput');
+		assertComponent($form['beta'], 'Nette\Forms\Controls\TextInput');
 	}
 
 }
