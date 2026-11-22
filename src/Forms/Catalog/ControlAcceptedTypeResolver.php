@@ -23,6 +23,12 @@ use function substr;
 final class ControlAcceptedTypeResolver
 {
 
+	public const UNCHECKED_SUFFIX = '-unchecked';
+
+	public const UNCHECKED_CHOICE = 'choice-unchecked';
+
+	public const UNCHECKED_MULTICHOICE = 'multichoice-unchecked';
+
 	public const CUSTOM_SPEC_PREFIX = 'type:';
 
 	private ?TypeStringResolver $typeStringResolver;
@@ -39,6 +45,7 @@ final class ControlAcceptedTypeResolver
 
 	public function acceptedLabel(string $spec): string
 	{
+		$spec = self::checked($spec);
 		$custom = $this->customType($spec);
 		if ($custom !== null) {
 			return $custom;
@@ -66,8 +73,22 @@ final class ControlAcceptedTypeResolver
 		}
 	}
 
+	// A choice control whose written value is not checked against its items (`checkDefaultValue(false)`) accepts what a
+	// checked one does.
+	public static function checked(string $spec): string
+	{
+		return $spec === self::UNCHECKED_CHOICE || $spec === self::UNCHECKED_MULTICHOICE
+			? substr(
+				$spec,
+				0,
+				-strlen(self::UNCHECKED_SUFFIX),
+			)
+			: $spec;
+	}
+
 	public function accepted(string $spec, bool $nullable): Type
 	{
+		$spec = self::checked($spec);
 		$custom = $this->customType($spec);
 		if ($custom !== null) {
 			return $this->typeStringResolver !== null

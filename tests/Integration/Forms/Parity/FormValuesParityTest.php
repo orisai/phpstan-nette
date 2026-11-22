@@ -272,6 +272,13 @@ final class FormValuesParityTest extends BaseTestCase
 		);
 	}
 
+	public function testAChoiceWriteOutsideTheItemsThrowsUnlessTheCheckIsOff(): void
+	{
+		self::assertSame([InvalidArgumentException::class, null], ParityForms::uncheckedChoice(true, 'zz'));
+		self::assertSame(['written', null], ParityForms::uncheckedChoice(false, 'zz'));
+		self::assertSame(['written', 'a'], ParityForms::uncheckedChoice(false, 'a'));
+	}
+
 	/**
 	 * @param array<string, mixed> $values
 	 * @return array<string, string>

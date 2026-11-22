@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceItemKeyResolver;
+use OriPhpstan\Nette\Forms\Catalog\ControlAcceptedTypeResolver;
 use OriPhpstan\Nette\Forms\Catalog\ControlValueResolution;
 use OriPhpstan\Nette\Forms\Catalog\ControlValueTypeResolver;
 use OriPhpstan\Nette\Forms\Catalog\FormAddsSpec;
@@ -629,6 +630,7 @@ final class NodeContributionSummaryFactory
 		$ruleCast = null;
 		$enumRuleValues = [];
 		$writtenTypes = [];
+		$uncheckedChoice = false;
 		$conditionalCastReadTypes = [];
 
 		foreach ($this->collectModifiers($statement, $node, $extraChains) as $modifier) {
@@ -644,7 +646,10 @@ final class NodeContributionSummaryFactory
 			$conditional = $modifier['certainty'] !== Certainty::HAPPENS;
 			$unconditional = $modifier['depth'] === 0 && !$conditional;
 			$method = $modifier['method'];
-			if ($method === 'setDefaultValue' || $method === 'setValue') {
+			if ($method === 'checkDefaultValue') {
+				$arg = $call->getArgs()[0]->value ?? null;
+				$uncheckedChoice = $uncheckedChoice || ($arg !== null && !$scope->getType($arg)->isTrue()->yes());
+			} elseif ($method === 'setDefaultValue' || $method === 'setValue') {
 				$arg = $call->getArgs()[0]->value ?? null;
 				if ($arg !== null) {
 					$writtenTypes[] = $this->readsBodyBoundVariable($arg, $bodyBoundNames)
@@ -791,6 +796,12 @@ final class NodeContributionSummaryFactory
 
 		if ($resolution->getAcceptedSetSpec() === 'upload' && ($nullable || $maybeNullable)) {
 			$resolution = $this->applyUploadNullable($resolution, $nullable);
+		}
+
+		if ($uncheckedChoice && in_array($resolution->getAcceptedSetSpec(), ['choice', 'multichoice'], true)) {
+			$resolution = $resolution->withAcceptedSetSpec(
+				$resolution->getAcceptedSetSpec() . ControlAcceptedTypeResolver::UNCHECKED_SUFFIX,
+			);
 		}
 
 		foreach ($enumRuleValues as $enumValues) {

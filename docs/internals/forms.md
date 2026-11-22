@@ -1174,7 +1174,11 @@ checkboxes normalize what is written, so they read their usual type.
 control rejects, and a choice key it has no item of, throw (`writeType`; `possiblyWriteType` for a type only some of
 whose values the control rejects); a scalar or `Stringable` a text control keeps beyond its read type — `5` into
 `addText()`, `1` into `addFloat()` — is `writeWiderThanRead` (`possiblyWriteWiderThanRead` when only some values are).
-A `checkDefaultValue(false)` that turns the choice check off is not read.
+The choice check follows the items the analysis knows: a control whose items are not constant (a list from a
+database) or only partly constant (`['a' => 'A'] + $dynamic`) has key types that are not all constant, and a write to
+it is not checked — Nette still throws for a key outside the items at runtime, which the analysis cannot see. A
+`checkDefaultValue(false)` on the control, or one on some paths only, turns the check off as Nette does (the value
+outside the items then reads `null`, already in the read type; `FormValuesParityTest` pins it).
 
 `setDefaults()`/`setValues()` are checked by the PHPStan type of their argument wherever they are called (a builder,
 `$this['form']->setDefaults($row)` in an action): an array shape key by key as a literal array is (an optional key, or

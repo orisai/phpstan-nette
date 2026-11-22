@@ -397,4 +397,21 @@ final class ParityForms
 		return ['values' => $form->getValues('array'), 'deprecated' => $deprecated];
 	}
 
+	/**
+	 * @return array{string, mixed}
+	 */
+	public static function uncheckedChoice(bool $checked, string $key): array
+	{
+		$form = new Form();
+		$select = $form->addSelect('size', null, ['a' => 'A']);
+		$select->checkDefaultValue($checked);
+		try {
+			$select->setDefaultValue($key);
+		} catch (Throwable $e) {
+			return [get_class($e), null];
+		}
+
+		return ['written', $select->getValue()];
+	}
+
 }
