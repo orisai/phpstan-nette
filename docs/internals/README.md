@@ -41,7 +41,7 @@ every one of them ([testing.md](testing.md#architecture-rules)).
 | Area | May depend on | Never on |
 |---|---|---|
 | `Tracing` (core) | itself, PHPStan, PhpParser, PHP | any area |
-| `NetteTracing` | `Tracing` | any other area (an `EventHandlerSource` is how another area adds handlers) |
+| `NetteTracing` | `Tracing`, `Component\Model`, `Component\Shape` | any other area (an `EventHandlerSource` is how another area adds handlers), the rest of `Component` |
 | `Support` | – | any area |
 | `Configuration` (base) | – | any area, `Support` included |
 | `Component` | `Configuration`; `Component\Tracing` also `Tracing`, `NetteTracing` | `Forms`, `Latte`, `LatteForms`, `Dic`; outside `Component\Tracing` the tracing |
@@ -52,7 +52,9 @@ every one of them ([testing.md](testing.md#architecture-rules)).
 | `DicTracing` (bridge) | `Dic`, `NetteTracing`, `Tracing`, `Support` | `Component`, `Configuration`, `Forms`, `Latte`, `LatteForms`; nothing depends on it but the configuration wiring it as an `EventHandlerSource` |
 
 - What Forms and Latte share with components lives in `Component\Shape`: `Certainty` and the name syntax of
-  `ComponentPath` ([component.md](component.md)).
+  `ComponentPath` ([component.md](component.md)). The vendor facts of nette/component-model (`Component\Model`:
+  the lazy read, the attachment transitions) depend on `Component\Shape` only, so the Nette tracing's component
+  tree reads them without reaching a component feature.
 - The bridge's extension points — the classes of Latte and Forms it may name — are listed in
   [latte-forms.md](latte-forms.md#for-maintainers). The form-macro sites it reads (`Latte\Forms`) are extracted by
   the Latte version adapters and read by no other Latte class ([follow-ups](follow-ups.md#architecture)).

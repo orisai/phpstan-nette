@@ -16,7 +16,8 @@ A tracer extension is the code driving a `Composer` over a class, with the hooks
 - `TraceHooks` — everything a domain or a framework model adds to control flow: the effects of a statement
   (`leaf()`), the objects an expression names (`value()`), whether a call hands over a traced value (`handsOver()`), a
   tested model of vendor methods (`models()`, `boundaryCall()`, `callsBack()`), terminating methods (`terminates()`,
-  `mayTerminate()`), branch conditions it decides (`condition()`), event handlers (`eventHandlers()`), what
+  `mayTerminate()`), branch conditions it decides (`condition()`), event handlers (`eventHandlers()`), the objects of
+  its own whose fields the core keeps (`holdsFields()`), what
   happens to values the trace loses sight of (`opaqueCall()`, `escaped()`), objects of its own a `new` creates
   whether or not a traced value is handed to the constructor (`allocation()`), the paths reaching a call before it
   runs (`beforeCall()`), whether a call resolving to a method may run an override the trace does not read
@@ -36,9 +37,9 @@ through `invoke()`/`invokeNamed()`, the Nette model (`NetteTracing\NetteModel`) 
 `callsBack()`, `terminates()` and `condition()` for the Latte hooks, and SmartObject events
 (`NetteTracing\SmartObjectEvents`) answer `eventHandlers()`. An extension is composed in code by the area that
 needs it, as the Latte domain composes `LatteTraceHooks` over the Nette model and the component attachment domain
-`AttachmentTraceHooks` ([below](#the-component-attachment-domain)); there is no registry of extensions through DI yet,
-so another cross-method concept (forms, the component tree) is added the same way, by its own hooks over the same
-core.
+`AttachmentTraceHooks` ([below](#the-component-attachment-domain)) and the component tree `ComponentTreeTraceHooks`
+([below](#the-component-tree)); there is no registry of extensions through DI yet, so another cross-method concept
+(forms) is added the same way, by its own hooks over the same core.
 
 ## Method summaries
 
@@ -286,7 +287,8 @@ those objects added, until nothing grows, so a value one iteration leaves for th
 statement against these locals: its readings are memoized by the statement, the frame and the locals of the body
 (`PathState::localsKey()`).
 
-Fields are kept only for allocations (the heap of `PathState`): a value stored into a field of one (`$this->grid =
+Fields are kept only for allocations and for the objects of a domain its hooks name (`holdsFields()`: a component the
+tree names by its parent and name) (the heap of `PathState`): a value stored into a field of one (`$this->grid =
 $grid` in its constructor, `$column->next = $other`, an element of an array field) is added to what the field may hold,
 never replacing it; reading the field gives them back. An allocation holding a traced value is itself a value the
 domain follows: a call on it is handed what it reaches (`Values::reachable()`), so its body runs with `$this` bound to
@@ -300,12 +302,14 @@ static property, an array, a closure), handed to code whose body is not read (an
 of unread code), handed to a modelled call (`addComponent()`), or returned to a caller the trace does not read. The
 traced object's own fields are not kept: a method an outside caller runs starts from no path's state, so what one path
 stores there is not what another reads. A modelled method may name calls it makes on its arguments that the trace runs
-first (`callsBack()`): Nette's `sendResponse($response)` runs the response's `send()`, so a response whose readable
-`send()` renders the template it keeps is a render of that template where it is sent.
+first (`callsBack()`), asked per path, each with its arguments and whether what it returns becomes the modelled call's
+value: Nette's `sendResponse($response)` runs the response's `send()`, so a response whose readable `send()` renders the
+template it keeps is a render of that template where it is sent, and the component tree's lazy read runs
+`createComponent<Name>($name)` on a path whose container does not hold the child yet, its result the read's value.
 
-A future domain plugs in the same way: forms would name a container or a field as a child identity of its form (by
-name), the component tree a component by its parent and name; both are objects a domain's `value()` introduces and a
-store into their fields is kept like an allocation's.
+A domain plugs in the same way: the component tree names a component by its parent and name (`cmp:<parent>/<name>`),
+an object its `value()` introduces and whose fields `holdsFields()` keeps like an allocation's; forms would name a
+container or a field as a child identity of its form the same way.
 
 ## Scope access
 
@@ -661,6 +665,32 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   (`AttachmentVerdict`); `condition()` decides `$x !== null` for an object the trace knows, so the nullsafe
   `$parent?->addComponent($this)` in a constructor runs for a parent the caller passes;
 - `mayOverride()` is true for a first-party method that is neither private nor final on a class that is not final.
+
+## The component tree
+
+`src/NetteTracing/ComponentTree/` is the component model on the core, framework code but no feature: `ComponentTree`
+names the operations of nette/component-model (`getComponent()`, `addComponent()`, `removeComponent()` of `Container`,
+and `offsetGet()`/`offsetExists()`/`offsetSet()`/`offsetUnset()` of its `ArrayAccess` trait, modelled in every class
+using it, nette/forms' containers included) and the lazy read on one path (`ContainerLazyRead`'s vendor body), and
+`ComponentTreeState` is what a path knows of the children of each container it follows: per name a presence
+(`Certainty`) and the objects the child may be, and the reasons the container may hold a child the path does not
+name. Paths join as conditional means maybe (present on one path only is `maybe`, the objects and reasons are unions);
+removing or unsetting the one child of the one container a call is on makes it `never`, anything less precise `maybe`.
+A child whose object the trace does not know is `cmp:<parent>/<name>` (`cmp:<parent>/*` for a name that is no literal),
+up to `ComponentTree::MAX_DEPTH` levels. A name is a literal, a class constant, or a parameter handed one unchanged
+through the bodies the trace entered (`addText($name)` to `$this[$name] = …` to `addComponent()`); anything else opens
+the container (`DYNAMIC_NAME`).
+
+The domain driving it is `Component\Tracing\ComponentTreeTraceHooks`, run by `TracedComponentChildren`
+([component.md](component.md#the-component-tree-shadow)): a `new` of a container starts it closed and empty before its
+constructor runs, the traced object starts so before its constructor and is opened after it (`LATER`), a container
+handed to code the trace does not read is opened (`ESCAPED`), and a lazy read runs, on each path, nothing for a held
+child, the factory named for the child (entered for `$this`, followed for an allocation; what it returns becomes the
+child), the overriding `createComponent()` as any body (a body returning nothing known opens the container,
+`OVERRIDE`), or, with no factory, ends the path with a throw where the child is not held (or gives null with
+`$throw = false`); `offsetUnset()` reads lazily, then removes. A factory reading another child runs that one's factory
+inside its own, and a cycle stops where a body already on the stack is not entered again. Only that domain keeps the
+tree; the Latte and attachment domains do not yet (follow-ups).
 
 ## Known limitations
 
