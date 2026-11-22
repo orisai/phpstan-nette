@@ -72,6 +72,13 @@ The allowed directions and the rules pinning them are in the [architecture overv
   `property_exists()` (an intersection) and nested container values of an array are not judged either. The fix is a
   framework-neutral facility in the tracing core, see "Per-field presence carried by a value" under Tracing.
 
+- **`$form[$name]` with a non-constant name on an open shape** (decision for the owner, found by
+  `InferenceDynamicFormSnapshotTest`): it is the union of the children the shape knows (`UnionOfShapeChildrenGuardTest`
+  locks it, a wider `IComponent` was rejected for false positives on `$form[$name]->setItems()`), so on a form built
+  from rows `$form[$row['name']]->setValue('x')` reads `TextInput|FormContainer::setValue()` — undefined on the
+  container the builder also added — although the row names a control the shape does not know. Options: keep; widen to
+  `IComponent` on an open shape only; or the union plus `BaseControl` when the shape has dynamic names.
+
 ## DI
 
 - Rename `MultiContainerRegistry::resolveProfiles()` to `resolveReceiver()`.

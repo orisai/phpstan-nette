@@ -318,6 +318,12 @@ The owner's answers of 2026-11-22:
   structure is unknown, whatever the value type), as a form extended in a vendor and a project easily gains fields
   they would not fit. A key of a known shape naming no control is reported under its own, weaker identifier
   (`writeUnknownKey`) — the coordinator's reading of "closed", to be confirmed by the owner.
+- **A form built from runtime data stays open and claims nothing certain about its fields.** Pinned by
+  `InferenceDynamicFormSnapshotTest` (`Fixtures/DynamicForm.php`, every context and access): a
+  mapped type's property the form has no field of is not reported on an open shape; a key naming no control is not
+  reported on an open shape; reading a control's value (`$control->getValue()`, `getName()`, …) in an argument or an
+  `echo` no longer opens the control. Findings that depend only on the context (a rule callback, `onError`,
+  `onValidate`) still fire.
 - **A method registered as a validator keeps the certain `getValuesDuringValidation`.** No change.
 - **Missing values are reported where they are read.** For an `ArrayHash` (a warning, `null`), an array (a missing
   key) and a mapped object (an uninitialized property, which throws `Error`), each pinned on forms 3.1–3.3, a read of a
