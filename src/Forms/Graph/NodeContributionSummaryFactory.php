@@ -623,6 +623,7 @@ final class NodeContributionSummaryFactory
 		$disabled = false;
 		$explicitOmitted = null;
 		$omissionUnknown = false;
+		$omissionMaybe = false;
 		$controlClass = $resolution->getControlClass();
 		$itemsArg = null;
 		$itemsUseKeys = true;
@@ -699,6 +700,10 @@ final class NodeContributionSummaryFactory
 				} else {
 					$disabled = $on;
 				}
+			} elseif ($method === 'setDisabled' || $method === 'setOmitted') {
+				// on some paths only: the control may drop out of getValues()
+				$arg = $call->getArgs()[0]->value ?? null;
+				$omissionMaybe = $omissionMaybe || $arg === null || !$scope->getType($arg)->isFalse()->yes();
 			} elseif ($method === 'setItems' && !$conditional) {
 				$useKeysArg = $call->getArgs()[1]->value ?? null;
 				if ($this->readsBodyBoundVariable($useKeysArg, $bodyBoundNames)) {
@@ -830,6 +835,8 @@ final class NodeContributionSummaryFactory
 			// explicit setOmitted(false) (=== false) forces it in, so this only fires when no
 			// definite omission decision was made.
 			$resolution = $resolution->withOmissionUnknown();
+		} elseif ($explicitOmitted === null && $omissionMaybe) {
+			$resolution = $resolution->withOmissionMaybe();
 		}
 
 		return $required ? $resolution->withRequired() : $resolution;

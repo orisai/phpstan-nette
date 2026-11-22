@@ -238,7 +238,12 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 				[
 					"Form field m may be missing from the values, so typed property \$m of mapped type {$ns}MappedDtoPair, which has no default, may be left uninitialized.",
 					54,
-					'The control is added or kept in the values on some paths only.',
+					'The control is added, disabled or omitted on some paths only.',
+				],
+				[
+					"Form field n may be missing from the values, so typed property \$n of mapped type {$ns}MappedDtoInt, which has no default, may be left uninitialized.",
+					66,
+					'The control is added, disabled or omitted on some paths only.',
 				],
 			],
 		);

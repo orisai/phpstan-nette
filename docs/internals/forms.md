@@ -2557,7 +2557,11 @@ Beyond inference, a few rules flag misuse:
   `isValid()`, and `getValues()` of a form mapped by `setMappedType()` there) the unconverted value — `'x'` or `''` for an
   `int` — is checked against the native type too (`possiblyMappedTypeWrite`, tip: take the array or `ArrayHash` values).
   A typed property without default of a disabled or omitted control is left uninitialized (`mappedTypeWrite`), of a
-  control present or kept on some paths only possibly (`possiblyMappedTypeWrite`). `FormValuesParityTest` pins the
+  control added, disabled or omitted on some paths only possibly (`possiblyMappedTypeWrite`). The finding is decided at
+  the mapping site from the form alone: a default, a nullable-with-default or untyped property, or a non-omitted control
+  of the name makes it disappear; an `isset()` or initialization check where the object is read does not. A
+  `setDisabled()`/`setOmitted()` is followed on a control the builder holds in a variable; on `$form['x']` or on a
+  variable holding a chained modifier's result it is not. `FormValuesParityTest` pins the
   runtime on every nette/forms line. Not modelled: a submit button's `setValidationScope()`, whose unscoped controls
   `getValues()` leaves uninitialized too. A backed-enum target
   accepts a field whose every non-null value is one of its cases (nette/forms 3.2.4+ converts it; from 3.2.10 an

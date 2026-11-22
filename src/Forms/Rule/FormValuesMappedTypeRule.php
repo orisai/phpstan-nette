@@ -430,7 +430,7 @@ final class FormValuesMappedTypeRule implements Rule
 						$dto->getName(),
 					))
 						->identifier('orisai.nette.forms.possiblyMappedTypeWrite')
-						->tip('The control is added or kept in the values on some paths only.')
+						->tip('The control is added, disabled or omitted on some paths only.')
 						->build();
 				}
 
