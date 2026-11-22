@@ -1,0 +1,209 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
+
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Tracing\Compose\DomainState;
+use function array_keys;
+use function assert;
+
+// The children each container a path follows holds, by parent: per name whether the container holds it (a certainty,
+// conditional is maybe) and the objects it may be, and the reasons a container may hold children the path does not
+// name (open). A container the path does not follow is not kept: what it holds is unknown.
+final class ComponentTreeState implements DomainState
+{
+
+	public const DYNAMIC_NAME = 'a child is added under a name that is not a literal';
+
+	public const ESCAPED = 'the container is handed to code the trace does not read';
+
+	public const OVERRIDE = 'createComponent() is overridden';
+
+	public const LATER = 'a method running after the constructor may add a child';
+
+	/** @var array<string, array<int|string, array{Certainty::*, array<string, true>}>> */
+	private array $children;
+
+	/** @var array<string, array<string, true>> */
+	private array $open;
+
+	/**
+	 * @param array<string, array<int|string, array{Certainty::*, array<string, true>}>> $children
+	 * @param array<string, array<string, true>> $open
+	 */
+	private function __construct(array $children, array $open)
+	{
+		$this->children = $children;
+		$this->open = $open;
+	}
+
+	public static function empty(): self
+	{
+		return new self([], []);
+	}
+
+	public function isEmpty(): bool
+	{
+		return $this->open === [];
+	}
+
+	public function tracks(string $parent): bool
+	{
+		return isset($this->open[$parent]);
+	}
+
+	// A container followed from here on, holding no child, or open for the reason.
+	public function withParent(string $parent, ?string $openReason = null): self
+	{
+		if (isset($this->open[$parent])) {
+			return $openReason === null ? $this : $this->withOpened($parent, $openReason);
+		}
+
+		$open = $this->open;
+		$open[$parent] = $openReason === null ? [] : [$openReason => true];
+		$children = $this->children;
+		$children[$parent] = [];
+
+		return new self($children, $open);
+	}
+
+	/**
+	 * @return Certainty::*
+	 */
+	public function presence(string $parent, string $name): string
+	{
+		if (!isset($this->open[$parent])) {
+			return Certainty::UNKNOWN;
+		}
+
+		if (isset($this->children[$parent][$name])) {
+			return $this->children[$parent][$name][0];
+		}
+
+		return $this->open[$parent] === [] ? Certainty::NEVER : Certainty::MAYBE;
+	}
+
+	/**
+	 * @return array<string, true>
+	 */
+	public function held(string $parent, string $name): array
+	{
+		return $this->children[$parent][$name][1] ?? [];
+	}
+
+	/**
+	 * @return array<int|string, array{Certainty::*, array<string, true>}>
+	 */
+	public function children(string $parent): array
+	{
+		return $this->children[$parent] ?? [];
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function openReasons(string $parent): array
+	{
+		return array_keys($this->open[$parent] ?? []);
+	}
+
+	// The container holds the child from here on, as one of the objects (an object the trace does not know when none).
+
+	/**
+	 * @param array<string, true> $held
+	 */
+	public function withPresent(string $parent, string $name, array $held): self
+	{
+		if (!isset($this->open[$parent])) {
+			return $this;
+		}
+
+		$children = $this->children;
+		$children[$parent][$name] = [Certainty::HAPPENS, $held];
+
+		return new self($children, $this->open);
+	}
+
+	public function withAbsent(string $parent, string $name): self
+	{
+		if (!isset($this->open[$parent])) {
+			return $this;
+		}
+
+		$children = $this->children;
+		$children[$parent][$name] = [Certainty::NEVER, []];
+
+		return new self($children, $this->open);
+	}
+
+	// The child may have been removed: held on the paths it was not.
+	public function withMaybeAbsent(string $parent, string $name): self
+	{
+		$presence = $this->presence($parent, $name);
+		if ($presence === Certainty::NEVER || $presence === Certainty::UNKNOWN) {
+			return $this;
+		}
+
+		$children = $this->children;
+		$children[$parent][$name] = [Certainty::MAYBE, $this->held($parent, $name)];
+
+		return new self($children, $this->open);
+	}
+
+	// The container may hold any child from here on, one removed before included.
+	public function withOpened(string $parent, string $reason): self
+	{
+		if (!isset($this->open[$parent]) || isset($this->open[$parent][$reason])) {
+			return $this;
+		}
+
+		$open = $this->open;
+		$open[$parent][$reason] = true;
+		$children = $this->children;
+		foreach ($children[$parent] as $name => [$presence]) {
+			if ($presence === Certainty::NEVER) {
+				unset($children[$parent][$name]);
+			}
+		}
+
+		return new self($children, $open);
+	}
+
+	public function joinedWith(DomainState $other, string $reason): DomainState
+	{
+		assert($other instanceof self);
+		if ($other === $this || $other->open === []) {
+			return $this;
+		}
+
+		if ($this->open === []) {
+			return $other;
+		}
+
+		$children = $this->children;
+		$open = $this->open;
+		foreach ($other->open as $parent => $reasons) {
+			if (!isset($this->open[$parent])) {
+				$open[$parent] = $reasons;
+				$children[$parent] = $other->children[$parent];
+
+				continue;
+			}
+
+			$open[$parent] += $reasons;
+			$names = $this->children[$parent] + $other->children[$parent];
+			foreach ($names as $key => $_) {
+				$name = (string) $key;
+				$left = $this->presence($parent, $name);
+				$right = $other->presence($parent, $name);
+				$children[$parent][$name] = [
+					$left === $right ? $left : Certainty::MAYBE,
+					$this->held($parent, $name) + $other->held($parent, $name),
+				];
+			}
+		}
+
+		return new self($children, $open);
+	}
+
+}

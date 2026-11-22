@@ -36,6 +36,16 @@ services:
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 		autowired: false
 
+	# The component tree on the tracing core: the class, presence and open reasons of a child path, traced from the
+	# constructor and the component model's lazy read (docs/internals/component.md). Consulted by nothing yet.
+	orisai.nette.component.children:
+		class: OriPhpstan\Nette\Component\Tracing\TracedComponentChildren
+		arguments:
+			summaries: @orisai.nette.tracing.methodSummaries
+			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
+		autowired: false
+
 	# `?Presenter` and `?Form` are lies on the default path: with $throw left true the lookup
 	# behind each throws instead of answering null, so a no-argument call never returns null.
 	-
