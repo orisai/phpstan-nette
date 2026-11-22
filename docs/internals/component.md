@@ -7,7 +7,7 @@ Static analysis of one question: **is this component attached to a parent at thi
 The answer is a domain of the [tracing core](tracing.md#the-component-attachment-domain) in
 `src/Component/Tracing/`: per path, what each component object may be — detached, attached, unknown — and whether it was
 stored where code the trace does not read may reach it. The vendor calls that move a parent are the table of
-`src/Component/Attachment/AttachmentTransitions`. Everything is switched by `orisai.nette.component.enabled`.
+`src/Component/Model/AttachmentTransitions`. Everything is switched by `orisai.nette.component.enabled`.
 The diagnostic below consumes the trace. Forms reads the component model's lazy read
 (`ContainerLazyRead`) to decide whether a `getComponent()` read registers a child and whether an
 [existence check is constant](forms.md#existence-checks-whose-answer-is-already-known)
@@ -19,7 +19,10 @@ the opposite. Of it only `src/Component/Tracing/` extends the tracing core and t
 presence vocabulary its answers are expressed in, and `ComponentPath`, the component model's name
 syntax (split on `IComponent::NameSeparator`, a segment valid by `Container::NameRegexp`). The walk
 of such a path over a form shape is Forms' `ShapePath`. The `LayeringTest` phpat rules pin the
-direction. `FormsCodeVersion` digests `src/Component/Attachment/` and `src/Component/Shape/`
+direction. `src/Component/Model/` holds the vendor facts of nette/component-model — the lazy read
+(`ContainerLazyRead`) and the attachment transitions (`AttachmentTransitions`) — which the Nette tracing
+(`NetteTracing`) may read besides `Component\Shape`, and which depend on nothing of the library but
+`Component\Shape`. `FormsCodeVersion` digests `src/Component/Model/` and `src/Component/Shape/`
 together with `src/Forms/`, and `LatteCodeVersion` salts `src/Component/Shape/`, so an edit there
 rotates the persisted Forms shape cache and the Latte analysis cache (`CodeVersionSaltReachTest`
 derives which areas each salt must cover).
@@ -161,6 +164,28 @@ and body position, so a warm run computes what a cold run does.
 - An object created at one `new` in a loop is one object for every run: a variable still holding an earlier one may
   be reported as possibly detached.
 - The callbacks the component model runs when a component is attached (`monitor()`) are taken as not attaching it.
+
+## The component tree (shadow)
+
+`Component\Tree\ComponentChildren` answers what a read of a child path (`a-b` is `['a']['b']`) gives on an object of
+a class after its constructor — the classes the child may be, its presence (`Certainty`) and the reasons the
+container may hold children the trace does not name (`ChildAnswer`). It names no tracing type; its implementation
+`Component\Tracing\TracedComponentChildren` (service `orisai.nette.component.children`) traces the class on the
+[component tree](tracing.md#the-component-tree): the constructor, then the read of the path a name at a time as the
+component model runs it, the factory entered on the class asking (an override in a subclass wins) and an overriding
+`createComponent()` followed as any body. A child whose object the trace does not know (a factory returning what a
+generated factory creates) is of the classes its factory declares (PHPDoc included), and what it holds is read for
+those classes. After the constructor the class's own map is open (a later method may add a child), so a name with no
+factory and no add in the constructor is `maybe`, never `never`; a container the trace keeps in sight (one a factory
+creates) is closed, and a child removed from it is `never`.
+
+Nothing consults it yet. `ComponentTreeParityTest` pins its answer against the type the analysis gives every literal
+`$this[…]`/`$this->getComponent(…)` read of the fixtures today (in one PHPStan process over them, primary profile
+only); every difference is listed there and classified: the tree is more precise where the old resolvers stop (an
+untyped `add*` helper, a child assigned in the constructor, a child's child's child through declared classes, the
+concrete replicator class), and it does not know the children of a form created by code it does not read (a
+generated factory's `create()`, a builder held in a property) — the Forms shape does. The next slices are in the
+[follow-ups](follow-ups.md#component-tree).
 
 ## The nullable return types that are not nullable
 

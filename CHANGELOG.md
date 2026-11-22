@@ -112,6 +112,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the path of an action nothing names as a concrete one does, and a path that redirects takes no part in the
   class-wide join of what the renderer registers; the discovery candidates are what each traced path sends (the
   `setFile()` site whose file a render renders), replacing the per-view winner of the latest proven write
+- Components: the component tree is traced in shadow on the tracing core, consulted by nothing yet: the component
+  model's operations and lazy read (`NetteTracing\ComponentTree`) answer a child path's classes, presence and open
+  reasons per class (`Component\Tree\ComponentChildren`); the core keeps the fields of objects a domain names
+  (`TraceHooks::holdsFields()`) and runs the calls a model makes per path, with arguments and a result that becomes
+  the call's value (`callsBack()`); the vendor facts of nette/component-model moved to `Component\Model`
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included

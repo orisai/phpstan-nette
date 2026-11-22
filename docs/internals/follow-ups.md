@@ -116,10 +116,45 @@ The allowed directions and the rules pinning them are in the [architecture overv
 - The top level of a script is not traced (`MethodSummaries::scriptNode()` would give it); only function-likes are.
 - The `catch` widening (`ConvergingState`) collects the states of the `try`'s own body, not those inside the bodies it
   calls.
-- `offsetUnset()` and `getComponents()` iteration are not modelled for named children: the component tree slice will
-  name a child by its parent and name.
+- `offsetUnset()` and `getComponents()` iteration are not modelled for named children in the attachment domain: the
+  component tree names a child by its parent and name, which the attachment domain does not read yet (T4 below).
 - `beforeCall()` adds unknown to every escaped component at every call; a call the trace reads to its end and that
   reaches no store could keep it (a summary of what a body can reach).
+## Component tree
+
+The tree is traced in shadow (slice T1, [tracing.md](tracing.md#the-component-tree)); nothing consults it. Next, in
+order:
+
+- **T2 — component types from the tree.** `ComponentModelAccessDynamicReturnTypeExtension`, `ComponentAccessTypeResolver`
+  and `ContainerModel::classHop()`/`createComponentChildrenShape()` ask `Component\Tree\ComponentChildren` first and
+  fall back to today's answer where the tree knows no class. On the fixtures (`ComponentTreeParityTest`) that changes
+  12 reads, all to a more precise class: a child assigned in the constructor (`IComponent` to its class), an untyped
+  `add*` helper and a callable invoked in the factory (`mixed` to the control class), a child's child's child through
+  the classes the factories declare (`TwoHopStaysIComponent`: `IComponent` to `HiddenField`, which retires that
+  fixture's name), and the concrete replicator class instead of `Kdyby\Replicator\Container`. Until the tree follows
+  what creates them, the fallback is needed for the 7 reads of a form created by code the tree does not read (a
+  generated factory's `create()`, a builder held in a property: `$this->factory->create()`, `$this->builder->…->create()`).
+  The re-entrance guard `TracedComponentChildren` keeps per (class, path) is not reachable in T1 (the trace reads no
+  scope and calls no type extension); T2 needs a test for a Forms type extension re-entered from inside the trace, as
+  `ComponentAccessTypeResolver` guards itself today. Known gaps to decide there: a joined name in one argument
+  (`getComponent('a-b')`) is not split by the trace (the per-class answer splits the path); `getComponents()` iteration
+  is not modelled; a class's own map is open after its constructor (`LATER`), so a name with no factory is `maybe`,
+  never `never`, until lifecycle paths close it (T5).
+- **T3 — the lazy read enters factories in the Latte and attachment domains.** Both domains embed
+  `ComponentTreeState` in their own state and run `ComponentTreeTraceHooks`' lazy read (the `callsBack()` factory), so
+  what a `createComponent<Name>()` does to the renderer's template, or to a component it attaches, is read where the
+  child is read. Cost risk: every lazy read then traces a factory body; measure on the fixture corpus and the
+  reference application before shipping.
+- **A1 — cross-class `on<Event>[]` appends** (ruling 2026-11-22: maybe arms). An index of `$x->on<Event>[] = …` over
+  the first-party files as a `NetteTracing\EventHandlerSource` beside `DicTracing\ContainerEventHandlers`, read once per
+  analysis through a `Support\FirstPartyFileReader`, the receiver's class from the tree (`$this['grid']->onReload[]`
+  is kept on the child, `TraceHooks::holdsFields()`).
+- **T4 — named children in the attachment domain.** `offsetUnset()`, `getComponents()` and a child read back by name
+  (`$this['x']` after `$this['x'] = $c`) from the tree's identities.
+- **T5 — existence on the tree.** The existence rules move to the tree's presence under `orisai.nette.component.*`, the
+  weaker `orisai.nette.component.possiblyNoSuchComponent` for a name present on some paths or an open map (ruling
+  2026-11-22); lifecycle paths close a presenter's own map after its constructor instead of `LATER`.
+
 ## Tracing
 
 - **Handlers another class appends, seen only at the fire** (SmartObject events, ruling 2026-11-19, open): a
