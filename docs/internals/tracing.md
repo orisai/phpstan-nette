@@ -136,6 +136,27 @@ kept 403 MB after the build before and 267 MB after, the build peaked at 400 MB 
 2 of 1451 files parsed once more, and a `--debug` analysis of it peaked at 818 MB before and 635 MB after; findings and
 the persisted caches unchanged.
 
+Before its walks the build reads every first-party file once, in the order of its path
+(`PreAnalysisIndexBuilder::readAhead()`): each area reading every file (`Support\FirstPartyFileReader`, tagged
+`orisai.nette.firstPartyFileReader`) gets the file while its parse is the recent one, and the classes and the script it
+declares that render nothing get their facts there (`DiscoveryRecordSource::nonRenderingFactsFor()`; a computation
+returning null keeps nothing, `PhpFactsCache::rememberUnlessDeferred()`). A renderer is walked afterwards, in the order
+it always was. Forms reads its registration facts there (`RegistrationFactsReader`, `RegistrationIndex::prime()`, the
+files of its universe in the order of the fold, so the first of two files of one source records the shared entry's
+dependencies as in the fold), and the fold a template value reading a form component needs during the walks parses
+nothing; before, it parsed every file, and the walks parsed again those that fell out of the kept files. A file no
+renderer reads is parsed once however few files are kept, and nothing is parsed twice while the kept files hold the
+project (`DiscoveryBuildParseCountTest`); a renderer's file they no longer hold when its walk comes is parsed again.
+Each reader keeps what it takes under its own keys and salts, so no persisted format changed; Forms writes its per-file
+entries also when nothing folds, as the first folding worker would.
+
+On `tests/Unit` (1760 files, folding through `Fixtures/ReadAhead`), interleaved three times at load 4 → 2: 21.6–21.9 s
+before and 18.7–18.9 s after, peak 303 → 261 MB, held after 275 → 222 MB, files parsed twice 1268 → 674. Without the
+fold (the same tree minus that fixture, 1746 files, load 1–1.4): 15.8–16.4 s before and 19.5–19.7 s after, the price of
+reading ahead (the registration facts of every file, and 670 walked files parsed in the pass and again in their walk),
+peak 295 → 262 MB; a whole `--debug` analysis of it took 93.4 s before and 93.1 s after, its fold no longer parsing, and
+persisted the same caches.
+
 Forms' `RecordingParser` sits above the service and records every read file, a parse served from memory included, so
 what a shape depends on is recorded as before.
 
