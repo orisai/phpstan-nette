@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Support\PackageType;
 use OriPhpstan\Nette\Support\PhpstanConfigSalt;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
+use function assert;
 use function get_class;
 use function is_array;
 use function is_bool;
@@ -143,6 +144,19 @@ final class PhpFactsCache
 	 */
 	public function remember(string $className, callable $compute): PhpRenderFacts
 	{
+		$facts = $this->rememberUnlessDeferred($className, $compute);
+		assert($facts !== null);
+
+		return $facts;
+	}
+
+	// A computation returning null defers the facts to a later one: nothing is kept of it.
+
+	/**
+	 * @param callable(): (PhpRenderFacts|null) $compute
+	 */
+	public function rememberUnlessDeferred(string $className, callable $compute): ?PhpRenderFacts
+	{
 		if (array_key_exists($className, $this->inProcessCache)) {
 			return $this->inProcessCache[$className];
 		}
@@ -171,6 +185,10 @@ final class PhpFactsCache
 		} finally {
 			$absentClasses = $this->absentClassLog !== null ? $this->absentClassLog->end() : [];
 			$valueDependencies = $this->valueDependencies !== null ? $this->valueDependencies->end() : [];
+		}
+
+		if ($facts === null) {
+			return null;
 		}
 
 		// An empty read-set (unresolvable/fileless class) has nothing to rehash, so a persisted

@@ -42,6 +42,7 @@ use function array_merge;
 use function array_pop;
 use function array_unique;
 use function array_values;
+use function assert;
 use function basename;
 use function count;
 use function dirname;
@@ -171,8 +172,22 @@ final class RenderFactsAssembler
 
 	public function factsFor(string $className): PhpRenderFacts
 	{
+		$facts = $this->facts($className, true);
+		assert($facts !== null);
+
+		return $facts;
+	}
+
+	// The facts of a class or script that does not render, found without a walk; null for one that renders.
+	public function nonRenderingFactsFor(string $className): ?PhpRenderFacts
+	{
+		return $this->facts($className, false);
+	}
+
+	private function facts(string $className, bool $walk): ?PhpRenderFacts
+	{
 		if (ScriptUnit::is($className)) {
-			return $this->factsForScript($className);
+			return $this->factsForScript($className, $walk);
 		}
 
 		$className = ltrim($className, '\\');
@@ -188,6 +203,10 @@ final class RenderFactsAssembler
 
 		if (!$this->qualifies($classReflection, $ownFile)) {
 			return new PhpRenderFacts([], [], null, [], [$ownFile]);
+		}
+
+		if (!$walk) {
+			return null;
 		}
 
 		// The files declaring the class: an edit of a declaration (a property, a phpdoc, a method no path runs) changes
@@ -348,7 +367,7 @@ final class RenderFactsAssembler
 
 	// A script renders through what its top-level statements and functions call: a template locator's method, an
 	// engine it creates, a template it creates.
-	private function factsForScript(string $name): PhpRenderFacts
+	private function factsForScript(string $name, bool $walk): ?PhpRenderFacts
 	{
 		$file = $this->discoveryResolver->absolutize($name);
 		if (!is_file($file) || !is_readable($file)) {
@@ -373,6 +392,10 @@ final class RenderFactsAssembler
 
 		if (!$this->scriptQualifies($bodies)) {
 			return new PhpRenderFacts([], [], null, [], [$file]);
+		}
+
+		if (!$walk) {
+			return null;
 		}
 
 		$readSet = [$file];

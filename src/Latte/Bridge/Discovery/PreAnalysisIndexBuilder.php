@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Support\FirstPartyFileReader;
 use PHPStan\File\FileExcluder;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
@@ -50,8 +51,12 @@ final class PreAnalysisIndexBuilder
 
 	private int $keptFiles;
 
+	/** @var list<FirstPartyFileReader> */
+	private array $readers;
+
 	/**
 	 * @param list<string> $paths
+	 * @param list<FirstPartyFileReader> $readers
 	 */
 	public function __construct(
 		array $paths,
@@ -60,7 +65,8 @@ final class PreAnalysisIndexBuilder
 		ReflectionProvider $reflectionProvider,
 		LatteUniverse $universe,
 		?FileExcluder $fileExcluder = null,
-		int $keptFiles = 0
+		int $keptFiles = 0,
+		array $readers = []
 	)
 	{
 		$this->paths = $paths;
@@ -71,14 +77,18 @@ final class PreAnalysisIndexBuilder
 		$this->fileExcluder = $fileExcluder;
 		$this->scanner = new FileClassScanner();
 		$this->keptFiles = $keptFiles;
+		$this->readers = $readers;
 	}
 
 	public function build(): void
 	{
 		$recordsByTemplate = [];
 		$linkedClasses = [];
+		$files = $this->phpFiles();
+		$classNames = $this->universe($files);
+		$this->readAhead($files, $classNames);
 
-		foreach ($this->universe() as $className => $declaredAsClass) {
+		foreach ($classNames as $className => $declaredAsClass) {
 			// Discovery describes render-side CLASSES, and a trait's or an interface's body only ever
 			// runs as part of the class using it. A universe admitting them would index names no
 			// analysis of this configuration can attribute a render to.
@@ -104,7 +114,7 @@ final class PreAnalysisIndexBuilder
 
 		// A file declaring no class-like may be a script: its top-level statements and functions render as a renderer
 		// of their own, named by its path.
-		foreach ($this->scriptFiles() as $file) {
+		foreach ($this->scriptFiles($files) as $file) {
 			$name = $this->recordSource->scriptName($file);
 			$facts = $this->recordSource->factsFor($name);
 			$this->recordSource->release($this->keptFiles);
@@ -127,6 +137,37 @@ final class PreAnalysisIndexBuilder
 		// classes it keeps up to as many files as PHPStan's own AST cache, so the walks of the classes sharing an
 		// ancestor do not each parse it again.
 		$this->recordSource->release();
+	}
+
+	// Each file is read once ahead of the walks, in the order of its path: by the areas reading every file, and for the
+	// classes and the script it declares that render nothing, whose facts need no walk. A walk needing what every file
+	// says (the registration index of Forms) then reads it without parsing the files again.
+
+	/**
+	 * @param list<string> $files
+	 * @param array<string, bool|null> $classNames
+	 */
+	private function readAhead(array $files, array $classNames): void
+	{
+		sort($files);
+		foreach ($files as $file) {
+			foreach ($this->readers as $reader) {
+				$reader->read($file);
+			}
+
+			$declarations = $this->scanner->declarationsIn($file);
+			foreach ($declarations as [$className]) {
+				if ($this->isRenderSideClass($className, $classNames[$className] ?? null)) {
+					$this->recordSource->nonRenderingFactsFor($className);
+					$this->recordSource->release($this->keptFiles);
+				}
+			}
+
+			if ($declarations === [] && is_readable($file)) {
+				$this->recordSource->nonRenderingFactsFor($this->recordSource->scriptName($file));
+				$this->recordSource->release($this->keptFiles);
+			}
+		}
 	}
 
 	// The materialization set the aggregate writer took from LatteAnalyzedFileMarkerCollector - one
@@ -158,29 +199,31 @@ final class PreAnalysisIndexBuilder
 	}
 
 	/**
+	 * @param list<string> $files
 	 * @return list<string>
 	 */
-	private function scriptFiles(): array
+	private function scriptFiles(array $files): array
 	{
-		$files = [];
-		foreach ($this->phpFiles() as $file) {
+		$scripts = [];
+		foreach ($files as $file) {
 			if (is_readable($file) && $this->scanner->declarationsIn($file) === []) {
-				$files[] = $file;
+				$scripts[] = $file;
 			}
 		}
 
-		sort($files, SORT_STRING);
+		sort($scripts, SORT_STRING);
 
-		return $files;
+		return $scripts;
 	}
 
 	/**
+	 * @param list<string> $files
 	 * @return array<string, bool|null>
 	 */
-	private function universe(): array
+	private function universe(array $files): array
 	{
 		$classNames = [];
-		foreach ($this->phpFiles() as $file) {
+		foreach ($files as $file) {
 			// EVERY class-like, not just the file's first: a class moved into a file that already
 			// declares one is a class this configuration analyses like any other, and a first-only
 			// universe would drop its records the moment the move happened. An unreadable or
