@@ -46,6 +46,8 @@ final class ComponentSlot
 	/** @var array<string, ScopedSubmitter> */
 	private array $scopedOutBy = [];
 
+	private ?self $beforeScopes = null;
+
 	/** @param list<string> $contributingNodeIds */
 	public function __construct(
 		string $name,
@@ -274,6 +276,20 @@ final class ComponentSlot
 	{
 		$copy = clone $this;
 		$copy->scopedOutBy[$submitter->getKey()] = $submitter;
+
+		return $copy;
+	}
+
+	// The slot before the scoped buttons reaching a read made it missing (SubmitterContext), for a read deciding again.
+	public function getBeforeScopes(): self
+	{
+		return $this->beforeScopes ?? $this;
+	}
+
+	public function withBeforeScopes(self $slot): self
+	{
+		$copy = clone $this;
+		$copy->beforeScopes = $slot->getBeforeScopes();
 
 		return $copy;
 	}

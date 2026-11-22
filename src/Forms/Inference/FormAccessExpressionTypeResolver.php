@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Forms\Component\SubmitterContext;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Support\MappedTypeDefault;
 use OriPhpstan\Nette\Forms\Type\FormControlType;
+use OriPhpstan\Nette\Forms\Type\FormMappedValuesType;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
@@ -363,7 +364,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			) {
 				$mapped = $base->getFormShape()->getMappedType() ?? $this->mappedType($expr, $scope);
 				if ($mapped !== null) {
-					return new ObjectType($mapped);
+					return new FormMappedValuesType($mapped, $base->getFormShape());
 				}
 			}
 
@@ -403,7 +404,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 		return FormValuesProjector::isUniversalCrate($className)
 			? FormValuesProjector::projectObject($shape, $className, $filled)
-			: $object;
+			: new FormMappedValuesType($className, $shape);
 	}
 
 	private function isArrayLiteral(Type $type): bool

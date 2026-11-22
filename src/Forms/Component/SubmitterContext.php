@@ -90,6 +90,34 @@ final class SubmitterContext
 	}
 
 	/**
+	 * Whether each scoped button of the shape reaches a read at $at: null when none does, else the buttons that may
+	 * (false) or certainly (true) submitted the form there.
+	 *
+	 * @return array<string, bool>
+	 */
+	public function reachingAt(FormShape $shape, Expr $at, Scope $scope): array
+	{
+		$submitters = self::submitters($shape);
+		if ($submitters === [] || self::$resolving) {
+			return [];
+		}
+
+		self::$resolving = true;
+		try {
+			$reaching = [];
+			foreach ($this->reach($shape, $submitters, $at, $scope) as $key => $value) {
+				if ($value !== self::NO) {
+					$reaching[$key] = $value === self::EXACT && $submitters[$key]->isScopeKnown();
+				}
+			}
+
+			return $reaching;
+		} finally {
+			self::$resolving = false;
+		}
+	}
+
+	/**
 	 * @param array<string, ScopedSubmitter> $submitters
 	 * @return array<string, int>
 	 */
@@ -106,7 +134,7 @@ final class SubmitterContext
 
 			$best = self::NO;
 			foreach ($contexts as [$event, $receiver]) {
-				$best = max($best, self::eventReach($event, $receiver, $submitter, $shape));
+				$best = max($best, self::eventReach($event, $receiver, $submitter, $submitters, $shape));
 			}
 
 			$reach[$key] = $best;
@@ -147,7 +175,7 @@ final class SubmitterContext
 				continue;
 			}
 
-			$submitted = $scope->getType($call);
+			$submitted = $scope->getScopeType($call);
 			foreach ($submitters as $key => $submitter) {
 				if ($submitted->isSuperTypeOf(new ObjectType($submitter->getButtonClass()))->no()) {
 					$reach[$key] = self::NO;
@@ -158,16 +186,25 @@ final class SubmitterContext
 		return $reach;
 	}
 
-	private static function eventReach(string $event, Expr $receiver, ScopedSubmitter $submitter, FormShape $shape): int
+	/**
+	 * @param array<string, ScopedSubmitter> $submitters
+	 */
+	private static function eventReach(
+		string $event,
+		Expr $receiver,
+		ScopedSubmitter $submitter,
+		array $submitters,
+		FormShape $shape
+	): int
 	{
 		if ($event === 'onSuccess') {
 			return $submitter->reachesOnSuccess() ? self::MAYBE : self::NO;
 		}
 
 		if ($event === 'onClick' || $event === 'onInvalidClick') {
-			$matched = self::identify($receiver, [$submitter->getKey() => $submitter]);
+			$matched = self::identify($receiver, $submitters);
 			if ($matched !== null) {
-				return self::EXACT;
+				return $matched->getKey() === $submitter->getKey() ? self::EXACT : self::NO;
 			}
 
 			return self::isButtonOf($receiver, $shape) ? self::NO : self::MAYBE;
@@ -250,7 +287,8 @@ final class SubmitterContext
 				continue;
 			}
 
-			$type = $scope->getType($call);
+			// The node is of another parse of the file: a rule's scope would type it anew, without the remembered condition.
+			$type = $scope->getScopeType($call);
 			if ($type->isTrue()->yes()) {
 				$facts[] = [$call->var, true];
 			} elseif ($type->isFalse()->yes()) {
@@ -359,9 +397,9 @@ final class SubmitterContext
 			}
 
 			if ($best === self::EXACT && $exactKnown) {
-				$slots[$name] = $slot->withOmitted();
+				$slots[$name] = $slot->withOmitted()->withBeforeScopes($slot);
 			} elseif ($best !== self::NO) {
-				$slots[$name] = $slot->withOmissionMaybe();
+				$slots[$name] = $slot->withOmissionMaybe()->withBeforeScopes($slot);
 			}
 		}
 

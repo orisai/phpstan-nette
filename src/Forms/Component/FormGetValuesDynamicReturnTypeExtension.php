@@ -6,6 +6,7 @@ use Nette\Forms\Container as NetteContainer;
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Support\MappedTypeDefault;
+use OriPhpstan\Nette\Forms\Type\FormMappedValuesType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
 use PhpParser\Node\Expr\MethodCall;
@@ -108,8 +109,12 @@ final class FormGetValuesDynamicReturnTypeExtension implements DynamicMethodRetu
 			// declared properties (reading is covered); FormValuesMappedTypeRule checks
 			// the write. phpstan-nette's getValues() extension is disabled, so we must
 			// supply the class type ourselves instead of letting it fall back to
-			// object|array.
-			return new ObjectType($returnKind);
+			// object|array. The form's shape goes with it, for the reads of its properties.
+			$shape = $this->model->resolveFormShapeFromExpression($methodCall->var, $scope);
+
+			return $shape === null
+				? new ObjectType($returnKind)
+				: new FormMappedValuesType($returnKind, $shape);
 		}
 
 		$shape = $this->model->resolveFormShapeFromExpression($methodCall->var, $scope);
@@ -123,7 +128,7 @@ final class FormGetValuesDynamicReturnTypeExtension implements DynamicMethodRetu
 			&& ($args === [] || $nullGiven)
 			&& MappedTypeDefault::applies($methodReflection, $nullGiven)
 		) {
-			return new ObjectType($shape->getMappedType());
+			return new FormMappedValuesType($shape->getMappedType(), $shape);
 		}
 
 		// phpstan-nette's getValues() extension is disabled, so for forms we cannot
