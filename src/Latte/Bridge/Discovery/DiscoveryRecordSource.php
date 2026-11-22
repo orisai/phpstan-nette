@@ -32,6 +32,17 @@ final class DiscoveryRecordSource
 		$this->walk->release($keptFiles);
 	}
 
+	// The facts of a class found without its walk; null for a renderer whose facts are not cached, left to factsFor().
+	public function nonRenderingFactsFor(string $className): ?PhpRenderFacts
+	{
+		$walk = $this->walk;
+
+		return $this->cache->rememberUnlessDeferred(
+			$className,
+			static fn (): ?PhpRenderFacts => $walk->nonRenderingFactsFor($className),
+		);
+	}
+
 	public function factsFor(string $className): PhpRenderFacts
 	{
 		$walk = $this->walk;
