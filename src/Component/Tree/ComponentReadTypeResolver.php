@@ -117,7 +117,9 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			$names,
 			$scope,
 		);
-		$type = $tree === null ? $base : $this->combined($base, $tree);
+		$type = $tree === null
+			? $base
+			: $this->combined($base, $tree, $this->owned($receiverType), $scope->hasExpressionType($expr)->yes());
 
 		if ($throw === null || $scope->getType($throw)->isTrue()->yes()) {
 			return $type;
@@ -197,7 +199,9 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		return $known ? TypeCombinator::union(...$types) : null;
 	}
 
-	private function combined(Type $base, Type $tree): Type
+	// A child of a container an area answers for (a form's field) keeps the area's narrower answer; the class of any other
+	// child is the tree's, the area's carrier narrowed to it. A read the scope narrowed keeps the narrowing.
+	private function combined(Type $base, Type $tree, bool $owned, bool $narrowedRead): Type
 	{
 		if ($base instanceof ErrorType || $base instanceof NeverType) {
 			return $base;
@@ -215,8 +219,22 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			$plain = TypeCombinator::union(...$plain);
 		}
 
-		if ($tree->isSuperTypeOf($plain)->yes()) {
+		if (($owned || $narrowedRead) && $tree->isSuperTypeOf($plain)->yes()) {
 			return $base;
+		}
+
+		if (!$owned && !$narrowedRead) {
+			if (TypeCombinator::intersect($plain, $tree) instanceof NeverType) {
+				return $base;
+			}
+
+			$types = [];
+			foreach ($tree->getObjectClassNames() as $class) {
+				$child = new ObjectType($class);
+				$types[] = $plain->isSuperTypeOf($child)->yes() ? $this->narrowed($base, $class) ?? $child : $child;
+			}
+
+			return TypeCombinator::union(...$types);
 		}
 
 		if ($plain->isSuperTypeOf($tree)->yes()) {
@@ -231,6 +249,17 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		$common = TypeCombinator::intersect($base, $tree);
 
 		return $common instanceof NeverType ? $base : $common;
+	}
+
+	private function owned(Type $receiverType): bool
+	{
+		foreach ($this->narrowings as $narrowing) {
+			if ($narrowing->answersChildrenOf($receiverType)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function narrowed(Type $base, string $class): ?Type
