@@ -295,6 +295,31 @@ The owner's answers to the forms decisions of the version review round, all of 2
   under one identifier, a write it accepts but the read type does not allow under a weaker one, like a property default
   its PHPDoc forbids; a write on some paths only is the "possibly" variant.
 
+The owner's answers of 2026-11-22:
+
+- **A write that widens a read is reported where it is written**, even when harmless at the time: the inconsistency
+  is a case and the finding points at what widens the type. `writeWiderThanRead` stays on by default, and a value of
+  unknown type a tracked `setDefaults()` writes is the possible variant.
+- **`getValues()` in `onValidate` stays a possible warning** even with no rule that can fail: an early warning.
+- **A handler registered for both `onSuccess` and `onError` stays "possibly"**, and the tip names where the
+  `onError` registration is.
+- **The validity of the form narrows the `getValues()` findings.** A branch the condition proves valid reports
+  nothing, one it proves invalid is certain, anything else possible; inside a rule callback nothing helps.
+- **The documented forms limitations are resolved.** A submit button's `setValidationScope()` is modelled (a join over
+  buttons is "maybe"); `checkDefaultValue(false)` is read; a validator given as a callable array or a first-class
+  callable is recognised; `setDefaults()`/`setValues()` with a value of non-literal type is checked by its PHPStan
+  type: a shape key by key, values of unknown structure reported at the call as possibly incompatible, checked against
+  every control they reach and widening every control's unvalidated read. Type set to the form that is not compatible
+  with the expected one is always reported.
+- **A form-side guard turns a certain uninitialized property into a possible one** (a control disabled, omitted or out
+  of a validation scope on some paths only); read-site `isset()` tracking is not built.
+- **Magic properties read and write through their getters and setters in every trace domain**, so an overridden
+  `getTemplate()` is traced; gaps in the analysis are fixed even where no current code hits them.
+- **The DI bridge is generic and matches subtypes.** Handlers a compiled container appends to an event of any traced
+  class — a service, a generated factory's product — run where the class fires it; a service registered under a parent
+  type matches, several fitting services join as possible arms; the presenter factory's lookup is modelled, a
+  replaced `IPresenterFactory` is opaque.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,
