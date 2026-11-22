@@ -5,15 +5,20 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Inference;
 use Nette\Utils\FileSystem;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
+use function assert;
 use function dirname;
 use function explode;
 use function implode;
+use function is_string;
+use function preg_replace;
 use function rtrim;
 use function sort;
 use function str_replace;
 use const PHP_BINARY;
+use const PHP_VERSION_ID;
 
 // A form built from configuration rows has an open shape: every forms rule and type on it, in every context, pinned
 // as the full analysis reports it (dumped types and findings).
@@ -43,8 +48,20 @@ final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 			);
 			$process->run();
 
+			$expected = FileSystem::read(
+				$fixtures . (InstalledVersionsGuard::satisfies(
+					'nette/forms',
+					'^3.2',
+				) ? '/DynamicForm.expected' : '/DynamicForm.forms31.expected'),
+			);
+			if (PHP_VERSION_ID < 80_200) {
+				// A mapped object takes a field it has no property of as a dynamic property, deprecated from PHP 8.2.
+				$expected = preg_replace('~^.*has no matching property on mapped type.*\n~m', '', $expected);
+				assert(is_string($expected));
+			}
+
 			self::assertSame(
-				$this->normalize(FileSystem::read($fixtures . '/DynamicForm.expected'), $projectRoot),
+				$this->normalize($expected, $projectRoot),
 				$this->normalize($process->getOutput(), $projectRoot),
 			);
 		} finally {

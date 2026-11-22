@@ -79,6 +79,27 @@ The allowed directions and the rules pinning them are in the [architecture overv
   container the builder also added — although the row names a control the shape does not know. Options: keep; widen to
   `IComponent` on an open shape only; or the union plus `BaseControl` when the shape has dynamic names.
 
+- **Dynamic forms: specific names and processors** (owner's direction 2026-11-22, to be refined; pinned as it is by
+  `InferenceDynamicFormSnapshotTest`):
+  - `unknownAccess` fires for an unguarded `$form['code']` in the builder of a form whose names come from data
+    (`DynamicNamesOnly`), not when the shape is also open for a lost-field reason (a dynamic method
+    `$form->{'add' . $type}()`, a handle read whose use is not inert: `DynamicForm`), and not in an `onSuccess`
+    handler (`Form $form` parameter) of the same form; `getComponent('code')` is not reported anywhere on an open
+    shape. Wanted: an unguarded specific name on any open shape is reported (error tier), `isset()` /
+    `getComponent($name, false) !== null` guard it.
+  - `getComponent('code', false)` of an unknown name types as `mixed~null`, `$form->getComponent($name)` as `mixed`;
+    Nette's own answer is `IComponent` / `?IComponent`.
+  - A processor `foreach ($form->getComponents() as $control)` / `getControls()` with `instanceof` branches reads the
+    control class's declared `getValue()`: `TextInput` `mixed`, also under `isRequired()`; `SelectBox` `int|string|null`
+    (3.2+; `mixed` on 3.1); `Checkbox` `mixed`; `UploadControl` `array<FileUpload>|FileUpload|null` (3.2+; `mixed`
+    on 3.1); `getControls()` items are `Nette\Forms\Control` (3.2+; `mixed` on 3.1). A per-control-class value type
+    independent of a known shape would need: a dynamic return type extension on `getValue()` of the control classes
+    keyed by the receiver's class (the catalog's `ControlValueResolution` for a control with no modifiers, as for an
+    unmodified `addText()` — `string` for `TextInput`, `bool` for `Checkbox`, `int|string|null` for `SelectBox`,
+    upload per forms line), a type-specifying extension on `isRequired()` (and `isFilled()`) narrowing the receiver
+    to a "required" variant (`non-empty-string` in a validated context only: outside it a required control may still
+    be empty), and the validated context known for the processor (an `onSuccess` handler, an `isValid()` branch).
+
 ## DI
 
 - Rename `MultiContainerRegistry::resolveProfiles()` to `resolveReceiver()`.

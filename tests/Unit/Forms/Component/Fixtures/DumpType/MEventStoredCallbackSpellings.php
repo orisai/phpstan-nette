@@ -134,14 +134,14 @@ final class MEventStoredCallbackSpellings extends Control
 
 	public function go(): void
 	{
-		dumpType($this['literalParam']['viaParam']); // => mixed
+		dumpType($this['literalParam']['viaParam']); // => Nette\ComponentModel\IComponent
 		dumpType($this['literalParam']['base']); // => Nette\Forms\Controls\TextInput
-		dumpType($this['captured']['viaCapture']); // => mixed
+		dumpType($this['captured']['viaCapture']); // => Nette\ComponentModel\IComponent
 		dumpType($this['captured']->getValues()); // => Nette\Utils\ArrayHash{base: string, ...<mixed>}
-		dumpType($this['arrayCallable']['viaHandler']); // => mixed
-		dumpType($this['fromCallable']['viaHandler']); // => mixed
-		dumpType($this['wholeList']['viaWholeList']); // => mixed
-		dumpType($this['onControl']['viaButton']); // => mixed
+		dumpType($this['arrayCallable']['viaHandler']); // => Nette\ComponentModel\IComponent
+		dumpType($this['fromCallable']['viaHandler']); // => Nette\ComponentModel\IComponent
+		dumpType($this['wholeList']['viaWholeList']); // => Nette\ComponentModel\IComponent
+		dumpType($this['onControl']['viaButton']); // => Nette\ComponentModel\IComponent
 		dumpType($this['processOnly']['viaHandler']); // => *ERROR*
 		dumpType($this['processOnly']->getValues()); // => Nette\Utils\ArrayHash{base: string}
 		dumpType($this['fromProperty']['viaHandler']); // => *ERROR*

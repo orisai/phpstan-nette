@@ -4,7 +4,11 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures;
 
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
+use Nette\Forms\Controls\Checkbox;
+use Nette\Forms\Controls\SelectBox;
 use Nette\Forms\Controls\SubmitButton;
+use Nette\Forms\Controls\TextInput;
+use Nette\Forms\Controls\UploadControl;
 use Nette\Forms\Form;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Control\BaseFormControl;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
@@ -90,6 +94,11 @@ final class DynamicForm extends BaseFormControl
 		dumpType($form->getComponent($this->rows[0]['name']));
 		dumpType($static->getValue());
 
+		dumpType($form['code']);
+		if (isset($form['code'])) {
+			dumpType($form['code']);
+		}
+
 		$form->setDefaults(['title' => 'x', 'titel' => 'y']);
 		$form->setDefaults($this->rows[0]);
 		$form->setDefaults($this->stored);
@@ -125,6 +134,20 @@ final class DynamicForm extends BaseFormControl
 			$mapped = $form->getValues(DynamicFormDto::class);
 			echo $mapped->title;
 			echo $mapped->code;
+			dumpType($form['code']);
+			if (isset($form['code'])) {
+				dumpType($form['code']);
+			}
+
+			if ($form->getComponent('code', false) !== null) {
+				dumpType($form->getComponent('code', false));
+			}
+
+			foreach ($form->getComponents() as $control) {
+				if ($control instanceof TextInput) {
+					dumpType($control->getValue());
+				}
+			}
 		};
 
 		return $form;
@@ -151,6 +174,65 @@ final class DynamicForm extends BaseFormControl
 		$form->setMappedType(DynamicFormDto::class);
 	}
 
+	/**
+	 * A processor of the dynamic form: a specific name with and without an existence check, and the controls by class.
+	 */
+	private function process(Form $form): void
+	{
+		dumpType($form['code']);
+		dumpType($form->getComponent('code'));
+		if (isset($form['code'])) {
+			dumpType($form['code']);
+		}
+
+		if ($form->getComponent('code', false) !== null) {
+			dumpType($form->getComponent('code', false));
+		}
+
+		foreach ($form->getComponents() as $name => $control) {
+			dumpType($control);
+			if ($control instanceof TextInput) {
+				dumpType($control->getValue());
+				dumpType($control->isFilled());
+				if ($control->isRequired()) {
+					dumpType($control->getValue());
+				}
+			} elseif ($control instanceof SelectBox) {
+				dumpType($control->getValue());
+				dumpType($control->getItems());
+			} elseif ($control instanceof Checkbox) {
+				dumpType($control->getValue());
+			} elseif ($control instanceof UploadControl) {
+				dumpType($control->getValue());
+			} elseif ($control instanceof Container) {
+				dumpType($control->getValues());
+			}
+		}
+
+		foreach ($form->getControls() as $control) {
+			dumpType($control);
+			if ($control instanceof TextInput) {
+				dumpType($control->getValue());
+			}
+		}
+	}
+
+	public function processBuilt(): void
+	{
+		$form = $this['form'];
+		$this->process($form);
+		dumpType($form['code']);
+		if (isset($form['code'])) {
+			dumpType($form['code']);
+		}
+
+		foreach ($form->getComponents() as $control) {
+			if ($control instanceof TextInput) {
+				dumpType($control->getValue());
+			}
+		}
+	}
+
 }
 
 final class DynamicFormDto
@@ -159,6 +241,49 @@ final class DynamicFormDto
 	public string $title;
 
 	public string $code;
+
+}
+
+/**
+ * Control names from runtime data, every control added by a literal method: a specific name read without an existence
+ * check.
+ */
+final class DynamicNamesOnly extends BaseFormControl
+{
+
+	/** @var list<string> */
+	private array $names = [];
+
+	protected function createComponentForm(): ApplicationForm
+	{
+		$form = new ApplicationForm();
+		foreach ($this->names as $name) {
+			$form->addText($name)->setRequired();
+		}
+
+		dumpType($form['code']);
+		if (isset($form['code'])) {
+			dumpType($form['code']);
+		}
+
+		if ($form->getComponent('code', false) !== null) {
+			dumpType($form->getComponent('code', false));
+		}
+
+		$form->onSuccess[] = static function (Form $form): void {
+			dumpType($form['code']);
+			foreach ($form->getControls() as $control) {
+				if ($control instanceof TextInput) {
+					dumpType($control->getValue());
+					if ($control->isRequired()) {
+						dumpType($control->getValue());
+					}
+				}
+			}
+		};
+
+		return $form;
+	}
 
 }
 

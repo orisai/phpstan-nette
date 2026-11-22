@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Inference;
 
+use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container as NetteContainer;
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
@@ -253,10 +254,22 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			// runtime. Both spellings go through the shared ShapePath walk here; a name with no
 			// separator is a one-segment path, which the projector resolves with plain offset().
 			if (count($strings) === 1) {
-				return FormShapeProjector::offsetPath(
+				$type = FormShapeProjector::offsetPath(
 					$baseType->getFormShape(),
 					ComponentPath::split($strings[0]->getValue()),
 				);
+
+				// A name an open shape does not know is any component, as Nette's offsetGet() declares it.
+				$shape = $baseType->getFormShape();
+				$name = $strings[0]->getValue();
+				$known = isset($shape->getSlots()[$name])
+					|| isset($shape->getContainers()[$name])
+					|| isset($shape->getReplicators()[$name])
+					|| isset($shape->getComponentTypes()[$name]);
+
+				$open = $shape->getUnknown()->hasUnknown() || $shape->getUnknown()->hasNameUnknown();
+
+				return $type instanceof MixedType && !$known && $open ? new ObjectType(IComponent::class) : $type;
 			}
 
 			$types = [];

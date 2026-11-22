@@ -160,7 +160,7 @@ final class Offset
 	{
 		$form = new ApplicationForm();
 		$form->addText($name);
-		assertType('mixed', $form['nope']);
+		assertType('Nette\ComponentModel\IComponent', $form['nope']);
 	}
 
 	public function g1_20(bool $c): void

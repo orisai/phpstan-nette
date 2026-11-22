@@ -316,14 +316,19 @@ The owner's answers of 2026-11-22:
 - **`setDefaults()`/`setValues()` take a closed array shape of the form's fields, every key optional.** Each key has
   to be given explicitly: values of unknown structure are always reported (`writeUnknownValues`, certain: the
   structure is unknown, whatever the value type), as a form extended in a vendor and a project easily gains fields
-  they would not fit. A key of a known shape naming no control is reported under its own, weaker identifier
-  (`writeUnknownKey`) — the coordinator's reading of "closed", to be confirmed by the owner.
+  they would not fit. A key of a known shape naming no control of a closed shape is an error under its own identifier
+  (`writeUnknownKey`, confirmed by the owner: a typo such as `'titel'` for a control `title` is an error); on an
+  open shape it is not reported.
 - **A form built from runtime data stays open and claims nothing certain about its fields.** Pinned by
   `InferenceDynamicFormSnapshotTest` (`Fixtures/DynamicForm.php`, every context and access): a
   mapped type's property the form has no field of is not reported on an open shape; a key naming no control is not
   reported on an open shape; reading a control's value (`$control->getValue()`, `getName()`, …) in an argument or an
-  `echo` no longer opens the control. Findings that depend only on the context (a rule callback, `onError`,
-  `onValidate`) still fire.
+  `echo` no longer opens the control; `$form['name']` of a name an open shape does not know is the wrapped class's
+  `IComponent`, not `mixed`; an `isset($form['name'])` around or before the access guards `unknownAccess`. Findings
+  that depend only on the context (a rule callback, `onError`, `onValidate`) still fire. The owner's direction for
+  dynamic forms (to be refined): a specific name read without an existence check is an error, its type `IComponent`
+  until an `instanceof` narrows it, and a processor narrowing by control class should still know that a required
+  `TextInput` gives a string — open points in follow-ups.md.
 - **A method registered as a validator keeps the certain `getValuesDuringValidation`.** No change.
 - **Missing values are reported where they are read.** For an `ArrayHash` (a warning, `null`), an array (a missing
   key) and a mapped object (an uninitialized property, which throws `Error`), each pinned on forms 3.1–3.3, a read of a

@@ -83,9 +83,9 @@ final class ComponentTypesOnlyOffset
 		$form->addSubmit('save', 'Save');
 		$form->addText($name);
 
-		// An open shape cannot rule the name out, so an unheld name still degrades to mixed - and a
-		// name componentTypes DOES hold resolves even though the shape is open.
-		assertType('mixed', $form['nope']);
+		// An open shape cannot rule the name out, so an unheld name degrades to the wrapped class's IComponent - and
+		// a name componentTypes DOES hold resolves even though the shape is open.
+		assertType('Nette\ComponentModel\IComponent', $form['nope']);
 		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton', $form['save']);
 	}
 

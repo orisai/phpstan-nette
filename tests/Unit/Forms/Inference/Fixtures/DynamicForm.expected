@@ -1,35 +1,66 @@
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:103:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:103:getValues() may warn here: the form may not be valid.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:106:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:107:getValues() always warns here: the form is not valid.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:110:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:104:setDefaults() writes values of unknown structure (array<string, mixed>) into the form.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:105:Call to an undefined method Nette\Forms\Controls\TextInput|Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer::setValue().
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:112:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:114:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:119:Dumped type: Nette\Utils\ArrayHash{title: string|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:120:Form field 'title' may be missing from the values: reading it warns and gives null.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:121:Parameter #1 (mixed) of echo cannot be converted to string.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:123:Form field 'title' may be missing from the values array.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:124:Offset 'anything' might not exist on array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:124:Parameter #1 (mixed) of echo cannot be converted to string.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:125:Form field extra has no matching property on mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:125:Form field lines has no matching property on mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:126:Property Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto::$title may be uninitialized: form field 'title' may be missing from the values, and reading it throws.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:136:Dumped type: Nette\Utils\ArrayHash
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:137:Only booleans are allowed in &&, bool|Nette\Forms\SubmitterControl given on the left side.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:138:Dumped type: Nette\Utils\ArrayHash
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:142:Dumped type: array<string, mixed>
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:145:Only booleans are allowed in a negated boolean, bool|Nette\Forms\SubmitterControl given.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:146:Dumped type: Nette\Utils\ArrayHash
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:175:setDefaults() writes key 'titel', which names no control of the form.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:44:Variable method call on Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:58:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:58:getValues() always throws Nette\InvalidStateException here.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:81:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:86:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:87:Dumped type: array{title?: bool|float|int|string|Stringable, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:88:Dumped type: Nette\Forms\Controls\TextInput
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:89:Dumped type: Nette\Forms\Controls\TextInput|Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:90:Dumped type: mixed~null
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:91:Dumped type: mixed
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:95:setDefaults() writes values of unknown structure (array<string, mixed>) into the form.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:96:Call to an undefined method Nette\Forms\Controls\TextInput|Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer::setValue().
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:112:getValues() may warn here: the form may not be valid.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:115:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:116:getValues() always warns here: the form is not valid.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:119:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:121:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:123:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:128:Dumped type: Nette\Utils\ArrayHash{title: string|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:129:Form field 'title' may be missing from the values: reading it warns and gives null.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:130:Parameter #1 (mixed) of echo cannot be converted to string.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:132:Form field 'title' may be missing from the values array.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:133:Offset 'anything' might not exist on array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:133:Parameter #1 (mixed) of echo cannot be converted to string.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:134:Form field extra has no matching property on mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:134:Form field lines has no matching property on mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:135:Property Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto::$title may be uninitialized: form field 'title' may be missing from the values, and reading it throws.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:137:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:139:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:143:Dumped type: mixed~null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:148:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:159:Dumped type: Nette\Utils\ArrayHash
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:160:Only booleans are allowed in &&, bool|Nette\Forms\SubmitterControl given on the left side.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:161:Dumped type: Nette\Utils\ArrayHash
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:165:Dumped type: array<string, mixed>
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:168:Only booleans are allowed in a negated boolean, bool|Nette\Forms\SubmitterControl given.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:169:Dumped type: Nette\Utils\ArrayHash
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:182:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:183:Dumped type: mixed~null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:185:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:189:Dumped type: mixed~null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:193:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:195:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:196:Dumped type: bool
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:198:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:201:Dumped type: int|string|null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:202:Dumped type: array<mixed>
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:204:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:206:Dumped type: array<Nette\Http\FileUpload>|Nette\Http\FileUpload|null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:208:Dumped type: Nette\Utils\ArrayHash
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:213:Dumped type: Nette\Forms\Control
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:215:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:224:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:226:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:231:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:264:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:264:Form value 'code' may not exist.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:266:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:270:Dumped type: mixed~null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:274:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:277:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:279:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:300:setDefaults() writes key 'titel', which names no control of the form.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:48:Variable method call on Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:62:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:62:getValues() always throws Nette\InvalidStateException here.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:85:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:90:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:91:Dumped type: array{title?: bool|float|int|string|Stringable, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:92:Dumped type: Nette\Forms\Controls\TextInput
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:93:Dumped type: Nette\Forms\Controls\TextInput|Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:94:Dumped type: mixed~null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:95:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:97:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:99:Dumped type: Nette\ComponentModel\IComponent
