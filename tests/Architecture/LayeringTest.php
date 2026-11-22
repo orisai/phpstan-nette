@@ -85,7 +85,9 @@ final class LayeringTest
 				Selector::inNamespace(self::ROOT . '\Component\Model'),
 				Selector::inNamespace(self::ROOT . '\Component\Shape'),
 			)
-			->because('the vendor facts of nette/component-model are read by the Nette tracing, components and forms alike');
+			->because(
+				'the vendor facts of nette/component-model are read by the Nette tracing, components and forms alike',
+			);
 	}
 
 	public function testSupportDependsOnNoArea(): Rule
