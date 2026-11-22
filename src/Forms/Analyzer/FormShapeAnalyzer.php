@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Analyzer;
 
 use Nette\Forms\Container as NetteContainer;
-use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;

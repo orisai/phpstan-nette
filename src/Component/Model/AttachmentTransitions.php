@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Component\Attachment;
+namespace OriPhpstan\Nette\Component\Model;
 
 use Nette\ComponentModel\ArrayAccess;
 use Nette\ComponentModel\Component;

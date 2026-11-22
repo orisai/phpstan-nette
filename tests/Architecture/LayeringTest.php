@@ -53,7 +53,6 @@ final class LayeringTest
 					'Latte',
 					'LatteForms',
 					'Forms',
-					'Component',
 					'Dic',
 					'DicTracing',
 					'Configuration',
@@ -61,6 +60,32 @@ final class LayeringTest
 				),
 			)
 			->because('the Nette tracing extends the core for nette/application only');
+	}
+
+	public function testTheNetteTracingReadsOnlyTheVendorFactsOfComponents(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\NetteTracing'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Component'))
+			->excluding(
+				Selector::inNamespace(self::ROOT . '\Component\Model'),
+				Selector::inNamespace(self::ROOT . '\Component\Shape'),
+			)
+			->because('the component tree model reads the tables of nette/component-model, never a component feature');
+	}
+
+	public function testTheComponentModelTablesDependOnNothingButTheSharedShape(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Component\Model'))
+			->shouldNotDependOn()
+			->classes(Selector::inNamespace(self::ROOT))
+			->excluding(
+				Selector::inNamespace(self::ROOT . '\Component\Model'),
+				Selector::inNamespace(self::ROOT . '\Component\Shape'),
+			)
+			->because('the vendor facts of nette/component-model are read by the Nette tracing, components and forms alike');
 	}
 
 	public function testSupportDependsOnNoArea(): Rule

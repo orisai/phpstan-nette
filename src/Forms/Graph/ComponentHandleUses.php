@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Graph;
 
-use OriPhpstan\Nette\Component\Attachment\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;

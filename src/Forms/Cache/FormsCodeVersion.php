@@ -22,7 +22,7 @@ final class FormsCodeVersion
 	 * digest would keep serving entries an edit to that machinery has invalidated. Adding an area costs
 	 * a single full invalidation.
 	 */
-	public const SALTED_PACKAGES = ['Component/Attachment', 'Component/Shape', 'Configuration', 'Forms', 'Support'];
+	public const SALTED_PACKAGES = ['Component/Model', 'Component/Shape', 'Configuration', 'Forms', 'Support'];
 
 	private static ?string $filesDigest = null;
 
