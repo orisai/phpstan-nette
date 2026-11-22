@@ -74,14 +74,18 @@ interface TraceHooks
 	 */
 	public function exposed(array $ids, Stmt $stmt, Frame $frame, PathState $state): PathState;
 
-	// The calls a modelled method makes on its arguments that the trace follows before the method's own effect: the
-	// receiver and the method name.
+	// The calls a modelled method makes on the path that the trace follows before the method's own effect: the receiver,
+	// the method name, the arguments (none when left out) and whether what the call returns is the modelled call's value.
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
-	 * @return list<array{Expr, string}>
+	 * @return list<array{0: Expr, 1: string, 2?: list<Expr>, 3?: bool}>
 	 */
-	public function callsBack(ReflectionMethod $target, $call, Frame $frame): array;
+	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array;
+
+	// True when the trace keeps the fields of an object the domain names (not the core's) as it keeps an allocation's:
+	// a value stored into one of them is read back from it.
+	public function holdsFields(string $id): bool;
 
 	// A call whose body is not read: what it is handed may have changed in any way.
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState;

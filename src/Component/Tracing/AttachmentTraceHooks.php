@@ -903,9 +903,14 @@ final class AttachmentTraceHooks implements TraceHooks
 		return $this->escaped($ids, $frame, $state);
 	}
 
-	public function callsBack(ReflectionMethod $target, $call, Frame $frame): array
+	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
 	{
 		return [];
+	}
+
+	public function holdsFields(string $id): bool
+	{
+		return false;
 	}
 
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState

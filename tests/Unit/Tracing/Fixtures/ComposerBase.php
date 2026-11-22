@@ -189,4 +189,26 @@ abstract class ComposerBase
 		return $value;
 	}
 
+	public function fields(): void
+	{
+		$made = new stdClass();
+		$made->self = $made;
+		mark('field', $made->self);
+	}
+
+	/**
+	 * @param mixed $value
+	 */
+	public function calledBack($value): void
+	{
+		mark('calledBack', ComposerOutside::modelled($value));
+	}
+
+	protected function factory(object $given): object
+	{
+		mark('given', $given);
+
+		return $given;
+	}
+
 }
