@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeForm;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeOwner;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeOwnerChild;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
@@ -61,6 +62,8 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 		yield 'a factory adding the child itself' => [TreeOwner::class, 'selfAdding', 'TreeLeaf happens'];
 		yield 'a child added under a dynamic name' => [TreeOwner::class, 'dynamic-x', ' maybe'];
 		yield 'no factory, not added' => [TreeOwner::class, 'nope', ' maybe'];
+		yield 'added by a vendor helper handing the name on' => [TreeForm::class, 'title', 'TextInput happens'];
+		yield 'assigned on a form container' => [TreeForm::class, 'code', 'TextInput happens'];
 	}
 
 	/**

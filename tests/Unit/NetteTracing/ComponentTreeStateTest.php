@@ -6,11 +6,14 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function str_repeat;
 
 final class ComponentTreeStateTest extends TestCase
 {
+
+	use VersionGroupGate;
 
 	public function testAChildPresentOnOnePathIsMaybeAndHoldsWhatEitherHolds(): void
 	{

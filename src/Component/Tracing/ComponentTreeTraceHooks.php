@@ -16,18 +16,35 @@ use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use OriPhpstan\Nette\Tracing\Compose\Values;
+use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ClosureUse;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Static_;
+use PhpParser\Node\Stmt\Unset_;
+use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionClass;
@@ -35,6 +52,8 @@ use ReflectionMethod;
 use function assert;
 use function count;
 use function in_array;
+use function is_string;
+use function spl_object_id;
 use function strtolower;
 
 // The component tree on the Nette model: a `new` of a container starts it with no children, the component model's
@@ -46,6 +65,9 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	private ReflectionProvider $reflectionProvider;
 
 	private NetteModel $nette;
+
+	/** @var array<string, bool> */
+	private array $writes = [];
 
 	public function __construct(ReflectionProvider $reflectionProvider, NetteModel $nette)
 	{
@@ -63,9 +85,10 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		return false;
 	}
 
+	// The component model's ArrayAccess trait is modelled in every class using it, nette/forms' containers included.
 	public function models(ReflectionMethod $target, Frame $frame): bool
 	{
-		return $this->nette->models($target);
+		return $this->nette->models($target) || ComponentTree::operation($target) !== null;
 	}
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
@@ -83,7 +106,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		}
 
 		$args = $call->getArgs();
-		$name = $nameAt === null ? null : self::literal($args[$nameAt] ?? null);
+		$name = $nameAt === null || !isset($args[$nameAt]) ? null : $this->literalOf($args[$nameAt]->value, $frame);
 		$component = $componentAt !== null && isset($args[$componentAt])
 			? Values::of($args[$componentAt]->value, $frame, $state, $this)
 			: [];
@@ -215,11 +238,16 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	private function parents($call, Frame $frame, PathState $state, ComponentTreeState $tree): array
 	{
 		if ($call instanceof StaticCall) {
-			return [];
+			$ids = $call->class instanceof Name
+				&& in_array(strtolower($call->class->toString()), ['parent', 'self', 'static'], true)
+				? Values::thisOf($frame, $state)
+				: [];
+		} else {
+			$ids = Values::of($call->var, $frame, $state, $this);
 		}
 
 		$parents = [];
-		foreach (Values::of($call->var, $frame, $state, $this) as $id => $_) {
+		foreach ($ids as $id => $_) {
 			if (!$tree->tracks($id)) {
 				continue;
 			}
@@ -260,7 +288,8 @@ final class ComponentTreeTraceHooks implements TraceHooks
 			return [];
 		}
 
-		$name = self::literal($call->getArgs()[0] ?? null);
+		$first = $call->getArgs()[0] ?? null;
+		$name = $first === null ? null : $this->literalOf($first->value, $frame);
 		if ($name === null || ComponentTree::isJoined($name)) {
 			return [];
 		}
@@ -287,7 +316,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	{
 		if ($expr instanceof ArrayDimFetch && $expr->dim !== null) {
 			$receiver = $expr->var;
-			$name = $expr->dim instanceof String_ ? $expr->dim->value : null;
+			$name = $this->literalOf($expr->dim, $frame);
 		} elseif (
 			($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
 			&& $expr->name instanceof Identifier
@@ -295,7 +324,8 @@ final class ComponentTreeTraceHooks implements TraceHooks
 			&& !$expr->isPartialFunctionApplication()
 		) {
 			$receiver = $expr->var;
-			$name = self::literal($expr->getArgs()[0] ?? null);
+			$first = $expr->getArgs()[0] ?? null;
+			$name = $first === null ? null : $this->literalOf($first->value, $frame);
 		} else {
 			return [];
 		}
@@ -479,9 +509,102 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		return $domain;
 	}
 
-	private static function literal(?Arg $arg): ?string
+	// A literal name, also one handed down unchanged through the parameters of the bodies the trace entered
+	// (`addText($name)` passing it on to `addComponent()`).
+	private function literalOf(Expr $expr, Frame $frame, int $depth = 0): ?string
 	{
-		return $arg !== null && $arg->value instanceof String_ ? $arg->value->value : null;
+		if ($expr instanceof String_) {
+			return $expr->value;
+		}
+
+		if ($expr instanceof ClassConstFetch && $expr->class instanceof Name && $expr->name instanceof Identifier) {
+			$class = strtolower($expr->class->toString());
+			$reflection = in_array($class, ['self', 'static'], true)
+				? $frame->getLexicalClass()
+				: ($class === 'parent'
+					? $frame->getLexicalClass()->getParentClass()
+					: ($this->reflectionProvider->hasClass($expr->class->toString())
+						? $this->reflectionProvider->getClass($expr->class->toString())
+						: null));
+			$native = $reflection === null ? null : $reflection->getNativeReflection();
+			$value = $native !== null && $native->hasConstant($expr->name->toString())
+				? $native->getConstant($expr->name->toString())
+				: null;
+
+			return is_string($value) ? $value : null;
+		}
+
+		if (
+			!$expr instanceof Variable
+			|| !is_string($expr->name)
+			|| $depth >= ComponentTree::MAX_DEPTH
+			|| $this->writes($frame->getNode(), $expr->name)
+		) {
+			return null;
+		}
+
+		$bound = $frame->boundParameter($expr->name);
+
+		return $bound === null ? null : $this->literalOf($bound[0], $bound[1], $depth + 1);
+	}
+
+	// Whether a body may change what a variable of its own holds after it is bound.
+	private function writes(FunctionLike $node, string $name): bool
+	{
+		$key = spl_object_id($node) . "\0" . $name;
+
+		return $this->writes[$key] ??= (new NodeFinder())->findFirst(
+			$node->getStmts() ?? [],
+			static function (Node $inner) use ($name): bool {
+				if ($inner instanceof Variable) {
+					return !is_string($inner->name);
+				}
+
+				if ($inner instanceof Assign || $inner instanceof AssignRef || $inner instanceof AssignOp) {
+					return self::names($inner->var, $name);
+				}
+
+				if ($inner instanceof Unset_) {
+					foreach ($inner->vars as $var) {
+						if (self::names($var, $name)) {
+							return true;
+						}
+					}
+
+					return false;
+				}
+
+				if ($inner instanceof Foreach_) {
+					return self::names($inner->valueVar, $name)
+						|| ($inner->keyVar !== null && self::names($inner->keyVar, $name));
+				}
+
+				if ($inner instanceof ClosureUse) {
+					return $inner->byRef && $inner->var->name === $name;
+				}
+
+				return $inner instanceof Static_ || $inner instanceof Global_
+					|| ($inner instanceof FuncCall && $inner->name instanceof Name
+						&& in_array(strtolower($inner->name->toString()), ['extract', 'parse_str'], true));
+			},
+		) !== null;
+	}
+
+	private static function names(Expr $target, string $name): bool
+	{
+		if ($target instanceof Variable) {
+			return $target->name === $name;
+		}
+
+		if ($target instanceof List_ || $target instanceof Array_) {
+			foreach ($target->items as $item) {
+				if ($item !== null && self::names($item->value, $name)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	private static function isFalse(?Arg $arg): bool
