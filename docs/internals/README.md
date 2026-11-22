@@ -46,7 +46,7 @@ every one of them ([testing.md](testing.md#architecture-rules)).
 | `Configuration` (base) | – | any area, `Support` included |
 | `Component` | `Configuration`; `Component\Tracing` also `Tracing`, `NetteTracing` | `Forms`, `Latte`, `LatteForms`, `Dic`; outside `Component\Tracing` the tracing |
 | `Dic` | `Configuration`, `Support` | `Component`, `Forms`, `Latte`, `LatteForms`, the tracing |
-| `Forms` | `Component`, `Configuration`, `Support` | `Latte`, `LatteForms`, `Dic`, the tracing, `Component\Tracing` |
+| `Forms` | `Component`, `Configuration`, `Support` | `Latte`, `LatteForms`, `Dic`, the tracing, `Component\Tracing`, `Component\Tree` (it plugs into component types through `Component\Type`) |
 | `Latte` | `Tracing`, `NetteTracing`, `Component\Shape`, `Configuration`, `Support` | `Forms`, `LatteForms`, `Dic`, the rest of `Component` |
 | `LatteForms` (bridge) | the extension points of `Latte` and `Forms`, `Component\Shape`, `Configuration`, `Support` | `Dic`, the tracing, any other class of `Latte` or `Forms` |
 | `DicTracing` (bridge) | `Dic`, `NetteTracing`, `Tracing`, `Support` | `Component`, `Configuration`, `Forms`, `Latte`, `LatteForms`; nothing depends on it but the configuration wiring it as an `EventHandlerSource` |

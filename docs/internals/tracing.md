@@ -682,14 +682,17 @@ through the bodies the trace entered (`addText($name)` to `$this[$name] = …` t
 the container (`DYNAMIC_NAME`).
 
 The domain driving it is `Component\Tracing\ComponentTreeTraceHooks`, run by `TracedComponentChildren`
-([component.md](component.md#the-component-tree-shadow)): a `new` of a container starts it closed and empty before its
+([component.md](component.md#the-component-tree)): a `new` of a container starts it closed and empty before its
 constructor runs, the traced object starts so before its constructor and is opened after it (`LATER`), a container
 handed to code the trace does not read is opened (`ESCAPED`), and a lazy read runs, on each path, nothing for a held
 child, the factory named for the child (entered for `$this`, followed for an allocation; what it returns becomes the
 child), the overriding `createComponent()` as any body (a body returning nothing known opens the container,
 `OVERRIDE`), or, with no factory, ends the path with a throw where the child is not held (or gives null with
 `$throw = false`); `offsetUnset()` reads lazily, then removes. A factory reading another child runs that one's factory
-inside its own, and a cycle stops where a body already on the stack is not entered again. Only that domain keeps the
+inside its own, and a cycle stops where a body already on the stack is not entered again. A method call that may return a
+container (its declared return type is one) is followed on the class its receiver declares (`$this`, a property, a
+method chain; `TraceHooks::receiverClass()`), and when its body is not entered its result is a container of that
+class, an allocation positioned at the method name for the core, open (`UNREAD_CREATOR`). Only that domain keeps the
 tree; the Latte and attachment domains do not yet (follow-ups).
 
 ## Known limitations

@@ -165,27 +165,66 @@ and body position, so a warm run computes what a cold run does.
   be reported as possibly detached.
 - The callbacks the component model runs when a component is attached (`monitor()`) are taken as not attaching it.
 
-## The component tree (shadow)
+## The component tree
 
 `Component\Tree\ComponentChildren` answers what a read of a child path (`a-b` is `['a']['b']`) gives on an object of
-a class after its constructor — the classes the child may be, its presence (`Certainty`) and the reasons the
-container may hold children the trace does not name (`ChildAnswer`). It names no tracing type; its implementation
-`Component\Tracing\TracedComponentChildren` (service `orisai.nette.component.children`) traces the class on the
-[component tree](tracing.md#the-component-tree): the constructor, then the read of the path a name at a time as the
-component model runs it, the factory entered on the class asking (an override in a subclass wins) and an overriding
-`createComponent()` followed as any body. A child whose object the trace does not know (a factory returning what a
-generated factory creates) is of the classes its factory declares (PHPDoc included), and what it holds is read for
-those classes. After the constructor the class's own map is open (a later method may add a child), so a name with no
-factory and no add in the constructor is `maybe`, never `never`; a container the trace keeps in sight (one a factory
-creates) is closed, and a child removed from it is `never`.
+a class after its constructor — the classes the child may be, its presence (`Certainty`), the reasons the container
+may hold children the trace does not name, and the first-party files the answer was read from (`ChildAnswer`). It
+names no tracing type; its implementation `Component\Tracing\TracedComponentChildren` (service
+`orisai.nette.component.children`) traces the class on the [component tree](tracing.md#the-component-tree): the
+constructor, then the read of the path a name at a time as the component model runs it, the factory entered on the
+class asking (an override in a subclass wins) and an overriding `createComponent()` followed as any body. A call in a
+factory that may return a container (`$this->formFactory->create()`, `$this->builder->setLang('cs')->create()`) is
+followed into its body on the class its receiver declares; when the body cannot be read (a generated factory's
+interface) its result is an open container of the class the call declares, so the children the factory adds to it
+are known. A child whose object the trace still does not know is of the classes its factory declares (PHPDoc
+included), and what it holds is read for those classes. After the constructor the class's own map is open (a later
+method may add a child), so a name with no factory and no add in the constructor is `maybe`, never `never`; a
+container the trace keeps in sight (one a factory creates) is closed, and a child removed from it is `never`.
 
-Nothing consults it yet. `ComponentTreeParityTest` pins its answer against the type the analysis gives every literal
-`$this[…]`/`$this->getComponent(…)` read of the fixtures today (in one PHPStan process over them, primary profile
-only); every difference is listed there and classified: the tree is more precise where the old resolvers stop (an
-untyped `add*` helper, a child assigned in the constructor, a child's child's child through declared classes, the
-concrete replicator class), and it does not know the children of a form created by code it does not read (a
-generated factory's `create()`, a builder held in a property) — the Forms shape does. The next slices are in the
+### Component types from the tree
+
+`Component\Tree\ComponentReadTypeResolver` types every read of a child with a literal name — `$c['x']`,
+`$c->getComponent('x')`, `$c->offsetGet('x')` — on a container. It is an `ExpressionTypeResolverExtension`, not a
+dynamic return type extension: PHPStan unions the answers of every dynamic return type extension of a method, and
+phpstan-nette already types `offsetGet()` ([workarounds](phpstan-workarounds.md#several-return-type-extensions-are-unioned)).
+It takes the type the rest of the analysis gives the read (phpstan-nette, the Forms resolvers, a narrowing of the
+scope) and narrows it to the classes the tree answers: for a read on `$this` through literal names the tree is asked
+for the scope's class and the whole path, so an override in the asking subclass answers; on any other receiver per
+class of the receiver, joined. Where the tree knows no class the read keeps the type it had.
+
+```php
+protected function createComponentList(): Control
+{
+    return $this->listFactory->create();   // ListFactory::create(): Control returns new SortedList()
+}
+
+$this['list'];                      // SortedList, was Control
+$this->getComponent('list', false); // SortedList|null
+```
+
+An area plugs into it through `Component\Type\ComponentTypeNarrowing` (tag `orisai.nette.component.typeNarrowing`):
+Forms narrows its own carriers to the subclass the tree proves and answers for the children of a form container,
+whose Forms answer wins where it is narrower ([forms.md](forms.md#which-machinery-answers)). Presence is not the
+tree's yet: a throwing read has no `null`, `getComponent('x', false)` adds it, and a name the Forms shape proves absent
+keeps its `*ERROR*`. Each first-party file the answer was read from is a value dependency of the reading file
+(`ComponentTreeValueExtension`, valued by its tokens without layout), so an edit of a factory or a body it calls
+re-analyses the readers and a comment does not (`ComponentTreeInvalidationTest`). Answers are kept per process,
+per class and path.
+
+`ComponentTreeParityTest` reads every literal `$this[…]`/`$this->getComponent(…)` read of the fixtures in one
+PHPStan process (primary profile only) and pins where the type is not the tree's class: only a field the Forms shape
+proves absent at the read (`MCallbackInvocationTiming`). The next slices are in the
 [follow-ups](follow-ups.md#component-tree).
+
+### Known limitations
+
+- A static call in a factory (`return Maker::make()`) is not followed for what it returns: the child is of the class
+  the factory declares.
+- A receiver whose class the call's receiver does not declare through `$this`, a property or a method chain (a local
+  variable, a parameter) is not followed into for a container it may create.
+- Presence and existence still come from the Forms shape and phpstan-nette; a name a factory adds on some paths only
+  is typed, not reported (slice T5).
 
 ## The nullable return types that are not nullable
 

@@ -205,6 +205,13 @@ Anything the walk merely could not resolve — an **open** shape, a factory it c
 lookup that finds nothing — still degrades to `IComponent`, as it always has, and a form whose own origin was never read
 is open by construction, so nothing is ever proven absent on it.
 
+Both answers then pass the component area's `Component\Tree\ComponentReadTypeResolver`
+([component.md](component.md#component-types-from-the-tree)), which narrows them to the classes the component tree
+proves. For a child of a form container (`answersChildrenOf()` of `FormComponentTypeNarrowing`) the Forms answer wins
+where it is narrower; the tree only narrows its class (a `FormShapeType` or `FormReplicatorType` keeps its shape and
+takes the subclass, `withClass()`), and an `*ERROR*` the shape proves stays. A child of anything else takes the tree's
+classes. With `orisai.nette.forms.enabled: false` the tree alone types the reads.
+
 **A name two branches fill differently resolves to the union of both, on either channel.** One branch adding
 `addContainer('bag')` and the other `addText('bag')` leaves the name in two channels of the shape at once, and nothing
 afterwards decides which component was actually attached — so both are the answer:
@@ -2078,8 +2085,9 @@ spelled out answers identically.
 
 On PHPStan 2.3 the narrowing an `isset()` leaves on `$c['x']` is priced by `Type::getOffsetValueType()`, which
 answers the declared `offsetGet()` return — `IComponent` — without asking the dynamic return type extensions, and
-later reads of the offset keep that answer. `ComponentAccessTypeResolver` answers such a read with the type of the
-plain read, the `offsetGet()` call's, whenever the scope holds the bare `IComponent` for it, so
+later reads of the offset keep that answer. The component area's `Component\Tree\ComponentReadTypeResolver` answers
+such a read with the type of the plain read, the `offsetGet()` call's, whenever the scope holds the bare `IComponent`
+for it, so
 `isset($form['send']) && $form['send']->isSubmittedBy()` and `isset($this['grid'])` keep the control's class. A
 narrowing to anything more specific (`instanceof`) is left alone. Pinned by `IssetOffsetControl` and
 `IssetOffsetPresenter` (`tests/Unit/Forms/Inference/Fixtures/Type/`).
@@ -2201,8 +2209,9 @@ probe each. "Empty and open" is the uninformative answer, "empty and closed" a p
 
 Preserve exactly:
 
-- the `$would` check against `IComponent` in `ComponentAccessTypeResolver`, which must stay an expression type
-  resolver ([several return type extensions are unioned](phpstan-workarounds.md#several-return-type-extensions-are-unioned));
+- `Component\Tree\ComponentReadTypeResolver` re-entering `$scope->getType()` on the read under its guard, which must
+  stay an expression type resolver registered before the Forms ones (`component.neon` is included first)
+  ([several return type extensions are unioned](phpstan-workarounds.md#several-return-type-extensions-are-unioned));
 - the `RecursionCtx` caps on `walk()`, `classHop()` and `shapeVendorMethod()`: cyclic vendor chains segfaulted without
   them;
 - the `aliasTried` and `$hopped` flags;
@@ -2409,8 +2418,7 @@ shape to more than one file replays what its first computation read: the store e
 computation with `DependencyRecorder::capture()` and replay it on every hit. A builder chain
 (`BuilderChainDetector`) is always resolved by its reader rather than served from the factory-method entry another
 reader stored: that entry's producer joins every return arm, the chain readers compute their own way, so serving it
-made the answer depend on which file ran first. Memos keyed by the analysed file (`ContainerModel`'s per-file caches, `FormFileIndex`,
-`ComponentClassResolver`) need not, since a later hit is the same file. Second, a cached class or AST lookup records its
+made the answer depend on which file ran first. Memos keyed by the analysed file (`ContainerModel`'s per-file caches, `FormFileIndex`) need not, since a later hit is the same file. Second, a cached class or AST lookup records its
 file on every read, not only on a miss (`CalleeShapeResolver::fileClasses()`, `ContainerModel::richFileClasses()`,
 `TraitAwareMethodLocator`).
 
@@ -2645,7 +2653,6 @@ wizards; DTO mapping; forms held in an object property (`$this->form`); generic 
 | A value-less control accessed with `??`/`isset()` in a builder answers **Yes** only when the presence axis proves it | `componentTypes` - the sole record of a submit-like control - carries a presence axis (`FormShape::componentTypePresence()`), met by `CompositionState::joinComponentTypes()`/`foldComponentTypes()` and `FormShape::joinBranch()`/`merge()` exactly as the shaped channels are, and read by `ShapePath::hasDefiniteChild()` as its LAST arm so that a name a shaped channel also holds is answered by that channel instead. An unconditionally added `addSubmit('save', …)` therefore drops the null arm from `$form['save'] ?? null`; a conditionally added one (an `if`, a loop body, one arm of a `return`) keeps it. Both ends are pinned by `ComponentTypesOnlyOffset`, including the path (`$form['outer-save']`) and replicator-own-child (`$form['rows-addNode']`) spellings, and the MAYBE cases are the guard against closing this the naive way - answering off the mere EXISTENCE of a `componentTypes` entry flips the conditional cases too and misinforms core's `issetCheck()`. A key with no presence recorded reads as `MAYBE`, the opposite default from `getContainerPresence()`, because a wrong `Yes` has no `|null` redundancy behind it. `FormShapeUnknownAccessRule` deliberately still reads `componentTypes` for EXISTENCE only and ignores the axis - staying silent is the safe direction there. | None. `ConstructorFormShapeResolver` records no `componentTypes` entry for a value-less control at all, so a constructor-built form answers nothing about its submit on either axis - a separate gap, not this one. |
 | A component path whose intermediate segment **exists but is not a container** | The shared walk descends containers and replicators; a segment that is a control, or a value-less component known only by class, stops it and everything past that point degrades (reports nothing, resolves to the native stub's `IComponent`). Nette throws `Component with name 'a' is not container and cannot have 'x' component` for a component that really is not a container, but the shape carries no reflection to prove a control class is not itself an `IContainer` — so the walk declines rather than condemn. (A **missing** intermediate segment, by contrast, IS reported on a closed shape, and an **invalid** one — an empty segment from a stray separator — is reported even on an open one; see [Component paths](#component-paths-a-b).) | None — a typo whose first segment happens to name a real control goes uncaught; this is the accepted false-negative direction. |
 | A component path reaching **past** a replicator's own child | `$form['rep-addNode-x']` stops at `addNode` (a control, not a container) by the row above. A path whose remainder is neither a decimal row key nor a resolvable own-child path degrades. | None needed — the runtime lookup throws, but proving it needs the own child's class. |
-| `ComponentClassResolver::lookupChild()` path support is not fixture-covered | The AST-based class resolver behind `$this['x']['y']` now descends component paths through the same shared walk, but it only runs when `ContainerModel` has already declined to resolve the offset — a state no fixture reproduces, so the path branch there is exercised only through the shared walk's own unit tests. It degrades to `null` (the native stub's answer) on anything it cannot prove, so the widening is one-directional. | None needed. |
 | The **shape** still records an invalid literal name as a real child | The registration is now REPORTED (see [What's checked](#whats-checked)), but the walk itself is unchanged: `$form->addText('a-b')` is still recorded as a slot named `a-b`, a shape no form can actually have, and everything downstream (values, DTO mapping, path resolution) reasons over a field that cannot exist. Since the code also carries a `orisai.nette.forms.invalidComponentName` error at the registration line, the downstream noise is attached to an already-failing build rather than to a silently-wrong one. | Fix the name; the diagnostic points at the exact registration. |
 | Only a **constant** invalid name is reported at registration | `ComponentNameRegistrationRule` judges a name the call site states as a single constant string and degrades silently on anything else, so `addText($bad)` or `addText('a-' . $i)` is never reported (nor guessed at). It also needs the `add*` method to return the component it registered, which is what keeps a look-alike such as `Ublaboo\DataGrid\DataGrid::addColumnText($key, $name)` — whose `$name` is a column title — out of the rule; the cost is that a wrapper which registers a component but returns something else (`void`, `$this` on a non-container, a builder object) is not judged either. An `extensionMethod()`-registered `add*` (Kdyby's own `addDynamic`) has no resolvable signature at all and is skipped, as is an offset assignment `$form['a-b'] = …`. On real code the rule rarely fires, so its proof is carried by fixtures. | Use a constant name; wrap registrations in a method that returns the registered component. |
 | A declaration under a name the tagging pass does not mark resolves **no name** | Which nodes are component-affecting is decided by a syntactic pass (`ComponentAffectingNodeVisitor::tagsMethodName()`: `add*`, `removeComponent`, offset write/unset) that reads no types and no reflection — deliberately, because the node ids it mints are the walk's cache key and an id that moved with a type would let one consumer poison another's entry. A container method named otherwise therefore has no tagged node for its `@form-adds` to be resolved against, however valid the tag is. What the tag still does there is stop the shape CLOSING: `$form->attachThing('ghost')` opens the shape with `declared_add_unread` rather than proving `ghost` absent. | Name an annotated helper `add*`; then the name and class both resolve. |

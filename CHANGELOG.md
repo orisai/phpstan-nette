@@ -47,6 +47,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   vendor code included, and reported as possibly throwing where some path attaches it or code the analysis does not
   read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
   nette/component-model 4 reported
+- Components: `$c['x']`, `getComponent()` and `offsetGet()` typed by the classes the factories and constructors really
+  create, traced into the bodies they call (an override in the asking subclass, every return of a factory, the
+  concrete replicator, the children a generated factory's or a builder's form gets in the factory), with or without
+  Forms; `getComponent('x', false)` includes `null`
 - Latte: `.latte` files compiled with the installed Latte and analysed like PHP, PHPStan's own rules included, with
   errors on the template's lines (`latte.enabled`); compile errors, unknown tags, deprecations and `$this` access to
   the compiled class reported
@@ -112,9 +116,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the path of an action nothing names as a concrete one does, and a path that redirects takes no part in the
   class-wide join of what the renderer registers; the discovery candidates are what each traced path sends (the
   `setFile()` site whose file a render renders), replacing the per-view winner of the latest proven write
-- Components: the component tree is traced in shadow on the tracing core, consulted by nothing yet: the component
-  model's operations and lazy read (`NetteTracing\ComponentTree`) answer a child path's classes, presence and open
-  reasons per class (`Component\Tree\ComponentChildren`); the core keeps the fields of objects a domain names
+- Components: the component tree is traced on the tracing core: the component model's operations and lazy read
+  (`NetteTracing\ComponentTree`) answer a child path's classes, presence, open reasons and read files per class
+  (`Component\Tree\ComponentChildren`), which `Component\Tree\ComponentReadTypeResolver` types reads from, with
+  `Component\Type\ComponentTypeNarrowing` for an area's own carriers and `ComponentTreeValueExtension` for
+  invalidation; Forms' `ComponentAccessTypeResolver`, `ComponentClassResolver`, `ComponentConstructionLocator` and
+  the `createComponent<Name>()` fallback of its return type extension are removed; the token digest of a source moved
+  to `Support\SourceTokenDigest`; the core keeps the fields of objects a domain names
   (`TraceHooks::holdsFields()`) and runs the calls a model makes per path, with arguments and a result that becomes
   the call's value (`callsBack()`); the vendor facts of nette/component-model moved to `Component\Model`
 - The newest checked release of every package the library models, per line, is recorded in
