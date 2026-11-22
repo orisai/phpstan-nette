@@ -20,6 +20,12 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
 - **Unknown is reported, not silenced** (2026-11-15). A name that may be undefined (filter, function, variable,
   macro, block, provider, …) is always reported, under a separate, weaker identifier than the certainly-undefined
   one — "like calling `$object->$variableMethod()`". An open or unknown set is not a reason to stay silent.
+- **Possibly undefined components are reported** (2026-11-22). "Unknown is reported, not silenced" applies to
+  component reads: a name present only on some paths, and a child set that is open, are reported under a weaker
+  identifier than a name no path provides. When existence moves to the component tree, the existence identifiers
+  become `orisai.nette.component.*`, with `orisai.nette.component.possiblyNoSuchComponent` for the weaker one.
+- **Cross-class event handlers are maybe arms** (2026-11-22). A handler appended to another object's `on<Event>[]`
+  runs as a maybe arm of the step that fires the event, shipped before a call index exists, as an over-approximation.
 - **Conditional means maybe** (2026-11-15). A conditional definition counts as possibly defined, unless the
   condition is provably always true or always false. A finding is certain only when every way of reaching the code
   agrees.
@@ -217,6 +223,9 @@ The directions below are requirements (2026-11-17); architecture tests (phpat) p
   need — presence certainty, component paths — belongs to components.
 - **Latte and forms are independent of each other.** The bridge connecting them is referred to by neither and uses
   the extension points of both. If a simpler arrangement is needed, the bridge lives in forms.
+- **The component tree model lives in the Nette tracing layer** (2026-11-22). Child classes, presence and identity
+  of components come from traced paths (`NetteTracing`), not from a per-area walker; forms read the answers through
+  an interface of the component area that names no tracing type.
 - **Configuration has a base layer.** The base knows no area; each area — forms, Latte, the bridge — contributes its
   own configuration and checks to it.
 
