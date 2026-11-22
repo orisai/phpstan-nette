@@ -1,0 +1,146 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Component\Tree;
+
+use Nette\Application\UI\Multiplier;
+use Nette\ComponentModel\Container;
+use Nette\InvalidArgumentException;
+use Nette\InvalidStateException;
+use Nette\UnexpectedValueException;
+use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeProbeChild;
+use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeProbeContainer;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Throwable;
+use function get_class;
+
+// What the component tree model takes from nette/component-model's lazy read, on the installed line: a factory runs
+// once per container and never for a name it already holds, a name with no factory throws (or is null without
+// $throw), an overriding createComponent() decides, and addComponent(), removeComponent() and offsetUnset() change
+// what a later read gets.
+final class ComponentTreeRuntimeParityTest extends TestCase
+{
+
+	use VersionGroupGate;
+
+	public function testTheFactoryRunsOnceAndItsComponentIsHeld(): void
+	{
+		$container = new TreeProbeContainer();
+		$first = $container->getComponent('child');
+		$second = $container['child'];
+
+		self::assertSame($first, $second);
+		self::assertSame(['child'], $container->created);
+		self::assertTrue(isset($container['child']));
+	}
+
+	public function testOffsetExistsRunsTheFactory(): void
+	{
+		$container = new TreeProbeContainer();
+
+		self::assertTrue(isset($container['child']));
+		self::assertSame(['child'], $container->created);
+	}
+
+	public function testAHeldNameRunsNoFactory(): void
+	{
+		$container = new TreeProbeContainer();
+		$added = new TreeProbeChild();
+		$container->addComponent($added, 'child');
+
+		self::assertSame($added, $container['child']);
+		self::assertSame([], $container->created);
+	}
+
+	public function testOffsetSetAddsTheComponent(): void
+	{
+		$container = new TreeProbeContainer();
+		$added = new TreeProbeChild();
+		$container['child'] = $added;
+
+		self::assertSame($added, $container->getComponent('child'));
+		self::assertSame([], $container->created);
+	}
+
+	public function testANameWithNoFactoryThrowsOrIsNullWithoutThrow(): void
+	{
+		$container = new TreeProbeContainer();
+
+		self::assertNull($container->getComponent('missing', false));
+		self::assertFalse(isset($container['missing']));
+
+		$this->expectException(InvalidArgumentException::class);
+		$container->getComponent('missing');
+	}
+
+	public function testAFactoryReturningNothingThatAddsNothingFails(): void
+	{
+		$container = new TreeProbeContainer();
+
+		try {
+			$container->getComponent('nothing');
+			self::fail('The read was expected to fail.');
+		} catch (Throwable $e) {
+			self::assertInstanceOf(UnexpectedValueException::class, $e);
+			self::assertSame(['nothing'], $container->created);
+		}
+	}
+
+	public function testRemovingTheChildRunsTheFactoryAgain(): void
+	{
+		$container = new TreeProbeContainer();
+		$first = $container['child'];
+		$container->removeComponent($first);
+		$second = $container['child'];
+
+		self::assertNotSame($first, $second);
+		self::assertSame(['child', 'child'], $container->created);
+	}
+
+	public function testOffsetUnsetRemovesTheChild(): void
+	{
+		$container = new TreeProbeContainer();
+		$first = $container['child'];
+		unset($container['child']);
+
+		self::assertNotSame($first, $container['child']);
+		self::assertSame(['child', 'child'], $container->created);
+	}
+
+	// offsetUnset() reads the name lazily first: an unheld name with a factory runs it, and the created child is
+	// removed at once, so the next read runs the factory again.
+	public function testUnsettingANameTheContainerDoesNotHoldRunsItsFactoryAndRemovesTheChild(): void
+	{
+		$container = new TreeProbeContainer();
+		unset($container['child']);
+
+		self::assertSame(['child'], $container->created);
+		$container->getComponent('child');
+		self::assertSame(['child', 'child'], $container->created);
+	}
+
+	public function testAnOverridingCreateComponentDecidesWhatANameCreates(): void
+	{
+		$names = [];
+		$multiplier = new Multiplier(static function (string $name) use (&$names): Container {
+			$names[] = $name;
+
+			return new TreeProbeChild();
+		});
+
+		$first = $multiplier['7'];
+		self::assertSame(TreeProbeChild::class, get_class($first));
+		self::assertSame($first, $multiplier->getComponent('7'));
+		self::assertSame(['7'], $names);
+	}
+
+	public function testAddingUnderAHeldNameFails(): void
+	{
+		$container = new TreeProbeContainer();
+		$container->getComponent('child');
+
+		$this->expectException(InvalidStateException::class);
+		$container->addComponent(new TreeProbeChild(), 'child');
+	}
+
+}
