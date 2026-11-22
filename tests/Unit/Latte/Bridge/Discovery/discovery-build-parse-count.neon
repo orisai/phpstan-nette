@@ -1,0 +1,32 @@
+includes:
+	- ../../../../../extension.neon
+
+parameters:
+	level: 8
+	fileExtensions:
+		- php
+		- latte
+	bootstrapFiles:
+		- ../../../../autoload.php
+	scanFiles:
+		- ../../../../Doubles/Forms/functions.php
+	paths:
+		- Fixtures/ReadAhead
+	reportUnmatchedIgnoredErrors: false
+	orisai:
+		nette:
+			latte:
+				enabled: true
+			forms:
+				defaultContainerClass: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
+
+services:
+	parseCount.richParser:
+		class: PHPStan\Parser\RichParser
+		arguments:
+			parser: @currentPhpVersionPhpParser
+		autowired: false
+
+	currentPhpVersionRichParser!:
+		factory: Tests\OriPhpstan\Nette\Toolkit\CountingParser(@parseCount.richParser, rich, %tmpDir%/parse-count.log)
+		autowired: false
