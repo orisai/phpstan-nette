@@ -28,16 +28,14 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
-use ReflectionNamedType;
+use PHPStan\Type\TypeCombinator;
 use function array_keys;
 use function array_merge;
 use function array_slice;
 use function count;
 use function implode;
 use function in_array;
-use function ltrim;
 use function sort;
-use function strtolower;
 
 // The component tree traced per class: an object of the class runs its constructor, then the read of the path runs as
 // the component model runs it, a name at a time (its factory, entered on the class asking, or an overriding
@@ -166,11 +164,13 @@ final class TracedComponentChildren implements ComponentChildren
 					}
 				}
 
-				$declared = $unknown ? $this->declaredClass($parentClass, $segment) : null;
+				$declared = $unknown ? $this->declaredClasses($parentClass, $segment) : [];
 				$child = ComponentTree::childId($parent, $segment);
-				if ($declared !== null && $child !== null) {
-					$next[$child] = $declared;
-				} elseif ($unknown && !$last) {
+				foreach ($child === null ? [] : $declared as $declaredClass) {
+					$next[$child . "\0" . $declaredClass] = $declaredClass;
+				}
+
+				if ($unknown && $declared === [] && !$last) {
 					return new ChildAnswer([], Certainty::UNKNOWN, self::merged($reasons, [self::UNKNOWN_CLASS]));
 				}
 			}
@@ -241,30 +241,28 @@ final class TracedComponentChildren implements ComponentChildren
 		return $tree;
 	}
 
-	// The class the factory the name reads declares it returns, resolved on the class asking.
-	private function declaredClass(string $className, string $name): ?string
+	// The classes the factory the name reads declares it returns, its PHPDoc included, resolved on the class asking.
+
+	/**
+	 * @return list<string>
+	 */
+	private function declaredClasses(string $className, string $name): array
 	{
 		if (!$this->reflectionProvider->hasClass($className)) {
-			return null;
+			return [];
 		}
 
 		$class = $this->reflectionProvider->getClass($className);
-		$native = $class->getNativeReflection();
-		$factory = ContainerLazyRead::factoryOf($native, $name) === Certainty::UNKNOWN
+		$factory = ContainerLazyRead::factoryOf($class->getNativeReflection(), $name) === Certainty::UNKNOWN
 			? 'createComponent'
 			: ContainerLazyRead::factoryMethodFor($name);
-		if ($factory === null || !$native->hasMethod($factory)) {
-			return null;
+		if ($factory === null || !$class->hasNativeMethod($factory)) {
+			return [];
 		}
 
-		$type = $native->getMethod($factory)->getReturnType();
-		if (!$type instanceof ReflectionNamedType || $type->isBuiltin()) {
-			return null;
-		}
-
-		$declared = ltrim($type->getName(), '\\');
-
-		return in_array(strtolower($declared), ['self', 'static'], true) ? $class->getName() : $declared;
+		return TypeCombinator::removeNull(
+			$class->getNativeMethod($factory)->getVariants()[0]->getReturnType(),
+		)->getObjectClassNames();
 	}
 
 	/**
