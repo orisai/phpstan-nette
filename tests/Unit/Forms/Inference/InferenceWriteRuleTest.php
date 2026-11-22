@@ -112,6 +112,16 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAChoiceWriteIsCheckedAgainstItemsTheAnalysisKnowsUnlessTheCheckIsOff(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/WriteChoiceItems.php'],
+			[
+				["Form field 'checked' (Nette\\Forms\\Controls\\SelectBox) has no item 'zz', setDefaultValue() throws.", 25, self::CHOICE_TIP],
+			],
+		);
+	}
+
 	public function testUploadButtons(): void
 	{
 		$this->analyse(
