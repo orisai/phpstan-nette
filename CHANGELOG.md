@@ -32,7 +32,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the request, narrowed by `isSubmittedBy()`), choice items, date
   formats, uploads per nette/forms version (`setNullable()` included), containers, replicators, wizards, DTO mapping
   (`forms.enabled`, `forms.defaultContainerClass`)
-- Forms: rules for missing and possibly missing components, unknown value types, invalid component names, constant
+- Forms: rules for missing and possibly missing components (possibly wherever a literal name is read on a shape the
+  analysis cannot close — names from data, a dynamic method name, lost fields — in the builder, handlers and other
+  methods, guarded by `isset()`, a checked `getComponent('x', false)`, an early return and `??`), unknown value types, invalid component names, constant
   existence checks, incompatible writes (choice keys the control has no item of included), values a text control
   reads back wider than its read type, values of unknown structure written into a form (the values take a closed shape of the fields), keys naming no control, unmappable values (outside a validated context against the unconverted values,
   PHPDoc types apart), reads of form fields missing from the values (omitted, disabled, conditional, out of a

@@ -178,6 +178,17 @@ abstract class FormsInvalidationMatrixCase extends BaseTestCase
 		return $file . ':' . $line . ' :: orisai.nette.forms.formValuesDump :: ' . $rendered;
 	}
 
+	protected function missingComponent(
+		string $name,
+		bool $certain,
+		string $file = 'ScratchChildControl.php',
+		int $line = self::SET_REQUIRED_LINE
+	): string
+	{
+		return $file . ':' . $line . ' :: orisai.nette.component.' . ($certain ? 'noSuchComponent' : 'possiblyNoSuchComponent')
+			. " :: Form component '" . $name . "' " . ($certain ? 'does not exist.' : 'may not exist.');
+	}
+
 	protected function undefinedSetRequired(): string
 	{
 		return 'ScratchChildControl.php:' . self::SET_REQUIRED_LINE

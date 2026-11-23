@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures;
 
+use Nette\Application\UI\Multiplier;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Controls\Checkbox;
@@ -331,6 +332,83 @@ final class StaticFormBeside extends BaseFormControl
 	public function container(Container $container): void
 	{
 		$container->setDefaults(['title' => 'x', 'titel' => 'y']);
+	}
+
+}
+
+/**
+ * Explicit reads of a name a form whose controls are added through a dynamic method name may hold: possibly missing in
+ * the builder, in its handlers and in other methods reading it, unless guarded.
+ */
+final class DynamicMethodGuards extends BaseFormControl
+{
+
+	/** @var list<string> */
+	private array $names = [];
+
+	private string $method = 'addText';
+
+	protected function createComponentForm(): ApplicationForm
+	{
+		$form = new ApplicationForm();
+		foreach ($this->names as $name) {
+			$form->{$this->method}($name);
+		}
+
+		$form->addText('title');
+		dumpType($form['code']);
+		dumpType($form->getComponent('code'));
+		dumpType($form->offsetGet('code'));
+		dumpType($form['code'] ?? null);
+		dumpType($form['title']);
+		$form->onSuccess[] = static function (Form $form): void {
+			dumpType($form['code']);
+			dumpType($form->getComponent('code'));
+			if ($form->getComponent('code', false) !== null) {
+				dumpType($form['code']);
+				dumpType($form->getComponent('code'));
+			}
+
+			if (!isset($form['code'])) {
+				return;
+			}
+
+			dumpType($form['code']);
+		};
+		$form->onSuccess[] = [$this, 'handled'];
+
+		return $form;
+	}
+
+	public function handled(Form $form): void
+	{
+		dumpType($form['code']);
+		dumpType($form['title']);
+	}
+
+	public function handleRefresh(): void
+	{
+		dumpType($this['form']['code']);
+		dumpType($this['form']->getComponent('code'));
+		$form = $this['form'];
+		if (isset($form['code'])) {
+			dumpType($form['code']);
+		}
+	}
+
+	protected function createComponentItems(): Multiplier
+	{
+		return new Multiplier(static function (string $id): ApplicationForm {
+			$form = new ApplicationForm();
+			$form->addText('amount');
+
+			return $form;
+		});
+	}
+
+	public function handleItem(): void
+	{
+		dumpType($this['items']['5']);
 	}
 
 }

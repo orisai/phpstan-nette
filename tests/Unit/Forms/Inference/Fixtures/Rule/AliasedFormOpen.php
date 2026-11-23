@@ -7,7 +7,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 final class AliasedFormOpen
 {
 
-	// AO-01: no error — alias mutation opens the shape, so the dropped field is not reported missing
+	// AO-01: Form component 'b' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — alias mutation opens the shape
 	public function ao01(): void
 	{
 		$form = new ApplicationForm();
@@ -17,7 +17,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-02: no error — same for a reference alias
+	// AO-02: Form component 'b' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — same for a reference alias
 	public function ao02(): void
 	{
 		$form = new ApplicationForm();
@@ -37,7 +37,7 @@ final class AliasedFormOpen
 		$form['nope'];
 	}
 
-	// AO-04: no error — chained-assignment alias mutation opens the shape, so the dropped field is not reported missing
+	// AO-04: no error — the chained assignment gives the read no shape to judge
 	public function ao04(): void
 	{
 		$form = $alias = new ApplicationForm();
@@ -46,7 +46,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-05: no error — array-destructuring alias mutation opens the shape, so the dropped field is not reported missing
+	// AO-05: Form component 'b' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — array-destructuring alias mutation opens the shape
 	public function ao05(): void
 	{
 		$form = new ApplicationForm();
@@ -56,7 +56,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-06: no error — list()-destructuring alias mutation opens the shape, so the dropped field is not reported missing
+	// AO-06: Form component 'b' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — list()-destructuring alias mutation opens the shape
 	public function ao06(): void
 	{
 		$form = new ApplicationForm();
@@ -76,7 +76,7 @@ final class AliasedFormOpen
 		$form['nope'];
 	}
 
-	// AO-08: no error — an escaping by-ref closure may add fields elsewhere, so the shape is open
+	// AO-08: Form component 'fromClosure' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — an escaping by-ref closure may add fields elsewhere, so the shape is open
 	public function ao08(): void
 	{
 		$form = new ApplicationForm();

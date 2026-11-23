@@ -46,13 +46,16 @@ final class NoConfigurationTest extends BaseTestCase
 		);
 	}
 
-	public function testOutOfTheBoxPhpstanNetteShadowsFormsTyping(): void
+	public function testOutOfTheBoxPhpstanNetteShadowsFormsTypingButNotTheExistenceOfAFormComponent(): void
 	{
 		$result = $this->project->analyse([], ConfigurationCorpus::PATHS);
 		self::assertSame([], $result['errors'], $result['stderr']);
 
 		self::assertSame(
-			['src/HomePresenter.php:18 orisai.nette.component.unattachedParentAccess'],
+			[
+				'src/HomePresenter.php:18 orisai.nette.component.unattachedParentAccess',
+				'src/ProfileControl.php:28 orisai.nette.component.noSuchComponent',
+			],
 			ConfigurationCorpus::findings($this->project, $result['messages'], 'orisai.nette.'),
 		);
 	}

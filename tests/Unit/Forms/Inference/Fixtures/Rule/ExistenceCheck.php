@@ -211,7 +211,7 @@ final class ExistenceCheck
 		$holder['0'];
 	}
 
-	// EC-21: no error — a control chained straight onto the addDynamic() return value, in the SAME
+	// EC-21: possiblyNoSuchComponent (the lost add opens the shape) — a control chained straight onto the addDynamic() return value, in the SAME
 	// statement, with no variable capture at all; the own shape must open rather than close empty
 	public function ec21(): void
 	{
@@ -222,7 +222,7 @@ final class ExistenceCheck
 		$form['rows']['addNode'];
 	}
 
-	// EC-22: no error — the replicator added as its own bare (uncaptured) statement, then a control
+	// EC-22: possiblyNoSuchComponent (the lost add opens the shape) — the replicator added as its own bare (uncaptured) statement, then a control
 	// added via the offset-access chain form rather than a captured variable
 	public function ec22(): void
 	{
@@ -234,7 +234,7 @@ final class ExistenceCheck
 		$form['rows']['addNode'];
 	}
 
-	// EC-23: no error — EC-17's separator descent, but the nested replicator's own child is added via
+	// EC-23: possiblyNoSuchComponent (the lost add opens the shape) — EC-17's separator descent, but the nested replicator's own child is added via
 	// a chained/uncaptured call rather than a captured variable
 	public function ec23(): void
 	{
@@ -246,7 +246,7 @@ final class ExistenceCheck
 		$form['outer']['rep-addNode'];
 	}
 
-	// EC-24: no error — the same uncaptured holder, reached via getComponent() instead of array access
+	// EC-24: possiblyNoSuchComponent (the lost add opens the shape) — the same uncaptured holder, reached via getComponent() instead of array access
 	public function ec24(): void
 	{
 		$form = new ApplicationForm();
@@ -337,7 +337,7 @@ final class ExistenceCheck
 		$form['nope'];
 	}
 
-	// EC-32: no error — the safe floor by USE: the same leaf handle handed to a callee. What the
+	// EC-32: possiblyNoSuchComponent — the safe floor by USE: the same leaf handle handed to a callee. What the
 	// callee does with it is not read, so the form may gain a field through it and nothing on the
 	// shape is provably absent.
 	public function ec32(): void
@@ -349,7 +349,7 @@ final class ExistenceCheck
 		$form['nope'];
 	}
 
-	// EC-33: no error — the safe floor by TYPE: a CONTAINER pulled into a local. It can gain fields
+	// EC-33: possiblyNoSuchComponent — the safe floor by TYPE: a CONTAINER pulled into a local. It can gain fields
 	// whatever is called on it, so the read opens the shape exactly as it always has.
 	public function ec33(): void
 	{

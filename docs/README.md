@@ -1308,7 +1308,7 @@ method name — makes an unguarded literal read possibly missing (`possiblyNoSuc
 | What is checked or typed                                                      | Error identifier                                  | Notes                                                   |
 |-------------------------------------------------------------------------------|---------------------------------------------------|---------------------------------------------------------|
 | Component which does not exist                                                | `orisai.nette.component.noSuchComponent`           | only on a fully known shape; a value read is a missing value |
-| Component which may not exist, on an open shape                               | `orisai.nette.component.possiblyNoSuchComponent`   | the tip says why the shape is open                      |
+| Component which may not exist, on an open shape                               | `orisai.nette.component.possiblyNoSuchComponent`   | in the builder, handlers and other methods; the tip says why the shape is open; guarded by `isset()`, a checked `getComponent('x', false)`, an early return, `??` |
 | Value of an unknown type                                                      | `orisai.nette.forms.partiallyUnknown`              | the tip says why                                        |
 | Component path with an empty segment (`$form['a--b']`)                        | `orisai.nette.component.shapeInvalidComponentName` | Nette throws                                            |
 | Component registered under an invalid name (`addText('first-name')`)          | `orisai.nette.forms.invalidComponentName`          | Nette throws                                            |
@@ -1357,7 +1357,10 @@ throwing rather than certainly.
 
 - `add*` methods registered through `extensionMethod()` are not real methods — no shape is inferred for them. Add a
   real method instead.
-- A component name which is not a constant string opens the shape; nothing is reported on an open shape.
+- A component name which is not a constant string opens the shape; on an open shape a literal read is only possibly
+  missing (`possiblyNoSuchComponent`), never certain.
+- A helper receiving the form as a parameter (`$this->process($form)`) is judged only where the call hands it a read of
+  the component itself (`$this->process($this['form'])`); handed a local variable, the helper's reads are not judged.
 - A form overriding `createComponent()` (a generic factory, a replicator) may create any name its body decides: a
   `getComponent()` read on it opens the shape, and an existence check on a name it does not hold is not reported.
 - A helper typed `function (Form $form)` is analysed once for all its callers; a field present at any call site counts

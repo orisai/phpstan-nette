@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
+use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
@@ -15,7 +16,11 @@ final class InferenceUnknownRuleTest extends InferenceRuleTest
 	/** @return FormShapeUnknownAccessRule */
 	protected function getRule(): Rule
 	{
-		return new FormShapeUnknownAccessRule(TestGuard::of(self::getContainer()), true);
+		return new FormShapeUnknownAccessRule(
+			TestGuard::of(self::getContainer()),
+			true,
+			self::getContainer()->getByType(ContainerModel::class),
+		);
 	}
 
 	public function testUnknownAccess(): void
@@ -26,17 +31,17 @@ final class InferenceUnknownRuleTest extends InferenceRuleTest
 				[
 					"Form component 'nope' may not exist.",
 					17,
-					'The form shape is open. Form shape opened by: dynamic_name',
+					'The form shape is open. Form shape opened by: dynamic_name. Check it with isset() or getComponent($name, false) first.',
 				],
 				[
 					"Form component 'nope' may not exist.",
 					26,
-					'The form shape is open. Form shape opened by: extension_method',
+					'The form shape is open. Form shape opened by: extension_method,dynamic_name. Check it with isset() or getComponent($name, false) first.',
 				],
 				[
 					"Form component 'nope' may not exist.",
 					36,
-					'The form shape is open. Form shape opened by: dynamic_name,extension_method',
+					'The form shape is open. Form shape opened by: dynamic_name,extension_method. Check it with isset() or getComponent($name, false) first.',
 				],
 				[
 					"Form component 'nope' does not exist.",
@@ -46,6 +51,7 @@ final class InferenceUnknownRuleTest extends InferenceRuleTest
 					"Form component 'nope' does not exist.",
 					67,
 				],
+				["Form component 'nope' may not exist.", 81, 'The form shape is open. Form shape opened by: callback_timing. Check it with isset() or getComponent($name, false) first.'],
 			],
 		);
 	}

@@ -67,10 +67,10 @@ final class UnknownAccess
 		$form['nope'];
 	}
 
-	// G12-08: no error. A form-mutating callable whose invocation timing PHPStan answers MAYBE for
-	// may have added the accessed name, so callback_timing is a lost-field reason and the access is
-	// suppressed. The rule derives that set from UnknownReason::LOST_FIELD_UNKNOWN_REASONS rather
-	// than re-spelling it, which is what keeps this row true when a reason is added to the constant.
+	// G12-08: Form component 'nope' may not exist. A form-mutating callable whose invocation timing PHPStan answers
+	// MAYBE for may have added the accessed name, so callback_timing opens the shape and the read is possibly
+	// missing. [orisai.nette.component.possiblyNoSuchComponent]
+	//
 	public function g12_08(): void
 	{
 		$form = new ApplicationForm();
