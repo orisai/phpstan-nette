@@ -99,6 +99,28 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 		);
 	}
 
+	public function testALazyReadRunsTheFactory(): void
+	{
+		$this->analyse(
+			[
+				self::Fixtures . '/LazyReadFixture.php',
+				self::Fixtures . '/LazyReadChildren.php',
+			],
+			[
+				// aLazyReadOfADetachedControlLeavesItDetached(): possibly before, the read weakened the control
+				[self::certain('getPresenter'), 15, self::certainTip('getPresenterIfExists()')],
+				// aFactoryAttachingItsContainerAttachesIt(): possibly, from the factory's condition, not the weakening
+				[
+					'getPresenter() may throw Nette\\InvalidStateException here.',
+					24,
+					'The component is not attached to a parent on some path reaching the call: it is attached on some paths '
+						. 'reaching it. Attach the component first — $container[\'name\'] = $component — or use '
+						. 'getPresenterIfExists(), which answers null instead of throwing.',
+				],
+			],
+		);
+	}
+
 	private static function certain(string $accessor): string
 	{
 		return "$accessor() always throws Nette\\InvalidStateException here.";

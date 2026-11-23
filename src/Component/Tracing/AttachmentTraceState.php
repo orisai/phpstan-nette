@@ -2,8 +2,11 @@
 
 namespace OriPhpstan\Nette\Component\Tracing;
 
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeHolder;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\Tracing\Compose\ConvergingState;
 use OriPhpstan\Nette\Tracing\Compose\DomainState;
+use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use function assert;
 use function ksort;
 use function strlen;
@@ -12,7 +15,7 @@ use function strncmp;
 // What one path knows of the components it follows: for each object, the attachments it may have (detached,
 // attached, unknown) and whether it was stored where code the trace does not read may reach it; for each local of
 // a live body, the one object it holds on every path joined here.
-final class AttachmentTraceState implements ConvergingState
+final class AttachmentTraceState implements ConvergingState, ComponentTreeHolder
 {
 
 	public const DETACHED = 1;
@@ -35,21 +38,34 @@ final class AttachmentTraceState implements ConvergingState
 	/** @var array<string, array<string, true>> */
 	private array $poisoned;
 
+	private ComponentTreeState $tree;
+
 	/**
 	 * @param array<string, int> $objects
 	 * @param array<string, array<string, string>> $exact
 	 * @param array<string, array<string, true>> $poisoned
 	 */
-	private function __construct(array $objects, array $exact, array $poisoned)
+	private function __construct(array $objects, array $exact, array $poisoned, ComponentTreeState $tree)
 	{
 		$this->objects = $objects;
 		$this->exact = $exact;
 		$this->poisoned = $poisoned;
+		$this->tree = $tree;
 	}
 
 	public static function initial(): self
 	{
-		return new self([], [], []);
+		return new self([], [], [], ComponentTreeState::empty()->withParent(ValueId::ENTRY, ComponentTreeState::LATER));
+	}
+
+	public function getComponentTree(): ComponentTreeState
+	{
+		return $this->tree;
+	}
+
+	public function withComponentTree(ComponentTreeState $tree): self
+	{
+		return new self($this->objects, $this->exact, $this->poisoned, $tree);
 	}
 
 	public function attachment(string $object): ?int
@@ -74,7 +90,7 @@ final class AttachmentTraceState implements ConvergingState
 		$objects = $this->objects;
 		$objects[$object] = $attachment;
 
-		return new self($objects, $this->exact, $this->poisoned);
+		return new self($objects, $this->exact, $this->poisoned, $this->tree);
 	}
 
 	// A new object of an allocation site: a local still naming the site holds an older one of it.
@@ -94,7 +110,7 @@ final class AttachmentTraceState implements ConvergingState
 		$objects = $this->objects;
 		$objects[$object] = self::DETACHED;
 
-		return new self($objects, $exact, $this->poisoned);
+		return new self($objects, $exact, $this->poisoned, $this->tree);
 	}
 
 	public function exact(string $activation, string $name): ?string
@@ -111,7 +127,7 @@ final class AttachmentTraceState implements ConvergingState
 		$exact = $this->exact;
 		$exact[$activation][$name] = $object;
 
-		return new self($this->objects, $exact, $this->poisoned);
+		return new self($this->objects, $exact, $this->poisoned, $this->tree);
 	}
 
 	public function withoutExact(string $activation, string $prefix): self
@@ -131,7 +147,7 @@ final class AttachmentTraceState implements ConvergingState
 			unset($exact[$activation]);
 		}
 
-		return new self($this->objects, $exact, $this->poisoned);
+		return new self($this->objects, $exact, $this->poisoned, $this->tree);
 	}
 
 	public function isPoisoned(string $activation, string $name): bool
@@ -150,7 +166,7 @@ final class AttachmentTraceState implements ConvergingState
 		$poisoned = $this->poisoned;
 		$poisoned[$activation][$key] = true;
 
-		return new self($this->objects, $this->exact, $poisoned);
+		return new self($this->objects, $this->exact, $poisoned, $this->tree);
 	}
 
 	public function joinedWith(DomainState $other, string $reason): DomainState
@@ -182,15 +198,19 @@ final class AttachmentTraceState implements ConvergingState
 			$poisoned[$activation] = ($poisoned[$activation] ?? []) + $names;
 		}
 
-		return new self($objects, $exact, $poisoned);
+		$tree = $this->tree->joinedWith($other->tree, $reason);
+		assert($tree instanceof ComponentTreeState);
+
+		return new self($objects, $exact, $poisoned, $tree);
 	}
 
 	public function covers(DomainState $other): bool
 	{
+		assert($other instanceof self);
 		$joined = $this->joinedWith($other, '');
 		assert($joined instanceof self);
 
-		return self::normalized($joined) === self::normalized($this);
+		return self::normalized($joined) === self::normalized($this) && $this->tree->covers($other->tree);
 	}
 
 	/**
