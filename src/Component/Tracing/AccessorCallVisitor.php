@@ -68,7 +68,7 @@ final class AccessorCallVisitor extends NodeVisitorAbstract
 	 */
 	private static function methodNames(): array
 	{
-		return self::$methodNames ??= ParentAccessors::methodNames() + ['getComponent' => true, 'offsetGet' => true];
+		return self::$methodNames ??= ParentAccessors::methodNames() + ['getComponent' => true, 'offsetGet' => true, 'offsetExists' => true];
 	}
 
 	/**

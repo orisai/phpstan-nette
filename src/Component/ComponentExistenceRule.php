@@ -18,6 +18,7 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
@@ -29,6 +30,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_merge;
 use function array_unshift;
 use function count;
 use function implode;
@@ -77,17 +79,39 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	public function getNodeTypes(): array
 	{
-		return [ArrayDimFetch::class, MethodCall::class];
+		return [ArrayDimFetch::class, MethodCall::class, Isset_::class];
 	}
 
 	public function processNode(Node $node, Scope $scope): array
 	{
 		// A template's reads are the Latte area's: it reads the component area only through Component\Shape.
+		if (!$this->enabled || substr($scope->getFile(), -6) === '.latte') {
+			return [];
+		}
+
+		if ($node instanceof Isset_) {
+			$errors = [];
+			foreach ($node->vars as $var) {
+				if ($var instanceof ArrayDimFetch && $var->dim !== null) {
+					$errors = array_merge($errors, $this->check($var, $var->var, $var->dim, 'isset()', $scope));
+				}
+			}
+
+			return $errors;
+		}
+
 		if (
-			!$this->enabled
-			|| $node->getAttribute(ExistenceCheckMarkingNodeVisitor::ATTRIBUTE) === true
-			|| substr($scope->getFile(), -6) === '.latte'
+			$node instanceof MethodCall
+			&& $node->name instanceof Identifier
+			&& strtolower($node->name->toString()) === 'offsetexists'
+			&& !$node->isPartialFunctionApplication()
+			&& isset($node->getArgs()[0])
+			&& !$node->getArgs()[0]->unpack
 		) {
+			return $this->check($node, $node->var, $node->getArgs()[0]->value, 'offsetExists()', $scope);
+		}
+
+		if ($node->getAttribute(ExistenceCheckMarkingNodeVisitor::ATTRIBUTE) === true) {
 			return [];
 		}
 
@@ -157,6 +181,65 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			: implode('|', $classes);
 
 		return [$this->error($name, $owner, $presence, $reasons)];
+	}
+
+	// An existence check whose answer the tree proves: the child is held after the check's lazy read on every path (a
+	// factory makes it so), or no path holds it on a closed container.
+
+	/**
+	 * @return list<IdentifierRuleError>
+	 */
+	private function check(Expr $node, Expr $receiver, Expr $nameExpr, string $spelling, Scope $scope): array
+	{
+		$names = $scope->getType($nameExpr)->getConstantStrings();
+		$classes = count($names) === 1 ? $this->containerClasses($receiver, 'offsetExists', $scope) : null;
+		if ($classes === null) {
+			return [];
+		}
+
+		$name = $names[0]->getValue();
+		$judged = $this->observed($node, $receiver, $name, $scope) ?? $this->classLevel(
+			$receiver,
+			$name,
+			$classes,
+			$scope,
+		);
+		if (
+			$judged === null
+			|| (
+				$judged[0] !== Certainty::HAPPENS
+				&& (
+					$judged[0] !== Certainty::NEVER
+					|| $judged[1] !== []
+				)
+			)
+		) {
+			return [];
+		}
+
+		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
+			? $scope->getClassReflection()->getName()
+			: implode('|', $classes);
+		$exists = $judged[0] === Certainty::HAPPENS;
+
+		return [
+			RuleErrorBuilder::message(
+				sprintf(
+					"Component '%s' in %s %s exists on %s.",
+					$name,
+					$spelling,
+					$exists ? 'always' : 'never',
+					$owner,
+				),
+			)
+				->identifier('orisai.nette.component.constantExistenceCheck')
+				->tip(
+					$exists
+						? 'The check runs the factory itself, so it holds the component afterwards on every path.'
+						: 'No path holds it here, and no factory creates it.',
+				)
+				->build(),
+		];
 	}
 
 	// isset() of the read, or a non-throwing read compared with null or checked by instanceof, around the read or before

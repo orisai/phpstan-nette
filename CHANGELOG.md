@@ -50,7 +50,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: a read of a child no path holds (`$this['x']`, `getComponent('x')`) on a presenter or control is
   reported from the component tree — certain where the method creates the container, possible where the child is
   held on some paths only or the container may hold children the analysis does not name (a later method, a subclass,
-  a dynamic name), guarded by `isset()`, `offsetExists()` and a checked `getComponent('x', false)`; the existence
+  a dynamic name), guarded by `isset()`, `offsetExists()` and a checked `getComponent('x', false)`, and an `isset()`
+  whose answer the tree proves (always with a factory, never on a container the method creates); the existence
   findings of forms share the identifiers (`orisai.nette.component.noSuchComponent`,
   `orisai.nette.component.possiblyNoSuchComponent`, `orisai.nette.component.constantExistenceCheck`,
   `orisai.nette.component.shapeInvalidComponentName`)
