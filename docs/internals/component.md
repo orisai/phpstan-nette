@@ -194,6 +194,11 @@ is judged from the component tree (`ComponentExistenceRule`), as the read runs: 
    with that reason, never certain, until the outside adds are indexed (see the follow-ups). A class that is not
    final may get the factory from a subclass, which the tip says.
 
+The class answers first, and only a read it does not prove present asks the trace of the body, which costs a trace
+per body: a child the constructor adds and the body itself removes before reading it is therefore not reported (an
+existence check asks the body first and is). On the DumpType fixtures of the Forms suite (one process, three runs
+interleaved) the analysis took 5.8 s of CPU before and after; asking the body first took 10.4 s.
+
 A read the rule does not judge: a non-literal name (the type stays what it is, pending the owner's ruling), a receiver
 that may be anything but a container, a class reading its children its own way (an `offsetGet()` or `getComponent()`
 other than the component model's), and a read in a template, which is the Latte area's (Latte reads the component area

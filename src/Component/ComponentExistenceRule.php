@@ -165,12 +165,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 		}
 
-		$judged = $this->observed($node, $receiver, $name, $scope) ?? $this->classLevel(
-			$receiver,
-			$name,
-			$classes,
-			$scope,
-		);
+		$judged = $this->judged($node, $receiver, $name, $classes, $scope);
 		if ($judged === null || $judged[0] === Certainty::HAPPENS) {
 			return [];
 		}
@@ -198,12 +193,8 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		$name = $names[0]->getValue();
-		$judged = $this->observed($node, $receiver, $name, $scope) ?? $this->classLevel(
-			$receiver,
-			$name,
-			$classes,
-			$scope,
-		);
+		$judged = $this->observed($node, $receiver, $name, $scope)
+			?? $this->classLevel($receiver, $name, $classes, $scope);
 		if (
 			$judged === null
 			|| (
@@ -288,6 +279,23 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			->build();
 	}
 
+	// The class answers first: a child it holds after the read on every path is there whatever the body did, and only
+	// a read it does not prove asks the trace of the body holding it, which is the costlier answer.
+
+	/**
+	 * @param list<string> $classes
+	 * @return array{Certainty::*, list<string>}|null
+	 */
+	private function judged(Expr $node, Expr $receiver, string $name, array $classes, Scope $scope): ?array
+	{
+		$class = $this->classLevel($receiver, $name, $classes, $scope);
+		if ($class !== null && $class[0] === Certainty::HAPPENS) {
+			return $class;
+		}
+
+		return $this->observed($node, $receiver, $name, $scope) ?? $class;
+	}
+
 	// What the trace of the body holding the read found the receiver holding there, unless the receiver is $this and
 	// the body did not add the child itself: the class answers that.
 
@@ -323,7 +331,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 		[$presence, $reasons, $onThis] = $read;
 
-		return $presence === Certainty::HAPPENS || !$onThis ? [$presence, $reasons] : null;
+		return $presence !== Certainty::MAYBE || !$onThis ? [$presence, $reasons] : null;
 	}
 
 	/**
