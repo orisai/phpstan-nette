@@ -8,11 +8,14 @@ use PHPStan\File\FileFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Php\PhpVersion;
+use function get_loaded_extensions;
+use function implode;
 use function is_array;
 use function is_string;
 use function sha1;
 use function sha1_file;
 use function sort;
+use const PHP_VERSION;
 
 /**
  * @phpstan-import-type AddData from ComponentAdd
@@ -26,7 +29,7 @@ use function sort;
 final class ComponentAddIndex
 {
 
-	public const FORMAT_VERSION = 1;
+	public const FORMAT_VERSION = 2;
 
 	private const CACHE_KEY = 'orisai-nette-component-adds-';
 
@@ -62,7 +65,10 @@ final class ComponentAddIndex
 		$this->fileFinder = $fileFinder;
 		$this->parser = $parser;
 		$this->cache = $cache;
-		$this->identity = self::FORMAT_VERSION . '|' . ($phpVersion === null ? '' : $phpVersion->getVersionId());
+		$extensions = get_loaded_extensions();
+		sort($extensions);
+		$this->identity = self::FORMAT_VERSION . '|' . ($phpVersion === null ? '' : $phpVersion->getVersionId()) . '|'
+			. PHP_VERSION . '|' . sha1(implode(',', $extensions));
 	}
 
 	// The facts of a file computed while its parse is at hand, kept for the workers and later runs, not in this process.

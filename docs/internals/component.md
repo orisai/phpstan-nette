@@ -222,7 +222,11 @@ child to a container, anywhere in the file (methods, closures, functions, the to
 `offsetSet()`, an element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a
 dynamic method call and a callable array that may name either; each with the name it spells (a literal, a class
 constant, or none) and where its receiver may come from (`$this`, a `new`, a declared type, a property, a call's
-declared result, a child of `$this`, an element, an iterated value, or unknown). It also keeps every argument that may
+declared result, a child of `$this`, an element, an iterated value, or unknown). `$this` of a trait is, in a project,
+an object of a first-party class using it (in a library any object); a variable no statement assigns is undefined,
+and so an array once written, unless a call may write it by reference (one of PHP's own functions where its
+reflection says so, any other call it is passed to), a closure captures it by reference, or a variable variable,
+`extract()`, `include` or `eval()` may set it; a destructuring or a reference makes it unknown. It also keeps every argument that may
 be an object handed to a call, with the callee, and the classes the file declares. The read-ahead pass hands it every
 first-party file (`ComponentAddsReader`, a `Support\FirstPartyFileReader`); the facts are kept in PHPStan's cache
 directory under the file's content hash (`ComponentAddIndex::FORMAT_VERSION` and the PHP version salt them).

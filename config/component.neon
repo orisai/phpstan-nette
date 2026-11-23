@@ -103,6 +103,7 @@ services:
 		arguments:
 			index: @orisai.nette.component.addIndex
 			children: @orisai.nette.component.children
+			packageType: @orisai.nette.packageType
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			projectRoot: %currentWorkingDirectory%
 		autowired: false
