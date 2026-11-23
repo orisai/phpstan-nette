@@ -135,7 +135,8 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
 - **What the trace proves is certain** (2026-11-18). When tracing becomes able to prove a finding that was silent or
   only possible before, it is reported as certain. A finding is not weakened to "possibly" merely because it is new.
 - **No line numbers in messages** (2026-11-15). A message never names a line or a `file:line` of another site; it
-  refers to a class and a method. A shifted line would invalidate the baselined message.
+  refers to a class and a method. A shifted line would invalidate the baselined message. A tip may name lines
+  (2026-11-23): tips are not part of the baseline.
 - **The message is the claim, the tip is the explanation** (2026-11-15). Which path assigns a variable, or why
   something is only possible, goes into the rule error tip, not after a dash in the message.
 - **Application decisions come through an interface the application implements** (2026-11-15). Where an
@@ -228,6 +229,13 @@ The directions below are requirements (2026-11-17); architecture tests (phpat) p
   an interface of the component area that names no tracing type.
 - **Configuration has a base layer.** The base knows no area; each area — forms, Latte, the bridge — contributes its
   own configuration and checks to it.
+- **The layering follows the real dependencies** (2026-11-23). In the owner's words: "The architecture rules should
+  not stay in way of functionality, their purpose was to help clearly organize code and tests to match reality.
+  Application depends on component model directly. Forms depend on component model directly. Application and Latte
+  have a bridge. Forms and Latte have a bridge. Application and forms have a bridge. Logic of component model used in
+  Latte is technically also a bridge (the runtime just does not need it because it is plain PHP). DI connects
+  everything, technically it is a bridge too." A rule that blocks a feature the real dependencies allow is changed,
+  not worked around: the component model reaches Latte through a component–Latte bridge.
 
 ## Version review
 
@@ -335,9 +343,9 @@ The owner's answers of 2026-11-22:
   `echo` no longer opens the control; `$form['name']` of a name an open shape does not know is the wrapped class's
   `IComponent`, not `mixed`; an `isset($form['name'])` around or before the access guards `unknownAccess`. Findings
   that depend only on the context (a rule callback, `onError`, `onValidate`) still fire. The owner's direction for
-  dynamic forms (to be refined): a specific name read without an existence check is an error, its type `IComponent`
-  until an `instanceof` narrows it, and a processor narrowing by control class should still know that a required
-  `TextInput` gives a string — open points in follow-ups.md.
+  dynamic forms: a specific name read without an existence check is reported, its type `IComponent` until an
+  `instanceof` narrows it (refined 2026-11-23, see [Component access](#component-access)), and a processor narrowing
+  by control class should still know that a required `TextInput` gives a string — open in follow-ups.md.
 - **A method registered as a validator keeps the certain `getValuesDuringValidation`.** No change.
 - **Missing values are reported where they are read.** For an `ArrayHash` (a warning, `null`), an array (a missing
   key) and a mapped object (an uninitialized property, which throws `Error`), each pinned on forms 3.1–3.3, a read of a
@@ -354,12 +362,56 @@ The owner's answers of 2026-11-22:
   `onSuccess`; an unreadable handler may continue and a conditional end is "maybe". Inside a button's own `onClick` its
   scope is exact, and `isSubmittedBy()` / `isSubmitted() === $button` / `instanceof` narrow which button submitted.
   `onError` and `onSubmit` keep every scoped button: they run for an invalid form, where the click handlers do not.
+  That holds also for a button whose `onClick` redirects (confirmed 2026-11-23).
 - **Magic properties read and write through their getters and setters in every trace domain**, so an overridden
   `getTemplate()` is traced; gaps in the analysis are fixed even where no current code hits them.
 - **The DI bridge is generic and matches subtypes.** Handlers a compiled container appends to an event of any traced
   class — a service, a generated factory's product — run where the class fires it; a service registered under a parent
   type matches, several fitting services join as possible arms; the presenter factory's lookup is modelled, a
   replaced `IPresenterFactory` is opaque.
+
+## Component access
+
+The owner's answers of 2026-11-23.
+
+- **Shapes are closed; dynamic access is not narrowed — a deliberate trade-off.** In the owner's words: "Reality is
+  that components are completely dynamic. Any might be added, changed or removed at any time and we will never see in
+  project analysis that form from library A was modified by library B. Changing and removing components in such a way
+  almost never happens in practice and therefore it would be impractical to treat each component as 'might not exist'
+  and each type as mixed. But component addition is something that does happen. Such added component is handled by
+  the package that added it in forms that handle each key explicitly and it allows us to treat shapes as closed and it
+  is the reason why referring to a key that we do not know is an error for static analysis, but not an error in
+  runtime. For the same reason, dynamic access to components and the form values shouldn't work with a fixed,
+  narrowed union of the known children, because on such case component of different type is likely to be added. I'd
+  document this as a deliberate trade-off that can't be resolved with Nette's component model having concept of
+  visibility scope, like friends in the C++ language. Therefore yes, `$form[$name]` access should give IComponent
+  (nullable or throwing without existence check, where situation needs it)."
+
+  So a read with a name that is not a constant — `$c[$name]`, `getComponent($name)`, `getComponent($name, false)`,
+  `offsetGet($name)`, on a form, a form container or any other container, its shape closed or open — is the type the
+  component model declares for that access: `IComponent` for the throwing reads, `IComponent|null` for
+  `getComponent($name, false)`, never the union of the known children. A row of a replicator or a multiplier read by
+  a computed index is what the container's own row factory creates, not a known child, and keeps its row type. A name
+  whose type is a finite union of constant strings is a set of explicit keys: each is resolved and the answers are
+  joined. A dynamic read of the values is what its carrier allows: `mixed` for an array or an `ArrayHash` offset,
+  PHP's own dynamic property typing for a mapped object. `instanceof` and other type checks narrow as PHPStan does.
+- **Unguarded explicit access on an open shape is possibly missing everywhere.** A literal name a closed shape lacks
+  is a certain `noSuchComponent`; a literal name on a shape open because components are added dynamically — a name
+  from data, a dynamic method name (`$form->{'add' . $type}($name)`), any reason that loses fields — is
+  `possiblyNoSuchComponent`, in the builder, in handlers and in any other method reading the form, for
+  `$form['x']`, `getComponent('x')` and `offsetGet('x')` alike. `isset()`, `getComponent('x', false) !== null`, an
+  early return and `??` guard it. A literal read on a multiplier stays "possibly": "an explicit access to a
+  dynamically added component … I'd keep 'possibly', with an assumption nobody really does this".
+- **Values read by name are missing values, not components.** "Form value 'x' does not exist / may not exist" of a
+  `$values->x` or `$values['x']` read is `orisai.nette.forms.missingValue` / `orisai.nette.forms.possiblyMissingValue`,
+  one rule and one message family with the other missing-value findings, and a read is reported once. Component reads
+  keep the component identifiers.
+- **`unset()` of a name a container does not hold follows the runtime.** With a factory for the name, the factory
+  runs and the child it creates is removed: "tested runtime behavior takes precedence".
+- **The Latte trace ignores children it does not hold.** A call handed such a child does not open the template sets:
+  "an unknown call is not an evidence".
+- **Each `createComponent<Name>()` also runs as a signal arm in the Latte trace.** A signal to the child creates it
+  before the render (confirmed).
 
 ## Compatibility
 

@@ -1285,6 +1285,26 @@ The shape of a form — its children, their classes and values — is inferred w
   subclass's override is followed, so each subclass, its templates and its callbacks see the fields its own override
   adds; on the base class itself an abstract hook keeps the shape open
 
+A form's shape is treated as closed: the components the analysis sees added are all it has. At runtime any package
+can add, change or remove a component of any form, and a project analysis never sees that a form of one package is
+modified by another. Changing and removing components that way almost never happens, so treating every component as
+possibly missing and every type as `mixed` would be impractical; adding components does happen, and the package adding
+one handles it by name. That is why a name the analysis does not know is reported, although Nette only throws for it
+at runtime, and why a read with a computed name is not narrowed to the children the analysis knows — a component of
+another type may be the one added:
+
+```php
+$form['email'];                    // TextInput
+$form[$name];                      // Nette\ComponentModel\IComponent, narrow it with instanceof
+$form->getComponent($name, false); // Nette\ComponentModel\IComponent|null
+$values[$name];                    // mixed, also on an ArrayHash
+```
+
+This is a deliberate trade-off: Nette's component model has no visibility scope (like friends in C++) that would let
+the analysis know which code may add a component. A shape the analysis cannot close — names from data, a dynamic
+method name — makes an unguarded literal read possibly missing (`possiblyNoSuchComponent`); check it with `isset()` or
+`getComponent('x', false)` first.
+
 | What is checked or typed                                                      | Error identifier                                  | Notes                                                   |
 |-------------------------------------------------------------------------------|---------------------------------------------------|---------------------------------------------------------|
 | Component which does not exist                                                | `orisai.nette.component.noSuchComponent`           | only on a fully known shape                             |
