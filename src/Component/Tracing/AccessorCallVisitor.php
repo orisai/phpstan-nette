@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\Component\Tracing;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Support\MagicProperties;
 use PhpParser\Node;
-use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\FunctionLike;
@@ -14,15 +13,12 @@ use PhpParser\NodeVisitorAbstract;
 use function array_pop;
 use function count;
 
-// Names the function-like holding each parent accessor call, each read of a magic property whose getter is one and each
-// read of a child, the body the rules trace it in.
+// Names the function-like holding each parent accessor call, and each read of a magic property whose getter is one, the
+// body the rule traces it in.
 final class AccessorCallVisitor extends NodeVisitorAbstract
 {
 
 	public const AttributeName = 'oriNetteAccessorCallBody';
-
-	/** @var array<string, true>|null */
-	private static ?array $methodNames = null;
 
 	/** @var array<string, true>|null */
 	private static ?array $propertyNames = null;
@@ -45,30 +41,16 @@ final class AccessorCallVisitor extends NodeVisitorAbstract
 			return null;
 		}
 
-		if ($this->bodies === []) {
-			return null;
-		}
-
 		if (
-			(
-				($node instanceof MethodCall || $node instanceof PropertyFetch)
-				&& $node->name instanceof Identifier
-				&& isset(($node instanceof MethodCall ? self::methodNames() : self::propertyNames())[$node->name->toString()])
-			)
-			|| ($node instanceof ArrayDimFetch && $node->dim !== null)
+			($node instanceof MethodCall || $node instanceof PropertyFetch)
+			&& $node->name instanceof Identifier
+			&& $this->bodies !== []
+			&& isset(($node instanceof MethodCall ? ParentAccessors::methodNames() : self::propertyNames())[$node->name->toString()])
 		) {
 			$node->setAttribute(self::AttributeName, $this->bodies[count($this->bodies) - 1]);
 		}
 
 		return null;
-	}
-
-	/**
-	 * @return array<string, true>
-	 */
-	private static function methodNames(): array
-	{
-		return self::$methodNames ??= ParentAccessors::methodNames() + ['getComponent' => true, 'offsetGet' => true, 'offsetExists' => true];
 	}
 
 	/**

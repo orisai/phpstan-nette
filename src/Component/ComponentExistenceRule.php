@@ -8,7 +8,6 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
-use OriPhpstan\Nette\Component\Tracing\AccessorCallVisitor;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
@@ -21,7 +20,6 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\DependencyTracker;
@@ -93,7 +91,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			$errors = [];
 			foreach ($node->vars as $var) {
 				if ($var instanceof ArrayDimFetch && $var->dim !== null) {
-					$errors = array_merge($errors, $this->check($var, $var->var, $var->dim, 'isset()', $scope));
+					$errors = array_merge($errors, $this->check($var->var, $var->dim, 'isset()', $scope));
 				}
 			}
 
@@ -108,7 +106,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			&& isset($node->getArgs()[0])
 			&& !$node->getArgs()[0]->unpack
 		) {
-			return $this->check($node, $node->var, $node->getArgs()[0]->value, 'offsetExists()', $scope);
+			return $this->check($node->var, $node->getArgs()[0]->value, 'offsetExists()', $scope);
 		}
 
 		if ($node->getAttribute(ExistenceCheckMarkingNodeVisitor::ATTRIBUTE) === true) {
@@ -165,7 +163,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 		}
 
-		$judged = $this->judged($node, $receiver, $name, $classes, $scope);
+		$judged = $this->judged($receiver, $name, $classes, $scope);
 		if ($judged === null || $judged[0] === Certainty::HAPPENS) {
 			return [];
 		}
@@ -184,7 +182,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	/**
 	 * @return list<IdentifierRuleError>
 	 */
-	private function check(Expr $node, Expr $receiver, Expr $nameExpr, string $spelling, Scope $scope): array
+	private function check(Expr $receiver, Expr $nameExpr, string $spelling, Scope $scope): array
 	{
 		$names = $scope->getType($nameExpr)->getConstantStrings();
 		$classes = count($names) === 1 ? $this->containerClasses($receiver, 'offsetExists', $scope) : null;
@@ -193,7 +191,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		$name = $names[0]->getValue();
-		$judged = $this->observed($node, $receiver, $name, $scope)
+		$judged = $this->observed($receiver, $name, $scope)
 			?? $this->classLevel($receiver, $name, $classes, $scope);
 		if (
 			$judged === null
@@ -286,14 +284,14 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	 * @param list<string> $classes
 	 * @return array{Certainty::*, list<string>}|null
 	 */
-	private function judged(Expr $node, Expr $receiver, string $name, array $classes, Scope $scope): ?array
+	private function judged(Expr $receiver, string $name, array $classes, Scope $scope): ?array
 	{
 		$class = $this->classLevel($receiver, $name, $classes, $scope);
 		if ($class !== null && $class[0] === Certainty::HAPPENS) {
 			return $class;
 		}
 
-		return $this->observed($node, $receiver, $name, $scope) ?? $class;
+		return $this->observed($receiver, $name, $scope) ?? $class;
 	}
 
 	// What the trace of the body holding the read found the receiver holding there, unless the receiver is $this and
@@ -302,18 +300,13 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	/**
 	 * @return array{Certainty::*, list<string>}|null
 	 */
-	private function observed(Expr $node, Expr $receiver, string $name, Scope $scope): ?array
+	private function observed(Expr $receiver, string $name, Scope $scope): ?array
 	{
-		$body = $node->getAttribute(AccessorCallVisitor::AttributeName);
-		if (!$body instanceof FunctionLike) {
+		$trace = $this->tracer->traceAt($scope);
+		if ($trace === null) {
 			return null;
 		}
 
-		$trace = $this->tracer->trace(
-			$scope->isInClass() ? $scope->getClassReflection() : null,
-			$body,
-			$scope->getFile(),
-		);
 		foreach ($trace->getReadFiles() as $file) {
 			if (
 				$file !== $scope->getFile()

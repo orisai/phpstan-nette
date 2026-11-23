@@ -159,7 +159,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `src/Component/Model`; a `foreach` over an expression other than a property or an array literal asks the domain what
   it yields (`TraceHooks::iterated()`), and the per-class tree answer reads the path without throwing, so a name held
   on some paths only is `maybe`; the attachment trace records what each read of a named child finds and runs the
-  component model's operations as its model, a joined name held hop by hop included; `ExistenceCheckMarkingNodeVisitor`
+  component model's operations as its model, a joined name held hop by hop included, and traces the method a scope
+  is in (`AttachmentTracer::traceAt()`); `ExistenceCheckMarkingNodeVisitor`
   moved to `Component\Shape`; a tree answer reads the files of the class's ancestors and traits
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer

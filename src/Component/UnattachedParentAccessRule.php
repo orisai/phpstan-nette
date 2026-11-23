@@ -84,11 +84,7 @@ final class UnattachedParentAccessRule implements MultipleNodeTypesRule
 		}
 
 		$body = $node->getAttribute(AccessorCallVisitor::AttributeName);
-		if (
-			!$body instanceof FunctionLike
-			|| !isset(ParentAccessors::methodNames()[$node->name instanceof Node\Identifier ? $node->name->toString() : ''])
-			|| !$this->tracer->judges($body, $scope->getFile())
-		) {
+		if (!$body instanceof FunctionLike || !$this->tracer->judges($body, $scope->getFile())) {
 			return [];
 		}
 
