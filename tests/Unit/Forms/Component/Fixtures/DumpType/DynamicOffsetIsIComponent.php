@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 use function PHPStan\dumpType;
 
-final class DynamicOffsetUnionsChildren extends Control
+final class DynamicOffsetIsIComponent extends Control
 {
 
 	protected function createComponentForm(): Form
@@ -19,7 +19,7 @@ final class DynamicOffsetUnionsChildren extends Control
 
 	public function pick(string $name): void
 	{
-		dumpType($this['form'][$name]); // => Nette\Forms\Controls\TextInput
+		dumpType($this['form'][$name]); // => Nette\ComponentModel\IComponent
 	}
 
 }

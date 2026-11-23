@@ -61,7 +61,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   create, traced into the bodies they call (an override in the asking subclass, every return of a factory, the
   concrete replicator, the children a generated factory's or a builder's form gets in the factory), with or without
   Forms, and nette/forms' factories (`addText()` … `addContainer()`, `addProtection()`) read from a tested model, so the
-  later fields of a large form keep their class; the type a read had before is only narrowed
+  later fields of a large form keep their class; the type a read had before is only narrowed; a read by a computed
+  name (`$c[$name]`, `getComponent($name)`) is the component model's `IComponent` (`IComponent|null` without
+  `$throw`), on forms too, and a form value read by a computed name is `mixed` — shapes are treated as closed, and a
+  computed name may read a component another package added
 - Latte: a `createComponent<Name>()` factory runs where the presenter or control reads the component (`$this['grid']`,
   `getComponent()`), once per path, and in the signal step, so the template variables and filters it sets are defined
   on the paths reading the component before the render
@@ -140,7 +143,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: the component tree is traced on the tracing core: the component model's operations and lazy read
   (`NetteTracing\ComponentTree`) answer a child path's classes, presence, open reasons and read files per class
   (`Component\Tree\ComponentChildren`), which `Component\Tree\ComponentReadTypeResolver` types reads from, with
-  `Component\Type\ComponentTypeNarrowing` for an area's own carriers and `ComponentTreeValueExtension` for
+  `Component\Type\ComponentTypeNarrowing` for an area's own carriers, `Component\Type\DynamicChildRead` for a read by a
+  computed name (also asked by the Forms return type extension, whose union of the known children is gone) and `ComponentTreeValueExtension` for
   invalidation, narrowing the Forms answer, which stays the fallback; the token digest of a source moved
   to `Support\SourceTokenDigest`; the core keeps the fields of objects a domain names
   (`TraceHooks::holdsFields()`) and runs the calls a model makes per path, with arguments and a result that becomes
