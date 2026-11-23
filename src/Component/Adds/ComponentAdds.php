@@ -16,8 +16,10 @@ use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use Throwable;
+use function array_key_exists;
 use function array_slice;
 use function count;
+use function implode;
 use function in_array;
 use function is_int;
 use function is_string;
@@ -25,6 +27,7 @@ use function realpath;
 use function rtrim;
 use function serialize;
 use function sha1;
+use function spl_object_id;
 use function sprintf;
 use function str_replace;
 use function strlen;
@@ -57,8 +60,11 @@ final class ComponentAdds
 
 	private string $root;
 
-	/** @var array<string, array{list<Type>, list<string>}> */
+	/** @var array<int, array{list<Type>, list<string>}> */
 	private array $types = [];
+
+	/** @var array<string, Type|null> */
+	private array $originTypes = [];
 
 	/** @var array<string, list<array{string, list<ParameterReflection>|null}>> */
 	private array $callees = [];
@@ -137,6 +143,10 @@ final class ComponentAdds
 		}
 
 		foreach ($this->index->adds() as $add) {
+			if (count($reasons) > self::MAX_REASONS) {
+				break;
+			}
+
 			$reason = $add->getKind() === ComponentAdd::ADD
 				? $this->addReason($add, $class, $object, $name)
 				: $this->handReason($add, $object, $name);
@@ -146,13 +156,10 @@ final class ComponentAdds
 		}
 
 		$shown = count($reasons) > self::MAX_REASONS
-			? [...array_slice($reasons, 0, self::MAX_REASONS), sprintf(
-				'and %d more',
-				count($reasons) - self::MAX_REASONS,
-			)]
+			? [...array_slice($reasons, 0, self::MAX_REASONS), 'others']
 			: $reasons;
 
-		return $this->answers[$key] = [$shown, sha1(serialize($reasons))];
+		return $this->answers[$key] = [$shown, sha1(serialize($shown))];
 	}
 
 	/**
@@ -268,7 +275,7 @@ final class ComponentAdds
 	 */
 	private function callees(ComponentAdd $add): array
 	{
-		$key = $add->key();
+		$key = $add->getClass() . "\0" . implode("\1", $add->getCallee());
 		if (isset($this->callees[$key])) {
 			return $this->callees[$key];
 		}
@@ -413,7 +420,7 @@ final class ComponentAdds
 	 */
 	private function typeOf(ComponentAdd $add): array
 	{
-		$key = $add->key();
+		$key = spl_object_id($add);
 		if (!isset($this->types[$key])) {
 			$types = [];
 			$exact = [];
@@ -444,11 +451,18 @@ final class ComponentAdds
 	 */
 	private function typeOfOrigin(array $origin, ?string $owner, int $depth): ?Type
 	{
-		try {
-			return $this->resolve($origin, $owner, $depth);
-		} catch (Throwable $e) {
-			return new MixedType();
+		$key = $owner . "\0" . implode("\1", $origin);
+		if (array_key_exists($key, $this->originTypes)) {
+			return $this->originTypes[$key];
 		}
+
+		try {
+			$type = $this->resolve($origin, $owner, $depth);
+		} catch (Throwable $e) {
+			$type = new MixedType();
+		}
+
+		return $this->originTypes[$key] = $type;
 	}
 
 	/**

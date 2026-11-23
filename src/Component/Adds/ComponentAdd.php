@@ -2,8 +2,9 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
-use function serialize;
-
+/**
+ * @phpstan-type AddData array{0: self::ADD|self::HAND, 1: string|null, 2: string, 3: int, 4: list<list<string>>, 5: list<string>, 6: list<string>, 7: int, 8: array<int|string, list<string>>, 9?: string|null}
+ */
 // One first-party site that may add a child to a container (ADD: the receiver's origins and the name, none when it is
 // not a literal or a class constant), or that hands a value that may be an object to a call (HAND: the argument's
 // origins, the callee, the argument's position or name, and the names the call's arguments spell).
@@ -29,8 +30,6 @@ final class ComponentAdd
 
 	private string $member;
 
-	private int $line;
-
 	/** @var list<list<string>> */
 	private array $origins;
 
@@ -48,7 +47,7 @@ final class ComponentAdd
 	private ?string $argumentName;
 
 	/**
-	 * @param array{self::ADD|self::HAND, string|null, string, int, list<list<string>>, list<string>, list<string>, int, array<int|string, list<string>>, 9?: string|null} $data
+	 * @param AddData $data
 	 */
 	public static function fromArray(string $file, array $data): self
 	{
@@ -57,7 +56,6 @@ final class ComponentAdd
 		$add->kind = $data[0];
 		$add->class = $data[1];
 		$add->member = $data[2];
-		$add->line = $data[3];
 		$add->origins = $data[4];
 		$add->name = $data[5];
 		$add->callee = $data[6];
@@ -131,12 +129,6 @@ final class ComponentAdd
 	public function argumentNameAt(int $position, string $parameter): array
 	{
 		return $this->arguments[$position] ?? $this->arguments[$parameter] ?? [];
-	}
-
-	public function key(): string
-	{
-		return $this->file . "\0" . $this->line . "\0" . $this->kind . "\0" . $this->position . "\0"
-			. ($this->argumentName ?? '') . "\0" . serialize($this->callee) . "\0" . serialize($this->origins);
 	}
 
 }

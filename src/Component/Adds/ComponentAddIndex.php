@@ -14,6 +14,9 @@ use function sha1;
 use function sha1_file;
 use function sort;
 
+/**
+ * @phpstan-import-type AddData from ComponentAdd
+ */
 // Every first-party write that may add a child to a container, as plain facts per file: `addComponent()`,
 // `offsetSet()`, an element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a
 // dynamic method call and a callable array that may name either, each with the name it adds (a literal, a class
@@ -62,9 +65,12 @@ final class ComponentAddIndex
 		$this->identity = self::FORMAT_VERSION . '|' . ($phpVersion === null ? '' : $phpVersion->getVersionId());
 	}
 
+	// The facts of a file computed while its parse is at hand, kept for the workers and later runs, not in this process.
 	public function prime(string $file): void
 	{
-		$this->factsOf($file);
+		if (!isset($this->files[$file])) {
+			$this->stored($file);
+		}
 	}
 
 	/**
@@ -121,9 +127,23 @@ final class ComponentAddIndex
 			return $this->files[$file];
 		}
 
+		$stored = $this->stored($file);
+		$adds = [];
+		foreach ($stored[0] as $data) {
+			$adds[] = ComponentAdd::fromArray($file, $data);
+		}
+
+		return $this->files[$file] = [$adds, $stored[1]];
+	}
+
+	/**
+	 * @return array{list<AddData>, list<string>}
+	 */
+	private function stored(string $file): array
+	{
 		$hash = @sha1_file($file);
 		if (!is_string($hash)) {
-			return $this->files[$file] = [[], []];
+			return [[], []];
 		}
 
 		$key = self::CACHE_KEY . sha1($file);
@@ -134,12 +154,8 @@ final class ComponentAddIndex
 			$this->cache->save($key, $variableKey, $stored);
 		}
 
-		$adds = [];
-		foreach ($stored[0] as $data) {
-			$adds[] = ComponentAdd::fromArray($file, $data);
-		}
-
-		return $this->files[$file] = [$adds, $stored[1]];
+		/** @var array{list<AddData>, list<string>} $stored */
+		return $stored;
 	}
 
 	/**
