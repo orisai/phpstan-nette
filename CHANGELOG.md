@@ -164,8 +164,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   component model's operations as its model, a joined name held hop by hop included, and traces the method a scope
   is in (`AttachmentTracer::traceAt()`); `ExistenceCheckMarkingNodeVisitor`
   moved to `Component\Shape`; a tree answer reads the files of the class's ancestors and traits; the adds of
-  first-party code are read ahead per project file and kept per content hash (`Component\Adds`, a
-  `Support\FirstPartyFileReader`), and a judgement on them is a value of `ComponentAddValues`
+  first-party code are read ahead per project file and kept in one cache entry, each file's under its content hash
+  (`Component\Adds`, a `Support\FirstPartyFileReader`, which the pass now tells when every file was read,
+  `finish()`), a judgement resolves them only as it reaches them and reflects only the first-party classes whose
+  declarations may make them a subclass, a trait user or a holder of the factory it asks for (`DeclaredHierarchy`),
+  and it is a value of `ComponentAddValues`
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included
