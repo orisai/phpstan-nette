@@ -65,9 +65,6 @@ final class ComponentAddIndex
 	/** @var array<string, Entry>|null */
 	private ?array $entries = null;
 
-	/** @var list<Declaration>|null */
-	private ?array $declarations = null;
-
 	/**
 	 * @param list<string> $paths
 	 */
@@ -123,18 +120,14 @@ final class ComponentAddIndex
 	 */
 	public function declarations(): array
 	{
-		if ($this->declarations === null) {
-			$declarations = [];
-			foreach ($this->entries() as [, $fileDeclarations]) {
-				foreach ($fileDeclarations as $declaration) {
-					$declarations[] = $declaration;
-				}
+		$declarations = [];
+		foreach ($this->entries() as [, $fileDeclarations]) {
+			foreach ($fileDeclarations as $declaration) {
+				$declarations[] = $declaration;
 			}
-
-			$this->declarations = $declarations;
 		}
 
-		return $this->declarations;
+		return $declarations;
 	}
 
 	/**
@@ -154,7 +147,7 @@ final class ComponentAddIndex
 		return $facts;
 	}
 
-	// Forgets the facts read in this process; the declarations stay.
+	// Forgets the facts read in this process.
 	public function release(): void
 	{
 		$this->stored = null;

@@ -58,6 +58,8 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 		$open = 'The container may hold children the analysis does not name: ';
 		$control = 'Nette\\Application\\UI\\Control';
 		$never = 'No path holds it here, and no factory creates it.';
+		$subclassed = $namespace . 'SubclassedPresenter';
+		$subclass = 'a subclass may declare its factory';
 		$this->analyse(
 			[
 				self::Fixtures . '/ExistencePresenter.php',
@@ -65,8 +67,17 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 				self::Fixtures . '/OutsideAddedPresenter.php',
 				self::Fixtures . '/OutsideAdder.php',
 				self::Fixtures . '/DynamicallyAddedControl.php',
+				self::Fixtures . '/SubclassedPresenter.php',
+				self::Fixtures . '/OverriddenControl.php',
 			],
 			[
+				[
+					"Component 'any' may not exist on {$namespace}OverriddenControl.",
+					12,
+					$open . "the subclass {$namespace}OverridingControl overrides createComponent(); $subclass" . self::check(
+						'any',
+					),
+				],
 				[
 					"Component 'dynamic' may not exist on $dynamic.",
 					12,
@@ -80,6 +91,12 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 					$open . $namespace . 'OutsideAdder::wire() adds it' . self::check('outside'),
 				],
 				[
+					"Component 'own' may not exist on $subclassed.",
+					12,
+					$open . "the subclass {$namespace}SubclassOwnFactory declares createComponentOwn(); $subclass"
+						. self::check('own'),
+				],
+				[
 					"Component 'formed' may not exist on $outside.",
 					13,
 					$open . $namespace . 'OutsideAdder::wire() creates a form adding itself to it' . self::check(
@@ -87,9 +104,22 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 					),
 				],
 				[
+					"Component 'inherited' may not exist on $subclassed.",
+					13,
+					$open . "the subclass {$namespace}SubclassFactoryBase declares createComponentInherited(); "
+						. "the subclass {$namespace}SubclassInheritedFactory declares createComponentInherited(); $subclass"
+						. self::check('inherited'),
+				],
+				[
 					"Component 'nope' may not exist on {$namespace}ExistenceControl.",
 					13,
 					$open . 'a subclass may declare its factory' . self::check('nope'),
+				],
+				[
+					"Component 'traited' may not exist on $subclassed.",
+					14,
+					$open . "the subclass {$namespace}SubclassTraitedFactory declares createComponentTraited(); $subclass"
+						. self::check('traited'),
 				],
 				[
 					"Component 'never' does not exist on $outside.",
