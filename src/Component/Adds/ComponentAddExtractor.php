@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ClosureUse;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -46,11 +47,14 @@ use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Trait_;
+use PhpParser\NodeFinder;
+use ReflectionFunction;
 use function array_filter;
 use function array_pop;
 use function array_reverse;
 use function array_values;
 use function count;
+use function function_exists;
 use function implode;
 use function in_array;
 use function is_array;
@@ -602,7 +606,16 @@ final class ComponentAddExtractor
 			} elseif (
 				($node instanceof AssignRef && $node->var instanceof Variable && $node->var->name === $name)
 				|| (($node instanceof Static_ || $node instanceof Global_) && self::declares($node, $name))
-				|| (($node instanceof List_ || $node instanceof Array_) && self::destructures($node, $name))
+				|| (
+					($node instanceof Assign || $node instanceof AssignRef)
+					&& ($node->var instanceof List_ || $node->var instanceof Array_)
+					&& self::destructures($node->var, $name)
+				)
+				|| (
+					$node instanceof Foreach_
+					&& ($node->valueVar instanceof List_ || $node->valueVar instanceof Array_)
+					&& self::destructures($node->valueVar, $name)
+				)
 			) {
 				$assigned = true;
 				$origins = self::union($origins, [['unknown']]);
@@ -632,10 +645,69 @@ final class ComponentAddExtractor
 		}
 
 		if ($origins === [] && !$assigned) {
-			return [['unknown']];
+			return self::maySetElsewhere($name, $context->getStatements()) ? [['unknown']] : [['none']];
 		}
 
 		return $origins === [] ? [['none']] : $origins;
+	}
+
+	// A variable no statement assigns is undefined, an array once written, unless a call may write it by reference, a
+	// closure capturing it by reference may, or a variable variable, `extract()`, `include` or `eval()` may.
+
+	/**
+	 * @param array<Node> $statements
+	 */
+	private static function maySetElsewhere(string $name, array $statements): bool
+	{
+		return (new NodeFinder())->findFirst($statements, static fn (Node $node): bool => (
+			$node instanceof CallLike && self::mayWriteArgument($node, $name)
+		) || (
+			$node instanceof ClosureUse && $node->byRef && $node->var->name === $name
+		) || (
+			$node instanceof Variable && !is_string($node->name)
+		) || (
+			$node instanceof FuncCall
+			&& $node->name instanceof Name
+			&& in_array(strtolower($node->name->getLast()), ['extract', 'parse_str', 'mb_parse_str'], true)
+		) || $node instanceof Expr\Include_ || $node instanceof Expr\Eval_) !== null;
+	}
+
+	// Whether a call may write the variable through a by-reference parameter: one of PHP's own functions only where
+	// that parameter is by reference, PHP's own reflection telling, any other call wherever the variable is passed.
+	private static function mayWriteArgument(CallLike $call, string $name): bool
+	{
+		$internal = null;
+		if ($call instanceof FuncCall && $call->name instanceof Name) {
+			$function = self::functionName($call->name);
+			foreach ([$function, $call->name->getLast()] as $candidate) {
+				if (function_exists($candidate)) {
+					$reflection = new ReflectionFunction($candidate);
+					$internal = $reflection->isInternal() ? $reflection : null;
+
+					break;
+				}
+			}
+		}
+
+		foreach (self::arguments($call) as $index => $arg) {
+			if ($arg === null || !$arg->value instanceof Variable || $arg->value->name !== $name) {
+				continue;
+			}
+
+			if ($internal === null || $arg->name !== null || $arg->unpack) {
+				return true;
+			}
+
+			$parameters = $internal->getParameters();
+			$parameter = $parameters[$index] ?? ($parameters !== [] && $parameters[count($parameters) - 1]->isVariadic()
+				? $parameters[count($parameters) - 1]
+				: null);
+			if ($parameter !== null && $parameter->isPassedByReference()) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

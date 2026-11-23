@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
+use OriPhpstan\Nette\Support\PackageType;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
@@ -60,6 +61,8 @@ final class ComponentAdds
 
 	private string $root;
 
+	private bool $project;
+
 	/** @var array<int, array{list<Type>, list<string>}> */
 	private array $types = [];
 
@@ -79,10 +82,12 @@ final class ComponentAdds
 		ComponentAddIndex $index,
 		ComponentChildren $children,
 		ReflectionProvider $reflectionProvider,
+		PackageType $packageType,
 		array $firstPartyPaths,
 		string $projectRoot
 	)
 	{
+		$this->project = $packageType->get() === PackageType::PROJECT;
 		$this->index = $index;
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
@@ -479,6 +484,8 @@ final class ComponentAdds
 				return null;
 			case 'this':
 				return $owner === null ? new MixedType() : new ObjectType($owner);
+			case 'trait':
+				return $this->traitUsers($origin[1]);
 			case 'new':
 			case 'type':
 				$class = $this->className($origin[1], $owner);
@@ -540,6 +547,32 @@ final class ComponentAdds
 			default:
 				return new MixedType();
 		}
+	}
+
+	// `$this` of a trait is an object of a class using it, which in a project is one of the first-party classes.
+	private function traitUsers(string $trait): ?Type
+	{
+		if (!$this->project) {
+			return new MixedType();
+		}
+
+		$users = [];
+		foreach ($this->index->classes() as $className) {
+			if (!$this->reflectionProvider->hasClass($className)) {
+				continue;
+			}
+
+			$class = $this->reflectionProvider->getClass($className);
+			foreach ([$class, ...$class->getParents()] as $level) {
+				if (isset($level->getTraits(true)[$trait])) {
+					$users[] = new ObjectType($className);
+
+					break;
+				}
+			}
+		}
+
+		return $users === [] ? null : TypeCombinator::union(...$users);
 	}
 
 	/**

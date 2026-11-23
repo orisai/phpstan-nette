@@ -112,7 +112,11 @@ final class AddContext
 			return ['none'];
 		}
 
-		return $this->class === null || $this->trait ? ['unknown'] : ['this'];
+		if ($this->class === null) {
+			return ['unknown'];
+		}
+
+		return $this->trait ? ['trait', $this->class] : ['this'];
 	}
 
 	/**
