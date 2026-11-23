@@ -2,8 +2,11 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeHolder;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\Tracing\Compose\DomainState;
 use OriPhpstan\Nette\Tracing\Compose\PartitionedState;
+use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use function assert;
 use function ksort;
 use function serialize;
@@ -12,7 +15,7 @@ use const SORT_STRING;
 // The Latte domain on one path: the registries of the template objects it holds - the renderer's own template
 // ('own'), the one a createTemplate() override builds ('created'), templates held in locals or created in place -,
 // what the path registered on any of them ('anywhere') and the renders observed so far.
-final class TemplateTraceState implements PartitionedState
+final class TemplateTraceState implements PartitionedState, ComponentTreeHolder
 {
 
 	public const OWN = 'own';
@@ -32,6 +35,8 @@ final class TemplateTraceState implements PartitionedState
 	/** @var array<string, bool> */
 	private array $sites;
 
+	private ComponentTreeState $tree;
+
 	/**
 	 * @param array<string, TemplateRegistry> $registries
 	 * @param array<int, TemplateObservation> $observations
@@ -41,13 +46,25 @@ final class TemplateTraceState implements PartitionedState
 		array $registries,
 		TemplateRegistry $creation,
 		array $observations = [],
-		array $sites = []
+		array $sites = [],
+		?ComponentTreeState $tree = null
 	)
 	{
 		$this->registries = $registries;
 		$this->creation = $creation;
 		$this->observations = $observations;
 		$this->sites = $sites;
+		$this->tree = $tree ?? ComponentTreeState::empty()->withParent(ValueId::ENTRY, ComponentTreeState::LATER);
+	}
+
+	public function getComponentTree(): ComponentTreeState
+	{
+		return $this->tree;
+	}
+
+	public function withComponentTree(ComponentTreeState $tree): self
+	{
+		return new self($this->registries, $this->creation, $this->observations, $this->sites, $tree);
 	}
 
 	// What every template createTemplate() returns starts with: the registrations of the override.
@@ -75,7 +92,7 @@ final class TemplateTraceState implements PartitionedState
 		$registries = $this->registries;
 		$registries[$identity] = $registry;
 
-		return new self($registries, $this->creation, $this->observations, $this->sites);
+		return new self($registries, $this->creation, $this->observations, $this->sites, $this->tree);
 	}
 
 	public function withObservation(TemplateObservation $observation): self
@@ -83,7 +100,7 @@ final class TemplateTraceState implements PartitionedState
 		$observations = $this->observations;
 		$observations[$observation->getId()] = $observation;
 
-		return new self($this->registries, $this->creation, $observations, $this->sites);
+		return new self($this->registries, $this->creation, $observations, $this->sites, $this->tree);
 	}
 
 	// A lifecycle site (LatteTraceHooks::getSites()) the path ran.
@@ -96,7 +113,7 @@ final class TemplateTraceState implements PartitionedState
 		$sites = $this->sites;
 		$sites[$key] = true;
 
-		return new self($this->registries, $this->creation, $this->observations, $sites);
+		return new self($this->registries, $this->creation, $this->observations, $sites, $this->tree);
 	}
 
 	// The lifecycle sites the path ran, true where every path joined into it did.
@@ -182,7 +199,10 @@ final class TemplateTraceState implements PartitionedState
 			$sites[$key] = ($this->sites[$key] ?? false) && ($other->sites[$key] ?? false);
 		}
 
-		return new self($registries, $this->creation, $this->observations + $other->observations, $sites);
+		$tree = $this->tree->joinedWith($other->tree, $reason);
+		assert($tree instanceof ComponentTreeState);
+
+		return new self($registries, $this->creation, $this->observations + $other->observations, $sites, $tree);
 	}
 
 }

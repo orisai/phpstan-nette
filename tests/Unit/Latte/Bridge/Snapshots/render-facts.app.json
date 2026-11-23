@@ -11404,7 +11404,7 @@
                     {
                         "kind": "setView",
                         "phase": "signal",
-                        "effectiveness": "maybe",
+                        "effectiveness": "yes",
                         "line": 16,
                         "argument": "closureSaved"
                     }
@@ -11434,7 +11434,7 @@
             {
                 "kind": "setView",
                 "phase": "signal",
-                "effectiveness": "maybe",
+                "effectiveness": "yes",
                 "line": 16,
                 "argument": "closureSaved"
             },
@@ -11605,9 +11605,7 @@
                 "lateTags": []
             }
         ],
-        "renderTargetOpeners": [
-            "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\FormCallbackViewPresenter::createComponentEditForm()"
-        ],
+        "renderTargetOpeners": [],
         "endContexts": [],
         "lifecycleTraced": false,
         "unsentSetups": []

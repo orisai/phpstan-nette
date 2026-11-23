@@ -1426,7 +1426,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		$facts = $this->walk()->factsFor(FormCallbackViewPresenter::class);
 
 		self::assertSame([
-			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SIGNAL, MutationFact::EFFECTIVE_MAYBE, 16, 'closureSaved'],
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SIGNAL, MutationFact::EFFECTIVE_YES, 16, 'closureSaved'],
 			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SIGNAL, MutationFact::EFFECTIVE_YES, 24, 'saved'],
 		], self::mutationTuples($facts->getMutations()));
 

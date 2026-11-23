@@ -8,11 +8,14 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use ReflectionClass;
 use ReflectionMethod;
+use function lcfirst;
 use function realpath;
+use function sort;
 use function strlen;
 use function strncmp;
 use function strpos;
 use function strtolower;
+use function substr;
 use function substr_count;
 use function trait_exists;
 
@@ -129,6 +132,32 @@ final class ComponentTree
 		return $factory === Certainty::HAPPENS
 			? self::FACTORY
 			: ($factory === Certainty::NEVER ? self::NO_FACTORY : self::OVERRIDDEN);
+	}
+
+	// The children a class declares a factory of (`createComponent<Name>()`), by name.
+
+	/**
+	 * @param ReflectionClass<covariant object> $class
+	 * @return list<string>
+	 */
+	public static function factoryNames(ReflectionClass $class): array
+	{
+		$names = [];
+		foreach ($class->getMethods() as $method) {
+			if ($method->isStatic() || strlen($method->getName()) <= strlen('createComponent')) {
+				continue;
+			}
+
+			$name = lcfirst(substr($method->getName(), strlen('createComponent')));
+			$factory = ContainerLazyRead::factoryMethodFor($name);
+			if ($factory !== null && strtolower($factory) === strtolower($method->getName())) {
+				$names[] = $name;
+			}
+		}
+
+		sort($names);
+
+		return $names;
 	}
 
 	// A name a lazy read resolves hop by hop (`a-b`), which this model does not split.

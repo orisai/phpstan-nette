@@ -1440,7 +1440,8 @@ invalidation in either cache. Per-template customs use the separate direct depen
 described above, not this salt.
 
 `LatteCodeVersion` digests every `.php` file under the packages listed in
-`LatteCodeVersion::SALTED_PACKAGES` (`src/Latte/`, the component shape vocabulary `src/Component/Shape/`, the tracing
+`LatteCodeVersion::SALTED_PACKAGES` (`src/Latte/`, the component shape vocabulary `src/Component/Shape/` and the
+nette/component-model tables `src/Component/Model/` the component tree reads, the tracing
 core `src/Tracing/` and the Nette lifecycle model `src/NetteTracing/`, which shape the persisted render facts, and the
 `src/Configuration/` base and `src/Support/`)
 plus the installed `phpstan/phpstan`, `latte/latte`, `nette/application`, `nette/forms` and `nette/caching`
