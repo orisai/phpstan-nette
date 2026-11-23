@@ -1307,7 +1307,7 @@ method name — makes an unguarded literal read possibly missing (`possiblyNoSuc
 
 | What is checked or typed                                                      | Error identifier                                  | Notes                                                   |
 |-------------------------------------------------------------------------------|---------------------------------------------------|---------------------------------------------------------|
-| Component which does not exist                                                | `orisai.nette.component.noSuchComponent`           | only on a fully known shape                             |
+| Component which does not exist                                                | `orisai.nette.component.noSuchComponent`           | only on a fully known shape; a value read is a missing value |
 | Component which may not exist, on an open shape                               | `orisai.nette.component.possiblyNoSuchComponent`   | the tip says why the shape is open                      |
 | Value of an unknown type                                                      | `orisai.nette.forms.partiallyUnknown`              | the tip says why                                        |
 | Component path with an empty segment (`$form['a--b']`)                        | `orisai.nette.component.shapeInvalidComponentName` | Nette throws                                            |
@@ -1321,7 +1321,7 @@ method name — makes an unguarded literal read possibly missing (`possiblyNoSuc
 | `getControlPart()`/`getLabelPart()` with a key the choice control lacks      | `orisai.nette.forms.unknownChoiceItem`             | nette/forms 3.3 throws; only with known items           |
 | Form values not mappable to the mapped type                                   | `orisai.nette.forms.mappedTypeWrite`               | missing property, required member unset, type mismatch  |
 | Mapping outside a validated context the unconverted values fail              | `orisai.nette.forms.possiblyMappedTypeWrite`       | `TypeError`; take the array or `ArrayHash` values       |
-| A form field read where it is or may be missing from the values              | `orisai.nette.forms.missingValue`, `orisai.nette.forms.possiblyMissingValue` | `ArrayHash`, array, mapped object; guarded by `isset()`, `??`, a check before the read, `isSubmittedBy()` |
+| A form field read where it is or may be missing from the values, a name the form has no field of included | `orisai.nette.forms.missingValue`, `orisai.nette.forms.possiblyMissingValue` | `ArrayHash` (property and offset), array, mapped object; possibly on an open shape; guarded by `isset()`, `??`, a check before the read, `isSubmittedBy()` |
 | Mapped value the PHPDoc type of the property or parameter forbids            | `orisai.nette.forms.mappedTypePhpDocWrite`         | Nette checks only the native type                       |
 | `getValues()` in a rule callback                                             | `orisai.nette.forms.getValuesDuringValidation`     | throws; use `getUntrustedValues()`                      |
 | `getValues()` in an `onError` handler, or one also registered elsewhere      | `orisai.nette.forms.getValuesInvalidForm`, `orisai.nette.forms.possiblyGetValuesInvalidForm` | warns on an invalid form; `onValidate` is the possible variant |

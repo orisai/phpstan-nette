@@ -24,22 +24,22 @@ final class InferenceUnknownRuleTest extends InferenceRuleTest
 			[__DIR__ . '/Fixtures/Rule/UnknownAccess.php'],
 			[
 				[
-					"Form value 'nope' may not exist.",
+					"Form component 'nope' may not exist.",
 					17,
 					'The form shape is open. Form shape opened by: dynamic_name',
 				],
 				[
-					"Form value 'nope' may not exist.",
+					"Form component 'nope' may not exist.",
 					26,
 					'The form shape is open. Form shape opened by: extension_method',
 				],
 				[
-					"Form value 'nope' may not exist.",
+					"Form component 'nope' may not exist.",
 					36,
 					'The form shape is open. Form shape opened by: dynamic_name,extension_method',
 				],
 				[
-					"Form value 'nope' does not exist.",
+					"Form component 'nope' does not exist.",
 					59,
 				],
 				[

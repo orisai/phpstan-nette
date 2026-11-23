@@ -106,7 +106,7 @@ final class ComponentPathAccess
 		$form['a-x'];
 	}
 
-	// CP-09: Form value 'nope-x' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent]
+	// CP-09: Form component 'nope-x' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent]
 	// (tip: Form shape opened by: dynamic_name) — the same missing intermediate as CP-01 on an OPEN
 	// shape degrades to the openness message, exactly as the un-joined $form['nope'] does
 	public function cp09(string $dynamic): void
@@ -280,7 +280,7 @@ final class ComponentPathAccess
 		$form['outer-save'];
 	}
 
-	// CP-24: Form value 'outer-a' does not exist. [orisai.nette.component.noSuchComponent] — the separator carries
+	// CP-24: no error of this rule on the VALUES read (a missing value, FormValueReadRule's: UnknownValueReads) — the separator carries
 	// no meaning at all on the VALUES axis: $values is a data hash keyed by one component's own name,
 	// not a component tree, so the very spelling the line above resolves as a nested COMPONENT is
 	// looked up literally here and found absent. A values key can never itself contain a separator

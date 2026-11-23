@@ -36,10 +36,6 @@ final class InferenceExistenceCheckRuleTest extends InferenceRuleTest
 					75,
 				],
 				[
-					"Form value 'save' does not exist.",
-					118,
-				],
-				[
 					"Form component 'nope' does not exist.",
 					154,
 				],

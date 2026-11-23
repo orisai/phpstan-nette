@@ -11,11 +11,12 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:128:Dumped type: Nette\Utils
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:129:Form field 'title' may be missing from the values: reading it warns and gives null.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:130:Parameter #1 (mixed) of echo cannot be converted to string.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:132:Form field 'title' may be missing from the values array.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:133:Offset 'anything' might not exist on array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:133:Form field 'anything' may be missing from the values array.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:133:Parameter #1 (mixed) of echo cannot be converted to string.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:134:Form field extra has no matching property on mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:134:Form field lines has no matching property on mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:135:Property Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto::$title may be uninitialized: form field 'title' may be missing from the values, and reading it throws.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:136:Property Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto::$code may be uninitialized: form field 'code' may be missing from the values, and reading it throws.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:137:Dumped type: mixed
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:138:Dumped type: mixed
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:139:Dumped type: mixed
@@ -50,7 +51,7 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:228:Dumped type: Nette\Compo
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:230:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:235:Dumped type: mixed
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:268:Dumped type: Nette\ComponentModel\IComponent
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:268:Form value 'code' may not exist.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:268:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:270:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:274:Dumped type: mixed~null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:278:Dumped type: Nette\ComponentModel\IComponent

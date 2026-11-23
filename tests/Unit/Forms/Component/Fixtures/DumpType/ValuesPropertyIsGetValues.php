@@ -30,7 +30,7 @@ final class ValuesPropertyIsGetValues extends Control
 		dumpType($form->values); // => Nette\Utils\ArrayHash{name: non-empty-string, agree: bool}
 		$values = $form->values;
 		$values->extra = 1;
-		self::read($values->absent); // !! Form value 'absent' does not exist.
+		self::read($values->absent); // !! Form field 'absent' is missing from the values: reading it warns and gives null.
 	}
 
 	public function unbound(Form $form): void
