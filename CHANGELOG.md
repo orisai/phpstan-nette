@@ -50,8 +50,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: a read of a child no path holds (`$this['x']`, `getComponent('x')`) on a presenter or control is
   reported from the component tree — certain where the method creates the container, possible where the child is
   held on some paths only or the container may hold children the analysis does not name (a later method, a subclass,
-  a dynamic name), guarded by `isset()`, `offsetExists()` and a checked `getComponent('x', false)`, and an `isset()`
-  whose answer the tree proves (always with a factory, never on a container the method creates); the existence
+  a dynamic name), certain on a class no first-party code can add the child to (every add, handing and subclass
+  factory of the project indexed, named in the tip where one may), guarded by `isset()`, `offsetExists()` and a
+  checked `getComponent('x', false)`, and an `isset()` whose answer the tree proves (always with a factory, never on a
+  container the method creates or on a class nothing adds the child to); the existence
   findings of forms share the identifiers (`orisai.nette.component.noSuchComponent`,
   `orisai.nette.component.possiblyNoSuchComponent`, `orisai.nette.component.constantExistenceCheck`,
   `orisai.nette.component.shapeInvalidComponentName`)
@@ -161,7 +163,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   on some paths only is `maybe`; the attachment trace records what each read of a named child finds and runs the
   component model's operations as its model, a joined name held hop by hop included, and traces the method a scope
   is in (`AttachmentTracer::traceAt()`); `ExistenceCheckMarkingNodeVisitor`
-  moved to `Component\Shape`; a tree answer reads the files of the class's ancestors and traits
+  moved to `Component\Shape`; a tree answer reads the files of the class's ancestors and traits; the adds of
+  first-party code are read ahead per project file and kept per content hash (`Component\Adds`, a
+  `Support\FirstPartyFileReader`), and a judgement on them is a value of `ComponentAddValues`
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included

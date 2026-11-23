@@ -190,9 +190,11 @@ is judged from the component tree (`ComponentExistenceRule`), as the read runs: 
 2. **The class.** Otherwise the receiver's class is asked (`ComponentChildren::childOf()`, `$this` through literal
    names as one path, so `$this['grid']['inner']` asks `grid-inner` of the presenter): what its constructor and the
    factories leave. The class's own map is open after its constructor (a later method, a lifecycle step, an outside
-   `addComponent()` may add a child), so a factory-less name the constructor does not add is `possiblyNoSuchComponent`
-   with that reason, never certain, until the outside adds are indexed (see the follow-ups). A class that is not
-   final may get the factory from a subclass, which the tip says.
+   `addComponent()` may add a child); for a single name whose only openness is that, the adds of first-party code
+   decide ([below](#outside-adds)): where nothing can add the name to an object of the class, the read is judged as
+   if the map closed after the constructor, so a factory-less name the constructor does not add is
+   `noSuchComponent`, and otherwise `possiblyNoSuchComponent` names in the tip what may add it. A class that is not
+   final may get the factory from a subclass outside first-party code in a library, which the tip says.
 
 The class answers first, and only a read it does not prove present asks the trace of the body, which costs a trace
 per body: a child the constructor adds and the body itself removes before reading it is therefore not reported (an
@@ -213,6 +215,57 @@ is not narrowed to one; a guarded read narrows to the child's class. phpstan-net
 still finds the factory (`$this['Grid']` is `createComponentGrid()`'s return type, as PHP's method names ignore case),
 although the read throws at runtime; the tree does not widen it.
 
+### Outside adds
+
+`Component\Adds\ComponentAddIndex` keeps, per project file (`%paths%`), plain facts of every write that may add a
+child to a container, anywhere in the file (methods, closures, functions, the top level): `addComponent()`,
+`offsetSet()`, an element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a
+dynamic method call and a callable array that may name either; each with the name it spells (a literal, a class
+constant, or none) and where its receiver may come from (`$this`, a `new`, a declared type, a property, a call's
+declared result, a child of `$this`, an element, an iterated value, or unknown). It also keeps every argument that may
+be an object handed to a call, with the callee, and the classes the file declares. The read-ahead pass hands it every
+first-party file (`ComponentAddsReader`, a `Support\FirstPartyFileReader`); the facts are kept in PHPStan's cache
+directory under the file's content hash (`ComponentAddIndex::FORMAT_VERSION` and the PHP version salt them).
+
+`ComponentAdds` answers, for a class C and a name N, what may add N to an object that may be of C after its
+constructor, resolving the facts on demand through reflection (declared types, PHPDoc included) and, for a child of
+`$this`, `Component\Tree\ComponentChildren`:
+
+- an add of N, or of a name that is no literal, whose receiver may be of C (an ancestor or a subtype of C; an object a
+  `new` creates only when its class is C or a subclass); an add to `$this` in the constructor of C or an ancestor is
+  the construction the tree traced and does not count, one in a closure there does;
+- an object that may be of C handed to code the index does not read: a constructor, method or function outside
+  first-party code and outside nette/* whose parameter accepts C, a call it cannot resolve (a dynamic call, a method a
+  class does not declare), and nette/application's form constructor, which adds the form to the container it is
+  given under the name it is given (`new Form($this, 'name')`). PHP's own functions and classes add nothing, but a
+  closure bound to the object (`Closure`) and reflection count as handing it. "Handed" is decided at the call, by the
+  argument's type: an object stored somewhere first (an array, a property of another object) and reached by unread
+  code later is not followed;
+- a first-party subclass declaring `createComponent<N>()` or overriding `createComponent()`;
+- an ancestor or trait of C outside first-party code and nette/*, whose methods may add to the object itself.
+
+`ComponentAddsRuntimeParityTest` pins on the installed lines that an element write adds under the name it spells, one
+without a name under the child's own name, that the form constructor adds itself, that `setParent()` alone adds
+nothing, and that no other method of nette/component-model, nette/application and nette/forms adds a child to a
+container it is handed.
+
+The rule asks it where the tree's only reason is `LATER` (`ChildAnswer::getPresenceIfClosed()`, a single name):
+nothing found, the presence is the one the constructor leaves, and the subclass reason stays only for a class that is
+not final in a library (`Support\PackageType`, following the ruling on uncalled public methods: in a project nothing
+outside first-party code can extend the class); something found, the tip names up to three (class and method, or a
+function's or script's file) and "others". An anonymous class is not asked: it is known only where its declaration is
+analysed, not in the coordinator validating the result cache, so its value would differ there. The answer is a value
+(`ComponentAddValues`, a `ResultCacheValueExtension` keyed by class and name, valued by the reasons shown and the
+package type): an add appearing in a file the reading file never read, its removal, or a subclass declaring the
+factory re-analyses the reading file (`ComponentAddsInvalidationTest`, cold equals warm).
+
+`constantExistenceCheck` follows: `isset($this['nope'])` where nothing can add `nope` never holds.
+
+On `tests/Unit` as one project (1,596 files) the index holds 15,052 facts (5.9 MB serialised; 7,533 of them PHPUnit's
+static assertions); a parallel analysis with warm library caches took 4.33–4.36 s before and 4.50–4.54 s after, the
+largest worker 179 → 222 MB, the coordinator unchanged; on a generated application of 150 presenters (consumer-like
+factories and grids) 2.91–2.96 s before and 2.93–3.00 s after.
+
 ### `orisai.nette.component.possiblyNoSuchComponent`
 
 > Component 'conditional' may not exist on App\Presenters\HomePresenter.
@@ -228,7 +281,8 @@ for a field an open form shape does not know (formerly `orisai.nette.forms.unkno
 
 `isset($c['x'])` and `$c->offsetExists('x')` run the lazy read themselves, so a check the same judgement answers is
 constant: always true where the child is held after it on every path — a `createComponent<Name>()` factory makes it so —
-and never true where no path holds it on a closed container (a container the method creates). A check the tree answers
+and never true where no path holds it on a closed container (a container the method creates) or on a class nothing
+can add it to ([outside adds](#outside-adds)). A check the tree answers
 `maybe` is the user's guard and is silent. Forms keep their own check (`FormExistenceCheckConstantRule`), under the same
 identifier.
 
@@ -253,8 +307,9 @@ followed into its body on the class its receiver declares; when the body cannot 
 interface) its result is an open container of the class the call declares, so the children the factory adds to it
 are known. A child whose object the trace still does not know is of the classes its factory declares (PHPDoc
 included), and what it holds is read for those classes. After the constructor the class's own map is open (a later
-method may add a child), so a name with no factory and no add in the constructor is `maybe`, never `never`; a
-container the trace keeps in sight (one a factory creates) is closed, and a child removed from it is `never`.
+method may add a child), so a name with no factory and no add in the constructor is `maybe`, never `never` (the
+answer also gives the presence the constructor leaves, which the existence rule takes where nothing else can add the
+name, [outside adds](#outside-adds)); a container the trace keeps in sight (one a factory creates) is closed, and a child removed from it is `never`.
 
 nette/forms is read from a tested model ([tracing.md](tracing.md#the-component-tree), `Component\Model\FormFactories`):
 `$form->addSelect('kind')` adds a `SelectBox` named `kind` and returns it, `addContainer('box')` a closed container,
@@ -324,8 +379,11 @@ presenter is an append to the class the tree answers for the presenter's `grid`,
 - A receiver whose class the call's receiver does not declare through `$this`, a property or a method chain (a local
   variable, a parameter) is not followed into for a container it may create.
 - Existence is judged from the tree for every container but a form (`ComponentExistenceRule`); inside forms the Forms
-  shape decides. The class's own map stays open after its constructor, so a factory-less name read on `$this` is
-  possible, never certain (outside adds are not indexed yet).
+  shape decides. A factory-less name read on `$this` is certain only where no first-party code can add it
+  ([outside adds](#outside-adds)): an add to a parameter (a constructor forwarding `$parent` to a vendor grid) counts
+  for every class the parameter's type admits, as no call index tells which objects the callers pass; an object
+  reaching unread code through an array or a property of another object, and a callee writing into a by-reference
+  argument, are not followed; a path of more than one name and an anonymous class keep the open answer.
 
 ## The nullable return types that are not nullable
 
