@@ -2,6 +2,8 @@
 
 namespace OriPhpstan\Nette\Forms\Component;
 
+use Nette\Application\UI\Form as UiForm;
+use Nette\Forms\Form as NetteForm;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
@@ -34,6 +36,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
+use function array_replace;
 use function count;
 use function in_array;
 use function is_string;
@@ -156,9 +159,13 @@ final class ConstructorFormShapeResolver
 		/** @var array<string, string> $locals */
 		$locals = [];
 		$open = false;
+		$inherited = null;
 
 		foreach ($node->getStmts() ?? [] as $stmt) {
 			if ($this->isParentConstructorCall($stmt)) {
+				$inherited = $this->parentConstructorShape($classReflection);
+				$open = $open || $inherited === null || $inherited->getUnknown()->hasUnknown();
+
 				continue;
 			}
 
@@ -182,8 +189,22 @@ final class ConstructorFormShapeResolver
 		}
 
 		$slots = [];
+		$componentTypes = [];
+		$componentTypePresence = [];
 		foreach ($controls as $name => $resolution) {
+			// A control with no value (a button) is still a component the form holds: without it a closed shape
+			// proves its read missing.
 			if ($resolution->getKind() === ControlValueResolution::KIND_OMITTED) {
+				$class = $resolution->getControlClass();
+				if ($class === null) {
+					$open = true;
+
+					continue;
+				}
+
+				$componentTypes[$name] = $class;
+				$componentTypePresence[$name] = Certainty::HAPPENS;
+
 				continue;
 			}
 
@@ -207,15 +228,19 @@ final class ConstructorFormShapeResolver
 			);
 		}
 
+		if ($inherited !== null) {
+			$slots = array_replace($inherited->getSlots(), $slots);
+			$componentTypes = array_replace($inherited->getComponentTypes(), $componentTypes);
+			foreach ($inherited->getComponentTypes() as $name => $class) {
+				$componentTypePresence[$name] ??= $inherited->componentTypePresence($name);
+			}
+
+			$open = $open || $inherited->getContainers() !== [] || $inherited->getReplicators() !== [];
+		}
+
 		$unknown = $open ? new UnknownInfo([UnknownReason::CONSTRUCTOR_BUILD]) : new UnknownInfo();
 
-		// componentTypes stays empty here, so the presence axis beside it is vacuously complete rather
-		// than unpopulated: the KIND_OMITTED arm above `continue`s without recording the button at all,
-		// which is why a constructor-built form answers nothing about its submit on either axis. Giving
-		// this resolver a componentTypes channel is a separate change with its own absence-reporting
-		// consequences (FormShapeUnknownAccessRule reads componentTypes to stay SILENT), not a
-		// threading gap in this one.
-		return new FormShape($fqcn, $slots, [], [], $unknown, []);
+		return new FormShape($fqcn, $slots, [], [], $unknown, [], [], [], $componentTypes, $componentTypePresence);
 	}
 
 	/**
@@ -481,6 +506,26 @@ final class ConstructorFormShapeResolver
 		}
 
 		return $this->methodLocator->locate($constructor);
+	}
+
+	/**
+	 * What the parent constructor adds before the rest of the body runs: nothing for Nette's own form constructors
+	 * called without arguments, the shape of a constructor this resolver reads, otherwise unknown (null).
+	 */
+	private function parentConstructorShape(ClassReflection $classReflection): ?FormShape
+	{
+		$parent = $classReflection->getParentClass();
+		if ($parent === null || !$parent->hasConstructor()) {
+			return FormShape::empty('\\' . $classReflection->getName());
+		}
+
+		// Nette's own form constructors add no child but the tracker of a named form, which the existence rules know.
+		$declaring = $parent->getConstructor()->getDeclaringClass()->getName();
+		if ($declaring === UiForm::class || $declaring === NetteForm::class) {
+			return FormShape::empty('\\' . $classReflection->getName());
+		}
+
+		return $this->resolve($declaring);
 	}
 
 	private function isParentConstructorCall(Node $stmt): bool

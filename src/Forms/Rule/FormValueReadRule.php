@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\SubmitterContext;
 use OriPhpstan\Nette\Forms\Component\ValuesOrigin;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Type\FormMappedValuesType;
 use OriPhpstan\Nette\Forms\Type\FormValuesObjectShapeType;
 use PhpParser\Node;
@@ -24,6 +25,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\Constant\ConstantStringType;
 use function implode;
+use function in_array;
 use function sprintf;
 
 /**
@@ -246,7 +248,12 @@ final class FormValueReadRule implements Rule
 			return null;
 		}
 
-		if (!$shape->getUnknown()->hasUnknown()) {
+		$reasons = $shape->getUnknown()->getReasons();
+		if (in_array(UnknownReason::REGISTERED_OUTSIDE_FACTORY, $shape->getUnknown()->getNameReasons(), true)) {
+			$reasons[] = UnknownReason::REGISTERED_OUTSIDE_FACTORY;
+		}
+
+		if ($reasons === []) {
 			return [true, [sprintf("The form has no field '%s'.", $name)]];
 		}
 
@@ -255,7 +262,7 @@ final class FormValueReadRule implements Rule
 			[
 				sprintf(
 					'The form may have fields the analysis does not know, its shape is opened by: %s.',
-					implode(',', $shape->getUnknown()->getReasons()),
+					implode(',', $reasons),
 				),
 			],
 		];

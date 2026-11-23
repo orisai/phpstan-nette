@@ -57,6 +57,7 @@ final class Receivers
 			  email: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  message: Nette\Forms\Controls\TextArea<bool|float|int|string|Stringable|null, string>,
 			  name: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  send: Nette\Forms\Controls\SubmitButton,
 			}
 			OUTPUT);
 	}

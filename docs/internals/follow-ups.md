@@ -74,6 +74,12 @@ The allowed directions and the rules pinning them are in the [architecture overv
   - An unguarded literal name on an open shape is `possiblyNoSuchComponent` in the builder, its handlers and other
     methods. Not judged: a helper's form parameter where the call hands it a local variable (`$this->process($form)`
     in `DynamicForm::processBuilt()`), the parameter shape resolving only from a component read as the argument.
+  - Certain findings on a component read the guard pins as complete although code may have run in between:
+    `MCallbackInvocationTiming` (`viaLater`, a callback proven to run later is left out of the shape) and
+    `MEventStoredCallbackSpellings` (`viaHandler`, added by an event handler) are certain in another method of the
+    class; whether that method can run after the callback or the handler is not traced.
+  - A form class built in a trait method, a non-private helper or a static factory, and a form a generated factory
+    creates, keeps an open shape in its handlers (possibly tier) instead of the full one.
   - A literal read on a `Nette\Application\UI\Multiplier` row is `possiblyNoSuchComponent` on nette/application 3.2+
     and not reported on 3.1 (`DynamicMethodGuards::handleItem()`; the two expected files differ there); at runtime the
     factory creates any row, so neither is wrong, but the lines disagree.

@@ -12,12 +12,15 @@ use OriPhpstan\Nette\Forms\Component\ValuesOrigin;
 use OriPhpstan\Nette\Forms\Shape\ComponentPathWalk;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
+use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesObjectShapeType;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
@@ -40,6 +43,8 @@ use function is_string;
  */
 final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 {
+
+	private const TRACKER_NAME = '_form_';
 
 	private bool $enabled;
 
@@ -149,6 +154,15 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	// typed by its class alone — an event handler's parameter, a component read in another method.
 	private function componentShape(Expr $receiver, Expr $read, Type $base, Scope $scope): ?FormShape
 	{
+		$shape = $this->resolvedShape($receiver, $read, $base, $scope);
+
+		return $shape !== null && $this->capturedByClosure($receiver, $read, $scope)
+			? $shape->withUnknownReason(UnknownReason::DEFERRED_READ)
+			: $shape;
+	}
+
+	private function resolvedShape(Expr $receiver, Expr $read, Type $base, Scope $scope): ?FormShape
+	{
 		if ($base instanceof FormShapeType) {
 			return $base->getFormShape();
 		}
@@ -165,6 +179,36 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		$assign = ValuesOrigin::lastAssignBefore($this->model, $receiver, $read, $scope);
 
 		return $assign === null ? null : $this->model->resolveFormShapeFromExpression($assign->expr, $scope);
+	}
+
+	private function capturedByClosure(Expr $receiver, Expr $read, Scope $scope): bool
+	{
+		if (!$receiver instanceof Variable || !is_string($receiver->name) || $receiver->name === 'this') {
+			return false;
+		}
+
+		$function = $this->model->enclosingFunctionAt($read, $scope);
+		if ($function instanceof Closure) {
+			foreach ($function->uses as $use) {
+				if ($use->var->name === $receiver->name) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		if (!$function instanceof ArrowFunction) {
+			return false;
+		}
+
+		foreach ($function->getParams() as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $receiver->name) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/** @return list<IdentifierRuleError> */
@@ -278,8 +322,14 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			];
 		}
 
-		// A value read of a name the shape lacks is a missing value, FormValueReadRule's.
-		if ($isValues || isset($shape->getContainers()[$name]) || isset($shape->getReplicators()[$name])) {
+		// A value read of a name the shape lacks is a missing value, FormValueReadRule's. A form constructed with a name
+		// holds Nette's tracker, which no shape lists.
+		if (
+			$isValues
+			|| $name === self::TRACKER_NAME
+			|| isset($shape->getContainers()[$name])
+			|| isset($shape->getReplicators()[$name])
+		) {
 			return [];
 		}
 
