@@ -171,8 +171,8 @@ Next, in order:
     the receiver's possible classes), no first-party subclass declares the factory (or the class is final), and no
     unreadable `createComponent()` override exists. The value is a digest per class, a `ResultCacheValueExtension` in
     the pattern of `EventHandlerValues`; until it exists, `LATER` keeps every factory-less read on `$this` possible;
-  - *constant existence checks* for presenters and controls (`isset($this['x'])` always true with a factory, never
-    on a closed set) are the Forms rule's only;
+  - *constant existence checks* on `$this` are never "never" (the class's map stays open after its constructor) and
+    a joined `isset($this['a']['b'])` is answered only when the outer hop is certain;
   - *forms on the tree*: the Forms shape decides inside forms; an unguarded specific name on an open shape whose
     reason is a lost field, and `getComponent('code')` on an open shape, are still silent (the dynamic-forms ruling
     wants them reported, possibly tier);

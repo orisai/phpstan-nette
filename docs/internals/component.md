@@ -214,6 +214,16 @@ trace does not name — added under a dynamic name, handed to code the analysis 
 `createComponent()` override, a later method or a subclass. The tip says which. It is also the Forms rule's identifier
 for a field an open form shape does not know (formerly `orisai.nette.forms.unknownAccess`).
 
+### `orisai.nette.component.constantExistenceCheck`
+
+> Component 'grid' in isset() always exists on App\Presenters\HomePresenter.
+
+`isset($c['x'])` and `$c->offsetExists('x')` run the lazy read themselves, so a check the same judgement answers is
+constant: always true where the child is held after it on every path — a `createComponent<Name>()` factory makes it so —
+and never true where no path holds it on a closed container (a container the method creates). A check the tree answers
+`maybe` is the user's guard and is silent. Forms keep their own check (`FormExistenceCheckConstantRule`), under the same
+identifier.
+
 ### Guards
 
 `isset($c['x'])`, `$c['x'] ?? …`, `empty($c['x'])` mark the read as an existence check (`ExistenceCheckMarkingNodeVisitor`,

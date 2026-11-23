@@ -23,6 +23,8 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 
 	private const Fixtures = __DIR__ . '/../../Doubles/Component/Existence';
 
+	private const RUNS_FACTORY = 'The check runs the factory itself, so it holds the component afterwards on every path.';
+
 	protected function getRule(): Rule
 	{
 		$tracer = self::getContainer()->getService('orisai.nette.component.attachmentTracer');
@@ -77,6 +79,13 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 					91,
 					"No path holds it here, and $control declares no createComponentInner().",
 				],
+				["Component 'grid' in isset() always exists on $presenter.", 102, self::RUNS_FACTORY],
+				[
+					"Component 'none' in isset() never exists on $control.",
+					107,
+					'No path holds it here, and no factory creates it.',
+				],
+				["Component 'grid' in offsetExists() always exists on $presenter.", 111, self::RUNS_FACTORY],
 			],
 		);
 	}

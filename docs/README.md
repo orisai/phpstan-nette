@@ -1323,6 +1323,7 @@ The shape of a form — its children, their classes and values — is inferred w
 | `action*()`, `render*()`, `handle*()` returning a value                       | `orisai.nette.component.magicMethodReturnType`     | must return `void` or `never`; `component.enabled`      |
 | A child read by name (`$this['x']`, `getComponent('x')`) no path holds, on a presenter or control | `orisai.nette.component.noSuchComponent` | throws; certain where the method creates the container; forms answer from their shape; `component.enabled` |
 | The same where it is held on some paths only, or the container may hold children not known | `orisai.nette.component.possiblyNoSuchComponent` | the tip says why (a later method, a subclass, a dynamic name); guarded by `isset()`, `offsetExists()`, `getComponent('x', false)` checked |
+| `isset($this['x'])`/`offsetExists('x')` the tree answers on a presenter or control | `orisai.nette.component.constantExistenceCheck` | always exists with a factory; never on a container the method creates; `component.enabled` |
 | `getComponents()` with a recursive flag or a filter type (nette/component-model 4 throws) | `orisai.nette.component.getComponentsArguments`, `orisai.nette.component.possiblyGetComponentsArguments` | use `getComponentTree()`; `component.enabled` |
 
 Whether a component is attached is traced along the paths of the method holding the call, into the methods,

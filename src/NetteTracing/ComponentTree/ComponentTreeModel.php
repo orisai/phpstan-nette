@@ -549,7 +549,11 @@ final class ComponentTreeModel
 	): ?array
 	{
 		$operation = $call->isPartialFunctionApplication() ? null : ComponentTree::operation($target);
-		if ($operation === null || $operation[0] !== ComponentTree::READ || $call instanceof StaticCall) {
+		if (
+			$operation === null
+			|| !in_array($operation[0], [ComponentTree::READ, ComponentTree::EXISTS], true)
+			|| $call instanceof StaticCall
+		) {
 			return null;
 		}
 

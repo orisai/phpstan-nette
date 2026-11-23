@@ -251,6 +251,7 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 
 		};
 
+		// @phpstan-ignore orisai.nette.component.constantExistenceCheck
 		self::assertTrue(isset($withFactory['sub']), 'the check answers TRUE for a name only a factory can supply');
 		self::assertSame(1, $withFactory->factoryRuns, 'and it answered true by RUNNING the factory');
 		self::assertSame(['sub'], $this->childNames($withFactory), 'which attached the child as a side effect');

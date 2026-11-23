@@ -31,6 +31,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 
 		self::assertSame($first, $second);
 		self::assertSame(['child'], $container->created);
+		// @phpstan-ignore orisai.nette.component.constantExistenceCheck
 		self::assertTrue(isset($container['child']));
 	}
 
@@ -38,6 +39,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 	{
 		$container = new TreeProbeContainer();
 
+		// @phpstan-ignore orisai.nette.component.constantExistenceCheck
 		self::assertTrue(isset($container['child']));
 		self::assertSame(['child'], $container->created);
 	}
@@ -67,6 +69,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		$container = new TreeProbeContainer();
 
 		self::assertNull($container->getComponent('missing', false));
+		// @phpstan-ignore orisai.nette.component.constantExistenceCheck
 		self::assertFalse(isset($container['missing']));
 
 		$this->expectException(InvalidArgumentException::class);

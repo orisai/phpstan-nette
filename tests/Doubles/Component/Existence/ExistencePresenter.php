@@ -97,6 +97,26 @@ final class ExistencePresenter extends Presenter
 		$this['later']->getName();
 	}
 
+	public function actionConstantChecks(): void
+	{
+		if (isset($this['grid'])) {
+			$this->flag = true;
+		}
+
+		$local = new Control();
+		if (isset($local['none'])) {
+			$this->flag = true;
+		}
+
+		if ($this->offsetExists('grid')) {
+			$this->flag = true;
+		}
+
+		if (isset($this['nope'])) {
+			$this->flag = true;
+		}
+	}
+
 	protected function createComponentGrid(): Control
 	{
 		return new Control();
