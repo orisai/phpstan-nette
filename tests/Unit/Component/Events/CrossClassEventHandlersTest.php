@@ -16,6 +16,8 @@ use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\AppendsGrid;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\AppendedHandlerPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\EventfulWidget;
 use function assert;
 use function dirname;
 use function realpath;
@@ -48,6 +50,25 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		self::assertNotContains(__DIR__ . '/Fixtures/AppendsOther.php', $facts->toArray()['readSet']);
 	}
 
+	// The same handler held where the trace followed its creation keeps what it captured there.
+	public function testAHandlerTheTraceSawAppendedKeepsItsCaptures(): void
+	{
+		$root = dirname(__DIR__, 2) . '/Latte/Bridge/Fixtures/App/Paths';
+		$contexts = self::assembler($root)->factsFor(AppendedHandlerPresenter::class)->getRenderContexts();
+
+		self::assertCount(1, $contexts);
+		self::assertSame(
+			[
+				'label' => [
+					'always' => false,
+					'type' => 'string',
+					'reason' => 'in a handler of ' . EventfulWidget::class . '::load(), which the event may not run',
+				],
+			],
+			$contexts[0]->getVariables(),
+		);
+	}
+
 	public function testTheAppendsAreKeptAsPlainFactsPerFile(): void
 	{
 		$facts = [];
@@ -72,7 +93,7 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		self::assertSame([], self::index()->factsOf(__DIR__ . '/Fixtures/AppendsGridFactory.php'));
 	}
 
-	private static function index(): EventAppendIndex
+	private static function index(?string $root = null): EventAppendIndex
 	{
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 		assert($parser instanceof Parser);
@@ -80,22 +101,22 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		assert($fileFinder instanceof FileFinder);
 
 		return new EventAppendIndex(
-			[__DIR__ . '/Fixtures'],
+			[$root ?? __DIR__ . '/Fixtures'],
 			$fileFinder,
 			$parser,
 			self::getContainer()->getByType(Cache::class),
 		);
 	}
 
-	private static function assembler(): RenderFactsAssembler
+	private static function assembler(?string $root = null): RenderFactsAssembler
 	{
-		$root = realpath(__DIR__ . '/Fixtures');
+		$root = realpath($root ?? __DIR__ . '/Fixtures');
 		self::assertNotFalse($root);
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 		assert($parser instanceof Parser);
 		$summaries = new MethodSummaries($parser);
 		$provider = self::createReflectionProvider();
-		$index = self::index();
+		$index = self::index($root);
 
 		return new RenderFactsAssembler(
 			$provider,
