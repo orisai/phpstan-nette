@@ -742,7 +742,20 @@ class is not the firing class's), `[$this, 'm']` and a first-class callable run 
 method (`[self::class, 'm']` included) as itself; the fired arguments bind the handler's parameters. A handler the
 trace saw appended in a frame it follows keeps that frame's captures (`Composer::appendedHandlers()` does not let a
 source's handler shadow it). The appending file and the files the classes of the object were read from join the facts'
-read set (`CrossClassEventHandlersInvalidationTest`).
+read set.
+
+The facts of a class firing an event also depend on the whole set of appends that may reach it, as a value: every
+`EventHandlerSource` answers `handlersValue()` — here a digest of every append of the event whose object may be of the
+class, over the whole index (file, class, method, line, handler, variable), the DI bridge the same over the compiled
+containers (profile, file, created class, each append of the event and the class and method it resolves to) —, and
+`NetteTracing\EventHandlerValues` (a `ResultCacheValueExtension` keyed by class and event) combines them. The Latte
+hooks record it into the envelope being computed (`ValueDependencyLog`), which re-asks it on validation, and so does
+PHPStan's result cache through the facts' hash (`LatteRenderFactsValueExtension`): an append added in a file the facts
+did not read, a removed one, a factory's declared return type now reaching the class, or a container setup added to a
+service of the class re-traces the class on a warm run as on a cold one (`CrossClassEventHandlersInvalidationTest`,
+`ContainerEventHandlersInvalidationTest`). A value is computed once per class and event in a process
+(`SmartObjectEvents`, the log's memo); it walks the appends of one event, whose classes are memoised per append, and
+reads no body; a validation builds the append index once per process from the per-file facts.
 
 On `tests/Unit` as one project (1,596 files): 132 files hold `->on`, 157 appends of 11 events (`onSuccess` 124), 67.6 KB
 of facts; a cold index without the shared parse 379 ms, warm 6.8 ms. Over the Latte fixture corpora (`App`, 229
@@ -750,9 +763,6 @@ classes; `Fleet`, 70) the source was asked 242 times and answered one handler; n
 
 ## Known limitations
 
-- A handler appended in a file the firing class's facts did not read (a new append, or one to an object whose classes
-  changed in a file not read) is seen by a cold run and by a warm run once a file the facts read changes, not before:
-  the facts of a firing class do not depend on the whole set of appends.
 - `$this` of the appending class is never the traced object, also when the appender is the firing object's parent
   (`$this['grid']->onReload[] = function () { $this['grid']->… }`): the core has no identity for the parent of the
   traced object.

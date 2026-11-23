@@ -117,7 +117,8 @@ final class RenderFactsAssembler
 		array $earlyTerminatingMethodCalls = [],
 		array $templateLocators = [],
 		?FileTypeMapper $fileTypeMapper = null,
-		array $eventHandlerSources = []
+		array $eventHandlerSources = [],
+		?ValueDependencyLog $valueDependencies = null
 	)
 	{
 		$this->locators = new TemplateLocators($templateLocators);
@@ -146,6 +147,7 @@ final class RenderFactsAssembler
 			$this->locators,
 			$fileTypeMapper,
 			$eventHandlerSources,
+			$valueDependencies,
 		);
 		$this->templateClasses = new TemplateClassCandidates(
 			$this->recognizer,

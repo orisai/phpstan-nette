@@ -11,4 +11,8 @@ interface EventHandlerSource
 
 	public function appendedHandlers(ClassReflection $class, string $event): AppendedHandlers;
 
+	// Which handlers appendedHandlers() answers, as one value over everything the source may answer from: a result kept
+	// from a trace firing the event is valid while it stays the same (EventHandlerValues).
+	public function handlersValue(ClassReflection $class, string $event): string;
+
 }

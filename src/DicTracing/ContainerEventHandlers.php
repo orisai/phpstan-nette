@@ -31,6 +31,8 @@ use function in_array;
 use function is_string;
 use function ltrim;
 use function preg_match_all;
+use function serialize;
+use function sha1;
 use function strtolower;
 use const PREG_OFFSET_CAPTURE;
 use const PREG_SET_ORDER;
@@ -99,6 +101,31 @@ final class ContainerEventHandlers implements EventHandlerSource
 		return new AppendedHandlers($handlers, $files);
 	}
 
+	public function handlersValue(ClassReflection $class, string $event): string
+	{
+		if (!$this->registry->isActive()) {
+			return '';
+		}
+
+		$matched = [];
+		foreach ($this->registry->getContainerFilesByProfile() as $profile => $file) {
+			foreach ($this->appends($file) as $produced => $appends) {
+				if (!$this->produces($produced, $class)) {
+					continue;
+				}
+
+				$matched[] = [$profile, $file, $produced];
+				foreach ($appends as $append) {
+					if ($append[0] === $event) {
+						$matched[] = [$append, $this->target($append, $profile)];
+					}
+				}
+			}
+		}
+
+		return sha1(serialize($matched));
+	}
+
 	// The class a factory of the container creates is the traced class or a subclass of it.
 	private function produces(string $produced, ClassReflection $class): bool
 	{
@@ -114,6 +141,29 @@ final class ContainerEventHandlers implements EventHandlerSource
 	 * @param array{string, string, string, string} $append
 	 */
 	private function handler(array $append, string $profile): ?Expr
+	{
+		$target = $this->target($append, $profile);
+		if ($target === null) {
+			return null;
+		}
+
+		[$class, $static] = $target;
+
+		return new Array_([
+			new ArrayItem(
+				$static
+					? new ClassConstFetch(new FullyQualified($class), 'class')
+					: new New_(new FullyQualified($class)),
+			),
+			new ArrayItem(new String_($append[3])),
+		]);
+	}
+
+	/**
+	 * @param array{string, string, string, string} $append
+	 * @return array{string, bool}|null
+	 */
+	private function target(array $append, string $profile): ?array
 	{
 		[, $kind, $receiver, $method] = $append;
 		$class = $receiver;
@@ -132,14 +182,7 @@ final class ContainerEventHandlers implements EventHandlerSource
 			return null;
 		}
 
-		return new Array_([
-			new ArrayItem(
-				$target->getNativeMethod($method)->isStatic()
-					? new ClassConstFetch(new FullyQualified($target->getName()), 'class')
-					: new New_(new FullyQualified($target->getName())),
-			),
-			new ArrayItem(new String_($method)),
-		]);
+		return [$target->getName(), $target->getNativeMethod($method)->isStatic()];
 	}
 
 	/**

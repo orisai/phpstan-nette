@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderSiteFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
+use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
@@ -92,6 +93,8 @@ final class RenderContextTracer
 
 	private ScopeValueTyper $valueTyper;
 
+	private ?ValueDependencyLog $valueDependencies;
+
 	private SmartObjectEvents $events;
 
 	private SignalWiring $wiring;
@@ -140,9 +143,11 @@ final class RenderContextTracer
 		ScopeValueTyper $valueTyper,
 		?TemplateLocators $locators = null,
 		?FileTypeMapper $fileTypeMapper = null,
-		array $eventHandlerSources = []
+		array $eventHandlerSources = [],
+		?ValueDependencyLog $valueDependencies = null
 	)
 	{
+		$this->valueDependencies = $valueDependencies;
 		$this->valueTyper = $valueTyper;
 		$this->locators = $locators;
 		$this->reflectionProvider = $reflectionProvider;
@@ -161,6 +166,13 @@ final class RenderContextTracer
 			$fileTypeMapper,
 			$summaries,
 		);
+	}
+
+	private function recordValueDependencies(LatteTraceHooks $hooks): void
+	{
+		if ($this->valueDependencies !== null) {
+			$this->valueDependencies->record($hooks->getValueDependencies());
+		}
 	}
 
 	// Forgets what the traces kept of the summaries' nodes, with the summaries.
@@ -243,6 +255,8 @@ final class RenderContextTracer
 		foreach ($hooks->getReadSet() as $read) {
 			$readSet[] = $read;
 		}
+
+		$this->recordValueDependencies($hooks);
 
 		$this->located = $effects->getLocated();
 
@@ -497,6 +511,8 @@ final class RenderContextTracer
 		foreach ($hooks->getReadSet() as $file) {
 			$readSet[] = $file;
 		}
+
+		$this->recordValueDependencies($hooks);
 
 		$this->located = $effects->getLocated();
 		$this->lifecycleSites = $hooks->getSites();

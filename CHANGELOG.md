@@ -135,7 +135,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   nette/forms' bodies; `TraceHooks::models()` is handed the class of the object the method runs on
 - Components: the appends of handlers to events of other objects are read ahead per project file and kept per content
   hash (`Component\Tracing\Events`, a `Support\FirstPartyFileReader` and the second `NetteTracing\EventHandlerSource`);
-  a handler of an event source runs with what the variables of its appending frame hold (`TraceHooks::eventHandlers()`)
+  a handler of an event source runs with what the variables of its appending frame hold (`TraceHooks::eventHandlers()`);
+  every `EventHandlerSource` answers a value of what it may answer (`handlersValue()`), which the facts of a class
+  firing the event depend on through `NetteTracing\EventHandlerValues`, so an append appearing, going away or reaching
+  another class in a file the facts did not read reaches a warm run
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included
