@@ -939,7 +939,7 @@ trait CallableComposition
 	}
 
 	// A method named on a class, `self`, `static` or `parent` of the body creating the callable: one of the traced
-	// object's class runs as its own call would.
+	// object's class runs as its own call would, a static one of another object's class as itself.
 
 	private function classMethodTarget(string $className, string $methodName, Frame $creation): ?CallableTarget
 	{
@@ -966,8 +966,8 @@ trait CallableComposition
 			return null;
 		}
 
-		if ($relative) {
-			return $creation->isForeign() ? null : CallableTarget::own($method);
+		if ($relative && !$creation->isForeign()) {
+			return CallableTarget::own($method);
 		}
 
 		return $method->isStatic()
@@ -1179,6 +1179,7 @@ trait CallableComposition
 	/**
 	 * @param Closure|ArrowFunction $closure
 	 * @param list<PathState> $states
+	 * @param array<string, array<string, true>> $held
 	 */
 	private function runClosure(
 		$closure,
@@ -1186,7 +1187,8 @@ trait CallableComposition
 		?string $id,
 		CallLike $call,
 		Frame $frame,
-		array $states
+		array $states,
+		array $held = []
 	): Flow
 	{
 		$key = 'closure:' . spl_object_id($closure);
@@ -1227,7 +1229,7 @@ trait CallableComposition
 		$live = isset($this->live[$outer]);
 		$entering = [];
 		if ($id === null) {
-			$entering = $this->captured($closure, $closureFrame, $creation, $states);
+			$entering = $this->captured($closure, $closureFrame, $creation, $states, $held);
 		} else {
 			foreach ($states as $state) {
 				foreach (self::captures($closure) as $name => $byReference) {

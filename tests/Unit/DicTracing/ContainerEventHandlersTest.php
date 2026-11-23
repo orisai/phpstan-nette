@@ -139,7 +139,7 @@ final class ContainerEventHandlersTest extends PHPStanTestCase
 	}
 
 	/**
-	 * @param list<array{Expr, mixed}> $handlers
+	 * @param list<array{0: Expr, 1: mixed, 2?: mixed}> $handlers
 	 * @return list<string>
 	 */
 	private static function printed(array $handlers): array
