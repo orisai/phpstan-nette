@@ -222,29 +222,15 @@ final class ComponentAdds
 	/**
 	 * @return list<string>
 	 */
-	private function classes(): array
-	{
-		$classes = [];
-		foreach ($this->index->declarations() as [$kind, $className]) {
-			if ($kind === DeclaredHierarchy::CLASS_) {
-				$classes[] = $className;
-			}
-		}
-
-		return $classes;
-	}
-
-	/**
-	 * @return list<string>
-	 */
 	private function subclassReasons(ClassReflection $class, string $name): array
 	{
 		$factory = ContainerLazyRead::factoryMethodFor($name);
 		$reasons = [];
-		foreach ($this->classes() as $subclassName) {
+		foreach ($this->hierarchy()->classes() as $subclassName) {
 			if (
 				$subclassName === $class->getName()
 				|| !$this->hierarchy()->mayDerive($subclassName, $class)
+				|| !$this->hierarchy()->mayHaveFactory($subclassName, $factory)
 				|| !$this->reflectionProvider->hasClass($subclassName)
 				|| !$this->reflectionProvider->getClass($subclassName)->isSubclassOfClass($class)
 			) {
@@ -687,7 +673,7 @@ final class ComponentAdds
 		}
 
 		$users = [];
-		foreach ($this->classes() as $className) {
+		foreach ($this->hierarchy()->classes() as $className) {
 			if (!$this->hierarchy()->mayUse($className, $trait) || !$this->reflectionProvider->hasClass($className)) {
 				continue;
 			}
