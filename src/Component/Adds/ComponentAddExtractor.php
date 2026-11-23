@@ -49,6 +49,7 @@ use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\NodeFinder;
 use ReflectionFunction;
+use SplObjectStorage;
 use function array_filter;
 use function array_pop;
 use function array_reverse;
@@ -76,6 +77,9 @@ final class ComponentAddExtractor
 	/** @var list<string> */
 	private array $classes = [];
 
+	/** @var SplObjectStorage<AddContext, array{array<string, list<Node>>, array<string, true>|true, array<string, list<list<string>>>}> */
+	private SplObjectStorage $memo;
+
 	/**
 	 * @param array<Node> $ast
 	 * @return array{list<AddData>, list<string>}
@@ -84,6 +88,7 @@ final class ComponentAddExtractor
 	{
 		$this->adds = [];
 		$this->classes = [];
+		$this->memo = new SplObjectStorage();
 		$this->walk($ast, new AddContext(null, false, false, '{main}', null, $ast));
 
 		return [$this->adds, $this->classes];
@@ -576,6 +581,26 @@ final class ComponentAddExtractor
 	 */
 	private function variableOrigins(string $name, AddContext $context, int $depth): array
 	{
+		$memo = $this->memoOf($context);
+		$key = $depth . ' ' . $name;
+		if (isset($memo[2][$key])) {
+			return $memo[2][$key];
+		}
+
+		$origins = $this->computeVariableOrigins($name, $context, $depth, $memo);
+		$memo = $this->memo[$context];
+		$memo[2][$key] = $origins;
+		$this->memo[$context] = $memo;
+
+		return $origins;
+	}
+
+	/**
+	 * @param array{array<string, list<Node>>, array<string, true>|true, array<string, list<list<string>>>} $memo
+	 * @return list<list<string>>
+	 */
+	private function computeVariableOrigins(string $name, AddContext $context, int $depth, array $memo): array
+	{
 		$function = $context->getFunction();
 		$origins = [];
 		if ($function !== null) {
@@ -599,7 +624,7 @@ final class ComponentAddExtractor
 		}
 
 		$assigned = false;
-		foreach (self::bodyNodes($context->getStatements()) as $node) {
+		foreach ($memo[0][$name] ?? [] as $node) {
 			if ($node instanceof Assign && $node->var instanceof Variable && $node->var->name === $name) {
 				$assigned = true;
 				$origins = self::union($origins, $this->origins($node->expr, $context, $depth + 1));
@@ -645,36 +670,144 @@ final class ComponentAddExtractor
 		}
 
 		if ($origins === [] && !$assigned) {
-			return self::maySetElsewhere($name, $context->getStatements()) ? [['unknown']] : [['none']];
+			return $memo[1] === true || isset($memo[1][$name]) ? [['unknown']] : [['none']];
 		}
 
 		return $origins === [] ? [['none']] : $origins;
 	}
 
-	// A variable no statement assigns is undefined, an array once written, unless a call may write it by reference, a
-	// closure capturing it by reference may, or a variable variable, `extract()`, `include` or `eval()` may.
+	// The nodes of a context's body by the variables they may assign, and the variables something else may set there: a
+	// variable no statement assigns is undefined, an array once written, unless a call may write it by reference, a
+	// closure capturing it by reference may, or a variable variable, `extract()`, `include` or `eval()` may (true).
+
+	/**
+	 * @return array{array<string, list<Node>>, array<string, true>|true, array<string, list<list<string>>>}
+	 */
+	private function memoOf(AddContext $context): array
+	{
+		if ($this->memo->contains($context)) {
+			return $this->memo[$context];
+		}
+
+		$assigning = [];
+		foreach (self::bodyNodes($context->getStatements()) as $node) {
+			foreach (self::assignedNames($node) as $name => $_) {
+				$assigning[$name][] = $node;
+			}
+		}
+
+		$memo = [$assigning, self::setElsewhere($context->getStatements()), []];
+		$this->memo[$context] = $memo;
+
+		return $memo;
+	}
+
+	/**
+	 * @return array<string, true>
+	 */
+	private static function assignedNames(Node $node): array
+	{
+		$names = [];
+		if (
+			($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp\Coalesce)
+			&& $node->var instanceof Variable
+			&& is_string($node->var->name)
+		) {
+			$names[$node->var->name] = true;
+		} elseif (
+			(
+				$node instanceof Assign
+				|| $node instanceof AssignRef
+			)
+			&& (
+				$node->var instanceof List_
+				|| $node->var instanceof Array_
+			)
+		) {
+			self::destructuredNames($node->var, $names);
+		} elseif ($node instanceof Static_ || $node instanceof Global_) {
+			foreach ($node->vars as $var) {
+				$variable = $var instanceof StaticVar ? $var->var : $var;
+				if ($variable instanceof Variable && is_string($variable->name)) {
+					$names[$variable->name] = true;
+				}
+			}
+		} elseif ($node instanceof Foreach_) {
+			if ($node->valueVar instanceof Variable && is_string($node->valueVar->name)) {
+				$names[$node->valueVar->name] = true;
+			} elseif ($node->valueVar instanceof List_ || $node->valueVar instanceof Array_) {
+				self::destructuredNames($node->valueVar, $names);
+			}
+		} elseif ($node instanceof Catch_ && $node->var !== null && is_string($node->var->name)) {
+			$names[$node->var->name] = true;
+		}
+
+		return $names;
+	}
+
+	/**
+	 * @param List_|Array_ $node
+	 * @param array<string, true> $names
+	 */
+	private static function destructuredNames(Expr $node, array &$names): void
+	{
+		foreach ($node->items as $item) {
+			if ($item === null) {
+				continue;
+			}
+
+			if ($item->value instanceof Variable && is_string($item->value->name)) {
+				$names[$item->value->name] = true;
+			} elseif ($item->value instanceof List_ || $item->value instanceof Array_) {
+				self::destructuredNames($item->value, $names);
+			}
+		}
+	}
 
 	/**
 	 * @param array<Node> $statements
+	 * @return array<string, true>|true
 	 */
-	private static function maySetElsewhere(string $name, array $statements): bool
+	private static function setElsewhere(array $statements)
 	{
-		return (new NodeFinder())->findFirst($statements, static fn (Node $node): bool => (
-			$node instanceof CallLike && self::mayWriteArgument($node, $name)
-		) || (
-			$node instanceof ClosureUse && $node->byRef && $node->var->name === $name
-		) || (
-			$node instanceof Variable && !is_string($node->name)
-		) || (
-			$node instanceof FuncCall
-			&& $node->name instanceof Name
-			&& in_array(strtolower($node->name->getLast()), ['extract', 'parse_str', 'mb_parse_str'], true)
-		) || $node instanceof Expr\Include_ || $node instanceof Expr\Eval_) !== null;
+		$names = [];
+		foreach ((new NodeFinder())->find($statements, static fn (Node $node): bool => $node instanceof CallLike
+			|| $node instanceof ClosureUse
+			|| $node instanceof Variable
+			|| $node instanceof Expr\Include_
+			|| $node instanceof Expr\Eval_) as $node) {
+			if (
+				($node instanceof Variable && !is_string($node->name))
+				|| $node instanceof Expr\Include_
+				|| $node instanceof Expr\Eval_
+				|| (
+					$node instanceof FuncCall
+					&& $node->name instanceof Name
+					&& in_array(strtolower($node->name->getLast()), ['extract', 'parse_str', 'mb_parse_str'], true)
+				)
+			) {
+				return true;
+			}
+
+			if ($node instanceof ClosureUse && $node->byRef && is_string($node->var->name)) {
+				$names[$node->var->name] = true;
+			} elseif ($node instanceof CallLike) {
+				foreach (self::writtenArguments($node) as $name) {
+					$names[$name] = true;
+				}
+			}
+		}
+
+		return $names;
 	}
 
-	// Whether a call may write the variable through a by-reference parameter: one of PHP's own functions only where
-	// that parameter is by reference, PHP's own reflection telling, any other call wherever the variable is passed.
-	private static function mayWriteArgument(CallLike $call, string $name): bool
+	// The variables a call may write through a by-reference parameter: one of PHP's own functions only where that
+	// parameter is by reference, PHP's own reflection telling, any other call wherever the variable is passed.
+
+	/**
+	 * @return list<string>
+	 */
+	private static function writtenArguments(CallLike $call): array
 	{
 		$internal = null;
 		if ($call instanceof FuncCall && $call->name instanceof Name) {
@@ -689,13 +822,16 @@ final class ComponentAddExtractor
 			}
 		}
 
+		$written = [];
 		foreach (self::arguments($call) as $index => $arg) {
-			if ($arg === null || !$arg->value instanceof Variable || $arg->value->name !== $name) {
+			if ($arg === null || !$arg->value instanceof Variable || !is_string($arg->value->name)) {
 				continue;
 			}
 
 			if ($internal === null || $arg->name !== null || $arg->unpack) {
-				return true;
+				$written[] = $arg->value->name;
+
+				continue;
 			}
 
 			$parameters = $internal->getParameters();
@@ -703,11 +839,11 @@ final class ComponentAddExtractor
 				? $parameters[count($parameters) - 1]
 				: null);
 			if ($parameter !== null && $parameter->isPassedByReference()) {
-				return true;
+				$written[] = $arg->value->name;
 			}
 		}
 
-		return false;
+		return $written;
 	}
 
 	/**
