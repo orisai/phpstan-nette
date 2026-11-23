@@ -173,6 +173,27 @@ $form['a']['b']['c'];            // => Nette\Forms\Controls\TextInput
 $this['reports']['form']['q'];   // => the control in ReportControl::createComponentForm
 ```
 
+### Closed shapes and dynamic access
+
+Shapes are treated as closed: what the analysis sees added is all a form has. Components are dynamic at runtime —
+any package may add, change or remove a component of any form, and a project analysis never sees a form of library A
+modified by library B. Changing and removing that way almost never happens, so every component possibly missing and
+every type `mixed` would be impractical; adding does happen, and the package that adds a component handles it by name.
+So a key the analysis does not know is an error statically, though not at runtime, and a read with a computed name —
+`$form[$name]`, `getComponent($name)`, `getComponent($name, false)`, `offsetGet($name)`, `$values[$name]`,
+`$values->$name` — is not narrowed to the union of the known children, because the component actually read is likely
+one of another type somebody added. It is the component model's declared type (`IComponent`, `IComponent|null` for the
+no-throw `getComponent()`), and `mixed` (or PHP's own dynamic property type of a mapped object) for the values. A
+finite union of literal names is a set of explicit keys, each resolved. A replicator row read by a computed index is
+the row its factory creates. The trade-off cannot be resolved without a visibility concept in Nette's component model,
+like friends in C++ ([design ruling](design-rulings.md#component-access) of 2026-11-23).
+
+A literal name on a shape the analysis could not close (names from data, a dynamic method name, any reason that loses
+fields) is `possiblyNoSuchComponent` wherever the form is read — the builder, handlers, other methods — unless an
+`isset()`, `getComponent('x', false) !== null`, an early return or `??` guards it; on a closed shape it is
+`noSuchComponent`. A read of the values by a name the shape lacks is a missing value
+(`orisai.nette.forms.missingValue`, `possiblyMissingValue` on an open shape).
+
 ### Which machinery answers
 
 `$form['x']` is resolved by two independent pieces of machinery, and which one answers is not a property of the

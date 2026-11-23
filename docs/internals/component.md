@@ -204,7 +204,16 @@ process, runs interleaved, load below 2) the analysis took 5.7–5.8 s of CPU be
 first took 10.4 s. The cold pre-analysis build of `tests/Unit` took 19.4–19.5 s and 303 MB before and 19.4–19.6 s and
 304 MB after; naming the body of every read with a node attribute instead had cost 31 MB of the build's peak.
 
-A read the rule does not judge: a non-literal name (the type stays what it is, pending the owner's ruling), a receiver
+A read with a name that is not a literal is not judged, and its type is not narrowed to the children the tree knows:
+the analysis treats a container's children as closed (a name it does not know is reported, though Nette only throws
+at runtime), while at runtime any package may add a child, and a computed name is likely to read one of another type.
+The read is the component model's declared type — `IComponent` for `$c[$name]`, `offsetGet($name)` and the throwing
+`getComponent($name)`, `IComponent|null` for `getComponent($name, false)` — on every container, form or not, and
+`instanceof` narrows it. A finite union of literal names is a set of explicit keys, each answered. This is a
+deliberate trade-off: Nette's component model has no visibility scope, like friends in C++, that would say which code
+may add a child ([design ruling](design-rulings.md#component-access) of 2026-11-23).
+
+Other reads the rule does not judge: a receiver
 that may be anything but a container, a class reading its children its own way (an `offsetGet()` or `getComponent()`
 other than the component model's), and a read in a template, which is the Latte area's (Latte reads the component area
 only through `Component\Shape`; the tree's answer would need a bridge, see the follow-ups). An integer offset
