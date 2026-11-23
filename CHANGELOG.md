@@ -173,4 +173,5 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   once the build is over, so they no longer grow its memory with the project nor raise it for the rest of the run; whether
   a class renders is read off one pass over its file's methods instead of three; the build reads every first-party file
   once ahead of its walks, finding there the facts of what renders nothing and Forms' registration facts, so a fold of
-  the registration index during the build no longer parses every file again
+  the registration index during the build no longer parses every file again; validating the kept facts hashes each
+  file of their read sets once per run
