@@ -44,7 +44,7 @@ every one of them ([testing.md](testing.md#architecture-rules)).
 | `NetteTracing` | `Tracing`, `Component\Model`, `Component\Shape` | any other area (an `EventHandlerSource` is how another area adds handlers), the rest of `Component` |
 | `Support` | – | any area |
 | `Configuration` (base) | – | any area, `Support` included |
-| `Component` | `Configuration`, `Support`; `Component\Tracing` also `Tracing`, `NetteTracing` | `Forms`, `Latte`, `LatteForms`, `Dic`; outside `Component\Tracing` the tracing; `Component\Tracing\Events` (the handlers other classes append) the rest of `Component\Tracing` |
+| `Component` | `Configuration`, `Support`; `Component\Tracing` also `Tracing`, `NetteTracing` | `Forms`, `Latte`, `LatteForms`, `Dic`; outside `Component\Tracing` the tracing; `Component\Tracing\Events` (the handlers other classes append) the rest of `Component\Tracing`; `Component\Adds` (the adds first-party code makes) `Component\Tracing` |
 | `Dic` | `Configuration`, `Support` | `Component`, `Forms`, `Latte`, `LatteForms`, the tracing |
 | `Forms` | `Component`, `Configuration`, `Support` | `Latte`, `LatteForms`, `Dic`, the tracing, `Component\Tracing`, `Component\Tree` (it plugs into component types through `Component\Type`) |
 | `Latte` | `Tracing`, `NetteTracing`, `Component\Shape`, `Configuration`, `Support` | `Forms`, `LatteForms`, `Dic`, the rest of `Component` |

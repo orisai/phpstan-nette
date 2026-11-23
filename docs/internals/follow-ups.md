@@ -151,8 +151,7 @@ from T2:
   one signal arm per factory was measured on `tests/Unit` only (+2 % for the build), not on an application with
   large factories.
 - Known gaps from T1: a joined name in one argument (`getComponent('a-b')`) is split by the trace only where every hop
-  is held (no factory runs for an earlier hop); a class's own map is open after its constructor (`LATER`), so a name
-  with no factory is `maybe`, never `never` (T5 above).
+  is held (no factory runs for an earlier hop).
 
 - **The nette/forms model is the tree's only.** The attachment domain still follows nette/forms' bodies (a factory's
   `$this[$name] = …` is its attach) and spends its own vendor budget on them; it could read `FormFactories` the same
@@ -163,16 +162,15 @@ from T2:
 
 Next, in order:
 
-- **T5 — existence on the tree** (landed for presenters and controls, `ComponentExistenceRule`; open):
-  - *outside adds and the class's own later adds* — a class-level judgement is certain only when nothing adds a child
-    of that name to the class after its constructor: no method of the class, its ancestors or traits adds one (under
-    that name or a dynamic one), no first-party code calls `addComponent()`/`offsetSet()`/`[]=` on an object that may
-    be of the class (an index in the pattern of `EventAppendIndex`, fed by a `Support\FirstPartyFileReader`, keyed by
-    the receiver's possible classes), no first-party subclass declares the factory (or the class is final), and no
-    unreadable `createComponent()` override exists. The value is a digest per class, a `ResultCacheValueExtension` in
-    the pattern of `EventHandlerValues`; until it exists, `LATER` keeps every factory-less read on `$this` possible;
-  - *constant existence checks* on `$this` are never "never" (the class's map stays open after its constructor) and
-    a joined `isset($this['a']['b'])` is answered only when the outer hop is certain;
+- **T5 — existence on the tree** (landed for presenters and controls, `ComponentExistenceRule`, with the outside adds
+  of first-party code, `Component\Adds`, [component.md](component.md#outside-adds); open):
+  - *outside adds, precision*: an add to a parameter counts for every class its type admits (a constructor forwarding
+    `$parent` to a vendor grid opens every container of a project); the callers of the body, a project-wide call index
+    (under Tracing), would name the objects passed. An object reaching unread code through an array or another
+    object's property, a by-reference write and reflection-free dynamic invocations beyond `Closure`/`Reflection*` are
+    not followed; a path of more than one name and an anonymous class keep the open answer. Each worker resolving a
+    judgement loads the whole index (15,052 facts and 43 MB of the largest worker's peak on `tests/Unit`);
+  - *constant existence checks*: a joined `isset($this['a']['b'])` is answered only when the outer hop is certain;
   - *forms on the tree*: the Forms shape decides inside forms; an unguarded specific name on an open shape whose
     reason is a lost field, and `getComponent('code')` on an open shape, are still silent (the dynamic-forms ruling
     wants them reported, possibly tier);
@@ -192,6 +190,14 @@ Next, in order:
   - an append inside a closure of a method, through a variable assigned from another variable more than three hops
     away, or to an object whose origin is none of those recorded (an array element, a call on a local of unknown type)
     is not recorded.
+  - the value of the facts of a class firing an event (`EventHandlerValues`) is computed in the coordinator when the
+    kept facts are validated, before the workers fork: each append whose declared origins do not relate to the firing
+    class reflects its appending class and traces that class's tree for a child origin. On a generated application of
+    150 presenters appending to their grids' `onReload` this took 310 ms and 54 MB of the coordinator's memory at the
+    fork (every worker inherits it; worker peak 130 → 154 MB) where c0912cc spent none. Keeping the classes each
+    append's object may be, with the files they were read from and their hashes, across runs (validated like the
+    facts' read set) would leave a warm validation reading files only; it is a new kept answer whose completeness
+    rests on the tree's read files, as `ComponentTreeValueExtension` already does — a decision for the owner.
 
 - **Per-field presence carried by a value** (design note for ruling R3 2026-11-22, open; also wanted by another
   package for ORM entities whose select filter narrows which properties are loaded). A *record value*: a value with
