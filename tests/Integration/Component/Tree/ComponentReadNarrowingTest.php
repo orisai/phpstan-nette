@@ -39,6 +39,7 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:22:709-742' => 'Nette\\ComponentModel\\IComponent|null -> TextInput|null',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeMagicFactoryProperty.php:118:5076-5090' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\MagicFactoryWidget',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeMagicFactoryProperty.php:118:5076-5098' => 'mixed~null -> ~Doubles\\Forms\\Form\\ApplicationForm',
+		'Unit/Forms/Component/Fixtures/DumpType/TreeMagicFactoryProperty.php:118:5076-5106' => 'mixed -> SelectBox',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1806' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\OnlyNarrowWidget',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1814' => 'mixed~null -> ~Doubles\\Forms\\Form\\ApplicationForm',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1822' => 'mixed -> SelectBox',
