@@ -19,4 +19,9 @@ final class ComponentAddsReader implements FirstPartyFileReader
 		$this->index->prime($file);
 	}
 
+	public function finish(): void
+	{
+		$this->index->persist();
+	}
+
 }

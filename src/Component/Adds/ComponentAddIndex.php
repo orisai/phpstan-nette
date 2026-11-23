@@ -2,36 +2,48 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use JsonException;
 use PhpParser\Node;
 use PHPStan\Cache\Cache;
 use PHPStan\File\FileFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Php\PhpVersion;
+use function count;
 use function get_loaded_extensions;
 use function implode;
 use function is_array;
 use function is_string;
+use function json_decode;
+use function json_encode;
+use function serialize;
 use function sha1;
 use function sha1_file;
 use function sort;
+use function unserialize;
+use const JSON_THROW_ON_ERROR;
+use const JSON_UNESCAPED_SLASHES;
+use const JSON_UNESCAPED_UNICODE;
 use const PHP_VERSION;
 
 /**
+ * @phpstan-type Entry array{string, list<Declaration>, string}
+ * @phpstan-type Run array{string|null, string, list<array{ComponentAdd::ADD|ComponentAdd::HAND, list<list<string>>, list<string>, list<string>, int, array<int|string, list<string>>, string|null}>}
  * @phpstan-import-type AddData from ComponentAdd
+ * @phpstan-import-type Declaration from DeclaredHierarchy
  */
 // Every first-party write that may add a child to a container, as plain facts per file: `addComponent()`,
 // `offsetSet()`, an element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a
 // dynamic method call and a callable array that may name either, each with the name it adds (a literal, a class
 // constant, or none) and the origins its receiver may come from; and every call handing a value that may be an object
-// to another function, method or constructor, which may be code the index does not read. Kept per file under its
-// content hash, so a worker and a warm run parse no file.
+// to another function, method or constructor, which may be code the index does not read. Kept in one cache entry, each
+// file's facts under its content hash, so a worker and a warm run parse no file.
 final class ComponentAddIndex
 {
 
-	public const FORMAT_VERSION = 2;
+	public const FORMAT_VERSION = 3;
 
-	private const CACHE_KEY = 'orisai-nette-component-adds-';
+	private const CACHE_KEY = 'orisai-nette-component-add-facts';
 
 	/** @var list<string> */
 	private array $paths;
@@ -44,11 +56,17 @@ final class ComponentAddIndex
 
 	private string $identity;
 
-	/** @var array<string, array{list<ComponentAdd>, list<string>}> */
-	private array $files = [];
+	/** @var array<string, Entry>|null */
+	private ?array $stored = null;
 
-	/** @var array{list<ComponentAdd>, list<string>}|null */
-	private ?array $all = null;
+	/** @var array<string, Entry> */
+	private array $read = [];
+
+	/** @var array<string, Entry>|null */
+	private ?array $entries = null;
+
+	/** @var list<Declaration>|null */
+	private ?array $declarations = null;
 
 	/**
 	 * @param list<string> $paths
@@ -71,97 +89,210 @@ final class ComponentAddIndex
 			. PHP_VERSION . '|' . sha1(implode(',', $extensions));
 	}
 
-	// The facts of a file computed while its parse is at hand, kept for the workers and later runs, not in this process.
+	// The facts of a file computed while its parse is at hand, kept until the index is persisted.
 	public function prime(string $file): void
 	{
-		if (!isset($this->files[$file])) {
-			$this->stored($file);
+		if (!isset($this->read[$file])) {
+			$entry = $this->entryOf($file, true);
+			if ($entry !== null) {
+				$this->read[$file] = $entry;
+			}
 		}
 	}
 
-	/**
-	 * @return list<ComponentAdd>
-	 */
-	public function adds(): array
+	// The facts of every file read written for the workers and later runs, none kept in this process; a file the pass
+	// did not read keeps what is stored for its content, or is read by the first process needing it.
+	public function persist(): void
 	{
-		return $this->all()[0];
+		$entries = [];
+		foreach ($this->files() as $file) {
+			$entry = $this->read[$file] ?? $this->entryOf($file, false);
+			if ($entry !== null) {
+				$entries[$file] = $entry;
+			}
+		}
+
+		$this->store($entries);
+		$this->release();
 	}
 
 	/**
-	 * The classes the first-party files declare.
+	 * The classes, interfaces and traits the first-party files declare.
 	 *
-	 * @return list<string>
+	 * @return list<Declaration>
 	 */
-	public function classes(): array
+	public function declarations(): array
 	{
-		return $this->all()[1];
-	}
-
-	/**
-	 * @return array{list<ComponentAdd>, list<string>}
-	 */
-	private function all(): array
-	{
-		if ($this->all === null) {
-			$files = $this->fileFinder->findFiles($this->paths)->getFiles();
-			sort($files);
-			$adds = [];
-			$classes = [];
-			foreach ($files as $file) {
-				[$fileAdds, $fileClasses] = $this->factsOf($file);
-				foreach ($fileAdds as $add) {
-					$adds[] = $add;
-				}
-
-				foreach ($fileClasses as $class) {
-					$classes[] = $class;
+		if ($this->declarations === null) {
+			$declarations = [];
+			foreach ($this->entries() as [, $fileDeclarations]) {
+				foreach ($fileDeclarations as $declaration) {
+					$declarations[] = $declaration;
 				}
 			}
 
-			$this->all = [$adds, $classes];
+			$this->declarations = $declarations;
 		}
 
-		return $this->all;
+		return $this->declarations;
 	}
 
 	/**
-	 * @return array{list<ComponentAdd>, list<string>}
+	 * The facts of each file holding any, encoded (decode()).
+	 *
+	 * @return array<string, string>
 	 */
-	public function factsOf(string $file): array
+	public function encodedFacts(): array
 	{
-		if (isset($this->files[$file])) {
-			return $this->files[$file];
+		$facts = [];
+		foreach ($this->entries() as $file => [, , $encoded]) {
+			if ($encoded !== '') {
+				$facts[$file] = $encoded;
+			}
 		}
 
-		$stored = $this->stored($file);
-		$adds = [];
-		foreach ($stored[0] as $data) {
-			$adds[] = ComponentAdd::fromArray($file, $data);
-		}
+		return $facts;
+	}
 
-		return $this->files[$file] = [$adds, $stored[1]];
+	// Forgets the facts read in this process; the declarations stay.
+	public function release(): void
+	{
+		$this->stored = null;
+		$this->read = [];
+		$this->entries = null;
 	}
 
 	/**
-	 * @return array{list<AddData>, list<string>}
+	 * @return array<string, Entry>
 	 */
-	private function stored(string $file): array
+	private function entries(): array
+	{
+		if ($this->entries === null) {
+			$entries = [];
+			foreach ($this->files() as $file) {
+				$entry = $this->read[$file] ?? $this->entryOf($file, true);
+				if ($entry !== null) {
+					$entries[$file] = $entry;
+				}
+			}
+
+			$this->store($entries);
+			$this->entries = $entries;
+			$this->stored = null;
+			$this->read = [];
+		}
+
+		return $this->entries;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function files(): array
+	{
+		$files = $this->fileFinder->findFiles($this->paths)->getFiles();
+		sort($files);
+
+		return $files;
+	}
+
+	/**
+	 * @param array<string, Entry> $entries
+	 */
+	private function store(array $entries): void
+	{
+		if ($entries !== $this->stored()) {
+			$this->cache->save(self::CACHE_KEY, $this->identity, $entries);
+		}
+	}
+
+	/**
+	 * @return Entry|null
+	 */
+	private function entryOf(string $file, bool $extract): ?array
 	{
 		$hash = @sha1_file($file);
 		if (!is_string($hash)) {
-			return [[], []];
+			return null;
 		}
 
-		$key = self::CACHE_KEY . sha1($file);
-		$variableKey = $this->identity . '|' . $hash;
-		$stored = $this->cache->load($key, $variableKey);
-		if (!is_array($stored)) {
-			$stored = (new ComponentAddExtractor())->extract($this->parse($file));
-			$this->cache->save($key, $variableKey, $stored);
+		$stored = $this->stored()[$file] ?? null;
+		if ($stored !== null && $stored[0] === $hash) {
+			return $stored;
 		}
 
-		/** @var array{list<AddData>, list<string>} $stored */
-		return $stored;
+		if (!$extract) {
+			return null;
+		}
+
+		[$adds, $declarations] = (new ComponentAddExtractor())->extract($this->parse($file));
+
+		return [$hash, $declarations, $adds === [] ? '' : self::encode($adds)];
+	}
+
+	/**
+	 * @return array<string, Entry>
+	 */
+	private function stored(): array
+	{
+		if ($this->stored === null) {
+			$stored = $this->cache->load(self::CACHE_KEY, $this->identity);
+			/** @var array<string, Entry> $entries */
+			$entries = is_array($stored) ? $stored : [];
+			$this->stored = $entries;
+		}
+
+		return $this->stored;
+	}
+
+	// A file's facts as JSON, each run of facts of one class and member under one head; a file spelling a name that is
+	// not valid UTF-8 serialised.
+
+	/**
+	 * @param list<AddData> $adds
+	 */
+	public static function encode(array $adds): string
+	{
+		$runs = [];
+		$last = -1;
+		foreach ($adds as $add) {
+			if ($last < 0 || $runs[$last][0] !== $add[1] || $runs[$last][1] !== $add[2]) {
+				$runs[] = [$add[1], $add[2], []];
+				$last = count($runs) - 1;
+			}
+
+			$runs[$last][2][] = [$add[0], $add[3], $add[4], $add[5], $add[6], $add[7], $add[8]];
+		}
+
+		try {
+			return json_encode($runs, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+		} catch (JsonException $e) {
+			return serialize($adds);
+		}
+	}
+
+	/**
+	 * @return list<AddData>
+	 */
+	public static function decode(string $facts): array
+	{
+		if ($facts[0] !== '[') {
+			/** @var list<AddData> $adds */
+			$adds = unserialize($facts);
+
+			return $adds;
+		}
+
+		/** @var list<Run> $runs */
+		$runs = json_decode($facts, true, 512, JSON_THROW_ON_ERROR);
+		$adds = [];
+		foreach ($runs as [$class, $member, $runAdds]) {
+			foreach ($runAdds as [$kind, $origins, $name, $callee, $position, $arguments, $argumentName]) {
+				$adds[] = [$kind, $class, $member, $origins, $name, $callee, $position, $arguments, $argumentName];
+			}
+		}
+
+		return $adds;
 	}
 
 	/**
