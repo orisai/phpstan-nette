@@ -94,12 +94,13 @@ interface TraceHooks
 	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection;
 
 	// A call naming no method that runs the handlers an event property of the receiver holds: the handlers known, each
-	// callable (a closure, a first-class callable, a callable array) with the frame it is written in; null when the
-	// call is no event.
+	// callable (a closure, a first-class callable, a callable array) with the frame it is written in and, for a frame the
+	// trace is not running, what its variables hold (the object a handler another class appends was appended to); null
+	// when the call is no event.
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall $call
-	 * @return list<array{Expr, Frame}>|null
+	 * @return list<array{0: Expr, 1: Frame, 2?: array<string, array<string, true>>}>|null
 	 */
 	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array;
 

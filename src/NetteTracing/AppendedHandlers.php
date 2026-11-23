@@ -8,14 +8,14 @@ use PhpParser\Node\Expr;
 final class AppendedHandlers
 {
 
-	/** @var list<array{Expr, Frame}> */
+	/** @var list<array{0: Expr, 1: Frame, 2?: array<string, array<string, true>>}> */
 	private array $handlers;
 
 	/** @var list<string> */
 	private array $files;
 
 	/**
-	 * @param list<array{Expr, Frame}> $handlers
+	 * @param list<array{0: Expr, 1: Frame, 2?: array<string, array<string, true>>}> $handlers
 	 * @param list<string> $files
 	 */
 	public function __construct(array $handlers = [], array $files = [])
@@ -25,7 +25,7 @@ final class AppendedHandlers
 	}
 
 	/**
-	 * @return list<array{Expr, Frame}>
+	 * @return list<array{0: Expr, 1: Frame, 2?: array<string, array<string, true>>}>
 	 */
 	public function getHandlers(): array
 	{

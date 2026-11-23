@@ -38,7 +38,7 @@ final class SmartObjectEvents
 	/** @var list<EventHandlerSource> */
 	private array $sources;
 
-	/** @var array<string, list<array{Expr, Frame}>> */
+	/** @var array<string, list<array{0: Expr, 1: Frame, 2?: array<string, array<string, true>>}>> */
 	private array $handlers = [];
 
 	/** @var array<string, list<string>> */
@@ -95,7 +95,7 @@ final class SmartObjectEvents
 	}
 
 	/**
-	 * @return list<array{Expr, Frame}>
+	 * @return list<array{0: Expr, 1: Frame, 2?: array<string, array<string, true>>}>
 	 */
 	public function handlers(ClassReflection $class, string $name): array
 	{

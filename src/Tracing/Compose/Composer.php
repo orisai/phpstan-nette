@@ -835,7 +835,7 @@ final class Composer
 	}
 
 	/**
-	 * @param list<array{Expr, Frame}> $own
+	 * @param list<array{0: Expr, 1: Frame, 2?: array<string, array<string, true>>}> $own
 	 * @param MethodCall|NullsafeMethodCall $call
 	 * @param list<PathState> $states
 	 * @return list<PathState>
@@ -897,7 +897,7 @@ final class Composer
 	}
 
 	/**
-	 * @param list<array{Expr, Frame}> $handlers
+	 * @param list<array{0: Expr, 1: Frame, 2?: array<string, array<string, true>>}> $handlers
 	 * @param MethodCall|NullsafeMethodCall $call
 	 * @param list<PathState> $states
 	 * @return list<PathState>
@@ -905,16 +905,18 @@ final class Composer
 	private function handlers(array $handlers, $call, Frame $frame, array $states): array
 	{
 		$reason = sprintf('in a handler of %s, which the event may not run', $frame->label());
-		foreach ($handlers as [$handler, $written]) {
+		foreach ($handlers as $entry) {
+			[$handler, $written] = $entry;
+			$held = $entry[2] ?? [];
 			$joined = Flow::of($states);
 			if ($handler instanceof Closure || $handler instanceof ArrowFunction) {
-				$flow = $this->runClosure($handler, $written, null, $call, $frame, $states);
+				$flow = $this->runClosure($handler, $written, null, $call, $frame, $states, $held);
 				foreach ($flow->buckets() as $bucket) {
 					$joined->addAll(Flow::NEXT, $flow->states($bucket), $reason);
 				}
 			} else {
 				foreach ($states as $state) {
-					$target = $this->creationTarget($handler, $written, $state, null);
+					$target = $this->creationTarget($handler, $written, self::holding($state, $written, $held), null);
 					$flow = $target === null ? new Flow() : $this->runTarget(
 						$target,
 						$call,
@@ -932,6 +934,18 @@ final class Composer
 		}
 
 		return $states;
+	}
+
+	/**
+	 * @param array<string, array<string, true>> $held
+	 */
+	private static function holding(PathState $state, Frame $frame, array $held): PathState
+	{
+		foreach ($held as $name => $ids) {
+			$state = $state->withLocal($frame->activation(), $name, $ids);
+		}
+
+		return $state;
 	}
 
 	// An event of the traced object a framework fires where the trace does not read it: the handlers its first-party
@@ -2031,9 +2045,10 @@ final class Composer
 	/**
 	 * @param Closure|ArrowFunction $closure
 	 * @param list<PathState> $states
+	 * @param array<string, array<string, true>> $held
 	 * @return list<PathState>
 	 */
-	private function captured($closure, Frame $frame, Frame $enclosing, array $states): array
+	private function captured($closure, Frame $frame, Frame $enclosing, array $states, array $held = []): array
 	{
 		$activation = $frame->activation();
 		$outer = $enclosing->activation();
@@ -2048,9 +2063,13 @@ final class Composer
 		$bound = [];
 		foreach ($states as $state) {
 			$entering = $frame->isForeign()
-				? $state->withLocal($activation, ValueId::THIS, $state->local($outer, ValueId::THIS))
+				? $state->withLocal(
+					$activation,
+					ValueId::THIS,
+					$held[ValueId::THIS] ?? $state->local($outer, ValueId::THIS),
+				)
 				: $state;
-			$locals = $live ? $state->locals($outer) : $this->environment($enclosing, $state);
+			$locals = $live ? $state->locals($outer) : $held + $this->environment($enclosing, $state);
 			if ($closure instanceof ArrowFunction) {
 				foreach ($locals as $name => $ids) {
 					if (!isset($parameters[$name]) && strncmp($name, "\0", 1) !== 0) {
