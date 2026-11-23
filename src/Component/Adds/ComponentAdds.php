@@ -18,7 +18,9 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use Throwable;
 use function array_key_exists;
+use function array_merge;
 use function array_slice;
+use function array_values;
 use function count;
 use function implode;
 use function in_array;
@@ -136,7 +138,7 @@ final class ComponentAdds
 		$class = $this->reflectionProvider->getClass($className);
 		$object = new ObjectType($className);
 		$reasons = [];
-		foreach ([...$class->getParents(), ...$class->getTraits(true)] as $ancestor) {
+		foreach (array_merge($class->getParents(), array_values($class->getTraits(true))) as $ancestor) {
 			$file = $ancestor->getFileName();
 			if (($file === null || !$this->isFirstParty($file)) && strncmp($ancestor->getName(), 'Nette\\', 6) !== 0) {
 				$reasons[] = sprintf('it extends %s, which the analysis does not read', $ancestor->getName());
