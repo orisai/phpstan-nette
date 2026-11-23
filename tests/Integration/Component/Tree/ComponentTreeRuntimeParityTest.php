@@ -119,6 +119,55 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		self::assertSame(['child', 'child'], $container->created);
 	}
 
+	// removeComponent() and offsetUnset() set the removed child's parent to null, so a lookup through it throws, and the
+	// child's monitors see it detached.
+	public function testRemovingOrUnsettingAChildDetachesIt(): void
+	{
+		$container = new TreeProbeContainer();
+		$removed = $container['child'];
+		$detached = [];
+		$removed->monitor(TreeProbeContainer::class, null, static function () use (&$detached): void {
+			$detached[] = 'removed';
+		});
+		$container->removeComponent($removed);
+		self::assertNull($removed->getParent());
+		self::assertSame(['removed'], $detached);
+
+		$unset = new TreeProbeChild();
+		$container['other'] = $unset;
+		unset($container['other']);
+		self::assertNull($unset->getParent());
+
+		$this->expectException(InvalidStateException::class);
+		// @phpstan-ignore orisai.nette.component.unattachedParentAccess
+		$unset->lookup(TreeProbeContainer::class);
+	}
+
+	// getComponents() without arguments gives the children the container holds now: a removed one is gone, a name
+	// with a factory nothing read yet is not there.
+	public function testIteratingTheChildrenYieldsTheHeldOnes(): void
+	{
+		$container = new TreeProbeContainer();
+		$kept = new TreeProbeChild();
+		$container['kept'] = $kept;
+		$container['removed'] = new TreeProbeChild();
+		unset($container['removed']);
+
+		$iterated = [];
+		foreach ($container->getComponents() as $name => $component) {
+			$iterated[$name] = $component;
+		}
+
+		self::assertSame(['kept' => $kept], $iterated);
+
+		$iterated = [];
+		foreach ($container->getComponents(false) as $name => $component) {
+			$iterated[$name] = $component;
+		}
+
+		self::assertSame(['kept' => $kept], $iterated);
+	}
+
 	public function testAnOverridingCreateComponentDecidesWhatANameCreates(): void
 	{
 		$names = [];

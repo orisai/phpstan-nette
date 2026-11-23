@@ -56,7 +56,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `getComponent()`), once per path, and in the signal step, so the template variables and filters it sets are defined
   on the paths reading the component before the render
 - Components: a lazy read runs the component's factory in the attachment check too: the child it returns is attached,
-  and a control read lazily stays detached when its factory attaches nothing, which is reported as certain
+  and a control read lazily stays detached when its factory attaches nothing, which is reported as certain; a child
+  removed by `unset($c['x'])` or `removeComponent($c['x'])` is detached, and a `foreach` over `getComponents()` yields
+  the children the container holds
 - Latte: a handler another class appends to a component's event (`$grid->onReload[] = …` in a presenter's
   `createComponent*()`, `$this['grid']->onAfterSuccess[] = [$this, 'refresh']`) runs where the component fires the
   event, as a possible arm, so a template variable it assigns is possibly, not certainly, undefined
@@ -146,7 +148,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   another class in a file the facts did not read reaches a warm run
 - Components: the component tree's operations are `NetteTracing\ComponentTree\ComponentTreeModel`, which the tree, Latte
   and attachment domains run on the tree their states carry (`ComponentTreeHolder`); the Latte salt covers
-  `src/Component/Model`
+  `src/Component/Model`; a `foreach` over an expression other than a property or an array literal asks the domain what
+  it yields (`TraceHooks::iterated()`), and the per-class tree answer reads the path without throwing, so a name held
+  on some paths only is `maybe`
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included

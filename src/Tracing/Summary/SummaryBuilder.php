@@ -218,7 +218,7 @@ final class SummaryBuilder
 				$stmt->valueVar instanceof Variable
 					&& is_string($stmt->valueVar->name)
 					&& !$stmt->byRef
-					&& $stmt->expr instanceof PropertyFetch
+					&& !$stmt->expr instanceof Array_
 					? [$stmt->valueVar->name, $stmt->expr]
 					: null,
 				$stmt->expr instanceof Array_ ? $stmt->expr : null,

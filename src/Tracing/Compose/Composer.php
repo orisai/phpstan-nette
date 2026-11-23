@@ -29,6 +29,7 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
@@ -2664,7 +2665,11 @@ final class Composer
 		$literal = $node->getLiteral();
 		$iterating = [];
 		foreach ($states as $state) {
-			$elements = $element === null ? [] : Values::of($element[1], $frame, $state, $this->hooks);
+			$elements = $element === null
+				? []
+				: ($element[1] instanceof PropertyFetch
+					? Values::of($element[1], $frame, $state, $this->hooks)
+					: $this->hooks->iterated($element[1], $frame, $state));
 			$items = $literal === null ? [] : $this->held($literal, $frame, $state);
 			foreach ($node->getAssigned() as $name) {
 				$state = $state->withLocal($frame->activation(), $name, $items);

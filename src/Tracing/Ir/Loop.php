@@ -47,7 +47,7 @@ final class Loop implements Node
 		return $this->literal;
 	}
 
-	// The variable a foreach assigns each element of a property to, and the property.
+	// The variable a foreach assigns each element to, and the expression it iterates.
 
 	/**
 	 * @return array{string, Expr}|null

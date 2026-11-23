@@ -194,6 +194,11 @@ final class ComposerTest extends PHPStanTestCase
 					return $expr instanceof New_ ? ['made' => true] : [];
 				}
 
+				public function iterated(Expr $expr, Frame $frame, PathState $state): array
+				{
+					return [];
+				}
+
 				public function handsOver(CallLike $call, Frame $frame, PathState $state): bool
 				{
 					foreach ($call->getArgs() as $arg) {

@@ -523,6 +523,18 @@ final class LatteTraceHooks implements TraceHooks
 		return $held + $this->effects->value($expr, $frame, $state, $assignedTo);
 	}
 
+	public function iterated(Expr $expr, Frame $frame, PathState $state): array
+	{
+		$held = [];
+		foreach ($this->tree->iteratedChildren($expr, $frame, $state, $this) as $id => $_) {
+			if (!ComponentTree::isChild($id)) {
+				$held[$id] = true;
+			}
+		}
+
+		return $held;
+	}
+
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
 	{
 		$memoKey = spl_object_id($call->getCall()) . "\0" . $call->getReason() . "\0" . $frame->getKey() . "\0"

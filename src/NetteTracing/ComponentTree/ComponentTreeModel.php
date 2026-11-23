@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
+use Nette\ComponentModel\Container;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Model\FormFactories;
@@ -42,6 +43,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionClass;
 use ReflectionMethod;
+use function array_key_first;
 use function assert;
 use function count;
 use function in_array;
@@ -413,6 +415,51 @@ final class ComponentTreeModel
 		return [];
 	}
 
+	// The one object a read of a child by a literal name is on every path, on the container the receiver is: the child
+	// the container holds on every path where that is a single object.
+	public function heldChildOf(Expr $expr, string $parent, Frame $frame, PathState $state): ?string
+	{
+		$read = $this->childRead($expr, $frame);
+		if ($read === null || $read[1] === null || ComponentTree::isJoined($read[1])) {
+			return null;
+		}
+
+		$tree = self::tree($state);
+		if ($tree->presence($parent, $read[1]) !== Certainty::HAPPENS) {
+			return null;
+		}
+
+		$held = $tree->held($parent, $read[1]);
+
+		return count($held) === 1 ? array_key_first($held) : null;
+	}
+
+	// The receiver and the literal name of a read of a child (`$c['x']`, `getComponent('x')`, `offsetGet('x')`), the
+	// name null where it is no literal; null for an expression that is no read of a child.
+
+	/**
+	 * @return array{Expr, string|null}|null
+	 */
+	public function childRead(Expr $expr, Frame $frame): ?array
+	{
+		if ($expr instanceof ArrayDimFetch && $expr->dim !== null) {
+			return [$expr->var, $this->literalOf($expr->dim, $frame)];
+		}
+
+		if (
+			($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
+			&& $expr->name instanceof Identifier
+			&& in_array(strtolower($expr->name->toString()), ['getcomponent', 'offsetget'], true)
+			&& !$expr->isPartialFunctionApplication()
+		) {
+			$first = $expr->getArgs()[0] ?? null;
+
+			return [$expr->var, $first === null || $first->unpack ? null : $this->literalOf($first->value, $frame)];
+		}
+
+		return null;
+	}
+
 	// The objects a read of a child may be, null for an expression that is no read of a child.
 
 	/**
@@ -467,6 +514,107 @@ final class ComponentTreeModel
 			$child = ComponentTree::childId($parent, $name);
 			if ($child !== null) {
 				$ids[$child] = true;
+			}
+		}
+
+		return $ids;
+	}
+
+	// The objects an offsetUnset() of a literal name takes out of the containers its receiver may be, after the lazy read
+	// it starts with, and whether it is one object every path held there; null for a call that unsets no named child.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array{array<string, true>, bool}|null
+	 */
+	public function unsetChildren(
+		ReflectionMethod $target,
+		$call,
+		Frame $frame,
+		PathState $state,
+		TraceHooks $hooks
+	): ?array
+	{
+		$operation = ComponentTree::operation($target);
+		if ($operation === null || $operation[0] !== ComponentTree::UNSET || $call->isPartialFunctionApplication()) {
+			return null;
+		}
+
+		$first = $call->getArgs()[0] ?? null;
+		$name = $first === null ? null : $this->literalOf($first->value, $frame);
+		if ($name === null || ComponentTree::isJoined($name)) {
+			return null;
+		}
+
+		$tree = self::tree($state);
+		$parents = $this->parents($call, $frame, $state, $tree, $hooks);
+		$returned = $state->local($frame->activation(), ValueId::result($call));
+		$objects = [];
+		$certain = count($parents) === 1;
+		foreach ($parents as $parent => $class) {
+			$read = ComponentTree::lazyRead($tree, $parent, $name, $class);
+			$objects += $tree->held($parent, $name);
+			if ($read === ComponentTree::FACTORY || $read === ComponentTree::OVERRIDDEN) {
+				$objects += $returned;
+				$certain = $certain && $returned !== [];
+			} elseif ($read === ComponentTree::NO_FACTORY) {
+				$certain = false;
+			}
+		}
+
+		return [$objects, $certain && count($objects) === 1];
+	}
+
+	// The children a foreach over getComponents() of a container the tree follows yields: each the path may hold, and a
+	// child the trace does not know where the container is open. Empty for anything else, a deep or filtered iteration
+	// included.
+
+	/**
+	 * @return array<string, true>
+	 */
+	public function iteratedChildren(Expr $expr, Frame $frame, PathState $state, TraceHooks $hooks): array
+	{
+		if (
+			!($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
+			|| !$expr->name instanceof Identifier
+			|| strtolower($expr->name->toString()) !== 'getcomponents'
+			|| $expr->isPartialFunctionApplication()
+		) {
+			return [];
+		}
+
+		foreach ($expr->getArgs() as $index => $arg) {
+			if ($index > 0 || $arg->name !== null || $arg->unpack || !self::isFalse($arg)) {
+				return [];
+			}
+		}
+
+		$tree = self::tree($state);
+		if ($tree->isEmpty()) {
+			return [];
+		}
+
+		$ids = [];
+		foreach ($this->parents($expr, $frame, $state, $tree, $hooks) as $parent => $class) {
+			if (
+				!$class->hasMethod('getComponents')
+				|| $class->getMethod('getComponents')->getDeclaringClass()->getName() !== Container::class
+			) {
+				return [];
+			}
+
+			foreach ($tree->children($parent) as $name => [$presence, $held]) {
+				if ($presence === Certainty::NEVER) {
+					continue;
+				}
+
+				$child = $held === [] ? ComponentTree::childId($parent, (string) $name) : null;
+				$ids += $held + ($child === null ? [] : [$child => true]);
+			}
+
+			$unnamed = $tree->openReasons($parent) === [] ? null : ComponentTree::childId($parent, null);
+			if ($unnamed !== null) {
+				$ids[$unnamed] = true;
 			}
 		}
 

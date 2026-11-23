@@ -60,6 +60,7 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 		yield 'removed where the container is in sight' => [TreeOwner::class, 'pruned-removed', ' never'];
 		yield 'unset where the container is in sight' => [TreeOwner::class, 'pruned-unset', ' never'];
 		yield 'kept where the container is in sight' => [TreeOwner::class, 'pruned-kept', 'TreeLeaf happens'];
+		yield 'added to each iterated child, maybe none' => [TreeOwner::class, 'swept-inner-mark', 'TreeLeaf maybe'];
 		yield 'no factory on a container in sight' => [TreeOwner::class, 'pruned-nope', ' never'];
 		yield 'a factory adding the child itself' => [TreeOwner::class, 'selfAdding', 'TreeLeaf happens'];
 		yield 'a child added under a dynamic name' => [TreeOwner::class, 'dynamic-x', ' maybe'];

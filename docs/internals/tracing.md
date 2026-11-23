@@ -272,8 +272,9 @@ set of them stays finite:
 Each path (`PathState`) carries the locals of every body live on it, by activation (`Frame::activation()`: the body
 under the chain of calls entering it): a local holds the set of objects it may hold. An assignment replaces what a local
 held, a join of paths unions; a list, `unset`, `static`, `global` or a compound assignment leaves it holding nothing
-traced; a foreach value starts each run of the body holding nothing traced, or the objects held by the property it
-iterates. Parameters start with what the caller's arguments hold (a variadic parameter, or one after an unpacked argument,
+traced; a foreach value starts each run of the body holding nothing traced, the objects held by the property it
+iterates, or for any other expression what the domain says iterating it yields (`TraceHooks::iterated()`: the children
+of a `getComponents()` for the component domains). Parameters start with what the caller's arguments hold (a variadic parameter, or one after an unpacked argument,
 with nothing), `$this` of a foreign body with what its receiver holds, an alias shares the objects. A by-reference
 parameter bound to a local of the caller leaves in that local what the body left in it, on every way out of the body.
 A reference (`$a = &$b`) makes the names one variable: what either is assigned the other may hold from then on (a
@@ -705,7 +706,11 @@ handed to code the trace does not read is opened (`ESCAPED`), and a lazy read ru
 child, the factory named for the child (entered for `$this`, followed for an allocation; what it returns becomes the
 child), the overriding `createComponent()` as any body (a body returning nothing known opens the container,
 `OVERRIDE`), or, with no factory, ends the path with a throw where the child is not held (or gives null with
-`$throw = false`); `offsetUnset()` reads lazily, then removes. A factory reading another child runs that one's factory
+`$throw = false`); `offsetUnset()` reads lazily, then removes. The per-class answer reads its path with
+`$throw = false`, so a name held on some paths only is `maybe` rather than the presence of the paths the read survives.
+A `foreach` over `getComponents()` (no arguments, or `false`) of a container the tree follows yields each child it may
+hold, and a child of an unknown name where it is open (`ComponentTreeModel::iteratedChildren()`); a deep or filtered
+iteration yields nothing known. A factory reading another child runs that one's factory
 inside its own, and a cycle stops where a body already on the stack is not entered again. A method call that may return a
 container (its declared return type is one) is followed on the class its receiver declares (`$this`, a property, a
 method chain; `TraceHooks::receiverClass()`), and when its body is not entered its result is a container of that
