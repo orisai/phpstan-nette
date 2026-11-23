@@ -159,7 +159,20 @@ final class LayeringTest
 			);
 	}
 
-	public function testFormsDoNotReachTheAttachmentDomain(): Rule
+	public function testTheCrossClassEventHandlersReadTheTreeOnlyThroughItsAnswers(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Component\Tracing\Events'))
+			->shouldNotDependOn()
+			->classes(Selector::inNamespace(self::ROOT . '\Component\Tracing'))
+			->excluding(Selector::inNamespace(self::ROOT . '\Component\Tracing\Events'))
+			->because(
+				'the handlers other classes append are an event source of the Nette tracing, reading the tree through '
+				. 'Component\Tree\ComponentChildren, never the attachment or the tree domain',
+			);
+	}
+
+		public function testFormsDoNotReachTheAttachmentDomain(): Rule
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
