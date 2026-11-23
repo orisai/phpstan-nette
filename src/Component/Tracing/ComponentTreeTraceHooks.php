@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tracing;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
@@ -58,6 +59,8 @@ use ReflectionMethod;
 use function assert;
 use function count;
 use function in_array;
+use function is_a;
+use function is_int;
 use function is_string;
 use function spl_object_id;
 use function strtolower;
@@ -91,15 +94,29 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		return false;
 	}
 
-	// The component model's ArrayAccess trait is modelled in every class using it, nette/forms' containers included.
+	// The component model's ArrayAccess trait is modelled in every class using it, nette/forms' containers included, and
+	// nette/forms on an object of a class overriding none of its methods.
 	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
-		return $this->nette->models($target) || ComponentTree::operation($target) !== null;
+		return $this->nette->models($target)
+			|| ComponentTree::operation($target) !== null
+			|| (FormFactories::claims($target) && !FormFactories::overridesPackage($receiver->getNativeReflection()));
 	}
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
-		$operation = $call->isPartialFunctionApplication() ? null : ComponentTree::operation($target);
+		if ($call->isPartialFunctionApplication()) {
+			return null;
+		}
+
+		$operation = ComponentTree::operation($target);
+		if ($operation === null && FormFactories::addsComponent($target)) {
+			$operation = [ComponentTree::ADD, 1, 0, null];
+			$state = $this->withResult($call, $frame, $state, $this->receiverIds($call, $frame, $state));
+		} elseif ($operation === null && FormFactories::claims($target)) {
+			return $this->formsCall($target, $call, $frame, $state);
+		}
+
 		if ($operation === null) {
 			return $this->nette->boundaryCall($target, $call, $state);
 		}
@@ -185,6 +202,72 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		}
 
 		return $throwing && $mayThrow ? [Flow::THROW, $changed, $changed] : [Flow::NEXT, $changed];
+	}
+
+	// A method of nette/forms: a factory adds a new control of its class under the name and returns it, any other returns
+	// its receiver where it declares so and changes no child.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array{0: string, 1: PathState}
+	 */
+	private function formsCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
+	{
+		$factory = FormFactories::factory($target);
+		if ($factory === null) {
+			return [
+				Flow::NEXT,
+				FormFactories::returnsReceiver($target)
+					? $this->withResult($call, $frame, $state, $this->receiverIds($call, $frame, $state))
+					: $state,
+			];
+		}
+
+		[$class, $name] = $factory;
+		if (is_int($name)) {
+			$args = $call->getArgs();
+			$name = isset($args[$name]) ? $this->literalOf($args[$name]->value, $frame) : null;
+		}
+
+		$position = $call->name instanceof Identifier ? $call->name->getStartFilePos() : $call->getStartFilePos();
+		$created = ValueId::allocation($class, $frame->getFile(), $position);
+		$tree = self::tree($state);
+		foreach ($this->parents($call, $frame, $state, $tree) as $parent => $_) {
+			$tree = $name === null
+				? $tree->withOpened($parent, ComponentTreeState::DYNAMIC_NAME)
+				: $tree->withPresent($parent, $name, [$created => true]);
+		}
+
+		if (is_a($class, IContainer::class, true)) {
+			$tree = $tree->withParent($created);
+		}
+
+		return [Flow::NEXT, $this->withResult($call, $frame, $state->withDomain($tree), [$created => true])];
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array<string, true>
+	 */
+	private function receiverIds($call, Frame $frame, PathState $state): array
+	{
+		if ($call instanceof StaticCall) {
+			return $call->class instanceof Name
+				&& in_array(strtolower($call->class->toString()), ['parent', 'self', 'static'], true)
+				? Values::thisOf($frame, $state)
+				: [];
+		}
+
+		return Values::of($call->var, $frame, $state, $this);
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @param array<string, true> $ids
+	 */
+	private function withResult($call, Frame $frame, PathState $state, array $ids): PathState
+	{
+		return $ids === [] ? $state : $state->withLocal($frame->activation(), ValueId::result($call), $ids);
 	}
 
 	/**
@@ -535,13 +618,31 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		}
 
 		$class = $this->declaredClassOf($call, $frame, 0);
-		if ($class === null || !$class->is(IContainer::class)) {
+		if (
+			$class === null
+			|| !$class->is(IContainer::class)
+			|| $this->createsModelled($call->var, $call->name->toString(), $frame)
+		) {
 			return null;
 		}
 
 		// An allocation for the core, which then knows its class and follows the bodies it is handed to; positioned at
 		// the method name, so no `new` shares it.
 		return ValueId::allocation($class->getName(), $frame->getFile(), $call->name->getStartFilePos());
+	}
+
+	// A factory of nette/forms the model answers creates the container itself.
+	private function createsModelled(Expr $receiver, string $name, Frame $frame): bool
+	{
+		$owner = $this->declaredClassOf($receiver, $frame, 1);
+		if ($owner === null || !$owner->getNativeReflection()->hasMethod($name)) {
+			return false;
+		}
+
+		$method = $owner->getNativeReflection()->getMethod($name);
+
+		return FormFactories::factory($method) !== null
+			&& !FormFactories::overridesPackage($owner->getNativeReflection());
 	}
 
 	private function declaredClassOf(Expr $expr, Frame $frame, int $depth): ?ClassReflection

@@ -16,7 +16,9 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeFactoryForm;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeForm;
+use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeOverridingFactoryForm;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeOwner;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeOwnerChild;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
@@ -64,6 +66,23 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 		yield 'no factory, not added' => [TreeOwner::class, 'nope', ' maybe'];
 		yield 'added by a vendor helper handing the name on' => [TreeForm::class, 'title', 'TextInput happens'];
 		yield 'assigned on a form container' => [TreeForm::class, 'code', 'TextInput happens'];
+		yield 'a form factory' => [TreeFactoryForm::class, 'title', 'TextInput happens'];
+		yield 'a factory on the receiver of a fluent call' => [TreeFactoryForm::class, 'box-kind', 'SelectBox happens'];
+		yield 'the container a factory adds' => [TreeFactoryForm::class, 'box', 'Container happens'];
+		yield 'the protection' => [TreeFactoryForm::class, '_token_', 'CsrfProtection happens'];
+		yield 'a factory given a dynamic name' => [TreeFactoryForm::class, 'other', ' maybe'];
+		yield 'an overriding factory' => [TreeOverridingFactoryForm::class, 'title', 'TreeTextInput happens'];
+		yield 'the vendor factory on the form overriding another' => [
+			TreeOverridingFactoryForm::class,
+			'box',
+			'Container happens',
+		];
+
+		yield 'the vendor factory of a container the form does not override' => [
+			TreeOverridingFactoryForm::class,
+			'box-inner',
+			'TextInput happens',
+		];
 	}
 
 	/**

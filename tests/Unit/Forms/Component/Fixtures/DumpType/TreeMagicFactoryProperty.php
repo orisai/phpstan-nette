@@ -115,7 +115,7 @@ final class TreeMagicFactoryProperty extends Presenter
 
 	public function read(): void
 	{
-		dumpType($this['widget']['form']['kind']); // => mixed
+		dumpType($this['widget']['form']['kind']); // => Nette\Forms\Controls\SelectBox
 	}
 
 }
