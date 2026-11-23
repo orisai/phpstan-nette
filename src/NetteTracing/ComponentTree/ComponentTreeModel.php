@@ -1,0 +1,598 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
+
+use Nette\ComponentModel\IContainer;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Model\FormFactories;
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Tracing\Compose\Flow;
+use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Compose\PathState;
+use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
+use OriPhpstan\Nette\Tracing\Compose\ValueId;
+use OriPhpstan\Nette\Tracing\Compose\Values;
+use PhpParser\Node;
+use PhpParser\Node\Arg;
+use PhpParser\Node\ClosureUse;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\List_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Static_;
+use PhpParser\Node\Stmt\Unset_;
+use PhpParser\NodeFinder;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use ReflectionClass;
+use ReflectionMethod;
+use function assert;
+use function count;
+use function in_array;
+use function is_a;
+use function is_int;
+use function is_string;
+use function spl_object_id;
+use function strtolower;
+
+// The component model's tree on one path, for any domain whose state carries it (ComponentTreeHolder): the component
+// model's operations (ComponentTree) and nette/forms' factories (FormFactories) add, remove and lazily read children,
+// a read running the factory it needs first (callsBack()) once per path, and a container the trace loses sight of may
+// hold any child from then on.
+final class ComponentTreeModel
+{
+
+	private ReflectionProvider $reflectionProvider;
+
+	/** @var array<string, bool> */
+	private array $writes = [];
+
+	public function __construct(ReflectionProvider $reflectionProvider)
+	{
+		$this->reflectionProvider = $reflectionProvider;
+	}
+
+	public static function tree(PathState $state): ComponentTreeState
+	{
+		$domain = $state->getDomain();
+		assert($domain instanceof ComponentTreeHolder);
+
+		return $domain->getComponentTree();
+	}
+
+	private static function withTree(PathState $state, ComponentTreeState $tree): PathState
+	{
+		$domain = $state->getDomain();
+		assert($domain instanceof ComponentTreeHolder);
+
+		return $domain->getComponentTree() === $tree ? $state : $state->withDomain($domain->withComponentTree($tree));
+	}
+
+	public static function holdsFields(string $id): bool
+	{
+		return ComponentTree::isChild($id);
+	}
+
+	// A container a `new` creates is followed from there on, holding no child.
+	public static function allocated(ClassReflection $class, string $id, PathState $state): PathState
+	{
+		return $class->is(IContainer::class) ? self::withTree($state, self::tree($state)->withParent($id)) : $state;
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array{0: string, 1: PathState, 2?: PathState}|null
+	 */
+	public function boundaryCall(
+		ReflectionMethod $target,
+		$call,
+		Frame $frame,
+		PathState $state,
+		TraceHooks $hooks
+	): ?array
+	{
+		if ($call->isPartialFunctionApplication()) {
+			return null;
+		}
+
+		$operation = ComponentTree::operation($target);
+		if ($operation === null && FormFactories::addsComponent($target)) {
+			$operation = [ComponentTree::ADD, 1, 0, null];
+			$state = self::withResult($call, $frame, $state, self::receiverIds($call, $frame, $state, $hooks));
+		} elseif ($operation === null && FormFactories::claims($target)) {
+			return $this->formsCall($target, $call, $frame, $state, $hooks);
+		}
+
+		if ($operation === null) {
+			return null;
+		}
+
+		[$kind, $nameAt, $componentAt, $throwAt] = $operation;
+		$tree = self::tree($state);
+		$parents = $this->parents($call, $frame, $state, $tree, $hooks);
+		if ($parents === []) {
+			return null;
+		}
+
+		$args = $call->getArgs();
+		$name = $nameAt === null || !isset($args[$nameAt]) ? null : $this->literalOf($args[$nameAt]->value, $frame);
+		$component = $componentAt !== null && isset($args[$componentAt])
+			? Values::of($args[$componentAt]->value, $frame, $state, $hooks)
+			: [];
+		$exact = count($parents) === 1;
+
+		if ($kind === ComponentTree::ADD) {
+			foreach ($parents as $parent => $_) {
+				$tree = $name === null
+					? $tree->withOpened($parent, ComponentTreeState::DYNAMIC_NAME)
+					: $tree->withPresent($parent, $name, $component);
+			}
+
+			return [Flow::NEXT, self::withTree($state, $tree)];
+		}
+
+		if ($kind === ComponentTree::REMOVE) {
+			foreach ($parents as $parent => $_) {
+				$tree = self::removed($tree, $parent, $component, $exact);
+			}
+
+			return [Flow::NEXT, self::withTree($state, $tree)];
+		}
+
+		if ($name === null || ComponentTree::isJoined($name)) {
+			if ($kind === ComponentTree::UNSET) {
+				foreach ($parents as $parent => $_) {
+					foreach ($tree->children($parent) as $child => $__) {
+						$tree = $tree->withMaybeAbsent($parent, (string) $child);
+					}
+				}
+
+				return [Flow::NEXT, self::withTree($state, $tree)];
+			}
+
+			return null;
+		}
+
+		$returned = $state->local($frame->activation(), ValueId::result($call));
+		$throwing = $kind === ComponentTree::READ
+			&& ($throwAt === null || !self::isFalse($args[$throwAt] ?? null));
+		$mayThrow = false;
+		$throws = $exact;
+		foreach ($parents as $parent => $class) {
+			$read = ComponentTree::lazyRead(self::tree($state), $parent, $name, $class);
+			if ($read === ComponentTree::FACTORY || $read === ComponentTree::OVERRIDDEN) {
+				$throws = false;
+				if ($returned !== []) {
+					$tree = $tree->withPresent($parent, $name, $returned);
+				} elseif ($tree->presence($parent, $name) !== Certainty::HAPPENS) {
+					$tree = $read === ComponentTree::FACTORY
+						? $tree->withPresent($parent, $name, [])
+						: $tree->withOpened($parent, ComponentTreeState::OVERRIDE);
+				}
+			} elseif ($read === ComponentTree::NO_FACTORY) {
+				$presence = $tree->presence($parent, $name);
+				$mayThrow = $mayThrow || $presence !== Certainty::NEVER;
+				$throws = $throws && $presence === Certainty::NEVER;
+			} else {
+				$throws = false;
+			}
+
+			if ($kind === ComponentTree::UNSET) {
+				$tree = $exact ? $tree->withAbsent($parent, $name) : $tree->withMaybeAbsent($parent, $name);
+			}
+		}
+
+		$changed = self::withTree($state, $tree);
+		if ($throwing && $throws) {
+			return [Flow::THROW, $changed];
+		}
+
+		return $throwing && $mayThrow ? [Flow::THROW, $changed, $changed] : [Flow::NEXT, $changed];
+	}
+
+	// A method of nette/forms: a factory adds a new control of its class under the name and returns it, any other returns
+	// its receiver where it declares so and changes no child.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array{0: string, 1: PathState}
+	 */
+	private function formsCall(
+		ReflectionMethod $target,
+		$call,
+		Frame $frame,
+		PathState $state,
+		TraceHooks $hooks
+	): array
+	{
+		$factory = FormFactories::factory($target);
+		if ($factory === null) {
+			return [
+				Flow::NEXT,
+				FormFactories::returnsReceiver($target)
+					? self::withResult($call, $frame, $state, self::receiverIds($call, $frame, $state, $hooks))
+					: $state,
+			];
+		}
+
+		[$class, $name] = $factory;
+		if (is_int($name)) {
+			$args = $call->getArgs();
+			$name = isset($args[$name]) ? $this->literalOf($args[$name]->value, $frame) : null;
+		}
+
+		$position = $call->name instanceof Identifier ? $call->name->getStartFilePos() : $call->getStartFilePos();
+		$created = ValueId::allocation($class, $frame->getFile(), $position);
+		$tree = self::tree($state);
+		foreach ($this->parents($call, $frame, $state, $tree, $hooks) as $parent => $_) {
+			$tree = $name === null
+				? $tree->withOpened($parent, ComponentTreeState::DYNAMIC_NAME)
+				: $tree->withPresent($parent, $name, [$created => true]);
+		}
+
+		if (is_a($class, IContainer::class, true)) {
+			$tree = $tree->withParent($created);
+		}
+
+		return [Flow::NEXT, self::withResult($call, $frame, self::withTree($state, $tree), [$created => true])];
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array<string, true>
+	 */
+	private static function receiverIds($call, Frame $frame, PathState $state, TraceHooks $hooks): array
+	{
+		if ($call instanceof StaticCall) {
+			return $call->class instanceof Name
+				&& in_array(strtolower($call->class->toString()), ['parent', 'self', 'static'], true)
+				? Values::thisOf($frame, $state)
+				: [];
+		}
+
+		return Values::of($call->var, $frame, $state, $hooks);
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @param array<string, true> $ids
+	 */
+	private static function withResult($call, Frame $frame, PathState $state, array $ids): PathState
+	{
+		return $ids === [] ? $state : $state->withLocal($frame->activation(), ValueId::result($call), $ids);
+	}
+
+	/**
+	 * @param array<string, true> $component
+	 */
+	private static function removed(
+		ComponentTreeState $tree,
+		string $parent,
+		array $component,
+		bool $exact
+	): ComponentTreeState
+	{
+		$matching = [];
+		foreach ($tree->children($parent) as $name => [$presence, $held]) {
+			if ($presence === Certainty::NEVER) {
+				continue;
+			}
+
+			foreach ($component as $id => $_) {
+				if (isset($held[$id])) {
+					$matching[] = (string) $name;
+
+					break;
+				}
+			}
+		}
+
+		if (
+			$exact
+			&& count($matching) === 1
+			&& count($component) === 1
+			&& $tree->held($parent, $matching[0]) === $component
+		) {
+			return $tree->withAbsent($parent, $matching[0]);
+		}
+
+		if ($component === []) {
+			$matching = [];
+			foreach ($tree->children($parent) as $name => $_) {
+				$matching[] = (string) $name;
+			}
+		}
+
+		foreach ($matching as $name) {
+			$tree = $tree->withMaybeAbsent($parent, $name);
+		}
+
+		return $tree;
+	}
+
+	// The containers the call's receiver may be that the tree follows, with the class each dispatches on.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array<string, ReflectionClass<covariant object>>
+	 */
+	private function parents($call, Frame $frame, PathState $state, ComponentTreeState $tree, TraceHooks $hooks): array
+	{
+		if ($call instanceof StaticCall) {
+			$ids = $call->class instanceof Name
+				&& in_array(strtolower($call->class->toString()), ['parent', 'self', 'static'], true)
+				? Values::thisOf($frame, $state)
+				: [];
+		} else {
+			$ids = Values::of($call->var, $frame, $state, $hooks);
+		}
+
+		$parents = [];
+		foreach ($ids as $id => $_) {
+			if (!$tree->tracks($id)) {
+				continue;
+			}
+
+			$class = $this->classOf($id, $frame);
+			if ($class !== null) {
+				$parents[$id] = $class;
+			}
+		}
+
+		return $parents;
+	}
+
+	/**
+	 * @return ReflectionClass<covariant object>|null
+	 */
+	private function classOf(string $id, Frame $frame): ?ReflectionClass
+	{
+		if ($id === ValueId::ENTRY) {
+			return $frame->getEntryClass()->getNativeReflection();
+		}
+
+		if (!ValueId::isAllocation($id) || !$this->reflectionProvider->hasClass(ValueId::allocatedClass($id))) {
+			return null;
+		}
+
+		return $this->reflectionProvider->getClass(ValueId::allocatedClass($id))->getNativeReflection();
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return list<array{0: Expr, 1: string, 2?: list<Expr>, 3?: bool}>
+	 */
+	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state, TraceHooks $hooks): array
+	{
+		$operation = $call->isPartialFunctionApplication() ? null : ComponentTree::operation($target);
+		if (
+			$operation === null
+			|| $call instanceof StaticCall
+			|| !in_array($operation[0], [ComponentTree::READ, ComponentTree::EXISTS, ComponentTree::UNSET], true)
+		) {
+			return [];
+		}
+
+		$first = $call->getArgs()[0] ?? null;
+		$name = $first === null ? null : $this->literalOf($first->value, $frame);
+		if ($name === null || ComponentTree::isJoined($name)) {
+			return [];
+		}
+
+		$tree = self::tree($state);
+		foreach ($this->parents($call, $frame, $state, $tree, $hooks) as $parent => $class) {
+			$read = ComponentTree::lazyRead($tree, $parent, $name, $class);
+			if ($read === ComponentTree::FACTORY) {
+				$factory = ContainerLazyRead::factoryMethodFor($name);
+				assert($factory !== null);
+
+				return [[$call->var, $factory, [new String_($name)], true]];
+			}
+
+			if ($read === ComponentTree::OVERRIDDEN) {
+				return [[$call->var, 'createComponent', [new String_($name)], true]];
+			}
+		}
+
+		return [];
+	}
+
+	// The objects a read of a child may be, null for an expression that is no read of a child.
+
+	/**
+	 * @return array<string, true>|null
+	 */
+	public function childValue(Expr $expr, Frame $frame, PathState $state, TraceHooks $hooks): ?array
+	{
+		if ($expr instanceof ArrayDimFetch && $expr->dim !== null) {
+			$receiver = $expr->var;
+			$name = $this->literalOf($expr->dim, $frame);
+		} elseif (
+			($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
+			&& $expr->name instanceof Identifier
+			&& strtolower($expr->name->toString()) === 'getcomponent'
+			&& !$expr->isPartialFunctionApplication()
+		) {
+			$receiver = $expr->var;
+			$first = $expr->getArgs()[0] ?? null;
+			$name = $first === null ? null : $this->literalOf($first->value, $frame);
+		} else {
+			return null;
+		}
+
+		$tree = self::tree($state);
+		if ($tree->isEmpty()) {
+			return [];
+		}
+
+		if ($name !== null && ComponentTree::isJoined($name)) {
+			$name = null;
+		}
+
+		$ids = [];
+		foreach (Values::of($receiver, $frame, $state, $hooks) as $parent => $_) {
+			if (!$tree->tracks($parent)) {
+				continue;
+			}
+
+			if ($name !== null) {
+				if ($tree->presence($parent, $name) === Certainty::NEVER) {
+					continue;
+				}
+
+				$held = $tree->held($parent, $name);
+				if ($held !== []) {
+					$ids += $held;
+
+					continue;
+				}
+			}
+
+			$child = ComponentTree::childId($parent, $name);
+			if ($child !== null) {
+				$ids[$child] = true;
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	public static function opened(array $ids, PathState $state): PathState
+	{
+		$tree = self::tree($state);
+		if ($tree->isEmpty()) {
+			return $state;
+		}
+
+		foreach (Values::reachable($ids, $state) as $id => $_) {
+			$tree = $tree->withOpened($id, ComponentTreeState::ESCAPED);
+		}
+
+		return self::withTree($state, $tree);
+	}
+
+	// A literal name, also one handed down unchanged through the parameters of the bodies the trace entered
+	// (`addText($name)` passing it on to `addComponent()`).
+	private function literalOf(Expr $expr, Frame $frame, int $depth = 0): ?string
+	{
+		if ($expr instanceof String_) {
+			return $expr->value;
+		}
+
+		if ($expr instanceof ClassConstFetch && $expr->class instanceof Name && $expr->name instanceof Identifier) {
+			$class = strtolower($expr->class->toString());
+			$reflection = in_array($class, ['self', 'static'], true)
+				? $frame->getLexicalClass()
+				: ($class === 'parent'
+					? $frame->getLexicalClass()->getParentClass()
+					: ($this->reflectionProvider->hasClass($expr->class->toString())
+						? $this->reflectionProvider->getClass($expr->class->toString())
+						: null));
+			$native = $reflection === null ? null : $reflection->getNativeReflection();
+			$value = $native !== null && $native->hasConstant($expr->name->toString())
+				? $native->getConstant($expr->name->toString())
+				: null;
+
+			return is_string($value) ? $value : null;
+		}
+
+		if (
+			!$expr instanceof Variable
+			|| !is_string($expr->name)
+			|| $depth >= ComponentTree::MAX_DEPTH
+			|| $this->writes($frame->getNode(), $expr->name)
+		) {
+			return null;
+		}
+
+		$bound = $frame->boundParameter($expr->name);
+
+		return $bound === null ? null : $this->literalOf($bound[0], $bound[1], $depth + 1);
+	}
+
+	// Whether a body may change what a variable of its own holds after it is bound.
+	private function writes(FunctionLike $node, string $name): bool
+	{
+		$key = spl_object_id($node) . "\0" . $name;
+
+		return $this->writes[$key] ??= (new NodeFinder())->findFirst(
+			$node->getStmts() ?? [],
+			static function (Node $inner) use ($name): bool {
+				if ($inner instanceof Variable) {
+					return !is_string($inner->name);
+				}
+
+				if ($inner instanceof Assign || $inner instanceof AssignRef || $inner instanceof AssignOp) {
+					return self::names($inner->var, $name);
+				}
+
+				if ($inner instanceof Unset_) {
+					foreach ($inner->vars as $var) {
+						if (self::names($var, $name)) {
+							return true;
+						}
+					}
+
+					return false;
+				}
+
+				if ($inner instanceof Foreach_) {
+					return self::names($inner->valueVar, $name)
+						|| ($inner->keyVar !== null && self::names($inner->keyVar, $name));
+				}
+
+				if ($inner instanceof ClosureUse) {
+					return $inner->byRef && $inner->var->name === $name;
+				}
+
+				return $inner instanceof Static_ || $inner instanceof Global_
+					|| ($inner instanceof FuncCall && $inner->name instanceof Name
+						&& in_array(strtolower($inner->name->toString()), ['extract', 'parse_str'], true));
+			},
+		) !== null;
+	}
+
+	private static function names(Expr $target, string $name): bool
+	{
+		if ($target instanceof Variable) {
+			return $target->name === $name;
+		}
+
+		if ($target instanceof List_ || $target instanceof Array_) {
+			foreach ($target->items as $item) {
+				if ($item !== null && self::names($item->value, $name)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private static function isFalse(?Arg $arg): bool
+	{
+		return $arg !== null && $arg->value instanceof ConstFetch && strtolower(
+			$arg->value->name->toString(),
+		) === 'false';
+	}
+
+}
