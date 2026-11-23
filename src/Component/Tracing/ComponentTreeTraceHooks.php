@@ -92,7 +92,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	}
 
 	// The component model's ArrayAccess trait is modelled in every class using it, nette/forms' containers included.
-	public function models(ReflectionMethod $target, Frame $frame): bool
+	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return $this->nette->models($target) || ComponentTree::operation($target) !== null;
 	}

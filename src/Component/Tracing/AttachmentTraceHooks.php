@@ -696,7 +696,7 @@ final class AttachmentTraceHooks implements TraceHooks
 		return false;
 	}
 
-	public function models(ReflectionMethod $target, Frame $frame): bool
+	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return $this->nette->models($target);
 	}

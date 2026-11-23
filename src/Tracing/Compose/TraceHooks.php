@@ -21,9 +21,9 @@ interface TraceHooks
 	// True when the call's effects are accounted for apart, so the composer neither enters nor models it.
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool;
 
-	// True when a tested model answers for the method, so a body outside the first-party paths is not followed:
-	// boundaryCall() gives its effect.
-	public function models(ReflectionMethod $target, Frame $frame): bool;
+	// True when a tested model answers for the method run on an object of the receiver's class, so a body outside the
+	// first-party paths is not followed: boundaryCall() gives its effect.
+	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool;
 
 	// A call the composer does not enter: the flow bucket the path leaves by and the path, or null when the call
 	// has no modelled effect.
