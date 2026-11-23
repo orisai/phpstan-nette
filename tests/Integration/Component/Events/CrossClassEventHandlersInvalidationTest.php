@@ -62,7 +62,9 @@ final class ScratchEventGrid extends Nette\Application\UI\Control
 
 	public function render(): void
 	{
-		$this->template->render(__DIR__ . '/grid.latte');
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/grid.latte');
+		$template->render();
 	}
 
 }

@@ -272,7 +272,6 @@ final class FormFactories
 		}
 
 		return $declaring === Form::class && $name === self::PROTECTION
-			// @phpstan-ignore classConstant.deprecatedClass (the deprecated control is still what addProtection() adds)
 			? [CsrfProtection::class, self::PROTECTOR_NAME]
 			: null;
 	}
