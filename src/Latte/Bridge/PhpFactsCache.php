@@ -104,6 +104,10 @@ final class PhpFactsCache
 	/** @var array<string, bool|string> */
 	private array $probedThisRun = [];
 
+	// A run sees one state of the files, so a file many envelopes read (a base presenter, a trait) is hashed once.
+	/** @var array<string, string> */
+	private array $hashedThisRun = [];
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param list<TemplateLocator> $templateLocators
@@ -339,12 +343,17 @@ final class PhpFactsCache
 		}
 
 		foreach ($readSetHashes as $file => $hash) {
-			if (!is_string($file) || !is_string($hash) || !is_file($file) || sha1_file($file) !== $hash) {
+			if (!is_string($file) || !is_string($hash) || $this->hashOf($file) !== $hash) {
 				return false;
 			}
 		}
 
 		return true;
+	}
+
+	private function hashOf(string $file): string
+	{
+		return $this->hashedThisRun[$file] ??= is_file($file) ? (string) sha1_file($file) : '';
 	}
 
 	/**
