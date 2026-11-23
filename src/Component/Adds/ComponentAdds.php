@@ -27,6 +27,7 @@ use function implode;
 use function in_array;
 use function is_int;
 use function is_string;
+use function pack;
 use function realpath;
 use function rtrim;
 use function serialize;
@@ -67,7 +68,7 @@ final class ComponentAdds
 
 	private ?DeclaredHierarchy $hierarchy = null;
 
-	/** @var array<int, array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}>}> */
+	/** @var array<int, array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}|string>}> */
 	private array $facts = [];
 
 	private bool $read = false;
@@ -162,20 +163,39 @@ final class ComponentAdds
 			if ($encoded !== null) {
 				$records = [];
 				foreach (ComponentAddIndex::decode($encoded) as $data) {
-					$records[] = [ComponentAdd::fromArray($file, $data), null];
+					$records[] = $data[0] === ComponentAdd::ADD && ($data[4][0] ?? null) === 'lit'
+						? self::literal($data[4][1]) . ComponentAddIndex::encode([$data])
+						: [ComponentAdd::fromArray($file, $data), null];
 				}
 
 				$this->facts[$index] = [$file, null, $records];
 			}
 
-			foreach ($this->facts[$index][2] as $at => [$add]) {
+			foreach ($this->facts[$index][2] as $at => $record) {
 				if (count($reasons) > self::MAX_REASONS) {
 					break 2;
 				}
 
+				if (is_string($record)) {
+					$literal = self::literal($name);
+					if (strncmp($record, $literal, strlen($literal)) !== 0) {
+						continue;
+					}
+
+					foreach (ComponentAddIndex::decode(substr($record, strlen($literal))) as $data) {
+						$record = [ComponentAdd::fromArray($file, $data), null];
+						$this->facts[$index][2][$at] = $record;
+					}
+
+					if (is_string($record)) {
+						continue;
+					}
+				}
+
+				[$add, $value] = $record;
 				$reason = $add->getKind() === ComponentAdd::ADD
-					? $this->addReason($index, $at, $class, $object, $name, $any)
-					: $this->handReason($index, $at, $object, $name, $any);
+					? $this->addReason($index, $at, $add, $value, $class, $object, $name, $any)
+					: $this->handReason($index, $at, $add, $value, $object, $name, $any);
 				if ($reason !== null && !in_array($reason, $reasons, true)) {
 					$reasons[] = $reason;
 				}
@@ -190,10 +210,11 @@ final class ComponentAdds
 	}
 
 	// The facts of each file in the order of its path, a file decoded when a judgement first reaches it; a fact that
-	// can be no reason for any object is dropped once that is known.
+	// can be no reason for any object is dropped once that is known, and an add under a literal name is kept as that
+	// name and its data until a judgement asks for the name.
 
 	/**
-	 * @return array<int, array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}>}>
+	 * @return array<int, array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}|string>}>
 	 */
 	private function facts(): array
 	{
@@ -208,6 +229,11 @@ final class ComponentAdds
 		}
 
 		return $this->facts;
+	}
+
+	private static function literal(string $name): string
+	{
+		return pack('N', strlen($name)) . $name;
 	}
 
 	private function hierarchy(): DeclaredHierarchy
@@ -257,21 +283,25 @@ final class ComponentAdds
 		return $reasons;
 	}
 
+	/**
+	 * @param array{list<Type>, list<string>}|null $value
+	 */
 	private function addReason(
 		int $index,
 		int $at,
+		ComponentAdd $add,
+		?array $value,
 		ClassReflection $class,
 		ObjectType $object,
 		string $name,
 		Type $any
 	): ?string
 	{
-		[$add] = $this->facts[$index][2][$at];
 		$added = $this->nameOf($add->getName(), $add->getClass());
 		if (
 			($added !== null && $added !== $name)
 			|| $this->constructs($add, $class)
-			|| !$this->mayBe($this->valueOf($index, $at, $any), $object)
+			|| !$this->mayBe($this->valueOf($index, $at, $add, $value, $any), $object)
 		) {
 			return null;
 		}
@@ -283,16 +313,27 @@ final class ComponentAdds
 
 	// A hand reaching no code that may take an object there is dropped; a call on `$this`, `self` or `static` needs no
 	// value typed to know, a first-party class's own method no reflection.
-	private function handReason(int $index, int $at, ObjectType $object, string $name, Type $any): ?string
+
+	/**
+	 * @param array{list<Type>, list<string>}|null $value
+	 */
+	private function handReason(
+		int $index,
+		int $at,
+		ComponentAdd $add,
+		?array $value,
+		ObjectType $object,
+		string $name,
+		Type $any
+	): ?string
 	{
-		[$add] = $this->facts[$index][2][$at];
 		if ($this->callsOwnMethod($add) || (self::callsOnThis($add) && $this->callees($add) === [])) {
 			unset($this->facts[$index][2][$at]);
 
 			return null;
 		}
 
-		if (!$this->mayBe($this->valueOf($index, $at, $any), $object)) {
+		if (!$this->mayBe($this->valueOf($index, $at, $add, $value, $any), $object)) {
 			return null;
 		}
 
@@ -353,15 +394,15 @@ final class ComponentAdds
 	// What the value of a fact may be, kept with the fact; a fact whose value cannot be an object is dropped.
 
 	/**
+	 * @param array{list<Type>, list<string>}|null $value
 	 * @return array{list<Type>, list<string>}
 	 */
-	private function valueOf(int $index, int $at, Type $any): array
+	private function valueOf(int $index, int $at, ComponentAdd $add, ?array $value, Type $any): array
 	{
-		[$add, $value] = $this->facts[$index][2][$at];
 		if ($value === null) {
 			$value = $this->typeOf($add);
 			if ($this->mayBe($value, $any)) {
-				$this->facts[$index][2][$at][1] = $value;
+				$this->facts[$index][2][$at] = [$add, $value];
 			} else {
 				unset($this->facts[$index][2][$at]);
 			}
