@@ -217,10 +217,13 @@ parameters:
 			path: ../tests/Unit/Component/Model/FormFactoriesParityTest.php
 			reportUnmatched: false
 
-		# The event appends of every project file: PHPStan's own file finder and result cache directory.
+		# The event appends and the component adds of every project file: PHPStan's own file finder and result cache directory.
 		-
 			identifier: phpstanApi.method
 			path: ../src/Component/Tracing/Events/EventAppendIndex.php
+		-
+			identifier: phpstanApi.method
+			path: ../src/Component/Adds/ComponentAddIndex.php
 		-
 			identifiers: [phpstanApi.class, phpstanApi.classConstant]
 			path: ../tests/Unit/Component/Events/CrossClassEventHandlersTest.php

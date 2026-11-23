@@ -2,9 +2,11 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component;
 
+use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\ComponentExistenceRule;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
+use OriPhpstan\Nette\Support\PackageType;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
@@ -31,34 +33,92 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 		assert($tracer instanceof AttachmentTracer);
 		$children = self::getContainer()->getService('orisai.nette.component.children');
 		assert($children instanceof ComponentChildren);
+		$adds = self::getContainer()->getService('orisai.nette.component.adds');
+		assert($adds instanceof ComponentAdds);
+		$packageType = self::getContainer()->getService('orisai.nette.packageType');
+		assert($packageType instanceof PackageType);
 
 		return new ComponentExistenceRule(
 			TestGuard::of(self::getContainer()),
 			$tracer,
 			$children,
 			self::getContainer()->getByType(ReflectionProvider::class),
+			$adds,
+			$packageType,
 			true,
 		);
 	}
 
 	public function testReadsOfChildrenTheTreeDoesNotHold(): void
 	{
-		$presenter = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\ExistencePresenter';
-		$later = 'The container may hold children the analysis does not name: a method running after the constructor may '
-			. 'add a child';
+		$namespace = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\';
+		$presenter = $namespace . 'ExistencePresenter';
+		$outside = $namespace . 'OutsideAddedPresenter';
+		$dynamic = $namespace . 'DynamicallyAddedControl';
+		$open = 'The container may hold children the analysis does not name: ';
 		$control = 'Nette\\Application\\UI\\Control';
+		$never = 'No path holds it here, and no factory creates it.';
 		$this->analyse(
-			[self::Fixtures . '/ExistencePresenter.php', self::Fixtures . '/ExistenceControl.php'],
+			[
+				self::Fixtures . '/ExistencePresenter.php',
+				self::Fixtures . '/ExistenceControl.php',
+				self::Fixtures . '/OutsideAddedPresenter.php',
+				self::Fixtures . '/OutsideAdder.php',
+				self::Fixtures . '/DynamicallyAddedControl.php',
+			],
 			[
 				[
-					"Component 'nope' may not exist on Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\ExistenceControl.",
-					13,
-					$later . "; a subclass may declare its factory. Check isset(\$container['nope']) before reading it.",
+					"Component 'dynamic' may not exist on $dynamic.",
+					12,
+					$open . $dynamic . '::add() adds a child under a name that is not a literal' . self::check(
+						'dynamic',
+					),
 				],
-				["Component 'nope' may not exist on $presenter.", 25, $later . self::check('nope')],
-				["Component 'nope' may not exist on $presenter.", 26, $later . self::check('nope')],
-				["Component 'conditional' may not exist on $presenter.", 28, $later . self::check('conditional')],
-				["Component 'Grid' may not exist on $presenter.", 29, $later . self::check('Grid')],
+				[
+					"Component 'outside' may not exist on $outside.",
+					12,
+					$open . $namespace . 'OutsideAdder::wire() adds it' . self::check('outside'),
+				],
+				[
+					"Component 'formed' may not exist on $outside.",
+					13,
+					$open . $namespace . 'OutsideAdder::wire() creates a form adding itself to it' . self::check(
+						'formed',
+					),
+				],
+				[
+					"Component 'nope' may not exist on {$namespace}ExistenceControl.",
+					13,
+					$open . 'a subclass may declare its factory' . self::check('nope'),
+				],
+				[
+					"Component 'never' does not exist on $outside.",
+					14,
+					"No path holds it here, and $outside declares no createComponentNever().",
+				],
+				[
+					"Component 'nope' does not exist on $presenter.",
+					25,
+					"No path holds it here, and $presenter declares no createComponentNope().",
+				],
+				[
+					"Component 'nope' does not exist on $presenter.",
+					26,
+					"No path holds it here, and $presenter declares no createComponentNope().",
+				],
+				[
+					"Component 'conditional' may not exist on $presenter.",
+					28,
+					'It is added on some paths only' . self::check('conditional'),
+				],
+				[
+					"Component 'Grid' does not exist on $presenter.",
+					29,
+					'Nette resolves no factory for a capitalised name, and no path holds it here.',
+				],
+				["Component 'nope' in isset() never exists on $presenter.", 34, $never],
+				["Component 'other' in isset() never exists on $presenter.", 38, $never],
+				["Component 'third' in offsetExists() never exists on $presenter.", 58, $never],
 				[
 					"Component 'missing' does not exist on $control.",
 					67,
@@ -80,12 +140,9 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 					"No path holds it here, and $control declares no createComponentInner().",
 				],
 				["Component 'grid' in isset() always exists on $presenter.", 102, self::RUNS_FACTORY],
-				[
-					"Component 'none' in isset() never exists on $control.",
-					107,
-					'No path holds it here, and no factory creates it.',
-				],
+				["Component 'none' in isset() never exists on $control.", 107, $never],
 				["Component 'grid' in offsetExists() always exists on $presenter.", 111, self::RUNS_FACTORY],
+				["Component 'nope' in isset() never exists on $presenter.", 115, $never],
 			],
 		);
 	}
@@ -101,7 +158,7 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 	public static function getAdditionalConfigFiles(): array
 	{
 		return [
-			dirname(__DIR__, 2) . '/Fixtures/Component/phpstan-test.neon',
+			dirname(__DIR__, 2) . '/Fixtures/Component/phpstan-existence.neon',
 		];
 	}
 

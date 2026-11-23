@@ -80,6 +80,41 @@ services:
 			- orisai.nette.tracing.eventHandlerSource
 		autowired: false
 
+	# Every first-party write that may add a child to a container, read ahead per file and kept per content hash, and
+	# whether one may add a child of a name to an object of a class after its constructor (docs/internals/component.md).
+	orisai.nette.component.addIndex:
+		class: OriPhpstan\Nette\Component\Adds\ComponentAddIndex
+		arguments:
+			paths: %paths%
+			fileFinder: @fileFinderAnalyse
+			parser: @orisai.nette.tracing.sharedRichParser
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Component\Adds\ComponentAddsReader
+		arguments:
+			index: @orisai.nette.component.addIndex
+		tags:
+			- orisai.nette.firstPartyFileReader
+		autowired: false
+
+	orisai.nette.component.adds:
+		class: OriPhpstan\Nette\Component\Adds\ComponentAdds
+		arguments:
+			index: @orisai.nette.component.addIndex
+			children: @orisai.nette.component.children
+			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			projectRoot: %currentWorkingDirectory%
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Component\Adds\ComponentAddValues
+		arguments:
+			adds: @orisai.nette.component.adds
+			packageType: @orisai.nette.packageType
+		tags:
+			- phpstan.resultCacheValueExtension
+
 	# A read of a child is the type the rest of the analysis gives it, narrowed to the classes the tree proves; an
 	# area's own carrier (a form shape) is narrowed by its orisai.nette.component.typeNarrowing service.
 	# Anonymous on purpose: the expression type resolvers run in the order of definition, and this one has to run before
@@ -131,6 +166,8 @@ services:
 			guard: @orisai.nette.configurationGuard
 			tracer: @orisai.nette.component.attachmentTracer
 			children: @orisai.nette.component.children
+			adds: @orisai.nette.component.adds
+			packageType: @orisai.nette.packageType
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
 			- phpstan.rules.rule

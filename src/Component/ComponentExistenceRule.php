@@ -3,6 +3,8 @@
 namespace OriPhpstan\Nette\Component;
 
 use Nette\ComponentModel\IContainer;
+use OriPhpstan\Nette\Component\Adds\ComponentAdds;
+use OriPhpstan\Nette\Component\Adds\ComponentAddValues;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
@@ -12,6 +14,7 @@ use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Support\PackageType;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -55,11 +58,17 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	private ReflectionProvider $reflectionProvider;
 
+	private ComponentAdds $adds;
+
+	private bool $project;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		AttachmentTracer $tracer,
 		ComponentChildren $children,
 		ReflectionProvider $reflectionProvider,
+		ComponentAdds $adds,
+		PackageType $packageType,
 		bool $enabled
 	)
 	{
@@ -67,6 +76,8 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		$this->tracer = $tracer;
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
+		$this->adds = $adds;
+		$this->project = $packageType->get() === PackageType::PROJECT;
 		$this->enabled = $enabled;
 	}
 
@@ -372,8 +383,22 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 
 			$answered = $answer->getPresence();
+			$openReasons = $answer->getOpenReasons();
+			$closed = $answer->getPresenceIfClosed();
+			if ($closed !== null && $answered !== Certainty::HAPPENS && !$this->isAnonymous($class)) {
+				if ($scope instanceof DependencyTracker) {
+					$scope->trackValueDependency(ComponentAddValues::class, ComponentAdds::key($class, $path));
+				}
+
+				$openReasons = $this->adds->reasons($class, $path);
+				if ($openReasons === []) {
+					$answered = $closed;
+					$open = $open && !$this->project;
+				}
+			}
+
 			$presence = $presence === null || $presence === $answered ? $answered : Certainty::MAYBE;
-			foreach ($answer->getOpenReasons() as $reason) {
+			foreach ($openReasons as $reason) {
 				if (!in_array($reason, $reasons, true)) {
 					$reasons[] = $reason;
 				}
@@ -385,6 +410,14 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		return $presence === null ? null : [$presence === Certainty::UNKNOWN ? Certainty::MAYBE : $presence, $reasons];
+	}
+
+	// An anonymous class is known only where its declaration is analysed, not where the result cache asks the value.
+	private function isAnonymous(string $class): bool
+	{
+		return !$this->reflectionProvider->hasClass($class) || $this->reflectionProvider->getClass(
+			$class,
+		)->isAnonymous();
 	}
 
 	// The classes of a container the receiver is, null where it may be anything else, a form container, whose existence
