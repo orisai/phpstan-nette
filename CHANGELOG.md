@@ -52,6 +52,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   concrete replicator, the children a generated factory's or a builder's form gets in the factory), with or without
   Forms, and nette/forms' factories (`addText()` … `addContainer()`, `addProtection()`) read from a tested model, so the
   later fields of a large form keep their class; the type a read had before is only narrowed
+- Latte: a handler another class appends to a component's event (`$grid->onReload[] = …` in a presenter's
+  `createComponent*()`, `$this['grid']->onAfterSuccess[] = [$this, 'refresh']`) runs where the component fires the
+  event, as a possible arm, so a template variable it assigns is possibly, not certainly, undefined
 - Latte: `.latte` files compiled with the installed Latte and analysed like PHP, PHPStan's own rules included, with
   errors on the template's lines (`latte.enabled`); compile errors, unknown tags, deprecations and `$this` access to
   the compiled class reported
@@ -130,6 +133,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   package changes no child and is not entered, but those running code they are handed and every method on an object
   of a class overriding one the package calls on itself, so a form factory no longer spends the vendor budget on
   nette/forms' bodies; `TraceHooks::models()` is handed the class of the object the method runs on
+- Components: the appends of handlers to events of other objects are read ahead per project file and kept per content
+  hash (`Component\Tracing\Events`, a `Support\FirstPartyFileReader` and the second `NetteTracing\EventHandlerSource`);
+  a handler of an event source runs with what the variables of its appending frame hold (`TraceHooks::eventHandlers()`)
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included

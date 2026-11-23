@@ -156,10 +156,6 @@ Next, in order:
   what a `createComponent<Name>()` does to the renderer's template, or to a component it attaches, is read where the
   child is read. Cost risk: every lazy read then traces a factory body; measure on the fixture corpus and the
   reference application before shipping.
-- **A1 — cross-class `on<Event>[]` appends** (ruling 2026-11-22: maybe arms). An index of `$x->on<Event>[] = …` over
-  the first-party files as a `NetteTracing\EventHandlerSource` beside `DicTracing\ContainerEventHandlers`, read once per
-  analysis through a `Support\FirstPartyFileReader`, the receiver's class from the tree (`$this['grid']->onReload[]`
-  is kept on the child, `TraceHooks::holdsFields()`).
 - **T4 — named children in the attachment domain.** `offsetUnset()`, `getComponents()` and a child read back by name
   (`$this['x']` after `$this['x'] = $c`) from the tree's identities.
 - **T5 — existence on the tree.** The existence rules move to the tree's presence under `orisai.nette.component.*`, the
@@ -168,15 +164,18 @@ Next, in order:
 
 ## Tracing
 
-- **Handlers another class appends, seen only at the fire** (SmartObject events, ruling 2026-11-19, open): a
-  component's trace runs the handlers its own class appends and those appended to objects the trace follows; a handler
-  a factory of another class appends (`$cmp->onAfterSuccess[] = …` in a grid's `createComponent*()`, the dominant
-  shape) does not run where the component fires. Needs an index of `$x->on<Event>[] = …` appends over first-party
-  files, keyed by the receiver class PHPStan gives `$x` (a `createComponent*()` return type), each append site once
-  (per-site duplication), run as an arm the event may skip (a class-level match loses which instance it was appended
-  to), its file in the read set (invalidation), built once per analysis (cost); a handler whose appending method is
-  never called stays in (dead bodies: accepted as an over-approximation, or excluded with the call index). It is the
-  second `NetteTracing\EventHandlerSource` beside the DI bridge (`DicTracing\ContainerEventHandlers`).
+- **Handlers other classes append** (A1, shipped over-approximated, [tracing.md](tracing.md#handlers-other-classes-append)):
+  - every append runs at every fire, a never-called appending method included; a call index (below) would keep only
+    the appends of methods that run, and of the instance that fires;
+  - the facts of a firing class depend on the files of the appends it matched, not on the set of all appends: a new
+    append in another file is seen by a warm run only after a file the facts read changes (cold equals warm needs the
+    facts to depend on the appends of each event they fire, e.g. a digest of `EventAppendIndex::appendsOf()` in the
+    envelope of `PhpFactsCache`, which Latte cannot name without an extension point of the Nette tracing);
+  - `$this` of the appending class is an object the trace does not follow, also where the appender is the firing
+    object's parent; an identity for the parent of the traced object would let `$this['grid']` there be the entry;
+  - an append inside a closure of a method, through a variable assigned from another variable more than three hops
+    away, or to an object whose origin is none of those recorded (an array element, a call on a local of unknown type)
+    is not recorded.
 
 - **Per-field presence carried by a value** (design note for ruling R3 2026-11-22, open; also wanted by another
   package for ORM entities whose select filter narrows which properties are loaded). A *record value*: a value with
