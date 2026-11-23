@@ -18,7 +18,9 @@ final class AppendsGrid extends Control
 	public function render(): void
 	{
 		$this->template->title = 'Grid';
-		$this->template->render(__DIR__ . '/grid.latte');
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/grid.latte');
+		$template->render();
 	}
 
 }

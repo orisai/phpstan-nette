@@ -65,7 +65,6 @@ final class FormFactoriesParityTest extends BaseTestCase
 	{
 		$form = new Form();
 		$form->addText('first');
-		// @phpstan-ignore method.deprecated
 		$created = $form->addProtection();
 
 		self::assertSame($created, $form->getComponent(FormFactories::PROTECTOR_NAME, false));
@@ -123,12 +122,7 @@ final class FormFactoriesParityTest extends BaseTestCase
 				}
 
 				$receiver = $create();
-				$form = $receiver instanceof Rules
-					? null
-					: ($receiver instanceof Form ? $receiver : $receiver->lookup(
-						Form::class,
-					));
-				$form ??= self::$lastForm;
+				$form = self::$lastForm;
 				$before = self::tree($form);
 				$arguments = self::arguments($method);
 				if ($arguments === null) {

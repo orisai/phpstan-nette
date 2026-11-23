@@ -207,6 +207,16 @@ parameters:
 			identifier: phpstanApi.method
 			path: ../src/Forms/Index/RegistrationIndex.php
 
+		# nette/forms 3.3 deprecates the protection, which the tree still models and its parity test still runs.
+		-
+			identifier: classConstant.deprecatedClass
+			path: ../src/Component/Model/FormFactories.php
+			reportUnmatched: false
+		-
+			identifier: method.deprecated
+			path: ../tests/Unit/Component/Model/FormFactoriesParityTest.php
+			reportUnmatched: false
+
 		# The event appends of every project file: PHPStan's own file finder and result cache directory.
 		-
 			identifier: phpstanApi.method
