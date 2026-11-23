@@ -49,7 +49,6 @@ use PhpParser\Node\Stmt\Interface_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\Node\Stmt\TraitUse;
-use PhpParser\NodeFinder;
 use ReflectionFunction;
 use SplObjectStorage;
 use function array_filter;
@@ -63,6 +62,7 @@ use function in_array;
 use function is_array;
 use function is_string;
 use function serialize;
+use function spl_object_id;
 use function strtolower;
 
 /**
@@ -84,8 +84,11 @@ final class ComponentAddExtractor
 	/** @var list<Declaration> */
 	private array $declarations = [];
 
-	/** @var SplObjectStorage<AddContext, array{array<string, list<Node>>, array<string, true>|true, array<string, list<list<string>>>}> */
+	/** @var SplObjectStorage<AddContext, array{array<string, list<Node>>, array<string, true>|true}> */
 	private SplObjectStorage $memo;
+
+	/** @var array<string, list<list<string>>> */
+	private array $variables = [];
 
 	/**
 	 * @param array<Node> $ast
@@ -97,6 +100,7 @@ final class ComponentAddExtractor
 		$this->seen = [];
 		$this->declarations = [];
 		$this->memo = new SplObjectStorage();
+		$this->variables = [];
 		$this->walk($ast, new AddContext(null, false, false, '{main}', null, $ast));
 
 		return [$this->adds, $this->declarations];
@@ -645,22 +649,16 @@ final class ComponentAddExtractor
 	 */
 	private function variableOrigins(string $name, AddContext $context, int $depth): array
 	{
-		$memo = $this->memoOf($context);
-		$key = $depth . ' ' . $name;
-		if (isset($memo[2][$key])) {
-			return $memo[2][$key];
+		$key = spl_object_id($context) . ' ' . $depth . ' ' . $name;
+		if (!isset($this->variables[$key])) {
+			$this->variables[$key] = $this->computeVariableOrigins($name, $context, $depth, $this->memoOf($context));
 		}
 
-		$origins = $this->computeVariableOrigins($name, $context, $depth, $memo);
-		$memo = $this->memo[$context];
-		$memo[2][$key] = $origins;
-		$this->memo[$context] = $memo;
-
-		return $origins;
+		return $this->variables[$key];
 	}
 
 	/**
-	 * @param array{array<string, list<Node>>, array<string, true>|true, array<string, list<list<string>>>} $memo
+	 * @param array{array<string, list<Node>>, array<string, true>|true} $memo
 	 * @return list<list<string>>
 	 */
 	private function computeVariableOrigins(string $name, AddContext $context, int $depth, array $memo): array
@@ -740,12 +738,13 @@ final class ComponentAddExtractor
 		return $origins === [] ? [['none']] : $origins;
 	}
 
-	// The nodes of a context's body by the variables they may assign, and the variables something else may set there: a
-	// variable no statement assigns is undefined, an array once written, unless a call may write it by reference, a
-	// closure capturing it by reference may, or a variable variable, `extract()`, `include` or `eval()` may (true).
+	// The nodes of a context's body by the variables they may assign, and the variables something else may set there, in
+	// the body or a function-like or class in it: a variable no statement assigns is undefined, an array once written,
+	// unless a call may write it by reference, a closure capturing it by reference may, or a variable variable,
+	// `extract()`, `include` or `eval()` may (true).
 
 	/**
-	 * @return array{array<string, list<Node>>, array<string, true>|true, array<string, list<list<string>>>}
+	 * @return array{array<string, list<Node>>, array<string, true>|true}
 	 */
 	private function memoOf(AddContext $context): array
 	{
@@ -754,13 +753,32 @@ final class ComponentAddExtractor
 		}
 
 		$assigning = [];
-		foreach (self::bodyNodes($context->getStatements()) as $node) {
+		$elsewhere = [];
+		$nested = [];
+		$stack = $context->getStatements();
+		while ($stack !== []) {
+			$node = array_pop($stack);
+			if ($node instanceof FunctionLike || $node instanceof ClassLike) {
+				$nested[] = $node;
+
+				continue;
+			}
+
 			foreach (self::assignedNames($node) as $name => $_) {
 				$assigning[$name][] = $node;
 			}
+
+			$elsewhere = self::setElsewhere($node, $elsewhere);
+			self::pushChildren($node, $stack);
 		}
 
-		$memo = [$assigning, self::setElsewhere($context->getStatements()), []];
+		while ($nested !== []) {
+			$node = array_pop($nested);
+			$elsewhere = self::setElsewhere($node, $elsewhere);
+			self::pushChildren($node, $nested);
+		}
+
+		$memo = [$assigning, $elsewhere];
 		$this->memo[$context] = $memo;
 
 		return $memo;
@@ -829,40 +847,37 @@ final class ComponentAddExtractor
 	}
 
 	/**
-	 * @param array<Node> $statements
+	 * @param array<string, true>|true $elsewhere
 	 * @return array<string, true>|true
 	 */
-	private static function setElsewhere(array $statements)
+	private static function setElsewhere(Node $node, $elsewhere)
 	{
-		$names = [];
-		foreach ((new NodeFinder())->find($statements, static fn (Node $node): bool => $node instanceof CallLike
-			|| $node instanceof ClosureUse
-			|| $node instanceof Variable
-			|| $node instanceof Expr\Include_
-			|| $node instanceof Expr\Eval_) as $node) {
-			if (
-				($node instanceof Variable && !is_string($node->name))
-				|| $node instanceof Expr\Include_
-				|| $node instanceof Expr\Eval_
-				|| (
-					$node instanceof FuncCall
-					&& $node->name instanceof Name
-					&& in_array(strtolower($node->name->getLast()), ['extract', 'parse_str', 'mb_parse_str'], true)
-				)
-			) {
-				return true;
-			}
+		if ($elsewhere === true) {
+			return true;
+		}
 
-			if ($node instanceof ClosureUse && $node->byRef && is_string($node->var->name)) {
-				$names[$node->var->name] = true;
-			} elseif ($node instanceof CallLike) {
-				foreach (self::writtenArguments($node) as $name) {
-					$names[$name] = true;
-				}
+		if (
+			($node instanceof Variable && !is_string($node->name))
+			|| $node instanceof Expr\Include_
+			|| $node instanceof Expr\Eval_
+			|| (
+				$node instanceof FuncCall
+				&& $node->name instanceof Name
+				&& in_array(strtolower($node->name->getLast()), ['extract', 'parse_str', 'mb_parse_str'], true)
+			)
+		) {
+			return true;
+		}
+
+		if ($node instanceof ClosureUse && $node->byRef && is_string($node->var->name)) {
+			$elsewhere[$node->var->name] = true;
+		} elseif ($node instanceof CallLike) {
+			foreach (self::writtenArguments($node) as $name) {
+				$elsewhere[$name] = true;
 			}
 		}
 
-		return $names;
+		return $elsewhere;
 	}
 
 	// The variables a call may write through a by-reference parameter: one of PHP's own functions only where that
@@ -954,32 +969,19 @@ final class ComponentAddExtractor
 	}
 
 	/**
-	 * @param array<Node> $nodes
-	 * @return list<Node>
+	 * @param array<Node> $stack
 	 */
-	private static function bodyNodes(array $nodes): array
+	private static function pushChildren(Node $node, array &$stack): void
 	{
-		$found = [];
-		$stack = $nodes;
-		while ($stack !== []) {
-			$node = array_pop($stack);
-			if ($node instanceof FunctionLike || $node instanceof ClassLike) {
-				continue;
-			}
-
-			$found[] = $node;
-			foreach ($node->getSubNodeNames() as $subName) {
-				// @phpstan-ignore property.dynamicName
-				$sub = $node->$subName;
-				foreach (is_array($sub) ? $sub : [$sub] as $child) {
-					if ($child instanceof Node) {
-						$stack[] = $child;
-					}
+		foreach ($node->getSubNodeNames() as $subName) {
+			// @phpstan-ignore property.dynamicName
+			$sub = $node->$subName;
+			foreach (is_array($sub) ? $sub : [$sub] as $child) {
+				if ($child instanceof Node) {
+					$stack[] = $child;
 				}
 			}
 		}
-
-		return $found;
 	}
 
 	/**
