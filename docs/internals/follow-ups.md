@@ -168,8 +168,12 @@ Next, in order:
     `$parent` to a vendor grid opens every container of a project); the callers of the body, a project-wide call index
     (under Tracing), would name the objects passed. An object reaching unread code through an array or another
     object's property, a by-reference write and reflection-free dynamic invocations beyond `Closure`/`Reflection*` are
-    not followed; a path of more than one name and an anonymous class keep the open answer. Each worker resolving a
-    judgement loads the whole index (15,052 facts and 43 MB of the largest worker's peak on `tests/Unit`);
+    not followed; a path of more than one name and an anonymous class keep the open answer;
+  - *outside adds, cost*: the read-ahead pass extracts the facts in the coordinator, one file after another (about
+    0.3 s of an empty-cache analysis of `tests/Unit`, under 2 s for 2,960 files of a consumer application); a worker's
+    first judgement loads the one entry and hashes every file; a judgement of a class many first-party classes extend
+    with factories (a base container) reflects each of them, and a hand whose value may be an object types it through
+    reflection of its owner, as the first version did ([component.md](component.md#outside-adds));
   - *constant existence checks*: a joined `isset($this['a']['b'])` is answered only when the outer hop is certain;
   - *forms on the tree*: the Forms shape decides inside forms; an unguarded specific name on an open shape whose
     reason is a lost field, and `getComponent('code')` on an open shape, are still silent (the dynamic-forms ruling

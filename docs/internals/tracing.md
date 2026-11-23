@@ -139,7 +139,8 @@ the persisted caches unchanged.
 
 Before its walks the build reads every first-party file once, in the order of its path
 (`PreAnalysisIndexBuilder::readAhead()`): each area reading every file (`Support\FirstPartyFileReader`, tagged
-`orisai.nette.firstPartyFileReader`) gets the file while its parse is the recent one, and the classes and the script it
+`orisai.nette.firstPartyFileReader`) gets the file while its parse is the recent one, and is told when every file was
+read (`finish()`, where the component adds write their one cache entry), and the classes and the script it
 declares that render nothing get their facts there (`DiscoveryRecordSource::nonRenderingFactsFor()`; a computation
 returning null keeps nothing, `PhpFactsCache::rememberUnlessDeferred()`). A renderer is walked afterwards, in the order
 it always was. Forms reads its registration facts there (`RegistrationFactsReader`, `RegistrationIndex::prime()`, the

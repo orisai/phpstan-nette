@@ -217,23 +217,39 @@ although the read throws at runtime; the tree does not widen it.
 
 ### Outside adds
 
-`Component\Adds\ComponentAddIndex` keeps, per project file (`%paths%`), plain facts of every write that may add a
-child to a container, anywhere in the file (methods, closures, functions, the top level): `addComponent()`,
-`offsetSet()`, an element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a
-dynamic method call and a callable array that may name either; each with the name it spells (a literal, a class
-constant, or none) and where its receiver may come from (`$this`, a `new`, a declared type, a property, a call's
-declared result, a child of `$this`, an element, an iterated value, or unknown). `$this` of a trait is, in a project,
-an object of a first-party class using it (in a library any object); a variable no statement assigns is undefined,
-and so an array once written, unless a call may write it by reference (one of PHP's own functions where its
-reflection says so, any other call it is passed to), a closure captures it by reference, or a variable variable,
-`extract()`, `include` or `eval()` may set it; a destructuring or a reference makes it unknown. It also keeps every argument that may
-be an object handed to a call, with the callee, and the classes the file declares. The read-ahead pass hands it every
-first-party file (`ComponentAddsReader`, a `Support\FirstPartyFileReader`); the facts are kept in PHPStan's cache
-directory under the file's content hash (`ComponentAddIndex::FORMAT_VERSION` and the PHP version salt them).
+`Component\Adds\ComponentAddIndex` keeps, per project file (`%paths%`), plain facts of every write that may add a child
+to a container, anywhere in the file (methods, closures, functions, the top level): `addComponent()`, `offsetSet()`, an
+element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a dynamic method call
+and a callable array that may name either; each with the name it spells (a literal, a class constant, or none) and where
+its receiver may come from (`$this`, a `new`, a declared type, a property, a call's declared result, a child of `$this`,
+an element, an iterated value, or unknown). `$this` of a trait is, in a project, an object of a first-party class using
+it (in a library any object); a variable no statement assigns is undefined, and so an array once written, unless a call
+may write it by reference (one of PHP's own functions where its reflection says so, any other call it is passed to), a
+closure captures it by reference, or a variable variable, `extract()`, `include` or `eval()` may set it; a destructuring
+or a reference makes it unknown. It also keeps every argument that may be an object handed to a call, with the callee
+(and, for a constructor, the names the call's arguments spell), and the classes, interfaces and traits the file declares
+with the supertypes and traits they name and the methods they declare. A fact equal to an earlier one of the file is
+kept once (the line is not part of a fact). Each body is walked once for what it assigns and what may set its variables,
+so a script of thousands of element writes costs as much as its parse, not its square. The read-ahead pass hands it
+every first-party file (`ComponentAddsReader`, a `Support\FirstPartyFileReader`) and then tells it every file was read
+(`finish()`): the facts are written to one entry of PHPStan's cache directory, each file's under its content hash
+(`ComponentAddIndex::FORMAT_VERSION` and the PHP version salt it), as JSON with a run of facts of one class and member
+under one head (a file spelling a name that is not valid UTF-8 serialised). A file the pass did not read (one of another
+extension) is extracted by the first process needing it, and every process checks each file's hash, so an edited file is
+read again wherever it is asked.
 
 `ComponentAdds` answers, for a class C and a name N, what may add N to an object that may be of C after its
 constructor, resolving the facts on demand through reflection (declared types, PHPDoc included) and, for a child of
-`$this`, `Component\Tree\ComponentChildren`:
+`$this`, `Component\Tree\ComponentChildren`. It reads the facts in the order of their files and stops at the fourth
+reason, so it decodes a file only when a judgement reaches it and types a value only when the fact may answer: an add
+under another literal name stays encoded, a fact whose value cannot be an object or that hands it to no code that may
+take an object is dropped for every later judgement, and a call on `$this`, `self` or `static` of a method the class
+declares (a class declared once) runs first-party code without the class being reflected. The first-party classes a
+reason may name — a subclass, a user of a trait — are found in the declarations first (`DeclaredHierarchy`: a class
+is a candidate only if a declaration of its name or of a first-party supertype names C, or a class outside first-party
+code it reaches is C or a subclass by reflection; a subclass also only if a declaration in its hierarchy or a class
+outside first-party code it reaches declares the factory or `createComponent()`, a trait outside first-party code
+counting as declaring anything), and only a candidate is reflected:
 
 - an add of N, or of a name that is no literal, whose receiver may be of C (an ancestor or a subtype of C; an object a
   `new` creates only when its class is C or a subclass); an add to `$this` in the constructor of C or an ancestor is
@@ -253,22 +269,33 @@ without a name under the child's own name, that the form constructor adds itself
 nothing, and that no other method of nette/component-model, nette/application and nette/forms adds a child to a
 container it is handed.
 
-The rule asks it where the tree's only reason is `LATER` (`ChildAnswer::getPresenceIfClosed()`, a single name):
-nothing found, the presence is the one the constructor leaves, and the subclass reason stays only for a class that is
-not final in a library (`Support\PackageType`, following the ruling on uncalled public methods: in a project nothing
-outside first-party code can extend the class); something found, the tip names up to three (class and method, or a
-function's or script's file) and "others". An anonymous class is not asked: it is known only where its declaration is
-analysed, not in the coordinator validating the result cache, so its value would differ there. The answer is a value
+The rule asks it where the tree's only reason is `LATER` (`ChildAnswer::getPresenceIfClosed()`, a single name): nothing
+found, the presence is the one the constructor leaves, and the subclass reason stays only for a class that is not final
+in a library (`Support\PackageType`, following the ruling on uncalled public methods: in a project nothing outside
+first-party code can extend the class); something found, the tip names up to three (class and method, or a function's or
+script's file) and "others". An anonymous class is not asked: it is known only where its declaration is analysed, not in
+the coordinator validating the result cache, so its value would differ there. The answer is a value
 (`ComponentAddValues`, a `ResultCacheValueExtension` keyed by class and name, valued by the reasons shown and the
-package type): an add appearing in a file the reading file never read, its removal, or a subclass declaring the
-factory re-analyses the reading file (`ComponentAddsInvalidationTest`, cold equals warm).
+package type): an add appearing in a file the reading file never read (a new file or an edit of one the index keeps),
+its removal, or a subclass declaring the factory re-analyses the reading file (`ComponentAddsInvalidationTest`, cold
+equals warm).
 
 `constantExistenceCheck` follows: `isset($this['nope'])` where nothing can add `nope` never holds.
 
-On `tests/Unit` as one project (1,596 files) the index holds 15,052 facts (5.9 MB serialised; 7,533 of them PHPUnit's
-static assertions); a parallel analysis with warm library caches took 4.33–4.36 s before and 4.50–4.54 s after, the
-largest worker 179 → 222 MB, the coordinator unchanged; on a generated application of 150 presenters (consumer-like
-factories and grids) 2.91–2.96 s before and 2.93–3.00 s after.
+The index's cost, measured interleaved against the commit before it (bf86aab) and the first version of the index
+(3fc6272), two runs each of 16 workers at load 1–4. A consumer application of 2,960 files (read, not analysed: the
+extractor and the encoding alone in one process) held 36,080 facts in 2,960 entries (12.8 MB) and took 90 s to extract,
+and a PHPStan baseline file of 58,541 lines another 1,042 s; it holds 29,051 in one entry of 4.85 MB, extracted and
+encoded in under 2 s beside its 5.2 s parse (the baseline file 0.3 s). On `tests/Unit` as one project (1,602 files) the
+entry is 2.68 MB, the PHPStan cache directory 50 MB before, 61 MB with the first version and 53 MB now; an analysis with
+an empty cache directory took 9.57–9.69 s before, 10.44–10.46 s and 9.92–9.96 s; an analysis with the caches warm
+4.19–4.22 s, 4.27–4.33 s and 4.28–4.31 s, the largest worker 174–180 MB, 220–227 MB and 182–186 MB. On a generated
+application of 304 files (150 presenters with forms and grids, 120 services of array writes and calls on their own
+methods, four scripts of 1,500 element writes each) the entry is 0.62 MB (3.67 MB in 628 entries with the first
+version); an empty cache directory took 10.89–11.00 s, 26.57–26.63 s and 11.04–11.14 s; warm caches 4.88–5.05 s,
+5.32–5.66 s and 4.84–4.94 s, the median worker 149 MB, 365 MB and 151 MB. The judgements kept 229 MB in a worker of that
+application with the first version, its subclass sweep and the calls on the services' own methods reflecting every
+class, and keep 2.7 MB now. Findings and tips are the same on both corpora, cold and warm.
 
 ### `orisai.nette.component.possiblyNoSuchComponent`
 
