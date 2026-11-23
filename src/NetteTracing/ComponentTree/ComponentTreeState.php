@@ -132,6 +132,27 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return $this->open[$parent] === [] ? Certainty::NEVER : Certainty::MAYBE;
 	}
 
+	// The presence of a child were the container not open for the reason.
+
+	/**
+	 * @return Certainty::*
+	 */
+	public function presenceUnless(string $parent, string $name, string $reason): string
+	{
+		if (!isset($this->open[$parent])) {
+			return Certainty::UNKNOWN;
+		}
+
+		if (isset($this->children[$parent][$name])) {
+			return $this->children[$parent][$name][0];
+		}
+
+		$open = $this->open[$parent];
+		unset($open[$reason]);
+
+		return $open === [] ? Certainty::NEVER : Certainty::MAYBE;
+	}
+
 	/**
 	 * @return array<string, true>
 	 */

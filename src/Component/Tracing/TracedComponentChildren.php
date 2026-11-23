@@ -217,7 +217,11 @@ final class TracedComponentChildren implements ComponentChildren
 			$parents = $next;
 		}
 
-		return new ChildAnswer(self::sorted($classes), $presence, $reasons, $this->firstParty($files));
+		$closed = count($segments) === 1 && $tree->openReasons(ValueId::ENTRY) === [ComponentTreeState::LATER]
+			? $tree->presenceUnless(ValueId::ENTRY, $segments[0], ComponentTreeState::LATER)
+			: null;
+
+		return new ChildAnswer(self::sorted($classes), $presence, $reasons, $this->firstParty($files), $closed);
 	}
 
 	/**

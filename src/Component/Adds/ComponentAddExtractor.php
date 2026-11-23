@@ -1,0 +1,776 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Component\Adds;
+
+use PhpParser\Node;
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\Clone_;
+use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\List_;
+use PhpParser\Node\Expr\Match_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\StaticVar;
+use PhpParser\Node\Stmt\Catch_;
+use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\ClassLike;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Static_;
+use PhpParser\Node\Stmt\Trait_;
+use function array_filter;
+use function array_pop;
+use function array_reverse;
+use function array_values;
+use function count;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_string;
+use function strtolower;
+
+// The facts ComponentAddIndex keeps of one file's syntax tree.
+final class ComponentAddExtractor
+{
+
+	private const MAX_DEPTH = 3;
+
+	/** @var list<array<mixed>> */
+	private array $adds = [];
+
+	/** @var list<string> */
+	private array $classes = [];
+
+	/**
+	 * @param array<Node> $ast
+	 * @return array{list<array<mixed>>, list<string>}
+	 */
+	public function extract(array $ast): array
+	{
+		$this->adds = [];
+		$this->classes = [];
+		$this->walk($ast, new AddContext(null, false, false, '{main}', null, $ast));
+
+		return [$this->adds, $this->classes];
+	}
+
+	/**
+	 * @param array<mixed> $nodes
+	 */
+	private function walk(array $nodes, AddContext $context): void
+	{
+		foreach ($nodes as $node) {
+			if ($node instanceof Node) {
+				$this->visit($node, $context);
+			}
+		}
+	}
+
+	private function visit(Node $node, AddContext $context): void
+	{
+		if ($node instanceof ClassLike) {
+			$name = isset($node->namespacedName) ? $node->namespacedName->toString() : null;
+			if ($name !== null && $node instanceof Class_) {
+				$this->classes[] = $name;
+			}
+
+			$context = new AddContext($name, true, $node instanceof Trait_, '{class}', null, []);
+		} elseif ($node instanceof ClassMethod) {
+			$context = $context->entering($node->name->toString(), $node, $node->stmts ?? []);
+		} elseif ($node instanceof Function_) {
+			$context = new AddContext(
+				null,
+				false,
+				false,
+				$node->namespacedName !== null ? $node->namespacedName->toString() : $node->name->toString(),
+				$node,
+				$node->stmts,
+			);
+		} elseif ($node instanceof Closure || $node instanceof ArrowFunction) {
+			$context = $context->enteringClosure(
+				$node,
+				$node instanceof Closure ? $node->stmts : [$node->expr],
+				$node->static,
+			);
+		}
+
+		$this->sites($node, $context);
+
+		foreach ($node->getSubNodeNames() as $subName) {
+			// @phpstan-ignore property.dynamicName
+			$sub = $node->$subName;
+			if ($sub instanceof Node) {
+				$this->visit($sub, $context);
+			} elseif (is_array($sub)) {
+				$this->walk($sub, $context);
+			}
+		}
+	}
+
+	private function sites(Node $node, AddContext $context): void
+	{
+		if (
+			($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp)
+			&& $node->var instanceof ArrayDimFetch
+		) {
+			$this->elementWrite($node->var, $node, $context);
+
+			return;
+		}
+
+		if (
+			(
+				$node instanceof Assign
+				|| $node instanceof AssignRef
+			)
+			&& (
+				$node->var instanceof List_
+				|| $node->var instanceof Array_
+			)
+		) {
+			$this->destructured($node->var, $node, $context);
+		}
+
+		if (
+			($node instanceof PreInc || $node instanceof PreDec || $node instanceof PostInc || $node instanceof PostDec)
+			&& $node->var instanceof ArrayDimFetch
+		) {
+			$this->elementWrite($node->var, $node, $context);
+
+			return;
+		}
+
+		if ($node instanceof Foreach_) {
+			foreach ([$node->keyVar, $node->valueVar] as $target) {
+				if ($target instanceof ArrayDimFetch) {
+					$this->elementWrite($target, $node, $context);
+				} elseif ($target instanceof List_ || $target instanceof Array_) {
+					$this->destructured($target, $node, $context);
+				}
+			}
+
+			return;
+		}
+
+		if ($node instanceof Array_ && self::isCallableArray($node)) {
+			$items = $node->items;
+			$this->add($node, $context, $this->origins($items[0]->value, $context, 0), null);
+
+			return;
+		}
+
+		if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
+			$this->methodCall($node, $context);
+
+			return;
+		}
+
+		if ($node instanceof StaticCall) {
+			$this->handed(
+				$node,
+				$context,
+				$node->class instanceof Name && $node->name instanceof Identifier
+					? ['static', $node->class->toString(), $node->name->toString()]
+					: ['dynamic'],
+				self::arguments($node),
+			);
+
+			return;
+		}
+
+		if ($node instanceof FuncCall) {
+			$this->handed(
+				$node,
+				$context,
+				$node->name instanceof Name ? ['func', self::functionName($node->name)] : ['dynamic'],
+				self::arguments($node),
+			);
+
+			return;
+		}
+
+		if ($node instanceof New_) {
+			$this->handed(
+				$node,
+				$context,
+				$node->class instanceof Name ? ['new', $node->class->toString()] : ['dynamic'],
+				self::arguments($node),
+			);
+		}
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private function methodCall(Expr $call, AddContext $context): void
+	{
+		if (!$call->name instanceof Identifier) {
+			$this->add($call, $context, $this->origins($call->var, $context, 0), null);
+			$this->handed($call, $context, ['dynamic'], self::arguments($call));
+
+			return;
+		}
+
+		$method = strtolower($call->name->toString());
+		if ($method === 'addcomponent' || $method === 'offsetset') {
+			$name = $method === 'addcomponent'
+				? self::argument(self::arguments($call), 1, 'name')
+				: self::argument(self::arguments($call), 0, 'offset', 'name');
+
+			$this->add(
+				$call,
+				$context,
+				$this->origins($call->var, $context, 0),
+				$name === null ? null : self::nameOf($name),
+			);
+
+			return;
+		}
+
+		$this->handed(
+			$call,
+			$context,
+			['method', $call->name->toString(), ...self::first($this->origins($call->var, $context, 0))],
+			self::arguments($call),
+		);
+	}
+
+	// The arguments a call is given, a placeholder of a partial application as null.
+
+	/**
+	 * @return array<int, Arg|null>
+	 */
+	private static function arguments(CallLike $call): array
+	{
+		$arguments = [];
+		foreach ($call->getRawArgs() as $index => $arg) {
+			$arguments[$index] = $arg instanceof Arg ? $arg : null;
+		}
+
+		return $arguments;
+	}
+
+	/**
+	 * @param array<int, Arg|null> $args
+	 */
+	private static function argument(array $args, int $position, string ...$names): ?Expr
+	{
+		foreach ($args as $index => $arg) {
+			if ($arg === null || $arg->unpack) {
+				return null;
+			}
+
+			if ($arg->name !== null ? in_array($arg->name->toString(), $names, true) : $index === $position) {
+				return $arg->value;
+			}
+		}
+
+		return null;
+	}
+
+	private function elementWrite(ArrayDimFetch $target, Node $site, AddContext $context): void
+	{
+		$this->add(
+			$site,
+			$context,
+			$this->origins($target->var, $context, 0),
+			$target->dim === null ? null : self::nameOf($target->dim),
+		);
+	}
+
+	/**
+	 * @param List_|Array_ $target
+	 */
+	private function destructured(Expr $target, Node $site, AddContext $context): void
+	{
+		foreach ($target->items as $item) {
+			if ($item === null) {
+				continue;
+			}
+
+			if ($item->value instanceof ArrayDimFetch) {
+				$this->elementWrite($item->value, $site, $context);
+			} elseif ($item->value instanceof List_ || $item->value instanceof Array_) {
+				$this->destructured($item->value, $site, $context);
+			}
+		}
+	}
+
+	/**
+	 * @param list<list<string>> $receiver
+	 * @param list<string>|null $name
+	 */
+	private function add(Node $site, AddContext $context, array $receiver, ?array $name): void
+	{
+		if ($receiver === [['none']]) {
+			return;
+		}
+
+		$this->adds[] = [
+			ComponentAdd::ADD,
+			$context->getClass(),
+			$context->getMember(),
+			$site->getStartLine(),
+			$receiver,
+			$name ?? [],
+			[],
+			-1,
+			[],
+		];
+	}
+
+	/**
+	 * @param list<string> $callee
+	 * @param array<int, Arg|null> $args
+	 */
+	private function handed(Node $site, AddContext $context, array $callee, array $args): void
+	{
+		$names = [];
+		foreach ($args as $index => $arg) {
+			if ($arg === null) {
+				continue;
+			}
+
+			$names[$arg->name !== null ? $arg->name->toString() : $index] = $arg->unpack ? [] : (self::nameOf(
+				$arg->value,
+			) ?? []);
+		}
+
+		foreach ($args as $index => $arg) {
+			if ($arg === null) {
+				continue;
+			}
+
+			$origins = $arg->unpack ? [['unknown']] : $this->origins($arg->value, $context, 0);
+			if ($origins === [['none']]) {
+				continue;
+			}
+
+			$this->adds[] = [
+				ComponentAdd::HAND,
+				$context->getClass(),
+				$context->getMember(),
+				$site->getStartLine(),
+				$origins,
+				[],
+				$callee,
+				$arg->unpack ? ComponentAdd::UNPACKED : ($arg->name !== null ? ComponentAdd::NAMED : $index),
+				$names,
+				$arg->name !== null ? $arg->name->toString() : null,
+			];
+		}
+	}
+
+	/**
+	 * @return list<string>|null
+	 */
+	private static function nameOf(Expr $expr): ?array
+	{
+		if ($expr instanceof String_) {
+			return ['lit', $expr->value];
+		}
+
+		if ($expr instanceof Scalar\Int_) {
+			return ['lit', (string) $expr->value];
+		}
+
+		if ($expr instanceof ClassConstFetch && $expr->class instanceof Name && $expr->name instanceof Identifier) {
+			return ['const', $expr->class->toString(), $expr->name->toString()];
+		}
+
+		return null;
+	}
+
+	private static function isCallableArray(Array_ $array): bool
+	{
+		if (count($array->items) !== 2) {
+			return false;
+		}
+
+		[$receiver, $method] = [$array->items[0], $array->items[1]];
+		if (
+			$receiver->key !== null
+			|| $method->key !== null
+			|| $receiver->value instanceof String_
+			|| $receiver->value instanceof ClassConstFetch
+		) {
+			return false;
+		}
+
+		return !$method->value instanceof String_
+			|| in_array(strtolower($method->value->value), ['addcomponent', 'offsetset'], true);
+	}
+
+	private static function functionName(Name $name): string
+	{
+		$namespaced = $name->getAttribute('namespacedName');
+
+		return $namespaced instanceof Name ? $namespaced->toString() : $name->toString();
+	}
+
+	/**
+	 * @param list<list<string>> $origins
+	 * @return list<string>
+	 */
+	private static function first(array $origins): array
+	{
+		return count($origins) === 1 ? $origins[0] : ['unknown'];
+	}
+
+	/**
+	 * @return list<list<string>>
+	 */
+	private function origins(Expr $expr, AddContext $context, int $depth): array
+	{
+		if ($depth > self::MAX_DEPTH) {
+			return [['unknown']];
+		}
+
+		if ($expr instanceof Variable) {
+			if (!is_string($expr->name)) {
+				return [['unknown']];
+			}
+
+			if ($expr->name === 'this') {
+				return [$context->thisOrigin()];
+			}
+
+			return $this->variableOrigins($expr->name, $context, $depth);
+		}
+
+		if ($expr instanceof New_) {
+			return $expr->class instanceof Name ? [['new', $expr->class->toString()]] : [['unknown']];
+		}
+
+		if ($expr instanceof Clone_) {
+			return $this->origins($expr->expr, $context, $depth + 1);
+		}
+
+		if ($expr instanceof Assign || $expr instanceof AssignRef) {
+			return $this->origins($expr->expr, $context, $depth + 1);
+		}
+
+		if ($expr instanceof ArrayDimFetch) {
+			$path = self::childPath($expr);
+			if ($path !== null && $context->thisOrigin() === ['this']) {
+				return [['child', $path]];
+			}
+
+			return self::wrapped('dim', [], $this->origins($expr->var, $context, $depth + 1));
+		}
+
+		if (
+			(
+				$expr instanceof PropertyFetch
+				|| $expr instanceof NullsafePropertyFetch
+			)
+			&& $expr->name instanceof Identifier
+		) {
+			if ($expr->var instanceof Variable && $expr->var->name === 'this' && $context->thisOrigin() === ['this']) {
+				return [['property', $expr->name->toString()]];
+			}
+
+			return self::wrapped('prop', [$expr->name->toString()], $this->origins($expr->var, $context, $depth + 1));
+		}
+
+		if (($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall) && $expr->name instanceof Identifier) {
+			$path = self::childPath($expr);
+			if ($path !== null && $context->thisOrigin() === ['this']) {
+				return [['child', $path]];
+			}
+
+			return self::wrapped('call', [$expr->name->toString()], $this->origins($expr->var, $context, $depth + 1));
+		}
+
+		if ($expr instanceof StaticCall && $expr->class instanceof Name && $expr->name instanceof Identifier) {
+			return [['static', $expr->class->toString(), $expr->name->toString()]];
+		}
+
+		if ($expr instanceof FuncCall && $expr->name instanceof Name) {
+			return [['func', self::functionName($expr->name)]];
+		}
+
+		if ($expr instanceof Ternary) {
+			return self::union(
+				$this->origins($expr->if ?? $expr->cond, $context, $depth + 1),
+				$this->origins($expr->else, $context, $depth + 1),
+			);
+		}
+
+		if ($expr instanceof Coalesce) {
+			return self::union(
+				$this->origins($expr->left, $context, $depth + 1),
+				$this->origins($expr->right, $context, $depth + 1),
+			);
+		}
+
+		if ($expr instanceof Match_) {
+			$origins = [];
+			foreach ($expr->arms as $arm) {
+				$origins = self::union($origins, $this->origins($arm->body, $context, $depth + 1));
+			}
+
+			return $origins === [] ? [['none']] : $origins;
+		}
+
+		if (
+			$expr instanceof Scalar
+			|| $expr instanceof Array_
+			|| $expr instanceof Expr\BinaryOp
+			|| $expr instanceof Expr\BooleanNot
+			|| $expr instanceof Expr\Isset_
+			|| $expr instanceof Expr\Empty_
+			|| $expr instanceof Expr\Instanceof_
+			|| $expr instanceof Expr\ConstFetch
+			|| $expr instanceof ClassConstFetch
+			|| $expr instanceof Closure
+			|| $expr instanceof ArrowFunction
+			|| $expr instanceof Expr\UnaryMinus
+			|| $expr instanceof Expr\UnaryPlus
+			|| $expr instanceof Expr\BitwiseNot
+			|| ($expr instanceof Expr\Cast && !$expr instanceof Expr\Cast\Object_)
+		) {
+			return [['none']];
+		}
+
+		return [['unknown']];
+	}
+
+	/**
+	 * @return list<list<string>>
+	 */
+	private function variableOrigins(string $name, AddContext $context, int $depth): array
+	{
+		$function = $context->getFunction();
+		$origins = [];
+		if ($function !== null) {
+			foreach ($function->getParams() as $param) {
+				if ($param->var instanceof Variable && $param->var->name === $name) {
+					$origins = self::union($origins, $context->typeOrigins($param->type));
+				}
+			}
+
+			if ($function instanceof Closure) {
+				foreach ($function->uses as $use) {
+					if ($use->var->name === $name) {
+						$origins = self::union($origins, [['unknown']]);
+					}
+				}
+			}
+
+			if ($function instanceof ArrowFunction) {
+				$origins = self::union($origins, [['unknown']]);
+			}
+		}
+
+		$assigned = false;
+		foreach (self::bodyNodes($context->getStatements()) as $node) {
+			if ($node instanceof Assign && $node->var instanceof Variable && $node->var->name === $name) {
+				$assigned = true;
+				$origins = self::union($origins, $this->origins($node->expr, $context, $depth + 1));
+			} elseif (
+				($node instanceof AssignRef && $node->var instanceof Variable && $node->var->name === $name)
+				|| (($node instanceof Static_ || $node instanceof Global_) && self::declares($node, $name))
+				|| (($node instanceof List_ || $node instanceof Array_) && self::destructures($node, $name))
+			) {
+				$assigned = true;
+				$origins = self::union($origins, [['unknown']]);
+			} elseif (
+				$node instanceof AssignOp\Coalesce
+				&& $node->var instanceof Variable
+				&& $node->var->name === $name
+			) {
+				$assigned = true;
+				$origins = self::union($origins, $this->origins($node->expr, $context, $depth + 1));
+			} elseif (
+				$node instanceof Foreach_
+				&& $node->valueVar instanceof Variable
+				&& $node->valueVar->name === $name
+			) {
+				$assigned = true;
+				$origins = self::union(
+					$origins,
+					self::wrapped('iter', [], $this->origins($node->expr, $context, $depth + 1)),
+				);
+			} elseif ($node instanceof Catch_ && $node->var !== null && $node->var->name === $name) {
+				$assigned = true;
+				foreach ($node->types as $type) {
+					$origins = self::union($origins, [['type', $type->toString()]]);
+				}
+			}
+		}
+
+		if ($origins === [] && !$assigned) {
+			return [['unknown']];
+		}
+
+		return $origins === [] ? [['none']] : $origins;
+	}
+
+	/**
+	 * @param Static_|Global_ $node
+	 */
+	private static function declares(Node $node, string $name): bool
+	{
+		foreach ($node->vars as $var) {
+			$variable = $var instanceof StaticVar ? $var->var : $var;
+			if ($variable instanceof Variable && $variable->name === $name) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param List_|Array_ $node
+	 */
+	private static function destructures(Expr $node, string $name): bool
+	{
+		foreach ($node->items as $item) {
+			if ($item === null) {
+				continue;
+			}
+
+			if ($item->value instanceof Variable && $item->value->name === $name) {
+				return true;
+			}
+
+			if (
+				(
+					$item->value instanceof List_
+					|| $item->value instanceof Array_
+				)
+				&& self::destructures($item->value, $name)
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param array<Node> $nodes
+	 * @return list<Node>
+	 */
+	private static function bodyNodes(array $nodes): array
+	{
+		$found = [];
+		$stack = $nodes;
+		while ($stack !== []) {
+			$node = array_pop($stack);
+			if ($node instanceof FunctionLike || $node instanceof ClassLike) {
+				continue;
+			}
+
+			$found[] = $node;
+			foreach ($node->getSubNodeNames() as $subName) {
+				// @phpstan-ignore property.dynamicName
+				$sub = $node->$subName;
+				foreach (is_array($sub) ? $sub : [$sub] as $child) {
+					if ($child instanceof Node) {
+						$stack[] = $child;
+					}
+				}
+			}
+		}
+
+		return $found;
+	}
+
+	/**
+	 * @param list<string> $prefix
+	 * @param list<list<string>> $inner
+	 * @return list<list<string>>
+	 */
+	private static function wrapped(string $kind, array $prefix, array $inner): array
+	{
+		$wrapped = [];
+		foreach ($inner as $origin) {
+			if ($origin === ['none']) {
+				continue;
+			}
+
+			$wrapped[] = [$kind, ...$prefix, ...$origin];
+		}
+
+		return $wrapped === [] ? [['none']] : $wrapped;
+	}
+
+	/**
+	 * @param list<list<string>> $left
+	 * @param list<list<string>> $right
+	 * @return list<list<string>>
+	 */
+	private static function union(array $left, array $right): array
+	{
+		foreach ($right as $origin) {
+			if (!in_array($origin, $left, true)) {
+				$left[] = $origin;
+			}
+		}
+
+		if (count($left) > 1) {
+			$left = array_values(array_filter($left, static fn (array $origin): bool => $origin !== ['none']));
+		}
+
+		return $left;
+	}
+
+	// `$this['a']['b']` and `$this->getComponent('a')` of literal names.
+	private static function childPath(Expr $expr): ?string
+	{
+		$segments = [];
+		while (true) {
+			if ($expr instanceof ArrayDimFetch && $expr->dim instanceof String_) {
+				$segments[] = $expr->dim->value;
+				$expr = $expr->var;
+			} elseif (
+				$expr instanceof MethodCall
+				&& $expr->name instanceof Identifier
+				&& strtolower($expr->name->toString()) === 'getcomponent'
+				&& ($expr->getRawArgs()[0] ?? null) instanceof Arg
+				&& $expr->getRawArgs()[0]->value instanceof String_
+			) {
+				$segments[] = $expr->getRawArgs()[0]->value->value;
+				$expr = $expr->var;
+			} else {
+				break;
+			}
+		}
+
+		return $segments !== [] && $expr instanceof Variable && $expr->name === 'this'
+			? implode('-', array_reverse($segments))
+			: null;
+	}
+
+}

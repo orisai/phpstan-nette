@@ -1,0 +1,9 @@
+parameters:
+	customRulesetUsed: true
+	bootstrapFiles:
+		- ../../../tests/autoload.php
+	paths:
+		- ../../Doubles/Component/Existence
+
+includes:
+	- ../../../extension.neon

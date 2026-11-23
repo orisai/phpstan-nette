@@ -172,6 +172,18 @@ final class LayeringTest
 			);
 	}
 
+	public function testTheComponentAddsReadTheTreeOnlyThroughItsAnswers(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Component\Adds'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Component\Tracing'))
+			->because(
+				'the adds first-party code makes are plain facts of its syntax, resolved through reflection and '
+				. 'Component\Tree\ComponentChildren, never through a trace',
+			);
+	}
+
 	public function testFormsDoNotReachTheAttachmentDomain(): Rule
 	{
 		return PHPat::rule()
