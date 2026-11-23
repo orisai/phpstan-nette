@@ -848,8 +848,12 @@ final class Composer
 
 		$event = $call->name->toString();
 		$ownNodes = [];
-		foreach ($own as [$handler]) {
-			$ownNodes[spl_object_id($handler)] = true;
+		foreach ($own as $entry) {
+			// A handler written in a frame the trace is not running knows less of its captures than the same callable
+			// held where the trace followed its creation.
+			if (!isset($entry[2])) {
+				$ownNodes[spl_object_id($entry[0])] = true;
+			}
 		}
 
 		$reason = sprintf('in a handler of %s, which the event may not run', $frame->label());

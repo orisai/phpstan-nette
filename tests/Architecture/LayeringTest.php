@@ -172,7 +172,7 @@ final class LayeringTest
 			);
 	}
 
-		public function testFormsDoNotReachTheAttachmentDomain(): Rule
+	public function testFormsDoNotReachTheAttachmentDomain(): Rule
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
