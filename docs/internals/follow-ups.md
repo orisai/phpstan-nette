@@ -142,6 +142,13 @@ from T2:
   answer splits the path); `getComponents()` iteration is not modelled; a class's own map is open after its
   constructor (`LATER`), so a name with no factory is `maybe`, never `never`, until lifecycle paths close it (T5).
 
+- **The nette/forms model is the tree's only.** The attachment domain still follows nette/forms' bodies (a factory's
+  `$this[$name] = …` is its attach) and spends its own vendor budget on them; it could read `FormFactories` the same
+  way. Whether a class overrides a method the package calls on itself is asked for the whole package
+  (`SELF_CALLED`): per claimed method, from the methods its body reaches, a form overriding `setValues()` would keep
+  `addText()` modelled. Extension methods (`Container::extensionMethod()`, Kdyby's `addDynamic()`) and an integer
+  name (`addContainer(0)`) are not modelled.
+
 Next, in order:
 
 - **T3 — the lazy read enters factories in the Latte and attachment domains.** Both domains embed

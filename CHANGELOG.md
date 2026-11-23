@@ -50,7 +50,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: `$c['x']`, `getComponent()` and `offsetGet()` typed by the classes the factories and constructors really
   create, traced into the bodies they call (an override in the asking subclass, every return of a factory, the
   concrete replicator, the children a generated factory's or a builder's form gets in the factory), with or without
-  Forms; the type a read had before is only narrowed
+  Forms, and nette/forms' factories (`addText()` … `addContainer()`, `addProtection()`) read from a tested model, so the
+  later fields of a large form keep their class; the type a read had before is only narrowed
 - Latte: `.latte` files compiled with the installed Latte and analysed like PHP, PHPStan's own rules included, with
   errors on the template's lines (`latte.enabled`); compile errors, unknown tags, deprecations and `$this` access to
   the compiled class reported
@@ -123,7 +124,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   invalidation, narrowing the Forms answer, which stays the fallback; the token digest of a source moved
   to `Support\SourceTokenDigest`; the core keeps the fields of objects a domain names
   (`TraceHooks::holdsFields()`) and runs the calls a model makes per path, with arguments and a result that becomes
-  the call's value (`callsBack()`); the vendor facts of nette/component-model moved to `Component\Model`
+  the call's value (`callsBack()`); the vendor facts of nette/component-model moved to `Component\Model`; nette/forms is
+  a tested model of the tree (`Component\Model\FormFactories`, pinned on the installed sources and the real forms): a
+  factory adds a control of its class and returns it, `Container::addComponent()` adds, every other method of the
+  package changes no child and is not entered, but those running code they are handed and every method on an object
+  of a class overriding one the package calls on itself, so a form factory no longer spends the vendor budget on
+  nette/forms' bodies; `TraceHooks::models()` is handed the class of the object the method runs on
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included

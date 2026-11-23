@@ -182,6 +182,14 @@ included), and what it holds is read for those classes. After the constructor th
 method may add a child), so a name with no factory and no add in the constructor is `maybe`, never `never`; a
 container the trace keeps in sight (one a factory creates) is closed, and a child removed from it is `never`.
 
+nette/forms is read from a tested model ([tracing.md](tracing.md#the-component-tree), `Component\Model\FormFactories`):
+`$form->addSelect('kind')` adds a `SelectBox` named `kind` and returns it, `addContainer('box')` a closed container,
+fluent calls (`setRequired()`, `setHtmlAttribute()`, `setCurrentGroup()`) return their receiver, and `addRule()`,
+`addCondition()`, `toggle()` change nothing, so a form factory of any size costs no vendor budget for the package and
+every field it adds keeps its class. An override of a factory (`addText()` in your form or a library's) is still
+followed; a class overriding a method the package calls on itself (`setValue()`, `addComponent()`, `getForm()`, …)
+has every nette/forms body followed, as before.
+
 ### Component types from the tree
 
 `Component\Tree\ComponentReadTypeResolver` types every read of a child with a literal name — `$c['x']`,
@@ -227,6 +235,11 @@ proves absent at the read (`MCallbackInvocationTiming`). The next slices are in 
 
 - A static call in a factory (`return Maker::make()`) is not followed for what it returns: the child is of the class
   the factory declares.
+- A child a nette/forms factory adds under a name that is no string literal (an integer for `addContainer(0)`, a value
+  the trace does not know) opens the container instead of naming the child. A claimed nette/forms method does not run
+  an override of a method it calls on another object it is handed (a control a `Validator` checks), and an extension
+  method (`Container::extensionMethod()`, Kdyby's `addDynamic()`) is not modelled: its callback is not read and the
+  container opens.
 - A receiver whose class the call's receiver does not declare through `$this`, a property or a method chain (a local
   variable, a parameter) is not followed into for a container it may create.
 - Presence and existence still come from the Forms shape and phpstan-nette; a name a factory adds on some paths only
