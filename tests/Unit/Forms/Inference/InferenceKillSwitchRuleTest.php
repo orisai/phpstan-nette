@@ -49,7 +49,11 @@ final class InferenceKillSwitchRuleTest extends RuleTestCase
 
 	public function testUnknownAccessRuleSilentWhenDisabled(): void
 	{
-		$this->ruleUnderTest = new FormShapeUnknownAccessRule(TestGuard::of(self::getContainer()), false);
+		$this->ruleUnderTest = new FormShapeUnknownAccessRule(
+			TestGuard::of(self::getContainer()),
+			false,
+			self::getContainer()->getByType(ContainerModel::class),
+		);
 		$this->analyse([__DIR__ . '/Fixtures/Rule/UnknownAccess.php'], []);
 	}
 

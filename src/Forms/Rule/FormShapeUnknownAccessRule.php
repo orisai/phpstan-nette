@@ -2,13 +2,16 @@
 
 namespace OriPhpstan\Nette\Forms\Rule;
 
+use Nette\Forms\Container as NetteContainer;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
+use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Component\ContainerModel;
+use OriPhpstan\Nette\Forms\Component\ValuesOrigin;
 use OriPhpstan\Nette\Forms\Shape\ComponentPathWalk;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
-use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesObjectShapeType;
@@ -17,15 +20,20 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
-use function array_intersect;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use function array_merge;
+use function array_unique;
+use function array_values;
 use function count;
 use function implode;
+use function is_string;
 
 /**
  * @implements MultipleNodeTypesRule<Expr>
@@ -35,10 +43,13 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 
 	private bool $enabled;
 
-	public function __construct(ConfigurationGuard $guard, bool $enabled)
+	private ContainerModel $model;
+
+	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
 	{
 		$guard->validate();
 		$this->enabled = $enabled;
+		$this->model = $model;
 	}
 
 	public function getNodeType(): string
@@ -114,7 +125,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		$base = $scope->getType($node->var);
 
 		$strings = $scope->getType($args[0]->value)->getConstantStrings();
-		if (count($strings) !== 1) {
+		if (count($strings) !== 1 || ExistenceGuard::guarded($node->var, $args[0]->value, $scope)) {
 			return [];
 		}
 
@@ -129,11 +140,31 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			);
 		}
 
-		if (!$base instanceof FormShapeType) {
-			return [];
+		$shape = $this->componentShape($node->var, $node, $base, $scope);
+
+		return $shape === null ? [] : $this->classify($shape, $strings[0]->getValue(), $node, false);
+	}
+
+	// The shape of a form or container read by name: its carrier, or the shape the analysis resolves for a receiver
+	// typed by its class alone — an event handler's parameter, a component read in another method.
+	private function componentShape(Expr $receiver, Expr $read, Type $base, Scope $scope): ?FormShape
+	{
+		if ($base instanceof FormShapeType) {
+			return $base->getFormShape();
 		}
 
-		return $this->classify($base->getFormShape(), $strings[0]->getValue(), $node, false);
+		if (!(new ObjectType(NetteContainer::class))->isSuperTypeOf($base)->yes()) {
+			return null;
+		}
+
+		$shape = $this->model->resolveFormShapeFromExpression($receiver, $scope);
+		if ($shape !== null || !$receiver instanceof Variable || !is_string($receiver->name)) {
+			return $shape;
+		}
+
+		$assign = ValuesOrigin::lastAssignBefore($this->model, $receiver, $read, $scope);
+
+		return $assign === null ? null : $this->model->resolveFormShapeFromExpression($assign->expr, $scope);
 	}
 
 	/** @return list<IdentifierRuleError> */
@@ -155,7 +186,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	private function processArrayDimFetch(ArrayDimFetch $node, Scope $scope): array
 	{
 		// isset() of the same access around it, or before it with an early return, proved it there.
-		if ($node->dim === null || $scope->hasExpressionType($node)->yes()) {
+		if ($node->dim === null || ExistenceGuard::guarded($node->var, $node->dim, $scope)) {
 			return [];
 		}
 
@@ -178,16 +209,12 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		}
 
 		if ($base instanceof FormValuesObjectShapeType) {
-			$shape = $base->getFormShape();
-			$isValues = true;
-		} elseif ($base instanceof FormShapeType) {
-			$shape = $base->getFormShape();
-			$isValues = false;
-		} else {
-			return [];
+			return $this->classify($base->getFormShape(), $name, $node, true);
 		}
 
-		return $this->classify($shape, $name, $node, $isValues);
+		$shape = $this->componentShape($node->var, $node, $base, $scope);
+
+		return $shape === null ? [] : $this->classify($shape, $name, $node, false);
 	}
 
 	/**
@@ -268,30 +295,16 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		if ($shape->getUnknown()->hasUnknown()) {
-			// Real, statically-added fields were lost, so the accessed name is most likely one of
-			// them; do not flag it. Other unknown reasons (dynamic names, extension/unfollowed
-			// calls) stay reported.
-			//
-			// DERIVED, never re-spelled: this set is LOST_FIELD_UNKNOWN_REASONS plus the
-			// unresolved-origin reason this rule alone adds (a prebuilt form whose property-fetch
-			// origin is never read). A hand-copied list drifted from the constant twice inside two
-			// commits — both times because a reason was added to the constant and not to the copy —
-			// so the copy is gone. ResolvedForm::identityKnown() spells the same superset the same
-			// way; UNRESOLVED_ORIGIN stays out of the constant because hasLostFieldUnknown() gates
-			// shape MERGING, where admitting it would change behaviour.
-			$lostFieldReasons = array_merge(
-				UnknownReason::LOST_FIELD_UNKNOWN_REASONS,
-				[UnknownReason::UNRESOLVED_ORIGIN],
-			);
-			if (array_intersect($lostFieldReasons, $shape->getUnknown()->getReasons()) !== []) {
-				return [];
-			}
-
+		// A shape open because components are added dynamically, or because fields were lost, may hold the name: an
+		// explicit read of it is possibly missing (design ruling of 2026-11-23).
+		if ($shape->getUnknown()->hasUnknown() || $shape->getUnknown()->hasNameUnknown()) {
 			return [
 				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
 					->identifier('orisai.nette.component.possiblyNoSuchComponent')
-					->tip('The form shape is open. Form shape opened by: ' . $this->reasons($shape))
+					->tip(
+						'The form shape is open. Form shape opened by: ' . $this->reasons($shape)
+						. '. Check it with isset() or getComponent($name, false) first.',
+					)
 					->line($node->getStartLine())
 					->build(),
 			];
@@ -389,7 +402,10 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 
 	private function reasons(FormShape $shape): string
 	{
-		return implode(',', $shape->getUnknown()->getReasons());
+		return implode(',', array_values(array_unique(array_merge(
+			$shape->getUnknown()->getReasons(),
+			$shape->getUnknown()->getNameReasons(),
+		))));
 	}
 
 }

@@ -189,9 +189,12 @@ the row its factory creates. The trade-off cannot be resolved without a visibili
 like friends in C++ ([design ruling](design-rulings.md#component-access) of 2026-11-23).
 
 A literal name on a shape the analysis could not close (names from data, a dynamic method name, any reason that loses
-fields) is `possiblyNoSuchComponent` wherever the form is read — the builder, handlers, other methods — unless an
-`isset()`, `getComponent('x', false) !== null`, an early return or `??` guards it; on a closed shape it is
-`noSuchComponent`. A read of the values by a name the shape lacks is a missing value
+fields, a component added under a name the analysis cannot read) is `possiblyNoSuchComponent` wherever the form is
+read — the builder, handlers, other methods — unless an `isset()`, `getComponent('x', false) !== null`, an early return
+or `??` guards it (`Component\Shape\ExistenceGuard`, shared with the component tree's rule); on a closed shape it is
+`noSuchComponent`. A receiver typed by its class alone — an event handler's `Form $form`, `$form = $this['form']` in a
+signal — is judged against the shape `ContainerModel::resolveFormShapeFromExpression()` resolves for it (a variable
+through its last assignment before the read); where nothing resolves, nothing is judged. A read of the values by a name the shape lacks is a missing value
 (`orisai.nette.forms.missingValue`, `possiblyMissingValue` on an open shape).
 
 ### Which machinery answers
@@ -472,9 +475,9 @@ false "this field does not exist" is born, so the shape says so instead: it rend
 carries the reason `property_write_unmodelled`.
 
 That reason is one of the **lost-field** reasons, so reaching an unlisted name on such a shape is never certain: a value
-read is only possibly missing (see [Reaching a field on an open shape](#whats-checked)), and a component read is not
-reported — an unread write can have added `extra` as easily as removed something, so the open shape is a statement
-that fields were lost, not that the name you asked for is wrong. What you
+read is only possibly missing (see [Reaching a field on an open shape](#whats-checked)), and so is a component read
+(`possiblyNoSuchComponent`) — an unread write can have added `extra` as easily as removed something, so the open shape
+is a statement that fields were lost, not that the name you asked for is wrong. What you
 keep is everything the shape does list: the visible controls, their classes, and their value types.
 
 The same reason opens a **private** property whenever the per-class fold meets a write it cannot attribute:

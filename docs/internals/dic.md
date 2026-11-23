@@ -43,7 +43,7 @@ the `netteServiceLocatorDynamicReturnType: false` parameter, which the patch shi
 `patches/phpstan-nette-conditional-dynamic-return-types.patch` adds — otherwise two competing
 `getByType()` extensions coexist with undefined ordering. The library's own config does **not** set
 the switch: that would make phpstan-nette a hard requirement. The same holds for the Forms switches
-(`NoConfigurationTest::testOutOfTheBoxPhpstanNetteShadowsFormsTyping` pins what an unpatched setup
+(`NoConfigurationTest::testOutOfTheBoxPhpstanNetteShadowsFormsTypingButNotTheExistenceOfAFormComponent` pins what an unpatched setup
 looks like).
 
 ### Cache freshness

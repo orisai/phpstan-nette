@@ -39,7 +39,25 @@ final class ValuesOrigin
 			return null;
 		}
 
-		$function = $this->model->enclosingFunctionAt($read, $scope);
+		$last = self::lastAssignBefore($this->model, $values, $read, $scope);
+		if ($last !== null) {
+			return self::isValuesCall($last->expr, $array)
+				? $this->model->resolveFormShapeFromExpression($last->expr->var, $scope)
+				: null;
+		}
+
+		return $this->model->resolveEventCallbackFormShape($values, $scope);
+	}
+
+	// The last assignment to the variable that ends before the read, in the function holding the read.
+	public static function lastAssignBefore(
+		ContainerModel $model,
+		Variable $variable,
+		Expr $read,
+		Scope $scope
+	): ?Assign
+	{
+		$function = $model->enclosingFunctionAt($read, $scope);
 		if ($function === null) {
 			return null;
 		}
@@ -48,7 +66,7 @@ final class ValuesOrigin
 		foreach ((new NodeFinder())->findInstanceOf($function->getStmts() ?? [], Assign::class) as $assign) {
 			if (
 				$assign->var instanceof Variable
-				&& $assign->var->name === $values->name
+				&& $assign->var->name === $variable->name
 				&& $assign->getEndFilePos() < $read->getStartFilePos()
 				&& ($last === null || $assign->getStartFilePos() > $last->getStartFilePos())
 			) {
@@ -56,13 +74,7 @@ final class ValuesOrigin
 			}
 		}
 
-		if ($last !== null) {
-			return self::isValuesCall($last->expr, $array)
-				? $this->model->resolveFormShapeFromExpression($last->expr->var, $scope)
-				: null;
-		}
-
-		return $this->model->resolveEventCallbackFormShape($values, $scope);
+		return $last;
 	}
 
 	/**

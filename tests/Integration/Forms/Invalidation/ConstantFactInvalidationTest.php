@@ -43,6 +43,12 @@ final class ConstantFactInvalidationTest extends FormsInvalidationMatrixCase
 						[
 							$this->constDump('renamedConstField: string, choice: \'a\'|\'b\'|null'),
 							$this->constSetRequired(),
+							$this->missingComponent(
+								'constField',
+								true,
+								'ScratchConstControl.php',
+								self::CONST_SET_REQUIRED_LINE,
+							),
 						],
 					),
 					'reanalysed' => [

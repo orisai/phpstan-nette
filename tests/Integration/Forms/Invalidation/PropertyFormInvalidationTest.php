@@ -74,6 +74,7 @@ final class PropertyFormInvalidationTest extends FormsInvalidationMatrixCase
 				'expect' => [
 					$this->heldDump('ctorField: string'),
 					$this->undefinedSetRequiredOnHeldForm(),
+					$this->missingComponent('builtField', true, 'ScratchPropertyHolder.php', 15),
 				],
 			],
 			[

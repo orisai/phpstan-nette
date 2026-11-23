@@ -69,17 +69,17 @@ The allowed directions and the rules pinning them are in the [architecture overv
   `property_exists()` (an intersection) and nested container values of an array are not judged either. The fix is a
   framework-neutral facility in the tracing core, see "Per-field presence carried by a value" under Tracing.
 
-- **Dynamic forms: specific names and processors** (owner's direction 2026-11-22, to be refined; pinned as it is by
+- **Dynamic forms: specific names and processors** (owner's direction 2026-11-22, refined 2026-11-23; pinned by
   `InferenceDynamicFormSnapshotTest`):
-  - `possiblyNoSuchComponent` (formerly `unknownAccess`) fires for an unguarded `$form['code']` in the builder of a form whose names come from data
-    (`DynamicNamesOnly`), not when the shape is also open for a lost-field reason (a dynamic method
-    `$form->{'add' . $type}()`, a handle read whose use is not inert: `DynamicForm`), and not in an `onSuccess`
-    handler (`Form $form` parameter) of the same form; `getComponent('code')` is not reported anywhere on an open
-    shape. Wanted: an unguarded specific name on any open shape is reported (error tier), `isset()` /
-    `getComponent($name, false) !== null` guard it.
-  - `getComponent('code', false)` of a literal name an open shape does not know types as `mixed~null` (phpstan-nette's
-    answer); Nette's own is `?IComponent`. A computed name is `IComponent` / `IComponent|null` since the ruling of
-    2026-11-23.
+  - An unguarded literal name on an open shape is `possiblyNoSuchComponent` in the builder, its handlers and other
+    methods. Not judged: a helper's form parameter where the call hands it a local variable (`$this->process($form)`
+    in `DynamicForm::processBuilt()`), the parameter shape resolving only from a component read as the argument.
+  - A literal read on a `Nette\Application\UI\Multiplier` row is `possiblyNoSuchComponent` on nette/application 3.2+
+    and not reported on 3.1 (`DynamicMethodGuards::handleItem()`; the two expected files differ there); at runtime the
+    factory creates any row, so neither is wrong, but the lines disagree.
+  - `getComponent('code')` and `getComponent('code', false)` of a literal name an open shape does not know type as
+    `mixed~null` while phpstan-nette's component typing is on (the snapshot's configuration); with the documented
+    switches off they are `IComponent` / `IComponent|null`.
   - A processor `foreach ($form->getComponents() as $control)` / `getControls()` with `instanceof` branches reads the
     control class's declared `getValue()`: `TextInput` `mixed`, also under `isRequired()`; `SelectBox` `int|string|null`
     (3.2+; `mixed` on 3.1); `Checkbox` `mixed`; `UploadControl` `array<FileUpload>|FileUpload|null` (3.2+; `mixed`
@@ -169,9 +169,8 @@ Next, in order:
     with factories (a base container) reflects each of them, and a hand whose value may be an object types it through
     reflection of its owner, as the first version did ([component.md](component.md#outside-adds));
   - *constant existence checks*: a joined `isset($this['a']['b'])` is answered only when the outer hop is certain;
-  - *forms on the tree*: the Forms shape decides inside forms; an unguarded specific name on an open shape whose
-    reason is a lost field, and `getComponent('code')` on an open shape, are still silent (the dynamic-forms ruling
-    wants them reported, possibly tier);
+  - *forms on the tree*: the Forms shape decides inside forms (an unguarded literal name on an open shape is the
+    possibly tier everywhere since 2026-11-23); its presence is not the tree's yet;
   - *templates*: `{control x}` and `$control['x']` in Latte are not judged; Latte reads only `Component\Shape`, so the
     tree's presence would need a bridge (a `Component\Shape`-level interface the component area implements, asked
     per renderer class with the read's path) — the owner's open question;

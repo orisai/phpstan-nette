@@ -44,6 +44,8 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:104:later-viaLater' => 'mixed -> TextInput maybe',
 		// The type is only narrowed: the Forms vendor shape takes the first of a factory's returns, the tree knows both.
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:66:branches' => '~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedLeaf -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedLeaf,~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedOtherLeaf happens',
+		// A row of a multiplier read by a literal name: phpstan-nette's mixed stays where the tree knows only IComponent.
+		'Unit/Forms/Inference/Fixtures/DynamicForm.php:411:items-5' => 'mixed -> Nette\\ComponentModel\\IComponent maybe',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

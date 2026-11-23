@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
+use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
@@ -15,7 +16,11 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 	/** @return FormShapeUnknownAccessRule */
 	protected function getRule(): Rule
 	{
-		return new FormShapeUnknownAccessRule(TestGuard::of(self::getContainer()), true);
+		return new FormShapeUnknownAccessRule(
+			TestGuard::of(self::getContainer()),
+			true,
+			self::getContainer()->getByType(ContainerModel::class),
+		);
 	}
 
 	public function testComponentPathAccess(): void
@@ -33,7 +38,7 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 				[
 					"Form component 'nope-x' may not exist.",
 					118,
-					'The form shape is open. Form shape opened by: dynamic_name',
+					'The form shape is open. Form shape opened by: dynamic_name. Check it with isset() or getComponent($name, false) first.',
 				],
 				["Form component path 'outer-' has an invalid segment ''.", 130, $invalid],
 				["Form component path '-a' has an invalid segment ''.", 139, $invalid],
