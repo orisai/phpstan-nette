@@ -717,7 +717,45 @@ Forms suite, the tree's answers entered 37,093 vendor bodies and spent the budge
 after; the answers took 10.4–10.9 ms each before and 4.9–5.1 ms after (469 answers, three cold runs interleaved,
 load below 0.4), the whole analysis 10.1–10.6 s of CPU before and 7.6–7.7 s after.
 
+## Handlers other classes append
+
+`Component\Tracing\Events\CrossClassEventHandlers` is the second `NetteTracing\EventHandlerSource` beside the DI
+bridge: a handler first-party code of any class appends to an event of an object other than `$this` runs where a traced
+class fires the event, at every fire, as an arm the event may skip, a method no path calls included (ruling 2026-11-22,
+an over-approximation until a call index exists). `EventAppendIndex` keeps, per project file (`%paths%`), plain facts
+of every `$x->on<Event>[] = <callable>`, `$x->on<Event> = [<callable>, …]` and `array_push($x->on<Event>, …)` in a
+method body (not in a closure of it): the class, the method and its line, the event, the handler's position, the
+variable holding `$x`, and where `$x` may come from — a `new`, a child of `$this` (`$this['grid']`,
+`getComponent('grid')`), a property of `$this`, a parameter's declared type, a call's declared result
+(`$this->gridFactory->create()`, a static call), and in a `createComponent<Name>()` returning the variable the child
+`<name>`. The read-ahead pass hands it every first-party file (`EventAppendsReader`, a `Support\FirstPartyFileReader`);
+the facts are kept in PHPStan's cache directory under the file's content hash (`EventAppendIndex::FORMAT_VERSION`
+and the PHP version salt them), so a worker and a warm run parse nothing, and a file without `->on` is not parsed.
+
+At a fire of event E on class C every append of E whose object may be of C — one of its classes is C, an ancestor or a
+subclass of it — is answered: the classes come from reflection (declared types, PHPDoc included), for a child from
+`Component\Tree\ComponentChildren::childOf()` on the appending class. The handler node is found again in the method's
+summary, so the arm runs it as the trace runs any callable, in a foreign frame of the appending method: the variable
+holding the object appended to holds the firing object (`ValueId::ENTRY`), `$this` of the appending class holds nothing
+the trace follows (an opaque instance: calls on it run only when handed a traced value, the template of the appending
+class is not the firing class's), `[$this, 'm']` and a first-class callable run the method on that object, a static
+method (`[self::class, 'm']` included) as itself; the fired arguments bind the handler's parameters. A handler the
+trace saw appended in a frame it follows keeps that frame's captures (`Composer::appendedHandlers()` does not let a
+source's handler shadow it). The appending file and the files the classes of the object were read from join the facts'
+read set (`CrossClassEventHandlersInvalidationTest`).
+
+On `tests/Unit` as one project (1,596 files): 132 files hold `->on`, 157 appends of 11 events (`onSuccess` 124), 67.6 KB
+of facts; a cold index without the shared parse 379 ms, warm 6.8 ms. Over the Latte fixture corpora (`App`, 229
+classes; `Fleet`, 70) the source was asked 242 times and answered one handler; no class's facts changed.
+
 ## Known limitations
+
+- A handler appended in a file the firing class's facts did not read (a new append, or one to an object whose classes
+  changed in a file not read) is seen by a cold run and by a warm run once a file the facts read changes, not before:
+  the facts of a firing class do not depend on the whole set of appends.
+- `$this` of the appending class is never the traced object, also when the appender is the firing object's parent
+  (`$this['grid']->onReload[] = function () { $this['grid']->… }`): the core has no identity for the parent of the
+  traced object.
 
 - The trace follows at most five `switch()` hops of one request (`Lifecycle::MAX_SWITCHES`), where nette/application
   3.3 allows twenty at runtime (`Presenter::MaxSwitches`; 3.2 has no limit). The bound is a loop guard: `switch()`
@@ -742,8 +780,9 @@ load below 0.4), the whole analysis 10.1–10.6 s of CPU before and 7.6–7.7 s 
   appends to the firing object (`$widget->onChange[] = …`, held in the object's field: only an object of a first-party
   class declaring an event is followed for this), each an arm the path may skip, bound to the fired arguments. A handler
   appended by code the trace does not read — a presenter appending to a component's event while the component's own
-  render is traced — does not run where the component fires it; such a handler stays the callback arm
-  `SignalWiring` gives every handler a class appends to another object, which also keeps a handler that ran at a fire.
+  render is traced — runs there through `Component\Tracing\Events\CrossClassEventHandlers`, the second
+  `EventHandlerSource` ([below](#handlers-other-classes-append)); in the appending class's own trace it stays the
+  callback arm `SignalWiring` gives every handler a class appends to another object.
 - An AJAX request rendering snippets sends its response inside `run()`, before `onShutdown` and `shutdown()`; the trace
   renders every path after `shutdown()`, so what `shutdown()` sets reaches the snippets too.
 - `canonicalize()`, `lastModified()` and `restoreRequest()` may send a response or let the request run on, and both
@@ -780,7 +819,8 @@ load below 0.4), the whole analysis 10.1–10.6 s of CPU before and 7.6–7.7 s 
 - A closure handed to a call, or appended to an event the class itself calls, runs once, as an arm the path may skip, at
   the call; its parameters are bound to nothing. One a class appends to an `on<Event>` list of another object runs in
   the signal step, as an arm (above), wherever it is appended: not after the statement appending it, not in another
-  step (a render). An event handler appended from another class runs nowhere.
+  step (a render). An event handler appended from another class runs where the firing class fires it
+  ([below](#handlers-other-classes-append)), at every fire, as a maybe arm.
   A callable handed to unread code runs there once, as an arm the path may skip, never at a later point: an effect it
   makes after a later statement of the caller is seen before that statement.
 - A template object passed as a `string` parameter is not taken as converted to a string there.

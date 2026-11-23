@@ -231,6 +231,13 @@ PHPStan process (primary profile only) and pins where the type is not the tree's
 proves absent at the read (`MCallbackInvocationTiming`). The next slices are in the
 [follow-ups](follow-ups.md#component-tree).
 
+### Handlers other classes append
+
+The tree also names the object a handler is appended to: `$this['grid']->onReload[] = [$this, 'refresh']` in a
+presenter is an append to the class the tree answers for the presenter's `grid`, so the grid's own trace runs
+`refresh()` where it fires `onReload` ([tracing.md](tracing.md#handlers-other-classes-append),
+`Component\Tracing\Events`, which reads the tree only through `ComponentChildren`, a phpat rule pins it).
+
 ### Known limitations
 
 - A static call in a factory (`return Maker::make()`) is not followed for what it returns: the child is of the class
