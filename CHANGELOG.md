@@ -47,6 +47,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   vendor code included, and reported as possibly throwing where some path attaches it or code the analysis does not
   read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
   nette/component-model 4 reported
+- Components: a read of a child no path holds (`$this['x']`, `getComponent('x')`) on a presenter or control is
+  reported from the component tree — certain where the method creates the container, possible where the child is
+  held on some paths only or the container may hold children the analysis does not name (a later method, a subclass,
+  a dynamic name), guarded by `isset()`, `offsetExists()` and a checked `getComponent('x', false)`; the existence
+  findings of forms share the identifiers (`orisai.nette.component.noSuchComponent`,
+  `orisai.nette.component.possiblyNoSuchComponent`, `orisai.nette.component.constantExistenceCheck`,
+  `orisai.nette.component.shapeInvalidComponentName`)
 - Components: `$c['x']`, `getComponent()` and `offsetGet()` typed by the classes the factories and constructors really
   create, traced into the bodies they call (an override in the asking subclass, every return of a factory, the
   concrete replicator, the children a generated factory's or a builder's form gets in the factory), with or without
@@ -150,7 +157,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and attachment domains run on the tree their states carry (`ComponentTreeHolder`); the Latte salt covers
   `src/Component/Model`; a `foreach` over an expression other than a property or an array literal asks the domain what
   it yields (`TraceHooks::iterated()`), and the per-class tree answer reads the path without throwing, so a name held
-  on some paths only is `maybe`
+  on some paths only is `maybe`; the attachment trace records what each read of a named child finds and runs the
+  component model's operations as its model, a joined name held hop by hop included; `ExistenceCheckMarkingNodeVisitor`
+  moved to `Component\Shape`; a tree answer reads the files of the class's ancestors and traits
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included

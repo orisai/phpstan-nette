@@ -20,9 +20,16 @@ services:
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
-	# Names the body holding each parent accessor call, the body UnattachedParentAccessRule traces.
+	# Names the body holding each parent accessor call and each read of a child, the body UnattachedParentAccessRule and
+	# ComponentExistenceRule trace.
 	-
 		class: OriPhpstan\Nette\Component\Tracing\AccessorCallVisitor
+		tags:
+			- phpstan.parser.richParserNodeVisitor
+
+	# Marks the reads an existence check makes (isset(), ??, empty()), which the existence rules leave to the check.
+	-
+		class: OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
@@ -89,6 +96,11 @@ services:
 			- phpstan.broker.expressionTypeResolverExtension
 
 	-
+		class: OriPhpstan\Nette\Component\Tree\ComponentOffsetExistsTypeSpecifyingExtension
+		tags:
+			- phpstan.typeSpecifier.methodTypeSpecifyingExtension
+
+	-
 		class: OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension
 		arguments:
 			projectRoot: %currentWorkingDirectory%
@@ -110,6 +122,16 @@ services:
 		arguments:
 			guard: @orisai.nette.configurationGuard
 			tracer: @orisai.nette.component.attachmentTracer
+			enabled: @orisai.nette.configuration::get(component.enabled)
+		tags:
+			- phpstan.rules.rule
+
+	-
+		class: OriPhpstan\Nette\Component\ComponentExistenceRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			tracer: @orisai.nette.component.attachmentTracer
+			children: @orisai.nette.component.children
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
 			- phpstan.rules.rule

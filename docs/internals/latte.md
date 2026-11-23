@@ -2355,6 +2355,12 @@ paths that read the child before the render and possibly defined where the read 
 runs in the signal step, which creates the child a signal is sent to, so what a factory sets is possibly defined on
 every path ([tracing.md](tracing.md#the-latte-domain)).
 
+**Component existence in templates.** A component a template reads (`{control grid}`, `$control['grid']`,
+`$presenter['grid']`) is not judged for existence: the component tree's rule (`ComponentExistenceRule`) leaves
+`.latte` files to this area, which reads the component area only through `Component\Shape`, and a form's reads keep
+the Forms shape's findings through the bridge. Judging them needs the tree's presence per renderer class through an
+interface of `Component\Shape` (open, [follow-ups](follow-ups.md#component-tree)).
+
 **Entries outside presenters and controls.** A class rendering through a Latte engine of its own — one it creates
 (`new Latte\Engine()`, a local the typer types as one) or holds in a property — qualifies like one creating a template
 (`RenderFactsAssembler::usesAnEngine()`), and every public method of a class that is neither a presenter nor a control is an

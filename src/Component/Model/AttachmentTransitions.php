@@ -68,9 +68,9 @@ final class AttachmentTransitions
 		return null;
 	}
 
-	// The component model's offsetSet(), which adds the component it is given: declared by its container, or by the
-	// ArrayAccess trait a component class uses.
-	public static function isComponentModelOffsetSet(ReflectionMethod $method): bool
+	// A method of the component model's own (offsetSet(), which adds the component it is given, getComponent(),
+	// offsetGet()): declared by its container, or by the ArrayAccess trait a component class uses.
+	public static function isComponentModelMethod(ReflectionMethod $method): bool
 	{
 		if ($method->getDeclaringClass()->getName() === Container::class) {
 			return true;

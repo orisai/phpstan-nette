@@ -6,6 +6,7 @@ use Nette\ComponentModel\Container as ModelContainer;
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
@@ -110,6 +111,9 @@ final class AttachmentTraceHooks implements TraceHooks
 	/** @var array<int, AttachmentVerdict> */
 	private array $verdicts = [];
 
+	/** @var array<string, array{Certainty::*, list<string>, bool}> */
+	private array $reads = [];
+
 	private ComponentTreeModel $tree;
 
 	/** @param array<int, Stmt> $callStatements */
@@ -139,6 +143,14 @@ final class AttachmentTraceHooks implements TraceHooks
 	public function getVerdicts(): array
 	{
 		return $this->verdicts;
+	}
+
+	/**
+	 * @return array<string, array{Certainty::*, list<string>, bool}>
+	 */
+	public function getReads(): array
+	{
+		return $this->reads;
 	}
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
@@ -428,7 +440,7 @@ final class AttachmentTraceHooks implements TraceHooks
 
 		$offsetSet = $this->calls->nativeMethodOn($class, 'offsetSet');
 
-		return $offsetSet !== null && AttachmentTransitions::isComponentModelOffsetSet($offsetSet);
+		return $offsetSet !== null && AttachmentTransitions::isComponentModelMethod($offsetSet);
 	}
 
 	// The class of an object the trace names: the traced object or an allocation, one class on every path.
@@ -710,11 +722,12 @@ final class AttachmentTraceHooks implements TraceHooks
 
 	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
-		return $this->nette->models($target);
+		return $this->nette->models($target) || ComponentTree::operation($target) !== null;
 	}
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
+		$this->observeRead($target, $call, $frame, $state);
 		$changed = $this->unsetDetached($target, $call, $frame, $this->transition($target, $call, $frame, $state));
 		$operation = ComponentTree::operation($target);
 		if ($operation !== null) {
@@ -744,6 +757,45 @@ final class AttachmentTraceHooks implements TraceHooks
 			$returnType instanceof ReflectionNamedType && $returnType->getName() === 'never' ? Flow::THROW : Flow::NEXT,
 			$changed,
 		];
+	}
+
+	// What each read of a named child in the traced body itself finds, joined over the paths reaching it.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function observeRead(ReflectionMethod $target, $call, Frame $frame, PathState $state): void
+	{
+		if (
+			$frame->getCallSite() !== ''
+			|| $frame->getFile() !== $this->entryFile
+			|| $frame->getNode()->getStartFilePos() !== $this->entryPosition
+		) {
+			return;
+		}
+
+		$read = $this->tree->readPresence($target, $call, $frame, $state, $this);
+		if ($read === null || $call instanceof StaticCall) {
+			return;
+		}
+
+		[$presence, $reasons, $onThis, $name] = $read;
+		$key = AttachmentTrace::readKey($call->var, $name);
+		$known = $this->reads[$key] ?? null;
+		if ($known !== null) {
+			$presence = $known[0] === Certainty::UNKNOWN || $presence === Certainty::UNKNOWN
+				? Certainty::UNKNOWN
+				: ($known[0] === $presence ? $presence : Certainty::MAYBE);
+			foreach ($known[1] as $reason) {
+				if (!in_array($reason, $reasons, true)) {
+					$reasons[] = $reason;
+				}
+			}
+
+			$onThis = $onThis && $known[2];
+		}
+
+		$this->reads[$key] = [$presence, $reasons, $onThis];
 	}
 
 	// offsetUnset() removes the child it reads, which removeComponent() detaches: certainly where it is the one object

@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Forms\Graph;
+namespace OriPhpstan\Nette\Component\Shape;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -21,7 +21,7 @@ use function in_array;
 final class ExistenceCheckMarkingNodeVisitor extends NodeVisitorAbstract
 {
 
-	public const ATTRIBUTE = 'formShapeExistenceChecked';
+	public const ATTRIBUTE = 'oriNetteExistenceChecked';
 
 	public function enterNode(Node $node): ?Node
 	{
@@ -36,7 +36,7 @@ final class ExistenceCheckMarkingNodeVisitor extends NodeVisitorAbstract
 		} elseif ($node instanceof CoalesceAssign) {
 			$this->markChain($node->var);
 		} elseif (($node instanceof Assign || $node instanceof AssignRef) && $node->var instanceof PropertyFetch) {
-			// A values crate takes any property: writing one the form does not have is not a read of it.
+			// A values crate takes any property: writing one is not a read of it.
 			$node->var->setAttribute(self::ATTRIBUTE, true);
 		} elseif (
 			($node instanceof MethodCall || $node instanceof NullsafeMethodCall)

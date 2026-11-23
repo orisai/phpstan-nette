@@ -32,10 +32,13 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 
 	private const NARROWINGS = [
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
+		// A child the constructor adds, on every path or on some.
+		'Doubles/Component/Existence/ExistencePresenter.php:27:580-593' => 'mixed~null -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/ExistencePresenter.php:28:609-628' => 'mixed~null -> Nette\\Application\\UI\\Control',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:84:2699-2719' => 'mixed -> TextArea|TextInput',
 		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:85:2801-2823' => 'mixed -> TextInput',
-		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:105:3354-3383' => 'Nette\\ComponentModel\\IComponent -> TextInput',
+		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:105:3358-3387' => 'Nette\\ComponentModel\\IComponent -> TextInput',
 		'Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:22:709-742' => 'Nette\\ComponentModel\\IComponent|null -> TextInput|null',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeMagicFactoryProperty.php:118:5076-5090' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\MagicFactoryWidget',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeMagicFactoryProperty.php:118:5076-5098' => 'mixed~null -> ~Doubles\\Forms\\Form\\ApplicationForm',
@@ -46,10 +49,10 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:83:1601-1635' => 'Nette\\ComponentModel\\IComponent -> HiddenField',
 		'Unit/Forms/Component/Fixtures/DumpTypePhp84/FirstClassCallableImmediateInvoke.php:28:629-655' => 'Nette\\ComponentModel\\IComponent -> TextInput',
 		'Unit/Forms/Component/Fixtures/TypeInference/G11ComponentPathEquivalenceType.php:67:3271-3288' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:154:4408-4428' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:197:6029-6043' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:222:6980-7003' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:234:7397-7420' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:154:4420-4440' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:197:6041-6055' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:222:6992-7015' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:234:7409-7432' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

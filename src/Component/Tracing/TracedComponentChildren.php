@@ -125,6 +125,14 @@ final class TracedComponentChildren implements ComponentChildren
 
 		$files = [];
 		$this->read($class, $files);
+		foreach ($class->getParents() as $ancestor) {
+			$this->read($ancestor, $files);
+		}
+
+		foreach ($class->getTraits(true) as $trait) {
+			$this->read($trait, $files);
+		}
+
 		$tree = $this->traced($class, $segments, $files);
 		if ($tree === null) {
 			return new ChildAnswer([], Certainty::NEVER, [], $this->firstParty($files));
@@ -138,6 +146,10 @@ final class TracedComponentChildren implements ComponentChildren
 			$last = $index === count($segments) - 1;
 			$next = [];
 			$step = null;
+			if ($presence === Certainty::HAPPENS) {
+				$reasons = [];
+			}
+
 			foreach ($parents as $parent => $parentClass) {
 				if (!$tree->tracks($parent)) {
 					$inner = $this->childOf($parentClass, implode('-', array_slice($segments, $index)));

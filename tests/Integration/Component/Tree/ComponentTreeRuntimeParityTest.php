@@ -70,6 +70,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		self::assertFalse(isset($container['missing']));
 
 		$this->expectException(InvalidArgumentException::class);
+		// @phpstan-ignore orisai.nette.component.noSuchComponent
 		$container->getComponent('missing');
 	}
 
@@ -168,6 +169,47 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		self::assertSame(['kept' => $kept], $iterated);
 	}
 
+	// The factory of a name is createComponent<ucfirst(name)>(), and only for a name ucfirst() changes: a capitalised name
+	// finds none although PHP's method names ignore case; a digit-only name has none either but can be added.
+	public function testTheFactoryOfANameIsItsUcfirst(): void
+	{
+		$container = new TreeProbeContainer();
+		// @phpstan-ignore staticMethod.impossibleType (phpstan-nette finds createComponentChild() for 'Child', as PHP ignores case)
+		self::assertNull($container->getComponent('Child', false));
+		self::assertNull($container->getComponent('0', false));
+		self::assertSame([], $container->created);
+
+		$zero = new TreeProbeChild();
+		$container->addComponent($zero, '0');
+		self::assertSame($zero, $container['0']);
+
+		$this->expectException(InvalidArgumentException::class);
+		$container->getComponent('Child');
+	}
+
+	// A joined name reads hop by hop: the first segment runs its factory, the rest is read on the child.
+	public function testAJoinedNameReadsHopByHop(): void
+	{
+		$container = new TreeProbeContainer();
+		self::assertNull($container->getComponent('child-missing', false));
+		self::assertSame(['child'], $container->created);
+
+		$this->expectException(InvalidArgumentException::class);
+		// @phpstan-ignore orisai.nette.component.noSuchComponent
+		$container->getComponent('child-missing');
+	}
+
+	// A container without the ArrayAccess trait reads through getComponent() alone, with the same lazy read.
+	public function testAPlainContainerReadsThroughGetComponent(): void
+	{
+		$container = new Container();
+		self::assertNull($container->getComponent('missing', false));
+
+		$this->expectException(InvalidArgumentException::class);
+		// @phpstan-ignore orisai.nette.component.noSuchComponent
+		$container->getComponent('missing');
+	}
+
 	public function testAnOverridingCreateComponentDecidesWhatANameCreates(): void
 	{
 		$names = [];
@@ -177,8 +219,10 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 			return new TreeProbeChild();
 		});
 
+		// @phpstan-ignore orisai.nette.component.possiblyNoSuchComponent
 		$first = $multiplier['7'];
 		self::assertSame(TreeProbeChild::class, get_class($first));
+		// @phpstan-ignore orisai.nette.component.possiblyNoSuchComponent
 		self::assertSame($first, $multiplier->getComponent('7'));
 		self::assertSame(['7'], $names);
 	}
