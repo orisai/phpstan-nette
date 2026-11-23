@@ -159,7 +159,11 @@ final class AttachmentTracer
 			$composer->invokeClosure($node, $entryClass, $file, $initial);
 		}
 
-		return $this->traces[$key] = new AttachmentTrace($hooks->getVerdicts(), $composer->getReadFiles());
+		return $this->traces[$key] = new AttachmentTrace(
+			$hooks->getVerdicts(),
+			$composer->getReadFiles(),
+			$hooks->getReads(),
+		);
 	}
 
 	// The method of the class whose body is the node: under its own name, a trait's alias, in the file holding it.

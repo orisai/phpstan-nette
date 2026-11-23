@@ -2048,6 +2048,16 @@ any other way is not seen, and a body registering only that way reads as registe
 
 ## Existence checks whose answer is already known
 
+The existence identifiers are the component area's (`orisai.nette.component.noSuchComponent`,
+`orisai.nette.component.possiblyNoSuchComponent` — formerly `orisai.nette.forms.unknownAccess` —,
+`orisai.nette.component.constantExistenceCheck`, `orisai.nette.component.shapeInvalidComponentName`): presenters and
+controls are judged from the component tree ([component.md](component.md#orisainettecomponentnosuchcomponent)), forms
+and form containers from the Forms shape here. The tree's rule stays silent on a form, so one read is never reported
+twice. The shape decides inside a form because it is the more precise of the two where they differ: it orders a
+callback's adds after the read (`MCallbackInvocationTiming:104`, `$this['later']['viaLater']`: the shape proves the
+field absent at the read, the tree, which joins the callback's add as a possible path, says `maybe`), and reads the
+form's annotations and catalogs, which the tree does not.
+
 `isset($form['x'])` is not a passive question. `Nette\ComponentModel\ArrayAccess::offsetExists()` is
 
 ```php

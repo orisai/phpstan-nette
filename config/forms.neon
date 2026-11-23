@@ -90,11 +90,6 @@ services:
 			- phpstan.parser.richParserNodeVisitor
 
 	-
-		class: OriPhpstan\Nette\Forms\Graph\ExistenceCheckMarkingNodeVisitor
-		tags:
-			- phpstan.parser.richParserNodeVisitor
-
-	-
 		class: OriPhpstan\Nette\Forms\Inference\FormAccessExpressionTypeResolver
 		arguments:
 			guard: @orisai.nette.configurationGuard

@@ -170,6 +170,9 @@ final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 	{
 		return [
 			$this->valuesDump(self::FORM_DUMP_LINE, 'ctorField: string, childField: string, pairField: string'),
+			// Without the factory the read is reported, and adding the factory to the parent's file removes the finding.
+			'ScratchChildControl.php:' . self::SHARED_DUMP_LINE . ' :: orisai.nette.component.possiblyNoSuchComponent :: '
+				. "Component 'shared' may not exist on ScratchChildControl.",
 			$this->rawDump(self::SHARED_DUMP_LINE, 'mixed~null'),
 			$this->valuesDump(self::GRAND_DUMP_LINE, 'ctorField: string, grandField: string'),
 			$this->valuesDump(self::TRAIT_DUMP_LINE, 'ctorField: string, traitField: string'),

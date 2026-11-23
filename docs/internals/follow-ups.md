@@ -150,9 +150,9 @@ from T2:
   so no read there certainly throws; a signal of a nested component runs the first level's factory only; the cost of
   one signal arm per factory was measured on `tests/Unit` only (+2 % for the build), not on an application with
   large factories.
-- Known gaps from T1: a joined name in one argument (`getComponent('a-b')`) is not split by the trace (the per-class
-  answer splits the path); a class's own map is open after its
-  constructor (`LATER`), so a name with no factory is `maybe`, never `never`, until lifecycle paths close it (T5).
+- Known gaps from T1: a joined name in one argument (`getComponent('a-b')`) is split by the trace only where every hop
+  is held (no factory runs for an earlier hop); a class's own map is open after its constructor (`LATER`), so a name
+  with no factory is `maybe`, never `never` (T5 above).
 
 - **The nette/forms model is the tree's only.** The attachment domain still follows nette/forms' bodies (a factory's
   `$this[$name] = …` is its attach) and spends its own vendor budget on them; it could read `FormFactories` the same
@@ -163,9 +163,24 @@ from T2:
 
 Next, in order:
 
-- **T5 — existence on the tree.** The existence rules move to the tree's presence under `orisai.nette.component.*`, the
-  weaker `orisai.nette.component.possiblyNoSuchComponent` for a name present on some paths or an open map (ruling
-  2026-11-22); lifecycle paths close a presenter's own map after its constructor instead of `LATER`.
+- **T5 — existence on the tree** (landed for presenters and controls, `ComponentExistenceRule`; open):
+  - *outside adds and the class's own later adds* — a class-level judgement is certain only when nothing adds a child
+    of that name to the class after its constructor: no method of the class, its ancestors or traits adds one (under
+    that name or a dynamic one), no first-party code calls `addComponent()`/`offsetSet()`/`[]=` on an object that may
+    be of the class (an index in the pattern of `EventAppendIndex`, fed by a `Support\FirstPartyFileReader`, keyed by
+    the receiver's possible classes), no first-party subclass declares the factory (or the class is final), and no
+    unreadable `createComponent()` override exists. The value is a digest per class, a `ResultCacheValueExtension` in
+    the pattern of `EventHandlerValues`; until it exists, `LATER` keeps every factory-less read on `$this` possible;
+  - *constant existence checks* for presenters and controls (`isset($this['x'])` always true with a factory, never
+    on a closed set) are the Forms rule's only;
+  - *forms on the tree*: the Forms shape decides inside forms; an unguarded specific name on an open shape whose
+    reason is a lost field, and `getComponent('code')` on an open shape, are still silent (the dynamic-forms ruling
+    wants them reported, possibly tier);
+  - *templates*: `{control x}` and `$control['x']` in Latte are not judged; Latte reads only `Component\Shape`, so the
+    tree's presence would need a bridge (a `Component\Shape`-level interface the component area implements, asked
+    per renderer class with the read's path) — the owner's open question;
+  - a first-party override of `getComponent()`/`offsetGet()` is not judged; a read in a body after a certain throw is
+    unreachable to the trace and falls back to the class answer.
 
 ## Tracing
 

@@ -156,6 +156,8 @@ final class ContainerLazyRead
 	 * by hop, and the presence handed over describes one child. Whether a name is a legal component
 	 * name at all is the CALLER's to establish before asking - that predicate is component-path
 	 * semantics and lives in ComponentPath, which this namespace does not read.
+	 *
+	 * @return Certainty::HAPPENS|Certainty::MAYBE|Certainty::NEVER|Certainty::UNKNOWN
 	 */
 	public static function holdsChildAfterRead(?string $childName, string $childPresence, string $factory): string
 	{

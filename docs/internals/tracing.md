@@ -682,7 +682,11 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 - `beforeCall()` records, for each accessor call of the traced body itself, what its receiver may be
   (`AttachmentVerdict`); `condition()` decides `$x !== null` for an object the trace knows, so the nullsafe
   `$parent?->addComponent($this)` in a constructor runs for a parent the caller passes;
-- `mayOverride()` is true for a first-party method that is neither private nor final on a class that is not final.
+- `mayOverride()` is true for a first-party method that is neither private nor final on a class that is not final;
+- `models()` claims the component model's operations (`ComponentTree::operation()`), so their vendor bodies are not
+  followed, also on a first-party class using the `ArrayAccess` trait; `boundaryCall()` records, for each read of a
+  named child in the traced body itself, whether the receiver holds the child once the read has run
+  (`ComponentTreeModel::readPresence()`), which the existence rule reads ([component.md](component.md#orisainettecomponentnosuchcomponent)).
 
 ## The component tree
 

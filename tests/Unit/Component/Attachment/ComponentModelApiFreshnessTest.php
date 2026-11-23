@@ -203,6 +203,7 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 
 		});
 
+		// @phpstan-ignore orisai.nette.component.possiblyNoSuchComponent, orisai.nette.component.possiblyNoSuchComponent
 		self::assertSame($multiplier->getComponent('Sub'), $multiplier['Sub']);
 		self::assertSame(['Sub'], $this->childNames($multiplier), 'an override creates what no factory method names');
 		self::assertSame(Certainty::UNKNOWN, ContainerLazyRead::factoryOf(new ReflectionClass($multiplier), 'Sub'));

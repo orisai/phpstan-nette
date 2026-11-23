@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
 use OriPhpstan\Nette\Forms\Analyzer\FormShapeAnalyzer;
 use OriPhpstan\Nette\Forms\Analyzer\MappedTypeDetector;
@@ -13,7 +14,6 @@ use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\FormOriginTracer;
 use OriPhpstan\Nette\Forms\Graph\ComponentAffectingNodeVisitor;
-use OriPhpstan\Nette\Forms\Graph\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Forms\Graph\FirstClassCallableDetector;
 use OriPhpstan\Nette\Forms\Graph\NodeContributionSummary;
 use OriPhpstan\Nette\Forms\Graph\NodeContributionSummaryFactory;

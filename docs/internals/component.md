@@ -172,6 +172,55 @@ and body position, so a warm run computes what a cold run does.
   be reported as possibly detached.
 - The callbacks the component model runs when a component is attached (`monitor()`) are taken as not attaching it.
 
+## `orisai.nette.component.noSuchComponent`
+
+> Component 'nope' does not exist on App\Presenters\HomePresenter.
+
+A read of a child by a literal name — `$c['x']`, `$c->getComponent('x')`, `$c->offsetGet('x')` — on a container that is
+no form and no form container (the Forms shape answers those, [forms.md](forms.md#existence-checks-whose-answer-is-already-known))
+is judged from the component tree (`ComponentExistenceRule`), as the read runs: a child held before, or one a
+`createComponent<Name>()` factory of the receiver creates (`ucfirst()` of the name, so `$this['Grid']` finds no
+`createComponentGrid()`), exists. Two sources answer, in this order:
+
+1. **The body holding the read.** Its trace (the attachment domain's, `AttachmentTraceHooks::observeRead()`) records,
+   on every path reaching the read, whether each container the receiver may be holds the child once the lazy read has
+   run (`ComponentTreeModel::readPresence()`). A container the body creates (`new Control()`) starts closed and empty,
+   so a name no path adds is certain, one added on some paths possible; a child the body itself added to `$this`
+   before the read exists.
+2. **The class.** Otherwise the receiver's class is asked (`ComponentChildren::childOf()`, `$this` through literal
+   names as one path, so `$this['grid']['inner']` asks `grid-inner` of the presenter): what its constructor and the
+   factories leave. The class's own map is open after its constructor (a later method, a lifecycle step, an outside
+   `addComponent()` may add a child), so a factory-less name the constructor does not add is `possiblyNoSuchComponent`
+   with that reason, never certain, until the outside adds are indexed (see the follow-ups). A class that is not
+   final may get the factory from a subclass, which the tip says.
+
+A read the rule does not judge: a non-literal name (the type stays what it is, pending the owner's ruling), a receiver
+that may be anything but a container, a class reading its children its own way (an `offsetGet()` or `getComponent()`
+other than the component model's), and a read in a template, which is the Latte area's (Latte reads the component area
+only through `Component\Shape`; the tree's answer would need a bridge, see the follow-ups). An integer offset
+(`$c[0]`) is the name `'0'`, as the `ArrayAccess` trait casts it.
+
+The rule and `ComponentReadTypeResolver` read the same answers: a certain finding has no class in the tree, so the read
+is not narrowed to one; a guarded read narrows to the child's class. phpstan-nette's own type of a capitalised name
+still finds the factory (`$this['Grid']` is `createComponentGrid()`'s return type, as PHP's method names ignore case),
+although the read throws at runtime; the tree does not widen it.
+
+### `orisai.nette.component.possiblyNoSuchComponent`
+
+> Component 'conditional' may not exist on App\Presenters\HomePresenter.
+
+The weaker identifier (ruling 2026-11-22): a name held on some paths only, or a child set that may hold children the
+trace does not name — added under a dynamic name, handed to code the analysis does not read, an unreadable
+`createComponent()` override, a later method or a subclass. The tip says which. It is also the Forms rule's identifier
+for a field an open form shape does not know (formerly `orisai.nette.forms.unknownAccess`).
+
+### Guards
+
+`isset($c['x'])`, `$c['x'] ?? …`, `empty($c['x'])` mark the read as an existence check (`ExistenceCheckMarkingNodeVisitor`,
+shared with Forms), and PHPStan's own narrowing of `isset()` — around the read or before it with an early return —
+guards `$c['x']` and `$c->getComponent('x')` after it. The non-throwing `getComponent('x', false)` is never reported:
+its `null` is the answer. `isset()` runs the factory itself (`ComponentTreeRuntimeParityTest`).
+
 ## The component tree
 
 `Component\Tree\ComponentChildren` answers what a read of a child path (`a-b` is `['a']['b']`) gives on an object of
@@ -256,8 +305,9 @@ presenter is an append to the class the tree answers for the presenter's `grid`,
   container opens.
 - A receiver whose class the call's receiver does not declare through `$this`, a property or a method chain (a local
   variable, a parameter) is not followed into for a container it may create.
-- Presence and existence still come from the Forms shape and phpstan-nette; a name a factory adds on some paths only
-  is typed, not reported (slice T5).
+- Existence is judged from the tree for every container but a form (`ComponentExistenceRule`); inside forms the Forms
+  shape decides. The class's own map stays open after its constructor, so a factory-less name read on `$this` is
+  possible, never certain (outside adds are not indexed yet).
 
 ## The nullable return types that are not nullable
 

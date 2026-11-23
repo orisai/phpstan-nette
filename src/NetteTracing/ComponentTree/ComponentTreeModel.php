@@ -33,6 +33,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Global_;
@@ -44,13 +45,17 @@ use PHPStan\Reflection\ReflectionProvider;
 use ReflectionClass;
 use ReflectionMethod;
 use function array_key_first;
+use function array_keys;
+use function array_pop;
 use function assert;
 use function count;
+use function explode;
 use function in_array;
 use function is_a;
 use function is_int;
 use function is_string;
 use function spl_object_id;
+use function strncmp;
 use function strtolower;
 
 // The component model's tree on one path, for any domain whose state carries it (ComponentTreeHolder): the component
@@ -133,7 +138,13 @@ final class ComponentTreeModel
 		}
 
 		$args = $call->getArgs();
-		$name = $nameAt === null || !isset($args[$nameAt]) ? null : $this->literalOf($args[$nameAt]->value, $frame);
+		$name = $nameAt === null || !isset($args[$nameAt])
+			? null
+			: $this->literalOf(
+				$args[$nameAt]->value,
+				$frame,
+				self::takesInteger($target),
+			);
 		$component = $componentAt !== null && isset($args[$componentAt])
 			? Values::of($args[$componentAt]->value, $frame, $state, $hooks)
 			: [];
@@ -168,7 +179,7 @@ final class ComponentTreeModel
 				return [Flow::NEXT, self::withTree($state, $tree)];
 			}
 
-			return null;
+			return $name === null ? null : self::heldPath($call, $name, $frame, $state, $hooks);
 		}
 
 		$returned = $state->local($frame->activation(), ValueId::result($call));
@@ -392,7 +403,7 @@ final class ComponentTreeModel
 		}
 
 		$first = $call->getArgs()[0] ?? null;
-		$name = $first === null ? null : $this->literalOf($first->value, $frame);
+		$name = $first === null ? null : $this->literalOf($first->value, $frame, self::takesInteger($target));
 		if ($name === null || ComponentTree::isJoined($name)) {
 			return [];
 		}
@@ -443,7 +454,7 @@ final class ComponentTreeModel
 	public function childRead(Expr $expr, Frame $frame): ?array
 	{
 		if ($expr instanceof ArrayDimFetch && $expr->dim !== null) {
-			return [$expr->var, $this->literalOf($expr->dim, $frame)];
+			return [$expr->var, $this->literalOf($expr->dim, $frame, true)];
 		}
 
 		if (
@@ -469,7 +480,7 @@ final class ComponentTreeModel
 	{
 		if ($expr instanceof ArrayDimFetch && $expr->dim !== null) {
 			$receiver = $expr->var;
-			$name = $this->literalOf($expr->dim, $frame);
+			$name = $this->literalOf($expr->dim, $frame, true);
 		} elseif (
 			($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
 			&& $expr->name instanceof Identifier
@@ -520,6 +531,141 @@ final class ComponentTreeModel
 		return $ids;
 	}
 
+	// What a read of a child by a literal name finds on the path before it runs: whether each container the receiver may
+	// be holds the child once the lazy read has run, the reasons one may hold children the path does not name, whether
+	// the receiver is the traced object alone, and the name; UNKNOWN for a receiver the tree does not follow, null for a
+	// call that reads no named child.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array{Certainty::*, list<string>, bool, string}|null
+	 */
+	public function readPresence(
+		ReflectionMethod $target,
+		$call,
+		Frame $frame,
+		PathState $state,
+		TraceHooks $hooks
+	): ?array
+	{
+		$operation = $call->isPartialFunctionApplication() ? null : ComponentTree::operation($target);
+		if ($operation === null || $operation[0] !== ComponentTree::READ || $call instanceof StaticCall) {
+			return null;
+		}
+
+		$first = $call->getArgs()[0] ?? null;
+		$name = $first === null || $first->unpack
+			? null
+			: $this->literalOf(
+				$first->value,
+				$frame,
+				self::takesInteger($target),
+			);
+		if ($name === null) {
+			return null;
+		}
+
+		$tree = self::tree($state);
+		$ids = Values::of($call->var, $frame, $state, $hooks);
+		$segment = $name;
+		if (ComponentTree::isJoined($name)) {
+			$hops = self::hops($name, $ids, $tree);
+			if ($hops === null) {
+				return [Certainty::UNKNOWN, [], false, $name];
+			}
+
+			[$ids, $segment] = $hops;
+		}
+
+		/** @var Certainty::*|null $presence */
+		$presence = null;
+		$reasons = [];
+		$onThis = !ComponentTree::isJoined($name);
+		foreach ($ids as $id => $_) {
+			$class = $tree->tracks($id) ? $this->classOf($id, $frame) : null;
+			if ($class === null) {
+				return [Certainty::UNKNOWN, [], false, $name];
+			}
+
+			$factory = ContainerLazyRead::factoryOf($class, $segment);
+			$held = ContainerLazyRead::holdsChildAfterRead($segment, $tree->presence($id, $segment), $factory);
+			$presence = $presence === null || $presence === $held ? $held : Certainty::MAYBE;
+			foreach ($tree->openReasons($id) as $reason) {
+				$reasons[$reason] = true;
+			}
+
+			if ($factory === Certainty::UNKNOWN) {
+				$reasons[ComponentTreeState::OVERRIDE] = true;
+			}
+
+			$onThis = $onThis && $id === ValueId::ENTRY;
+		}
+
+		return $presence === null
+			? [Certainty::UNKNOWN, [], false, $name]
+			: [$presence, array_keys($reasons), $onThis, $name];
+	}
+
+	// A joined name (`a-b`) the receiver holds every hop of on the path: the read runs no factory and gives what the last
+	// hop holds; null where a hop may not be held.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array{0: string, 1: PathState}|null
+	 */
+	private static function heldPath($call, string $name, Frame $frame, PathState $state, TraceHooks $hooks): ?array
+	{
+		if ($call instanceof StaticCall) {
+			return null;
+		}
+
+		$tree = self::tree($state);
+		$hops = self::hops($name, Values::of($call->var, $frame, $state, $hooks), $tree);
+		if ($hops === null) {
+			return null;
+		}
+
+		$held = [];
+		foreach ($hops[0] as $parent => $_) {
+			$last = $tree->held($parent, $hops[1]);
+			if ($tree->presence($parent, $hops[1]) !== Certainty::HAPPENS || $last === []) {
+				return null;
+			}
+
+			$held += $last;
+		}
+
+		return [Flow::NEXT, self::withResult($call, $frame, $state, $held)];
+	}
+
+	// The containers the last segment of a name is read on, from the objects the receiver may be, and that segment:
+	// every hop before it held on the path by each container the tree follows; null where one may not be.
+
+	/**
+	 * @param array<string, true> $ids
+	 * @return array{non-empty-array<string, true>, string}|null
+	 */
+	private static function hops(string $name, array $ids, ComponentTreeState $tree): ?array
+	{
+		$segments = explode('-', $name);
+		$last = array_pop($segments);
+		foreach ($segments as $segment) {
+			$next = [];
+			foreach ($ids as $id => $_) {
+				$held = $tree->held($id, $segment);
+				if (!$tree->tracks($id) || $tree->presence($id, $segment) !== Certainty::HAPPENS || $held === []) {
+					return null;
+				}
+
+				$next += $held;
+			}
+
+			$ids = $next;
+		}
+
+		return $ids === [] || $last === '' ? null : [$ids, $last];
+	}
+
 	// The objects an offsetUnset() of a literal name takes out of the containers its receiver may be, after the lazy read
 	// it starts with, and whether it is one object every path held there; null for a call that unsets no named child.
 
@@ -541,7 +687,7 @@ final class ComponentTreeModel
 		}
 
 		$first = $call->getArgs()[0] ?? null;
-		$name = $first === null ? null : $this->literalOf($first->value, $frame);
+		$name = $first === null ? null : $this->literalOf($first->value, $frame, self::takesInteger($target));
 		if ($name === null || ComponentTree::isJoined($name)) {
 			return null;
 		}
@@ -640,10 +786,14 @@ final class ComponentTreeModel
 
 	// A literal name, also one handed down unchanged through the parameters of the bodies the trace entered
 	// (`addText($name)` passing it on to `addComponent()`).
-	private function literalOf(Expr $expr, Frame $frame, int $depth = 0): ?string
+	private function literalOf(Expr $expr, Frame $frame, bool $integer = false, int $depth = 0): ?string
 	{
 		if ($expr instanceof String_) {
 			return $expr->value;
+		}
+
+		if ($integer && $expr instanceof Int_) {
+			return (string) $expr->value;
 		}
 
 		if ($expr instanceof ClassConstFetch && $expr->class instanceof Name && $expr->name instanceof Identifier) {
@@ -674,7 +824,7 @@ final class ComponentTreeModel
 
 		$bound = $frame->boundParameter($expr->name);
 
-		return $bound === null ? null : $this->literalOf($bound[0], $bound[1], $depth + 1);
+		return $bound === null ? null : $this->literalOf($bound[0], $bound[1], $integer, $depth + 1);
 	}
 
 	// Whether a body may change what a variable of its own holds after it is bound.
@@ -734,6 +884,12 @@ final class ComponentTreeModel
 		}
 
 		return false;
+	}
+
+	// The ArrayAccess methods cast an integer name to a string; the container's own methods take a string.
+	private static function takesInteger(ReflectionMethod $target): bool
+	{
+		return strncmp(strtolower($target->getName()), 'offset', 6) === 0;
 	}
 
 	private static function isFalse(?Arg $arg): bool
