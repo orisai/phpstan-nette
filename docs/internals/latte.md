@@ -2349,6 +2349,12 @@ same trace as the render-time filters ([tracing.md](tracing.md), *Render-time fi
 render contexts carry, besides the filters and functions, every template variable assigned on the object at the
 moment of the render.
 
+**Component factories.** A `createComponent<Name>()` factory runs where a path reads its child (`$this['grid']`,
+`getComponent('grid')`), once per path, so a variable or filter it sets on the renderer's own template is defined on the
+paths that read the child before the render and possibly defined where the read is conditional; every factory also
+runs in the signal step, which creates the child a signal is sent to, so what a factory sets is possibly defined on
+every path ([tracing.md](tracing.md#the-latte-domain)).
+
 **Entries outside presenters and controls.** A class rendering through a Latte engine of its own — one it creates
 (`new Latte\Engine()`, a local the typer types as one) or holds in a property — qualifies like one creating a template
 (`RenderFactsAssembler::usesAnEngine()`), and every public method of a class that is neither a presenter nor a control is an

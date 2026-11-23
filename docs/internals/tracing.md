@@ -564,6 +564,17 @@ for the lifecycle sites below. `RenderFactsAssembler` ([latte.md](latte.md)) ass
 the trace observes and follows no call of its own; `TemplateRecognizer` (template receivers, callables, `setFile()`
 arguments) reads the statements for the hooks.
 
+- A lazy read (`$this['grid']`, `getComponent('grid')`, `isset($this['grid'])`) of a child the path does not hold runs
+  its `createComponent<Name>()` there, entered for `$this` ([The component tree](#the-component-tree)), so the
+  template variables, filters and functions the factory sets on the renderer's own template are set on the paths
+  reading the child before the render, `maybe` where the read is conditional; a later read on the path runs nothing.
+  A held child is the object its factory returned; a child the path does not hold names no object of the domain.
+  Every factory the class declares also runs as a signal arm (`in a signal of the component <name> of Class, which not
+  every request runs`): a signal of the child creates it before the render, so a factory no lifecycle path reads
+  still reaches the render as `maybe`, as `in Class::createComponent<Name>(), which no lifecycle path of Class calls`
+  did before (`LazyReadFactoryTest`). A form's `onSuccess` closure a factory appends also runs in that arm, so a
+  `setView()` in it is effective as one in a handler method is.
+
 - `LatteTraceHooks` keeps the methods of the traced object a path ran (`getBodies()`): `TemplateClassCandidates` reads
   the template class and the control `createTemplate()` is given off their statements and calls, which a per-body
   pass keeps (`TemplateClassSites`, a `BodyCollector`), first-party ones and the resolved `createTemplate()` wherever
@@ -663,6 +674,10 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
   closure value's, which the core runs or lets out of sight itself), `opaqueCall()` and
   `escaped()` what calls the trace does not read are handed; such an object may be attached by any later call
   (`beforeCall()`);
+- a lazy read on a container the tree follows (`$this`, a container a `new` of the body created) runs its factory
+  (`ComponentTreeModel`): entered for `$this`, followed for an allocation; what it returns is attached to the
+  container, and a later read of the same child runs nothing and returns it again. A read on a container the tree does
+  not follow still weakens the receiver, as its factory might attach it (`AttachmentTransitions::CREATES_CHILD`);
 - `beforeCall()` records, for each accessor call of the traced body itself, what its receiver may be
   (`AttachmentVerdict`); `condition()` decides `$x !== null` for an object the trace knows, so the nullsafe
   `$parent?->addComponent($this)` in a constructor runs for a parent the caller passes;
@@ -694,8 +709,13 @@ child), the overriding `createComponent()` as any body (a body returning nothing
 inside its own, and a cycle stops where a body already on the stack is not entered again. A method call that may return a
 container (its declared return type is one) is followed on the class its receiver declares (`$this`, a property, a
 method chain; `TraceHooks::receiverClass()`), and when its body is not entered its result is a container of that
-class, an allocation positioned at the method name for the core, open (`UNREAD_CREATOR`). Only that domain keeps the
-tree; the Latte and attachment domains do not yet (follow-ups).
+class, an allocation positioned at the method name for the core, open (`UNREAD_CREATOR`).
+
+The tree's operations are `NetteTracing\ComponentTree\ComponentTreeModel`, which any domain whose state carries the
+tree (`ComponentTreeHolder`) runs: the tree domain itself, and the Latte and attachment domains, which each embed a
+`ComponentTreeState` in their state, joined with it. A lazy read in their traces runs the factory once per path as
+here and a later read of the same path runs nothing; a held child stays held through a join where both paths hold it
+and is `maybe` (its factory runs again where the path reads it) where one does not.
 
 nette/forms is a tested model of the tree (`Component\Model\FormFactories`), not followed: a factory of `Container`
 (`addText()` … `addContainer()`, each with the class it creates) adds a new control of that class under the name it
@@ -836,8 +856,12 @@ classes; `Fleet`, 70) the source was asked 242 times and answered one handler; n
 - A template object passed as a `string` parameter is not taken as converted to a string there.
 - A response a presenter sends is run only through `sendResponse()`; one handed to the application another way, or
   whose `send()` is not read, opens the template it keeps.
-- A component a lazy read creates (`$this['grid']`, `getComponent()`) is not entered: the Nette model takes the read as
-  changing no template, so what a `createComponent<Name>()` factory does to the renderer's template is not read.
+- A handler a `createComponent<Name>()` factory appends to the child it creates (`$grid->onReload[] = function () {…}`)
+  runs in the signal step from its own frame, as before (`SignalWiring`), not with what the factory's run captured: the
+  child's event fires in the child's trace, not in the renderer's.
+- The Latte domain's tree of `$this` is open from the start (`ComponentTreeState::LATER`): a read of a name with no
+  factory may throw, never certainly does, and a child the path does not hold is no object the domain follows.
+- A signal of a nested component (`grid-filter-submit`) runs the factory of the first level only.
 - Every public method no lifecycle path calls is run as a way to render (`Lifecycle::external()`), as a library's
   method may be called by a package depending on it. The package type is known (`Support\PackageType`: the root
   `composer.json`'s `type`, or `orisai.nette.packageType`, part of the facts' envelope), but a project still gets the
