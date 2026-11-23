@@ -14,7 +14,7 @@ final class LatteCodeVersion
 	// Every area the Latte code can load (CodeVersionSaltReachTest). An area left out here would go on
 	// serving entries its own bug fixes never invalidate. A consumer outside Latte writing entries of
 	// its own salts their keys itself.
-	public const SALTED_PACKAGES = ['Component/Shape', 'Configuration', 'DicTracing', 'Latte', 'NetteTracing', 'Support', 'Tracing'];
+	public const SALTED_PACKAGES = ['Component/Model', 'Component/Shape', 'Configuration', 'DicTracing', 'Latte', 'NetteTracing', 'Support', 'Tracing'];
 
 	private static ?string $version = null;
 

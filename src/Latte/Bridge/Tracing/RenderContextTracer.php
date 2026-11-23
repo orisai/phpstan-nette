@@ -14,6 +14,8 @@ use OriPhpstan\Nette\Latte\Bridge\RenderSiteFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
@@ -22,16 +24,20 @@ use OriPhpstan\Nette\NetteTracing\SignalWiring;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
+use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Ir\CallSite;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -213,7 +219,13 @@ final class RenderContextTracer
 		$this->lifecycleSites = [];
 		$free = Composer::freeClass($this->reflectionProvider);
 		$effects = $this->effects();
-		$hooks = new LatteTraceHooks($effects, $this->nette, null, $this->events);
+		$hooks = new LatteTraceHooks(
+			$effects,
+			$this->nette,
+			null,
+			$this->events,
+			new ComponentTreeModel($this->reflectionProvider),
+		);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -320,7 +332,13 @@ final class RenderContextTracer
 			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			: null;
 		$effects = $this->effects();
-		$hooks = new LatteTraceHooks($effects, $this->nette, $createTemplate, $this->events);
+		$hooks = new LatteTraceHooks(
+			$effects,
+			$this->nette,
+			$createTemplate,
+			$this->events,
+			new ComponentTreeModel($this->reflectionProvider),
+		);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -1171,6 +1189,26 @@ final class RenderContextTracer
 				static fn (array $states): Flow => $kind === 'the signal handler'
 					? Lifecycle::tryCall($composer, $method->getName(), $states)
 					: $composer->invoke($method, $states),
+			);
+		}
+
+		// A signal of a child is processed on the child, which the presenter reads lazily first: its factory runs in the
+		// signal step.
+		$class = $composer->getEntryClass();
+		$frame = new Frame($class, $class, 'signal', '', 'signal', new ClassMethod('signal'));
+		foreach (ComponentTree::factoryNames($class->getNativeReflection()) as $child) {
+			$read = new CallSite(new MethodCall(
+				new Variable('this'),
+				new Identifier('getComponent'),
+				[new Arg(new String_($child))],
+			));
+			$arms[] = new SignalArm(
+				sprintf(
+					'in a signal of the component %s of %s, which not every request runs',
+					$child,
+					$class->getName(),
+				),
+				static fn (array $states): Flow => $composer->program([$read], $frame, $states),
 			);
 		}
 

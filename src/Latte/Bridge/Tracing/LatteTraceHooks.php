@@ -6,6 +6,8 @@ use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
@@ -15,6 +17,7 @@ use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
+use OriPhpstan\Nette\Tracing\Compose\Values;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -93,6 +96,8 @@ final class LatteTraceHooks implements TraceHooks
 
 	private SmartObjectEvents $events;
 
+	private ComponentTreeModel $tree;
+
 	private ?ReflectionMethod $createTemplate;
 
 	/** @var list<string> */
@@ -128,9 +133,11 @@ final class LatteTraceHooks implements TraceHooks
 		TemplateEffects $effects,
 		NetteModel $nette,
 		?ReflectionMethod $createTemplate,
-		SmartObjectEvents $events
+		SmartObjectEvents $events,
+		ComponentTreeModel $tree
 	)
 	{
+		$this->tree = $tree;
 		$this->events = $events;
 		$this->effects = $effects;
 		$effects->attach($this);
@@ -505,7 +512,15 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
 	{
-		return $this->effects->value($expr, $frame, $state, $assignedTo);
+		// A child the path holds is the object its factory returned; one it does not is no object the domain follows.
+		$held = [];
+		foreach ($this->tree->childValue($expr, $frame, $state, $this) ?? [] as $id => $_) {
+			if (!ComponentTree::isChild($id)) {
+				$held[$id] = true;
+			}
+		}
+
+		return $held + $this->effects->value($expr, $frame, $state, $assignedTo);
 	}
 
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
@@ -514,6 +529,12 @@ final class LatteTraceHooks implements TraceHooks
 			. $frame->getCallSite() . "\0" . $state->localsKey($frame->activation());
 		/** @phpstan-var list<array<string, mixed>> $effects */
 		$effects = $this->opaque[$memoKey] ??= self::expanded($this->effects->opaqueEffects($call, $frame, $state));
+		$handed = [];
+		foreach ($call->getHanded() as $expr) {
+			$handed += Values::of($expr, $frame, $state, $this);
+		}
+
+		$state = ComponentTreeModel::opened($handed, $state);
 		if ($effects === []) {
 			return $state;
 		}
@@ -531,6 +552,7 @@ final class LatteTraceHooks implements TraceHooks
 	public function escaped(array $ids, Frame $frame, PathState $state): PathState
 	{
 		$effects = self::expanded($this->effects->escapedEffects($ids, $state));
+		$state = ComponentTreeModel::opened($ids, $state);
 		if ($effects === []) {
 			return $state;
 		}
@@ -548,6 +570,7 @@ final class LatteTraceHooks implements TraceHooks
 	public function exposed(array $ids, Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
 		$effects = self::expanded($this->effects->exposedEffects($ids, $stmt, $state));
+		$state = ComponentTreeModel::opened($ids, $state);
 		if ($effects === []) {
 			return $state;
 		}
@@ -564,7 +587,16 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
 	{
-		return $frame->isForeign() ? [] : $this->nette->callsBack($target, $call);
+		$calls = $this->tree->callsBack($target, $call, $frame, $state, $this);
+		if ($frame->isForeign()) {
+			return $calls;
+		}
+
+		foreach ($this->nette->callsBack($target, $call) as $callBack) {
+			$calls[] = $callBack;
+		}
+
+		return $calls;
 	}
 
 	public function holdsFields(string $id): bool
@@ -730,6 +762,10 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
+		if (ComponentTree::operation($target) !== null) {
+			return $this->tree->boundaryCall($target, $call, $frame, $state, $this);
+		}
+
 		if ($frame->isForeign()) {
 			return null;
 		}
@@ -930,7 +966,9 @@ final class LatteTraceHooks implements TraceHooks
 	{
 		// a first-party object firing events is followed, so a handler code the trace reads appends to it runs where it
 		// fires
-		return $this->events->declaresFirstPartyEvents($class) ? $state : null;
+		return $this->events->declaresFirstPartyEvents($class)
+			? ComponentTreeModel::allocated($class, $id, $state)
+			: null;
 	}
 
 	public function magicAccessor(ClassReflection $class, string $property, bool $write): ?string
