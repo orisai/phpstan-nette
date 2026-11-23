@@ -57,13 +57,16 @@ use function is_array;
 use function is_string;
 use function strtolower;
 
+/**
+ * @phpstan-import-type AddData from ComponentAdd
+ */
 // The facts ComponentAddIndex keeps of one file's syntax tree.
 final class ComponentAddExtractor
 {
 
 	private const MAX_DEPTH = 3;
 
-	/** @var list<array<mixed>> */
+	/** @var list<AddData> */
 	private array $adds = [];
 
 	/** @var list<string> */
@@ -71,7 +74,7 @@ final class ComponentAddExtractor
 
 	/**
 	 * @param array<Node> $ast
-	 * @return array{list<array<mixed>>, list<string>}
+	 * @return array{list<AddData>, list<string>}
 	 */
 	public function extract(array $ast): array
 	{
