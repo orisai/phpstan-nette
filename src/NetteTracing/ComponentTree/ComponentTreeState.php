@@ -10,7 +10,7 @@ use function assert;
 // The children each container a path follows holds, by parent: per name whether the container holds it (a certainty,
 // conditional is maybe) and the objects it may be, and the reasons a container may hold children the path does not
 // name (open). A container the path does not follow is not kept: what it holds is unknown.
-final class ComponentTreeState implements DomainState
+final class ComponentTreeState implements ComponentTreeHolder
 {
 
 	public const DYNAMIC_NAME = 'a child is added under a name that is not a literal';
@@ -42,6 +42,16 @@ final class ComponentTreeState implements DomainState
 	public static function empty(): self
 	{
 		return new self([], []);
+	}
+
+	public function getComponentTree(): self
+	{
+		return $this;
+	}
+
+	public function withComponentTree(self $tree): self
+	{
+		return $tree;
 	}
 
 	public function isEmpty(): bool
