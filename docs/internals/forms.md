@@ -194,7 +194,18 @@ read — the builder, handlers, other methods — unless an `isset()`, `getCompo
 or `??` guards it (`Component\Shape\ExistenceGuard`, shared with the component tree's rule); on a closed shape it is
 `noSuchComponent`. A receiver typed by its class alone — an event handler's `Form $form`, `$form = $this['form']` in a
 signal — is judged against the shape `ContainerModel::resolveFormShapeFromExpression()` resolves for it (a variable
-through its last assignment before the read); where nothing resolves, nothing is judged. A read of the values by a name the shape lacks is a missing value
+through its last assignment before the read); where nothing resolves, nothing is judged.
+
+Such a read runs later than the builder, so a certain `noSuchComponent` needs a shape complete for the object read:
+the builder at the time it runs, a component read or the handler of a `createComponent<Name>()` factory returning the
+form (the adds of other code folded in). A handler registered by any other method — a factory method returning the
+form, `addComponent()`, a property — gets the name reason `registered_outside_factory`, and a read inside a closure
+capturing the form the rule's own `deferred_read`: both are at most `possiblyNoSuchComponent` (and
+`possiblyMissingValue` for a value read), the values keep their type. A form class building itself is read with what
+its parent's constructor adds (Nette's own form constructors add nothing but the tracker `_form_` of a named form,
+which is never reported) and with its buttons (`componentTypes`), so `$form['save']` of an `addSubmit('save')` in the
+constructor exists. Every certain finding of the fixtures is pinned with its reason by
+`CertainMissingComponentGuardTest`. A read of the values by a name the shape lacks is a missing value
 (`orisai.nette.forms.missingValue`, `possiblyMissingValue` on an open shape).
 
 ### Which machinery answers

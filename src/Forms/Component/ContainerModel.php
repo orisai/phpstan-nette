@@ -2222,6 +2222,18 @@ final class ContainerModel
 		$methodName = $enclosing->name->toString();
 		$classReflection = $scope->getClassReflection();
 		if (
+			$shape !== null
+			&& $assign[0] instanceof Variable
+			&& is_string($assign[0]->name)
+			&& (
+				strncmp($methodName, 'createComponent', 15) !== 0
+				|| !$this->returnsVariable($enclosing, $assign[0]->name)
+			)
+		) {
+			return $shape->withNameReason(UnknownReason::REGISTERED_OUTSIDE_FACTORY);
+		}
+
+		if (
 			$shape === null
 			|| !$assign[0] instanceof Variable
 			|| !is_string($assign[0]->name)

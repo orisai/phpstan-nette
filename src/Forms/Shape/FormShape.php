@@ -321,6 +321,23 @@ final class FormShape
 		);
 	}
 
+	public function withNameReason(string $reason): self
+	{
+		return new self(
+			$this->className,
+			$this->slots,
+			$this->containers,
+			$this->replicators,
+			$this->unknown->withNameReason($reason),
+			$this->originNodeIds,
+			$this->containerPresence,
+			$this->replicatorPresence,
+			$this->componentTypes,
+			$this->componentTypePresence,
+			$this->mappedType,
+		);
+	}
+
 	public function withUnknownReason(string $reason): self
 	{
 		return new self(

@@ -67,6 +67,17 @@ final class UnknownReason
 	// or a mutation the walk itself could not follow.
 	public const EXTERNAL_MUTATION_UNMODELLED = 'external_mutation_unmodelled';
 
+	// A handler's form was registered on a local form by a method that is no createComponent<Name>() factory
+	// returning it, the only builder whose later adds by other code are folded in: the form leaves the method (a
+	// return, addComponent(), a property, an argument), and whatever adds a component to it afterwards is not read,
+	// so the registration-site shape is no complete list for the handler. A name reason: the values keep the
+	// registration-site shape, while no read of a name it lacks is certain.
+	public const REGISTERED_OUTSIDE_FACTORY = 'registered_outside_factory';
+
+	// Produced only by FormShapeUnknownAccessRule, on its own copy of a shape: a read inside a closure of a form the
+	// closure captures runs when the closure is called, possibly after code outside the builder added the name.
+	public const DEFERRED_READ = 'deferred_read';
+
 	// Produced only by the Latte+Forms bridge, for a form whose name set it cannot prove complete
 	// although the shape itself records no unknown.
 	public const UNPROVEN_COMPLETE = 'unproven_complete';

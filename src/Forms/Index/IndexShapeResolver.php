@@ -480,12 +480,13 @@ final class IndexShapeResolver
 
 		$shape = $this->methodFormShape($methodNode, $file, $registeringClass, $registeringMethod, $expectedFormVar);
 		$returned = $this->returnedVariableNames($methodNode);
-		if (
-			$shape === null
-			|| !$foldExternal
-			|| strncmp($registeringMethod, 'createComponent', 15) !== 0
-			|| ($expectedFormVar !== null && !in_array($expectedFormVar, $returned, true))
-		) {
+		$factory = strncmp($registeringMethod, 'createComponent', 15) === 0;
+		$returnsForm = $expectedFormVar === null || in_array($expectedFormVar, $returned, true);
+		if ($shape !== null && (!$factory || !$returnsForm)) {
+			return $shape->withNameReason(UnknownReason::REGISTERED_OUTSIDE_FACTORY);
+		}
+
+		if ($shape === null || !$foldExternal) {
 			return $shape;
 		}
 

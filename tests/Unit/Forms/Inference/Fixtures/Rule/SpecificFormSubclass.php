@@ -94,11 +94,13 @@ final class SpecificFormSubclass extends Control
 	{
 		assertComponent($this['privateBuild'], <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\SpecificPrivateBuildForm{
+			  id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			  ...<IComponent>,
 			}
 			OUTPUT);
 		assertComponent($this['protectedBuild'], <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\SpecificProtectedBuildForm{
+			  id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			  ...<IComponent>,
 			}
 			OUTPUT);
@@ -109,6 +111,7 @@ final class SpecificFormSubclass extends Control
 			OUTPUT);
 		assertComponent($this['nestedBuild'], <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\SpecificNestedBuildForm{
+			  id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			  ...<IComponent>,
 			}
 			OUTPUT);

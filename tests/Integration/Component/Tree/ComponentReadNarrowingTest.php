@@ -53,6 +53,9 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:197:6047-6061' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:222:7044-7067' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:234:7507-7530' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:177:3216-3233' => 'Nette\\ComponentModel\\IComponent -> SubmitButton',
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:191:3471-3489' => 'Nette\\ComponentModel\\IComponent -> SubmitButton',
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:219:4001-4018' => 'Nette\\ComponentModel\\IComponent -> SubmitButton',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

@@ -1,0 +1,205 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Forms\Inference;
+
+use Nette\Utils\Json;
+use Symfony\Component\Process\Process;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
+use function array_keys;
+use function dirname;
+use function in_array;
+use function is_array;
+use function preg_replace;
+use function sort;
+use function str_replace;
+use function strlen;
+use function substr;
+use const PHP_BINARY;
+
+// Every certain missing component of the Forms fixtures, with why the shape it is judged against is complete for the
+// object read. A new certain finding has to say which of these it is; a read in a handler or another method whose shape
+// is complete for none of these reasons must be the possibly tier.
+final class CertainMissingComponentGuardTest extends BaseTestCase
+{
+
+	// The read follows the adds in the method building the form, at the time it runs.
+	private const BUILDER = 'builder';
+
+	// A read of a component (`$this['form']`, `$control['form']`, a local assigned one) is the shape of its
+	// createComponent<Name>() factory with the adds of other code folded in.
+	private const COMPONENT_READ = 'component read';
+
+	// A handler registered by a createComponent<Name>() factory returning the form: the same folded shape.
+	private const FACTORY_HANDLER = 'handler of a factory';
+
+	private const IDENTIFIERS = [
+		'orisai.nette.component.noSuchComponent',
+		'orisai.nette.component.possiblyNoSuchComponent',
+	];
+
+	private const CERTAIN = [
+		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
+		'Unit/Forms/Component/Fixtures/DumpType/CmFormLevelShapeCarries.php:35' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/CmFormLevelShapeCarries.php:36' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/FormShapeTypeNullBailStaysIComponent.php:25' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MAbstractHookOverrideFollowed.php:21' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MAbstractHookOverrideFollowed.php:37' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MAbstractHookOverrideFollowed.php:53' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MButtonGetFormInClickHandler.php:35' => self::BUILDER,
+		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:104' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MCallbackTimingKeepsFormsSeparate.php:55' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MCallbackTimingKeepsFormsSeparate.php:56' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:145' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:147' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:30' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:57' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:54' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:65' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperDynamicContainerKeepsFormsSeparate.php:52' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperDynamicContainerKeepsFormsSeparate.php:53' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperKeepsFormsSeparate.php:54' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperKeepsFormsSeparate.php:55' => self::COMPONENT_READ,
+		'Unit/Forms/Inference/Fixtures/InvalidCode.php:114' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/InvalidCode.php:72' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:100' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:37' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:76' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:190' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:219' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:244' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:30' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:40' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:50' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:85' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:96' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/CustomControlWrite.php:29' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:154' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:197' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:269' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:305' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:337' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:59' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:67' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:75' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:264' => self::FACTORY_HANDLER,
+		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:59' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:67' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Type/ComponentTypesOnlyOffset.php:71' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Type/ComponentTypesOnlyOffset.php:72' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Type/Offset.php:156' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Type/Offset.php:197' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Type/Offset.php:198' => self::BUILDER,
+		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
+	];
+
+	// A form class building itself in its constructor (and its parent's), a trait, a helper, a static factory, a generated
+	// factory, a handler typed as the plain form, a closure capturing the form, a form attached elsewhere: certain only in
+	// the handler of a createComponent<Name>() factory.
+	public function testAHandlerReadIsCertainOnlyWhereTheShapeIsCompleteForTheObjectRead(): void
+	{
+		$fixture = 'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php';
+		$possibly = 'orisai.nette.component.possiblyNoSuchComponent';
+		self::assertSame(
+			[
+				$fixture . ':118 ' . $possibly,
+				$fixture . ':121 ' . $possibly,
+				$fixture . ':136 ' . $possibly,
+				$fixture . ':150 ' . $possibly,
+				$fixture . ':164 ' . $possibly,
+				$fixture . ':177 ' . $possibly,
+				$fixture . ':178 ' . $possibly,
+				$fixture . ':191 ' . $possibly,
+				$fixture . ':192 ' . $possibly,
+				$fixture . ':205 ' . $possibly,
+				$fixture . ':206 ' . $possibly,
+				$fixture . ':219 ' . $possibly,
+				$fixture . ':220 ' . $possibly,
+				$fixture . ':253 ' . $possibly,
+				$fixture . ':264 orisai.nette.component.noSuchComponent',
+			],
+			$this->componentFindings([$fixture]),
+		);
+	}
+
+	public function testEveryCertainMissingComponentHasAReasonItsShapeIsComplete(): void
+	{
+		$found = [];
+		foreach ($this->componentFindings(
+			['Unit/Forms/Component/Fixtures/DumpType', 'Unit/Forms/Inference/Fixtures'],
+		) as $finding) {
+			if (substr(
+				$finding,
+				-strlen(' orisai.nette.component.noSuchComponent'),
+			) === ' orisai.nette.component.noSuchComponent') {
+				$found[] = substr($finding, 0, -strlen(' orisai.nette.component.noSuchComponent'));
+			}
+		}
+
+		$expected = array_keys(self::CERTAIN);
+		sort($expected);
+		self::assertSame($expected, $found);
+	}
+
+	/**
+	 * @param list<string> $paths
+	 * @return list<string>
+	 */
+	private function componentFindings(array $paths): array
+	{
+		if (VendorDirectory::name() !== 'vendor') {
+			self::markTestSkipped('The findings are pinned for the primary dependency profile.');
+		}
+
+		$root = dirname(__DIR__, 4);
+		$arguments = [];
+		foreach ($paths as $path) {
+			$arguments[] = $root . '/tests/' . $path;
+		}
+
+		$isolated = IsolatedPhpstanConfig::create($root . '/tests/Unit/Forms/Component/component-real.neon');
+		try {
+			$process = new Process(
+				[
+					PHP_BINARY,
+					$root . '/' . VendorDirectory::name() . '/bin/phpstan',
+					'analyse',
+					'--no-progress',
+					'--error-format=json',
+					'--memory-limit=2048M',
+					'-c',
+					$isolated->getConfigPath(),
+					...$arguments,
+				],
+				$root,
+			);
+			$process->setTimeout(600.0);
+			$process->run();
+			$result = Json::decode($process->getOutput(), true);
+		} finally {
+			$isolated->cleanup();
+		}
+
+		self::assertIsArray($result, $process->getErrorOutput());
+		$found = [];
+		foreach ($result['files'] as $file => $data) {
+			$file = (string) preg_replace(
+				'~ \\(in context of .*$~',
+				'',
+				str_replace($root . '/tests/', '', (string) $file),
+			);
+			foreach (is_array($data['messages']) ? $data['messages'] : [] as $message) {
+				$identifier = $message['identifier'] ?? '';
+				if (in_array($identifier, self::IDENTIFIERS, true)) {
+					$found[] = $file . ':' . $message['line'] . ' ' . $identifier;
+				}
+			}
+		}
+
+		sort($found);
+
+		return $found;
+	}
+
+}
