@@ -184,7 +184,7 @@ final class ComposerTest extends PHPStanTestCase
 					return false;
 				}
 
-				public function models(ReflectionMethod $target, Frame $frame): bool
+				public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 				{
 					return $target->getName() === 'modelled';
 				}

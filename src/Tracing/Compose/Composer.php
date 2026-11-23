@@ -330,7 +330,7 @@ final class Composer
 				'entry',
 				new ClassMethod($target->getName()),
 			);
-			if ($this->hooks->models($target, $frame)) {
+			if ($this->hooks->models($target, $this->entryClass, $frame)) {
 				return $this->runOn($target, $states);
 			}
 		}
@@ -1048,7 +1048,7 @@ final class Composer
 			return $this->hooks->terminates($target, $entryClass, $frame) ? self::ended($flow) : $flow;
 		}
 
-		if ($this->hooks->models($target, $frame)) {
+		if ($this->hooks->models($target, $entryClass, $frame)) {
 			if ($call instanceof New_) {
 				return $this->runOn($target, $states);
 			}
