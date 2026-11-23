@@ -8,11 +8,14 @@ use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_filter;
 use function array_values;
 
 final class ComponentAddExtractorTest extends TestCase
 {
+
+	use VersionGroupGate;
 
 	public function testTheReceiversOfElementWritesComeFromWhatTheVariableMayHold(): void
 	{
