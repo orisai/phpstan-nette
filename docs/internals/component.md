@@ -196,8 +196,11 @@ is judged from the component tree (`ComponentExistenceRule`), as the read runs: 
 
 The class answers first, and only a read it does not prove present asks the trace of the body, which costs a trace
 per body: a child the constructor adds and the body itself removes before reading it is therefore not reported (an
-existence check asks the body first and is). On the DumpType fixtures of the Forms suite (one process, three runs
-interleaved) the analysis took 5.8 s of CPU before and after; asking the body first took 10.4 s.
+existence check asks the body first and is). The body is the method or function the scope is in, read again by the
+method summaries; a read inside a closure is answered by the class. On the DumpType fixtures of the Forms suite (one
+process, runs interleaved, load below 2) the analysis took 5.7–5.8 s of CPU before T5 and 5.8 s after; asking the body
+first took 10.4 s. The cold pre-analysis build of `tests/Unit` took 19.4–19.5 s and 303 MB before and 19.4–19.6 s and
+304 MB after; naming the body of every read with a node attribute instead had cost 31 MB of the build's peak.
 
 A read the rule does not judge: a non-literal name (the type stays what it is, pending the owner's ruling), a receiver
 that may be anything but a container, a class reading its children its own way (an `offsetGet()` or `getComponent()`

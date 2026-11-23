@@ -20,8 +20,7 @@ services:
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
-	# Names the body holding each parent accessor call and each read of a child, the body UnattachedParentAccessRule and
-	# ComponentExistenceRule trace.
+	# Names the body holding each parent accessor call, the body UnattachedParentAccessRule traces.
 	-
 		class: OriPhpstan\Nette\Component\Tracing\AccessorCallVisitor
 		tags:

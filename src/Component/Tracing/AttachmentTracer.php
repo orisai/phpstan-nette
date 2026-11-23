@@ -23,7 +23,9 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use function in_array;
@@ -117,6 +119,36 @@ final class AttachmentTracer
 		}
 
 		return $this->judged[$key] = $judges;
+	}
+
+	// The trace of the method or function a scope is in, its body read again by the method summaries; none inside a
+	// closure.
+	public function traceAt(Scope $scope): ?AttachmentTrace
+	{
+		if ($scope->isInAnonymousFunction()) {
+			return null;
+		}
+
+		$function = $scope->getFunction();
+		if ($function instanceof MethodReflection) {
+			$class = $scope->isInClass() ? $scope->getClassReflection()->getNativeReflection() : null;
+			$native = $class !== null && $class->hasMethod($function->getName())
+				? $class->getMethod(
+					$function->getName(),
+				)
+				: null;
+			$file = $native === null ? false : $native->getFileName();
+			$line = $native === null ? false : $native->getStartLine();
+			$node = $native === null || $file === false || $line === false
+				? null
+				: $this->summaries->methodNode($file, $line, $native->getName());
+		} else {
+			$node = $function === null ? null : $this->summaries->functionNode($scope->getFile(), $function->getName());
+		}
+
+		return $node === null
+			? null
+			: $this->trace($scope->isInClass() ? $scope->getClassReflection() : null, $node, $scope->getFile());
 	}
 
 	public function trace(?ClassReflection $class, FunctionLike $node, string $file): AttachmentTrace
