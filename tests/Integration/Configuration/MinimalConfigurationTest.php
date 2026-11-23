@@ -40,7 +40,7 @@ final class MinimalConfigurationTest extends BaseTestCase
 		self::assertSame(
 			[
 				'src/HomePresenter.php:18 orisai.nette.component.unattachedParentAccess',
-				'src/ProfileControl.php:28 orisai.nette.forms.noSuchComponent',
+				'src/ProfileControl.php:28 orisai.nette.component.noSuchComponent',
 			],
 			[
 				...ConfigurationCorpus::findings($this->project, $result['messages'], 'orisai.nette.component.'),

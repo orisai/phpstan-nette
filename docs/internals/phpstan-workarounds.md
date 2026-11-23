@@ -672,7 +672,7 @@ assumptions about argv or command names, so the rows for those are kept by hand.
   all undeclared. Nothing in the source handles it and no test pins it; the [typing guidance](latte.md#typing-templates)
   (declare the template's variables) is the remedy.
 - **`ErrorType` at level max.** A proven-absent component is answered with `ErrorType`
-  (`FormShapeProjector::offsetPath()`, `ContainerModel::provenAbsent()`) so that `orisai.nette.forms.noSuchComponent`
+  (`FormShapeProjector::offsetPath()`, `ContainerModel::provenAbsent()`) so that `orisai.nette.component.noSuchComponent`
   is the only report. `ErrorType` is an implicit `MixedType`, and at level 10 (`checkImplicitMixed`)
   `RuleLevelHelper::findTypeToCheck()` checks it as strict `mixed`, so every use of the access reports again. The
   projector mints it only where the rule reports the same expression, which keeps the cascade to those sites.

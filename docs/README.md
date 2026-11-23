@@ -1287,12 +1287,12 @@ The shape of a form — its children, their classes and values — is inferred w
 
 | What is checked or typed                                                      | Error identifier                                  | Notes                                                   |
 |-------------------------------------------------------------------------------|---------------------------------------------------|---------------------------------------------------------|
-| Component which does not exist                                                | `orisai.nette.forms.noSuchComponent`               | only on a fully known shape                             |
-| Component which may not exist, on an open shape                               | `orisai.nette.forms.unknownAccess`                 | the tip says why the shape is open                      |
+| Component which does not exist                                                | `orisai.nette.component.noSuchComponent`           | only on a fully known shape                             |
+| Component which may not exist, on an open shape                               | `orisai.nette.component.possiblyNoSuchComponent`   | the tip says why the shape is open                      |
 | Value of an unknown type                                                      | `orisai.nette.forms.partiallyUnknown`              | the tip says why                                        |
-| Component path with an empty segment (`$form['a--b']`)                        | `orisai.nette.forms.shapeInvalidComponentName`     | Nette throws                                            |
+| Component path with an empty segment (`$form['a--b']`)                        | `orisai.nette.component.shapeInvalidComponentName` | Nette throws                                            |
 | Component registered under an invalid name (`addText('first-name')`)          | `orisai.nette.forms.invalidComponentName`          | Nette throws                                            |
-| `isset()`/`??` on a component whose presence is known                         | `orisai.nette.forms.constantExistenceCheck`        | always or never exists                                  |
+| `isset()`/`??` on a component whose presence is known                         | `orisai.nette.component.constantExistenceCheck`    | always or never exists                                  |
 | Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`, `orisai.nette.forms.possiblyWriteType` | Nette throws; a choice key the control has no item of too |
 | Values of unknown structure written by `setDefaults()`/`setValues()`        | `orisai.nette.forms.writeUnknownValues`            | `array<string, mixed>`, `ArrayHash`, `Traversable`; tip shows the shape the form takes |
 | A key `setDefaults()`/`setValues()` writes which names no control           | `orisai.nette.forms.writeUnknownKey`               | Nette ignores it; only on a fully known shape           |

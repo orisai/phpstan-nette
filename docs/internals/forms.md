@@ -98,7 +98,7 @@ $form->getValues();            // => Nette\Utils\ArrayHash{a: string|null}   (th
 ```
 
 The same holds for a conditionally-added container or replicator. Only a name the shape can **prove** absent is
-reported, and it is reported once, by `orisai.nette.forms.noSuchComponent` — never as a `null` arm you then have to guard
+reported, and it is reported once, by `orisai.nette.component.noSuchComponent` — never as a `null` arm you then have to guard
 against on every `setDefaultValue()`, `getLabel()` or `addConditionOn()` below.
 
 Maybe-presence is **stable**: nothing later in the body promotes it back to definite. A further `if` / `switch` /
@@ -282,7 +282,7 @@ throws whatever the container holds. That is the one diagnostic here which does 
 ```php
 $form['outer-'];
 // Form component path 'outer-' has an invalid segment '';
-// a component name must be a non-empty alphanumeric string.  [orisai.nette.forms.shapeInvalidComponentName]
+// a component name must be a non-empty alphanumeric string.  [orisai.nette.component.shapeInvalidComponentName]
 ```
 
 **A bug this closed, worth knowing about:** before the shared walk, the template channel (`$control['form'][…]`, which
@@ -297,7 +297,7 @@ A path whose intermediate segment is provably **absent** is reported exactly lik
 same `Component with name 'nope' does not exist` for both:
 
 ```php
-$form['nope-x'];  // Form component 'nope-x' does not exist.  [orisai.nette.forms.noSuchComponent]
+$form['nope-x'];  // Form component 'nope-x' does not exist.  [orisai.nette.component.noSuchComponent]
 ```
 
 A path whose intermediate segment **exists but is not a container** (a control, or a value-less component known only by
@@ -2064,7 +2064,7 @@ second is the one that reads backwards:
   unheld.
 
 The interesting always-**false** case is therefore *neither held nor buildable*, never merely "not
-attached". `orisai.nette.forms.constantExistenceCheck` reports both:
+attached". `orisai.nette.component.constantExistenceCheck` reports both:
 
 ```php
 $form = new ApplicationForm();
@@ -2093,7 +2093,7 @@ for it, so
 narrowing to anything more specific (`instanceof`) is left alone. Pinned by `IssetOffsetControl` and
 `IssetOffsetPresenter` (`tests/Unit/Forms/Inference/Fixtures/Type/`).
 
-This is the other half of `orisai.nette.forms.noSuchComponent`. An `isset()` marks its access as an existence
+This is the other half of `orisai.nette.component.noSuchComponent`. An `isset()` marks its access as an existence
 *check*, which is exactly why the absence rule stays silent on it (see EC-01), so a name gets at most
 one report from the pair and the two can never disagree: both read presence through the same
 `ShapePath` authority, whose NEVER is the same closed-and-absent proof.
@@ -2645,7 +2645,7 @@ wizards; DTO mapping; forms held in an object property (`$this->form`); generic 
 | A by-value capture mutated through a **separate by-ref closure** | A value variable assigned once at the outer level but rebound through another closure's `use (&$x)` is still counted single-assigned, so its capture stays trusted even though the by-ref closure may have changed it first — and the field then takes the type implied by the **pre-mutation** value, which can be a **wrong value type** (e.g. rendered `string` when the by-ref write set the flag that makes it `string\|null`). The single-assignment count doesn't see the by-ref closure's write. | Assign the value directly in the builder body. |
 | A **by-ref captured container** variable rebound inside the body | A container captured by reference (`use (&$form, &$v)`) and rebound inside the absorbed body (`$v = $form->addContainer('b'); $v->addText('x')`) still attributes the post-rebind adds to the container `$v` named **before** the closure ran, not to the freshly-created one — unlike a by-value `$v` rebind, which is treated as a fresh binding (or opens the shape). | Bind the inner container to a fresh local name, or don't capture the outer container by reference. |
 | A helper that **removes** a component does not close the call | What a followed callee contributes is merged in additively, so `$form->removeComponent(…)`, `unset($form['x'])` or a `@form-disabler` called on the parameter has no representation. Rather than close over a shape that would still claim the removed control, such a helper is left unfollowed and the form stays open — including when it also adds. The match is syntactic and over-eager: a same-named variable inside a nested closure counts too. | Remove the component in the builder body, where the walk models it. |
-| A form-registering callable stored on an event property whose body cannot be **read** | The store opens the shape only when the callable resolves to a body seen to register a component (see [Callables stored on an event property](#callables-stored-on-an-event-property)). A string callable, one arriving as a parameter or read off a property (`$form->onSuccess[] = $this->handler;`), one produced by a call, and a method named on `parent::` all resolve to nothing, so the store is invisible and the shape stays **closed** — a control such a handler attaches is then proven absent, `*ERROR*` with one `orisai.nette.forms.noSuchComponent`. Reading a body is what keeps the ordinary value-processing handler from opening every form in a project, so the two directions are the same decision. | Attach the component in the builder, or name the handler as a closure literal, a local variable holding one, or `[$this, 'method']`. |
+| A form-registering callable stored on an event property whose body cannot be **read** | The store opens the shape only when the callable resolves to a body seen to register a component (see [Callables stored on an event property](#callables-stored-on-an-event-property)). A string callable, one arriving as a parameter or read off a property (`$form->onSuccess[] = $this->handler;`), one produced by a call, and a method named on `parent::` all resolve to nothing, so the store is invisible and the shape stays **closed** — a control such a handler attaches is then proven absent, `*ERROR*` with one `orisai.nette.component.noSuchComponent`. Reading a body is what keeps the ordinary value-processing handler from opening every form in a project, so the two directions are the same decision. | Attach the component in the builder, or name the handler as a closure literal, a local variable holding one, or `[$this, 'method']`. |
 | A closure **parameter** shadowing a bound container's variable name | Adds inside `function (FormContainer $c) { $c->addText('x'); }` are attributed to a same-named container bound outside (the Nette handler convention, where the callback receives that same object). When the closure is instead invoked with a *different* container, the attribution over-claims. | Name the parameter differently from outer container variables. |
 | A **nested anonymous class** inside a scope-free walk | `$this` inside an anonymous class declared in a builder body is that class's own instance, but the scope-free walks read the body as one scope, so `$this->form->addText('x')` there is attributed to the OUTER `$this->form` — the shape claims a control that was never added to it. The property channel inherits this from the walk it shares: `returnedContainerClass` and `soleTrackedAssign` (which skip `Closure`/`ArrowFunction` bodies, not anonymous-class ones) are exposed the same way, so it is a property of the pattern rather than of this channel. | Name the class, or build the form outside the anonymous class. |
 | An **integer runtime index** on a **plain container** (never resolved to `FormReplicatorType`) reports a native, vendor-level false positive | `$c[$i]` is genuinely how an index-named child is read, but a plain container's type doesn't override PHPStan's own offset-existence check, which falls back to the wrapped class's declared `ArrayAccess::offsetSet()` parameter type; that check can decide an int key "does not exist" independently of anything this extension infers. Pre-existing and unrelated to any container shape defect — reproduces on a bare, natively-typed `Nette\Forms\Container` parameter with no Forms-bridge involvement at all. `FormReplicatorType` (a genuine `addDynamic`/`addMultiplier`/tagged replicator) closed this for an **integer** offset — see `hasOffsetValueType()`, which answers `isInteger()->or(parent::hasOffsetValueType())`: Yes for an int, and for anything else exactly what the wrapped class alone would have answered (Maybe for a string matching the stub's declared key type — silent, never reported — since the core check doesn't report a Maybe on a non-array `ArrayAccess` receiver). A **string** offset on a bare replicator leaf (e.g. `$form['rep']['addNode']`, a control added straight onto the replicator holder) now resolves to that control's own type and is classified for existence the same as any other container child (see [Replicators](#replicators)) — closed by a later increment, not by this integer-offset fix. A container populated by, say, `addContainer($i)` inside a hand-written loop never becomes a `FormReplicatorType` at all (dynamic/non-literal names aren't tracked, per the row above), so it stays on the vendor-level fallback regardless of offset type. | Baseline it. Closing it for real needs recognising a manually-built, dynamically-indexed container as replicator-like, which isn't done. |

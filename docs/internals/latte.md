@@ -2263,8 +2263,8 @@ the unmatched one costs nothing); regenerating the baseline drops whichever vari
 see.
 
 **The one structural residual: the `IComponent` asymmetry.** When `ContainerModel::walk()` cannot
-prove a child, the existence axis answers OPEN (correctly — no `orisai.nette.forms.noSuchComponent` or
-`orisai.nette.forms.unknownAccess` arises from it) but the type axis has no equivalent: phpstan-nette's
+prove a child, the existence axis answers OPEN (correctly — no `orisai.nette.component.noSuchComponent` or
+`orisai.nette.component.possiblyNoSuchComponent` arises from it) but the type axis has no equivalent: phpstan-nette's
 `ArrayAccess<string, IComponent>` stub stands, and `IComponent` is a closed, narrow interface, so
 "I don't know" reads as "definitely an `IComponent`" and every member access reports. `control`
 routes a few more sites into that floor; it does not create it. Closing it means yielding the

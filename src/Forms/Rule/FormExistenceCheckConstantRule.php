@@ -182,7 +182,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 		if ($exists) {
 			return [
 				RuleErrorBuilder::message("Form component '$name' in $spelling always exists.")
-					->identifier('orisai.nette.forms.constantExistenceCheck')
+					->identifier('orisai.nette.component.constantExistenceCheck')
 					->line($reported->getStartLine())
 					->build(),
 			];
@@ -192,7 +192,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 
 		return [
 			RuleErrorBuilder::message("Form component '$name' in $spelling never exists.")
-				->identifier('orisai.nette.forms.constantExistenceCheck')
+				->identifier('orisai.nette.component.constantExistenceCheck')
 				->tip(
 					$factory === null
 						? 'Nette resolves no factory for a capitalised name, so the check cannot build one either.'

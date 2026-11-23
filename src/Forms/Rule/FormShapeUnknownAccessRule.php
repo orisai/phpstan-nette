@@ -289,7 +289,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 
 			return [
 				RuleErrorBuilder::message("Form value '" . $displayName . "' may not exist.")
-					->identifier('orisai.nette.forms.unknownAccess')
+					->identifier('orisai.nette.component.possiblyNoSuchComponent')
 					->tip('The form shape is open. Form shape opened by: ' . $this->reasons($shape))
 					->line($node->getStartLine())
 					->build(),
@@ -302,7 +302,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			RuleErrorBuilder::message(
 				'Form ' . $noun . " '" . $displayName . "' does not exist.",
 			)
-				->identifier('orisai.nette.forms.noSuchComponent')
+				->identifier('orisai.nette.component.noSuchComponent')
 				->line($node->getStartLine())
 				->build(),
 		];
@@ -344,7 +344,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 				RuleErrorBuilder::message(
 					"Form component path '" . $displayName . "' has an invalid segment '" . $walk->getSegment() . "'.",
 				)
-					->identifier('orisai.nette.forms.shapeInvalidComponentName')
+					->identifier('orisai.nette.component.shapeInvalidComponentName')
 					->tip('A component name must be a non-empty alphanumeric string.')
 					->line($node->getStartLine())
 					->build(),
