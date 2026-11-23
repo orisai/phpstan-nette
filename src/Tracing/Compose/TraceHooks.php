@@ -58,6 +58,14 @@ interface TraceHooks
 	 */
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array;
 
+	// The objects of the domain a foreach over the expression yields on the path, for an expression whose elements the
+	// core does not keep (anything but a property or an array literal).
+
+	/**
+	 * @return array<string, true>
+	 */
+	public function iterated(Expr $expr, Frame $frame, PathState $state): array;
+
 	// Objects holding a traced value that leave the trace's sight - returned to a caller it does not read, handed to
 	// a modelled call - with every object they reach.
 

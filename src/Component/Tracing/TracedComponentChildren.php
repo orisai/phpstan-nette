@@ -21,9 +21,11 @@ use OriPhpstan\Nette\Tracing\Ir\CallSite;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node\Arg;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Reflection\ClassReflection;
@@ -39,7 +41,7 @@ use function sort;
 
 // The component tree traced per class: an object of the class runs its constructor, then the read of the path runs as
 // the component model runs it, a name at a time (its factory, entered on the class asking, or an overriding
-// createComponent()). A child whose object the trace does not know is of the class its factory declares, and what it
+// createComponent()), without throwing, so that a name held on some paths only stays maybe. A child whose object the trace does not know is of the class its factory declares, and what it
 // holds is read for that class.
 final class TracedComponentChildren implements ComponentChildren
 {
@@ -270,7 +272,11 @@ final class TracedComponentChildren implements ComponentChildren
 		$program = [];
 		$read = new Variable('this');
 		foreach ($segments as $segment) {
-			$read = new MethodCall($read, new Identifier('getComponent'), [new Arg(new String_($segment))]);
+			$read = new MethodCall(
+				$read,
+				new Identifier('getComponent'),
+				[new Arg(new String_($segment)), new Arg(new ConstFetch(new Name('false')))],
+			);
 			$program[] = new CallSite($read);
 		}
 

@@ -113,8 +113,11 @@ The allowed directions and the rules pinning them are in the [architecture overv
 - The top level of a script is not traced (`MethodSummaries::scriptNode()` would give it); only function-likes are.
 - The `catch` widening (`ConvergingState`) collects the states of the `try`'s own body, not those inside the bodies it
   calls.
-- `offsetUnset()` and `getComponents()` iteration are not modelled for named children in the attachment domain: the
-  component tree names a child by its parent and name, which the attachment domain does not read yet (T4 below).
+- A `foreach` over `getComponents()` yields every held child in every run, so a child removed in an earlier run is
+  possibly detached in a later one (T4); a deep or filtered `getComponents()` (component-model 3) and
+  `getComponentTree()` yield nothing the trace knows.
+- `removeComponent()` is taken as detaching even where a monitor's detached callback puts the child back (the vendor
+  body checks `getParent()` again); the callbacks are not run.
 - The attachment domain runs the tree's lazy read but not its nette/forms model (`FormFactories`): a form factory's
   `addText()` is still followed, its attach read off the body.
 - `beforeCall()` adds unknown to every escaped component at every call; a call the trace reads to its end and that
@@ -148,7 +151,7 @@ from T2:
   one signal arm per factory was measured on `tests/Unit` only (+2 % for the build), not on an application with
   large factories.
 - Known gaps from T1: a joined name in one argument (`getComponent('a-b')`) is not split by the trace (the per-class
-  answer splits the path); `getComponents()` iteration is not modelled; a class's own map is open after its
+  answer splits the path); a class's own map is open after its
   constructor (`LATER`), so a name with no factory is `maybe`, never `never`, until lifecycle paths close it (T5).
 
 - **The nette/forms model is the tree's only.** The attachment domain still follows nette/forms' bodies (a factory's
@@ -160,8 +163,6 @@ from T2:
 
 Next, in order:
 
-- **T4 — named children in the attachment domain.** `offsetUnset()`, `getComponents()` and a child read back by name
-  (`$this['x']` after `$this['x'] = $c`) from the tree's identities.
 - **T5 — existence on the tree.** The existence rules move to the tree's presence under `orisai.nette.component.*`, the
   weaker `orisai.nette.component.possiblyNoSuchComponent` for a name present on some paths or an open map (ruling
   2026-11-22); lifecycle paths close a presenter's own map after its constructor instead of `LATER`.

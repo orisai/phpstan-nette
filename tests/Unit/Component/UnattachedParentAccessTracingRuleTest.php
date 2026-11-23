@@ -121,6 +121,40 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 		);
 	}
 
+	public function testNamedChildrenAreDetachedWhenRemoved(): void
+	{
+		$certain = self::certainTip('getPresenterIfExists()');
+		$advice = '. Attach the component first — $container[\'name\'] = $component — or use getPresenterIfExists(), '
+			. 'which answers null instead of throwing.';
+		$possibly = 'getPresenter() may throw Nette\\InvalidStateException here.';
+		$prefix = 'The component is not attached to a parent on some path reaching the call: ';
+		$this->analyse(
+			[self::Fixtures . '/NamedChildrenFixture.php'],
+			[
+				// anUnsetChildIsDetached(): silent before, offsetUnset() detached nothing the trace named
+				[self::certain('getPresenter'), 20, $certain],
+				// aRemovedChildReadByNameIsDetached(): possibly before, the read was not the one object
+				[self::certain('getPresenter'), 29, $certain],
+				// aChildItsFactoryCreatedIsDetachedByTheUnset(): silent before
+				[self::certain('getPresenter'), 37, $certain],
+				[$possibly, 49, $prefix . 'it is attached on some paths reaching it' . $advice],
+				// iteratedChildrenAreTheHeldOnes(): silent before, the loop variable held nothing; each run may yield a
+				// child an earlier run removed
+				[
+					$possibly,
+					70,
+					$prefix . 'it is attached on some paths reaching it; the receiver may be another component; not every '
+						. 'path reaching the call has it detached' . $advice,
+				],
+				[
+					$possibly,
+					72,
+					$prefix . 'it is attached on some paths reaching it; the receiver may be another component' . $advice,
+				],
+			],
+		);
+	}
+
 	private static function certain(string $accessor): string
 	{
 		return "$accessor() always throws Nette\\InvalidStateException here.";

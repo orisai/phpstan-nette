@@ -66,8 +66,13 @@ inside a body the trace entered is not judged there: only the calls of the trace
 1. **the receiver is detached** — on every path reaching the call the receiver is one object (`AttachmentTraceHooks::exactOf()`,
    checked against the core's locals) that a `new` of a component created and nothing has attached since:
    `addComponent()`, `$container['x'] = $c` (the component model's `offsetSet()`), `setParent($parent)` attach,
-   `removeComponent()` and `setParent(null)` detach. A constructor is followed like any call, so
-   `new Form($this, 'name')` is attached and `new TextInput('Label')` is not;
+   `removeComponent()`, `unset($container['x'])` (the component model's `offsetUnset()`, which removes the child it
+   reads) and `setParent(null)` detach. A child read back by name (`$container['x']`, `getComponent('x')`) is the one
+   object the container holds where every path holds that one (`ComponentTreeModel::heldChildOf()`), so
+   `removeComponent($this['x'])` detaches it certainly, and a `foreach` over `getComponents()` (no arguments, or
+   `false`) yields the children the container may hold, with a child the trace does not know where it is open
+   (`TraceHooks::iterated()`). A constructor is followed like any call, so `new Form($this, 'name')` is attached and
+   `new TextInput('Label')` is not;
 2. **the accessor provably throws here** — the method resolves (by *declaring* class) to one that reaches `lookup()`,
    and its `$throw` argument at this call site is `true` or absent.
 
@@ -161,8 +166,8 @@ and body position, so a warm run computes what a cold run does.
   attached.
 - A `catch` starts from the states after every statement and call of the `try` in the traced body, not from those inside
   the bodies the `try` calls.
-- `offsetUnset()` (`unset($this['x'])`) detaches a child the trace does not name; a component attached that way and
-  read back stays attached.
+- A `foreach` over `getComponents()` yields every child the container may hold in each run of the loop, so a child an
+  earlier run removed is possibly detached in a later one.
 - An object created at one `new` in a loop is one object for every run: a variable still holding an earlier one may
   be reported as possibly detached.
 - The callbacks the component model runs when a component is attached (`monitor()`) are taken as not attaching it.

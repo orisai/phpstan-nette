@@ -271,6 +271,15 @@ final class AttachmentTraceHooks implements TraceHooks
 			return $object !== null && ValueId::isAllocation($object) ? $object : null;
 		}
 
+		$read = $this->tree->childRead($expr, $frame);
+		if ($read !== null) {
+			$parent = $this->exactOf($read[0], $frame, $state, $domain);
+			$child = $parent === null ? null : $this->tree->heldChildOf($expr, $parent, $frame, $state);
+			if ($child !== null && $domain->attachment($child) !== null) {
+				return $child;
+			}
+		}
+
 		if ($expr instanceof CallLike) {
 			$held = $domain->exact($activation, ValueId::result($expr));
 
@@ -706,7 +715,7 @@ final class AttachmentTraceHooks implements TraceHooks
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
-		$changed = $this->transition($target, $call, $frame, $state);
+		$changed = $this->unsetDetached($target, $call, $frame, $this->transition($target, $call, $frame, $state));
 		$operation = ComponentTree::operation($target);
 		if ($operation !== null) {
 			return $this->tree->boundaryCall(
@@ -735,6 +744,44 @@ final class AttachmentTraceHooks implements TraceHooks
 			$returnType instanceof ReflectionNamedType && $returnType->getName() === 'never' ? Flow::THROW : Flow::NEXT,
 			$changed,
 		];
+	}
+
+	// offsetUnset() removes the child it reads, which removeComponent() detaches: certainly where it is the one object
+	// the one receiver held on every path.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function unsetDetached(ReflectionMethod $target, $call, Frame $frame, PathState $state): PathState
+	{
+		$removed = $this->tree->unsetChildren($target, $call, $frame, $state, $this);
+		if ($removed === null || $removed[0] === []) {
+			return $state;
+		}
+
+		[$objects, $certain] = $removed;
+		$domain = self::domain($state);
+		if ($certain && !$call instanceof StaticCall && $this->exactOf($call->var, $frame, $state, $domain) !== null) {
+			return $state->withDomain($this->detachedExactly($domain, array_key_first($objects)));
+		}
+
+		foreach ($objects as $object => $_) {
+			$domain = self::weakened($domain, $object, AttachmentTraceState::DETACHED);
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	private function detachedExactly(AttachmentTraceState $domain, string $object): AttachmentTraceState
+	{
+		$held = $domain->attachment($object);
+
+		return $held === null
+			? $domain
+			: $domain->withAttachment(
+				$object,
+				AttachmentTraceState::DETACHED | ($held & AttachmentTraceState::ESCAPED),
+			);
 	}
 
 	// What a lazy read returns is attached to the container reading it: the component model adds a component its
@@ -934,6 +981,11 @@ final class AttachmentTraceHooks implements TraceHooks
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
 	{
 		return $this->tree->childValue($expr, $frame, $state, $this) ?? [];
+	}
+
+	public function iterated(Expr $expr, Frame $frame, PathState $state): array
+	{
+		return $this->tree->iteratedChildren($expr, $frame, $state, $this);
 	}
 
 	public function escaped(array $ids, Frame $frame, PathState $state): PathState

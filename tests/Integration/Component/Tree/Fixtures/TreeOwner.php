@@ -96,6 +96,17 @@ class TreeOwner extends Control
 		return $pruned;
 	}
 
+	protected function createComponentSwept(): TreeOtherChild
+	{
+		$swept = new TreeOtherChild();
+		$swept->addComponent(new TreeOtherChild(), 'inner');
+		foreach ($swept->getComponents() as $child) {
+			$child->addComponent(new TreeLeaf(), 'mark');
+		}
+
+		return $swept;
+	}
+
 	protected function createComponentLoop(): TreeProbeChild
 	{
 		$this['loop'];

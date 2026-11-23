@@ -35,6 +35,8 @@ final class ComponentTreeParityTest extends BaseTestCase
 
 	private const DIFFERENCES = [
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
+		// A child the reading method assigns itself: the class-level answer sees no add before the read.
+		'Doubles/Component/Tracing/NamedChildrenFixture.php:28:held' => 'Nette\\Application\\UI\\Control ->  maybe',
 		// A Forms shape proving a name absent at the read (a field a callback adds later) keeps its answer: presence is not
 		// the tree's yet.
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:104:later-viaLater' => 'mixed -> TextInput maybe',

@@ -94,6 +94,11 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		return $this->tree->childValue($expr, $frame, $state, $this) ?? $this->madeValue($expr, $frame, $state);
 	}
 
+	public function iterated(Expr $expr, Frame $frame, PathState $state): array
+	{
+		return $this->tree->iteratedChildren($expr, $frame, $state, $this);
+	}
+
 	/**
 	 * @return array<string, true>
 	 */

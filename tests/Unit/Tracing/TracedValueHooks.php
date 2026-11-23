@@ -83,6 +83,11 @@ final class TracedValueHooks implements TraceHooks
 			: [];
 	}
 
+	public function iterated(Expr $expr, Frame $frame, PathState $state): array
+	{
+		return [];
+	}
+
 	public function handsOver(CallLike $call, Frame $frame, PathState $state): bool
 	{
 		if (
