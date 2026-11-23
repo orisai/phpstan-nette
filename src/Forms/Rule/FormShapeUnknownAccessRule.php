@@ -251,7 +251,8 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			];
 		}
 
-		if (isset($shape->getContainers()[$name]) || isset($shape->getReplicators()[$name])) {
+		// A value read of a name the shape lacks is a missing value, FormValueReadRule's.
+		if ($isValues || isset($shape->getContainers()[$name]) || isset($shape->getReplicators()[$name])) {
 			return [];
 		}
 
@@ -263,7 +264,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		// the component side. Without this clause every one of those reads as a non-existent component;
 		// it surfaced on Kdyby Replicator's removeNode/<name>-addNode buttons only because replicator
 		// templates reference those constantly.
-		if (!$isValues && isset($shape->getComponentTypes()[$name])) {
+		if (isset($shape->getComponentTypes()[$name])) {
 			return [];
 		}
 
@@ -288,7 +289,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			}
 
 			return [
-				RuleErrorBuilder::message("Form value '" . $displayName . "' may not exist.")
+				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
 					->identifier('orisai.nette.component.possiblyNoSuchComponent')
 					->tip('The form shape is open. Form shape opened by: ' . $this->reasons($shape))
 					->line($node->getStartLine())
@@ -296,12 +297,8 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			];
 		}
 
-		$noun = $isValues ? 'value' : 'component';
-
 		return [
-			RuleErrorBuilder::message(
-				'Form ' . $noun . " '" . $displayName . "' does not exist.",
-			)
+			RuleErrorBuilder::message("Form component '" . $displayName . "' does not exist.")
 				->identifier('orisai.nette.component.noSuchComponent')
 				->line($node->getStartLine())
 				->build(),

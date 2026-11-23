@@ -31,7 +31,7 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 				["Form component 'outer-mid-nope' does not exist.", 85],
 				["Form component 'outer-nope-a' does not exist.", 96],
 				[
-					"Form value 'nope-x' may not exist.",
+					"Form component 'nope-x' may not exist.",
 					118,
 					'The form shape is open. Form shape opened by: dynamic_name',
 				],
@@ -44,7 +44,6 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 				["Form component 'a b' does not exist.", 190],
 				["Form component 'rows-nope' does not exist.", 219],
 				["Form component 'nope-x' does not exist.", 244],
-				["Form value 'outer-a' does not exist.", 296],
 			],
 		);
 	}

@@ -107,9 +107,9 @@ final class ExistenceCheck
 		$form['save'];
 	}
 
-	// EC-13: Form value 'save' does not exist. [orisai.nette.component.noSuchComponent] — a submit is
-	// KIND_OMITTED, so a VALUES access still finds nothing to read, even though the component
-	// itself exists
+	// EC-13: no error of this rule — a submit is KIND_OMITTED, so a VALUES access finds nothing to read
+	// although the component exists; that is a missing value, reported by FormValueReadRule
+	// (UnknownValueReads)
 	public function ec13(): void
 	{
 		$form = new ApplicationForm();

@@ -37,7 +37,9 @@ final class NeverNoRegressionTest extends BaseTestCase
 	{
 		$this->assertOnlyOurMessage(
 			'UnknownKeyOnClosedValuesShape.php',
-			"Form value 'nope' does not exist.",
+			"Form field 'nope' is missing from the values: reading it warns and gives null.",
+			["Form value 'nope'"],
+			1,
 		);
 	}
 

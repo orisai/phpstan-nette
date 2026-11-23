@@ -471,9 +471,10 @@ close over a field set that is missing whatever the outside added — and a clos
 false "this field does not exist" is born, so the shape says so instead: it renders with the usual `...<mixed>` tail and
 carries the reason `property_write_unmodelled`.
 
-That reason is one of the **lost-field** reasons, so reaching an unlisted name on such a shape is *not* reported either
-(see [Reaching a field on an open shape](#whats-checked)) — an unread write can have added `extra` as easily as removed
-something, so the open shape is a statement that fields were lost, not that the name you asked for is wrong. What you
+That reason is one of the **lost-field** reasons, so reaching an unlisted name on such a shape is never certain: a value
+read is only possibly missing (see [Reaching a field on an open shape](#whats-checked)), and a component read is not
+reported — an unread write can have added `extra` as easily as removed something, so the open shape is a statement
+that fields were lost, not that the name you asked for is wrong. What you
 keep is everything the shape does list: the visible controls, their classes, and their value types.
 
 The same reason opens a **private** property whenever the per-class fold meets a write it cannot attribute:
@@ -2588,9 +2589,12 @@ Beyond inference, a few rules flag misuse:
   trait. See [Where the tag is asked for](#where-the-tag-is-asked-for-and-where-it-is-the-only-channel); switched off
   with `orisai.nette.forms.reportUnannotatedRegistrars: false`.
 - **Reaching a field on an open shape** — when the shape could not be fully enumerated (an `extensionMethod()` /
-  undefined-method call, a dynamic name, an unfollowed helper), an unknown name is reported as `Form value 'nope' may
-  not exist; the form shape is open.` with a **tip** naming why it opened (e.g. `Form shape opened by: extension_method`)
-  — since the open shape itself now renders as a standard unsealed `...<mixed>` that has no room for the reason.
+  undefined-method call, a dynamic name, an unfollowed helper), a value read of an unknown name
+  (`$values->nope`, `$values['nope']`, `$array['nope']`) is `Form field 'nope' may be missing from the values: …`
+  (`orisai.nette.forms.possiblyMissingValue`, `FormValueReadRule`) with a **tip** naming why it opened (e.g.
+  `… its shape is opened by: extension_method.`) — since the open shape itself renders as a standard unsealed
+  `...<mixed>` that has no room for the reason. On a closed shape the property and `ArrayHash` reads are the certain
+  `orisai.nette.forms.missingValue`; a closed array's missing key stays PHPStan's own `offsetAccess.notFound`.
 - **A `createComponent*` returning a bare `Nette\Forms\Form`** instead of a `Nette\Application\UI\Form` — only `UI\Form`
   wires presenter signal handling and submission, so a bare form attached to a presenter silently loses them.
   Presenter-attached forms must extend `Nette\Application\UI\Form` (e.g. `Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm`).

@@ -116,16 +116,7 @@ final class FormValueReadRule implements Rule
 		if ($crateShape !== null) {
 			$absence = $this->absence($crateShape, $name, $node, $scope);
 
-			return $absence === null ? [] : [
-				$this->error(
-					sprintf(
-						"Form field '%s' %s missing from the values: reading it warns and gives null.",
-						$name,
-						$absence[0] ? 'is' : 'may be',
-					),
-					$absence,
-				),
-			];
+			return $absence === null ? [] : [$this->crateError($name, $absence)];
 		}
 
 		if (!$values instanceof FormMappedValuesType || !self::mayStayUninitialized($values, $name)) {
@@ -160,6 +151,12 @@ final class FormValueReadRule implements Rule
 
 		$name = $node->dim->value;
 		$receiver = $scope->getType($node->var);
+		if ($receiver instanceof FormValuesObjectShapeType) {
+			$absence = $this->absence($receiver->getFormShape(), $name, $node, $scope);
+
+			return $absence === null ? [] : [$this->crateError($name, $absence)];
+		}
+
 		if (
 			!$receiver->isConstantArray()->yes()
 			|| $receiver->hasOffsetValueType(
@@ -198,7 +195,7 @@ final class FormValueReadRule implements Rule
 	{
 		$slot = $shape->getSlots()[$name] ?? null;
 		if ($slot === null) {
-			return null;
+			return self::unknownField($shape, $name);
 		}
 
 		$base = $slot->getBeforeScopes();
@@ -237,6 +234,33 @@ final class FormValueReadRule implements Rule
 		return $causes === [] ? null : [$certain, $causes];
 	}
 
+	/**
+	 * A name the shape has no field of: certainly missing from a closed shape, possibly from an open one, whose fields
+	 * the analysis does not all know (design ruling of 2026-11-23).
+	 *
+	 * @return array{bool, list<string>}|null
+	 */
+	private static function unknownField(FormShape $shape, string $name): ?array
+	{
+		if (isset($shape->getContainers()[$name]) || isset($shape->getReplicators()[$name])) {
+			return null;
+		}
+
+		if (!$shape->getUnknown()->hasUnknown()) {
+			return [true, [sprintf("The form has no field '%s'.", $name)]];
+		}
+
+		return [
+			false,
+			[
+				sprintf(
+					'The form may have fields the analysis does not know, its shape is opened by: %s.',
+					implode(',', $shape->getUnknown()->getReasons()),
+				),
+			],
+		];
+	}
+
 	// A typed property without a default of a class mapped through its properties: an unset one stays uninitialized.
 	private static function mayStayUninitialized(FormMappedValuesType $values, string $name): bool
 	{
@@ -253,6 +277,21 @@ final class FormValueReadRule implements Rule
 		$property = $class->getNativeReflection()->getProperty($name);
 
 		return $property->isPublic() && !$property->isStatic() && $property->hasType() && !$property->hasDefaultValue();
+	}
+
+	/**
+	 * @param array{bool, list<string>} $absence
+	 */
+	private function crateError(string $name, array $absence): IdentifierRuleError
+	{
+		return $this->error(
+			sprintf(
+				"Form field '%s' %s missing from the values: reading it warns and gives null.",
+				$name,
+				$absence[0] ? 'is' : 'may be',
+			),
+			$absence,
+		);
 	}
 
 	/**

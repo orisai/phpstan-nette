@@ -49,10 +49,10 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:83:1601-1635' => 'Nette\\ComponentModel\\IComponent -> HiddenField',
 		'Unit/Forms/Component/Fixtures/DumpTypePhp84/FirstClassCallableImmediateInvoke.php:28:629-655' => 'Nette\\ComponentModel\\IComponent -> TextInput',
 		'Unit/Forms/Component/Fixtures/TypeInference/G11ComponentPathEquivalenceType.php:67:3271-3288' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:154:4420-4440' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:197:6041-6055' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:222:6992-7015' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:234:7409-7432' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:154:4426-4446' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:197:6047-6061' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:222:6998-7021' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:234:7415-7438' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 
