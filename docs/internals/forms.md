@@ -324,22 +324,22 @@ $form['nope-x'];  // Form component 'nope-x' does not exist.  [orisai.nette.comp
 A path whose intermediate segment **exists but is not a container** (a control, or a value-less component known only by
 class) degrades instead — the shape carries no reflection to prove that a control class is not itself an `IContainer`.
 
-A dynamic offset (`$form[$var]` where the key is not a literal) resolves to a **union of the component's known children**
-rather than collapsing to `IComponent`, so methods shared by all of them still type-check. Both spellings of the
-receiver — the component the form hangs off, and the form variable itself — answer alike, and neither ever answers with
-the receiver:
+A dynamic offset (`$form[$var]` where the key is not a literal) is the component model's `IComponent`, on every
+channel — the component the form hangs off and the form variable itself — and never the union of the known children
+([closed shapes](#closed-shapes-and-dynamic-access)); `getComponent($var, false)` adds `null`. Code reaching control
+methods through it narrows with `instanceof` first. A replicator row read by a computed index is still the row its
+factory creates. The answer is given by `Component\Type\DynamicChildRead`, asked by `ComponentReadTypeResolver` (an
+expression type resolver, ahead of phpstan-nette's `mixed` for `getComponent()`) and by
+`ComponentModelAccessDynamicReturnTypeExtension`:
 
 ```php
 $form = new Form();
 $form->addText('a');
 $form->addCheckbox('b');
 
-$this['form'][$name]; // => Nette\Forms\Controls\Checkbox|Nette\Forms\Controls\TextInput
-$form[$name];         // => Nette\Forms\Controls\Checkbox|Nette\Forms\Controls\TextInput
+$this['form'][$name]; // => Nette\ComponentModel\IComponent
+$form[$name];         // => Nette\ComponentModel\IComponent
 ```
-
-A shape with no known children has nothing to union, so the offset degrades to whatever the receiver class's own
-`ArrayAccess` answers (`IComponent`).
 
 A key that is one of several **literal** names — a `foreach` over a literal array, a ternary of two
 names — is one of exactly those children, so the offset is the union of what each of them resolves to,
@@ -351,7 +351,7 @@ foreach (['first', 'second'] as $name) {
 }
 ```
 
-When one of the names resolves to nothing, the offset falls back to the union of every child.
+When one of the names resolves to nothing, the offset is `IComponent`.
 
 ## Iterating children
 

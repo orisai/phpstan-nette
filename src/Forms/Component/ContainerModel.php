@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Component;
 
 use Nette\Application\UI\Component as UiComponent;
+use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container as NetteContainer;
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form as NetteForm;
@@ -241,15 +242,9 @@ final class ContainerModel
 			}
 		}
 
-		// A NON-CONSTANT offset names one of the receiver's CHILDREN, never the receiver: `$form[$name]`
-		// is whichever component `$name` happens to be, so the union of what the shape holds is the
-		// answer and the receiver's own shape is a confidently-wrong one. Handing back the receiver made
-		// `$form[$name]` type as the form itself, and every later member access on it was then checked
-		// against the FORM's class - `Call to an undefined method ApplicationForm::setItems()` and its
-		// kind. This is the same question the REPLICATOR_OFFSET_SENTINEL arm of walk() asks for the same
-		// expression shape, so it is the same answer, out of the same method: null when the shape holds
-		// no child to name, which degrades to the wrapped class's own ArrayAccess answer.
-		return $this->unionOfShapeChildren($formShape);
+		// A name that is not a constant is the component model's IComponent, answered before this model is asked
+		// (ComponentModelAccessDynamicReturnTypeExtension::dynamicRead()).
+		return null;
 	}
 
 	/**
@@ -303,34 +298,6 @@ final class ContainerModel
 		}
 
 		return TypeCombinator::union(...$types);
-	}
-
-	private function unionOfShapeChildren(FormShape $shape): ?Type
-	{
-		$types = [];
-		foreach ($shape->getSlots() as $slot) {
-			$slotType = $slot->getControlType();
-			if ($slotType !== null) {
-				$types[] = $slotType;
-			}
-		}
-
-		foreach ($shape->getContainers() as $container) {
-			$childClass = $container->getClassName();
-			if ($childClass === null) {
-				continue;
-			}
-
-			$types[] = FormShapeProjector::isUsableInnerShape($container)
-			? new FormShapeType($childClass, $container)
-			: new ObjectType($childClass);
-		}
-
-		if ($types === []) {
-			return null;
-		}
-
-		return count($types) === 1 ? $types[0] : TypeCombinator::union(...$types);
 	}
 
 	public function resolveImmediateChildren(Expr $receiver, Scope $scope): ?Type
@@ -870,10 +837,7 @@ final class ContainerModel
 		$count = count($chain);
 		if ($count === 1) {
 			if ($chain[0] === self::REPLICATOR_OFFSET_SENTINEL) {
-				$union = $this->unionOfShapeChildren($shape);
-				if ($union !== null) {
-					return $union;
-				}
+				return new ObjectType(IComponent::class);
 			}
 
 			// THE FORM LEVEL - the same question the $i >= $count arm below answers after a descent, so
@@ -1025,11 +989,9 @@ final class ContainerModel
 		//    MultiplierUnresolvableFactoryOpens.php, ReplicatorNonEnumerableStaysIComponent.php and
 		//    ReplicatorUntypedParamStaysIComponent.php now hold that answer on whichever channel replies.
 		$leaf = $chain[$count - 1];
+		// A computed name is not narrowed to the children the shape knows: another package may have added the one read.
 		if ($leaf === self::REPLICATOR_OFFSET_SENTINEL) {
-			$union = $this->unionOfShapeChildren($current);
-			if ($union !== null) {
-				return $union;
-			}
+			return new ObjectType(IComponent::class);
 		}
 
 		$containers = $current->getContainers();

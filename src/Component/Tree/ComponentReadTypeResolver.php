@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tree;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Type\ComponentTypeNarrowing;
+use OriPhpstan\Nette\Component\Type\DynamicChildRead;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -105,7 +106,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		if ($names === []) {
-			return null;
+			return $this->dynamicRead($expr, $receiverType, $name, $scope);
 		}
 
 		$tree = $this->treeType(
@@ -132,6 +133,32 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		return $nullable ? TypeCombinator::addNull($narrowed) : $narrowed;
+	}
+
+	// A narrowing of the read itself (instanceof, isset()) is the scope's.
+	private function dynamicRead(Expr $expr, Type $receiverType, Expr $name, Scope $scope): ?Type
+	{
+		if ($scope->hasExpressionType($expr)->yes()) {
+			return null;
+		}
+
+		if (
+			!$expr instanceof MethodCall
+			|| !$expr->name instanceof Identifier
+			|| $expr->name->toLowerString() !== 'getcomponent'
+		) {
+			return DynamicChildRead::type($receiverType, $scope->getType($name), 'offsetGet', true, $scope);
+		}
+
+		$throw = $expr->getArgs()[1] ?? null;
+
+		return DynamicChildRead::type(
+			$receiverType,
+			$scope->getType($name),
+			'getComponent',
+			$throw === null || $scope->getType($throw->value)->isTrue()->yes(),
+			$scope,
+		);
 	}
 
 	// A read on a receiver this resolver narrowed from mixed is what a read on mixed is, unless the rest of the analysis

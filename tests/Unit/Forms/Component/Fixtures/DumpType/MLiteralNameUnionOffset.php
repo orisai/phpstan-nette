@@ -8,7 +8,7 @@ use function PHPStan\dumpType;
 
 // An offset whose key is one of several literal names is one of exactly those children, on every
 // channel: the builder's own form variable, a form read off the component, and a bound copy of it.
-// A key naming something the shape does not hold keeps the union of every child.
+// A key naming something the shape does not hold is any component.
 final class MLiteralNameUnionOffset extends Control
 {
 
@@ -35,7 +35,7 @@ final class MLiteralNameUnionOffset extends Control
 		dumpType($form[$name]); // => Nette\Forms\Controls\Checkbox
 
 		$other = $flag ? 'first' : 'nope';
-		dumpType($form[$other]); // => Nette\Forms\Controls\Checkbox|Nette\Forms\Controls\TextInput
+		dumpType($form[$other]); // => Nette\ComponentModel\IComponent
 	}
 
 }

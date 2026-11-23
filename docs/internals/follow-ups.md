@@ -69,13 +69,6 @@ The allowed directions and the rules pinning them are in the [architecture overv
   `property_exists()` (an intersection) and nested container values of an array are not judged either. The fix is a
   framework-neutral facility in the tracing core, see "Per-field presence carried by a value" under Tracing.
 
-- **`$form[$name]` with a non-constant name on an open shape** (decision for the owner, found by
-  `InferenceDynamicFormSnapshotTest`): it is the union of the children the shape knows (`UnionOfShapeChildrenGuardTest`
-  locks it, a wider `IComponent` was rejected for false positives on `$form[$name]->setItems()`), so on a form built
-  from rows `$form[$row['name']]->setValue('x')` reads `TextInput|FormContainer::setValue()` — undefined on the
-  container the builder also added — although the row names a control the shape does not know. Options: keep; widen to
-  `IComponent` on an open shape only; or the union plus `BaseControl` when the shape has dynamic names.
-
 - **Dynamic forms: specific names and processors** (owner's direction 2026-11-22, to be refined; pinned as it is by
   `InferenceDynamicFormSnapshotTest`):
   - `possiblyNoSuchComponent` (formerly `unknownAccess`) fires for an unguarded `$form['code']` in the builder of a form whose names come from data
@@ -84,8 +77,9 @@ The allowed directions and the rules pinning them are in the [architecture overv
     handler (`Form $form` parameter) of the same form; `getComponent('code')` is not reported anywhere on an open
     shape. Wanted: an unguarded specific name on any open shape is reported (error tier), `isset()` /
     `getComponent($name, false) !== null` guard it.
-  - `getComponent('code', false)` of an unknown name types as `mixed~null`, `$form->getComponent($name)` as `mixed`;
-    Nette's own answer is `IComponent` / `?IComponent`.
+  - `getComponent('code', false)` of a literal name an open shape does not know types as `mixed~null` (phpstan-nette's
+    answer); Nette's own is `?IComponent`. A computed name is `IComponent` / `IComponent|null` since the ruling of
+    2026-11-23.
   - A processor `foreach ($form->getComponents() as $control)` / `getControls()` with `instanceof` branches reads the
     control class's declared `getValue()`: `TextInput` `mixed`, also under `isRequired()`; `SelectBox` `int|string|null`
     (3.2+; `mixed` on 3.1); `Checkbox` `mixed`; `UploadControl` `array<FileUpload>|FileUpload|null` (3.2+; `mixed`

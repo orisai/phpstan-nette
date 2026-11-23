@@ -134,6 +134,10 @@ final class DynamicForm extends BaseFormControl
 			$mapped = $form->getValues(DynamicFormDto::class);
 			echo $mapped->title;
 			echo $mapped->code;
+			dumpType($object[$this->rows[0]['name']]);
+			dumpType($array[$this->rows[0]['name']]);
+			dumpType($mapped->{$this->rows[0]['name']});
+			dumpType($form->getComponent($this->rows[0]['name'], false));
 			dumpType($form['code']);
 			if (isset($form['code'])) {
 				dumpType($form['code']);
@@ -288,16 +292,38 @@ final class DynamicNamesOnly extends BaseFormControl
 }
 
 /**
- * A static form beside the dynamic one: a key naming no control is reported only where the shape is closed.
+ * A static form beside the dynamic one: a key naming no control is reported only where the shape is closed, and a
+ * computed name reads what the component model declares, not the union of the known children.
  */
 final class StaticFormBeside extends BaseFormControl
 {
+
+	private string $name = '';
 
 	protected function createComponentForm(): ApplicationForm
 	{
 		$form = new ApplicationForm();
 		$form->addText('title');
+		$form->addCheckbox('agree');
 		$form->setDefaults(['title' => 'x', 'titel' => 'y']);
+		$form->onSuccess[] = function (Form $form): void {
+			dumpType($form[$this->name]);
+			dumpType($form->getComponent($this->name));
+			dumpType($form->getComponent($this->name, false));
+			dumpType($form->offsetGet($this->name));
+			$named = $form[$this->name];
+			if ($named instanceof Checkbox) {
+				dumpType($named->getValue());
+			}
+
+			dumpType($form[$this->name === '' ? 'title' : 'agree']);
+			$values = $form->getValues();
+			dumpType($values[$this->name]);
+			dumpType($values->{$this->name});
+			$array = $form->getValues('array');
+			dumpType($array[$this->name]);
+			dumpType($array[$this->name === '' ? 'title' : 'agree']);
+		};
 
 		return $form;
 	}

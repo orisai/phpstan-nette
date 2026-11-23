@@ -6,7 +6,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Control\BaseFormControl;
 use function PHPStan\dumpType;
 
-final class MDynamicOffsetUnionResolves extends BaseFormControl
+final class MDynamicOffsetIsIComponent extends BaseFormControl
 {
 
 	/** @return array<int, string> */
@@ -27,7 +27,7 @@ final class MDynamicOffsetUnionResolves extends BaseFormControl
 	public function render(): void
 	{
 		foreach ($this->names() as $name) {
-			dumpType($this['form'][$name]); // => Nette\Forms\Controls\Checkbox|Nette\Forms\Controls\TextInput
+			dumpType($this['form'][$name]); // => Nette\ComponentModel\IComponent
 		}
 	}
 

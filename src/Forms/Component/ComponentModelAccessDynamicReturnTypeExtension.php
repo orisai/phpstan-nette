@@ -6,6 +6,7 @@ use Iterator;
 use Nette\Application\UI\Component as UiComponent;
 use Nette\ComponentModel\Container as ComponentModelContainer;
 use Nette\ComponentModel\IComponent;
+use OriPhpstan\Nette\Component\Type\DynamicChildRead;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use PhpParser\Node\Arg;
@@ -118,6 +119,11 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			return null;
 		}
 
+		$dynamic = $this->dynamicRead($name, $methodCall, $scope);
+		if ($dynamic !== null) {
+			return $dynamic;
+		}
+
 		$receiverType = $scope->getType($methodCall->var);
 		if ($receiverType instanceof FormShapeType) {
 			$primary = $this->model->resolveFromFormShapeReceiver($receiverType, $methodCall, $scope);
@@ -132,6 +138,22 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		}
 
 		return $this->createComponentFallback($methodReflection, $methodCall, $scope);
+	}
+
+	private function dynamicRead(string $method, MethodCall $methodCall, Scope $scope): ?Type
+	{
+		$args = $methodCall->getArgs();
+		if (!isset($args[0])) {
+			return null;
+		}
+
+		return DynamicChildRead::type(
+			$scope->getType($methodCall->var),
+			$scope->getType($args[0]->value),
+			$method,
+			$method !== 'getComponent' || !isset($args[1]) || $scope->getType($args[1]->value)->isTrue()->yes(),
+			$scope,
+		);
 	}
 
 	private function declaredIterable(MethodReflection $methodReflection, Type $value): ?Type
