@@ -396,7 +396,8 @@ followed when the traced object runs it (a call on `$this`, `self`, `static`, `p
 base class declares) or a traced value is handed to it, unless a tested model answers for it:
 
 1. `skipsCall()` — what the domain accounts for apart (the resolved `createTemplate()` override).
-2. `models()` — a tested model claims the method; `boundaryCall()` gives its effect and the body is not entered. The
+2. `models()` — a tested model claims the method run on an object of the receiver's class (the hooks are handed it);
+   `boundaryCall()` gives its effect and the body is not entered. The
    Nette model (`NetteModel::models()`) claims every method declared by `NetteModel::MODELLED_CLASSES`
    (nette/component-model's `IComponent`, `IContainer`, `Component`, `Container`, nette/application's `Component`,
    `Control`, `Presenter`, their `SignalReceiver`, `StatePersistent`, `Renderable` interfaces, the template factory,
@@ -406,7 +407,8 @@ base class declares) or a traced value is handed to it, unless a tested model an
    modelled methods do to the request is `boundaryCall()`'s (below), what they do to a domain's objects is nothing. A
    method PHPStan's `earlyTerminatingMethodCalls` names outside those classes is followed like any other and then ends
    the path. The Latte domain claims the template and engine methods it reads by their
-   effects (`TemplateApi`); every other template method (`setTranslator()`) is followed.
+   effects (`TemplateApi`); every other template method (`setTranslator()`) is followed. The component tree claims
+   nette/forms (`Component\Model\FormFactories`, [below](#the-component-tree)).
 3. Otherwise the body is followed: calls inside it are late-bound like any other, so a `$this->getTemplateFile()` there
    resolves on the first-party subclass, and the file a vendor fallback computes
    (`$this->templateFile ?? $this->getOriginalTemplateFile()`) is read as its alternatives — the override's literal and
@@ -695,6 +697,26 @@ method chain; `TraceHooks::receiverClass()`), and when its body is not entered i
 class, an allocation positioned at the method name for the core, open (`UNREAD_CREATOR`). Only that domain keeps the
 tree; the Latte and attachment domains do not yet (follow-ups).
 
+nette/forms is a tested model of the tree (`Component\Model\FormFactories`), not followed: a factory of `Container`
+(`addText()` … `addContainer()`, each with the class it creates) adds a new control of that class under the name it
+is given and returns it, an allocation positioned at the method name (a container one closed and empty, as a `new`
+starts it), `Form::addProtection()` adds its control under `_token_`, `Container::addComponent()` adds the component
+it is given and returns the container, and every other method of the package changes no child and returns its
+receiver where it declares `static`, `self` or `$this` (natively or in its PHPDoc; the condition branches of `Rules`
+return another object). Not claimed, and so followed: a constructor, a magic method, an abstract one, the methods that
+run code they are handed, read a child lazily or remove one (`FOLLOWED`: validation, handlers, rendering, `getValues()`
+mapping into an object), and every method on an object of a class overriding, outside the package, a method its bodies
+call on themselves (`SELF_CALLED`; nette/application's form is reviewed), whose override a claimed body would run. A
+first-party or vendor override of a factory is the call's target, entered or followed as any body. Pinned by
+`FormFactoriesFreshnessTest` (the installed sources: every method changing a tree or running handed code is modelled
+or followed, through other methods of the package of that name too; every `add*()` of a container is a factory;
+`SELF_CALLED` and the returns of the receiver) and `FormFactoriesParityTest` (the real forms: each factory's class
+and name, also on a subclass; every claimed public method of a form, a container, each control and the rules leaves
+the form's tree as it was and returns its receiver exactly where the model says). On the DumpType fixtures of the
+Forms suite, the tree's answers entered 37,093 vendor bodies and spent the budget 52 times before, 13,233 and never
+after; the answers took 10.4–10.9 ms each before and 4.9–5.1 ms after (469 answers, three cold runs interleaved,
+load below 0.4), the whole analysis 10.1–10.6 s of CPU before and 7.6–7.7 s after.
+
 ## Known limitations
 
 - The trace follows at most five `switch()` hops of one request (`Lifecycle::MAX_SWITCHES`), where nette/application
@@ -772,7 +794,9 @@ tree; the Latte and attachment domains do not yet (follow-ups).
   library treatment: telling that no call to such a method exists in the project needs a call index over the whole
   project, which is not built yet.
 - The vendor budget is per trace: which call spends it depends on the order the lifecycle reaches the calls in, which
-  is deterministic.
+  is deterministic. A budget per call would bound each call but no longer the trace (a trace of n calls could enter n
+  times as many bodies); the tested models (`NetteModel`, `FormFactories`) keep the common vendor bodies out of it
+  instead.
 
 ## Cost
 

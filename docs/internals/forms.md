@@ -209,7 +209,9 @@ Both answers then pass the component area's `Component\Tree\ComponentReadTypeRes
 ([component.md](component.md#component-types-from-the-tree)), which narrows them to the classes the component tree
 proves and never widens them: a `FormShapeType` or `FormReplicatorType` keeps its shape and takes the subclass
 (`FormComponentTypeNarrowing`, `withClass()`), and an `*ERROR*` the shape proves stays. With
-`orisai.nette.forms.enabled: false` the tree narrows the declared types.
+`orisai.nette.forms.enabled: false` the tree narrows the declared types. The tree reads nette/forms' own factories
+from its tested model (`Component\Model\FormFactories`, independent of the Forms catalog), so a field the Forms shape
+leaves unknown after a long builder (`mixed`) is still typed by the class its factory creates.
 
 **A name two branches fill differently resolves to the union of both, on either channel.** One branch adding
 `addContainer('bag')` and the other `addText('bag')` leaves the name in two channels of the shape at once, and nothing
