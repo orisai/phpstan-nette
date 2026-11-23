@@ -2,7 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Inference;
 
-use Nette\Utils\Json;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
@@ -11,11 +10,13 @@ use function array_keys;
 use function dirname;
 use function in_array;
 use function is_array;
+use function json_decode;
 use function preg_replace;
 use function sort;
 use function str_replace;
 use function strlen;
 use function substr;
+use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 
 // Every certain missing component of the Forms fixtures, with why the shape it is judged against is complete for the
@@ -176,7 +177,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 			);
 			$process->setTimeout(600.0);
 			$process->run();
-			$result = Json::decode($process->getOutput(), true);
+			$result = json_decode($process->getOutput(), true, 512, JSON_THROW_ON_ERROR);
 		} finally {
 			$isolated->cleanup();
 		}
