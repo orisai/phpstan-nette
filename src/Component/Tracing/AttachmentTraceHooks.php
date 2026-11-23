@@ -6,6 +6,8 @@ use Nette\ComponentModel\Container as ModelContainer;
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
@@ -108,9 +110,9 @@ final class AttachmentTraceHooks implements TraceHooks
 	/** @var array<int, AttachmentVerdict> */
 	private array $verdicts = [];
 
-	/**
-	 * @param array<int, Stmt> $callStatements
-	 */
+	private ComponentTreeModel $tree;
+
+	/** @param array<int, Stmt> $callStatements */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		NetteModel $nette,
@@ -128,6 +130,7 @@ final class AttachmentTraceHooks implements TraceHooks
 		$this->entryFile = $entryFile;
 		$this->entryPosition = $entryPosition;
 		$this->callStatements = $callStatements;
+		$this->tree = new ComponentTreeModel($reflectionProvider);
 	}
 
 	/**
@@ -594,7 +597,7 @@ final class AttachmentTraceHooks implements TraceHooks
 			return $class->getNativeReflection()->getConstructor() === null ? $state : null;
 		}
 
-		return $state->withDomain(self::domain($state)->withAllocated($id));
+		return ComponentTreeModel::allocated($class, $id, $state->withDomain(self::domain($state)->withAllocated($id)));
 	}
 
 	public function magicAccessor(ClassReflection $class, string $property, bool $write): ?string
@@ -704,6 +707,19 @@ final class AttachmentTraceHooks implements TraceHooks
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
 		$changed = $this->transition($target, $call, $frame, $state);
+		$operation = ComponentTree::operation($target);
+		if ($operation !== null) {
+			return $this->tree->boundaryCall(
+				$target,
+				$call,
+				$frame,
+				in_array($operation[0], [ComponentTree::READ, ComponentTree::EXISTS], true)
+					? $this->readChildAttached($call, $frame, $changed)
+					: $changed,
+				$this,
+			) ?? ($changed === $state ? null : [Flow::NEXT, $changed]);
+		}
+
 		$result = $this->nette->boundaryCall($target, $call, $changed);
 		if ($result !== null && $result[0] !== Flow::NEXT) {
 			return isset($result[2]) ? [$result[0], $changed, $changed] : [$result[0], $changed];
@@ -719,6 +735,32 @@ final class AttachmentTraceHooks implements TraceHooks
 			$returnType instanceof ReflectionNamedType && $returnType->getName() === 'never' ? Flow::THROW : Flow::NEXT,
 			$changed,
 		];
+	}
+
+	// What a lazy read returns is attached to the container reading it: the component model adds a component its
+	// factory returns without a parent.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function readChildAttached($call, Frame $frame, PathState $state): PathState
+	{
+		$returned = $state->local($frame->activation(), ValueId::result($call));
+		$domain = self::domain($state);
+		$changed = $domain;
+		foreach ($returned as $object => $_) {
+			$held = $changed->attachment($object);
+			if ($held !== null) {
+				$changed = $changed->withAttachment(
+					$object,
+					count($returned) === 1
+						? AttachmentTraceState::ATTACHED | ($held & AttachmentTraceState::ESCAPED)
+						: $held | AttachmentTraceState::ATTACHED,
+				);
+			}
+		}
+
+		return $changed === $domain ? $state : $state->withDomain($changed);
 	}
 
 	/**
@@ -739,6 +781,12 @@ final class AttachmentTraceHooks implements TraceHooks
 		$receiver = $call instanceof StaticCall ? new Variable('this') : $call->var;
 		[$kind, $subject] = $transition;
 		if ($kind === AttachmentTransitions::CREATES_CHILD) {
+			foreach (Values::of($receiver, $frame, $state, $this) as $id => $_) {
+				if (ComponentTreeModel::tree($state)->tracks($id)) {
+					return $state;
+				}
+			}
+
 			$class = $this->classOf($receiver, $frame, $state);
 
 			return $class !== null && AttachmentTransitions::declaresFactory($class)
@@ -885,11 +933,12 @@ final class AttachmentTraceHooks implements TraceHooks
 
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
 	{
-		return [];
+		return $this->tree->childValue($expr, $frame, $state, $this) ?? [];
 	}
 
 	public function escaped(array $ids, Frame $frame, PathState $state): PathState
 	{
+		$state = ComponentTreeModel::opened($ids, $state);
 		$domain = self::domain($state);
 		foreach (Values::reachable($ids, $state) as $object => $_) {
 			$domain = self::weakened($domain, $object, AttachmentTraceState::UNKNOWN | AttachmentTraceState::ESCAPED);
@@ -905,20 +954,24 @@ final class AttachmentTraceHooks implements TraceHooks
 
 	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
 	{
-		return [];
+		return $this->tree->callsBack($target, $call, $frame, $state, $this);
 	}
 
 	public function holdsFields(string $id): bool
 	{
-		return false;
+		return ComponentTreeModel::holdsFields($id);
 	}
 
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
 	{
-		$domain = self::domain($state);
 		$ids = [];
 		foreach ($call->getHanded() as $expr) {
 			$ids += Values::of($expr, $frame, $state, $this);
+		}
+
+		$state = ComponentTreeModel::opened($ids, $state);
+		$domain = self::domain($state);
+		foreach ($call->getHanded() as $expr) {
 			if ($call->getReason() === OpaqueCall::UNBOUND && $expr instanceof Variable && is_string($expr->name)) {
 				$domain = $domain->withPoisoned($frame->activation(), $expr->name);
 			}

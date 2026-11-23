@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Tracing\Compose\DomainState;
 use function array_keys;
 use function assert;
+use function ksort;
 
 // The children each container a path follows holds, by parent: per name whether the container holds it (a certainty,
 // conditional is maybe) and the objects it may be, and the reasons a container may hold children the path does not
@@ -52,6 +53,42 @@ final class ComponentTreeState implements ComponentTreeHolder
 	public function withComponentTree(self $tree): self
 	{
 		return $tree;
+	}
+
+	// Whether the tree holds everything another one holds: joining it changes nothing.
+	public function covers(self $other): bool
+	{
+		$joined = $this->joinedWith($other, '');
+		assert($joined instanceof self);
+
+		return $joined === $this || self::normalized($joined) === self::normalized($this);
+	}
+
+	/**
+	 * @return array{array<string, array<int|string, array{Certainty::*, array<string, true>}>>, array<string, array<string, true>>}
+	 */
+	private static function normalized(self $tree): array
+	{
+		$children = $tree->children;
+		ksort($children);
+		foreach ($children as $parent => $names) {
+			foreach ($names as $name => [$presence, $held]) {
+				ksort($held);
+				$names[$name] = [$presence, $held];
+			}
+
+			ksort($names);
+			$children[$parent] = $names;
+		}
+
+		$open = $tree->open;
+		ksort($open);
+		foreach ($open as $parent => $reasons) {
+			ksort($reasons);
+			$open[$parent] = $reasons;
+		}
+
+		return [$children, $open];
 	}
 
 	public function isEmpty(): bool
