@@ -13,6 +13,7 @@ use PHPStan\Reflection\ParameterReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\ObjectWithoutClassType;
 use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
@@ -30,7 +31,6 @@ use function realpath;
 use function rtrim;
 use function serialize;
 use function sha1;
-use function spl_object_id;
 use function sprintf;
 use function str_replace;
 use function strlen;
@@ -65,8 +65,12 @@ final class ComponentAdds
 
 	private bool $project;
 
-	/** @var array<int, array{list<Type>, list<string>}> */
-	private array $types = [];
+	private ?DeclaredHierarchy $hierarchy = null;
+
+	/** @var array<int, array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}>}> */
+	private array $facts = [];
+
+	private bool $read = false;
 
 	/** @var array<string, Type|null> */
 	private array $originTypes = [];
@@ -149,16 +153,32 @@ final class ComponentAdds
 			$reasons[] = $reason;
 		}
 
-		foreach ($this->index->adds() as $add) {
+		$any = new ObjectWithoutClassType();
+		foreach ($this->facts() as $index => [$file, $encoded]) {
 			if (count($reasons) > self::MAX_REASONS) {
 				break;
 			}
 
-			$reason = $add->getKind() === ComponentAdd::ADD
-				? $this->addReason($add, $class, $object, $name)
-				: $this->handReason($add, $object, $name);
-			if ($reason !== null && !in_array($reason, $reasons, true)) {
-				$reasons[] = $reason;
+			if ($encoded !== null) {
+				$records = [];
+				foreach (ComponentAddIndex::decode($encoded) as $data) {
+					$records[] = [ComponentAdd::fromArray($file, $data), null];
+				}
+
+				$this->facts[$index] = [$file, null, $records];
+			}
+
+			foreach ($this->facts[$index][2] as $at => [$add]) {
+				if (count($reasons) > self::MAX_REASONS) {
+					break 2;
+				}
+
+				$reason = $add->getKind() === ComponentAdd::ADD
+					? $this->addReason($index, $at, $class, $object, $name, $any)
+					: $this->handReason($index, $at, $object, $name, $any);
+				if ($reason !== null && !in_array($reason, $reasons, true)) {
+					$reasons[] = $reason;
+				}
 			}
 		}
 
@@ -169,6 +189,51 @@ final class ComponentAdds
 		return $this->answers[$key] = [$shown, sha1(serialize($shown))];
 	}
 
+	// The facts of each file in the order of its path, a file decoded when a judgement first reaches it; a fact that
+	// can be no reason for any object is dropped once that is known.
+
+	/**
+	 * @return array<int, array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}>}>
+	 */
+	private function facts(): array
+	{
+		if (!$this->read) {
+			$this->read = true;
+			$this->hierarchy();
+			foreach ($this->index->encodedFacts() as $file => $encoded) {
+				$this->facts[] = [$file, $encoded, []];
+			}
+
+			$this->index->release();
+		}
+
+		return $this->facts;
+	}
+
+	private function hierarchy(): DeclaredHierarchy
+	{
+		if ($this->hierarchy === null) {
+			$this->hierarchy = new DeclaredHierarchy($this->reflectionProvider, $this->index->declarations());
+		}
+
+		return $this->hierarchy;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function classes(): array
+	{
+		$classes = [];
+		foreach ($this->index->declarations() as [$kind, $className]) {
+			if ($kind === DeclaredHierarchy::CLASS_) {
+				$classes[] = $className;
+			}
+		}
+
+		return $classes;
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -176,9 +241,10 @@ final class ComponentAdds
 	{
 		$factory = ContainerLazyRead::factoryMethodFor($name);
 		$reasons = [];
-		foreach ($this->index->classes() as $subclassName) {
+		foreach ($this->classes() as $subclassName) {
 			if (
 				$subclassName === $class->getName()
+				|| !$this->hierarchy()->mayDerive($subclassName, $class)
 				|| !$this->reflectionProvider->hasClass($subclassName)
 				|| !$this->reflectionProvider->getClass($subclassName)->isSubclassOfClass($class)
 			) {
@@ -205,13 +271,21 @@ final class ComponentAdds
 		return $reasons;
 	}
 
-	private function addReason(ComponentAdd $add, ClassReflection $class, ObjectType $object, string $name): ?string
+	private function addReason(
+		int $index,
+		int $at,
+		ClassReflection $class,
+		ObjectType $object,
+		string $name,
+		Type $any
+	): ?string
 	{
+		[$add] = $this->facts[$index][2][$at];
 		$added = $this->nameOf($add->getName(), $add->getClass());
 		if (
 			($added !== null && $added !== $name)
 			|| $this->constructs($add, $class)
-			|| !$this->mayBe($this->typeOf($add), $object)
+			|| !$this->mayBe($this->valueOf($index, $at, $any), $object)
 		) {
 			return null;
 		}
@@ -221,18 +295,29 @@ final class ComponentAdds
 			: sprintf('%s adds it', $this->who($add));
 	}
 
-	private function handReason(ComponentAdd $add, ObjectType $object, string $name): ?string
+	// A hand reaching no code that may take an object there is dropped; a call on `$this`, `self` or `static` needs no
+	// value typed to know, a first-party class's own method no reflection.
+	private function handReason(int $index, int $at, ObjectType $object, string $name, Type $any): ?string
 	{
-		if (!$this->mayBe($this->typeOf($add), $object)) {
+		[$add] = $this->facts[$index][2][$at];
+		if ($this->callsOwnMethod($add) || (self::callsOnThis($add) && $this->callees($add) === [])) {
+			unset($this->facts[$index][2][$at]);
+
 			return null;
 		}
 
+		if (!$this->mayBe($this->valueOf($index, $at, $any), $object)) {
+			return null;
+		}
+
+		$open = false;
 		foreach ($this->callees($add) as [$target, $parameters]) {
 			if ($target === self::NETTE_FORM) {
 				if ($add->getPosition() !== 0 && $add->getArgumentName() !== 'parent') {
 					continue;
 				}
 
+				$open = true;
 				$added = $this->nameOf($add->argumentNameAt(1, 'name'), $add->getClass());
 				if ($added === null || $added === $name) {
 					return sprintf('%s creates a form adding itself to it', $this->who($add));
@@ -241,6 +326,11 @@ final class ComponentAdds
 				continue;
 			}
 
+			if ($parameters !== null && !$this->accepts($parameters, $add, $any)) {
+				continue;
+			}
+
+			$open = true;
 			if ($parameters !== null && !$this->accepts($parameters, $add, $object)) {
 				continue;
 			}
@@ -248,13 +338,56 @@ final class ComponentAdds
 			return sprintf('%s hands it to %s, which the analysis does not read', $this->who($add), $target);
 		}
 
+		if (!$open) {
+			unset($this->facts[$index][2][$at]);
+		}
+
 		return null;
+	}
+
+	private static function callsOnThis(ComponentAdd $add): bool
+	{
+		$callee = $add->getCallee();
+
+		return ($callee[0] === 'method' && count($callee) === 3 && $callee[2] === 'this')
+			|| ($callee[0] === 'static' && in_array(strtolower($callee[1]), ['self', 'static'], true));
+	}
+
+	private function callsOwnMethod(ComponentAdd $add): bool
+	{
+		$class = $add->getClass();
+		$callee = $add->getCallee();
+
+		return $class !== null
+			&& self::callsOnThis($add)
+			&& $this->hierarchy()->declaresOnce($class, $callee[0] === 'method' ? $callee[1] : $callee[2])
+			&& $this->isFirstParty($add->getFile());
+	}
+
+	// What the value of a fact may be, kept with the fact; a fact whose value cannot be an object is dropped.
+
+	/**
+	 * @return array{list<Type>, list<string>}
+	 */
+	private function valueOf(int $index, int $at, Type $any): array
+	{
+		[$add, $value] = $this->facts[$index][2][$at];
+		if ($value === null) {
+			$value = $this->typeOf($add);
+			if ($this->mayBe($value, $any)) {
+				$this->facts[$index][2][$at][1] = $value;
+			} else {
+				unset($this->facts[$index][2][$at]);
+			}
+		}
+
+		return $value;
 	}
 
 	/**
 	 * @param list<ParameterReflection> $parameters
 	 */
-	private function accepts(array $parameters, ComponentAdd $add, ObjectType $object): bool
+	private function accepts(array $parameters, ComponentAdd $add, Type $object): bool
 	{
 		$parameter = null;
 		if ($add->getPosition() >= 0) {
@@ -427,30 +560,25 @@ final class ComponentAdds
 	 */
 	private function typeOf(ComponentAdd $add): array
 	{
-		$key = spl_object_id($add);
-		if (!isset($this->types[$key])) {
-			$types = [];
-			$exact = [];
-			foreach ($add->getOrigins() as $origin) {
-				if (($origin[0] ?? '') === 'new') {
-					$class = $this->className($origin[1], $add->getClass());
-					if ($class !== null && $this->reflectionProvider->hasClass($class)) {
-						$exact[] = $class;
+		$types = [];
+		$exact = [];
+		foreach ($add->getOrigins() as $origin) {
+			if (($origin[0] ?? '') === 'new') {
+				$class = $this->className($origin[1], $add->getClass());
+				if ($class !== null && $this->reflectionProvider->hasClass($class)) {
+					$exact[] = $class;
 
-						continue;
-					}
-				}
-
-				$type = $this->typeOfOrigin($origin, $add->getClass(), 0);
-				if ($type !== null) {
-					$types[] = $type;
+					continue;
 				}
 			}
 
-			$this->types[$key] = [$types, $exact];
+			$type = $this->typeOfOrigin($origin, $add->getClass(), 0);
+			if ($type !== null) {
+				$types[] = $type;
+			}
 		}
 
-		return $this->types[$key];
+		return [$types, $exact];
 	}
 
 	/**
@@ -559,8 +687,8 @@ final class ComponentAdds
 		}
 
 		$users = [];
-		foreach ($this->index->classes() as $className) {
-			if (!$this->reflectionProvider->hasClass($className)) {
+		foreach ($this->classes() as $className) {
+			if (!$this->hierarchy()->mayUse($className, $trait) || !$this->reflectionProvider->hasClass($className)) {
 				continue;
 			}
 
@@ -693,7 +821,7 @@ final class ComponentAdds
 	/**
 	 * @param array{list<Type>, list<string>} $value
 	 */
-	private function mayBe(array $value, ObjectType $object): bool
+	private function mayBe(array $value, Type $object): bool
 	{
 		foreach ($value[0] as $type) {
 			if (!$type->isSuperTypeOf($object)->no() || !$object->isSuperTypeOf($type)->no()) {

@@ -87,7 +87,7 @@ PHP),
 		$adds = [];
 		foreach ((new ComponentAddExtractor())->extract($ast)[0] as $add) {
 			if ($add[0] === ComponentAdd::ADD) {
-				$adds[] = [$add[1], $add[2], $add[4], $add[5]];
+				$adds[] = [$add[1], $add[2], $add[3], $add[4]];
 			}
 		}
 

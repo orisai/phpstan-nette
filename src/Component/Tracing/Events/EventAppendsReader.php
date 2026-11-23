@@ -19,4 +19,9 @@ final class EventAppendsReader implements FirstPartyFileReader
 		$this->index->prime($file);
 	}
 
+	public function finish(): void
+	{
+		// The index keeps each file's facts as it reads them.
+	}
+
 }

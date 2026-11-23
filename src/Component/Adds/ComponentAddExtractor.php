@@ -45,8 +45,10 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Interface_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Trait_;
+use PhpParser\Node\Stmt\TraitUse;
 use PhpParser\NodeFinder;
 use ReflectionFunction;
 use SplObjectStorage;
@@ -60,10 +62,12 @@ use function implode;
 use function in_array;
 use function is_array;
 use function is_string;
+use function serialize;
 use function strtolower;
 
 /**
  * @phpstan-import-type AddData from ComponentAdd
+ * @phpstan-import-type Declaration from DeclaredHierarchy
  */
 // The facts ComponentAddIndex keeps of one file's syntax tree.
 final class ComponentAddExtractor
@@ -74,24 +78,28 @@ final class ComponentAddExtractor
 	/** @var list<AddData> */
 	private array $adds = [];
 
-	/** @var list<string> */
-	private array $classes = [];
+	/** @var array<string, true> */
+	private array $seen = [];
+
+	/** @var list<Declaration> */
+	private array $declarations = [];
 
 	/** @var SplObjectStorage<AddContext, array{array<string, list<Node>>, array<string, true>|true, array<string, list<list<string>>>}> */
 	private SplObjectStorage $memo;
 
 	/**
 	 * @param array<Node> $ast
-	 * @return array{list<AddData>, list<string>}
+	 * @return array{list<AddData>, list<Declaration>}
 	 */
 	public function extract(array $ast): array
 	{
 		$this->adds = [];
-		$this->classes = [];
+		$this->seen = [];
+		$this->declarations = [];
 		$this->memo = new SplObjectStorage();
 		$this->walk($ast, new AddContext(null, false, false, '{main}', null, $ast));
 
-		return [$this->adds, $this->classes];
+		return [$this->adds, $this->declarations];
 	}
 
 	/**
@@ -110,8 +118,8 @@ final class ComponentAddExtractor
 	{
 		if ($node instanceof ClassLike) {
 			$name = isset($node->namespacedName) ? $node->namespacedName->toString() : null;
-			if ($name !== null && $node instanceof Class_) {
-				$this->classes[] = $name;
+			if ($name !== null) {
+				$this->declare($node, $name);
 			}
 
 			$context = new AddContext($name, true, $node instanceof Trait_, '{class}', null, []);
@@ -147,13 +155,50 @@ final class ComponentAddExtractor
 		}
 	}
 
+	private function declare(ClassLike $node, string $name): void
+	{
+		if ($node instanceof Class_) {
+			$kind = DeclaredHierarchy::CLASS_;
+			$supertypes = $node->extends !== null ? [$node->extends, ...$node->implements] : $node->implements;
+		} elseif ($node instanceof Interface_) {
+			$kind = DeclaredHierarchy::INTERFACE_;
+			$supertypes = $node->extends;
+		} elseif ($node instanceof Trait_) {
+			$kind = DeclaredHierarchy::TRAIT_;
+			$supertypes = [];
+		} else {
+			return;
+		}
+
+		$traits = [];
+		foreach ($node->stmts as $statement) {
+			if ($statement instanceof TraitUse) {
+				foreach ($statement->traits as $trait) {
+					$traits[] = $trait->toString();
+				}
+			}
+		}
+
+		$names = [];
+		foreach ($supertypes as $supertype) {
+			$names[] = $supertype->toString();
+		}
+
+		$methods = [];
+		foreach ($node->getMethods() as $method) {
+			$methods[] = $method->name->toLowerString();
+		}
+
+		$this->declarations[] = [$kind, $name, $names, $traits, $methods];
+	}
+
 	private function sites(Node $node, AddContext $context): void
 	{
 		if (
 			($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp)
 			&& $node->var instanceof ArrayDimFetch
 		) {
-			$this->elementWrite($node->var, $node, $context);
+			$this->elementWrite($node->var, $context);
 
 			return;
 		}
@@ -168,14 +213,14 @@ final class ComponentAddExtractor
 				|| $node->var instanceof Array_
 			)
 		) {
-			$this->destructured($node->var, $node, $context);
+			$this->destructured($node->var, $context);
 		}
 
 		if (
 			($node instanceof PreInc || $node instanceof PreDec || $node instanceof PostInc || $node instanceof PostDec)
 			&& $node->var instanceof ArrayDimFetch
 		) {
-			$this->elementWrite($node->var, $node, $context);
+			$this->elementWrite($node->var, $context);
 
 			return;
 		}
@@ -183,9 +228,9 @@ final class ComponentAddExtractor
 		if ($node instanceof Foreach_) {
 			foreach ([$node->keyVar, $node->valueVar] as $target) {
 				if ($target instanceof ArrayDimFetch) {
-					$this->elementWrite($target, $node, $context);
+					$this->elementWrite($target, $context);
 				} elseif ($target instanceof List_ || $target instanceof Array_) {
-					$this->destructured($target, $node, $context);
+					$this->destructured($target, $context);
 				}
 			}
 
@@ -194,7 +239,7 @@ final class ComponentAddExtractor
 
 		if ($node instanceof Array_ && self::isCallableArray($node)) {
 			$items = $node->items;
-			$this->add($node, $context, $this->origins($items[0]->value, $context, 0), null);
+			$this->add($context, $this->origins($items[0]->value, $context, 0), null);
 
 			return;
 		}
@@ -207,7 +252,6 @@ final class ComponentAddExtractor
 
 		if ($node instanceof StaticCall) {
 			$this->handed(
-				$node,
 				$context,
 				$node->class instanceof Name && $node->name instanceof Identifier
 					? ['static', $node->class->toString(), $node->name->toString()]
@@ -220,7 +264,6 @@ final class ComponentAddExtractor
 
 		if ($node instanceof FuncCall) {
 			$this->handed(
-				$node,
 				$context,
 				$node->name instanceof Name ? ['func', self::functionName($node->name)] : ['dynamic'],
 				self::arguments($node),
@@ -231,7 +274,6 @@ final class ComponentAddExtractor
 
 		if ($node instanceof New_) {
 			$this->handed(
-				$node,
 				$context,
 				$node->class instanceof Name ? ['new', $node->class->toString()] : ['dynamic'],
 				self::arguments($node),
@@ -245,8 +287,8 @@ final class ComponentAddExtractor
 	private function methodCall(Expr $call, AddContext $context): void
 	{
 		if (!$call->name instanceof Identifier) {
-			$this->add($call, $context, $this->origins($call->var, $context, 0), null);
-			$this->handed($call, $context, ['dynamic'], self::arguments($call));
+			$this->add($context, $this->origins($call->var, $context, 0), null);
+			$this->handed($context, ['dynamic'], self::arguments($call));
 
 			return;
 		}
@@ -258,7 +300,6 @@ final class ComponentAddExtractor
 				: self::argument(self::arguments($call), 0, 'offset', 'name');
 
 			$this->add(
-				$call,
 				$context,
 				$this->origins($call->var, $context, 0),
 				$name === null ? null : self::nameOf($name),
@@ -268,7 +309,6 @@ final class ComponentAddExtractor
 		}
 
 		$this->handed(
-			$call,
 			$context,
 			['method', $call->name->toString(), ...self::first($this->origins($call->var, $context, 0))],
 			self::arguments($call),
@@ -308,10 +348,9 @@ final class ComponentAddExtractor
 		return null;
 	}
 
-	private function elementWrite(ArrayDimFetch $target, Node $site, AddContext $context): void
+	private function elementWrite(ArrayDimFetch $target, AddContext $context): void
 	{
 		$this->add(
-			$site,
 			$context,
 			$this->origins($target->var, $context, 0),
 			$target->dim === null ? null : self::nameOf($target->dim),
@@ -321,7 +360,7 @@ final class ComponentAddExtractor
 	/**
 	 * @param List_|Array_ $target
 	 */
-	private function destructured(Expr $target, Node $site, AddContext $context): void
+	private function destructured(Expr $target, AddContext $context): void
 	{
 		foreach ($target->items as $item) {
 			if ($item === null) {
@@ -329,9 +368,9 @@ final class ComponentAddExtractor
 			}
 
 			if ($item->value instanceof ArrayDimFetch) {
-				$this->elementWrite($item->value, $site, $context);
+				$this->elementWrite($item->value, $context);
 			} elseif ($item->value instanceof List_ || $item->value instanceof Array_) {
-				$this->destructured($item->value, $site, $context);
+				$this->destructured($item->value, $context);
 			}
 		}
 	}
@@ -340,40 +379,56 @@ final class ComponentAddExtractor
 	 * @param list<list<string>> $receiver
 	 * @param list<string>|null $name
 	 */
-	private function add(Node $site, AddContext $context, array $receiver, ?array $name): void
+	private function add(AddContext $context, array $receiver, ?array $name): void
 	{
 		if ($receiver === [['none']]) {
 			return;
 		}
 
-		$this->adds[] = [
+		$this->fact([
 			ComponentAdd::ADD,
 			$context->getClass(),
 			$context->getMember(),
-			$site->getStartLine(),
 			$receiver,
 			$name ?? [],
 			[],
 			-1,
 			[],
-		];
+			null,
+		]);
+	}
+
+	// A fact equal to one the file already has answers as that one does.
+
+	/**
+	 * @param AddData $fact
+	 */
+	private function fact(array $fact): void
+	{
+		$key = serialize($fact);
+		if (!isset($this->seen[$key])) {
+			$this->seen[$key] = true;
+			$this->adds[] = $fact;
+		}
 	}
 
 	/**
 	 * @param list<string> $callee
 	 * @param array<int, Arg|null> $args
 	 */
-	private function handed(Node $site, AddContext $context, array $callee, array $args): void
+	private function handed(AddContext $context, array $callee, array $args): void
 	{
 		$names = [];
-		foreach ($args as $index => $arg) {
-			if ($arg === null) {
-				continue;
-			}
+		if (self::mayConstructForm($callee)) {
+			foreach ($args as $index => $arg) {
+				if ($arg === null) {
+					continue;
+				}
 
-			$names[$arg->name !== null ? $arg->name->toString() : $index] = $arg->unpack ? [] : (self::nameOf(
-				$arg->value,
-			) ?? []);
+				$names[$arg->name !== null ? $arg->name->toString() : $index] = $arg->unpack ? [] : (self::nameOf(
+					$arg->value,
+				) ?? []);
+			}
 		}
 
 		foreach ($args as $index => $arg) {
@@ -386,19 +441,28 @@ final class ComponentAddExtractor
 				continue;
 			}
 
-			$this->adds[] = [
+			$this->fact([
 				ComponentAdd::HAND,
 				$context->getClass(),
 				$context->getMember(),
-				$site->getStartLine(),
 				$origins,
 				[],
 				$callee,
 				$arg->unpack ? ComponentAdd::UNPACKED : ($arg->name !== null ? ComponentAdd::NAMED : $index),
 				$names,
 				$arg->name !== null ? $arg->name->toString() : null,
-			];
+			]);
 		}
+	}
+
+	// The names a call's arguments spell matter only to a constructor, which may be nette/application's form's.
+
+	/**
+	 * @param list<string> $callee
+	 */
+	private static function mayConstructForm(array $callee): bool
+	{
+		return $callee[0] === 'new' || ($callee[0] === 'static' && strtolower($callee[2]) === '__construct');
 	}
 
 	/**

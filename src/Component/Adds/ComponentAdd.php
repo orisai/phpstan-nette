@@ -3,11 +3,11 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 /**
- * @phpstan-type AddData array{0: self::ADD|self::HAND, 1: string|null, 2: string, 3: int, 4: list<list<string>>, 5: list<string>, 6: list<string>, 7: int, 8: array<int|string, list<string>>, 9?: string|null}
+ * @phpstan-type AddData array{0: self::ADD|self::HAND, 1: string|null, 2: string, 3: list<list<string>>, 4: list<string>, 5: list<string>, 6: int, 7: array<int|string, list<string>>, 8: string|null}
  */
 // One first-party site that may add a child to a container (ADD: the receiver's origins and the name, none when it is
 // not a literal or a class constant), or that hands a value that may be an object to a call (HAND: the argument's
-// origins, the callee, the argument's position or name, and the names the call's arguments spell).
+// origins, the callee, the argument's position or name, and for a constructor the names the call's arguments spell).
 final class ComponentAdd
 {
 
@@ -56,12 +56,12 @@ final class ComponentAdd
 		$add->kind = $data[0];
 		$add->class = $data[1];
 		$add->member = $data[2];
-		$add->origins = $data[4];
-		$add->name = $data[5];
-		$add->callee = $data[6];
-		$add->position = $data[7];
-		$add->arguments = $data[8];
-		$add->argumentName = $data[9] ?? null;
+		$add->origins = $data[3];
+		$add->name = $data[4];
+		$add->callee = $data[5];
+		$add->position = $data[6];
+		$add->arguments = $data[7];
+		$add->argumentName = $data[8];
 
 		return $add;
 	}

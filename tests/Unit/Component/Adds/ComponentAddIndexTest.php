@@ -1,0 +1,44 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Component\Adds;
+
+use OriPhpstan\Nette\Component\Adds\ComponentAdd;
+use OriPhpstan\Nette\Component\Adds\ComponentAddIndex;
+use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+
+final class ComponentAddIndexTest extends TestCase
+{
+
+	use VersionGroupGate;
+
+	public function testTheFactsOfAFileReadBackAsTheyWereInTheirOrder(): void
+	{
+		$adds = [
+			[ComponentAdd::ADD, 'A', 'm', [['this']], ['lit', '0'], [], -1, [], null],
+			[ComponentAdd::HAND, 'A', 'm{closure}', [['unknown']], [], ['func', 'f'], 0, [], null],
+			[ComponentAdd::ADD, 'A', 'm', [['property', 'grid']], [], [], -1, [], null],
+			[
+				ComponentAdd::HAND,
+				null,
+				'{main}',
+				[['new', 'A']],
+				[],
+				['new', 'Nette\Application\UI\Form'],
+				ComponentAdd::NAMED,
+				[0 => ['lit', '1'], 'name' => ['const', 'A', 'NAME'], 'parent' => []],
+				'parent',
+			],
+		];
+
+		self::assertSame($adds, ComponentAddIndex::decode(ComponentAddIndex::encode($adds)));
+	}
+
+	public function testANameThatIsNotUtf8ReadsBackAsItWasSpelled(): void
+	{
+		$adds = [[ComponentAdd::ADD, 'A', 'm', [['this']], ['lit', "\xff\xfe"], [], -1, [], null]];
+
+		self::assertSame($adds, ComponentAddIndex::decode(ComponentAddIndex::encode($adds)));
+	}
+
+}

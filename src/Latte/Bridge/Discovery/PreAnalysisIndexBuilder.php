@@ -168,6 +168,10 @@ final class PreAnalysisIndexBuilder
 				$this->recordSource->release($this->keptFiles);
 			}
 		}
+
+		foreach ($this->readers as $reader) {
+			$reader->finish();
+		}
 	}
 
 	// The materialization set the aggregate writer took from LatteAnalyzedFileMarkerCollector - one

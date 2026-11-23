@@ -5,9 +5,9 @@ namespace Tests\OriPhpstan\Nette\Integration\Component\Adds;
 use Tests\OriPhpstan\Nette\Integration\Latte\Invalidation\LatteInvalidationMatrixCase;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// A read of a component no first-party code adds is certain; an add appearing in a file the reading file never read,
-// or a subclass declaring the factory, makes it possible on a warm run as on a cold one, and going away makes it
-// certain again.
+// A read of a component no first-party code adds is certain; an add appearing in a file the reading file never read (a new
+// file or an edit of one the index keeps), or a subclass declaring the factory, makes it possible on a warm run as on a
+// cold one, and going away makes it certain again.
 final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -43,6 +43,37 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 				$scenario->write('ScratchAddChild.php', self::childSource());
 			},
 			[self::CERTAIN],
+		);
+	}
+
+	public function testAnAddWrittenIntoAFileTheIndexKeepsOpensTheReadAndItsRemovalClosesIt(): void
+	{
+		$this->assertScenario(
+			'component-adds-edited',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchAddWiring.php',
+						self::wiringSource(),
+					),
+					'expect' => [self::POSSIBLY, self::DEAD_WIRE],
+					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddWiring.php'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchAddWiring.php',
+						self::idleWiringSource(),
+					),
+					'expect' => [self::CERTAIN, self::DEAD_WIRE],
+					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddWiring.php'],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				$scenario->write('ScratchAddPresenter.php', self::presenterSource('final '));
+				$scenario->write('ScratchAddChild.php', self::childSource());
+				$scenario->write('ScratchAddWiring.php', self::idleWiringSource());
+			},
+			[self::CERTAIN, self::DEAD_WIRE],
 		);
 	}
 
@@ -118,6 +149,24 @@ final class ScratchAddWiring
 	public function wire(ScratchAddPresenter $presenter): void
 	{
 		$presenter->addComponent(new ScratchAddChild(), 'outside');
+	}
+
+}
+
+PHP;
+	}
+
+	private static function idleWiringSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchAddWiring
+{
+
+	public function wire(ScratchAddPresenter $presenter): void
+	{
+		$presenter->getName();
 	}
 
 }
