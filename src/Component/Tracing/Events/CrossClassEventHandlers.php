@@ -20,6 +20,8 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function array_slice;
 use function in_array;
+use function serialize;
+use function sha1;
 
 // Handlers first-party code of any class appends to an event of an object of another class (EventAppendIndex), for
 // the class or one related to it: every append whose object may be of the class runs at every fire, each as an arm
@@ -77,6 +79,25 @@ final class CrossClassEventHandlers implements EventHandlerSource
 		}
 
 		return new AppendedHandlers($handlers, $files);
+	}
+
+	public function handlersValue(ClassReflection $class, string $event): string
+	{
+		$matched = [];
+		foreach ($this->index->appendsOf($event) as $append) {
+			if ($this->mayBe($this->classesOf($append)[0], $class)) {
+				$matched[] = [
+					$append->getFile(),
+					$append->getClass(),
+					$append->getMethod(),
+					$append->getLine(),
+					$append->getHandler(),
+					$append->getVariable(),
+				];
+			}
+		}
+
+		return sha1(serialize($matched));
 	}
 
 	/**

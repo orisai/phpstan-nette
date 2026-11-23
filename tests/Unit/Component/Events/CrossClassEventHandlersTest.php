@@ -16,6 +16,7 @@ use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\AppendsGrid;
+use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\AppendsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\AppendedHandlerPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\EventfulWidget;
 use function assert;
@@ -93,6 +94,20 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		self::assertSame([], self::index()->factsOf(__DIR__ . '/Fixtures/AppendsGridFactory.php'));
 	}
 
+	public function testTheValueOfTheHandlersNamesTheAppendsReachingTheClass(): void
+	{
+		$provider = self::createReflectionProvider();
+		$grid = $provider->getClass(AppendsGrid::class);
+		$value = self::source()->handlersValue($grid, 'onReload');
+
+		self::assertSame($value, self::source()->handlersValue($grid, 'onReload'));
+		self::assertNotSame($value, self::source()->handlersValue($grid, 'onMissing'));
+		self::assertSame(
+			self::source()->handlersValue($grid, 'onMissing'),
+			self::source()->handlersValue($provider->getClass(AppendsPresenter::class), 'onReload'),
+		);
+	}
+
 	private static function index(?string $root = null): EventAppendIndex
 	{
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
@@ -116,7 +131,6 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		assert($parser instanceof Parser);
 		$summaries = new MethodSummaries($parser);
 		$provider = self::createReflectionProvider();
-		$index = self::index($root);
 
 		return new RenderFactsAssembler(
 			$provider,
@@ -129,12 +143,24 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 			[],
 			[],
 			null,
-			[new CrossClassEventHandlers(
-				$index,
-				new TracedComponentChildren($provider, $summaries, [$root]),
-				$summaries,
-				$provider,
-			)],
+			[self::source($root, $summaries)],
+		);
+	}
+
+	private static function source(?string $root = null, ?MethodSummaries $summaries = null): CrossClassEventHandlers
+	{
+		$root = realpath($root ?? __DIR__ . '/Fixtures');
+		self::assertNotFalse($root);
+		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
+		assert($parser instanceof Parser);
+		$summaries ??= new MethodSummaries($parser);
+		$provider = self::createReflectionProvider();
+
+		return new CrossClassEventHandlers(
+			self::index($root),
+			new TracedComponentChildren($provider, $summaries, [$root]),
+			$summaries,
+			$provider,
 		);
 	}
 

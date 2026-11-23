@@ -167,10 +167,6 @@ Next, in order:
 - **Handlers other classes append** (A1, shipped over-approximated, [tracing.md](tracing.md#handlers-other-classes-append)):
   - every append runs at every fire, a never-called appending method included; a call index (below) would keep only
     the appends of methods that run, and of the instance that fires;
-  - the facts of a firing class depend on the files of the appends it matched, not on the set of all appends: a new
-    append in another file is seen by a warm run only after a file the facts read changes (cold equals warm needs the
-    facts to depend on the appends of each event they fire, e.g. a digest of `EventAppendIndex::appendsOf()` in the
-    envelope of `PhpFactsCache`, which Latte cannot name without an extension point of the Nette tracing);
   - `$this` of the appending class is an object the trace does not follow, also where the appender is the firing
     object's parent; an identity for the parent of the traced object would let `$this['grid']` there be the entry;
   - an append inside a closure of a method, through a variable assigned from another variable more than three hops

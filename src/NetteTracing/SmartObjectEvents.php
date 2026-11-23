@@ -44,6 +44,9 @@ final class SmartObjectEvents
 	/** @var array<string, list<string>> */
 	private array $files = [];
 
+	/** @var array<string, string> */
+	private array $values = [];
+
 	/**
 	 * @param list<EventHandlerSource> $sources
 	 */
@@ -168,6 +171,24 @@ final class SmartObjectEvents
 		$this->handlers($class, $name);
 
 		return $this->files[$class->getName() . '::' . $name] ?? [];
+	}
+
+	/**
+	 * @return list<array{string, string, string}>
+	 */
+	public function handlerValues(ClassReflection $class, string $name): array
+	{
+		if ($this->sources === []) {
+			return [];
+		}
+
+		$key = EventHandlerValues::key($class->getName(), $name);
+
+		return [[
+			EventHandlerValues::class,
+			$key,
+			$this->values[$key] ??= EventHandlerValues::of($this->sources, $class, $name),
+		]];
 	}
 
 	private static function appends(Node $node, string $name): bool

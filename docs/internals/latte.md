@@ -3090,7 +3090,10 @@ And the implementation-ledgered additions:
   `PhpFactsCache` envelope serving them is validated by its read set, probes and live values, and
   by the class names the walk found missing (`AbsentClassLog`, every `RenderFactsAssembler::hasClass()`
   answering no): a paired template class created later invalidates the envelope, which no read-set
-  file would.
+  file would. A class firing an event depends on the value of the handlers other code appends to it
+  (`NetteTracing\EventHandlerValues`, recorded through `ValueDependencyLog`), so an append in a file
+  the walk did not read invalidates the envelope too
+  ([tracing.md](tracing.md#handlers-other-classes-append)).
 
 ## Outlook
 

@@ -51,6 +51,15 @@ services:
 			analysedPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 		autowired: false
 
+	# What the handlers code outside a class appends to its events depends on, re-asked by a cache keeping a trace that
+	# fires one (docs/internals/tracing.md#handlers-other-classes-append).
+	-
+		class: OriPhpstan\Nette\NetteTracing\EventHandlerValues
+		arguments:
+			sources: tagged(orisai.nette.tracing.eventHandlerSource)
+		tags:
+			- phpstan.resultCacheValueExtension
+
 	# What PHPStan's result-cache metadata holds about the configuration types depend on (PhpstanConfigSalt).
 	orisai.nette.phpstanConfigSalt:
 		class: OriPhpstan\Nette\Support\PhpstanConfigSalt

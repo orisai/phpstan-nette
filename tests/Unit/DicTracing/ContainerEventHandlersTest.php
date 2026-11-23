@@ -80,6 +80,28 @@ final class ContainerEventHandlersTest extends PHPStanTestCase
 
 	// The handlers the container appends run where the presenter fires the event, bound to the fired arguments; the
 	// compiled container joins the files the facts depend on.
+	public function testTheValueOfTheHandlersNamesWhatTheContainerAppends(): void
+	{
+		$source = new ContainerEventHandlers(
+			new MultiContainerRegistry(self::LOADER),
+			self::createReflectionProvider(),
+		);
+		$presenter = self::createReflectionProvider()->getClass(WiredEventsPresenter::class);
+		$value = $source->handlersValue($presenter, 'onStartup');
+
+		self::assertNotSame($value, $source->handlersValue($presenter, 'onRender'));
+		self::assertNotSame($value, $source->handlersValue($presenter, 'onShutdown'));
+		self::assertNotSame(
+			$source->handlersValue($presenter, 'onShutdown'),
+			$source->handlersValue(self::createReflectionProvider()->getClass(WiredEventsHandler::class), 'onShutdown'),
+		);
+		self::assertSame(
+			'',
+			(new ContainerEventHandlers(new MultiContainerRegistry(null), self::createReflectionProvider()))
+				->handlersValue($presenter, 'onStartup'),
+		);
+	}
+
 	public function testTheHandlersTheContainerAppendsRunWhereThePresenterFiresTheEvent(): void
 	{
 		$root = realpath(__DIR__ . '/Fixtures');

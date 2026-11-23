@@ -98,6 +98,9 @@ final class LatteTraceHooks implements TraceHooks
 	/** @var list<string> */
 	private array $readSet = [];
 
+	/** @var array<string, array{string, string, string}> */
+	private array $valueDependencies = [];
+
 	/** @var array<string, list<array<string, mixed>>> */
 	private array $memo = [];
 
@@ -141,6 +144,14 @@ final class LatteTraceHooks implements TraceHooks
 	public function getReadSet(): array
 	{
 		return $this->readSet;
+	}
+
+	/**
+	 * @return list<array{string, string, string}>
+	 */
+	public function getValueDependencies(): array
+	{
+		return array_values($this->valueDependencies);
 	}
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
@@ -701,6 +712,10 @@ final class LatteTraceHooks implements TraceHooks
 			if (!in_array($file, $this->readSet, true)) {
 				$this->readSet[] = $file;
 			}
+		}
+
+		foreach ($this->events->handlerValues($receiver, $call->name->toString()) as $value) {
+			$this->valueDependencies[$value[0] . "\0" . $value[1]] = $value;
 		}
 
 		return $this->events->handlers($receiver, $call->name->toString());
