@@ -78,7 +78,7 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 - **Dynamic forms: specific names and processors** (owner's direction 2026-11-22, to be refined; pinned as it is by
   `InferenceDynamicFormSnapshotTest`):
-  - `unknownAccess` fires for an unguarded `$form['code']` in the builder of a form whose names come from data
+  - `possiblyNoSuchComponent` (formerly `unknownAccess`) fires for an unguarded `$form['code']` in the builder of a form whose names come from data
     (`DynamicNamesOnly`), not when the shape is also open for a lost-field reason (a dynamic method
     `$form->{'add' . $type}()`, a handle read whose use is not inert: `DynamicForm`), and not in an `onSuccess`
     handler (`Form $form` parameter) of the same form; `getComponent('code')` is not reported anywhere on an open

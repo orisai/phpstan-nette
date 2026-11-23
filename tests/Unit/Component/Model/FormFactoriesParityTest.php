@@ -88,7 +88,7 @@ final class FormFactoriesParityTest extends BaseTestCase
 		$form = new Form();
 		$created = $form->addContainer(0);
 
-		// @phpstan-ignore orisai.nette.forms.unknownAccess
+		// @phpstan-ignore orisai.nette.component.possiblyNoSuchComponent
 		self::assertSame($created, $form->getComponent('0'));
 	}
 
