@@ -133,8 +133,10 @@ runs in between, so `$this->stored = $input; $input->getForm();` still always th
 ### What it does not report
 
 - **`$this`** of the traced body, unless the body itself detaches it (`$this->setParent(null)`): its parent is not known.
-- **A receiver no `new` of the traced body (or of a body it calls) created** — a parameter, a property, a lazily created
-  child (`$this['form']`).
+- **A receiver no `new` of the traced body (or of a body it calls) created** — a parameter, a property, a child added
+  by code the trace does not read. A child a lazy read creates (`$this['form']`) is the object its factory returns,
+  attached to the container reading it; the factory runs where the body reads the child, so a factory attaching
+  nothing leaves a detached container it is read on detached (`LazyReadFixture`).
 - **A closure or arrow-function interior**, relative to the enclosing body's state: it runs at a time the trace does
   not know. Each is traced on its own, so a construction and an access both inside one still report.
 - **The type looked up.** The rule answers "attached to *a* parent". A control attached to a bare

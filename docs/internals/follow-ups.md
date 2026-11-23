@@ -115,6 +115,8 @@ The allowed directions and the rules pinning them are in the [architecture overv
   calls.
 - `offsetUnset()` and `getComponents()` iteration are not modelled for named children in the attachment domain: the
   component tree names a child by its parent and name, which the attachment domain does not read yet (T4 below).
+- The attachment domain runs the tree's lazy read but not its nette/forms model (`FormFactories`): a form factory's
+  `addText()` is still followed, its attach read off the body.
 - `beforeCall()` adds unknown to every escaped component at every call; a call the trace reads to its end and that
   reaches no store could keep it (a summary of what a body can reach).
 ## Component tree
@@ -138,6 +140,13 @@ from T2:
   ([latte.md](latte.md#templatefactory-provided-variables), the merged renderer class) stays, because the receiver
   is the merged class. Lifting it needs Latte to ask the tree per renderer, which the layering forbids today
   (Latte reads only `Component\Shape`): a decision for the owner.
+- From T3: a handler a factory appends to its child runs in the signal step from its own frame, not with the factory
+  run's captures (the child fires it in its own trace; running it in the renderer's needs the child's fire there, or
+  the deferred arm under Tracing); the Latte domain drops the `cmp:` identities of children it does not hold (an
+  opaque call handed one opened the template sets, `IndirectMutator`), and its map of `$this` is open from the start,
+  so no read there certainly throws; a signal of a nested component runs the first level's factory only; the cost of
+  one signal arm per factory was measured on `tests/Unit` only (+2 % for the build), not on an application with
+  large factories.
 - Known gaps from T1: a joined name in one argument (`getComponent('a-b')`) is not split by the trace (the per-class
   answer splits the path); `getComponents()` iteration is not modelled; a class's own map is open after its
   constructor (`LATER`), so a name with no factory is `maybe`, never `never`, until lifecycle paths close it (T5).
@@ -151,11 +160,6 @@ from T2:
 
 Next, in order:
 
-- **T3 — the lazy read enters factories in the Latte and attachment domains.** Both domains embed
-  `ComponentTreeState` in their own state and run `ComponentTreeTraceHooks`' lazy read (the `callsBack()` factory), so
-  what a `createComponent<Name>()` does to the renderer's template, or to a component it attaches, is read where the
-  child is read. Cost risk: every lazy read then traces a factory body; measure on the fixture corpus and the
-  reference application before shipping.
 - **T4 — named children in the attachment domain.** `offsetUnset()`, `getComponents()` and a child read back by name
   (`$this['x']` after `$this['x'] = $c`) from the tree's identities.
 - **T5 — existence on the tree.** The existence rules move to the tree's presence under `orisai.nette.component.*`, the

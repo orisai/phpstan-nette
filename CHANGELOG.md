@@ -52,6 +52,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   concrete replicator, the children a generated factory's or a builder's form gets in the factory), with or without
   Forms, and nette/forms' factories (`addText()` … `addContainer()`, `addProtection()`) read from a tested model, so the
   later fields of a large form keep their class; the type a read had before is only narrowed
+- Latte: a `createComponent<Name>()` factory runs where the presenter or control reads the component (`$this['grid']`,
+  `getComponent()`), once per path, and in the signal step, so the template variables and filters it sets are defined
+  on the paths reading the component before the render
+- Components: a lazy read runs the component's factory in the attachment check too: the child it returns is attached,
+  and a control read lazily stays detached when its factory attaches nothing, which is reported as certain
 - Latte: a handler another class appends to a component's event (`$grid->onReload[] = …` in a presenter's
   `createComponent*()`, `$this['grid']->onAfterSuccess[] = [$this, 'refresh']`) runs where the component fires the
   event, as a possible arm, so a template variable it assigns is possibly, not certainly, undefined
@@ -139,6 +144,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   every `EventHandlerSource` answers a value of what it may answer (`handlersValue()`), which the facts of a class
   firing the event depend on through `NetteTracing\EventHandlerValues`, so an append appearing, going away or reaching
   another class in a file the facts did not read reaches a warm run
+- Components: the component tree's operations are `NetteTracing\ComponentTree\ComponentTreeModel`, which the tree, Latte
+  and attachment domains run on the tree their states carry (`ComponentTreeHolder`); the Latte salt covers
+  `src/Component/Model`
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included
