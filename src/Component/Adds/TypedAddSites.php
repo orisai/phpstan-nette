@@ -44,6 +44,9 @@ final class TypedAddSites
 	/** @var array<string, true> */
 	private array $profiled = [];
 
+	/** @var array<string, true> */
+	private array $pending = [];
+
 	// The sites of the facts a file keeps, for a receiver the methods called on it where PHPStan's types of it decide
 	// what the call runs, and the classes the file's data profiles already.
 
@@ -58,6 +61,7 @@ final class TypedAddSites
 		$this->wanted = [];
 		$this->methods = $methods;
 		$this->profiled = [];
+		$this->pending = [];
 		foreach ($profiled as $className) {
 			$this->profiled[$className] = true;
 		}
@@ -87,6 +91,23 @@ final class TypedAddSites
 		}
 
 		$this->profiled[$className] = true;
+
+		return true;
+	}
+
+	// Whether a read pending on the class is the first of this analysis of the file, whose data then carries the class's
+	// pending profile; a file analysed again in the same process sends it again.
+	public function firstPending(string $file, string $className): bool
+	{
+		if ($file !== $this->file) {
+			return true;
+		}
+
+		if (isset($this->pending[$className])) {
+			return false;
+		}
+
+		$this->pending[$className] = true;
 
 		return true;
 	}

@@ -209,6 +209,7 @@ services:
 			children: @orisai.nette.component.children
 			packageType: @orisai.nette.packageType
 			adds: @orisai.nette.component.adds
+			sites: @orisai.nette.component.typedAddSites
 		autowired: false
 
 	-

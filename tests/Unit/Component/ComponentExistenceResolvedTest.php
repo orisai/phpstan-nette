@@ -25,6 +25,19 @@ final class ComponentExistenceResolvedTest extends ComponentExistenceRuleTest
 
 	public function testTheJudgementReflectsNothing(): void
 	{
+		$this->assertJudgedWithoutReflection();
+	}
+
+	// The process analysed the fixtures before (the parent's tests run in it too): their workers send the pending
+	// profiles again.
+	public function testTheJudgementReflectsNothingWhenTheFilesAreAnalysedAgain(): void
+	{
+		$this->assertJudgedWithoutReflection();
+		$this->assertJudgedWithoutReflection();
+	}
+
+	private function assertJudgedWithoutReflection(): void
+	{
 		$adds = self::getContainer()->getService('orisai.nette.component.adds');
 		assert($adds instanceof ComponentAdds);
 		$files = glob(self::Fixtures . '/*.php');
