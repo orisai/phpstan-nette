@@ -47,7 +47,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
   (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
-- Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a class
+- Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
   default `$throw`, access to a parent that is not attached yet (`link()`, `redirect()`, `flashMessage()` and the
   other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,
@@ -152,8 +152,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: the syntactic facts of outside adds keep at most 16 origins per value, which shrinks the cached
   facts of a file reassigning a value in a loop of calls (183 MB to 2.3 MB on the library's own sources)
 - Components: a worker sends to the end-of-run judgement of outside adds only the facts of its file that may give a
-  reason and the types of their sites, keeps what it extracts of a PHP file under its content hash, and a run analysing
-  every file reads no syntactic index; the judgement is never replayed by `reuseCollectedDataRuleErrors`
+  reason, resolved with the profiles of the classes they name, keeps what it extracts of a PHP file under its content
+  hash, and a run analysing every file reads no syntactic index; the judgement is then set membership, typing no fact
+  and reflecting no class, and is replayed by `reuseCollectedDataRuleErrors` only where it read nothing else
 - Components: the attachment domain reads nette/forms from the tested model (`Component\Model\FormFactories`) as the
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a

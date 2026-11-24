@@ -632,7 +632,8 @@ dumpComponentAdds(HomePresenter::class, 'grid');
 ```
 
 `dumpComponentAdds(Foo::class, 'name')` lists everything that may add a child of the name to an object of the class
-after its constructor (`orisai.nette.component.addsDump`), one reason per line with the site's indexed fact. A
+after its constructor (`orisai.nette.component.addsDump`), one reason per line with the site's indexed fact; of a class
+that is no container it says so, as nothing can add a child to it. A
 `possiblyNoSuchComponent` tip names at most three; the dump names all of them, so you can see which code keeps a read
 from being certain.
 

@@ -335,7 +335,26 @@ fact whose answer needs the other files — a constructor's parameter, `$this` o
 constructor's call that may pass a value to a constructor whose facts the run reads), the types of their sites only, and
 of each declaration only the methods a judgement asks about (`createComponent*()`, the methods of its own class a sent
 call names); a file with none of them sends an empty array, which tells the end of the run it was analysed. Each
-distinct fact is judged once per worker. A reading file is therefore not analysed again when
+distinct fact is judged once per worker.
+
+The end of the run judges those facts without typing a fact or reflecting a class: a read is pending only on a
+container, so a fact whose value is no object of one (a trait, a final class that is no container) is not sent, and
+`dumpComponentAdds()` of a class that is no container says so in the analysis. For every sent fact the worker resolves
+what the judgement asks (`ComponentAdds::resolvedOf()`): whether its value may be any object, the classes it may be an
+object of (a union by its members, a type resolved late by what it resolves to, `ClassProfiles`), the name an add adds,
+the code a hand's call runs with whether the parameter at its position may take an object and of which classes, and
+it profiles each class named — its name, whether it is an interface, final by keyword, a trait or a container, and its
+ancestors that are containers (`ClassProfiles::of()`; an anonymous class is unknown, as it is to the end of the run).
+The site collector profiles the classes PHPStan types a site as, and for a call on a receiver the syntax cannot type
+what the method of each class runs; the worker of a pending read sends the container's profile with every ancestor,
+its ancestors outside first-party code and what each of its methods runs (`PendingClassCollector`), and the worker of
+a container's file what a subclass reason needs of it. ObjectType::isSuperTypeOf() asks of two classes only these
+(`ClassProfiles::related()`, `isA()`), so a judgement is set membership over strings, and a pair reads only the facts
+whose typed sites or values name a class related to its class (`ComponentAdds::candidatesOf()`). A fact the worker
+could not resolve (a constructor's parameter, `$this` of a trait, a type ClassProfiles cannot describe) and a file no
+worker analysed are judged by reflection as before (`JudgementStatistics` counts the facts typed and the classes
+reflected; `ComponentExistenceResolvedTest` pins both at zero over the existence fixtures). What a worker sends is
+one string per file (`Packed`: JSON, serialised where a name is not valid UTF-8). A reading file is therefore not analysed again when
 an add appears, changes or goes away elsewhere: its entry comes from the result cache and is judged anew
 (`ComponentAddsInvalidationTest`); `ComponentAddValues` is deleted. The tree's answer still depends on the files it read
 (`ComponentTreeValueExtension`). Line ignores, `ignoreErrors` and baselines apply to these findings as to any
@@ -384,9 +403,10 @@ A finding is certain only where no fact of either tier gives a reason and the tr
 after the constructor, is that no path holds the child. A run of some files judges the others from their syntax, which
 gives a superset of their typed reasons: it is never wrong, at most less certain than a run of all. A run with internal
 errors skips `CollectedDataNode` rules, so these findings are missing from a run that already failed. With PHPStan's
-`reuseCollectedDataRuleErrors` toggle (off by default) a judgement is never reused: besides its collected data it reads
-reflection of classes whose files may change without changing that data (a parameter's type, a property's) and the
-files the run did not analyse, so it tracks `RerunValueExtension` whenever it judges anything.
+`reuseCollectedDataRuleErrors` toggle (off by default) a judgement is reused only where it read nothing but its
+collected data: one that typed a fact, reflected a class or read a file from the index tracks `RerunValueExtension`.
+What the workers resolved changes with the files it was resolved from, which PHPStan analyses again when a class
+they reflected changes.
 
 `constantExistenceCheck` follows: `isset($this['nope'])` where nothing can add `nope` never holds.
 
@@ -440,6 +460,17 @@ classes, read as vendor code there) the judgement's data is 1.29 MB and 0.53 MB 
 The consumer application's declarations alone, one line each, are 0.38 MB (computed from its collected data); what
 its workers keep of its facts is measured by a run of it. Findings and tips are the same cold, warm and with empty
 caches, on both corpora.
+
+The application kept about 5,100 hands its tests make of objects to PHPUnit and other vendor code, and 312923b typed
+each of them at the end of the run, reflecting what their origins name in the main process (warm 14.9–15.0 s for
+417c187's 9.6–10.2 s); 4d75fbe resolves them in the workers. The generated application with 1,000 PHPUnit tests
+added (presenters, controls and services from `getByType()` and `getService()` handed to asserts, mocks, controls
+handing `$this` to a Latte chain) and 25 reads pending in 10 files, measured the same way: warm 3.52–3.64 s with
+417c187, 4.65–4.76 s with 312923b and 3.41–3.44 s with 4d75fbe, the main process peaking at 376, 451 and 363 MB; cold
+13.31–13.61 s, 14.43–15.01 s and 13.13–14.82 s, at 376, 469 and 390 MB. The judgement took 1.49 s with 312923b,
+typing 3,159 facts and reflecting the classes of 25 judgements, and takes 58 ms with 4d75fbe (28 ms of it reading
+the collected data), typing none and reflecting none: 127 facts judged of 543 candidates. The collected data of the
+judgement is 4.1 MB there (2.5 MB with 312923b, which judged by reflection what it did not send).
 
 ### Reads in templates
 
