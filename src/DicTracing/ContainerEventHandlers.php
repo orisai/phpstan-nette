@@ -68,7 +68,7 @@ final class ContainerEventHandlers implements EventHandlerSource
 		$files = [];
 		foreach ($this->registry->getContainerFilesByProfile() as $profile => $file) {
 			foreach ($this->appends($file) as $produced => $appends) {
-				if (!$this->produces($produced, $class)) {
+				if (!$this->produces($produced, $class->getName())) {
 					continue;
 				}
 
@@ -101,7 +101,7 @@ final class ContainerEventHandlers implements EventHandlerSource
 		return new AppendedHandlers($handlers, $files);
 	}
 
-	public function handlersValue(ClassReflection $class, string $event): string
+	public function handlersValue(string $className, string $event): string
 	{
 		if (!$this->registry->isActive()) {
 			return '';
@@ -110,7 +110,7 @@ final class ContainerEventHandlers implements EventHandlerSource
 		$matched = [];
 		foreach ($this->registry->getContainerFilesByProfile() as $profile => $file) {
 			foreach ($this->appends($file) as $produced => $appends) {
-				if (!$this->produces($produced, $class)) {
+				if (!$this->produces($produced, $className)) {
 					continue;
 				}
 
@@ -127,14 +127,25 @@ final class ContainerEventHandlers implements EventHandlerSource
 	}
 
 	// The class a factory of the container creates is the traced class or a subclass of it.
-	private function produces(string $produced, ClassReflection $class): bool
+	private function produces(string $produced, string $className): bool
 	{
-		if ($produced === strtolower($class->getName())) {
+		$className = strtolower($className);
+		if ($produced === $className) {
 			return true;
 		}
 
-		return $this->reflectionProvider->hasClass($produced)
-			&& $this->reflectionProvider->getClass($produced)->isSubclassOfClass($class);
+		if (!$this->reflectionProvider->hasClass($produced)) {
+			return false;
+		}
+
+		$class = $this->reflectionProvider->getClass($produced);
+		foreach ([...$class->getParentClassesNames(), ...$class->getNativeReflection()->getInterfaceNames()] as $name) {
+			if (strtolower($name) === $className) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

@@ -4,12 +4,15 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\Events;
 
 use OriPhpstan\Nette\Component\Tracing\Events\CrossClassEventHandlers;
 use OriPhpstan\Nette\Component\Tracing\Events\EventAppendIndex;
+use OriPhpstan\Nette\Component\Tracing\Events\ResolvedAppendStore;
 use OriPhpstan\Nette\Component\Tracing\TracedComponentChildren;
+use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PHPStan\Cache\Cache;
+use PHPStan\Cache\MemoryCacheStorage;
 use PHPStan\File\FileFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
@@ -96,15 +99,40 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 
 	public function testTheValueOfTheHandlersNamesTheAppendsReachingTheClass(): void
 	{
-		$provider = self::createReflectionProvider();
-		$grid = $provider->getClass(AppendsGrid::class);
+		$grid = AppendsGrid::class;
 		$value = self::source()->handlersValue($grid, 'onReload');
 
 		self::assertSame($value, self::source()->handlersValue($grid, 'onReload'));
 		self::assertNotSame($value, self::source()->handlersValue($grid, 'onMissing'));
 		self::assertSame(
 			self::source()->handlersValue($grid, 'onMissing'),
-			self::source()->handlersValue($provider->getClass(AppendsPresenter::class), 'onReload'),
+			self::source()->handlersValue(AppendsPresenter::class, 'onReload'),
+		);
+	}
+
+	// A run after the one resolving the appends serves the kept classes: the same value, no tree traced.
+	public function testAKeptResolutionTracesNoTree(): void
+	{
+		$cache = new Cache(new MemoryCacheStorage());
+		$grid = AppendsGrid::class;
+		$cold = self::countingChildren();
+		$value = self::source(null, null, $cold, $cache)->handlersValue($grid, 'onReload');
+		$warm = self::countingChildren();
+
+		self::assertGreaterThan(0, $cold->count);
+		self::assertSame($value, self::source(null, null, $warm, $cache)->handlersValue($grid, 'onReload'));
+		self::assertSame(0, $warm->count);
+	}
+
+	private static function countingChildren(): CountingComponentChildren
+	{
+		$root = realpath(__DIR__ . '/Fixtures');
+		self::assertNotFalse($root);
+		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
+		assert($parser instanceof Parser);
+
+		return new CountingComponentChildren(
+			new TracedComponentChildren(self::createReflectionProvider(), new MethodSummaries($parser), [$root]),
 		);
 	}
 
@@ -147,7 +175,12 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		);
 	}
 
-	private static function source(?string $root = null, ?MethodSummaries $summaries = null): CrossClassEventHandlers
+	private static function source(
+		?string $root = null,
+		?MethodSummaries $summaries = null,
+		?ComponentChildren $children = null,
+		?Cache $cache = null
+	): CrossClassEventHandlers
 	{
 		$root = realpath($root ?? __DIR__ . '/Fixtures');
 		self::assertNotFalse($root);
@@ -158,9 +191,10 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 
 		return new CrossClassEventHandlers(
 			self::index($root),
-			new TracedComponentChildren($provider, $summaries, [$root]),
+			$children ?? new TracedComponentChildren($provider, $summaries, [$root]),
 			$summaries,
 			$provider,
+			new ResolvedAppendStore($cache ?? new Cache(new MemoryCacheStorage()), $provider),
 		);
 	}
 

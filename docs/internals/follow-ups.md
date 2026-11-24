@@ -193,14 +193,15 @@ Next, in order:
   - an append inside a closure of a method, through a variable assigned from another variable more than three hops
     away, or to an object whose origin is none of those recorded (an array element, a call on a local of unknown type)
     is not recorded.
-  - the value of the facts of a class firing an event (`EventHandlerValues`) is computed in the coordinator when the
-    kept facts are validated, before the workers fork: each append whose declared origins do not relate to the firing
-    class reflects its appending class and traces that class's tree for a child origin. On a generated application of
-    150 presenters appending to their grids' `onReload` this took 310 ms and 54 MB of the coordinator's memory at the
-    fork (every worker inherits it; worker peak 130 → 154 MB) where c0912cc spent none. Keeping the classes each
-    append's object may be, with the files they were read from and their hashes, across runs (validated like the
-    facts' read set) would leave a warm validation reading files only; it is a new kept answer whose completeness
-    rests on the tree's read files, as `ComponentTreeValueExtension` already does — a decision for the owner.
+  - the classes of an append kept across runs (`ResolvedAppendStore`) are as complete as the files they record: a
+    PHPDoc type a declaration reads from a file other than its class's hierarchy and type alias imports (a constant's
+    value, a type the configuration defines is salted) is not one of them.
+- **Values the coordinator recomputes on a fully warm run.** PHPStan re-asks every value a kept result recorded before
+  it forks. `ComponentAddValues` reflects the class judged, its candidate subclasses and the classes the facts name on
+  every such run: on the generated application measured in tracing.md (15 judged reads) 47 ms before the appends' classes were kept and
+  91–106 ms after, as the reflection the event values used to do no longer warms it; keeping the answer would need its
+  dependencies over the whole adds index. The DI bridge reads each compiled container once per process (about 8 ms for
+  the four containers of a consumer application) and reflects the few classes its setups append to. Neither is kept.
 
 - **Per-field presence carried by a value** (design note for ruling R3 2026-11-22, open; also wanted by another
   package for ORM entities whose select filter narrows which properties are loaded). A *record value*: a value with

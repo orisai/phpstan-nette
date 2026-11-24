@@ -86,14 +86,14 @@ final class ContainerEventHandlersTest extends PHPStanTestCase
 			new MultiContainerRegistry(self::LOADER),
 			self::createReflectionProvider(),
 		);
-		$presenter = self::createReflectionProvider()->getClass(WiredEventsPresenter::class);
+		$presenter = WiredEventsPresenter::class;
 		$value = $source->handlersValue($presenter, 'onStartup');
 
 		self::assertNotSame($value, $source->handlersValue($presenter, 'onRender'));
 		self::assertNotSame($value, $source->handlersValue($presenter, 'onShutdown'));
 		self::assertNotSame(
 			$source->handlersValue($presenter, 'onShutdown'),
-			$source->handlersValue(self::createReflectionProvider()->getClass(WiredEventsHandler::class), 'onShutdown'),
+			$source->handlersValue(WiredEventsHandler::class, 'onShutdown'),
 		);
 		self::assertSame(
 			'',
