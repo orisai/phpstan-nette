@@ -63,7 +63,7 @@ use const DIRECTORY_SEPARATOR;
  * @phpstan-type Passed array{string, list<string>}
  * @phpstan-type Passes array{'=', string, array<int, array<string, Value|null>>}|array{'static', string}|array{'any'}
  * @phpstan-type Ref array{string, int, string, string, list<string>}
- * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool}
+ * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: Value}
  * @phpstan-type PendingProfile array{Profile, bool, list<string>, array<string, MethodSummary>}
  * @phpstan-type SubclassProfile array{list<string>, list<string>, bool}
  * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null, 2?: Resolved}|string>, list<list<list<string>>>|null, list<Resolved|null>|null}
@@ -155,6 +155,11 @@ final class ComponentAdds implements ChildAdds
 
 	private ?string $traitUser = null;
 
+	private bool $typedContext = false;
+
+	/** @var array<string, array{list<Type>, list<string>}> */
+	private array $typedValues = [];
+
 	/** @var array<string, Resolved> */
 	private array $joined = [];
 
@@ -215,6 +220,7 @@ final class ComponentAdds implements ChildAdds
 		$adds->refs = null;
 		$adds->passedValues = [];
 		$adds->traitUser = null;
+		$adds->typedValues = [];
 		$adds->joined = [];
 		$adds->source = $facts;
 		$adds->hierarchy = null;
@@ -333,6 +339,15 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		$described = $value === null ? null : $this->described($value, $profiles);
+		$typedDescribed = null;
+		if ($described !== null && self::hasUntyped($add)) {
+			try {
+				$typedDescribed = $this->described($this->typedValueOf($add), $profiles);
+			} catch (NeedsEveryFile $e) {
+				// The syntax's value stands where the typed one needs other files.
+			}
+		}
+
 		$owner = $add->getClass();
 		$traited = $this->project
 			&& $owner !== null
@@ -341,6 +356,10 @@ final class ComponentAdds implements ChildAdds
 		$resolved = $described === null
 			? [false, [], [], null, false, [], false, [], null, true, $traited]
 			: [$described[0], $described[1], $described[2], null, false, [], false, $refs, null, false, $traited];
+		if ($typedDescribed !== null && $typedDescribed !== $described) {
+			$resolved[11] = $typedDescribed;
+		}
+
 		if ($add->getKind() === ComponentAdd::ADD) {
 			$resolved[3] = $this->nameOf($add->getName(), $add->getClass());
 			$resolved[4] = $add->getMember() === '__construct'
@@ -579,6 +598,17 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		return array_filter($resolutions, static fn (array $facts): bool => $facts !== []);
+	}
+
+	private static function hasUntyped(ComponentAdd $add): bool
+	{
+		foreach ($add->getOrigins() as $origin) {
+			if (in_array('untyped', $origin, true)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public static function factKey(ComponentAdd $add): string
@@ -1276,7 +1306,7 @@ final class ComponentAdds implements ChildAdds
 				&& $owner !== null
 				&& ($owner === $profile[0] || in_array(strtolower($owner), $profile[2], true))
 			)
-			|| !$this->resolvedSitesAdd($index, $at, $add, $className, $profile)
+			|| !$this->resolvedSitesAdd($index, $at, $add, $resolved, $className, $profile)
 			|| !$this->resolvedMayBe($resolved, $className, $profile)
 		) {
 			return null;
@@ -1319,7 +1349,7 @@ final class ComponentAdds implements ChildAdds
 			throw new NeedsReflection();
 		}
 
-		foreach ($this->resolvedCallees($index, $at, $add, $callees, $className, $profile) as $targets) {
+		foreach ($this->resolvedCallees($index, $at, $add, $resolved, $callees, $className, $profile) as $targets) {
 			$reason = $this->resolvedHandedTo($add, $resolved, $targets, $name, $className, $profile, $methods);
 			if ($reason !== null) {
 				return $known || $this->resolvedMayBe($resolved, $className, $profile) ? $reason : null;
@@ -1488,11 +1518,16 @@ final class ComponentAdds implements ChildAdds
 	/**
 	 * @param list<string>|string|null $type
 	 * @param Profile $profile
+	 * @param Resolved $resolved
 	 */
-	private function resolvedTypedMayBe($type, string $className, array $profile): bool
+	private function resolvedTypedMayBe($type, string $className, array $profile, array $resolved): bool
 	{
 		if ($type === TypedAddSites::UNRELATED) {
 			return false;
+		}
+
+		if ($type === null && isset($resolved[11])) {
+			return $this->valueMayBe($resolved[11], $className, $profile);
 		}
 
 		if (!is_array($type)) {
@@ -1509,9 +1544,17 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
+	 * @param Resolved $resolved
 	 * @param Profile $profile
 	 */
-	private function resolvedSitesAdd(int $index, int $at, ComponentAdd $add, string $className, array $profile): bool
+	private function resolvedSitesAdd(
+		int $index,
+		int $at,
+		ComponentAdd $add,
+		array $resolved,
+		string $className,
+		array $profile
+	): bool
 	{
 		$sites = $this->sitesAt($index, $at);
 		if ($sites === null || $sites === []) {
@@ -1525,7 +1568,7 @@ final class ComponentAdds implements ChildAdds
 				if (
 					$type !== null
 					&& (
-						($key[0] === 'r' && !$this->resolvedTypedMayBe($type[0], $className, $profile))
+						($key[0] === 'r' && !$this->resolvedTypedMayBe($type[0], $className, $profile, $resolved))
 						|| ($key[0] === 'v' && !$type[1])
 					)
 				) {
@@ -1544,6 +1587,7 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
+	 * @param Resolved $resolved
 	 * @param list<array{string, Accepts}> $callees
 	 * @param Profile $profile
 	 * @return list<list<array{string, Accepts}>>
@@ -1552,6 +1596,7 @@ final class ComponentAdds implements ChildAdds
 		int $index,
 		int $at,
 		ComponentAdd $add,
+		array $resolved,
 		array $callees,
 		string $className,
 		array $profile
@@ -1572,7 +1617,7 @@ final class ComponentAdds implements ChildAdds
 					continue;
 				}
 
-				if ($key[0] === 'a' && !$this->resolvedTypedMayBe($type[0], $className, $profile)) {
+				if ($key[0] === 'a' && !$this->resolvedTypedMayBe($type[0], $className, $profile, $resolved)) {
 					continue 2;
 				}
 
@@ -2015,7 +2060,7 @@ final class ComponentAdds implements ChildAdds
 				if (
 					$type !== null
 					&& (
-						($key[0] === 'r' && !$this->typedMayBe($type[0], $object))
+						($key[0] === 'r' && !$this->typedMayBe($type[0], $object, $add))
 						|| ($key[0] === 'v' && !$type[1])
 					)
 				) {
@@ -2059,7 +2104,7 @@ final class ComponentAdds implements ChildAdds
 					continue;
 				}
 
-				if ($key[0] === 'a' && !$this->typedMayBe($type[0], $object)) {
+				if ($key[0] === 'a' && !$this->typedMayBe($type[0], $object, $add)) {
 					$complete = false;
 
 					continue 2;
@@ -2090,10 +2135,14 @@ final class ComponentAdds implements ChildAdds
 	/**
 	 * @param list<string>|string|null $type
 	 */
-	private function typedMayBe($type, ObjectType $object): bool
+	private function typedMayBe($type, ObjectType $object, ComponentAdd $add): bool
 	{
 		if ($type === TypedAddSites::UNRELATED) {
 			return false;
+		}
+
+		if ($type === null && self::hasUntyped($add)) {
+			return $this->mayBe($this->typedValueOf($add), $object);
 		}
 
 		return !is_array($type) || $this->mayBeAny($type, $object);
@@ -2122,11 +2171,37 @@ final class ComponentAdds implements ChildAdds
 				: (new ObjectType(IComponent::class))->isSuperTypeOf($type)->yes();
 		}
 
+		if ($kind === 'untyped' && $this->typedContext) {
+			return false;
+		}
+
 		$owner = $add->getClass();
 
 		return $owner !== null
 			&& $this->reflectionProvider->hasClass($owner)
 			&& $this->reflectionProvider->getClass($owner)->is(IComponent::class);
+	}
+
+	// The value of a fact where PHPStan types its site as a variable holding `mixed`, whose origins the syntax follows:
+	// an untyped parameter there is what the callers pass, produced by no component of the body, which is no component
+	// context for the types (ruling of 2026-11-24); the syntax alone cannot tell it from a value it lost.
+
+	/**
+	 * @return array{list<Type>, list<string>}
+	 */
+	private function typedValueOf(ComponentAdd $add): array
+	{
+		$key = self::factKey($add);
+		if (isset($this->typedValues[$key])) {
+			return $this->typedValues[$key];
+		}
+
+		$this->typedContext = true;
+		try {
+			return $this->typedValues[$key] = $this->typeOf($add);
+		} finally {
+			$this->typedContext = false;
+		}
 	}
 
 	/**

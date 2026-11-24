@@ -1015,12 +1015,21 @@ final class ComponentAddExtractor
 			foreach ($function->getParams() as $position => $param) {
 				if ($param->var instanceof Variable && $param->var->name === $name) {
 					$typeOrigins = $context->typeOrigins($param->type);
-					$origins = self::union(
-						$origins,
-						$constructor && !$param->variadic && !$param->byRef
-							? self::wrapped('param', [(string) $position], $typeOrigins)
-							: $typeOrigins,
-					);
+					if ($constructor && !$param->variadic && !$param->byRef) {
+						$typeOrigins = self::wrapped('param', [(string) $position], $typeOrigins);
+					} elseif (
+						!$param->variadic
+						&& !$param->byRef
+						&& (
+							$param->type === null
+							|| ($param->type instanceof Identifier && $param->type->toLowerString() === 'mixed')
+						)
+					) {
+						// What the callers pass, no value of a component of this body (ComponentAdds::componentContext()).
+						$typeOrigins = [['untyped']];
+					}
+
+					$origins = self::union($origins, $typeOrigins);
 				}
 			}
 

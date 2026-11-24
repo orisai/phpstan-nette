@@ -75,7 +75,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `orisai.nette.component.shapeInvalidComponentName`)
 - Components: what first-party code may add to a component is judged at the end of the run, over the facts of every
   analysed file typed by PHPStan (the others' from their syntax), so an add appearing elsewhere does not re-analyse
-  the reading file; an untyped value outside component context is no container, a call on an untyped receiver
+  the reading file; an untyped value outside component context (an untyped parameter included) is no container, a
+  call on an untyped receiver
   counts only where the class has the method, a call runs what the class PHPStan types its receiver as declares,
   reading a property or describing an object through reflection adds nothing, and nor do nette/* magic methods and
   the library's own runtime models

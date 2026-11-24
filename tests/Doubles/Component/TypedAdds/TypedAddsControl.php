@@ -29,6 +29,22 @@ final class TypedAddsControl extends Control
 		}
 	}
 
+	/**
+	 * @param mixed $id
+	 */
+	public function handleRemove($id): void
+	{
+		$this->sheet->setValue($id);
+	}
+
+	/**
+	 * @param mixed $parent
+	 */
+	public function attachTo($parent): void
+	{
+		$parent['outside'] = new Control();
+	}
+
 	public function addThroughUntyped(): void
 	{
 		$this->find()->addComponent(new Control(), 'outside');
