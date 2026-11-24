@@ -164,7 +164,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   judgement that still has to reflect declares a value no two runs share before its first lookup; a parameter of
   `callable` or of a template type is described for it too (an invokable profile, the template's bound)
 - Components: a container's pending profile is sent in every analysis of a file, not once per process, so a process
-  analysing a file again (a test) judges it without reflection
+  analysing a file again (a test) judges it without reflection; a template read is reported once per analysis of its
+  template, not once per process
 - Components: the attachment domain reads nette/forms from the tested model (`Component\Model\FormFactories`) as the
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a
