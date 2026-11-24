@@ -36,8 +36,9 @@ use const PHP_VERSION;
 // `offsetSet()`, an element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a
 // dynamic method call and a callable array that may name either, each with the name it adds (a literal, a class
 // constant, or none) and the origins its receiver may come from; and every call handing a value that may be an object
-// to another function, method or constructor, which may be code the index does not read. Kept in one cache entry, each
-// file's facts under its content hash, so a worker and a warm run parse no file.
+// to another function, method or constructor, which may be code the index does not read. The facts of a file a run
+// analyses its worker reads from the file's own syntax tree (TypedAddsCollector); those of every other file are read
+// here on demand, at the end of the run, and kept in one cache entry, each file's facts under its content hash.
 final class ComponentAddIndex implements AddFacts
 {
 
@@ -58,9 +59,6 @@ final class ComponentAddIndex implements AddFacts
 
 	/** @var array<string, Entry>|null */
 	private ?array $stored = null;
-
-	/** @var array<string, Entry> */
-	private array $read = [];
 
 	/** @var array<string, Entry>|null */
 	private ?array $entries = null;
@@ -84,33 +82,6 @@ final class ComponentAddIndex implements AddFacts
 		sort($extensions);
 		$this->identity = self::FORMAT_VERSION . '|' . ($phpVersion === null ? '' : $phpVersion->getVersionId()) . '|'
 			. PHP_VERSION . '|' . sha1(implode(',', $extensions));
-	}
-
-	// The facts of a file computed while its parse is at hand, kept until the index is persisted.
-	public function prime(string $file): void
-	{
-		if (!isset($this->read[$file])) {
-			$entry = $this->entryOf($file, true);
-			if ($entry !== null) {
-				$this->read[$file] = $entry;
-			}
-		}
-	}
-
-	// The facts of every file read written for the workers and later runs, none kept in this process; a file the pass
-	// did not read keeps what is stored for its content, or is read by the first process needing it.
-	public function persist(): void
-	{
-		$entries = [];
-		foreach ($this->files() as $file) {
-			$entry = $this->read[$file] ?? $this->entryOf($file, false);
-			if ($entry !== null) {
-				$entries[$file] = $entry;
-			}
-		}
-
-		$this->store($entries);
-		$this->release();
 	}
 
 	/**
@@ -199,7 +170,6 @@ final class ComponentAddIndex implements AddFacts
 	public function release(): void
 	{
 		$this->stored = null;
-		$this->read = [];
 		$this->entries = null;
 	}
 
@@ -211,7 +181,7 @@ final class ComponentAddIndex implements AddFacts
 		if ($this->entries === null) {
 			$entries = [];
 			foreach ($this->files() as $file) {
-				$entry = $this->read[$file] ?? $this->entryOf($file, true);
+				$entry = $this->entryOf($file, true);
 				if ($entry !== null) {
 					$entries[$file] = $entry;
 				}
@@ -220,7 +190,6 @@ final class ComponentAddIndex implements AddFacts
 			$this->store($entries);
 			$this->entries = $entries;
 			$this->stored = null;
-			$this->read = [];
 		}
 
 		return $this->entries;
