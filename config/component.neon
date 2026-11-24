@@ -102,14 +102,6 @@ services:
 			parser: @orisai.nette.tracing.sharedRichParser
 		autowired: false
 
-	-
-		class: OriPhpstan\Nette\Component\Adds\ComponentAddsReader
-		arguments:
-			index: @orisai.nette.component.addIndex
-		tags:
-			- orisai.nette.firstPartyFileReader
-		autowired: false
-
 	# The facts of each analysed file, read by its worker from the file's own syntax tree, and the types PHPStan gives the
 	# expressions they were read from (docs/internals/component.md).
 	orisai.nette.component.typedAddSites:
