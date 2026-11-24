@@ -217,6 +217,11 @@ final class ComponentAddIndex implements AddFacts
 		return $entries;
 	}
 
+	public function traitResolutionsOf(string $file, string $key): array
+	{
+		return [];
+	}
+
 	// Forgets the facts read in this process.
 	public function release(): void
 	{
