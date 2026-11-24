@@ -11,7 +11,7 @@ use function strpos;
 
 // What may add a child to an object of a class, in a project: an add or a hand-over counts only where the receiver or
 // the handed value may be of the class by its type, typed to the end of a call chain and through several assignments
-// (Chained, Assigned); a nette/* method adds nothing (Flashed); a constructor's parameter is what its calls pass (Passed,
+// (Chained, Assigned, a static property and a list of numbers included); a nette/* method adds nothing (Flashed); a constructor's parameter is what its calls pass (Passed,
 // not Unpassed); a value of a declared type that may be the class (Handed) and an untyped one handed to unread code
 // count.
 final class ComponentAddsReasonsSpawnTest extends BaseTestCase
@@ -82,6 +82,9 @@ use Tests\OriPhpstan\Nette\Doubles\Component\Adds\VendorSheet;
 final class ReasonUser
 {
 
+	/** @var array<string, int> */
+	private static array $cache = [];
+
 	public function chained(ChainedPresenter $presenter): void
 	{
 		$grid = new ReasonGrid();
@@ -98,8 +101,11 @@ final class ReasonUser
 		$rows = $sheet->rows();
 		$first = $rows[0];
 		$copy = $first;
+		$column = 1;
 		foreach ($copy as $value) {
 			$sheet->setValue($value);
+			$sheet->setValue([$column++, 1]);
+			self::$cache[$value] = $column;
 		}
 
 		$presenter->getName();
