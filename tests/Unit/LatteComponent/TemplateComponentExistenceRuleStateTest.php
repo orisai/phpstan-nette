@@ -8,12 +8,15 @@ use PHPStan\Analyser\ScopeFactory;
 use PHPStan\Node\FileNode;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionProperty;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function dirname;
 
 // A read is reported once per analysis of its template, however many contexts reach it; a process analysing the same
 // template again (a test, the fixer) reports it again.
 final class TemplateComponentExistenceRuleStateTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testEveryAnalysisOfAFileStartsWithNothingReported(): void
 	{
