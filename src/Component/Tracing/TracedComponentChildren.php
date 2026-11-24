@@ -262,12 +262,13 @@ final class TracedComponentChildren implements ComponentChildren
 	 */
 	private function traced(ClassReflection $class, array $segments, array &$files): ?ComponentTreeState
 	{
+		$hooks = new ComponentTreeTraceHooks($this->reflectionProvider, $this->nette);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
 			$this->calls,
 			$this->boundary,
-			new ComponentTreeTraceHooks($this->reflectionProvider, $this->nette),
+			$hooks,
 			$class,
 		);
 		$states = [new PathState([], ComponentTreeState::empty()->withParent(ValueId::ENTRY))];
@@ -306,7 +307,7 @@ final class TracedComponentChildren implements ComponentChildren
 			}
 		}
 
-		foreach ($composer->getReadFiles() as $file) {
+		foreach ([...$composer->getReadFiles(), ...$hooks->getReadFiles()] as $file) {
 			$files[$file] = true;
 		}
 

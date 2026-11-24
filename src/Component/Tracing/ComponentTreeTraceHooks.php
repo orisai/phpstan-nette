@@ -46,6 +46,9 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	private ComponentTreeModel $tree;
 
+	/** @var array<string, true> */
+	private array $readFiles = [];
+
 	public function __construct(ReflectionProvider $reflectionProvider, NetteModel $nette)
 	{
 		$this->nette = $nette;
@@ -234,6 +237,22 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	}
 
 	// The container a method call may return when its body is not entered: one of the class the call declares, opened.
+	// The files declaring the properties and methods whose declared types named a class, and those of the classes named:
+	// the answer depends on them as on the bodies the trace read.
+
+	/**
+	 * @return list<string>
+	 */
+	public function getReadFiles(): array
+	{
+		$files = [];
+		foreach ($this->readFiles as $file => $_) {
+			$files[] = $file;
+		}
+
+		return $files;
+	}
+
 	private function madeId(CallLike $call, Frame $frame): ?string
 	{
 		if (
@@ -293,7 +312,10 @@ final class ComponentTreeTraceHooks implements TraceHooks
 				return null;
 			}
 
-			return self::singleClass($owner->getInstanceProperty($name, new OutOfClassScope())->getReadableType());
+			$property = $owner->getInstanceProperty($name, new OutOfClassScope());
+			$this->read($property->getDeclaringClass());
+
+			return $this->named(self::singleClass($property->getReadableType()));
 		}
 
 		if (
@@ -306,14 +328,31 @@ final class ComponentTreeTraceHooks implements TraceHooks
 				return null;
 			}
 
-			$returned = TypeCombinator::removeNull(
-				$owner->getMethod($name, new OutOfClassScope())->getVariants()[0]->getReturnType(),
-			);
+			$method = $owner->getMethod($name, new OutOfClassScope());
+			$this->read($method->getDeclaringClass());
+			$returned = TypeCombinator::removeNull($method->getVariants()[0]->getReturnType());
 
-			return $returned instanceof StaticType ? $owner : self::singleClass($returned);
+			return $returned instanceof StaticType ? $owner : $this->named(self::singleClass($returned));
 		}
 
 		return null;
+	}
+
+	private function named(?ClassReflection $class): ?ClassReflection
+	{
+		foreach ($class === null ? [] : $class->getAncestors() as $ancestor) {
+			$this->read($ancestor);
+		}
+
+		return $class;
+	}
+
+	private function read(ClassReflection $class): void
+	{
+		$file = $class->getFileName();
+		if ($file !== null) {
+			$this->readFiles[$file] = true;
+		}
 	}
 
 	private static function singleClass(Type $type): ?ClassReflection
