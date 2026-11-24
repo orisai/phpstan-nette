@@ -65,6 +65,11 @@ services:
 		class: OriPhpstan\Nette\Support\PhpstanConfigSalt
 		autowired: false
 
+	# The content hash of each file a kept answer depends on, read once per run (FileHashes).
+	orisai.nette.fileHashes:
+		class: OriPhpstan\Nette\Support\FileHashes
+		autowired: false
+
 	orisai.nette.packageType:
 		class: OriPhpstan\Nette\Support\PackageType
 		arguments:

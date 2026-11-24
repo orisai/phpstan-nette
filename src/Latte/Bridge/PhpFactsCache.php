@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
+use OriPhpstan\Nette\Support\FileHashes;
 use OriPhpstan\Nette\Support\PackageType;
 use OriPhpstan\Nette\Support\PhpstanConfigSalt;
 use PHPStan\Reflection\ReflectionProvider;
@@ -104,9 +105,7 @@ final class PhpFactsCache
 	/** @var array<string, bool|string> */
 	private array $probedThisRun = [];
 
-	// A run sees one state of the files, so a file many envelopes read (a base presenter, a trait) is hashed once.
-	/** @var array<string, string> */
-	private array $hashedThisRun = [];
+	private FileHashes $fileHashes;
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -122,9 +121,11 @@ final class PhpFactsCache
 		array $templateLocators = [],
 		?PackageType $packageType = null,
 		?ValueDependencyLog $valueDependencies = null,
-		?PhpstanConfigSalt $configSalt = null
+		?PhpstanConfigSalt $configSalt = null,
+		?FileHashes $fileHashes = null
 	)
 	{
+		$this->fileHashes = $fileHashes ?? new FileHashes();
 		$this->valueDependencies = $valueDependencies;
 		$this->configSalt = $configSalt;
 		$this->packageType = $packageType === null ? null : $packageType->get();
@@ -343,17 +344,12 @@ final class PhpFactsCache
 		}
 
 		foreach ($readSetHashes as $file => $hash) {
-			if (!is_string($file) || !is_string($hash) || $this->hashOf($file) !== $hash) {
+			if (!is_string($file) || !is_string($hash) || $this->fileHashes->of($file) !== $hash) {
 				return false;
 			}
 		}
 
 		return true;
-	}
-
-	private function hashOf(string $file): string
-	{
-		return $this->hashedThisRun[$file] ??= is_file($file) ? (string) sha1_file($file) : '';
 	}
 
 	/**
