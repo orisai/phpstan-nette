@@ -2,11 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component;
 
-use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\ComponentExistenceRule;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
+use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
-use OriPhpstan\Nette\Support\PackageType;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
@@ -33,18 +32,15 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 		assert($tracer instanceof AttachmentTracer);
 		$children = self::getContainer()->getService('orisai.nette.component.children');
 		assert($children instanceof ComponentChildren);
-		$adds = self::getContainer()->getService('orisai.nette.component.adds');
-		assert($adds instanceof ComponentAdds);
-		$packageType = self::getContainer()->getService('orisai.nette.packageType');
-		assert($packageType instanceof PackageType);
+		$existence = self::getContainer()->getService('orisai.nette.component.childExistence');
+		assert($existence instanceof ChildExistence);
 
 		return new ComponentExistenceRule(
 			TestGuard::of(self::getContainer()),
 			$tracer,
 			$children,
 			self::getContainer()->getByType(ReflectionProvider::class),
-			$adds,
-			$packageType,
+			$existence,
 			true,
 		);
 	}
