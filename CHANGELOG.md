@@ -75,8 +75,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `orisai.nette.component.shapeInvalidComponentName`)
 - Components: what first-party code may add to a component is judged at the end of the run, over the facts of every
   analysed file typed by PHPStan (the others' from their syntax), so an add appearing elsewhere does not re-analyse
-  the reading file; an untyped value outside component context is no container, and a call on an untyped receiver
-  counts only where the class has the method
+  the reading file; an untyped value outside component context is no container, a call on an untyped receiver
+  counts only where the class has the method, a call runs what the class PHPStan types its receiver as declares,
+  reading a property or describing an object through reflection adds nothing, and nor do nette/* magic methods and
+  the library's own runtime models
 - Components: a direct call of a `createComponent<Name>()` factory, which creates a component its container does not
   hold while a read of the component creates another one, is reported (`orisai.nette.component.directFactoryCall`);
   the attachment trace keeps the object such a call returns apart from the one a later read creates
@@ -158,7 +160,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the fact, and a fact is judged by what its worker could tell before what it could not; the judgement is then set
   membership, typing no fact and reflecting no class, so it records no dependency on a class that PHPStan would
   evaluate (reflect, locate, parse) on every run to decide whether `reuseCollectedDataRuleErrors` may replay it, and a
-  judgement that still has to reflect declares a value no two runs share before its first lookup
+  judgement that still has to reflect declares a value no two runs share before its first lookup; a parameter of
+  `callable` or of a template type is described for it too (an invokable profile, the template's bound)
 - Components: a container's pending profile is sent in every analysis of a file, not once per process, so a process
   analysing a file again (a test) judges it without reflection
 - Components: the attachment domain reads nette/forms from the tested model (`Component\Model\FormFactories`) as the

@@ -15,4 +15,16 @@ final class EntityModel
 		return $entity;
 	}
 
+	public function each(callable $callback): void
+	{
+	}
+
+	/**
+	 * @template E of \Tests\OriPhpstan\Nette\Doubles\Component\WorkerResolved\Entity
+	 * @param E $entity
+	 */
+	public function refresh(object $entity): void
+	{
+	}
+
 }

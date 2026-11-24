@@ -111,7 +111,6 @@ final class TypedAddsCollector implements Collector
 		$profiles = [];
 		$methods = [];
 		$called = [];
-		$untyped = [[[ComponentAdds::UNTYPED_RECEIVER, null]], [[ComponentAdds::OBJECT_RECEIVER, null]]];
 		foreach ($adds as $at => $data) {
 			$add = ComponentAdd::fromArray($file, $data);
 			$key = serialize($data);
@@ -137,7 +136,11 @@ final class TypedAddsCollector implements Collector
 			$resolved[] = $resolution;
 			$profiles += $factProfiles;
 			$callee = $add->getCallee();
-			if (($callee[0] ?? '') === 'method' && in_array($resolution[5], $untyped, true)) {
+			if (
+				($callee[0] ?? '') === 'method'
+				&& $resolution[5] !== null
+				&& ComponentAdds::typedReceiverDecides($resolution[5])
+			) {
 				foreach ($sites[$at] as $site) {
 					foreach ($site as $siteKey) {
 						if ($siteKey[0] === 'c') {

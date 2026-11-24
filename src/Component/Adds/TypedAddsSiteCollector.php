@@ -84,6 +84,10 @@ final class TypedAddsSiteCollector implements Collector
 				foreach ($summary as [, $parameters]) {
 					foreach ($parameters ?? [] as [, , , $accepts]) {
 						foreach (is_array($accepts) ? $accepts : [] as $class) {
+							if ($class === ClassProfiles::CALLABLE) {
+								continue;
+							}
+
 							$this->profile($class, $profiles);
 						}
 					}

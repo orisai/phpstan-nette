@@ -20,6 +20,7 @@ use PHPStan\Type\ObjectWithoutClassType;
 use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionType;
 use Throwable;
@@ -27,6 +28,7 @@ use function array_filter;
 use function array_key_exists;
 use function array_keys;
 use function array_merge;
+use function array_shift;
 use function array_slice;
 use function array_values;
 use function count;
@@ -46,6 +48,7 @@ use function sprintf;
 use function str_replace;
 use function strlen;
 use function strncmp;
+use function strpos;
 use function strrpos;
 use function strtolower;
 use function substr;
@@ -78,6 +81,19 @@ final class ComponentAdds implements ChildAdds
 	private const NETTE_FORM = 'Nette\Application\UI\Form';
 
 	private const MAX_REASONS = 3;
+
+	private const LIBRARY = 'OriPhpstan\\Nette\\';
+
+	private const REFLECTION_RUNNING = [
+		'invoke',
+		'invokeargs',
+		'getclosure',
+		'newinstance',
+		'newinstanceargs',
+		'setvalue',
+		'setrawvalue',
+		'setrawvaluewithoutlazyinitialization',
+	];
 
 	public const UNTYPED_RECEIVER = "\0untyped";
 
@@ -801,6 +817,10 @@ final class ComponentAdds implements ChildAdds
 			} else {
 				$accepts = ClassProfiles::ofParameter($type);
 				foreach (is_array($accepts) ? $accepts : [] as $class) {
+					if ($class === ClassProfiles::CALLABLE) {
+						continue;
+					}
+
 					$profiles[$class] ??= ClassProfiles::of($this->reflectionProvider, $class);
 				}
 			}
@@ -1443,6 +1463,28 @@ final class ComponentAdds implements ChildAdds
 		return $profile;
 	}
 
+	// Whether the classes PHPStan types a call's receiver as decide what the call runs: where the syntax cannot type the
+	// receiver, or types it as a class not declaring the method (`IComponent::setItems()` of a select box), so the call
+	// gives a reason whatever runs; the types can only remove it.
+
+	/**
+	 * @param list<array{string, mixed}> $callees
+	 */
+	public static function typedReceiverDecides(array $callees): bool
+	{
+		if (in_array($callees, [[[self::UNTYPED_RECEIVER, null]], [[self::OBJECT_RECEIVER, null]]], true)) {
+			return true;
+		}
+
+		foreach ($callees as [$target, $parameters]) {
+			if ($parameters === null && $target !== self::NETTE_FORM && $target !== self::UNTYPED_RECEIVER) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	/**
 	 * @param list<string>|string|null $type
 	 * @param Profile $profile
@@ -1520,8 +1562,7 @@ final class ComponentAdds implements ChildAdds
 			return [$callees];
 		}
 
-		$untyped = in_array($callees, [[[self::UNTYPED_RECEIVER, null]], [[self::OBJECT_RECEIVER, null]]], true)
-			&& $add->getCallee()[0] === 'method';
+		$untyped = $add->getCallee()[0] === 'method' && self::typedReceiverDecides($callees);
 		$lists = [];
 		foreach ($sites as $site) {
 			$targets = $callees;
@@ -1639,7 +1680,11 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		foreach ($accepts as $class) {
-			if (ClassProfiles::related($class, $this->profileOf($class), $className, $profile)) {
+			if (
+				$class === ClassProfiles::CALLABLE
+					? ClassProfiles::callable($profile)
+					: ClassProfiles::related($class, $this->profileOf($class), $className, $profile)
+			) {
 				return true;
 			}
 		}
@@ -2003,8 +2048,7 @@ final class ComponentAdds implements ChildAdds
 			return [[$callees], true];
 		}
 
-		$untyped = in_array($callees, [[[self::UNTYPED_RECEIVER, null]], [[self::OBJECT_RECEIVER, null]]], true)
-			&& $add->getCallee()[0] === 'method';
+		$untyped = $add->getCallee()[0] === 'method' && self::typedReceiverDecides($callees);
 		$lists = [];
 		$complete = true;
 		foreach ($sites as $site) {
@@ -2258,8 +2302,8 @@ final class ComponentAdds implements ChildAdds
 		$file = $constructor->getFileName();
 		if (
 			($file !== false && $this->isFirstParty($file))
-			|| strncmp($declaring, 'Nette\\', 6) === 0
-			|| ($constructor->isInternal() && !self::runsCode($declaring))
+			|| self::addsNothing($declaring)
+			|| ($constructor->isInternal() && !self::runsCode($declaring, '__construct'))
 		) {
 			return [];
 		}
@@ -2282,16 +2326,19 @@ final class ComponentAdds implements ChildAdds
 		$class = $this->reflectionProvider->getClass($className);
 		$native = $class->getNativeReflection();
 		if (!$native->hasMethod($method)) {
-			return [[sprintf('%s::%s()', $className, $method), null]];
+			return $native->hasMethod('__call')
+				&& self::addsNothing(self::declarer($native->getMethod('__call')))
+				? []
+				: [[sprintf('%s::%s()', $className, $method), null]];
 		}
 
 		$reflection = $native->getMethod($method);
-		$declaring = $reflection->getDeclaringClass()->getName();
+		$declaring = self::declarer($reflection);
 		$file = $reflection->getFileName();
 		if (
 			($file !== false && $this->isFirstParty($file))
-			|| strncmp($declaring, 'Nette\\', 6) === 0
-			|| ($reflection->isInternal() && !self::runsCode($declaring))
+			|| self::addsNothing($declaring)
+			|| ($reflection->isInternal() && !self::runsCode($declaring, $reflection->getName()))
 		) {
 			return [];
 		}
@@ -2790,10 +2837,54 @@ final class ComponentAdds implements ChildAdds
 			);
 	}
 
-	// PHP's own classes add no child, but a closure bound to an object runs as it, and reflection calls any method.
-	private static function runsCode(string $class): bool
+	// PHP's own classes add no child, but a closure bound to an object runs as it, and reflection may invoke any method,
+	// construct any class, write any property (a container's children among them) and reinitialise a lazy object.
+	// Reading a property or describing an object runs at most the object's own hooks and magic methods.
+	private static function runsCode(string $class, string $method): bool
 	{
-		return $class === 'Closure' || strncmp($class, 'Reflection', 10) === 0;
+		if ($class === 'Closure') {
+			return true;
+		}
+
+		if (strncmp($class, 'Reflection', 10) !== 0) {
+			return false;
+		}
+
+		$method = strtolower($method);
+
+		return in_array($method, self::REFLECTION_RUNNING, true) || strpos($method, 'lazy') !== false;
+	}
+
+	// nette/* adds nothing but through the component model's own API (ComponentAddsRuntimeParityTest), and the
+	// library's own classes are models of runtimes whose bodies never run.
+	private static function addsNothing(string $class): bool
+	{
+		return strncmp($class, 'Nette\\', 6) === 0 || strncmp($class, self::LIBRARY, strlen(self::LIBRARY)) === 0;
+	}
+
+	// The class or trait whose body a method is: a trait's method is declared by the class using it.
+	private static function declarer(ReflectionMethod $method): string
+	{
+		$class = $method->getDeclaringClass();
+		$traits = $class->getTraits();
+		while ($traits !== []) {
+			$trait = array_shift($traits);
+			foreach ($trait->getMethods() as $candidate) {
+				if (
+					$candidate->getFileName() === $method->getFileName()
+					&& $candidate->getStartLine() === $method->getStartLine()
+					&& $candidate->getDeclaringClass()->getName() === $trait->getName()
+				) {
+					return $trait->getName();
+				}
+			}
+
+			foreach ($trait->getTraits() as $inner) {
+				$traits[] = $inner;
+			}
+		}
+
+		return $class->getName();
 	}
 
 	/**
