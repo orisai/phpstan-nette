@@ -1,0 +1,87 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Component;
+
+use OriPhpstan\Nette\Component\Adds\ComponentAdds;
+use OriPhpstan\Nette\Component\ComponentAddsDumpRule;
+use PHPStan\Rules\Rule;
+use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function assert;
+use function dirname;
+use function str_replace;
+
+// Every reason what may add a child to an object of a class, without the limit of a tip: a value no component can be is
+// none, a `new` of a component class is.
+
+/**
+ * @extends RuleTestCase<ComponentAddsDumpRule>
+ */
+final class ComponentAddsDumpRuleTest extends RuleTestCase
+{
+
+	use VersionGroupGate;
+
+	private const Fixtures = __DIR__ . '/../../Doubles/Component/Existence';
+
+	protected function getRule(): Rule
+	{
+		$adds = self::getContainer()->getService('orisai.nette.component.adds');
+		assert($adds instanceof ComponentAdds);
+
+		return new ComponentAddsDumpRule(TestGuard::of(self::getContainer()), $adds, true);
+	}
+
+	public function testEveryReasonIsDumped(): void
+	{
+		$presenter = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\OutsideAddedPresenter';
+		$adder = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\OutsideAdder';
+		$this->analyse(
+			[self::Fixtures . '/AddsDump.php'],
+			[
+				[
+					"What may add 'outside' to $presenter: \n$adder::wire() adds it: "
+					. '["add","' . self::json($adder) . '","wire",[["type","' . self::json(
+						$presenter,
+					) . '"]],["lit","outside"],[],-1,[],null,["Nette\\\\Application\\\\UI\\\\Control"]]',
+					12,
+				],
+				["What may add 'closure' to $presenter: nothing", 13],
+				["What may add 'object' to $presenter: nothing", 14],
+				[
+					"What may add 'control' to $presenter: \n$adder::write() adds it: "
+					. '["add","' . self::json($adder) . '","write",[["type","' . self::json(
+						$presenter,
+					) . '"]],["lit","control"],[],-1,[],null,["Nette\\\\Application\\\\UI\\\\Control"]]',
+					15,
+				],
+				[
+					"What may add 'either' to $presenter: \n$adder::write() adds it: "
+					. '["add","' . self::json($adder) . '","write",[["type","' . self::json(
+						$presenter,
+					) . '"]],["lit","either"],[],-1,[],null,["stdClass","Nette\\\\Application\\\\UI\\\\Control"]]',
+					16,
+				],
+				["What may add 'data' to $presenter: nothing", 17],
+				['dumpComponentAdds() expects a class name and a child name as constant strings.', 18],
+			],
+		);
+	}
+
+	private static function json(string $class): string
+	{
+		return str_replace('\\', '\\\\', $class);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public static function getAdditionalConfigFiles(): array
+	{
+		return [
+			dirname(__DIR__, 2) . '/Fixtures/Component/phpstan-existence.neon',
+		];
+	}
+
+}

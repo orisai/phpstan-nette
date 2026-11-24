@@ -227,15 +227,28 @@ although the read throws at runtime; the tree does not widen it.
 ### Outside adds
 
 `Component\Adds\ComponentAddIndex` keeps, per project file (`%paths%`), plain facts of every write that may add a child
-to a container, anywhere in the file (methods, closures, functions, the top level): `addComponent()`, `offsetSet()`, an
-element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a dynamic method call
-and a callable array that may name either; each with the name it spells (a literal, a class constant, or none) and where
-its receiver may come from (`$this`, a `new`, a declared type, a property, a call's declared result, a child of `$this`,
+to a container, anywhere in the file (methods, closures, functions, the top level): `addComponent()`, `offsetSet()`
+(also as a static call, `parent::addComponent()`, which adds to `$this`), an element write (`$x['name'] = …`,
+`$x[] = …`, `??=`, destructuring and `foreach` targets), a dynamic method call and a callable array that may name
+either; each with the name it spells (a literal, a class constant, or none), the classes a `new` written there creates,
+and where its receiver may come from (`$this`, a `new`, a declared type, a property, a call's declared result, a child of `$this`,
 an element, an iterated value, a constructor's parameter, a static property, or unknown; an increment or decrement
-is never an object, and a two-element array whose second element is a number is a list, no callable). The hops of one expression — a call chain, a
+is never an object, and a two-element array whose second element cannot be a string — a number, an array, a closure,
+`null`, an operator's result other than a concatenation — is a list, no callable, as is the array a destructuring
+assigns into).
+
+A write whose value cannot be a component is no fact: `addComponent()` takes an `IComponent`, and `offsetSet()` passes
+its value to it, so a closure, an arrow function, an array, a literal (an interpolated string included), `null`, a
+boolean, an operator's result other than `??` and `|>`, a cast other than `(object)`, and a variable of the body every
+assignment of which is one of those (or a parameter of a scalar type, or one no statement assigns) throw a `TypeError`
+and add nothing; a `new` keeps its classes, and the judgement drops the fact where none of them implements
+`IComponent` (`new static`, a trait's `new self` and a class it does not know may). An operator writing back into a
+child (`$c['x'] .= 'y'`, `$c['x']++`) adds nothing either. Anything else — a call's result, a property, a parameter of
+a class type, a variable of a script (the including code may set it), a variable a reference, a by-reference call or
+`extract()` may set — may be a component (`ComponentAddsRuntimeParityTest` pins the runtime on every line). The hops of one expression — a call chain, a
 property, an element — are followed to its end; six assignments are followed back from a value, and only what lies
 beyond them is unknown. `$this` of a trait is, in a project, an object of a first-party class using
-it (in a library any object); a variable no statement assigns is undefined, and so an array once written, unless a call
+it, directly or through another trait (in a library any object); a variable no statement assigns is undefined, and so an array once written, unless a call
 may write it by reference (one of PHP's own functions where its reflection says so, any other call it is passed to), a
 closure captures it by reference, or a variable variable, `extract()`, `include` or `eval()` may set it; a destructuring
 or a reference makes it unknown. It also keeps every argument that may be an object handed to a call, with the callee
@@ -253,7 +266,7 @@ read again wherever it is asked.
 `ComponentAdds` answers, for a class C and a name N, what may add N to an object that may be of C after its
 constructor, resolving the facts on demand through reflection (declared types, PHPDoc included) and, for a child of
 `$this`, `Component\Tree\ComponentChildren`. It reads the facts in the order of their files and stops at the fourth
-reason, so it decodes a file only when a judgement reaches it and types a value only when the fact may answer: an add
+reason (`allReasons()`, which `dumpComponentAdds()` reports, reads them all and keeps every site), so it decodes a file only when a judgement reaches it and types a value only when the fact may answer: an add
 under another literal name stays encoded, a fact whose value cannot be an object or that hands it to no code that may
 take an object is dropped for every later judgement, and a call on `$this`, `self` or `static` of a method the class
 declares (a class declared once) runs first-party code without the class being reflected. The first-party classes a
@@ -317,6 +330,12 @@ version); an empty cache directory took 10.89–11.00 s, 26.57–26.63 s and 11.
 5.32–5.66 s and 4.84–4.94 s, the median worker 149 MB, 365 MB and 151 MB. The judgements kept 229 MB in a worker of that
 application with the first version, its subclass sweep and the calls on the services' own methods reflecting every
 class, and keep 2.7 MB now. Findings and tips are the same on both corpora, cold and warm.
+
+The value filter (format 6), on the same consumer application (2,949 files, the extractor and the encoding alone, two
+runs each, load below 1): 28,748 facts (1,139 adds) in 5.17 MB before, 28,209 (600 adds) in 5.12 MB after, extracted
+and encoded in 1.75–1.78 s before and 1.81–1.82 s after, beside a parse of 4.6–4.7 s. Every opener of a read there
+(`dumpComponentAdds()`, the judgement alone over the application's files) is listed in the
+[follow-ups](follow-ups.md#component-tree).
 
 ### Reads in templates
 

@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
   (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
+- Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a class
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
   default `$throw`, access to a parent that is not attached yet (`link()`, `redirect()`, `flashMessage()` and the
   other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,
@@ -63,7 +64,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   held on some paths only or the container may hold children the analysis does not name (a later method, a subclass,
   a dynamic name), certain on a class no first-party code can add the child to (every add, handing and subclass
   factory of the project indexed, counted only where its receiver or the value handed may be of the class by its
-  type, a constructor's parameter being what the calls of the constructor pass, named in the tip where one may),
+  type and a written value may be a component, a constructor's parameter being what the calls of the constructor pass, named in the tip where one may),
   guarded by `isset()`, `offsetExists()` and a
   checked `getComponent('x', false)`, and an `isset()` whose answer the tree proves (always with a factory, never on a
   container the method creates or on a class nothing adds the child to); the existence
@@ -191,8 +192,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   declarations may make them a subclass, a trait user or a holder of the factory it asks for (`DeclaredHierarchy`),
   and it is a value of `ComponentAddValues`; a value's origin follows the hops of one expression to its end and six
   assignments back, a static property is typed by its declaration, an increment is no object, a list whose second
-  element is a number no callable, a constructor's parameter is an origin of its own resolved through the
-  constructor's calls in the facts, whose constructor calls are never dropped (`ComponentAddIndex::FORMAT_VERSION` 5)
+  element cannot be a string no callable, nor is a destructuring target, a constructor's parameter is an origin of its
+  own resolved through the constructor's calls in the facts, whose constructor calls are never dropped; a write whose
+  value cannot be a component is no fact, a `new` keeps its classes for the judgement, `parent::addComponent()` adds to
+  `$this`, a referenced variable may be set elsewhere, and `allReasons()` lists every reason uncapped
+  (`ComponentAddIndex::FORMAT_VERSION` 6)
 - Components and Latte: the component–Latte bridge (`LatteComponent`, its own config and phpat rules) types a
   template's read on each renderer class with the renderer variable narrowed to the class (the Forms shape reads a
   variable root), stands aside inside a form and for a renderer answering the component model's own `IComponent`,

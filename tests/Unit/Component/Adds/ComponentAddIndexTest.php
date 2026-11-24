@@ -15,9 +15,9 @@ final class ComponentAddIndexTest extends TestCase
 	public function testTheFactsOfAFileReadBackAsTheyWereInTheirOrder(): void
 	{
 		$adds = [
-			[ComponentAdd::ADD, 'A', 'm', [['this']], ['lit', '0'], [], -1, [], null],
-			[ComponentAdd::HAND, 'A', 'm{closure}', [['unknown']], [], ['func', 'f'], 0, [], null],
-			[ComponentAdd::ADD, 'A', 'm', [['property', 'grid']], [], [], -1, [], null],
+			[ComponentAdd::ADD, 'A', 'm', [['this']], ['lit', '0'], [], -1, [], null, []],
+			[ComponentAdd::HAND, 'A', 'm{closure}', [['unknown']], [], ['func', 'f'], 0, [], null, []],
+			[ComponentAdd::ADD, 'A', 'm', [['property', 'grid']], [], [], -1, [], null, []],
 			[
 				ComponentAdd::HAND,
 				null,
@@ -28,7 +28,9 @@ final class ComponentAddIndexTest extends TestCase
 				ComponentAdd::NAMED,
 				[0 => ['lit', '1'], 'name' => ['const', 'A', 'NAME'], 'parent' => []],
 				'parent',
+				[],
 			],
+			[ComponentAdd::ADD, 'A', 'm', [['this']], [], [], -1, [], null, ['B', 'static']],
 		];
 
 		self::assertSame($adds, ComponentAddIndex::decode(ComponentAddIndex::encode($adds)));
@@ -36,7 +38,7 @@ final class ComponentAddIndexTest extends TestCase
 
 	public function testANameThatIsNotUtf8ReadsBackAsItWasSpelled(): void
 	{
-		$adds = [[ComponentAdd::ADD, 'A', 'm', [['this']], ['lit', "\xff\xfe"], [], -1, [], null]];
+		$adds = [[ComponentAdd::ADD, 'A', 'm', [['this']], ['lit', "\xff\xfe"], [], -1, [], null, []]];
 
 		self::assertSame($adds, ComponentAddIndex::decode(ComponentAddIndex::encode($adds)));
 	}

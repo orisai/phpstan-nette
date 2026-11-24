@@ -172,6 +172,18 @@ Next, in order:
     (under Tracing), would name the objects passed. An object reaching unread code through an array or another
     object's property, a by-reference write and reflection-free dynamic invocations beyond `Closure`/`Reflection*` are
     not followed; a path of more than one name and an anonymous class keep the open answer;
+  - *outside adds, the openers of a consumer application* (2026-11-24, `dumpComponentAdds()`'s `allReasons()` over its
+    2,949 files, in a project): a read of a name the class has no factory for and the constructor does not add
+    (`regzecForm` on a presenter, three others alike) is never certain, because 3,448 sites (1,302 distinct tips) may
+    add any name to any object; 3,438 of them are the same for every class. The value filter removes 76 (175 adds
+    → 98); every hand stays. What is left, by the fix that would remove it: 1,856 are the top level of legacy scripts
+    (`content/`) that `include` other files, so every variable is unknown and a call on one hands another — not
+    knowable syntactically, a decision to make (treat a script's variables as the including code leaves them?);
+    1,092 hand a value whose declared type is `mixed` (an untyped return, property or array element, an untyped
+    parameter) to vendor code accepting `mixed` (PHPUnit's assertions 610, Dibi's fluent 277, …), and 349 are a call
+    on, or an add to, a receiver the index types as `mixed` — both need the value typed (PHPStan's scope at
+    extraction, or a cheaper typed-local pass); 69 are dynamic calls (genuinely possible); 6 are adds to a parameter
+    of a container type (a call index).
   - *outside adds, cost*: the read-ahead pass extracts the facts in the coordinator, one file after another (about
     0.3 s of an empty-cache analysis of `tests/Unit`, under 2 s for 2,960 files of a consumer application); a worker's
     first judgement loads the one entry and hashes every file; a judgement of a class many first-party classes extend

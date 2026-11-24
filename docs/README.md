@@ -24,6 +24,7 @@ PHPStan understands Nette DI containers, Nette Forms, Latte templates and how th
 - [Debugging functions](#debugging-functions)
 	- [Forms debugging](#forms-debugging)
 	- [Latte debugging](#latte-debugging)
+	- [Component debugging](#component-debugging)
 - [Custom code support](#custom-code-support)
 	- [DI loader contract](#di-loader-contract)
 	- [Forms annotations](#forms-annotations)
@@ -621,6 +622,19 @@ use function OriPhpstan\Nette\Latte\Testing\dumpLatteDiscovery;
 
 dumpLatteDiscovery(HomePresenter::class);
 ```
+
+### Component debugging
+
+```php
+use function OriPhpstan\Nette\Component\Testing\dumpComponentAdds;
+
+dumpComponentAdds(HomePresenter::class, 'grid');
+```
+
+`dumpComponentAdds(Foo::class, 'name')` lists everything that may add a child of the name to an object of the class
+after its constructor (`orisai.nette.component.addsDump`), one reason per line with the site's indexed fact. A
+`possiblyNoSuchComponent` tip names at most three; the dump names all of them, so you can see which code keeps a read
+from being certain.
 
 ## Custom code support
 
@@ -1346,6 +1360,7 @@ method name — makes an unguarded literal read possibly missing (`possiblyNoSuc
 | A child read by name (`$this['x']`, `getComponent('x')`) no path holds, on a presenter or control | `orisai.nette.component.noSuchComponent` | throws; certain where the method creates the container, or where no code of the project can add the child to an object of the class (a final class, or any class in a project); forms answer from their shape; `component.enabled` |
 | The same where it is held on some paths only, or the container may hold children not known | `orisai.nette.component.possiblyNoSuchComponent` | the tip says why, naming the class and method that may add it (an add, a dynamic name, an object handed to vendor code, a subclass declaring the factory); guarded by `isset()`, `offsetExists()`, `getComponent('x', false)` checked |
 | `isset($this['x'])`/`offsetExists('x')` the tree answers on a presenter or control | `orisai.nette.component.constantExistenceCheck` | always exists with a factory; never on a container the method creates or a class nothing adds it to; `component.enabled` |
+| `dumpComponentAdds()` output | `orisai.nette.component.addsDump` | [debugging](#component-debugging) |
 | `getComponents()` with a recursive flag or a filter type (nette/component-model 4 throws) | `orisai.nette.component.getComponentsArguments`, `orisai.nette.component.possiblyGetComponentsArguments` | use `getComponentTree()`; `component.enabled` |
 
 Whether a component is attached is traced along the paths of the method holding the call, into the methods,

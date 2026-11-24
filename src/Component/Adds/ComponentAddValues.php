@@ -5,6 +5,8 @@ namespace OriPhpstan\Nette\Component\Adds;
 use OriPhpstan\Nette\Support\PackageType;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function sha1;
+use function strlen;
+use function strncmp;
 use function strrpos;
 use function substr;
 
@@ -13,6 +15,8 @@ use function substr;
 // declare its factory: a read judged certain depends on adds anywhere, not only in the files it read.
 final class ComponentAddValues implements ResultCacheValueExtension
 {
+
+	private const ALL = '*';
 
 	private ComponentAdds $adds;
 
@@ -24,15 +28,30 @@ final class ComponentAddValues implements ResultCacheValueExtension
 		$this->packageType = $packageType->get();
 	}
 
+	public static function allKey(string $className, string $name): string
+	{
+		return self::ALL . ComponentAdds::key($className, $name);
+	}
+
 	public function getValue(string $key): string
 	{
+		$all = strncmp($key, self::ALL, strlen(self::ALL)) === 0;
+		if ($all) {
+			$key = substr($key, strlen(self::ALL));
+		}
+
 		$separator = strrpos($key, '::');
 		if ($separator === false) {
 			return '';
 		}
 
+		$className = substr($key, 0, $separator);
+		$name = substr($key, $separator + 2);
+
 		return sha1(
-			$this->packageType . "\0" . $this->adds->value(substr($key, 0, $separator), substr($key, $separator + 2)),
+			$this->packageType . "\0" . ($all
+				? $this->adds->allReasonsValue($className, $name)
+				: $this->adds->value($className, $name)),
 		);
 	}
 

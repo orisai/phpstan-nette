@@ -3,11 +3,12 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 /**
- * @phpstan-type AddData array{0: self::ADD|self::HAND, 1: string|null, 2: string, 3: list<list<string>>, 4: list<string>, 5: list<string>, 6: int, 7: array<int|string, list<string>>, 8: string|null}
+ * @phpstan-type AddData array{0: self::ADD|self::HAND, 1: string|null, 2: string, 3: list<list<string>>, 4: list<string>, 5: list<string>, 6: int, 7: array<int|string, list<string>>, 8: string|null, 9: list<string>}
  */
 // One first-party site that may add a child to a container (ADD: the receiver's origins and the name, none when it is
 // not a literal or a class constant), or that hands a value that may be an object to a call (HAND: the argument's
-// origins, the callee, the argument's position or name, and for a constructor the names the call's arguments spell).
+// origins, the callee, the argument's position or name, and for a constructor the names the call's arguments spell). An
+// add's value is the classes a `new` written there creates, none when it may be anything else.
 final class ComponentAdd
 {
 
@@ -46,6 +47,9 @@ final class ComponentAdd
 
 	private ?string $argumentName;
 
+	/** @var list<string> */
+	private array $value;
+
 	/**
 	 * @param AddData $data
 	 */
@@ -62,8 +66,28 @@ final class ComponentAdd
 		$add->position = $data[6];
 		$add->arguments = $data[7];
 		$add->argumentName = $data[8];
+		$add->value = $data[9];
 
 		return $add;
+	}
+
+	/**
+	 * @return AddData
+	 */
+	public function toArray(): array
+	{
+		return [
+			$this->kind,
+			$this->class,
+			$this->member,
+			$this->origins,
+			$this->name,
+			$this->callee,
+			$this->position,
+			$this->arguments,
+			$this->argumentName,
+			$this->value,
+		];
 	}
 
 	public function getFile(): string
@@ -121,6 +145,14 @@ final class ComponentAdd
 	public function getArgumentName(): ?string
 	{
 		return $this->argumentName;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getValue(): array
+	{
+		return $this->value;
 	}
 
 	/**

@@ -7,7 +7,7 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
 // A read of a component no first-party code adds is certain; an add appearing in a file the reading file never read (a new
 // file or an edit of one the index keeps), or a subclass declaring the factory, makes it possible on a warm run as on a
-// cold one, and going away makes it certain again.
+// cold one, and going away makes it certain again; so does a written class becoming a component.
 final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -18,6 +18,9 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 		. "Component 'outside' may not exist on ScratchAddPresenter.";
 
 	private const DEAD_WIRE = 'ScratchAddWiring.php:6 :: shipmonk.deadMethod :: Unused ScratchAddWiring::wire';
+
+	private const NOT_ACCEPTED = 'ScratchAddWiring.php:8 :: offsetAssign.valueType :: '
+		. 'ScratchAddPresenter does not accept ScratchAddValue.';
 
 	private const DEAD_BUILD = 'ScratchAddGridUser.php:8 :: shipmonk.deadMethod :: Unused ScratchAddGridUser::build';
 
@@ -76,6 +79,50 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 				$scenario->write('ScratchAddWiring.php', self::idleWiringSource());
 			},
 			[self::CERTAIN, self::DEAD_WIRE],
+		);
+	}
+
+	public function testAWrittenClassBecomingAComponentOpensTheReadAndBackClosesIt(): void
+	{
+		$this->assertScenario(
+			'component-adds-value',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchAddValue.php',
+						self::valueSource(' extends Nette\Application\UI\Control'),
+					),
+					'expect' => [self::POSSIBLY, self::DEAD_WIRE],
+					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddValue.php', 'ScratchAddWiring.php'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchAddValue.php',
+						self::valueSource(''),
+					),
+					'expect' => [self::CERTAIN, self::DEAD_WIRE, self::NOT_ACCEPTED],
+					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddValue.php', 'ScratchAddWiring.php'],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				$scenario->write('ScratchAddPresenter.php', self::presenterSource('final '));
+				$scenario->write('ScratchAddValue.php', self::valueSource(''));
+				$scenario->write('ScratchAddWiring.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchAddWiring
+{
+
+	public function wire(ScratchAddPresenter $presenter): void
+	{
+		$presenter['outside'] = new ScratchAddValue();
+	}
+
+}
+
+PHP);
+			},
+			[self::CERTAIN, self::DEAD_WIRE, self::NOT_ACCEPTED],
 		);
 	}
 
@@ -258,6 +305,19 @@ final class ScratchAddWiring
 	{
 		$presenter->getName();
 	}
+
+}
+
+PHP;
+	}
+
+	private static function valueSource(string $extends): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+final class ScratchAddValue{$extends}
+{
 
 }
 
