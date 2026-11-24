@@ -1278,7 +1278,9 @@ The shape of a form — its children, their classes and values — is inferred w
 
 - `$form['email']` and `getComponent('email')` – the control's class; paths such as `$form['address-city']` too
 - `getValues()` (and `$form->values`), `getUntrustedValues()`, `getValue()` – typed values; disabled and omitted
-  controls and buttons are handled
+  controls and buttons are handled; a control no shape knows (a processor iterating `getControls()` with
+  `instanceof`) reads what its class may hold (`TextInput` any scalar or `Stringable`, `Checkbox` `bool`, `SelectBox`
+  `int|string|null`, …), without `null` and `''` inside `if ($control->isFilled())`
 - `onSuccess` and other callbacks – the form and `$values` parameters typed; in an `onClick` handler,
   `$button->getForm()` is the form the button was added to
 - validation – `setRequired()` and rules narrow values in `onSuccess` and after `isValid()`/`isSuccess()`; an

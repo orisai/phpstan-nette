@@ -8,7 +8,8 @@ parameters:
 				catalogs: []
 				internals:
 					indexShadowCompare: false
-	# Loaded even with orisai.nette.forms.enabled off: stubFiles cannot be conditional, and it only adds @form-* tags.
+	# Loaded even with orisai.nette.forms.enabled off: stubFiles cannot be conditional, and it only adds @form-* tags and
+	# marks the writes of a control's value impure, which PHPStan's own memory of getValue() needs anyway.
 	stubFiles:
 		- ../stubs/forms-control-value-types.stub
 	scanFiles:
@@ -380,6 +381,23 @@ services:
 			model: @containerModel
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
+
+	# After FormControlGetValueTypeResolver: a shape's answer wins (expression type resolvers run in definition order).
+	-
+		class: OriPhpstan\Nette\Forms\Component\ControlClassValueTypeResolver
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+		tags:
+			- phpstan.broker.expressionTypeResolverExtension
+
+	-
+		class: OriPhpstan\Nette\Forms\Component\ControlFilledTypeSpecifyingExtension
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+		tags:
+			- phpstan.typeSpecifier.methodTypeSpecifyingExtension
 
 	-
 		class: OriPhpstan\Nette\Forms\Component\FormValidatedTypeSpecifyingExtension

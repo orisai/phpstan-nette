@@ -64,6 +64,7 @@ final class FormControlGetValueTypeResolver implements ExpressionTypeResolverExt
 			|| $expr->name->toString() !== 'getValue'
 			|| $expr->isPartialFunctionApplication()
 			|| $expr->getArgs() !== []
+			|| $scope->hasExpressionType($expr)->yes()
 		) {
 			return null;
 		}

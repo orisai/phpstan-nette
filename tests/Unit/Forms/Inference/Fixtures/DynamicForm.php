@@ -412,3 +412,72 @@ final class DynamicMethodGuards extends BaseFormControl
 	}
 
 }
+
+/**
+ * A processor narrowing the controls of a dynamic form by class: each class's own values, isFilled() excluding the
+ * empty value, isRequired() narrowing nothing, and no check reported as always true.
+ */
+final class DynamicFormProcessor
+{
+
+	public function process(Form $form): void
+	{
+		foreach ($form->getControls() as $control) {
+			if ($control instanceof TextInput) {
+				if ($control->isFilled()) {
+					dumpType($control->getValue());
+					if ($control->isFilled()) {
+						dumpType($control->getValue());
+					}
+
+					$control->setValue('');
+					dumpType($control->getValue());
+				}
+
+				if ($control->isRequired()) {
+					dumpType($control->getValue());
+				}
+			} elseif ($control instanceof \Nette\Forms\Controls\TextArea || $control instanceof \Nette\Forms\Controls\HiddenField) {
+				dumpType($control->getValue());
+			} elseif ($control instanceof Checkbox) {
+				if ($control->isFilled()) {
+					dumpType($control->getValue());
+				}
+			} elseif ($control instanceof SelectBox) {
+				if ($control->isFilled()) {
+					dumpType($control->getValue());
+				}
+			} elseif ($control instanceof \Nette\Forms\Controls\MultiSelectBox) {
+				dumpType($control->getValue());
+				if ($control->isFilled()) {
+					dumpType($control->getValue());
+				}
+			} elseif ($control instanceof \Nette\Forms\Controls\RadioList || $control instanceof \Nette\Forms\Controls\CheckboxList) {
+				// PHPStan asks a type-specifying extension only on a receiver of one class.
+				if ($control->isFilled()) {
+					dumpType($control->getValue());
+				}
+			} elseif ($control instanceof UploadControl) {
+				if ($control->isFilled()) {
+					dumpType($control->getValue());
+				}
+			} elseif ($control instanceof \Nette\Forms\Controls\DateTimeControl || $control instanceof \Nette\Forms\Controls\ColorPicker) {
+				dumpType($control->getValue());
+			} elseif ($control instanceof BaseControl) {
+				dumpType($control->getValue());
+			}
+		}
+	}
+
+	public function validated(Form $form): void
+	{
+		$form->onSuccess[] = static function (Form $form): void {
+			foreach ($form->getComponents() as $control) {
+				if ($control instanceof TextInput && $control->isRequired()) {
+					dumpType($control->getValue());
+				}
+			}
+		};
+	}
+
+}

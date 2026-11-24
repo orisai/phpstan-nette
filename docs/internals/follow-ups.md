@@ -86,16 +86,13 @@ The allowed directions and the rules pinning them are in the [architecture overv
   - `getComponent('code')` and `getComponent('code', false)` of a literal name an open shape does not know type as
     `mixed~null` while phpstan-nette's component typing is on (the snapshot's configuration); with the documented
     switches off they are `IComponent` / `IComponent|null`.
-  - A processor `foreach ($form->getComponents() as $control)` / `getControls()` with `instanceof` branches reads the
-    control class's declared `getValue()`: `TextInput` `mixed`, also under `isRequired()`; `SelectBox` `int|string|null`
-    (3.2+; `mixed` on 3.1); `Checkbox` `mixed`; `UploadControl` `array<FileUpload>|FileUpload|null` (3.2+; `mixed`
-    on 3.1); `getControls()` items are `Nette\Forms\Control` (3.2+; `mixed` on 3.1). A per-control-class value type
-    independent of a known shape would need: a dynamic return type extension on `getValue()` of the control classes
-    keyed by the receiver's class (the catalog's `ControlValueResolution` for a control with no modifiers, as for an
-    unmodified `addText()` — `string` for `TextInput`, `bool` for `Checkbox`, `int|string|null` for `SelectBox`,
-    upload per forms line), a type-specifying extension on `isRequired()` (and `isFilled()`) narrowing the receiver
-    to a "required" variant (`non-empty-string` in a validated context only: outside it a required control may still
-    be empty), and the validated context known for the processor (an `onSuccess` handler, an `isValid()` branch).
+  - A processor `foreach ($form->getControls() as $control)` with `instanceof` branches reads each control class's own
+    values (2026-11-24, [forms.md](forms.md#a-control-the-shape-does-not-know)), and `isFilled()` narrows them. Open:
+    a required `TextInput` is not a `string` there — a text control holds any scalar or `Stringable` written to it, and
+    `isRequired()` cannot narrow (a validation scope or `setDisabled()` leaves a required control empty in
+    `onSuccess`); only the shape knows the control's provenance (`addText()` without a numeric rule or a default). A
+    union receiver is not narrowed by `isFilled()` (PHPStan asks a type-specifying extension on one class only), and
+    `setDefaultValue()` does not forget a remembered `getValue()` (`BaseControl` is not stubbed).
 
 ## DI
 

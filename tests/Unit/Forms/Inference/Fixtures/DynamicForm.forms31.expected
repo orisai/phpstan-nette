@@ -27,7 +27,7 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:142:Dumped type: Nette\Compo
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:142:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:144:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:148:Dumped type: mixed~null
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:153:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:153:Dumped type: bool|float|int|string|Stringable|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:164:Dumped type: Nette\Utils\ArrayHash
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:165:Only booleans are allowed in &&, bool|Nette\Forms\SubmitterControl given on the left side.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:166:Dumped type: Nette\Utils\ArrayHash
@@ -39,33 +39,33 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:188:Dumped type: mixed~null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:190:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:194:Dumped type: mixed~null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:198:Dumped type: Nette\ComponentModel\IComponent
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:200:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:200:Dumped type: bool|float|int|string|Stringable|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:201:Dumped type: bool
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:203:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:203:Dumped type: bool|float|int|string|Stringable|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:206:Dumped type: int|string|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:207:Dumped type: array
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:209:Dumped type: mixed
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:211:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:209:Dumped type: bool
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:211:Dumped type: array<Nette\Http\FileUpload>|Nette\Http\FileUpload|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:213:Dumped type: Nette\Utils\ArrayHash
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:218:Dumped type: mixed
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:220:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:220:Dumped type: bool|float|int|string|Stringable|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:229:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:229:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:231:Dumped type: Nette\ComponentModel\IComponent
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:236:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:236:Dumped type: bool|float|int|string|Stringable|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:269:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:269:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:271:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:275:Dumped type: mixed~null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:279:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:279:Form component 'code' may not exist.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:282:Dumped type: mixed
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:284:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:282:Dumped type: bool|float|int|string|Stringable|null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:284:Dumped type: bool|float|int|string|Stringable|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:311:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:312:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:313:Dumped type: Nette\ComponentModel\IComponent|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:314:Dumped type: Nette\ComponentModel\IComponent
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:317:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:317:Dumped type: bool
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:320:Dumped type: Nette\Forms\Controls\Checkbox|Nette\Forms\Controls\TextInput
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:322:Dumped type: mixed
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:323:Dumped type: mixed
@@ -96,6 +96,20 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:392:Form component 'code' ma
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:395:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:399:Method Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicMethodGuards::createComponentItems() return type with generic class Nette\Application\UI\Multiplier does not specify its types: T
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:411:Dumped type: Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:428:Dumped type: bool|float|int|non-empty-string|Stringable
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:430:Dumped type: bool|float|int|non-empty-string|Stringable
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:434:Dumped type: bool|float|int|string|Stringable|null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:438:Dumped type: bool|float|int|string|Stringable|null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:441:Dumped type: bool|float|int|string|Stringable|null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:444:Dumped type: true
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:448:Dumped type: int|string
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:451:Dumped type: list<int|string>
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:453:Dumped type: non-empty-list<int|string>
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:458:Dumped type: int|list<int|string>|string|null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:462:Dumped type: non-empty-array<Nette\Http\FileUpload>|Nette\Http\FileUpload
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:465:Dumped type: DateTimeImmutable|int|string|null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:467:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:477:Dumped type: bool|float|int|string|Stringable|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:49:Variable method call on Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:63:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:63:getValues() always throws Nette\InvalidStateException here.
@@ -105,6 +119,6 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:92:Dumped type: array{title?
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:93:Dumped type: Nette\Forms\Controls\TextInput
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:94:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:95:Dumped type: Nette\ComponentModel\IComponent
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:96:Dumped type: mixed
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:96:Dumped type: bool|float|int|string|Stringable|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:98:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:98:Form component 'code' may not exist.
