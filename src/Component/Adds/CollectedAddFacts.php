@@ -29,7 +29,9 @@ final class CollectedAddFacts implements AddFacts
 	{
 		$this->index = $index;
 		foreach ($node->get(TypedAddsCollector::class) as $file => $data) {
-			$this->collected[$file] = $data[0] === [] ? ['', [], []] : $data[0];
+			$this->collected[$file] = $data[0] === []
+				? ['', [], []]
+				: [$data[0][0], TypedAddsCollector::decodeDeclarations($data[0][1]), $data[0][2]];
 		}
 
 		foreach ($node->get(TypedAddsSiteCollector::class) as $file => $data) {

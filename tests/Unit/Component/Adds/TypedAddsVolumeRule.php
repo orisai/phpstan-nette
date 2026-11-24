@@ -51,7 +51,7 @@ final class TypedAddsVolumeRule implements Rule
 			}
 
 			$declarations = [];
-			foreach ($data[1] as $declaration) {
+			foreach (TypedAddsCollector::decodeDeclarations($data[1]) as $declaration) {
 				$declarations[] = sprintf(
 					'%s(%s)',
 					substr($declaration[1], (int) strrpos($declaration[1], '\\') + 1),
