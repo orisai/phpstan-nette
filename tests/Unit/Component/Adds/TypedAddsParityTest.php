@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component\Adds;
 
+use Nette\Application\UI\Control;
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Adds\ComponentAddIndex;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
@@ -69,15 +70,23 @@ final class TypedAddsParityTest extends RuleTestCase
 		$unread = ', which the analysis does not read';
 		$narrowed = "$control::handNarrowed() hands it to $sheet$unread";
 		$this->analyse($files, [
+			["removed: $control::attachTo() adds it at TypedAddsControl.php "
+				. '["add","' . self::json($control) . '","attachTo",[["untyped"]],["lit","outside"],[],-1,[],null,'
+				. '["' . self::json(Control::class) . '"]]', -1],
 			["removed: $narrowed at TypedAddsControl.php "
 				. '["hand","' . self::json($control) . '","handNarrowed",[["call","getParameter","this"]],[],'
+				. '["method","setValue","property","sheet"],0,[],null,[]]', -1],
+			["removed: $control::handleRemove() hands it to $sheet$unread at TypedAddsControl.php "
+				. '["hand","' . self::json($control) . '","handleRemove",[["untyped"]],[],'
 				. '["method","setValue","property","sheet"],0,[],null,[]]', -1],
 			["removed: $handler::narrowedReceiver() hands it to $component::setOption()$unread at TypedAddsHandler.php "
 				. '["hand","' . self::json($handler) . '","narrowedReceiver",[["type","' . self::json($presenter)
 				. '"]],[],["method","setOption","type","' . self::json($component) . '"],1,[],null,[]]', -1],
 			["syntactic: $control::addThroughUntyped() adds it", -1],
+			["syntactic: $control::attachTo() adds it", -1],
 			["syntactic: $control::handChild() hands it to $sheet$unread", -1],
 			["syntactic: $narrowed", -1],
+			["syntactic: $control::handleRemove() hands it to $sheet$unread", -1],
 			["syntactic: $handler::narrowedReceiver() hands it to $component::setOption()$unread", -1],
 			["syntactic: $handler::reflected() hands it to ReflectionProperty::setValue()$unread", -1],
 			["syntactic: $handler::serviceChain() hands it to an object the analysis cannot type$unread", -1],

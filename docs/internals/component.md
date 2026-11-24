@@ -418,7 +418,12 @@ code doing that gets a false "does not exist" and must type the value. Both tier
    syntactic tier, which cannot tell where a value it cannot follow comes from — inside a method of a component class.
    A `mixed` parameter of a service, a variable of a legacy script (`$db->query($sql, $params)`), a database row is no
    container: it is no receiver of an add and handing it to unread code opens nothing. The typed tier leaves a
-   variable holding `mixed` to the syntax, which follows its assignments.
+   variable holding `mixed` to the syntax, which follows its assignments; an untyped (or `mixed`) parameter of the
+   body, other than a constructor's, is an origin of its own there (`untyped`): what the callers pass, produced by no
+   component of the body, so a value only it reaches — the parameter, an element or a call result of it — is no
+   component context for the types (`$this->connection->query('…', $id)` in `handleRemove($id)`), while the syntactic
+   tier still counts it inside a component class. The receiver of an element write, an assignment's target that
+   PHPStan visits as no expression, is typed from the assignment.
 3. A call on an untyped receiver is relevant to the class only where both hold: the receiver has component context
    and the class has the method (or `__call()`); it is then judged as a call of the class's own method (its body if
    first-party, the vendor rules otherwise). A dynamic call stays a reason (its method is not known).

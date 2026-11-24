@@ -4,6 +4,10 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp\Coalesce;
+use PhpParser\Node\Expr\AssignRef;
 use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
 use PHPStan\Reflection\ReflectionProvider;
@@ -61,6 +65,14 @@ final class TypedAddsSiteCollector implements Collector
 	{
 		if (!$this->enabled || !$this->sites->expectsAny() || $scope->isInTrait()) {
 			return null;
+		}
+
+		// The receiver of an element write is an assignment's target, which PHPStan types but visits as no expression.
+		if (
+			($node instanceof Assign || $node instanceof AssignRef || $node instanceof Coalesce)
+			&& $node->var instanceof ArrayDimFetch
+		) {
+			$node = $node->var->var;
 		}
 
 		$key = $this->sites->wanted($scope->getFile(), $node);
