@@ -178,7 +178,7 @@ final class FactoryProvidedVars
 
 	private ?PairingJudge $judge = null;
 
-	/** @var array<string, array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>}> */
+	/** @var array<string, array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}> */
 	private array $memo = [];
 
 	// Keyed by template class AND renderer: the wired-dependency keys are the same answer for every
@@ -275,8 +275,19 @@ final class FactoryProvidedVars
 		return $this->resolved($projectRelativePath)['classes'];
 	}
 
+	// The renderers whose object a factory variable naming the renderer (`control`, `presenter`) certainly is: a component
+	// read on it is a read on each of them (the component–Latte bridge asks it).
+
 	/**
-	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>}
+	 * @return list<string>
+	 */
+	public function rendererClassesFor(string $projectRelativePath, string $name): array
+	{
+		return $this->resolved($projectRelativePath)['renderers'][$name] ?? [];
+	}
+
+	/**
+	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}
 	 */
 	private function resolved(string $projectRelativePath): array
 	{
@@ -288,11 +299,11 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>}
+	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}
 	 */
 	private function resolve(string $projectRelativePath): array
 	{
-		$nothing = ['vars' => [], 'classes' => []];
+		$nothing = ['vars' => [], 'classes' => [], 'renderers' => []];
 
 		if (!$this->enabled) {
 			return $nothing;
@@ -320,6 +331,7 @@ final class FactoryProvidedVars
 
 		$templateClasses = [];
 		$renderers = [];
+		$rendererClasses = [];
 		foreach ($names as $className) {
 			$templateClass = $this->templateClassFor($className);
 			if ($templateClass === null) {
@@ -334,10 +346,13 @@ final class FactoryProvidedVars
 				$templateClasses[$entry['class']] = true;
 			}
 
-			$renderers[] = [$className, $templateClass, $this->varsOfRenderer(
-				$templateClass,
-				$className,
-			) + $templateVariables];
+			$vars = $this->varsOfRenderer($templateClass, $className) + $templateVariables;
+			$renderers[] = [$className, $templateClass, $vars];
+			foreach (self::FROM_CONTROL_ARGUMENT as $name) {
+				if (($vars[$name]['certainty'] ?? null) === Certainty::HAPPENS) {
+					$rendererClasses[$name][] = $className;
+				}
+			}
 		}
 
 		$resolved = self::joinedRenderers($renderers);
@@ -349,7 +364,11 @@ final class FactoryProvidedVars
 		sort($classes, SORT_STRING);
 		ksort($engineWays, SORT_STRING);
 
-		return ['vars' => $this->joinedWithEngineWays($resolved, $engineWays), 'classes' => $classes];
+		return [
+			'vars' => $this->joinedWithEngineWays($resolved, $engineWays),
+			'classes' => $classes,
+			'renderers' => $rendererClasses,
+		];
 	}
 
 	// The ways a renderer reaches the template: renders through an engine of its own, which carry none of the factory's

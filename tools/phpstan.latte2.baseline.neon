@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			rawMessage: Unused OriPhpstan\Nette\Configuration\ConfigurationGuard::isComponentEnabled
-			identifier: shipmonk.deadMethod
-			count: 1
-			path: ../src/Configuration/ConfigurationGuard.php
-
-		-
 			rawMessage: 'Offset string might not exist on array{getService: true, getByName: true, createService: false}.'
 			identifier: offsetAccess.notFound
 			count: 1
