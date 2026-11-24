@@ -4,7 +4,6 @@ namespace OriPhpstan\Nette\Component;
 
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
-use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
@@ -13,6 +12,7 @@ use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
+use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -174,7 +174,9 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			? $scope->getClassReflection()->getName()
 			: implode('|', $classes);
 
-		return [$this->error($name, $owner, $presence, $reasons)];
+		$error = ExistenceVerdict::read($name, $owner, $presence, $reasons);
+
+		return $error === null ? [] : [$error];
 	}
 
 	// An existence check whose answer the tree proves: the child is held after the check's lazy read on every path (a
@@ -194,71 +196,16 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		$name = $names[0]->getValue();
 		$judged = $this->observed($receiver, $name, $scope)
 			?? $this->classLevel($receiver, $name, $classes, $scope);
-		if (
-			$judged === null
-			|| (
-				$judged[0] !== Certainty::HAPPENS
-				&& (
-					$judged[0] !== Certainty::NEVER
-					|| $judged[1] !== []
-				)
-			)
-		) {
+		if ($judged === null) {
 			return [];
 		}
 
 		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
 			? $scope->getClassReflection()->getName()
 			: implode('|', $classes);
-		$exists = $judged[0] === Certainty::HAPPENS;
+		$error = ExistenceVerdict::check($name, $owner, $spelling, $judged[0], $judged[1]);
 
-		return [
-			RuleErrorBuilder::message(
-				sprintf(
-					"Component '%s' in %s %s exists on %s.",
-					$name,
-					$spelling,
-					$exists ? 'always' : 'never',
-					$owner,
-				),
-			)
-				->identifier('orisai.nette.component.constantExistenceCheck')
-				->tip(
-					$exists
-						? 'The check runs the factory itself, so it holds the component afterwards on every path.'
-						: 'No path holds it here, and no factory creates it.',
-				)
-				->build(),
-		];
-	}
-
-	/**
-	 * @param Certainty::* $presence
-	 * @param list<string> $reasons
-	 */
-	private function error(string $name, string $owner, string $presence, array $reasons): IdentifierRuleError
-	{
-		$factory = ContainerLazyRead::factoryMethodFor(ComponentPath::split($name)[0]);
-		$guard = "Check isset(\$container['$name']) before reading it.";
-		if ($presence === Certainty::NEVER && $reasons === []) {
-			return RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))
-				->identifier('orisai.nette.component.noSuchComponent')
-				->tip(
-					$factory === null
-						? 'Nette resolves no factory for a capitalised name, and no path holds it here.'
-						: sprintf('No path holds it here, and %s declares no %s().', $owner, $factory),
-				)
-				->build();
-		}
-
-		$why = $reasons === []
-			? 'It is added on some paths only.'
-			: 'The container may hold children the analysis does not name: ' . implode('; ', $reasons) . '.';
-
-		return RuleErrorBuilder::message(sprintf("Component '%s' may not exist on %s.", $name, $owner))
-			->identifier('orisai.nette.component.possiblyNoSuchComponent')
-			->tip($why . ' ' . $guard)
-			->build();
+		return $error === null ? [] : [$error];
 	}
 
 	// The class answers first: a child it holds after the read on every path is there whatever the body did, and only

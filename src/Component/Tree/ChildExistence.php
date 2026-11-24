@@ -11,9 +11,13 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use function in_array;
 
+/**
+ * @phpstan-type Partial array{Certainty::*, list<string>, Certainty::*|null, bool, string, string}
+ */
 // Whether a read of a child path finds it on an object of a class after its constructor, as the component tree and the
-// adds of first-party code answer it, the files and values the answer depends on declared to the scope. Shared by the
-// existence rule and every area judging a read of a known class (a template's read of its renderer).
+// adds of first-party code answer it, the files and values the answer depends on declared to the scope. The tree's
+// answer is partial where the adds decide (the class's own map open only for what may be added after the
+// constructor). Shared by the existence rule and every area judging a read of a known class.
 final class ChildExistence
 {
 
@@ -47,13 +51,31 @@ final class ChildExistence
 			|| !$this->reflectionProvider->getClass($className)->isFinalByKeyword();
 	}
 
-	// The presence of the path and the reasons the object may hold children the tree does not name; null where the tree
-	// has no answer.
-
 	/**
 	 * @return array{Certainty::*, list<string>}|null
 	 */
 	public function onClass(string $className, string $path, bool $open, Scope $scope): ?array
+	{
+		$partial = $this->partial($className, $path, $open, $scope);
+		if ($partial === null) {
+			return null;
+		}
+
+		if (self::isPending($partial) && $scope instanceof DependencyTracker) {
+			$scope->trackValueDependency(ComponentAddValues::class, ComponentAdds::key($className, $path));
+		}
+
+		return $this->resolved($partial, $this->adds);
+	}
+
+	// The tree's answer of the path: its presence, the reasons the object may hold children the tree does not name, the
+	// presence were the map closed after the constructor where the adds decide (null otherwise), whether a subclass may
+	// declare the factory, and the class and path asked; null where the tree has no answer.
+
+	/**
+	 * @return Partial|null
+	 */
+	public function partial(string $className, string $path, bool $open, Scope $scope): ?array
 	{
 		$answer = $this->children->childOf($className, $path);
 		if ($answer === null) {
@@ -67,14 +89,31 @@ final class ChildExistence
 		}
 
 		$answered = $answer->getPresence();
-		$reasons = $answer->getOpenReasons();
 		$closed = $answer->getPresenceIfClosed();
-		if ($closed !== null && $answered !== Certainty::HAPPENS && !$this->isAnonymous($className)) {
-			if ($scope instanceof DependencyTracker) {
-				$scope->trackValueDependency(ComponentAddValues::class, ComponentAdds::key($className, $path));
-			}
+		$pending = $closed !== null && $answered !== Certainty::HAPPENS && !$this->isAnonymous($className);
 
-			$reasons = $this->adds->reasons($className, $path);
+		return [$answered, $answer->getOpenReasons(), $pending ? $closed : null, $open, $className, $path];
+	}
+
+	/**
+	 * @param Partial $partial
+	 */
+	public static function isPending(array $partial): bool
+	{
+		return $partial[2] !== null;
+	}
+
+	// The answer of a partial one, given what may add the child where it is pending.
+
+	/**
+	 * @param Partial $partial
+	 * @return array{Certainty::*, list<string>}
+	 */
+	public function resolved(array $partial, ?ComponentAdds $adds): array
+	{
+		[$answered, $reasons, $closed, $open, $className, $path] = $partial;
+		if ($closed !== null && $adds !== null) {
+			$reasons = $adds->reasons($className, $path);
 			if ($reasons === []) {
 				$answered = $closed;
 				$open = $open && !$this->project;
@@ -111,7 +150,7 @@ final class ChildExistence
 		return [$presence === Certainty::UNKNOWN ? Certainty::MAYBE : $presence, $reasons];
 	}
 
-	// An anonymous class is known only where its declaration is analysed, not where the result cache asks the value.
+	// An anonymous class is known only where its declaration is analysed, not at the end of the run.
 	private function isAnonymous(string $className): bool
 	{
 		return !$this->reflectionProvider->hasClass($className)
