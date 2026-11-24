@@ -337,7 +337,9 @@ its `null` is the answer. `isset()` runs the factory itself (`ComponentTreeRunti
 
 `Component\Tree\ComponentChildren` answers what a read of a child path (`a-b` is `['a']['b']`) gives on an object of
 a class after its constructor — the classes the child may be, its presence (`Certainty`), the reasons the container
-may hold children the trace does not name, and the first-party files the answer was read from (`ChildAnswer`). It
+may hold children the trace does not name, and the first-party files the answer was read from (`ChildAnswer`: the
+bodies the trace read, the class's ancestors and traits, and the files declaring a property or a method whose
+declared type named a container on the path, with that class's own). It
 names no tracing type; its implementation `Component\Tracing\TracedComponentChildren` (service
 `orisai.nette.component.children`) traces the class on the [component tree](tracing.md#the-component-tree): the
 constructor, then the read of the path a name at a time as the component model runs it, the factory entered on the
