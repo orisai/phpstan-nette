@@ -231,7 +231,9 @@ to a container, anywhere in the file (methods, closures, functions, the top leve
 element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a dynamic method call
 and a callable array that may name either; each with the name it spells (a literal, a class constant, or none) and where
 its receiver may come from (`$this`, a `new`, a declared type, a property, a call's declared result, a child of `$this`,
-an element, an iterated value, or unknown). `$this` of a trait is, in a project, an object of a first-party class using
+an element, an iterated value, a constructor's parameter, or unknown). The hops of one expression — a call chain, a
+property, an element — are followed to its end; six assignments are followed back from a value, and only what lies
+beyond them is unknown. `$this` of a trait is, in a project, an object of a first-party class using
 it (in a library any object); a variable no statement assigns is undefined, and so an array once written, unless a call
 may write it by reference (one of PHP's own functions where its reflection says so, any other call it is passed to), a
 closure captures it by reference, or a variable variable, `extract()`, `include` or `eval()` may set it; a destructuring
@@ -263,13 +265,22 @@ counting as declaring anything), and only a candidate is reflected:
 - an add of N, or of a name that is no literal, whose receiver may be of C (an ancestor or a subtype of C; an object a
   `new` creates only when its class is C or a subclass); an add to `$this` in the constructor of C or an ancestor is
   the construction the tree traced and does not count, one in a closure there does;
+- in a project, a parameter of a first-party class's own constructor is what the calls of that constructor in
+  first-party code pass at its position, by its name or unpacked (`new`, a subclass's `parent::__construct()`, `new static`
+  in an ancestor), narrowed to the parameter's declared type: a grid forwarding its `?IContainer $parent` to a vendor
+  grid's constructor adds itself only to the containers the calls name, and a call passing nothing, `null` or a value
+  of another class adds it to none. A call the index cannot resolve (`new $class($x)`) hands its arguments to unread
+  code on its own, and the facts of constructor calls are kept for this however a judgement treats them;
 - an object that may be of C handed to code the index does not read: a constructor, method or function outside
   first-party code and outside nette/* whose parameter accepts C, a call it cannot resolve (a dynamic call, a method a
   class does not declare), and nette/application's form constructor, which adds the form to the container it is
   given under the name it is given (`new Form($this, 'name')`). PHP's own functions and classes add nothing, but a
   closure bound to the object (`Closure`) and reflection count as handing it. "Handed" is decided at the call, by the
   argument's type: an object stored somewhere first (an array, a property of another object) and reached by unread
-  code later is not followed;
+  code later is not followed. A value whose type the index knows is no reason for an unrelated class: a string read
+  from a typed array, a vendor event array written with `$grid->addAction('x')->setIcon('i')->onClick[] = …`; a
+  receiver of a nette/* method is handed nothing (`$this->presenter->flashMessage('Saved.')`), while an untyped or
+  `mixed` value handed to unread code may be any object (`ComponentAddsReasonsSpawnTest`);
 - a first-party subclass declaring `createComponent<N>()` or overriding `createComponent()`;
 - an ancestor or trait of C outside first-party code and nette/*, whose methods may add to the object itself.
 
@@ -474,10 +485,11 @@ presenter is an append to the class the tree answers for the presenter's `grid`,
   `TemplateComponentExistenceRule`); inside forms the Forms shape decides. In a template only a read on the renderer
   variable is judged: a read on another template value (`$grid['filter']` of a variable assigned the grid) and an
   `isset()` whose answer the tree proves (`constantExistenceCheck`) are not. A factory-less name read on `$this` is certain only where no first-party code can add it
-  ([outside adds](#outside-adds)): an add to a parameter (a constructor forwarding `$parent` to a vendor grid) counts
-  for every class the parameter's type admits, as no call index tells which objects the callers pass; an object
-  reaching unread code through an array or a property of another object, and a callee writing into a by-reference
-  argument, are not followed; a path of more than one name and an anonymous class keep the open answer.
+  ([outside adds](#outside-adds)): a parameter of a method or function counts for every class its type admits (only a
+  constructor's is resolved through its calls, in a project); a constructor's call outside first-party PHP — a DI
+  service definition passing the parameter, a factory the container generates — is not seen; an object reaching
+  unread code through an array or a property of another object, and a callee writing into a by-reference argument,
+  are not followed; a path of more than one name and an anonymous class keep the open answer.
 
 ## The nullable return types that are not nullable
 

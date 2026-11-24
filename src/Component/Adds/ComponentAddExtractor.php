@@ -73,7 +73,11 @@ use function strtolower;
 final class ComponentAddExtractor
 {
 
-	private const MAX_DEPTH = 3;
+	// The assignments followed back from a value; the hops of one expression (a call chain, a property, an element) are
+	// not counted, as the expression bounds them.
+	private const MAX_DEPTH = 6;
+
+	private const MAX_ORIGIN = 32;
 
 	/** @var list<AddData> */
 	private array $adds = [];
@@ -551,11 +555,11 @@ final class ComponentAddExtractor
 		}
 
 		if ($expr instanceof Clone_) {
-			return $this->origins($expr->expr, $context, $depth + 1);
+			return $this->origins($expr->expr, $context, $depth);
 		}
 
 		if ($expr instanceof Assign || $expr instanceof AssignRef) {
-			return $this->origins($expr->expr, $context, $depth + 1);
+			return $this->origins($expr->expr, $context, $depth);
 		}
 
 		if ($expr instanceof ArrayDimFetch) {
@@ -564,7 +568,7 @@ final class ComponentAddExtractor
 				return [['child', $path]];
 			}
 
-			return self::wrapped('dim', [], $this->origins($expr->var, $context, $depth + 1));
+			return self::wrapped('dim', [], $this->origins($expr->var, $context, $depth));
 		}
 
 		if (
@@ -578,7 +582,7 @@ final class ComponentAddExtractor
 				return [['property', $expr->name->toString()]];
 			}
 
-			return self::wrapped('prop', [$expr->name->toString()], $this->origins($expr->var, $context, $depth + 1));
+			return self::wrapped('prop', [$expr->name->toString()], $this->origins($expr->var, $context, $depth));
 		}
 
 		if (($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall) && $expr->name instanceof Identifier) {
@@ -587,7 +591,7 @@ final class ComponentAddExtractor
 				return [['child', $path]];
 			}
 
-			return self::wrapped('call', [$expr->name->toString()], $this->origins($expr->var, $context, $depth + 1));
+			return self::wrapped('call', [$expr->name->toString()], $this->origins($expr->var, $context, $depth));
 		}
 
 		if ($expr instanceof StaticCall && $expr->class instanceof Name && $expr->name instanceof Identifier) {
@@ -600,22 +604,22 @@ final class ComponentAddExtractor
 
 		if ($expr instanceof Ternary) {
 			return self::union(
-				$this->origins($expr->if ?? $expr->cond, $context, $depth + 1),
-				$this->origins($expr->else, $context, $depth + 1),
+				$this->origins($expr->if ?? $expr->cond, $context, $depth),
+				$this->origins($expr->else, $context, $depth),
 			);
 		}
 
 		if ($expr instanceof Coalesce) {
 			return self::union(
-				$this->origins($expr->left, $context, $depth + 1),
-				$this->origins($expr->right, $context, $depth + 1),
+				$this->origins($expr->left, $context, $depth),
+				$this->origins($expr->right, $context, $depth),
 			);
 		}
 
 		if ($expr instanceof Match_) {
 			$origins = [];
 			foreach ($expr->arms as $arm) {
-				$origins = self::union($origins, $this->origins($arm->body, $context, $depth + 1));
+				$origins = self::union($origins, $this->origins($arm->body, $context, $depth));
 			}
 
 			return $origins === [] ? [['none']] : $origins;
@@ -666,9 +670,19 @@ final class ComponentAddExtractor
 		$function = $context->getFunction();
 		$origins = [];
 		if ($function !== null) {
-			foreach ($function->getParams() as $param) {
+			// A parameter of a constructor is what its callers pass, which ComponentAdds resolves in a project.
+			$constructor = $function instanceof ClassMethod
+				&& $function->name->toLowerString() === '__construct'
+				&& $context->thisOrigin() === ['this'];
+			foreach ($function->getParams() as $position => $param) {
 				if ($param->var instanceof Variable && $param->var->name === $name) {
-					$origins = self::union($origins, $context->typeOrigins($param->type));
+					$typeOrigins = $context->typeOrigins($param->type);
+					$origins = self::union(
+						$origins,
+						$constructor && !$param->variadic && !$param->byRef
+							? self::wrapped('param', [(string) $position], $typeOrigins)
+							: $typeOrigins,
+					);
 				}
 			}
 
@@ -997,7 +1011,8 @@ final class ComponentAddExtractor
 				continue;
 			}
 
-			$wrapped[] = [$kind, ...$prefix, ...$origin];
+			$origin = [$kind, ...$prefix, ...$origin];
+			$wrapped[] = count($origin) > self::MAX_ORIGIN ? ['unknown'] : $origin;
 		}
 
 		return $wrapped === [] ? [['none']] : $wrapped;

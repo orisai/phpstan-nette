@@ -12,6 +12,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ParameterReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\ObjectWithoutClassType;
 use PHPStan\Type\StaticType;
@@ -25,6 +26,7 @@ use function array_values;
 use function count;
 use function implode;
 use function in_array;
+use function is_array;
 use function is_int;
 use function is_string;
 use function pack;
@@ -81,6 +83,9 @@ final class ComponentAdds
 
 	/** @var array<string, array{list<string>, string}> */
 	private array $answers = [];
+
+	/** @var array<string, array{list<Type>, list<string>}|false> */
+	private array $passed = [];
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -155,23 +160,12 @@ final class ComponentAdds
 		}
 
 		$any = new ObjectWithoutClassType();
-		foreach ($this->facts() as $index => [$file, $encoded]) {
+		foreach ($this->facts() as $index => [$file]) {
 			if (count($reasons) > self::MAX_REASONS) {
 				break;
 			}
 
-			if ($encoded !== null) {
-				$records = [];
-				foreach (ComponentAddIndex::decode($encoded) as $data) {
-					$records[] = $data[0] === ComponentAdd::ADD && ($data[4][0] ?? null) === 'lit'
-						? self::literal($data[4][1]) . ComponentAddIndex::encode([$data])
-						: [ComponentAdd::fromArray($file, $data), null];
-				}
-
-				$this->facts[$index] = [$file, null, $records];
-			}
-
-			foreach ($this->facts[$index][2] as $at => $record) {
+			foreach ($this->records($index) as $at => $record) {
 				if (count($reasons) > self::MAX_REASONS) {
 					break 2;
 				}
@@ -229,6 +223,26 @@ final class ComponentAdds
 		}
 
 		return $this->facts;
+	}
+
+	/**
+	 * @return array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}|string>
+	 */
+	private function records(int $index): array
+	{
+		[$file, $encoded] = $this->facts[$index];
+		if ($encoded !== null) {
+			$records = [];
+			foreach (ComponentAddIndex::decode($encoded) as $data) {
+				$records[] = $data[0] === ComponentAdd::ADD && ($data[4][0] ?? null) === 'lit'
+					? self::literal($data[4][1]) . ComponentAddIndex::encode([$data])
+					: [ComponentAdd::fromArray($file, $data), null];
+			}
+
+			$this->facts[$index] = [$file, null, $records];
+		}
+
+		return $this->facts[$index][2];
 	}
 
 	private static function literal(string $name): string
@@ -327,7 +341,12 @@ final class ComponentAdds
 		Type $any
 	): ?string
 	{
-		if ($this->callsOwnMethod($add) || (self::callsOnThis($add) && $this->callees($add) === [])) {
+		// A constructor's call is kept for the parameters it passes (passedTo()).
+		$constructs = self::callsConstructor($add);
+		if (
+			!$constructs
+			&& ($this->callsOwnMethod($add) || (self::callsOnThis($add) && $this->callees($add) === []))
+		) {
 			unset($this->facts[$index][2][$at]);
 
 			return null;
@@ -365,11 +384,20 @@ final class ComponentAdds
 			return sprintf('%s hands it to %s, which the analysis does not read', $this->who($add), $target);
 		}
 
-		if (!$open) {
+		if (!$open && !$constructs) {
 			unset($this->facts[$index][2][$at]);
 		}
 
 		return null;
+	}
+
+	private static function callsConstructor(ComponentAdd $add): bool
+	{
+		$callee = $add->getCallee();
+
+		return $callee[0] === 'new'
+			|| ($callee[0] === 'static' && strtolower($callee[2]) === '__construct')
+			|| ($callee[0] === 'method' && strtolower($callee[1]) === '__construct');
 	}
 
 	private static function callsOnThis(ComponentAdd $add): bool
@@ -590,6 +618,17 @@ final class ComponentAdds
 		$types = [];
 		$exact = [];
 		foreach ($add->getOrigins() as $origin) {
+			if (($origin[0] ?? '') === 'param' && $add->getClass() !== null) {
+				$declared = $this->typeOfOrigin(array_slice($origin, 2), $add->getClass(), 0);
+				$passed = $declared === null ? null : $this->passedTo($add->getClass(), (int) $origin[1], $declared);
+				if ($passed !== null) {
+					$types = array_merge($types, $passed[0]);
+					$exact = array_merge($exact, $passed[1]);
+
+					continue;
+				}
+			}
+
 			if (($origin[0] ?? '') === 'new') {
 				$class = $this->className($origin[1], $add->getClass());
 				if ($class !== null && $this->reflectionProvider->hasClass($class)) {
@@ -639,6 +678,21 @@ final class ComponentAdds
 		switch ($origin[0] ?? '') {
 			case 'none':
 				return null;
+			case 'param':
+				$declared = $this->typeOfOrigin(array_slice($origin, 2), $owner, $depth + 1);
+				$passed = $declared === null || $owner === null
+					? null
+					: $this->passedTo($owner, (int) $origin[1], $declared);
+				if ($passed === null) {
+					return $declared;
+				}
+
+				$types = $passed[0];
+				foreach ($passed[1] as $class) {
+					$types[] = new ObjectType($class);
+				}
+
+				return $types === [] ? null : TypeCombinator::union(...$types);
 			case 'this':
 				return $owner === null ? new MixedType() : new ObjectType($owner);
 			case 'trait':
@@ -704,6 +758,134 @@ final class ComponentAdds
 			default:
 				return new MixedType();
 		}
+	}
+
+	// A parameter of a constructor of a first-party class is, in a project, what the calls of the constructor in
+	// first-party code pass at its position, by its name or unpacked: `new`, `parent::__construct()` of a subclass,
+	// `new static` in an ancestor. A call passing nothing there passes no object; a call the index cannot resolve hands
+	// its arguments to unread code on its own.
+
+	/**
+	 * @return array{list<Type>, list<string>}|null
+	 */
+	private function passedTo(string $className, int $position, Type $declared): ?array
+	{
+		$key = $className . "\0" . $position;
+		if (array_key_exists($key, $this->passed)) {
+			return $this->passed[$key] === false ? null : $this->narrowedTo($this->passed[$key], $declared);
+		}
+
+		if (!$this->project || !$this->reflectionProvider->hasClass($className)) {
+			return null;
+		}
+
+		$constructor = $this->reflectionProvider->getClass($className)->getNativeReflection()->getConstructor();
+		$parameter = $constructor === null ? null : ($constructor->getParameters()[$position] ?? null);
+		if (
+			$parameter === null
+			|| $constructor->getDeclaringClass()->getName() !== $className
+			|| $parameter->isVariadic()
+		) {
+			return null;
+		}
+
+		$this->passed[$key] = false;
+		$types = [];
+		$exact = [];
+		foreach ($this->facts() as $index => $_) {
+			foreach ($this->records($index) as $record) {
+				if (!is_array($record) || $record[0]->getKind() !== ComponentAdd::HAND) {
+					continue;
+				}
+
+				$add = $record[0];
+				if (
+					!$this->passes($add, $position, $parameter->getName())
+					|| !$this->constructsClass($add, $className)
+				) {
+					continue;
+				}
+
+				[$values, $classes] = $this->typeOf($add);
+				$types = array_merge($types, $values);
+				$exact = array_merge($exact, $classes);
+			}
+		}
+
+		$this->passed[$key] = [$types, $exact];
+
+		return $this->narrowedTo($this->passed[$key], $declared);
+	}
+
+	// What a call may pass that the parameter's declared type admits: anything else throws a TypeError.
+
+	/**
+	 * @param array{list<Type>, list<string>} $values
+	 * @return array{list<Type>, list<string>}
+	 */
+	private function narrowedTo(array $values, Type $declared): array
+	{
+		$types = [];
+		foreach ($values[0] as $type) {
+			$narrowed = TypeCombinator::intersect($type, $declared);
+			if (!$narrowed instanceof NeverType) {
+				$types[] = $narrowed;
+			}
+		}
+
+		$exact = [];
+		foreach ($values[1] as $class) {
+			if (!$declared->isSuperTypeOf(new ObjectType($class))->no()) {
+				$exact[] = $class;
+			}
+		}
+
+		return [$types, $exact];
+	}
+
+	private function passes(ComponentAdd $add, int $position, string $name): bool
+	{
+		return $add->getPosition() === $position
+			|| $add->getPosition() === ComponentAdd::UNPACKED
+			|| ($add->getPosition() === ComponentAdd::NAMED && $add->getArgumentName() === $name);
+	}
+
+	// Whether a call may run the constructor the class declares.
+	private function constructsClass(ComponentAdd $add, string $className): bool
+	{
+		$callee = $add->getCallee();
+		if ($callee[0] === 'method') {
+			return strtolower($callee[1]) === '__construct';
+		}
+
+		if ($callee[0] === 'static' && strtolower($callee[2]) !== '__construct') {
+			return false;
+		}
+
+		if ($callee[0] !== 'new' && $callee[0] !== 'static') {
+			return false;
+		}
+
+		$owner = $add->getClass();
+		if (strtolower($callee[1]) === 'static') {
+			return $owner !== null
+				&& $this->reflectionProvider->hasClass($owner)
+				&& (
+					$owner === $className
+					|| $this->reflectionProvider->getClass($className)->isSubclassOfClass(
+						$this->reflectionProvider->getClass($owner),
+					)
+				);
+		}
+
+		$class = $this->className($callee[1], $owner);
+		if ($class === null || !$this->reflectionProvider->hasClass($class)) {
+			return false;
+		}
+
+		$constructor = $this->reflectionProvider->getClass($class)->getNativeReflection()->getConstructor();
+
+		return $constructor !== null && $constructor->getDeclaringClass()->getName() === $className;
 	}
 
 	// `$this` of a trait is an object of a class using it, which in a project is one of the first-party classes.

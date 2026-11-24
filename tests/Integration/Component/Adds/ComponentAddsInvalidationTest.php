@@ -19,6 +19,8 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 
 	private const DEAD_WIRE = 'ScratchAddWiring.php:6 :: shipmonk.deadMethod :: Unused ScratchAddWiring::wire';
 
+	private const DEAD_BUILD = 'ScratchAddGridUser.php:8 :: shipmonk.deadMethod :: Unused ScratchAddGridUser::build';
+
 	public function testAnAddInAnUnrelatedFileOpensTheReadAndItsRemovalClosesIt(): void
 	{
 		$this->assertScenario(
@@ -105,6 +107,94 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 			},
 			[self::CERTAIN],
 		);
+	}
+
+	// In a project a constructor's parameter is what its calls pass: a grid forwarding its `$parent` to a vendor grid
+	// adds itself only to the containers the calls name, and the value of a long call chain or of several assignments is
+	// typed to the end, so a vendor event array, a string handed to a vendor setter and a flash message are no reasons.
+	public function testAConstructorParameterOpensOnlyTheContainersItsCallsPass(): void
+	{
+		$this->setParameter('orisai.nette.packageType', 'project');
+		$this->assertScenario(
+			'component-adds-constructor-calls',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchAddGridUser.php',
+						self::gridUserSource('$presenter'),
+					),
+					'expect' => [self::DEAD_BUILD, self::POSSIBLY],
+					'reanalysed' => ['ScratchAddGridUser.php', 'ScratchAddPresenter.php'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchAddGridUser.php',
+						self::gridUserSource('null'),
+					),
+					'expect' => [self::DEAD_BUILD, self::CERTAIN],
+					'reanalysed' => ['ScratchAddGridUser.php', 'ScratchAddPresenter.php'],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				$scenario->write('ScratchAddPresenter.php', self::presenterSource('final '));
+				$scenario->write('ScratchAddChild.php', self::childSource());
+				$scenario->write('ScratchAddGrid.php', self::gridSource());
+				$scenario->write('ScratchAddGridUser.php', self::gridUserSource('null'));
+			},
+			[self::DEAD_BUILD, self::CERTAIN],
+		);
+	}
+
+	private static function gridSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchAddGrid extends Tests\OriPhpstan\Nette\Doubles\Component\Adds\VendorGrid
+{
+
+	public function __construct(?Nette\ComponentModel\IContainer $parent = null, ?string $name = null)
+	{
+		parent::__construct($parent, $name);
+	}
+
+}
+
+PHP;
+	}
+
+	private static function gridUserSource(string $parent): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+use Tests\OriPhpstan\Nette\Doubles\Component\Adds\VendorSheet;
+
+final class ScratchAddGridUser extends Nette\Application\UI\Control
+{
+
+	public function build(ScratchAddPresenter \$presenter, ScratchAddChild \$child): void
+	{
+		\$grid = new ScratchAddGrid();
+		\$grid->setRemember(false)->setRemember(true)->setRemember(false)->setRemember(true)->onRender[] = static function (): void {
+		};
+		\$grid->addAction('a')->setIcon('i')->setTitle('t')->setIcon('j')->onClick[] = static function (): void {
+		};
+		new ScratchAddGrid(\$child, 'grid');
+		new ScratchAddGrid($parent, 'grid');
+		\$this->getPresenter()->flashMessage('Saved.');
+		\$sheet = new VendorSheet();
+		\$rows = \$sheet->rows();
+		\$first = \$rows[0];
+		\$copy = \$first;
+		foreach (\$copy as \$value) {
+			\$sheet->setValue(\$value);
+		}
+	}
+
+}
+
+PHP;
 	}
 
 	private static function presenterSource(string $modifier): string
