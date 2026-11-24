@@ -321,13 +321,19 @@ concrete subclasses render the template as renderers of their own. A read is ans
 type each of them is (not reassigned in the template) and not nullable.
 
 - **Types** (`RendererReadTypeResolver`, an `ExpressionTypeResolverExtension` defined before the component area's own
-  so it answers a template's read first): the type of the same read on an object of each renderer class (the read
-  rebuilt on a `TypeExpr` of the class, which the component area's `ComponentReadTypeResolver`, the Forms resolvers and
-  phpstan-nette then type as they type any read on an object of that class), joined. A subclass's override of a
-  factory, and a factory only some renderers declare, are seen; a renderer without the factory gives the type the
-  component model declares. A read narrowed in the template (`instanceof`, `isset()`) keeps the scope's narrowing; a
-  name that is not a constant string is not answered here and is `IComponent` (ruling 2026-11-23,
-  [component access](design-rulings.md#component-access)).
+  so it answers a template's read first): the type of the same read with the renderer variable narrowed to each
+  renderer class (`$scope->filterByTruthyValue()` of an `instanceof`, so the read keeps its variable root, which the
+  Forms shape needs; a read rebuilt on a `TypeExpr` lost it), as the component area's `ComponentReadTypeResolver`, the
+  Forms resolvers and phpstan-nette type it, joined. A subclass's override of a factory, and a factory only some
+  renderers declare, are seen. The bridge keeps what the rest of the analysis gives otherwise: a read whose receiver
+  may be a form or a form container is the Forms shape's, a renderer whose read is the component model's own
+  `IComponent` (or no class) leaves the read to the rest of the analysis, and a join of the classes that type already
+  has is that type with its carrier (a form's shape); a narrower join narrows it as `ComponentReadTypeResolver` does
+  (`Component\Type\ReadNarrowing`, shared by both). The join is wider than that type only where a renderer overrides
+  the factory of the class the template's variable is typed as, whose own read does not see the override.
+  `TemplateReadNarrowingSpawnTest` pins every difference to the types without the bridge. A read narrowed in the
+  template (`instanceof`, `isset()`) keeps the scope's narrowing; a name that is not a constant string is not answered
+  here and is `IComponent` (ruling 2026-11-23, [component access](design-rulings.md#component-access)).
 - **Existence** (`TemplateComponentExistenceRule`): the same judgement as a read on `$this` in PHP, per renderer
   class (`Component\Tree\ChildExistence`: the tree's presence, the outside adds, a subclass of a class that is not
   final), joined: a name no renderer holds and nothing can add is `orisai.nette.component.noSuchComponent`, a name

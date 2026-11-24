@@ -15,6 +15,7 @@ services:
 		arguments:
 			guard: @orisai.nette.configurationGuard
 			renderers: @latteComponentRenderers
+			narrowings: tagged(orisai.nette.component.typeNarrowing)
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 

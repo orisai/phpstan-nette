@@ -53,7 +53,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   nette/component-model 4 reported
 - Latte and components: a template's reads of its renderer's children (`$control['x']`, `$presenter['x']`,
   `getComponent('x')`, `{control x}`) are typed and judged per class rendering the template, so a
-  subclass's factory override or a factory only some renderers declare is seen; a name no renderer holds is
+  subclass's factory override or a factory only some renderers declare is seen, while a read through a form keeps
+  the Forms shape's type; a name no renderer holds is
   `orisai.nette.component.noSuchComponent`, one some renderers lack `possiblyNoSuchComponent`, the tip naming them
 - Components: a read of a child no path holds (`$this['x']`, `getComponent('x')`) on a presenter or control is
   reported from the component tree — certain where the method creates the container, possible where the child is
@@ -186,7 +187,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   declarations may make them a subclass, a trait user or a holder of the factory it asks for (`DeclaredHierarchy`),
   and it is a value of `ComponentAddValues`
 - Components and Latte: the component–Latte bridge (`LatteComponent`, its own config and phpat rules) types a
-  template's read on each renderer class by rebuilding it on a `TypeExpr` of the class, reads the renderers' classes
+  template's read on each renderer class with the renderer variable narrowed to the class (the Forms shape reads a
+  variable root), stands aside inside a form and for a renderer answering the component model's own `IComponent`,
+  shares the narrowing of the component area's resolver (`Component\Type\ReadNarrowing`), is pinned against the
+  types without it (`TemplateReadNarrowingSpawnTest`), reads the renderers' classes
   from `Latte\Includes\FactoryProvidedVars::rendererClassesFor()` and judges existence through
   `Component\Tree\ChildExistence`, the class-level judgement the existence rule now shares; the joined reasons of
   several classes leave out those of the classes holding the child
