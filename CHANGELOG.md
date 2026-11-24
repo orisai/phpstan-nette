@@ -153,8 +153,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   facts of a file reassigning a value in a loop of calls (183 MB to 2.3 MB on the library's own sources)
 - Components: a worker sends to the end-of-run judgement of outside adds only the facts of its file that may give a
   reason, resolved with the profiles of the classes they name, keeps what it extracts of a PHP file under its content
-  hash, and a run analysing every file reads no syntactic index; the judgement is then set membership, typing no fact
-  and reflecting no class, and is replayed by `reuseCollectedDataRuleErrors` only where it read nothing else
+  hash, and a run analysing every file reads no syntactic index; a constructor's parameter is resolved from what the
+  workers of the constructor's calls narrowed, a trait's `$this` from what the workers of the classes using it made of
+  the fact, and a fact is judged by what its worker could tell before what it could not; the judgement is then set
+  membership, typing no fact and reflecting no class, so it records no dependency on a class that PHPStan would
+  evaluate (reflect, locate, parse) on every run to decide whether `reuseCollectedDataRuleErrors` may replay it, and a
+  judgement that still has to reflect declares a value no two runs share before its first lookup
+- Components: a container's pending profile is sent in every analysis of a file, not once per process, so a process
+  analysing a file again (a test) judges it without reflection
 - Components: the attachment domain reads nette/forms from the tested model (`Component\Model\FormFactories`) as the
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a
