@@ -2334,12 +2334,12 @@ A third, milder one: `ContainerModel::classComponentShape()` resolves a `createC
 off the exact class it is given, native-reflection-anchored (never virtual dispatch), so when the
 widened common ancestor itself declares the factory and a subclass renderer OVERRIDES it, a component
 reached through `$control['form']` on that template is classified against the ancestor's shape, not
-the overriding subclass's — the object type stays sound, only the shape derivation is optimistic. The component
-tree types the read the same way (`ComponentReadTypeResolver` asks it per class of the receiver, here the merged
-ancestor), so its class is the ancestor factory's too. A template value assigned a child in PHP is not affected: it is
-typed by the renderer's own scope, where the tree answers for the renderer's class. Latte cannot ask the tree per
-renderer itself, since it reads only `Component\Shape` of the component area
-([follow-ups](follow-ups.md#component-tree)).
+the overriding subclass's — the object type stays sound, only the shape derivation is optimistic. The read itself
+does not go through it: the component–Latte bridge types a read of the renderer's children (`$control['form']`,
+`$presenter['grid']`) per class rendering the template, each renderer's factory and its override included, and judges
+its existence per renderer ([component.md](component.md#reads-in-templates)). Latte offers it the renderers' classes
+(`FactoryProvidedVars::rendererClassesFor()`); a template value assigned a child in PHP is typed by the renderer's own
+scope, as before.
 
 ## Template variables assigned in PHP
 

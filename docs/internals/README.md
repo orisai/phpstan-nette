@@ -44,12 +44,13 @@ every one of them ([testing.md](testing.md#architecture-rules)).
 | `NetteTracing` | `Tracing`, `Component\Model`, `Component\Shape` | any other area (an `EventHandlerSource` is how another area adds handlers), the rest of `Component` |
 | `Support` | – | any area |
 | `Configuration` (base) | – | any area, `Support` included |
-| `Component` | `Configuration`, `Support`; `Component\Tracing` also `Tracing`, `NetteTracing` | `Forms`, `Latte`, `LatteForms`, `Dic`; outside `Component\Tracing` the tracing; `Component\Tracing\Events` (the handlers other classes append) the rest of `Component\Tracing`; `Component\Adds` (the adds first-party code makes) `Component\Tracing` |
-| `Dic` | `Configuration`, `Support` | `Component`, `Forms`, `Latte`, `LatteForms`, the tracing |
-| `Forms` | `Component`, `Configuration`, `Support` | `Latte`, `LatteForms`, `Dic`, the tracing, `Component\Tracing`, `Component\Tree` (it plugs into component types through `Component\Type`) |
-| `Latte` | `Tracing`, `NetteTracing`, `Component\Shape`, `Configuration`, `Support` | `Forms`, `LatteForms`, `Dic`, the rest of `Component` |
-| `LatteForms` (bridge) | the extension points of `Latte` and `Forms`, `Component\Shape`, `Configuration`, `Support` | `Dic`, the tracing, any other class of `Latte` or `Forms` |
-| `DicTracing` (bridge) | `Dic`, `NetteTracing`, `Tracing`, `Support` | `Component`, `Configuration`, `Forms`, `Latte`, `LatteForms`; nothing depends on it but the configuration wiring it as an `EventHandlerSource` |
+| `Component` | `Configuration`, `Support`; `Component\Tracing` also `Tracing`, `NetteTracing` | `Forms`, `Latte`, `LatteForms`, `LatteComponent`, `Dic`; outside `Component\Tracing` the tracing; `Component\Tracing\Events` (the handlers other classes append) the rest of `Component\Tracing`; `Component\Adds` (the adds first-party code makes) `Component\Tracing` |
+| `Dic` | `Configuration`, `Support` | `Component`, `Forms`, `Latte`, `LatteForms`, `LatteComponent`, the tracing |
+| `Forms` | `Component`, `Configuration`, `Support` | `Latte`, `LatteForms`, `LatteComponent`, `Dic`, the tracing, `Component\Tracing`, `Component\Tree` (it plugs into component types through `Component\Type`) |
+| `Latte` | `Tracing`, `NetteTracing`, `Component\Shape`, `Configuration`, `Support` | `Forms`, `LatteForms`, `LatteComponent`, `Dic`, the rest of `Component` |
+| `LatteForms` (bridge) | the extension points of `Latte` and `Forms`, `Component\Shape`, `Configuration`, `Support` | `Dic`, the tracing, `LatteComponent`, any other class of `Latte` or `Forms` |
+| `LatteComponent` (bridge) | the extension points of `Latte` (`FactoryProvidedVars`, `LatteUniverse`, `TemplatePath`, `Helpers`), the answers of `Component` (`Component\Tree`, `Component\Shape`, `Component\Type`), `Configuration`, `Support` | `Dic`, `DicTracing`, `Forms`, `LatteForms`, the tracing, the rest of `Component` and `Latte`; nothing depends on it |
+| `DicTracing` (bridge) | `Dic`, `NetteTracing`, `Tracing`, `Support` | `Component`, `Configuration`, `Forms`, `Latte`, `LatteForms`, `LatteComponent`; nothing depends on it but the configuration wiring it as an `EventHandlerSource` |
 
 - What Forms and Latte share with components lives in `Component\Shape`: `Certainty` and the name syntax of
   `ComponentPath` ([component.md](component.md)). The vendor facts of nette/component-model (`Component\Model`:
@@ -58,6 +59,10 @@ every one of them ([testing.md](testing.md#architecture-rules)).
 - The bridge's extension points — the classes of Latte and Forms it may name — are listed in
   [latte-forms.md](latte-forms.md#for-maintainers). The form-macro sites it reads (`Latte\Forms`) are extracted by
   the Latte version adapters and read by no other Latte class ([follow-ups](follow-ups.md#architecture)).
+- The component–Latte bridge (`LatteComponent`, ruling 2026-11-23) types and judges a template's reads of its
+  renderer's children per renderer ([component.md](component.md#reads-in-templates)): it reads the renderers' classes
+  Latte resolves for a template and asks the component area's answers (`Component\Tree\ComponentChildren`,
+  `ChildExistence`), as the Latte–Forms bridge reads Latte's discovery and the Forms shapes.
 - Each area contributes its own configuration checks to the base (see [configuration guard](#configuration-guard)).
 - No library class depends on `Tests\`.
 

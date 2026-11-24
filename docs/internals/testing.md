@@ -135,6 +135,9 @@ a violation like any other error, in every profile with static analysis. The rul
 - no `Latte` class outside `Latte\Version` and `Latte\Forms` reads the form-macro sites (`Latte\Forms`);
 - `LatteForms` depends neither on `Dic` nor the tracing, and of `Latte` and `Forms` only on the classes listed as
   their extension points in [latte-forms.md](latte-forms.md#for-maintainers);
+- `LatteComponent`, the component–Latte bridge, depends neither on `Dic`, `DicTracing`, `Forms`, `LatteForms` nor the
+  tracing, of `Component` only on its answers (`Component\Tree`, `Component\Shape`, `Component\Type`), and of
+  `Latte` only on `FactoryProvidedVars`, `LatteUniverse`, `TemplatePath` and `Helpers`; no other area depends on it;
 - no library class depends on `Tests\`.
 
 Each rule was proven to bite by a class adding a forbidden reference in the area, and the allowed directions

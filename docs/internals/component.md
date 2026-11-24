@@ -215,8 +215,8 @@ may add a child ([design ruling](design-rulings.md#component-access) of 2026-11-
 
 Other reads the rule does not judge: a receiver
 that may be anything but a container, a class reading its children its own way (an `offsetGet()` or `getComponent()`
-other than the component model's), and a read in a template, which is the Latte area's (Latte reads the component area
-only through `Component\Shape`; the tree's answer would need a bridge, see the follow-ups). An integer offset
+other than the component model's), and a read in a template, which the component–Latte bridge judges per renderer
+([reads in templates](#reads-in-templates)). An integer offset
 (`$c[0]`) is the name `'0'`, as the `ArrayAccess` trait casts it.
 
 The rule and `ComponentReadTypeResolver` read the same answers: a certain finding has no class in the tree, so the read
@@ -305,6 +305,46 @@ version); an empty cache directory took 10.89–11.00 s, 26.57–26.63 s and 11.
 5.32–5.66 s and 4.84–4.94 s, the median worker 149 MB, 365 MB and 151 MB. The judgements kept 229 MB in a worker of that
 application with the first version, its subclass sweep and the calls on the services' own methods reflecting every
 class, and keep 2.7 MB now. Findings and tips are the same on both corpora, cold and warm.
+
+### Reads in templates
+
+`src/LatteComponent/` is the component–Latte bridge (ruling 2026-11-23, [layering](README.md#architecture)): a
+template's read of a child of its renderer is answered per class rendering the template, not once for the class the
+template's `$control` and `$presenter` are typed as (the renderers' deepest common class ancestor, see
+[latte.md](latte.md#templatefactory-provided-variables)). The reads are `$control['x']`, `$presenter['x']`,
+`getComponent('x')` and `offsetGet('x')` on either, a path of literal names (`$control['grid']['filter']`), and
+`{control x}`, `{control x:part}` and the `{form x}` family, which the compiled template reads through the control
+provider (`Helpers::component('x')`, `Helpers::form('x')`). The classes are those
+`Latte\Includes\FactoryProvidedVars::rendererClassesFor()` answers: for `$control` every renderer handing itself to
+the template factory, for `$presenter` every such renderer that is a presenter; an abstract one is left out, as its
+concrete subclasses render the template as renderers of their own. A read is answered only where the variable is of a
+type each of them is (not reassigned in the template) and not nullable.
+
+- **Types** (`RendererReadTypeResolver`, an `ExpressionTypeResolverExtension` defined before the component area's own
+  so it answers a template's read first): the type of the same read on an object of each renderer class (the read
+  rebuilt on a `TypeExpr` of the class, which the component area's `ComponentReadTypeResolver`, the Forms resolvers and
+  phpstan-nette then type as they type any read on an object of that class), joined. A subclass's override of a
+  factory, and a factory only some renderers declare, are seen; a renderer without the factory gives the type the
+  component model declares. A read narrowed in the template (`instanceof`, `isset()`) keeps the scope's narrowing; a
+  name that is not a constant string is not answered here and is `IComponent` (ruling 2026-11-23,
+  [component access](design-rulings.md#component-access)).
+- **Existence** (`TemplateComponentExistenceRule`): the same judgement as a read on `$this` in PHP, per renderer
+  class (`Component\Tree\ChildExistence`: the tree's presence, the outside adds, a subclass of a class that is not
+  final), joined: a name no renderer holds and nothing can add is `orisai.nette.component.noSuchComponent`, a name
+  some renderers hold or that is held on some paths only `orisai.nette.component.possiblyNoSuchComponent`; the tip
+  names the renderers and those it is missing on. `{ifset $control['x']}`, `n:ifset`, `isset()`, a checked
+  `getComponent('x', false)` and `getComponent('x', false)` itself guard it, as in PHP, and in a presenter's template
+  `{ifset $presenter['x']}` guards `{control x}`; a nested path is judged only where its outer hops certainly exist on
+  every renderer and the receiver is no form (the Forms shape's, as in PHP). The certain judgement relies on the
+  renderer set being the classes that really render the template — a subclass of a renderer rendering it is a
+  renderer of its own in the discovery store.
+- The `{form x}` opener is judged for existence only: whether the child is a form, and the controls inside, are the
+  Latte–Forms bridge's (`orisai.nette.latteForms.unknownForm`, `unknownControl`, …), which says nothing of a name no
+  renderer resolves.
+- Each renderer's answer declares its read files (`ComponentTreeValueExtension`) and outside adds
+  (`ComponentAddValues`) to the template's scope, as a PHP read does; the renderer set is the template's discovery
+  records (`LatteTemplateValueExtension`), so a factory added to one renderer in another file re-analyses the template
+  (`TemplateComponentReadsTest`).
 
 ### `orisai.nette.component.possiblyNoSuchComponent`
 
@@ -420,8 +460,10 @@ presenter is an append to the class the tree answers for the presenter's `grid`,
   container opens.
 - A receiver whose class the call's receiver does not declare through `$this`, a property or a method chain (a local
   variable, a parameter) is not followed into for a container it may create.
-- Existence is judged from the tree for every container but a form (`ComponentExistenceRule`); inside forms the Forms
-  shape decides. A factory-less name read on `$this` is certain only where no first-party code can add it
+- Existence is judged from the tree for every container but a form (`ComponentExistenceRule`, in a template the bridge's
+  `TemplateComponentExistenceRule`); inside forms the Forms shape decides. In a template only a read on the renderer
+  variable is judged: a read on another template value (`$grid['filter']` of a variable assigned the grid) and an
+  `isset()` whose answer the tree proves (`constantExistenceCheck`) are not. A factory-less name read on `$this` is certain only where no first-party code can add it
   ([outside adds](#outside-adds)): an add to a parameter (a constructor forwarding `$parent` to a vendor grid) counts
   for every class the parameter's type admits, as no call index tells which objects the callers pass; an object
   reaching unread code through an array or a property of another object, and a callee writing into a by-reference

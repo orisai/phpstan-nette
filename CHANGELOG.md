@@ -51,6 +51,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   vendor code included, and reported as possibly throwing where some path attaches it or code the analysis does not
   read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
   nette/component-model 4 reported
+- Latte and components: a template's reads of its renderer's children (`$control['x']`, `$presenter['x']`,
+  `getComponent('x')`, `{control x}`, `{form x}`) are typed and judged per class rendering the template, so a
+  subclass's factory override or a factory only some renderers declare is seen; a name no renderer holds is
+  `orisai.nette.component.noSuchComponent`, one some renderers lack `possiblyNoSuchComponent`, the tip naming them
 - Components: a read of a child no path holds (`$this['x']`, `getComponent('x')`) on a presenter or control is
   reported from the component tree — certain where the method creates the container, possible where the child is
   held on some paths only or the container may hold children the analysis does not name (a later method, a subclass,
@@ -181,6 +185,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `finish()`), a judgement resolves them only as it reaches them and reflects only the first-party classes whose
   declarations may make them a subclass, a trait user or a holder of the factory it asks for (`DeclaredHierarchy`),
   and it is a value of `ComponentAddValues`
+- Components and Latte: the component–Latte bridge (`LatteComponent`, its own config and phpat rules) types a
+  template's read on each renderer class by rebuilding it on a `TypeExpr` of the class, reads the renderers' classes
+  from `Latte\Includes\FactoryProvidedVars::rendererClassesFor()` and judges existence through
+  `Component\Tree\ChildExistence`, the class-level judgement the existence rule now shares; the joined reasons of
+  several classes leave out those of the classes holding the child
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included

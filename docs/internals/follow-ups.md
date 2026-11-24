@@ -138,11 +138,13 @@ from T2:
 - **`FormReplicatorType` and `FormShapeType` describe without their class.** PHPStan caches `isSuperTypeOf()` by the
   description, so two carriers of one shape over different classes collide; `ComponentReadTypeResolver` compares them
   by class. A description naming the class would remove the trap for every consumer.
-- **Latte reads the tree only through the PHPStan type of a read.** A template value assigned a child, and a read in
-  a template, are typed by the scope and so by the tree; the shared-template limitation
-  ([latte.md](latte.md#templatefactory-provided-variables), the merged renderer class) stays, because the receiver
-  is the merged class. Lifting it needs Latte to ask the tree per renderer, which the layering forbids today
-  (Latte reads only `Component\Shape`): a decision for the owner.
+- **Template reads on other values.** The component–Latte bridge ([component.md](component.md#reads-in-templates))
+  answers a read on the renderer variables (`$control`, `$presenter`) and the control provider (`{control}`,
+  `{form}`) per renderer. A read on another template value (`$grid['filter']` of a variable PHP assigned a grid) is
+  typed per class of its type and not judged for existence, a constant `isset()` in a template is not reported
+  (`constantExistenceCheck`), and a `{control x:part}` naming a `render<Part>()` the child does not declare is not
+  reported. `getComponent('x', false)` on a renderer without the factory is phpstan-nette's `mixed`, so a union with
+  it is `mixed`.
 - From T3: a handler a factory appends to its child runs in the signal step from its own frame, not with the factory
   run's captures (the child fires it in its own trace; running it in the renderer's needs the child's fire there, or
   the deferred arm under Tracing); the Latte domain drops the `cmp:` identities of children it does not hold (an
@@ -177,9 +179,6 @@ Next, in order:
   - *constant existence checks*: a joined `isset($this['a']['b'])` is answered only when the outer hop is certain;
   - *forms on the tree*: the Forms shape decides inside forms (an unguarded literal name on an open shape is the
     possibly tier everywhere since 2026-11-23); its presence is not the tree's yet;
-  - *templates*: `{control x}` and `$control['x']` in Latte are not judged; Latte reads only `Component\Shape`, so the
-    tree's presence would need a bridge (a `Component\Shape`-level interface the component area implements, asked
-    per renderer class with the read's path) — the owner's open question;
   - a first-party override of `getComponent()`/`offsetGet()` is not judged; a read in a body after a certain throw is
     unreachable to the trace and falls back to the class answer.
 

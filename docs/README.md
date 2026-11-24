@@ -241,7 +241,8 @@ Run the analysis until it no longer reports `narrowingStoreChanged` and commit t
 ### Set up Bridges
 
 Nothing to configure. The Latte and Forms bridge runs as soon as Forms, Latte and template discovery are all on —
-Forms and discovery are on by default, so enabling Latte is enough.
+Forms and discovery are on by default, so enabling Latte is enough. The Latte and component bridge runs when
+components, Latte and template discovery are on, which with Latte enabled is the default too.
 
 Run the analysis:
 
@@ -368,8 +369,9 @@ parameters:
 
 ### Bridges options
 
-The bridge has no options of its own. It runs when `orisai.nette.forms.enabled`, `orisai.nette.latte.enabled` and
-`orisai.nette.latte.discovery.enabled` are all on.
+The bridges have no options of their own. The Latte and Forms bridge runs when `orisai.nette.forms.enabled`,
+`orisai.nette.latte.enabled` and `orisai.nette.latte.discovery.enabled` are all on, the Latte and component bridge
+when `orisai.nette.component.enabled`, `orisai.nette.latte.enabled` and `orisai.nette.latte.discovery.enabled` are.
 
 ### Loader paths
 
@@ -1544,6 +1546,23 @@ Inside `{form}`, `$form` is typed as the paired form with its shape, and `{input
 Changes of a form builder's body reach its templates at most one warm run later; changes of signatures reach them in
 the same run.
 
+A second bridge joins templates with the component tree. A template rendered by several presenters or controls (a
+layout, a base control's template) reads their children per renderer: `$control['x']`, `$presenter['x']`,
+`getComponent('x')` and `{control x}` are typed by each renderer's own factory, an override in a subclass included,
+and a name some renderers lack is reported:
+
+```latte
+{* rendered by HomePresenter, which declares createComponentProjectBar(), and GuestPresenter, which does not *}
+{control projectBar}    {* Component 'projectBar' may not exist on App\BasePresenter. *}
+{ifset $presenter['projectBar']}{control projectBar}{/ifset}   {* guarded *}
+```
+
+| What is checked or typed                                              | Error identifier                              | Notes                              |
+|-----------------------------------------------------------------------|-----------------------------------------------|------------------------------------|
+| A child no renderer of the template holds (`{control x}`, `$control['x']`, `$presenter['x']`, `{form x}`) | `orisai.nette.component.noSuchComponent` | the same judgement as `$this['x']` in PHP, per renderer; `component.enabled` |
+| The same where some renderers hold it, or it is held on some paths only | `orisai.nette.component.possiblyNoSuchComponent` | the tip names the renderers it is missing on; guarded by `{ifset}`, `n:ifset`, `isset()`, a checked `getComponent('x', false)` |
+| The type of such a read                                               | –                                             | the union of each renderer's answer; a name that is not a constant is `IComponent` |
+
 #### Bridges limitations
 
 - The check reports only what it can prove; a template rendered by an unresolvable renderer, a dynamic name or a form
@@ -1553,6 +1572,9 @@ the same run.
   reported.
 - A `{define}` inside `{form a}` which is included from `{form b}` is attributed to `a`, where it is written.
 - `<label n:name="x">` is not checked for a label-less control.
+- The component bridge judges reads on `$control`, `$presenter` and the `{control}`/`{form}` macros only: a read on
+  another template variable holding a component is typed but not checked, and `{control x:part}` naming a missing
+  `render<Part>()` is not reported.
 
 ## For maintainers
 
