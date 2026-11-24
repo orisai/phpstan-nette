@@ -4,7 +4,8 @@ namespace Nette\Forms\Controls;
 
 // A write of a control's value is impure (@phpstan-impure), so PHPStan forgets what it remembered of getValue() on the
 // control - the narrowing of isFilled() or of a comparison - once the value is written; each method keeps the PHPDoc of
-// nette/forms. BaseControl is not redeclared (its class tags differ per line), so its setDefaultValue() stays as it is.
+// nette/forms. BaseControl is not redeclared (its class tags differ per line), so its setDefaultValue() stays as it is,
+// nor is ChoiceControl::setValue(), whose PHPDoc names BackedEnum, a class PHP 7.4 lacks.
 
 abstract class TextBase
 {
@@ -74,15 +75,6 @@ class HiddenField
  */
 abstract class ChoiceControl
 {
-	/**
-	 * @param  string|int|\BackedEnum|null  $value
-	 * @return static
-	 * @internal
-	 * @phpstan-impure
-	 */
-	public function setValue($value)
-	{
-	}
 }
 
 /**

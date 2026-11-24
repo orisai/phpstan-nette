@@ -92,7 +92,8 @@ The allowed directions and the rules pinning them are in the [architecture overv
     `isRequired()` cannot narrow (a validation scope or `setDisabled()` leaves a required control empty in
     `onSuccess`); only the shape knows the control's provenance (`addText()` without a numeric rule or a default). A
     union receiver is not narrowed by `isFilled()` (PHPStan asks a type-specifying extension on one class only), and
-    `setDefaultValue()` does not forget a remembered `getValue()` (`BaseControl` is not stubbed).
+    `setDefaultValue()` and a choice control's `setValue()` do not forget a remembered `getValue()` (`BaseControl` is
+    not stubbed, `ChoiceControl::setValue()`'s PHPDoc names `BackedEnum`, absent on PHP 7.4).
 
 ## DI
 
