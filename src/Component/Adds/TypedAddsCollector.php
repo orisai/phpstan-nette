@@ -4,37 +4,67 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
+use PHPStan\Cache\Cache;
 use PHPStan\Collectors\Collector;
 use PHPStan\Node\FileNode;
+use PHPStan\Php\PhpVersion;
 use function in_array;
+use function is_array;
+use function is_string;
+use function serialize;
+use function sha1_file;
 use function strncmp;
 use function strtolower;
+use function substr;
 
 /**
  * @phpstan-type FileAdds array{string, list<Declaration>, list<list<list<string>>>}|array{}
+ * @phpstan-type Extracted array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>}
+ * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type Declaration from DeclaredHierarchy
  *
  * @implements Collector<FileNode, FileAdds>
  */
 // The facts of the analysed file that may give a reason (ComponentAdds::mayGiveReason()), the declarations with the
 // methods a judgement asks about, and the sites of the facts kept; an empty array for a file that has none, so the end
-// of the run knows the file was analysed.
+// of the run knows the file was analysed. What the extractor reads of a PHP file is kept in PHPStan's cache directory
+// under the file's content hash, so a run analysing an unchanged file does not walk it again.
 final class TypedAddsCollector implements Collector
 {
+
+	public const FORMAT_VERSION = 1;
+
+	private const CACHE_KEY = 'orisai-nette-component-typed-facts-';
 
 	private TypedAddSites $sites;
 
 	private ComponentAdds $adds;
 
+	private Cache $cache;
+
 	private bool $enabled;
+
+	private string $identity;
 
 	private ?ComponentAdds $local = null;
 
-	public function __construct(TypedAddSites $sites, ComponentAdds $adds, bool $enabled)
+	/** @var array<string, bool> */
+	private array $verdicts = [];
+
+	public function __construct(
+		TypedAddSites $sites,
+		ComponentAdds $adds,
+		Cache $cache,
+		bool $enabled,
+		?PhpVersion $phpVersion = null
+	)
 	{
 		$this->sites = $sites;
 		$this->adds = $adds;
+		$this->cache = $cache;
 		$this->enabled = $enabled;
+		$this->identity = self::FORMAT_VERSION . '|' . ComponentAddIndex::FORMAT_VERSION . '|'
+			. ComponentAddIndex::runtime($phpVersion);
 	}
 
 	public function getNodeType(): string
@@ -53,14 +83,15 @@ final class TypedAddsCollector implements Collector
 		}
 
 		$file = $scope->getFile();
-		[$adds, $declarations, $sites, $widening] = (new ComponentAddExtractor())->extract($node->getNodes(), true);
+		[$adds, $declarations, $sites, $widening] = $this->extracted($file, $node);
 		$local = $this->local ??= $this->adds->local();
 		$kept = [];
 		$keptSites = [];
 		$called = [];
 		foreach ($adds as $at => $data) {
 			$add = ComponentAdd::fromArray($file, $data);
-			if (!$local->mayGiveReason($add, isset($widening[$at]))) {
+			$key = serialize($data) . isset($widening[$at]);
+			if (!($this->verdicts[$key] ??= $local->mayGiveReason($add, isset($widening[$at])))) {
 				continue;
 			}
 
@@ -94,6 +125,35 @@ final class TypedAddsCollector implements Collector
 		}
 
 		return [$kept === [] ? '' : ComponentAddIndex::encode($kept), $declarations, $keptSites];
+	}
+
+	/**
+	 * @return Extracted
+	 */
+	private function extracted(string $file, FileNode $node): array
+	{
+		$hash = substr($file, -4) === '.php' ? @sha1_file($file) : false;
+		if (!is_string($hash)) {
+			return (new ComponentAddExtractor())->extract($node->getNodes(), true);
+		}
+
+		$key = self::CACHE_KEY . $file;
+		$variable = $this->identity . '|' . $hash;
+		/** @var array{string, list<Declaration>, list<list<list<string>>>, array<int, true>}|null $cached */
+		$cached = $this->cache->load($key, $variable);
+		if (is_array($cached)) {
+			return [$cached[0] === '' ? [] : ComponentAddIndex::decode($cached[0]), $cached[1], $cached[2], $cached[3]];
+		}
+
+		$extracted = (new ComponentAddExtractor())->extract($node->getNodes(), true);
+		$this->cache->save($key, $variable, [
+			$extracted[0] === [] ? '' : ComponentAddIndex::encode($extracted[0]),
+			$extracted[1],
+			$extracted[2],
+			$extracted[3],
+		]);
+
+		return $extracted;
 	}
 
 }
