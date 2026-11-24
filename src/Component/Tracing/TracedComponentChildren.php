@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Component\Tree\ChildAnswer;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;

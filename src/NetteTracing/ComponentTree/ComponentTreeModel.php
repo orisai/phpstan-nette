@@ -244,7 +244,38 @@ final class ComponentTreeModel
 			];
 		}
 
-		[$class, $name] = $factory;
+		return $this->created($factory[0], $factory[1], $call, $frame, $state, $hooks);
+	}
+
+	// A factory an area declares (ContainerFactories): a new child of its class under the name, returned.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array{0: string, 1: PathState}
+	 */
+	public function factoryCall(
+		ContainerFactory $factory,
+		$call,
+		Frame $frame,
+		PathState $state,
+		TraceHooks $hooks
+	): array
+	{
+		return $this->created($factory->getClass(), $factory->getNameArgument(), $call, $frame, $state, $hooks);
+	}
+
+	/**
+	 * @param class-string $class
+	 * @param int|string $name
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array{0: string, 1: PathState}
+	 */
+	private function created(string $class, $name, $call, Frame $frame, PathState $state, TraceHooks $hooks): array
+	{
+		if ($call->isPartialFunctionApplication()) {
+			return [Flow::NEXT, $state];
+		}
+
 		if (is_int($name)) {
 			$args = $call->getArgs();
 			$name = isset($args[$name]) ? $this->literalOf($args[$name]->value, $frame) : null;

@@ -2,10 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Component\Tree;
 
-use OriPhpstan\Nette\Component\Tracing\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\Component\Tracing\TracedComponentChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
