@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
+use Kdyby\Replicator\Container;
 use Nette\Forms\Controls\TextInput;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
@@ -236,6 +237,37 @@ final class FormReplicatorTypeTest extends PHPStanTestCase
 		$viaPath = FormShapeProjector::offsetPath($outer, ['outer', 'rep']);
 		self::assertInstanceOf(FormReplicatorType::class, $viaPath);
 		self::assertSame(CustomReplicatorContainer::class, $viaPath->getClassName());
+	}
+
+
+	// PHPStan keys isSuperTypeOf() by the cache description: replicators of one row over different classes, and forms of
+	// one class with different shapes or validation, describe apart.
+	public function testCarriersOverDifferentClassesOrShapesDoNotShareACachedAnswer(): void
+	{
+		$plain = new FormReplicatorType(
+			Container::class,
+			FormContainer::class,
+			$this->innerRowShape(),
+			FormShape::empty(),
+		);
+		$custom = $plain->withClass(CustomReplicatorContainer::class);
+		$expected = new ObjectType(CustomReplicatorContainer::class);
+
+		self::assertTrue($expected->isSuperTypeOf($plain)->maybe());
+		self::assertTrue($expected->isSuperTypeOf($custom)->yes());
+		self::assertNotSame($plain->describe(VerbosityLevel::cache()), $custom->describe(VerbosityLevel::cache()));
+		self::assertSame($plain->describe(VerbosityLevel::precise()), $custom->describe(VerbosityLevel::precise()));
+
+		$row = new FormShapeType(FormContainer::class, $this->innerRowShape());
+		$other = new FormShapeType(FormContainer::class, FormShape::empty(FormContainer::class));
+		$validated = new FormShapeType(FormContainer::class, $this->innerRowShape(), true);
+		self::assertNotSame($row->describe(VerbosityLevel::cache()), $other->describe(VerbosityLevel::cache()));
+		self::assertNotSame($row->describe(VerbosityLevel::cache()), $validated->describe(VerbosityLevel::cache()));
+		self::assertNotSame(
+			(new ObjectType(FormContainer::class))->describe(VerbosityLevel::cache()),
+			$row->describe(VerbosityLevel::cache()),
+		);
+		self::assertSame(FormContainer::class, $row->describe(VerbosityLevel::typeOnly()));
 	}
 
 }

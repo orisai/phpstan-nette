@@ -12,6 +12,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;
 use function array_slice;
 use function count;
+use function sha1;
 
 final class FormReplicatorType extends ObjectType
 {
@@ -21,6 +22,8 @@ final class FormReplicatorType extends ObjectType
 	private FormShape $innerRowShape;
 
 	private FormShape $own;
+
+	private ?string $cacheDescription = null;
 
 	/**
 	 * Both classes are taken as arguments rather than read off the shapes, because a shape carries no
@@ -204,8 +207,14 @@ final class FormReplicatorType extends ObjectType
 			&& $this->own->describe(VerbosityLevel::precise()) === $type->own->describe(VerbosityLevel::precise());
 	}
 
+	// The cache description carries the replicator's class, its row and its own children (FormShapeType::describe()).
 	public function describe(VerbosityLevel $level): string
 	{
+		if ($level->isCache()) {
+			return $this->cacheDescription ??= parent::describe($level) . '<' . $this->innerRow->describe($level) . ', '
+				. sha1($this->own->describe(VerbosityLevel::precise(), true)) . '>';
+		}
+
 		return 'array<int, ' . $this->innerRow->describe($level) . '>';
 	}
 

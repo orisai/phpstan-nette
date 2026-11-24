@@ -138,6 +138,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a
+  digest of their shape, so carriers of different classes or shapes no longer share a cached `isSuperTypeOf()` answer
 - Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through PHPStan internals
   guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
   values extensions declare in the facts' read set and envelope; `AssignedValueTyper` types only what the trace needs a

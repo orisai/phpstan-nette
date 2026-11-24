@@ -135,9 +135,6 @@ from T2:
 - **Static calls and local receivers.** A factory returning `Maker::make()` is not followed for its result (the core
   enters static calls for their effects only), and a call on a local variable or a parameter is not followed for a
   container it may create (`TraceHooks::receiverClass()` reads no path state). Both leave the factory's declared class.
-- **`FormReplicatorType` and `FormShapeType` describe without their class.** PHPStan caches `isSuperTypeOf()` by the
-  description, so two carriers of one shape over different classes collide; `ComponentReadTypeResolver` compares them
-  by class. A description naming the class would remove the trap for every consumer.
 - **Template reads on other values.** The component–Latte bridge ([component.md](component.md#reads-in-templates))
   answers a read on the renderer variables (`$control`, `$presenter`) and the control provider (`{control}`,
   `{form}`) per renderer. A read on another template value (`$grid['filter']` of a variable PHP assigned a grid) is
