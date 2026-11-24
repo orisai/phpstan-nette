@@ -175,9 +175,10 @@ Next, in order:
     component; adds under a non-literal name to a declared `Container`/`Component` parameter (a call index); a few
     `Reflection*` hands. The typed tier's effect on the application is measured by a real run;
   - *outside adds, the end-of-run judgement*: a trait's body is never refined by types (its sites are typed in the
-    workers of its users' files, keyed by those files, [component.md](component.md#judged-at-the-end-of-the-run));
-    a worker could also leave out a value of a final class that is no container, which no pending read's class can
-    be, but `dumpComponentAdds()` takes any class (on `tests/Unit` 1.29 MB to 0.98 MB);
+    workers of its users' files, keyed by those files, [component.md](component.md#judged-at-the-end-of-the-run)); a
+    fact through a constructor's parameter or `$this` of a trait is still typed at the end of the run by reflection;
+    a value of a class that is not final and no container is sent, as PHPStan relates it to an interface container
+    and to a subclass that may be one;
   - *constant existence checks*: a joined `isset($this['a']['b'])` is answered only when the outer hop is certain;
   - *forms on the tree*: the Forms shape decides inside forms (an unguarded literal name on an open shape is the
     possibly tier everywhere since 2026-11-23); its presence is not the tree's yet;
