@@ -77,6 +77,70 @@ PHP),
 		);
 	}
 
+	// The hops of one expression are not counted against the assignments followed back, and a constructor's parameter
+	// is marked with its position for the calls that pass it.
+	public function testAValueIsFollowedToTheEndOfItsChainAndAConstructorParameterToItsCalls(): void
+	{
+		$code = <<<'PHP'
+<?php
+
+class A
+{
+
+	public function __construct(?Nette\ComponentModel\IContainer $parent, int $count, ...$rest)
+	{
+		parent::__construct($parent, $count, $rest);
+	}
+
+	public function m(Nette\ComponentModel\IContainer $parent): void
+	{
+		$grid = new G();
+		$grid->a()->b()->c()->d()->e()->onClick[] = 1;
+		$one = new E();
+		$two = $one->rows();
+		$three = $two[0];
+		$four = $three;
+		foreach ($four as $value) {
+			v($value, $parent);
+		}
+	}
+
+}
+PHP;
+		self::assertSame(
+			[
+				['A', 'm', [['prop', 'onClick', 'call', 'e', 'call', 'd', 'call', 'c', 'call', 'b', 'call', 'a', 'new', 'G']], []],
+			],
+			self::adds($code),
+		);
+		self::assertSame(
+			[
+				['A', '__construct', [['param', '0', 'type', 'Nette\\ComponentModel\\IContainer']], 0],
+				['A', '__construct', [['unknown']], 2],
+				['A', 'm', [['iter', 'dim', 'call', 'rows', 'new', 'E']], 0],
+				['A', 'm', [['type', 'Nette\\ComponentModel\\IContainer']], 1],
+			],
+			self::hands($code),
+		);
+	}
+
+	/**
+	 * @return list<array{string|null, string, list<list<string>>, int}>
+	 */
+	private static function hands(string $code): array
+	{
+		$parser = (new ParserFactory())->createForNewestSupportedVersion();
+		$ast = (new NodeTraverser(new NameResolver()))->traverse($parser->parse($code) ?? []);
+		$hands = [];
+		foreach ((new ComponentAddExtractor())->extract($ast)[0] as $add) {
+			if ($add[0] === ComponentAdd::HAND && $add[3] !== [['none']]) {
+				$hands[] = [$add[1], $add[2], $add[3], $add[6]];
+			}
+		}
+
+		return $hands;
+	}
+
 	/**
 	 * @return list<array{string|null, string, list<list<string>>, list<string>}>
 	 */

@@ -61,7 +61,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   reported from the component tree — certain where the method creates the container, possible where the child is
   held on some paths only or the container may hold children the analysis does not name (a later method, a subclass,
   a dynamic name), certain on a class no first-party code can add the child to (every add, handing and subclass
-  factory of the project indexed, named in the tip where one may), guarded by `isset()`, `offsetExists()` and a
+  factory of the project indexed, counted only where its receiver or the value handed may be of the class by its
+  type, a constructor's parameter being what the calls of the constructor pass, named in the tip where one may),
+  guarded by `isset()`, `offsetExists()` and a
   checked `getComponent('x', false)`, and an `isset()` whose answer the tree proves (always with a factory, never on a
   container the method creates or on a class nothing adds the child to); the existence
   findings of forms share the identifiers (`orisai.nette.component.noSuchComponent`,
@@ -186,7 +188,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`Component\Adds`, a `Support\FirstPartyFileReader`, which the pass now tells when every file was read,
   `finish()`), a judgement resolves them only as it reaches them and reflects only the first-party classes whose
   declarations may make them a subclass, a trait user or a holder of the factory it asks for (`DeclaredHierarchy`),
-  and it is a value of `ComponentAddValues`
+  and it is a value of `ComponentAddValues`; a value's origin follows the hops of one expression to its end and six
+  assignments back, a constructor's parameter is an origin of its own resolved through the constructor's calls in
+  the facts, whose constructor calls are never dropped (`ComponentAddIndex::FORMAT_VERSION` 4)
 - Components and Latte: the component–Latte bridge (`LatteComponent`, its own config and phpat rules) types a
   template's read on each renderer class with the renderer variable narrowed to the class (the Forms shape reads a
   variable root), stands aside inside a form and for a renderer answering the component model's own `IComponent`,
