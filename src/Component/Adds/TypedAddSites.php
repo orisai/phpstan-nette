@@ -54,6 +54,11 @@ final class TypedAddSites
 		}
 	}
 
+	public function expectsAny(): bool
+	{
+		return $this->wanted !== [];
+	}
+
 	public function wanted(string $file, Expr $expr): ?string
 	{
 		if ($file !== $this->file || $this->wanted === []) {

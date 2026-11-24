@@ -34,7 +34,7 @@ final class TypedAddsSiteCollector implements Collector
 	 */
 	public function processNode(Node $node, Scope $scope): ?array
 	{
-		if (!$this->enabled || $scope->isInTrait()) {
+		if (!$this->enabled || !$this->sites->expectsAny() || $scope->isInTrait()) {
 			return null;
 		}
 
