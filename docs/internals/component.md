@@ -256,9 +256,11 @@ or a reference makes it unknown. It also keeps every argument that may be an obj
 with the supertypes and traits they name and the methods they declare. A fact equal to an earlier one of the file is
 kept once (the line is not part of a fact). Each body is walked once for what it assigns and what may set its variables,
 so a script of thousands of element writes costs as much as its parse, not its square. A file a run analyses is
-extracted by its worker from the syntax tree PHPStan parsed ([below](#judged-at-the-end-of-the-run)); every other file
+extracted by its worker from the syntax tree PHPStan parsed ([below](#judged-at-the-end-of-the-run)), a PHP file's
+extraction kept in PHPStan's cache directory under the file's path and content hash
+(`TypedAddsCollector::FORMAT_VERSION`), so a run analysing an unchanged file does not walk it again; every other file
 is extracted at the end of the run when a judgement needs it, and kept in one entry of PHPStan's cache directory, each
-file's under its content hash (`ComponentAddIndex::FORMAT_VERSION` and the PHP version salt it), as JSON with a run of
+file's under its content hash (`ComponentAddIndex::FORMAT_VERSION` and the PHP version salt both), as JSON with a run of
 facts of one class and member under one head (a file spelling a name that is not valid UTF-8 serialised), so an edited
 file is read again.
 
@@ -324,7 +326,16 @@ order. The facts it judges (`CollectedAddFacts`) are, for every file the run ana
 (`TypedAddsCollector`: the syntactic facts of the file's own syntax tree, no second parse, with the position of each
 expression a fact was read from) refined by the types PHPStan gave those expressions (`TypedAddsSiteCollector`), and for
 every other first-party file the syntactic facts of the index, read on demand and kept per content hash
-(`ComponentAddIndex::entriesExcept()`; the read-ahead pass is gone). A reading file is therefore not analysed again when
+(`ComponentAddIndex::entriesExcept()`; the read-ahead pass is gone, and a run that analysed every file reads no entry
+and hashes no file). A worker sends only the facts that may give a reason for an object of some class
+(`ComponentAdds::mayGiveReason()`, the judgement's own drops decided without the other files: a value that cannot be an
+object, a written value that cannot be a component, a call on `$this` running no code the index does not read, a call no code of
+which may take an object at the position unless a receiver PHPStan may type as `mixed` of a component may widen it; a
+fact whose answer needs the other files — a constructor's parameter, `$this` of a trait — is sent, and so is a
+constructor's call that may pass a value to a constructor whose facts the run reads), the types of their sites only, and
+of each declaration only the methods a judgement asks about (`createComponent*()`, the methods of its own class a sent
+call names); a file with none of them sends an empty array, which tells the end of the run it was analysed. Each
+distinct fact is judged once per worker. A reading file is therefore not analysed again when
 an add appears, changes or goes away elsewhere: its entry comes from the result cache and is judged anew
 (`ComponentAddsInvalidationTest`); `ComponentAddValues` is deleted. The tree's answer still depends on the files it read
 (`ComponentTreeValueExtension`). Line ignores, `ignoreErrors` and baselines apply to these findings as to any
@@ -338,7 +349,10 @@ of some files only is never more certain than a run of all. A body reaching its 
 model (`extract()`, a variable variable, `eval()`, `parse_str()` without a target, `get_defined_vars()`, and in a
 function-like an `include`) keeps its syntactic facts unrefined (`UntypedScope`); the top level of a script is refined,
 the types PHPStan gives its variables, `@var` included, being trusted (ruling 2026-11-24). A trait's body is never
-refined: PHPStan analyses it in the classes using it and keys the data by the trait's file.
+refined: PHPStan analyses it in each class using it, with `getFile()` and the collected data of the class's file, while
+the positions of its facts are those of the trait's file. Refining it would need the types of every context it runs in,
+joined: every first-party user analysed (an anonymous class and a user outside `%paths%` are not declarations the
+judgement knows) and the trait's sites asked for in the worker of each user's file; not done.
 
 #### Untyped values outside components (ruling 2026-11-24)
 
@@ -370,8 +384,9 @@ A finding is certain only where no fact of either tier gives a reason and the tr
 after the constructor, is that no path holds the child. A run of some files judges the others from their syntax, which
 gives a superset of their typed reasons: it is never wrong, at most less certain than a run of all. A run with internal
 errors skips `CollectedDataNode` rules, so these findings are missing from a run that already failed. With PHPStan's
-`reuseCollectedDataRuleErrors` toggle (off by default) the judgement may be reused while the collected data is
-unchanged; the files judged from the index then declare no value dependency, a gap left open.
+`reuseCollectedDataRuleErrors` toggle (off by default) a judgement is never reused: besides its collected data it reads
+reflection of classes whose files may change without changing that data (a parameter's type, a property's) and the
+files the run did not analyse, so it tracks `RerunValueExtension` whenever it judges anything.
 
 `constantExistenceCheck` follows: `isset($this['nope'])` where nothing can add `nope` never holds.
 
@@ -395,6 +410,36 @@ runs each, load below 1): 28,748 facts (1,139 adds) in 5.17 MB before, 28,209 (6
 and encoded in 1.75–1.78 s before and 1.81–1.82 s after, beside a parse of 4.6–4.7 s. Every opener of a read there
 (`dumpComponentAdds()`, the judgement alone over the application's files) is listed in the
 [follow-ups](follow-ups.md#component-tree).
+
+The end-of-run judgement's cost (2026-11-24). Its first version (749196f) sent every fact of every file to the end of
+the run: on the consumer application 11.4 MB of collected data (7.7 MB of facts and declarations of 3,371 files,
+34,000 of the facts handing a value to a call, and 3.7 MB of 51,639 types of sites) for 25 pending reads, a judgement
+reflecting what those facts name in the main process, and an extractor walking every file in every run where the
+index had kept its facts per content hash. Measured on a generated application of 3,000 PHP files (2,290 scripts of
+untyped calls and element writes, 560 services writing arrays, 100 presenters with 300 factories, adders of ten
+children read elsewhere, among them a constructor's parameter) and 441 templates, 16 workers, interleaved, medians of
+two to eleven runs at a load of 5–12 (another agent's), against 417c187, which read the index ahead:
+
+| | 417c187 | 749196f | c52e6cc | a87b5b2 | a4b4db9 |
+|---|---|---|---|---|---|
+| cold (result cache deleted, library caches warm) | 11.40 s | 12.36 s | 11.77 s | 11.48 s | 11.60 s |
+| CPU of a cold run | 125.6 s | 134.1 s | 129.6 s | 125.8 s | 126.9 s |
+| warm (nothing analysed) | 3.16 s | 3.52 s | 3.07 s | 3.08 s | 3.10 s |
+| main process peak, cold / warm | 312 / 310 MB | 514 / 536 MB | 316 / 302 MB | 316 / 302 MB | 316 / 302 MB |
+| collected data of the judgement | — | 22.9 MB | 0.24 MB | 0.24 MB | 0.16 MB |
+| result cache | 45.0 MB | 67.9 MB | 45.5 MB | 45.5 MB | 45.4 MB |
+
+c52e6cc sends only what may give a reason (`ComponentAdds::mayGiveReason()`): of 53,836 facts 7 are sent, and the types
+of the sites of 3 files; a run of every file hashes and reads no index entry. a87b5b2 keeps a PHP file's extraction per
+content hash, which takes the workers' extraction from 3.5 s to 0.3 s of CPU, and judges each distinct fact once per
+worker (0.85 s of CPU, mostly reflecting the services' property types). a4b4db9 sends a declaration as one line; in
+its last interleaved pair it took 11.60–11.65 s cold for 417c187's 11.74–11.80 s, and 3.10–3.12 s warm for
+3.11–3.18 s. The run's collected data is then 0.47 MB above 417c187's, the header PHPStan writes for each file's
+entry included. On `tests/Unit` as one project (1,675 files of components handed to PHPUnit and to the library's own
+classes, read as vendor code there) the judgement's data is 1.29 MB and 0.53 MB of types, 3.19 MB and 1.24 MB before.
+The consumer application's declarations alone, one line each, are 0.38 MB (computed from its collected data); what
+its workers keep of its facts is measured by a run of it. Findings and tips are the same cold, warm and with empty
+caches, on both corpora.
 
 ### Reads in templates
 

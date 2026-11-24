@@ -151,6 +151,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 - Components: the syntactic facts of outside adds keep at most 16 origins per value, which shrinks the cached
   facts of a file reassigning a value in a loop of calls (183 MB to 2.3 MB on the library's own sources)
+- Components: a worker sends to the end-of-run judgement of outside adds only the facts of its file that may give a
+  reason and the types of their sites, keeps what it extracts of a PHP file under its content hash, and a run analysing
+  every file reads no syntactic index; the judgement is never replayed by `reuseCollectedDataRuleErrors`
 - Components: the attachment domain reads nette/forms from the tested model (`Component\Model\FormFactories`) as the
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a
