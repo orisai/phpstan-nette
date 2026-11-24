@@ -46,6 +46,19 @@ final class ContainerLazyReadTest extends BaseTestCase
 		self::assertNull(ContainerLazyRead::factoryMethodFor('_x'));
 	}
 
+	public function testTheNameAFactoryIsReadByIsTheInverseOfTheConvention(): void
+	{
+		self::assertSame('sub', ContainerLazyRead::childNameOfFactory('createComponentSub'));
+		self::assertSame('userFilter', ContainerLazyRead::childNameOfFactory('createComponentUserFilter'));
+		self::assertSame('sub', ContainerLazyRead::childNameOfFactory('createcomponentsub'));
+		self::assertSame('aBC', ContainerLazyRead::childNameOfFactory('createComponentABC'));
+		self::assertSame('x0', ContainerLazyRead::childNameOfFactory('createComponentX0'));
+		self::assertNull(ContainerLazyRead::childNameOfFactory('createComponent'));
+		self::assertNull(ContainerLazyRead::childNameOfFactory('createComponent_x'));
+		self::assertNull(ContainerLazyRead::childNameOfFactory('createComponent0'));
+		self::assertNull(ContainerLazyRead::childNameOfFactory('createForm'));
+	}
+
 	public function testAnAlreadyAttachedChildIsNeverAttachedAgain(): void
 	{
 		self::assertSame(

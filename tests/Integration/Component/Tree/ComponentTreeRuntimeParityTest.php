@@ -8,6 +8,7 @@ use Nette\InvalidArgumentException;
 use Nette\InvalidStateException;
 use Nette\UnexpectedValueException;
 use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeDirectFactoryContainer;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeProbeChild;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeProbeContainer;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
@@ -240,6 +241,37 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		self::assertSame(TreeProbeChild::class, get_class($first));
 		self::assertSame($first, $multiplier->getComponent('7', false));
 		self::assertSame(['7'], $names);
+	}
+
+	// A direct call of a factory runs its body and attaches nothing: the container does not hold the child, the next read
+	// runs the factory again and holds another object, and the first one has no parent.
+	public function testADirectCallOfAFactoryAttachesNothing(): void
+	{
+		$container = new TreeDirectFactoryContainer();
+		$direct = $container->createDirectly();
+
+		self::assertSame(['child'], $container->created);
+		self::assertNull($direct->getParent());
+		$read = $container['child'];
+		self::assertSame(['child', 'child'], $container->created);
+		self::assertNotSame($direct, $read);
+		self::assertSame($container, $read->getParent());
+		self::assertNull($direct->getParent());
+	}
+
+	public function testAFactoryResultAddedExplicitlyIsHeld(): void
+	{
+		$assigned = new TreeDirectFactoryContainer();
+		$child = $assigned->assignCreated();
+		self::assertSame($child, $assigned['child']);
+		self::assertSame($assigned, $child->getParent());
+		self::assertSame(['child'], $assigned->created);
+
+		$added = new TreeDirectFactoryContainer();
+		$child = $added->addCreated();
+		self::assertSame($child, $added['child']);
+		self::assertSame($added, $child->getParent());
+		self::assertSame(['child'], $added->created);
 	}
 
 	public function testAddingUnderAHeldNameFails(): void

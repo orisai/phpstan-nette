@@ -50,6 +50,20 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 		);
 	}
 
+	// A direct call of a factory attaches nothing, and the child a later read creates is another object.
+	public function testADirectFactoryCallAttachesNothing(): void
+	{
+		$tip = self::certainTip('lookup($type, false)');
+		$this->analyse(
+			[__DIR__ . '/../../Doubles/Component/DirectFactory/DeleteGroupControl.php'],
+			[
+				[self::certain('lookup'), 28, $tip],
+				[self::certain('lookup'), 34, $tip],
+				[self::certain('lookup'), 58, $tip],
+			],
+		);
+	}
+
 	public function testTheTraceFollowsCallsAcrossMethodsClassesAndFiles(): void
 	{
 		$attached = 'it is attached on some paths reaching it';

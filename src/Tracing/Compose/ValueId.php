@@ -20,13 +20,15 @@ final class ValueId
 
 	private const CALLABLE_PREFIX = '@fn:';
 
+	private const CALLED_BACK = '<';
+
 	public const THIS = "\0this";
 
 	public const RETURNED = "\0return";
 
-	public static function allocation(string $class, string $file, int $position): string
+	public static function allocation(string $class, string $file, int $position, bool $calledBack = false): string
 	{
-		return self::ALLOCATION_PREFIX . $class . '@' . $file . ':' . $position;
+		return self::ALLOCATION_PREFIX . $class . '@' . $file . ':' . $position . ($calledBack ? self::CALLED_BACK : '');
 	}
 
 	// The class an allocation creates.

@@ -5,9 +5,15 @@ namespace OriPhpstan\Nette\Component\Model;
 use Nette\Application\UI\Component as UiComponent;
 use Nette\ComponentModel\Container;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use ReflectionClass;
 use function in_array;
+use function lcfirst;
+use function strcasecmp;
+use function strlen;
+use function strncasecmp;
 use function strpos;
+use function substr;
 use function ucfirst;
 
 /**
@@ -87,6 +93,23 @@ final class ContainerLazyRead
 		$ucname = ucfirst($childName);
 
 		return $ucname === $childName ? null : self::FACTORY_PREFIX . $ucname;
+	}
+
+	// The name a read resolves to the method, by the convention's own spelling; PHP's method names ignore case, so
+	// other spellings of the name resolve to it too.
+	public static function childNameOfFactory(string $method): ?string
+	{
+		if (
+			strlen($method) <= strlen(self::FACTORY_PREFIX)
+			|| strncasecmp($method, self::FACTORY_PREFIX, strlen(self::FACTORY_PREFIX)) !== 0
+		) {
+			return null;
+		}
+
+		$childName = lcfirst(substr($method, strlen(self::FACTORY_PREFIX)));
+		$factory = ComponentPath::isValidSegment($childName) ? self::factoryMethodFor($childName) : null;
+
+		return $factory !== null && strcasecmp($factory, $method) === 0 ? $childName : null;
 	}
 
 	/**

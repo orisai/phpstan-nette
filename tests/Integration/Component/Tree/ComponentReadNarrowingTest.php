@@ -38,7 +38,7 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Doubles/Component/Existence/ExistencePresenter.php:28:609-628' => 'mixed~null -> Nette\\Application\\UI\\Control',
 		// A non-throwing read is null where the tree's presence may miss the child (a capitalised name no factory answers),
 		// not null where it holds it on every path.
-		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:194:6753-6792' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
+		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:195:6844-6883' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:84:2699-2719' => 'mixed -> TextArea|TextInput',
 		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:85:2801-2823' => 'mixed -> TextInput',

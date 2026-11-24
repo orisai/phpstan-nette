@@ -141,6 +141,9 @@ final class Composer
 	/** @var array<string, MethodCall> */
 	private array $callbacks = [];
 
+	/** @var array<int, true> */
+	private array $callbackCalls = [];
+
 	/** @var array<string, bool> */
 	private array $neverReturning = [];
 
@@ -1519,6 +1522,7 @@ final class Composer
 						$args,
 						$call->getAttributes(),
 					);
+					$this->callbackCalls[spl_object_id($this->callbacks[$key])] = true;
 				}
 
 				$after = $this->callSite(new CallSite($this->callbacks[$key]), $frame, $after)->states(Flow::NEXT);
@@ -1579,6 +1583,20 @@ final class Composer
 		return $flow;
 	}
 
+	// A body a model calls back runs on its own: an object it creates is another one than the same `new` reached by an
+	// ordinary call creates (a factory a lazy read runs, and the same factory called directly).
+	private function calledBack(Frame $frame): bool
+	{
+		for ($current = $frame; $current !== null; $current = $current->getCaller()) {
+			$call = $current->getCall();
+			if ($call !== null && isset($this->callbackCalls[spl_object_id($call)])) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	/**
 	 * @param list<PathState> $states
 	 */
@@ -1601,7 +1619,12 @@ final class Composer
 			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
 		}
 
-		$id = ValueId::allocation($class->getName(), $frame->getFile(), $call->getStartFilePos());
+		$id = ValueId::allocation(
+			$class->getName(),
+			$frame->getFile(),
+			$call->getStartFilePos(),
+			$this->calledBack($frame),
+		);
 		$object = [$id => true];
 		$allocated = [];
 		$untraced = [];
