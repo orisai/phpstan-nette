@@ -89,7 +89,7 @@ final class ChildExistence
 	}
 
 	// The answers of several classes the object may be of: one presence where they agree, maybe where they do not, and
-	// every reason.
+	// the reasons of the classes that may lack the child.
 
 	/**
 	 * @param non-empty-list<array{Certainty::*, list<string>}> $answers
@@ -101,7 +101,7 @@ final class ChildExistence
 		$reasons = [];
 		foreach ($answers as [$answered, $answeredReasons]) {
 			$presence = $presence === null || $presence === $answered ? $answered : Certainty::MAYBE;
-			foreach ($answeredReasons as $reason) {
+			foreach ($answered === Certainty::HAPPENS ? [] : $answeredReasons as $reason) {
 				if (!in_array($reason, $reasons, true)) {
 					$reasons[] = $reason;
 				}

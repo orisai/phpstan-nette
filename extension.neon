@@ -1,5 +1,8 @@
 includes:
-	# The component read type resolver runs before the Forms expression type resolvers, whose answers it narrows.
+	# The expression type resolvers run in the order of definition: the bridge's answers a template's read of a child of
+	# its renderer per renderer class, before the component read type resolver, which runs before the Forms ones, whose
+	# answers it narrows.
+	- config/latteComponent.neon
 	- config/component.neon
 	- config/forms.neon
 	- config/dic.neon

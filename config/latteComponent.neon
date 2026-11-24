@@ -1,0 +1,28 @@
+services:
+	# The component–Latte bridge (docs/internals/component.md#reads-in-templates): a template's read of a child of its
+	# renderer, typed and judged per class rendering the template.
+	latteComponentRenderers:
+		class: OriPhpstan\Nette\LatteComponent\TemplateRenderers
+		arguments:
+			factoryProvidedVars: @latteFactoryProvidedVars
+			universe: @latteUniverse
+		autowired: false
+
+	# Anonymous and included first on purpose: the expression type resolvers run in the order of definition, and this
+	# one answers a template's read before the component area's resolver answers it for the renderers' common class.
+	-
+		class: OriPhpstan\Nette\LatteComponent\RendererReadTypeResolver
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			renderers: @latteComponentRenderers
+		tags:
+			- phpstan.broker.expressionTypeResolverExtension
+
+	-
+		class: OriPhpstan\Nette\LatteComponent\TemplateComponentExistenceRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			renderers: @latteComponentRenderers
+			existence: @orisai.nette.component.childExistence
+		tags:
+			- phpstan.rules.rule
