@@ -409,7 +409,7 @@ final class ComponentAdds implements ChildAdds
 	// What a constructor's call passes to the constructor it runs (constructsClass()): for each parameter it passes to
 	// and each type the parameter declares, the value narrowed to it (narrowedTo()), null where the value is not known
 	// here; for `new static` and a call of `__construct()` on an object, which may run the constructor of other classes,
-	// only that. Null where it runs no constructor.
+	// only that. Null where it runs no constructor of a first-party class, whose parameters alone the facts read.
 
 	/**
 	 * @param array{list<Type>, list<string>}|null $value
@@ -433,7 +433,8 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		$constructor = $this->reflectionProvider->getClass($class)->getNativeReflection()->getConstructor();
-		if ($constructor === null) {
+		$file = $constructor === null ? false : $constructor->getFileName();
+		if ($constructor === null || $file === false || !$this->isFirstParty($file)) {
 			return null;
 		}
 
@@ -2537,8 +2538,11 @@ final class ComponentAdds implements ChildAdds
 			}
 
 			$parents = [];
-			foreach ($this->reflectionProvider->getClass($className)->getParentClassesNames() as $parent) {
-				$parents[] = strtolower($parent);
+			foreach ($this->reflectionProvider->getClass($className)->getParents() as $parent) {
+				$parentFile = $parent->getFileName();
+				if ($parentFile !== null && $this->isFirstParty($parentFile)) {
+					$parents[] = strtolower($parent->getName());
+				}
 			}
 
 			$this->refs[] = [$className, $position, $parameter->getName(), $declaredKey, $parents];
