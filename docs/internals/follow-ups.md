@@ -166,14 +166,35 @@ Next, in order:
     (under Tracing), would name the objects passed. An object reaching unread code through an array or another
     object's property, a by-reference write and reflection-free dynamic invocations beyond `Closure`/`Reflection*` are
     not followed; a path of more than one name and an anonymous class keep the open answer;
-  - *outside adds, the openers of a consumer application* (2026-11-24, syntactic tier alone over its files, in a
-    project): with the rules for untyped values ([component.md](component.md#untyped-values-outside-components-ruling-2026-11-24))
-    the 3,372 sites of a pair are 120 (106 distinct tips) for the three presenter pairs and 111 for the control pair.
-    What stays: hands of `getByType()`/`getService()` results (`object`, a wide declared type) in tests to PHPUnit and
-    to dynamic calls, which PHPStan types as the service class (the typed tier); `mixed` values of component classes
-    (a property of the presenter, `getHttpData()`), typed by PHPStan too; dynamic calls (`$factory(...)`) handed a
-    component; adds under a non-literal name to a declared `Container`/`Component` parameter (a call index); a few
-    `Reflection*` hands. The typed tier's effect on the application is measured by a real run;
+  - *outside adds, the openers of a consumer application* (2026-11-24, the typed tier: the end-of-run judgement over
+    the collected data of a full run, replayed offline with what the later rules change). A presenter pair had 48
+    distinct reasons (61 before the trait facts were joined for their users); the rules for reflection reads, nette/*
+    magic methods, the library's runtime models, a receiver PHPStan types narrower than the syntax, and untyped
+    parameters (ruling 2026-11-24, [component.md](component.md#untyped-values-outside-components-ruling-2026-11-24))
+    leave 31, of which 7 come from `tests/` (two `ReflectionProperty::setValue()` of `Presenter::$request`, three adds
+    under a dynamic name to a declared `Container` in a PHPStan rule fixture, an `assertCount()` and a `fixNode()` hand).
+    What stays, each right under the rulings:
+    - a call on a nette interface not declaring the method (`$form->getRenderer()->renderPair($form['x'])` in nine
+      templates, `IComponent::setItems()`/`addError()` on a child read by a dynamic name): the implementers decide,
+      first-party ones read, vendor ones not;
+    - `mixed` a component gives (`$form->getHttpData()`, `$control->value`, `getLabelPart()->getText()`) handed to
+      vendor code that stores it (Ublaboo's `redrawItem()`/`saveSessionData()`, Dibi's `where()`/`query()`): a tested
+      model of nette/forms' data getters (`string|array|FileUpload|null`) would remove the first;
+    - dynamic calls: `$callback(...)` of a `callable` parameter (the callers' closures would decide, a call index), a
+      static call on a variable class (`$grid::createGridoActionSignal($parent, …)`, which the typed tier could resolve
+      by the class PHPStan types the variable as, with a class-string as its object type), closures of grid callbacks;
+    - a two-element array of form children in a template (`renderPairMulti([$form['a'], $form['b']])`) taken as a
+      callable that may name `addComponent`, in a template block the syntax does not refine (`extract()`);
+    - hands of values stored by the vendor callee (`InlineEdit::setItemId()`, `Dibi\Fluent::where()`,
+      `Kdyby\Replicator\Container::remove()`, `new PHP_IBAN\IBAN()`). Reading the vendor callee's body
+      (evaluated, not done): every such callee in the application stores the value in its object, a session or an
+      array, or passes it to a parameter of an interface type (PHPUnit's `assertThat()` to `Constraint::evaluate()`,
+      Tracy's dumper), so a check that a callee "neither adds to nor forwards" its argument within a few steps proves
+      none of them; proving them needs following the stored value through the vendor class's other methods;
+  - *outside adds, the zero-reflection judgement on that application*: seven facts of one constructor calling methods
+    on another constructor parameter (`$param->select()->from()->where($value)`) have no callees in the worker (the
+    parameter's classes are what the constructor's calls pass), so the judgement reflects one class per pair there and
+    declares `RerunValueExtension`;
   - *outside adds, the end-of-run judgement*: a trait's body is never refined by types (its sites are typed in the
     workers of its users' files, keyed by those files, [component.md](component.md#judged-at-the-end-of-the-run)); a
     fact through a constructor's parameter or `$this` of a trait is still typed at the end of the run by reflection;
