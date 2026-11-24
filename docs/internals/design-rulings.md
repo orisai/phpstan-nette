@@ -413,6 +413,28 @@ The owner's answers of 2026-11-23.
 - **Each `createComponent<Name>()` also runs as a signal arm in the Latte trace.** A signal to the child creates it
   before the render (confirmed).
 
+## Outside adds
+
+The owner's answers of 2026-11-24 on judging what first-party code may add to a component.
+
+- **Two tiers of facts.** The syntactic index stays the fallback for the files a run did not analyse, so a run of one
+  file is as certain as before; the files a run analysed are judged from facts their workers typed by PHPStan's scope.
+- **Every judgement depending on the adds runs at the end of the run, one code path.** The in-analysis rules emit
+  pending entries, a `CollectedDataNode` rule judges them; `ComponentAddValues` is deleted.
+- **PHPStan's types are trusted for the typed facts**, `@var` and PHPDoc included, as for template values
+  (2026-11-19).
+- **Keep the union.** A template shared by several renderers may get a type wider than the one without the bridge
+  where a renderer overrides the factory.
+- **Closed shapes apply to outside adds.** In the owner's words: "Call to method 'query' on a mixed type causes method
+  'query' to be used … We know that UserPresenter does not have a method called 'query' (not even a dynamic one in
+  __call) and therefore we know for sure that such call is irrelevant. Also, when it is just mixed and not even an
+  IComponent, it is likely safe to ignore … Mixed-resulting calls in IComponent might be important, mixed-resulting
+  calls outside context of components are likely not." A site counts only where its receiver or handed value is
+  positively typed as something that can be the class, or is untyped in component context; a call on an untyped
+  receiver counts only where it has component context and the class has the method or `__call()` (the combination
+  chosen; [component.md](component.md#untyped-values-outside-components-ruling-2026-11-24)). An add through a value the
+  analysis has no reason to connect with components gets a false "does not exist", and the fix is to type the value.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,
