@@ -77,8 +77,9 @@ PHP),
 		);
 	}
 
-	// The hops of one expression are not counted against the assignments followed back, and a constructor's parameter
-	// is marked with its position for the calls that pass it.
+	// The hops of one expression are not counted against the assignments followed back, a constructor's parameter is
+	// marked with its position for the calls that pass it, a static property is one, and a list of two values the
+	// second of which is a number is no callable.
 	public function testAValueIsFollowedToTheEndOfItsChainAndAConstructorParameterToItsCalls(): void
 	{
 		$code = <<<'PHP'
@@ -103,6 +104,10 @@ class A
 		foreach ($four as $value) {
 			v($value, $parent);
 		}
+
+		self::$cache[$value] = 1;
+		$column = 1;
+		$grid->set([$column++, 1], [$column, 2]);
 	}
 
 }
@@ -110,6 +115,7 @@ PHP;
 		self::assertSame(
 			[
 				['A', 'm', [['prop', 'onClick', 'call', 'e', 'call', 'd', 'call', 'c', 'call', 'b', 'call', 'a', 'new', 'G']], []],
+				['A', 'm', [['sprop', 'self', 'cache']], []],
 			],
 			self::adds($code),
 		);

@@ -30,6 +30,7 @@ use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
@@ -49,6 +50,7 @@ use PhpParser\Node\Stmt\Interface_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\Node\Stmt\TraitUse;
+use PhpParser\Node\VarLikeIdentifier;
 use ReflectionFunction;
 use SplObjectStorage;
 use function array_filter;
@@ -509,6 +511,11 @@ final class ComponentAddExtractor
 			return false;
 		}
 
+		// A list of two numbers or of a number and anything else is no callable (`[$column++, 1]`).
+		if ($method->value instanceof Scalar && !$method->value instanceof String_) {
+			return false;
+		}
+
 		return !$method->value instanceof String_
 			|| in_array(strtolower($method->value->value), ['addcomponent', 'offsetset'], true);
 	}
@@ -598,6 +605,14 @@ final class ComponentAddExtractor
 			return [['static', $expr->class->toString(), $expr->name->toString()]];
 		}
 
+		if (
+			$expr instanceof StaticPropertyFetch
+			&& $expr->class instanceof Name
+			&& $expr->name instanceof VarLikeIdentifier
+		) {
+			return [['sprop', $expr->class->toString(), $expr->name->toString()]];
+		}
+
 		if ($expr instanceof FuncCall && $expr->name instanceof Name) {
 			return [['func', self::functionName($expr->name)]];
 		}
@@ -637,6 +652,10 @@ final class ComponentAddExtractor
 			|| $expr instanceof ClassConstFetch
 			|| $expr instanceof Closure
 			|| $expr instanceof ArrowFunction
+			|| $expr instanceof PreInc
+			|| $expr instanceof PreDec
+			|| $expr instanceof PostInc
+			|| $expr instanceof PostDec
 			|| $expr instanceof Expr\UnaryMinus
 			|| $expr instanceof Expr\UnaryPlus
 			|| $expr instanceof Expr\BitwiseNot

@@ -726,6 +726,17 @@ final class ComponentAdds
 				return $class === null || !$this->reflectionProvider->hasClass($class)
 					? new MixedType()
 					: $this->returnType($this->reflectionProvider->getClass($class), $origin[2]);
+			case 'sprop':
+				$class = $this->className($origin[1], $owner);
+				if ($class === null || !$this->reflectionProvider->hasClass($class)) {
+					return new MixedType();
+				}
+
+				$reflection = $this->reflectionProvider->getClass($class);
+
+				return $reflection->hasStaticProperty($origin[2])
+					? $reflection->getStaticProperty($origin[2])->getReadableType()
+					: new MixedType();
 			case 'func':
 				foreach ([$origin[1], substr($origin[1], (int) strrpos('\\' . $origin[1], '\\'))] as $candidate) {
 					$node = new Name($candidate);

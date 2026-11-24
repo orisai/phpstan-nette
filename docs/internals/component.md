@@ -231,7 +231,8 @@ to a container, anywhere in the file (methods, closures, functions, the top leve
 element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a dynamic method call
 and a callable array that may name either; each with the name it spells (a literal, a class constant, or none) and where
 its receiver may come from (`$this`, a `new`, a declared type, a property, a call's declared result, a child of `$this`,
-an element, an iterated value, a constructor's parameter, or unknown). The hops of one expression — a call chain, a
+an element, an iterated value, a constructor's parameter, a static property, or unknown; an increment or decrement
+is never an object, and a two-element array whose second element is a number is a list, no callable). The hops of one expression — a call chain, a
 property, an element — are followed to its end; six assignments are followed back from a value, and only what lies
 beyond them is unknown. `$this` of a trait is, in a project, an object of a first-party class using
 it (in a library any object); a variable no statement assigns is undefined, and so an array once written, unless a call
