@@ -87,6 +87,11 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		return $this->tree->boundaryCall($target, $call, $frame, $state, $this);
 	}
 
+	public function undeclaredCall(ClassReflection $receiver, $call, Frame $frame, PathState $state): ?array
+	{
+		return null;
+	}
+
 	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
 	{
 		return $this->tree->callsBack($target, $call, $frame, $state, $this);

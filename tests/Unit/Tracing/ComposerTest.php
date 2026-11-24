@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
+use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use OriPhpstan\Nette\Tracing\Compose\Values;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
@@ -15,21 +16,27 @@ use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionMethod;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\ComposerBase;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\ComposerChild;
+use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\ComposerProduct;
 use Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Outside\ComposerOutside;
 use function array_keys;
 use function assert;
@@ -39,7 +46,9 @@ use function realpath;
 use function sort;
 use function strlen;
 use function strncmp;
+use function strrpos;
 use function strtolower;
+use function substr;
 
 final class ComposerTest extends PHPStanTestCase
 {
@@ -132,6 +141,29 @@ final class ComposerTest extends PHPStanTestCase
 		self::assertSame(['calledBack:made' => 'always', 'given:made' => 'always'], $this->marks('calledBack'));
 	}
 
+	public function testAMethodWithoutABodyIsOfferedToTheModel(): void
+	{
+		self::assertSame(['bodiless:made' => 'always', 'given:made' => 'always'], $this->marks('bodiless'));
+	}
+
+	public function testAModelMayConstructAnObjectThatBecomesTheCallsValue(): void
+	{
+		self::assertSame(
+			['constructed:new:ComposerProduct' => 'always', 'productConstructed' => 'always'],
+			$this->marks('constructed'),
+		);
+	}
+
+	public function testACallOfAMethodTheClassDoesNotDeclareIsOfferedToTheHooks(): void
+	{
+		self::assertSame(['undeclared:made' => 'always'], $this->marks('undeclared'));
+	}
+
+	public function testAClosureTheDriverRunsHasItsParametersBoundByPosition(): void
+	{
+		self::assertSame(['first:' => 'always', 'second:bound' => 'always'], $this->marks('boundClosure'));
+	}
+
 	/**
 	 * @return array<string, 'always'|'maybe'>
 	 */
@@ -168,7 +200,16 @@ final class ComposerTest extends PHPStanTestCase
 						$mark = $stmt->expr->args[0]->value->value;
 						$held = $stmt->expr->args[1] ?? null;
 						if ($held instanceof Arg) {
-							$ids = array_keys(Values::of($held->value, $frame, $state, $this));
+							$ids = [];
+							foreach (array_keys(Values::of($held->value, $frame, $state, $this)) as $id) {
+								$ids[] = ValueId::isAllocation($id)
+									? 'new:' . substr(
+										ValueId::allocatedClass($id),
+										(int) strrpos(ValueId::allocatedClass($id), '\\') + 1,
+									)
+									: $id;
+							}
+
 							sort($ids);
 							$mark .= ':' . implode(',', $ids);
 						}
@@ -186,7 +227,7 @@ final class ComposerTest extends PHPStanTestCase
 
 				public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 				{
-					return $target->getName() === 'modelled';
+					return in_array($target->getName(), ['modelled', 'constructed'], true);
 				}
 
 				public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
@@ -223,6 +264,13 @@ final class ComposerTest extends PHPStanTestCase
 				public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
 				{
 					$first = $call->getArgs()[0]->value ?? null;
+					if ($target->getName() === 'constructed') {
+						return [[new New_(
+							new FullyQualified(ComposerProduct::class),
+							[],
+							$call->getAttributes(),
+						), '', [], true]];
+					}
 
 					return $target->getName() === 'modelled' && $first instanceof Variable && $first->name === 'value'
 						? [[new Variable('this'), 'factory', [new New_(new Name(stdClass::class))], true]]
@@ -259,6 +307,17 @@ final class ComposerTest extends PHPStanTestCase
 					return null;
 				}
 
+				public function undeclaredCall(ClassReflection $receiver, $call, Frame $frame, PathState $state): ?array
+				{
+					return $call->name instanceof Identifier && $call->name->toString() === 'notDeclared'
+						? [Flow::NEXT, $state->withLocal(
+							$frame->activation(),
+							ValueId::result($call),
+							['made' => true],
+						)]
+						: null;
+				}
+
 				public function mayTerminate(string $methodName): bool
 				{
 					return $methodName === 'deny';
@@ -286,7 +345,7 @@ final class ComposerTest extends PHPStanTestCase
 					PathState $state
 				): ?PathState
 				{
-					return null;
+					return $class->getName() === ComposerProduct::class ? $state : null;
 				}
 
 				public function magicAccessor(ClassReflection $class, string $property, bool $write): ?string
@@ -316,7 +375,28 @@ final class ComposerTest extends PHPStanTestCase
 			$reflectionProvider->getClass(ComposerChild::class),
 		);
 
-		$flow = $composer->invokeNamed($method, [new PathState([], new MarkState([]))]);
+		$states = [new PathState([], new MarkState([]))];
+		if ($method === 'boundClosure') {
+			$class = $reflectionProvider->getClass(ComposerChild::class);
+			$native = $class->getNativeReflection()->getMethod($method);
+			$file = $native->getFileName();
+			self::assertIsString($file);
+			$node = (new MethodSummaries($parser))->methodNode($file, (int) $native->getStartLine(), $method);
+			self::assertNotNull($node);
+			$closure = (new NodeFinder())->findFirstInstanceOf($node->stmts ?? [], Closure::class);
+			self::assertInstanceOf(Closure::class, $closure);
+			$flow = $composer->invokeClosure(
+				$closure,
+				$reflectionProvider->getClass(ComposerBase::class),
+				$file,
+				$states,
+				null,
+				[1 => ['bound' => true]],
+			);
+		} else {
+			$flow = $composer->invokeNamed($method, $states);
+		}
+
 		$states = $flow->states($bucket);
 		self::assertCount(1, $states);
 		$domain = $states[0]->getDomain();

@@ -211,4 +211,37 @@ abstract class ComposerBase
 		return $given;
 	}
 
+	/**
+	 * @param mixed $value
+	 */
+	public function bodiless($value): void
+	{
+		mark('bodiless', ComposerBodiless::modelled($value));
+	}
+
+	/**
+	 * @param mixed $value
+	 */
+	public function constructed($value): void
+	{
+		mark('constructed', ComposerOutside::constructed($value));
+	}
+
+	/**
+	 * @param mixed $value
+	 */
+	public function undeclared($value): void
+	{
+		// @phpstan-ignore method.notFound
+		mark('undeclared', $this->notDeclared($value));
+	}
+
+	public function boundClosure(): void
+	{
+		$row = static function ($first, $second): void {
+			mark('first', $first);
+			mark('second', $second);
+		};
+	}
+
 }

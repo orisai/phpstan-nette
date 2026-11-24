@@ -829,6 +829,11 @@ final class LatteTraceHooks implements TraceHooks
 			: [$bucket, $ended->withDomain($domain)];
 	}
 
+	public function undeclaredCall(ClassReflection $receiver, $call, Frame $frame, PathState $state): ?array
+	{
+		return null;
+	}
+
 	// Presenter::setLayout(): a layout the template's {layout auto} looks for besides the default one; false disables it
 	// and true names no layout file anyone writes, so neither is a site.
 

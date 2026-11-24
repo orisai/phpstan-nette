@@ -24,6 +24,14 @@ final class ComposerOutside
 	/**
 	 * @param mixed $value
 	 */
+	public static function constructed($value): object
+	{
+		return new ComposerOutside();
+	}
+
+	/**
+	 * @param mixed $value
+	 */
 	public static function chain1($value): void
 	{
 		self::chain2($value);

@@ -22,7 +22,8 @@ interface TraceHooks
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool;
 
 	// True when a tested model answers for the method run on an object of the receiver's class, so a body outside the
-	// first-party paths is not followed: boundaryCall() gives its effect.
+	// first-party paths is not followed: boundaryCall() gives its effect. A method without a body (abstract, of an
+	// interface) is asked too, wherever it is declared.
 	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool;
 
 	// A call the composer does not enter: the flow bucket the path leaves by and the path, or null when the call
@@ -33,6 +34,15 @@ interface TraceHooks
 	 * @return array{0: string, 1: PathState, 2?: PathState}|null
 	 */
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array;
+
+	// A call of a method the receiver's class does not declare (one `__call()` answers, an extension method), as
+	// boundaryCall() answers a modelled one; null leaves it an opaque call.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 * @return array{0: string, 1: PathState, 2?: PathState}|null
+	 */
+	public function undeclaredCall(ClassReflection $receiver, $call, Frame $frame, PathState $state): ?array;
 
 	// True when a call on the receiver never returns although its declaration does not say so (PHPStan's
 	// earlyTerminatingMethodCalls). The body is still read first: it may change a traced value before it ends.
@@ -84,6 +94,8 @@ interface TraceHooks
 
 	// The calls a modelled method makes on the path that the trace follows before the method's own effect: the receiver,
 	// the method name, the arguments (none when left out) and whether what the call returns is the modelled call's value.
+	// A `new` in place of the receiver with an empty name is a construction the method performs, run as a `new` written
+	// there would run, the same node for the same call.
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call

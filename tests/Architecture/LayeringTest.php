@@ -172,7 +172,9 @@ final class LayeringTest
 			->excluding(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
 			->shouldNotDependOn()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
-			->because('the traced form shapes are answered through Forms\Shapes\FormShapes, which names no tracing type');
+			->because(
+				'the traced form shapes are answered through Forms\Shapes\FormShapes, which names no tracing type',
+			);
 	}
 
 	public function testComponentsDependOnNoOtherFeature(): Rule
