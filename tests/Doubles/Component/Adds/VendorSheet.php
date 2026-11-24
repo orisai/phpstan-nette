@@ -18,6 +18,21 @@ final class VendorSheet
 		return $this;
 	}
 
+	public function each(callable $callback): self
+	{
+		return $this;
+	}
+
+	/**
+	 * @template T of self
+	 * @param T $sheet
+	 * @return T
+	 */
+	public function merged(self $sheet): self
+	{
+		return $sheet;
+	}
+
 	/**
 	 * @return list<array<string, string>>
 	 */

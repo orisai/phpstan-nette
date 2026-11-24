@@ -4,7 +4,9 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use Nette\ComponentModel\IContainer;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\CallableType;
 use PHPStan\Type\CompoundType;
+use PHPStan\Type\Generic\TemplateType;
 use PHPStan\Type\LateResolvableType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
@@ -23,12 +25,15 @@ use function strtolower;
  */
 // What PHPStan's ObjectType::isSuperTypeOf() asks of two classes, read once by the worker that reflects them, so the
 // end of the run decides whether a type may be an object of a class without reflecting either: the class's name (null
-// where the class is not known), whether it is an interface, final by keyword or a trait, and its ancestors and
-// interfaces, lowercase. A type is the classes its objects may be (atoms), true where it may be any object, or null
+// where the class is not known), whether it is an interface, final by keyword, a trait, a container or invokable, and
+// its ancestors and interfaces, lowercase. A type is the classes its objects may be (atoms, CALLABLE for a parameter of
+// `callable`), true where it may be any object, or null
 // where it is none of the shapes below and its relation is left to PHPStan; a type resolved late (a conditional return
 // type) is the type it resolves to, as its isSuperTypeOf() and isSubTypeOf() are.
 final class ClassProfiles
 {
+
+	public const CALLABLE = "\0callable";
 
 	// Of a class a value or a parameter names, only the ancestors that are containers: a judgement asks whether the
 	// class is a subclass of a container. Of a container a read is pending on, every ancestor. An anonymous class is
@@ -58,7 +63,7 @@ final class ClassProfiles
 		return [
 			$class->getName(),
 			($class->isInterface() ? 'i' : '') . ($class->isFinalByKeyword() ? 'f' : '') . ($class->isTrait() ? 't' : '')
-				. ($class->is(IContainer::class) ? 'c' : ''),
+				. ($class->is(IContainer::class) ? 'c' : '') . ($class->hasNativeMethod('__invoke') ? 'v' : ''),
 			$ancestors,
 		];
 	}
@@ -130,6 +135,29 @@ final class ClassProfiles
 				return true;
 			}
 
+			if ($parameter && $member instanceof TemplateType) {
+				$bound = self::atoms($member->getBound(), $parameter);
+				if ($bound === null || $bound === true) {
+					return $bound;
+				}
+
+				foreach ($bound as $atom) {
+					if (!in_array($atom, $atoms, true)) {
+						$atoms[] = $atom;
+					}
+				}
+
+				continue;
+			}
+
+			if ($parameter && $member instanceof CallableType && $member->equals(new CallableType())) {
+				if (!in_array(self::CALLABLE, $atoms, true)) {
+					$atoms[] = self::CALLABLE;
+				}
+
+				continue;
+			}
+
 			if (
 				$member instanceof ObjectType
 				&& $member->getSubtractedType() === null
@@ -155,6 +183,16 @@ final class ClassProfiles
 		}
 
 		return $atoms;
+	}
+
+	// Whether a parameter of `callable` may take an object of the class, as CallableType::isSuperTypeOf() answers.
+
+	/**
+	 * @param Profile $profile
+	 */
+	public static function callable(array $profile): bool
+	{
+		return $profile[0] === null || strpos($profile[1], 'f') === false || strpos($profile[1], 'v') !== false;
 	}
 
 	// Whether an object of one class may be one of the other, as ObjectType::isSuperTypeOf() answers either way.

@@ -79,10 +79,15 @@ final class ComponentAddsWorkerResolvedTest extends RuleTestCase
 		$before = clone $adds->statistics();
 		$this->analyse($files, [
 			[
-				"Component 'located' may not exist on " . self::NS . 'LocatedPresenter.',
+				"Component 'located' does not exist on " . self::NS . 'LocatedPresenter.',
 				10,
-				$open . self::NS . 'LocatesTemplates::templateFiles() hands it to ReflectionClass::__construct(), which the '
-					. "analysis does not read. Check isset(\$container['located']) before reading it.",
+				'No path holds it here, and ' . self::NS . 'LocatedPresenter declares no createComponentLocated().',
+			],
+			[
+				"Component 'called' may not exist on " . self::NS . 'CallingPresenter.',
+				12,
+				$open . self::NS . 'Calls::each() hands it to ' . self::VENDOR . 'EntityModel::each(), which the analysis '
+					. "does not read; a subclass may declare its factory. Check isset(\$container['called']) before reading it.",
 			],
 			[
 				"Component 'handed' may not exist on " . self::NS . 'HandingPresenter.',
@@ -100,6 +105,11 @@ final class ComponentAddsWorkerResolvedTest extends RuleTestCase
 				"Component 'quiet' does not exist on " . self::NS . 'QuietPresenter.',
 				12,
 				'No path holds it here, and ' . self::NS . 'QuietPresenter declares no createComponentQuiet().',
+			],
+			[
+				"Component 'refreshed' does not exist on " . self::NS . 'RefreshedPresenter.',
+				12,
+				'No path holds it here, and ' . self::NS . 'RefreshedPresenter declares no createComponentRefreshed().',
 			],
 			[
 				"Component 'saved' does not exist on " . self::NS . 'SavingControl.',

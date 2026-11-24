@@ -290,7 +290,15 @@ counting as declaring anything), and only a candidate is reflected:
   first-party code and outside nette/* whose parameter accepts C, a call it cannot resolve (a dynamic call, a method a
   class does not declare), and nette/application's form constructor, which adds the form to the container it is
   given under the name it is given (`new Form($this, 'name')`). PHP's own functions and classes add nothing, but a
-  closure bound to the object (`Closure`) and reflection count as handing it. "Handed" is decided at the call, by the
+  closure bound to the object (`Closure`) and the reflection methods that may run any code or write the object
+  count as handing it: `invoke()`, `invokeArgs()`, `getClosure()`, `newInstance()`, `newInstanceArgs()`,
+  `setValue()`, `setRawValue()` and anything of lazy objects; `setValue()` may write a container's children storage
+  (`Container::$components`) directly, so it counts whatever property it names (the fact does not keep the name). A
+  reflection constructor and a read (`getValue()`, which runs at most the object's own hooks and magic methods, whose
+  adds are facts of their own or of an unread ancestor) do not. A method nette/* declares — `__call()` included, also
+  through a trait such as `Nette\SmartObject` (an event `$x->onClick(…)`, `Html::title()`) — and a class of the
+  library itself (the Latte runtime models `OriPhpstan\Nette\Latte\Runtime\*`, whose bodies never run) add
+  nothing. "Handed" is decided at the call, by the
   argument's type: an object stored somewhere first (an array, a property of another object) and reached by unread
   code later is not followed. A value whose type the index knows is no reason for an unrelated class: a string read
   from a typed array, a vendor event array written with `$grid->addAction('x')->setIcon('i')->onClick[] = …`; a
@@ -383,7 +391,9 @@ an add appears, changes or goes away elsewhere: its entry comes from the result 
 
 A type refines a fact only by removing it: a site counts where its syntax counts and its type does not exclude it — a
 receiver or handed value PHPStan types as classes none of which may be the class, a written value that cannot be an
-`IComponent`; a call on a receiver the syntax cannot type runs the methods of the classes PHPStan types it as. Typed
+`IComponent`; a call on a receiver the syntax cannot type, or types as a class that does not declare the method (a
+select box read through `IComponent`), runs the methods of the classes PHPStan types it as: the syntax's call gives a
+reason whatever its value, so the types can only remove it. Typed
 facts are a subset of the syntactic ones by construction (`TypedAddsParityTest` lists what the types remove), so a run
 of some files only is never more certain than a run of all. A body reaching its variables in a way PHPStan does not
 model (`extract()`, a variable variable, `eval()`, `parse_str()` without a target, `get_defined_vars()`, and in a

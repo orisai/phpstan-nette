@@ -3,7 +3,15 @@
 namespace Tests\OriPhpstan\Nette\Doubles\Component\TypedAdds;
 
 use Nette\Application\UI\Control;
+use Nette\Application\UI\Presenter;
+use Nette\ComponentModel\IComponent;
 use Nette\DI\Container;
+use Nette\Forms\Controls\SelectBox;
+use Nette\Utils\Html;
+use OriPhpstan\Nette\Latte\Runtime\Helpers;
+use ReflectionClass;
+use ReflectionProperty;
+use Tests\OriPhpstan\Nette\Doubles\Component\Adds\VendorEvents;
 use Tests\OriPhpstan\Nette\Doubles\Component\Adds\VendorSheet;
 use function is_string;
 
@@ -51,6 +59,29 @@ final class TypedAddsHandler
 	{
 		/** @var VendorSheet $target */
 		$target['outside'] = new Control();
+	}
+
+	public function reflected(TypedAddsPresenter $presenter): void
+	{
+		new ReflectionClass($presenter);
+		(new ReflectionProperty(Presenter::class, 'request'))->getValue($presenter);
+		(new ReflectionProperty(Presenter::class, 'request'))->setValue($presenter, null);
+	}
+
+	public function modelled(TypedAddsPresenter $presenter, VendorSheet $sheet): void
+	{
+		$sheet->each($presenter);
+		$sheet->merged($presenter);
+		Html::el('a')->title($presenter);
+		(new VendorEvents())->onDone($presenter);
+		Helpers::formField($presenter);
+	}
+
+	public function narrowedReceiver(TypedAddsPresenter $presenter, IComponent $select): void
+	{
+		if ($select instanceof SelectBox) {
+			$select->setOption('presenter', $presenter);
+		}
 	}
 
 	/**
