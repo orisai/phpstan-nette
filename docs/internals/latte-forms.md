@@ -76,9 +76,9 @@ A nested reference prints its full path with dots:
 
 `unknownForm` says *is not a form*, never *does not exist*. A component the analyser could not
 resolve is a question it could not answer, not a missing component — see *One unresolvable renderer
-silences the whole site* below. Whether the component named by `{form X}` exists on each renderer is the
-component–Latte bridge's judgement (`orisai.nette.component.noSuchComponent`/`possiblyNoSuchComponent`,
-[component.md](component.md#reads-in-templates)), which this bridge does not repeat.
+silences the whole site* below. A `{form X}` naming a component no renderer holds is reported by neither this
+bridge nor the component–Latte one ([component.md](component.md#reads-in-templates)): the nested `{form scope X}` of
+nette/forms 3.3 compiles to the same read and reads a container of the outer form.
 
 ## What counts as a form scope, and what counts as a reference
 

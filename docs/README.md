@@ -1559,7 +1559,7 @@ and a name some renderers lack is reported:
 
 | What is checked or typed                                              | Error identifier                              | Notes                              |
 |-----------------------------------------------------------------------|-----------------------------------------------|------------------------------------|
-| A child no renderer of the template holds (`{control x}`, `$control['x']`, `$presenter['x']`, `{form x}`) | `orisai.nette.component.noSuchComponent` | the same judgement as `$this['x']` in PHP, per renderer; `component.enabled` |
+| A child no renderer of the template holds (`{control x}`, `$control['x']`, `$presenter['x']`) | `orisai.nette.component.noSuchComponent` | the same judgement as `$this['x']` in PHP, per renderer; `component.enabled` |
 | The same where some renderers hold it, or it is held on some paths only | `orisai.nette.component.possiblyNoSuchComponent` | the tip names the renderers it is missing on; guarded by `{ifset}`, `n:ifset`, `isset()`, a checked `getComponent('x', false)` |
 | The type of such a read                                               | –                                             | the union of each renderer's answer; a name that is not a constant is `IComponent` |
 
@@ -1572,9 +1572,9 @@ and a name some renderers lack is reported:
   reported.
 - A `{define}` inside `{form a}` which is included from `{form b}` is attributed to `a`, where it is written.
 - `<label n:name="x">` is not checked for a label-less control.
-- The component bridge judges reads on `$control`, `$presenter` and the `{control}`/`{form}` macros only: a read on
-  another template variable holding a component is typed but not checked, and `{control x:part}` naming a missing
-  `render<Part>()` is not reported.
+- The component bridge judges reads on `$control`, `$presenter` and `{control}` only: a read on another template
+  variable holding a component is typed but not checked, `{form x}` naming a missing component and `{control x:part}`
+  naming a missing `render<Part>()` are not reported.
 
 ## For maintainers
 
