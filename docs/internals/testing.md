@@ -45,6 +45,10 @@ a test whose name claims the shape is closed.
 - `RuleTestCase` sets `reportUnmatchedIgnoredErrors` to `true`, so an inline `@phpstan-ignore` in an analysed fixture
   breaks the test; use path-scoped ignores. It names anonymous classes `AnonymousClass<hash>`, while real runs use
   `Parent@anonymous/file:line`. Its container loads the extension's services only when the test config includes them.
+- A test process analyses a file several times with one container (a subclass's test runs the parent's too, paratest
+  runs test classes sharing a configuration in one process). What a collector or rule sends once per file is kept per
+  analysis of the file (`TypedAddSites::expect()` resets it), never per process; a container's pending profile kept
+  per process left the second analysis to the reflection fallback (`ComponentExistenceResolvedTest`).
 - The fix pipeline deduplicates fixes of one node by their printed hash, so an "attach once" invariant cannot be
   tested through `fix()`.
 - Type extensions never receive first-class-callable nodes: the scope short-circuits them to a `Closure` type. Pin

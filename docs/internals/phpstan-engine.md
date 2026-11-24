@@ -47,6 +47,18 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
   and being hashed aborts the run with `CouldNotReadFileException`.
 - Since 2.3.6 (`2decb5fe8`) a file appearing re-analyses only the files whose class, function or constant lookups it may
   answer; 2.3.5 also re-analysed every file with an error. An exact re-analysed set in a test differs between them.
+- With `reuseCollectedDataRuleErrors` (2.3.6+, on in `bleedingEdge.neon`) a rule on `CollectedDataNode` that reads
+  collected data (`get()`, `iterate()`) is stored with the hashes of the collectors it read and every value dependency
+  recorded while it ran (`ValueDependencyCollector::getCollectedDataRuleValues()`, computed right after it ran, cold
+  runs included); before running it again, `AnalyserResultFinalizer::canReuse()` compares the hashes and then computes
+  each recorded value in its recorded order, stopping at the first that differs. Besides `trackValueDependency()`,
+  every class, function and constant the reflection provider is asked about, found or not, is recorded
+  (`MemoizingReflectionProvider` → `recordFoundSymbol()`), `ObjectType` operations included, and every value
+  `DeclarationDependencyTracker` recorded for any class of the process is added to every such rule. A found class's
+  value is the exported nodes of it and its ancestors (`ClassResultCacheValueExtension`): reflecting, locating and
+  parsing their files. What a rule on collected data may track: nothing where it reads only collected data (the hashes
+  decide); `RerunValueExtension` first where it reads anything else (stores, files, reflection), so `canReuse()` stops
+  at it before reaching the lookups. A rule that never reads collected data always runs and records nothing.
 - `Composer\InstalledVersions` can answer with the phar's bundled packages once a container boots in-process. Versions
   are read from the project's own install data (`ProjectInstalledVersions`).
 

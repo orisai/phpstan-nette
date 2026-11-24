@@ -350,10 +350,31 @@ what the method of each class runs; the worker of a pending read sends the conta
 its ancestors outside first-party code and what each of its methods runs (`PendingClassCollector`), and the worker of
 a container's file what a subclass reason needs of it. ObjectType::isSuperTypeOf() asks of two classes only these
 (`ClassProfiles::related()`, `isA()`), so a judgement is set membership over strings, and a pair reads only the facts
-whose typed sites or values name a class related to its class (`ComponentAdds::candidatesOf()`). A fact the worker
-could not resolve (a constructor's parameter, `$this` of a trait, a type ClassProfiles cannot describe) and a file no
-worker analysed are judged by reflection as before (`JudgementStatistics` counts the facts typed and the classes
-reflected; `ComponentExistenceResolvedTest` pins both at zero over the existence fixtures). What a worker sends is
+whose typed sites or values name a class related to its class (`ComponentAdds::candidatesOf()`).
+
+What a fact's own worker cannot tell is resolved by the workers that can, so the end of the run reflects nothing on a
+run of every file (2026-11-24):
+
+- **A constructor's parameter** (`passedTo()`) is a reference (`Ref`: the class, the position, the parameter's name and
+  the declared type it narrows to, with the class's first-party parents); the worker of every call of a first-party
+  constructor sends, for each parameter the call passes to and each type the parameter declares, the value narrowed to
+  that type (`Passes`, `passesOf()`, the declared types read from the constructor's reflection as `AddContext::typeOrigins()`
+  reads them from the syntax). The end of the run joins those of the calls running the constructor. A call whose own
+  value is a constructor's parameter (a chain of forwarding constructors), `new static`, `$x->__construct()` and a
+  file no worker analysed still make the judgement reflect.
+- **`$this` of a trait** (`traitUsers()`): the worker of each first-party class using a first-party trait, itself or
+  through an ancestor, reads the trait's facts (extracted as the trait's own worker extracts them, from the same
+  cache entry or the shared rich parse; PHPStan analyses the class again when the trait changes) and resolves those
+  whose value or callees `$this` decides with `$this` an object of the class (`traitResolutions()`); a class whose
+  parent uses the trait sends only what differs from the parent's. The end of the run joins them
+  (`joinedForUsers()`): the classes' values, the code their calls run.
+- **A value or callees still not known** (a type ClassProfiles cannot describe, a call on a constructor's parameter) are
+  marked unknown rather than the whole fact: the judgement asks first what the worker did tell — the name, the sites,
+  the value before callees whose parameters ClassProfiles cannot describe (a template type), the callees before an
+  unknown value — and reflects only where those do not settle it.
+
+`JudgementStatistics` counts the facts typed, the classes reflected and the judgements that fell back to reflection;
+`ComponentExistenceResolvedTest` and `ComponentAddsWorkerResolvedTest` pin all three at zero. What a worker sends is
 one string per file (`Packed`: JSON, serialised where a name is not valid UTF-8). A reading file is therefore not analysed again when
 an add appears, changes or goes away elsewhere: its entry comes from the result cache and is judged anew
 (`ComponentAddsInvalidationTest`); `ComponentAddValues` is deleted. The tree's answer still depends on the files it read
@@ -403,10 +424,14 @@ A finding is certain only where no fact of either tier gives a reason and the tr
 after the constructor, is that no path holds the child. A run of some files judges the others from their syntax, which
 gives a superset of their typed reasons: it is never wrong, at most less certain than a run of all. A run with internal
 errors skips `CollectedDataNode` rules, so these findings are missing from a run that already failed. With PHPStan's
-`reuseCollectedDataRuleErrors` toggle (off by default) a judgement is reused only where it read nothing but its
-collected data: one that typed a fact, reflected a class or read a file from the index tracks `RerunValueExtension`.
-What the workers resolved changes with the files it was resolved from, which PHPStan analyses again when a class
-they reflected changes.
+`reuseCollectedDataRuleErrors` toggle (off by default in 2.3.6, on with `bleedingEdge.neon`) PHPStan replays the
+rule's errors while its collected data are unchanged and every value dependency it recorded still has its value. A
+judgement that reflects nothing records none, so a warm run replays it at the cost of hashing its collected data;
+one that has to reflect, or reads a file from the index, declares `RerunValueExtension` before its first lookup
+(`ComponentAdds::withFacts()`'s callback): PHPStan evaluates the recorded values in their order and stops at that one,
+instead of reflecting, locating and parsing every class the judgement looked up (and their ancestors), only to run
+it again ([PHPStan engine](phpstan-engine.md#result-cache)). What the workers resolved changes with the files it was
+resolved from, which PHPStan analyses again when a class they reflected or a trait they read changes.
 
 `constantExistenceCheck` follows: `isset($this['nope'])` where nothing can add `nope` never holds.
 
@@ -471,6 +496,40 @@ handing `$this` to a Latte chain) and 25 reads pending in 10 files, measured the
 typing 3,159 facts and reflecting the classes of 25 judgements, and takes 58 ms with 4d75fbe (28 ms of it reading
 the collected data), typing none and reflecting none: 127 facts judged of 543 candidates. The collected data of the
 judgement is 4.1 MB there (2.5 MB with 312923b, which judged by reflection what it did not send).
+
+That run still reflected on the consumer application, and its warm runs stayed about 2 s above 417c187's (12.1 s for
+9.3–10.9 s, cold 36.7–39.1 s for 33.2–34.3 s, measured by the coordinator): with `reuseCollectedDataRuleErrors` (its
+configuration includes `bleedingEdge.neon`) PHPStan re-evaluates, before running a rule on `CollectedDataNode`, every
+value dependency the rule recorded in the previous run, and every class a rule looks up through the reflection
+provider is one (`ClassResultCacheValueExtension`: the exported nodes of the class and its ancestors, so a lookup,
+locating and parsing each file). Its result cache held 992 such dependencies of the judgement (988 classes — the
+facts' and their constructors' — 3 functions and `RerunValueExtension` last), left by 185 constructors forwarding a
+parameter, 43 facts of traits and 29 calls taking a template-typed entity in 44 files: unresolved, each was a
+candidate of every pending read and was judged by reflection, `passedTo()` reflecting the class of every constructor
+call of the project. A warm run therefore reflected and parsed those classes in `canReuse()`, found `RerunValueExtension`
+changed, ran the judgement with the same reflection, and evaluated the values again for the next run; a cold run did
+the last two. The Latte rules that always run (`LatteFormsRule` and `LatteTemplateGraphRule`, `RerunValueExtension` first, 139 and
+240 classes) cost a warm run only the evaluation after they ran, with 417c187 as now.
+
+e0c1c48 and 78d75d5 resolve those facts in the workers ([above](#judged-at-the-end-of-the-run)). On the generated
+application of 400 services forwarding their constructors' parameters to their parents and to vendor code, 40
+presenters with 3 reads pending each, 40 controls using a trait that hands `$this` and calls services on `$this`, a
+grid forwarding `?IContainer $parent` to a vendor grid (16 workers, interleaved, three runs each, load 3–5):
+
+| | 417c187 | 6ba1372 | 78d75d5 |
+|---|---|---|---|
+| value dependencies of the judgement | — | 1,306 | 0 |
+| judgement in the main process (cold) | — | 2.58–2.64 s | 57 ms |
+| cold (result cache deleted) | 5.64–5.72 s | 4.98–5.06 s | 2.15–2.19 s |
+| warm (nothing analysed; the judgement replayed) | 4.00–4.03 s | 4.12–4.20 s | 1.17–1.19 s |
+| main process peak, cold / warm | 240 / 278 MB | 298 / 278 MB | 249 / 193 MB |
+| `TypedAddsCollector` data / its workers' CPU (cold) | — | 0.91 MB / 0.98 s | 1.54 MB / 1.08 s |
+
+417c187 read the index ahead in every run. The collected data grows by what the calls of forwarding constructors
+pass, which this application exaggerates (2,400 such facts for the consumer application's 185). Findings and tips are
+the same with 6ba1372 and 78d75d5, cold, warm and with empty caches, on that application, on `tests/Unit` as one
+project (15 dependencies before, none after) and on applications of the remaining cases (chains, `new static`, named
+and unpacked arguments, union and `object` parameters, `$x->__construct()`, which still reflect).
 
 ### Reads in templates
 
