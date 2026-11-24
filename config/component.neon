@@ -112,6 +112,7 @@ services:
 		class: OriPhpstan\Nette\Component\Adds\TypedAddsCollector
 		arguments:
 			sites: @orisai.nette.component.typedAddSites
+			adds: @orisai.nette.component.adds
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
 			- phpstan.collector
@@ -131,6 +132,7 @@ services:
 			children: @orisai.nette.component.children
 			packageType: @orisai.nette.packageType
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			analysedPaths: %paths%
 			projectRoot: %currentWorkingDirectory%
 		autowired: false
 

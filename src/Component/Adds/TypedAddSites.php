@@ -100,16 +100,22 @@ final class TypedAddSites
 			return null;
 		}
 
-		$receiver = $expr instanceof MethodCall || $expr instanceof NullsafeMethodCall
-			|| $expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch || $expr instanceof ArrayDimFetch
-			? $expr->var
-			: null;
+		$receiver = self::receiverOf($expr);
 
 		return $receiver !== null && (new ObjectType(IComponent::class))->isSuperTypeOf(
 			$scope->getType($receiver),
 		)->yes()
 			? self::COMPONENT_MIXED
 			: self::UNRELATED;
+	}
+
+	// The object a call, a property or an element is read from, whose `mixed` it may be.
+	public static function receiverOf(Expr $expr): ?Expr
+	{
+		return $expr instanceof MethodCall || $expr instanceof NullsafeMethodCall
+			|| $expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch || $expr instanceof ArrayDimFetch
+			? $expr->var
+			: null;
 	}
 
 	public static function mayBeComponent(Type $type): bool
