@@ -3,8 +3,6 @@
 namespace OriPhpstan\Nette\Component;
 
 use Nette\ComponentModel\IContainer;
-use OriPhpstan\Nette\Component\Adds\ComponentAdds;
-use OriPhpstan\Nette\Component\Adds\ComponentAddValues;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
@@ -12,10 +10,10 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
+use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
-use OriPhpstan\Nette\Support\PackageType;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -46,8 +44,6 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	public const FORMS_CONTAINER = 'Nette\Forms\Container';
 
-	private const SUBCLASS = 'a subclass may declare its factory';
-
 	private bool $enabled;
 
 	private AttachmentTracer $tracer;
@@ -56,17 +52,14 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	private ReflectionProvider $reflectionProvider;
 
-	private ComponentAdds $adds;
-
-	private bool $project;
+	private ChildExistence $existence;
 
 	public function __construct(
 		ConfigurationGuard $guard,
 		AttachmentTracer $tracer,
 		ComponentChildren $children,
 		ReflectionProvider $reflectionProvider,
-		ComponentAdds $adds,
-		PackageType $packageType,
+		ChildExistence $existence,
 		bool $enabled
 	)
 	{
@@ -74,8 +67,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		$this->tracer = $tracer;
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
-		$this->adds = $adds;
-		$this->project = $packageType->get() === PackageType::PROJECT;
+		$this->existence = $existence;
 		$this->enabled = $enabled;
 	}
 
@@ -91,7 +83,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	public function processNode(Node $node, Scope $scope): array
 	{
-		// A template's reads are the Latte area's: it reads the component area only through Component\Shape.
+		// A template's reads are the component–Latte bridge's, judged per renderer (LatteComponent).
 		if (!$this->enabled || substr($scope->getFile(), -6) === '.latte') {
 			return [];
 		}
@@ -339,66 +331,21 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			$asks[] = [$class->getName(), $prefix === '' ? $name : $prefix . '-' . $name, !$class->isFinalByKeyword()];
 		} else {
 			foreach ($classes as $class) {
-				$asks[] = [
-					$class,
-					$name,
-					!$this->reflectionProvider->hasClass($class) || !$this->reflectionProvider->getClass(
-						$class,
-					)->isFinalByKeyword(),
-				];
+				$asks[] = [$class, $name, $this->existence->isOpen($class)];
 			}
 		}
 
-		$presence = null;
-		$reasons = [];
+		$answers = [];
 		foreach ($asks as [$class, $path, $open]) {
-			$answer = $this->children->childOf($class, $path);
+			$answer = $this->existence->onClass($class, $path, $open, $scope);
 			if ($answer === null) {
 				return null;
 			}
 
-			foreach ($answer->getReadFiles() as $file) {
-				if ($file !== $scope->getFile() && $scope instanceof DependencyTracker) {
-					$scope->trackValueDependency(ComponentTreeValueExtension::class, $file);
-				}
-			}
-
-			$answered = $answer->getPresence();
-			$openReasons = $answer->getOpenReasons();
-			$closed = $answer->getPresenceIfClosed();
-			if ($closed !== null && $answered !== Certainty::HAPPENS && !$this->isAnonymous($class)) {
-				if ($scope instanceof DependencyTracker) {
-					$scope->trackValueDependency(ComponentAddValues::class, ComponentAdds::key($class, $path));
-				}
-
-				$openReasons = $this->adds->reasons($class, $path);
-				if ($openReasons === []) {
-					$answered = $closed;
-					$open = $open && !$this->project;
-				}
-			}
-
-			$presence = $presence === null || $presence === $answered ? $answered : Certainty::MAYBE;
-			foreach ($openReasons as $reason) {
-				if (!in_array($reason, $reasons, true)) {
-					$reasons[] = $reason;
-				}
-			}
-
-			if ($open && $answered !== Certainty::HAPPENS && !in_array(self::SUBCLASS, $reasons, true)) {
-				$reasons[] = self::SUBCLASS;
-			}
+			$answers[] = $answer;
 		}
 
-		return $presence === null ? null : [$presence === Certainty::UNKNOWN ? Certainty::MAYBE : $presence, $reasons];
-	}
-
-	// An anonymous class is known only where its declaration is analysed, not where the result cache asks the value.
-	private function isAnonymous(string $class): bool
-	{
-		return !$this->reflectionProvider->hasClass($class) || $this->reflectionProvider->getClass(
-			$class,
-		)->isAnonymous();
+		return $answers === [] ? null : ChildExistence::joined($answers);
 	}
 
 	// The classes of a container the receiver is, null where it may be anything else, a form container, whose existence

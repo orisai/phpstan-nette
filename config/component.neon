@@ -165,14 +165,23 @@ services:
 		tags:
 			- phpstan.rules.rule
 
+	# Whether a read of a child finds it on an object of a class: the tree and the outside adds, for the existence rule and
+	# the template reads of the component–Latte bridge.
+	orisai.nette.component.childExistence:
+		class: OriPhpstan\Nette\Component\Tree\ChildExistence
+		arguments:
+			children: @orisai.nette.component.children
+			adds: @orisai.nette.component.adds
+			packageType: @orisai.nette.packageType
+		autowired: false
+
 	-
 		class: OriPhpstan\Nette\Component\ComponentExistenceRule
 		arguments:
 			guard: @orisai.nette.configurationGuard
 			tracer: @orisai.nette.component.attachmentTracer
 			children: @orisai.nette.component.children
-			adds: @orisai.nette.component.adds
-			packageType: @orisai.nette.packageType
+			existence: @orisai.nette.component.childExistence
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
 			- phpstan.rules.rule
