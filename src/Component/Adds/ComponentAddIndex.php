@@ -9,6 +9,7 @@ use PHPStan\File\FileFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Php\PhpVersion;
+use function array_diff_key;
 use function count;
 use function get_loaded_extensions;
 use function implode;
@@ -78,10 +79,18 @@ final class ComponentAddIndex implements AddFacts
 		$this->fileFinder = $fileFinder;
 		$this->parser = $parser;
 		$this->cache = $cache;
+		$this->identity = self::FORMAT_VERSION . '|' . self::runtime($phpVersion);
+	}
+
+	// What else than a file's content its facts depend on: the parser's PHP version, and PHP's own functions, whose
+	// reflection says which write by reference.
+	public static function runtime(?PhpVersion $phpVersion): string
+	{
 		$extensions = get_loaded_extensions();
 		sort($extensions);
-		$this->identity = self::FORMAT_VERSION . '|' . ($phpVersion === null ? '' : $phpVersion->getVersionId()) . '|'
-			. PHP_VERSION . '|' . sha1(implode(',', $extensions));
+
+		return ($phpVersion === null ? '' : $phpVersion->getVersionId()) . '|' . PHP_VERSION . '|'
+			. sha1(implode(',', $extensions));
 	}
 
 	/**
@@ -137,10 +146,20 @@ final class ComponentAddIndex implements AddFacts
 	 */
 	public function entriesExcept(array $given): array
 	{
+		$files = $this->files();
+		$entries = [];
+		foreach ($files as $file) {
+			$entries[$file] = null;
+		}
+
+		if (array_diff_key($entries, $given) === []) {
+			return $entries;
+		}
+
 		$entries = [];
 		$stored = $this->stored();
 		$kept = [];
-		foreach ($this->files() as $file) {
+		foreach ($files as $file) {
 			if (isset($given[$file])) {
 				$entries[$file] = null;
 				if (isset($stored[$file])) {

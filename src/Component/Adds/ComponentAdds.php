@@ -72,6 +72,9 @@ final class ComponentAdds implements ChildAdds
 	/** @var list<string> */
 	private array $paths = [];
 
+	/** @var list<string> */
+	private array $analysed = [];
+
 	private string $root;
 
 	private bool $project;
@@ -95,8 +98,11 @@ final class ComponentAdds implements ChildAdds
 	/** @var array<string, array{list<Type>, list<string>}|false> */
 	private array $passed = [];
 
+	private bool $local = false;
+
 	/**
 	 * @param list<string> $firstPartyPaths
+	 * @param list<string> $analysedPaths
 	 */
 	public function __construct(
 		AddFacts $index,
@@ -104,6 +110,7 @@ final class ComponentAdds implements ChildAdds
 		ReflectionProvider $reflectionProvider,
 		PackageType $packageType,
 		array $firstPartyPaths,
+		array $analysedPaths,
 		string $projectRoot
 	)
 	{
@@ -115,6 +122,13 @@ final class ComponentAdds implements ChildAdds
 			$real = realpath($path);
 			if ($real !== false) {
 				$this->paths[] = $real;
+			}
+		}
+
+		foreach ($analysedPaths as $path) {
+			$real = realpath($path);
+			if ($real !== false) {
+				$this->analysed[] = $real;
 			}
 		}
 
@@ -133,8 +147,84 @@ final class ComponentAdds implements ChildAdds
 		$adds->callees = [];
 		$adds->answers = [];
 		$adds->passed = [];
+		$adds->local = false;
 
 		return $adds;
+	}
+
+	// The judgement a worker makes of its own file's facts, which knows no other file.
+	public function local(): self
+	{
+		$adds = $this->withFacts($this->source);
+		$adds->local = true;
+
+		return $adds;
+	}
+
+	// Whether a fact may give a reason for an object of any class, or a value to a constructor's parameter
+	// (passedTo()): false only where the judgement drops it for every class, decided without the facts and declarations
+	// of other files. A site whose receiver may be `mixed` of a component may widen what a call runs.
+	public function mayGiveReason(ComponentAdd $add, bool $widening): bool
+	{
+		$any = new ObjectWithoutClassType();
+		try {
+			if ($add->getKind() === ComponentAdd::ADD) {
+				return $this->writesComponent($add) && $this->mayBe($this->typeOf($add), $any);
+			}
+
+			$constructs = self::callsConstructor($add);
+			if (!$constructs && self::callsOnThis($add) && $this->callees($add) === []) {
+				return false;
+			}
+
+			$closed = !$widening && $this->handsNothing($add, $any);
+			if ($closed && !$constructs) {
+				return false;
+			}
+
+			$value = $this->typeOf($add);
+			if ($constructs && $this->project && $value !== [[], []] && $this->mayRunOwnConstructor($add)) {
+				return true;
+			}
+
+			return !$closed && $this->mayBe($value, $any);
+		} catch (NeedsEveryFile $e) {
+			return true;
+		}
+	}
+
+	// No code the call runs may take an object at the position (handedTo()).
+	private function handsNothing(ComponentAdd $add, Type $any): bool
+	{
+		foreach ($this->callees($add) as [$target, $parameters]) {
+			$takes = $target === self::NETTE_FORM
+				? $add->getPosition() === 0 || $add->getArgumentName() === 'parent'
+				: $target === self::UNTYPED_RECEIVER || $parameters === null || $this->accepts($parameters, $add, $any);
+			if ($takes) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	// Whether a constructor's call may run the constructor of a class whose facts the run reads (constructsClass()).
+	private function mayRunOwnConstructor(ComponentAdd $add): bool
+	{
+		$callee = $add->getCallee();
+		if ($callee[0] === 'method' || strtolower($callee[1]) === 'static') {
+			return true;
+		}
+
+		$class = $this->className($callee[1], $add->getClass());
+		if ($class === null || !$this->reflectionProvider->hasClass($class)) {
+			return false;
+		}
+
+		$constructor = $this->reflectionProvider->getClass($class)->getNativeReflection()->getConstructor();
+		$file = $constructor === null ? false : $constructor->getDeclaringClass()->getFileName();
+
+		return $file !== false && self::under($file, $this->analysed);
 	}
 
 	/**
@@ -310,6 +400,10 @@ final class ComponentAdds implements ChildAdds
 
 	private function hierarchy(): DeclaredHierarchy
 	{
+		if ($this->local) {
+			throw new NeedsEveryFile();
+		}
+
 		if ($this->hierarchy === null) {
 			$this->hierarchy = new DeclaredHierarchy($this->reflectionProvider, $this->source->declarations());
 		}
@@ -813,6 +907,8 @@ final class ComponentAdds implements ChildAdds
 				default:
 					$targets = [['a call the analysis cannot resolve', null]];
 			}
+		} catch (NeedsEveryFile $e) {
+			throw $e;
 		} catch (Throwable $e) {
 			$targets = [['a call the analysis cannot resolve', null]];
 		}
@@ -961,6 +1057,8 @@ final class ComponentAdds implements ChildAdds
 
 		try {
 			$type = $this->resolve($origin, $owner, $depth);
+		} catch (NeedsEveryFile $e) {
+			throw $e;
 		} catch (Throwable $e) {
 			$type = new MixedType();
 		}
@@ -1102,6 +1200,10 @@ final class ComponentAdds implements ChildAdds
 			return null;
 		}
 
+		if ($this->local) {
+			throw new NeedsEveryFile();
+		}
+
 		$this->passed[$key] = false;
 		$types = [];
 		$exact = [];
@@ -1206,6 +1308,10 @@ final class ComponentAdds implements ChildAdds
 	{
 		if (!$this->project) {
 			return new MixedType();
+		}
+
+		if ($this->local) {
+			throw new NeedsEveryFile();
 		}
 
 		$users = [];
@@ -1388,12 +1494,20 @@ final class ComponentAdds implements ChildAdds
 
 	private function isFirstParty(string $file): bool
 	{
+		return self::under($file, $this->paths);
+	}
+
+	/**
+	 * @param list<string> $paths
+	 */
+	private static function under(string $file, array $paths): bool
+	{
 		$real = realpath($file);
 		if ($real === false) {
 			return false;
 		}
 
-		foreach ($this->paths as $path) {
+		foreach ($paths as $path) {
 			if ($real === $path || strncmp($real, $path . DIRECTORY_SEPARATOR, strlen($path) + 1) === 0) {
 				return true;
 			}

@@ -109,12 +109,16 @@ final class ComponentAddExtractor
 	/** @var list<list<list<string>>> */
 	private array $sites = [];
 
+	/** @var array<int, true> */
+	private array $widening = [];
+
 	// With sites, also the positions of the expressions each fact was read from, where PHPStan's types of them may
-	// refine it (TypedAddSites).
+	// refine it (TypedAddSites), and the facts a site of which calls a method on what a call, a property or an element
+	// gives, which PHPStan may type as `mixed` of a component (TypedAddSites::COMPONENT_MIXED).
 
 	/**
 	 * @param array<Node> $ast
-	 * @return array{list<AddData>, list<Declaration>, list<list<list<string>>>}
+	 * @return array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>}
 	 */
 	public function extract(array $ast, bool $sites = false): array
 	{
@@ -126,6 +130,7 @@ final class ComponentAddExtractor
 		$this->targets = [];
 		$this->siting = $sites;
 		$this->sites = [];
+		$this->widening = [];
 		$this->walk(
 			$ast,
 			new AddContext(
@@ -140,7 +145,7 @@ final class ComponentAddExtractor
 			),
 		);
 
-		return [$this->adds, $this->declarations, $this->sites];
+		return [$this->adds, $this->declarations, $this->sites, $this->widening];
 	}
 
 	/**
@@ -717,14 +722,19 @@ final class ComponentAddExtractor
 		}
 
 		$keys = [];
+		$at = $this->seen[$key];
 		foreach ($context->isTyped() ? $site : [] as $kind => $expr) {
 			$position = $expr === null ? null : TypedAddSites::key($expr);
-			if ($position !== null) {
-				$keys[] = $kind . $position;
+			if ($position === null) {
+				continue;
+			}
+
+			$keys[] = $kind . $position;
+			if ($kind === 'c' && TypedAddSites::receiverOf($expr) !== null) {
+				$this->widening[$at] = true;
 			}
 		}
 
-		$at = $this->seen[$key];
 		if (!in_array($keys, $this->sites[$at], true)) {
 			$this->sites[$at][] = $keys;
 		}

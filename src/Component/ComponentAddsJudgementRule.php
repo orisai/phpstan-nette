@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Adds\CollectedAddFacts;
 use OriPhpstan\Nette\Component\Adds\ComponentAddIndex;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
+use OriPhpstan\Nette\Support\RerunValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
@@ -59,6 +60,9 @@ final class ComponentAddsJudgementRule implements Rule
 		if ($pending === []) {
 			return [];
 		}
+
+		// The judgement reads reflection and the files the run did not analyse, which the collected data does not hash.
+		$scope->trackValueDependency(RerunValueExtension::class, self::class);
 
 		$adds = $this->adds->withFacts(new CollectedAddFacts($this->index, $node));
 		$errors = [];
