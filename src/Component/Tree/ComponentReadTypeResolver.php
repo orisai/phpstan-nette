@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Tree;
 
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Type\ComponentTypeNarrowing;
 use OriPhpstan\Nette\Component\Type\DynamicChildRead;
 use OriPhpstan\Nette\Component\Type\ReadNarrowing;
@@ -32,6 +33,8 @@ use function strtolower;
 // phpstan-nette already types offsetGet().
 final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 {
+
+	private const FORMS_CONTAINER = 'Nette\Forms\Container';
 
 	private ConfigurationGuard $guard;
 
@@ -106,14 +109,22 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			return $this->dynamicRead($expr, $receiverType, $name, $scope);
 		}
 
-		$tree = $this->treeType(
+		[$tree, $certain] = $this->treeType(
 			$class === null || $prefix === null ? null : [$class->getName(), $prefix],
 			$receiverType,
 			$names,
 			$scope,
 		);
+		$nullable = $this->nullableRead($expr, $receiverType, $scope);
 		if ($tree === null) {
-			return $this->readOnNarrowedMixed($expr, $receiver, $scope);
+			$read = $this->readOnNarrowedMixed($expr, $receiver, $scope);
+			if (!$nullable || $certain) {
+				return $read;
+			}
+
+			$read ??= $scope->getType($expr);
+
+			return $read instanceof MixedType ? null : TypeCombinator::addNull($read);
 		}
 
 		$would = $scope->getType($expr);
@@ -121,14 +132,41 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		if ($narrowed === null) {
 			// Answered rather than declined: an extension after this one re-entering the scope would otherwise get this
 			// one's answer and stand aside, leaving a narrowing of the scope in place of the type.
-			return $would;
+			return self::withPresence($would, $nullable, $certain);
 		}
 
 		if ($would instanceof MixedType) {
 			$this->fromMixed[self::nodeKey($scope, $expr)] = true;
 		}
 
-		return $narrowed;
+		return self::withPresence($narrowed, $nullable, $certain);
+	}
+
+	// `getComponent('x', false)` is null where the child may be missing: not null where the tree holds it on every path,
+	// nullable elsewhere. A form's children are the Forms shape's, a narrowing of the read (a null check) the scope's.
+	private function nullableRead(Expr $expr, Type $receiverType, Scope $scope): bool
+	{
+		if (
+			!$expr instanceof MethodCall
+			|| !$expr->name instanceof Identifier
+			|| $expr->name->toLowerString() !== 'getcomponent'
+			|| !isset($expr->getArgs()[1])
+			|| $scope->getType($expr->getArgs()[1]->value)->isTrue()->yes()
+			|| $scope->hasExpressionType($expr)->yes()
+		) {
+			return false;
+		}
+
+		return (new ObjectType(self::FORMS_CONTAINER))->isSuperTypeOf($receiverType)->no();
+	}
+
+	private static function withPresence(Type $type, bool $nullable, bool $certain): Type
+	{
+		if (!$nullable || $type instanceof MixedType) {
+			return $type;
+		}
+
+		return $certain ? TypeCombinator::removeNull($type) : TypeCombinator::addNull($type);
 	}
 
 	// A narrowing of the read itself (instanceof, isset()) is the scope's.
@@ -178,8 +216,9 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 	/**
 	 * @param array{string, string}|null $fromThis
 	 * @param non-empty-list<string> $names
+	 * @return array{Type|null, bool}
 	 */
-	private function treeType(?array $fromThis, Type $receiverType, array $names, Scope $scope): ?Type
+	private function treeType(?array $fromThis, Type $receiverType, array $names, Scope $scope): array
 	{
 		$asks = [];
 		if ($fromThis !== null) {
@@ -196,18 +235,22 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		if ($asks === []) {
-			return null;
+			return [null, false];
 		}
 
 		$types = [];
 		$known = true;
+		$certain = true;
 		foreach ($asks as [$class, $path]) {
 			$answer = $this->children->childOf($class, $path);
 			if ($answer === null) {
 				$known = false;
+				$certain = false;
 
 				continue;
 			}
+
+			$certain = $certain && $answer->getPresence() === Certainty::HAPPENS;
 
 			foreach ($answer->getReadFiles() as $file) {
 				if ($file !== $scope->getFile() && $scope instanceof DependencyTracker) {
@@ -225,7 +268,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			$types[] = $type;
 		}
 
-		return $known ? TypeCombinator::union(...$types) : null;
+		return [$known ? TypeCombinator::union(...$types) : null, $certain];
 	}
 
 	/**

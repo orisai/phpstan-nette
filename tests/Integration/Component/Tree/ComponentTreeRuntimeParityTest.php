@@ -90,6 +90,19 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		}
 	}
 
+	// Without $throw too: a name with a factory is never null, which getComponent('x', false) is typed by.
+	public function testAFactoryReturningNothingThatAddsNothingFailsWithoutThrowToo(): void
+	{
+		$container = new TreeProbeContainer();
+
+		try {
+			$container->getComponent('nothing', false);
+			self::fail('The read was expected to fail.');
+		} catch (Throwable $e) {
+			self::assertInstanceOf(UnexpectedValueException::class, $e);
+		}
+	}
+
 	public function testRemovingTheChildRunsTheFactoryAgain(): void
 	{
 		$container = new TreeProbeContainer();

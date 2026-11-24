@@ -74,7 +74,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: `$c['x']`, `getComponent()` and `offsetGet()` typed by the classes the factories and constructors really
   create, traced into the bodies they call (an override in the asking subclass, every return of a factory, the
   concrete replicator, the children a generated factory's or a builder's form gets in the factory; a factory returning
-  forms of different classes is their union with the joined fields), with or without
+  forms of different classes is their union with the joined fields; `getComponent('x', false)` is null only where
+  the child may be missing, by the tree or the form's shape), with or without
   Forms, and nette/forms' factories (`addText()` … `addContainer()`, `addProtection()`) read from a tested model, so the
   later fields of a large form keep their class; the type a read had before is only narrowed; a read by a computed
   name (`$c[$name]`, `getComponent($name)`) is the component model's `IComponent` (`IComponent|null` without

@@ -6,8 +6,10 @@ use Iterator;
 use Nette\Application\UI\Component as UiComponent;
 use Nette\ComponentModel\Container as ComponentModelContainer;
 use Nette\ComponentModel\IComponent;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Type\DynamicChildRead;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\MethodCall;
@@ -17,6 +19,7 @@ use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
+use PHPStan\Type\ErrorType;
 use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\IterableType;
@@ -128,7 +131,7 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		if ($receiverType instanceof FormShapeType) {
 			$primary = $this->model->resolveFromFormShapeReceiver($receiverType, $methodCall, $scope);
 			if ($primary !== null) {
-				return $primary;
+				return self::withPresence($receiverType, $name, $methodCall, $primary, $scope);
 			}
 		}
 
@@ -138,6 +141,35 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		}
 
 		return $this->createComponentFallback($methodReflection, $methodCall, $scope);
+	}
+
+	// `getComponent('x', false)` of a child the shape holds on some paths only is null on the others.
+	private static function withPresence(
+		FormShapeType $receiverType,
+		string $method,
+		MethodCall $methodCall,
+		Type $type,
+		Scope $scope
+	): Type
+	{
+		$args = $methodCall->getArgs();
+		if (
+			$method !== 'getComponent'
+			|| !isset($args[0], $args[1])
+			|| $scope->getType($args[1]->value)->isTrue()->yes()
+			|| $type instanceof ErrorType
+		) {
+			return $type;
+		}
+
+		$names = $scope->getType($args[0]->value)->getConstantStrings();
+		if (count($names) !== 1) {
+			return $type;
+		}
+
+		return ShapePath::hasDefinitePath($receiverType->getFormShape(), ComponentPath::split($names[0]->getValue()))
+			? TypeCombinator::removeNull($type)
+			: TypeCombinator::addNull($type);
 	}
 
 	private function dynamicRead(string $method, MethodCall $methodCall, Scope $scope): ?Type
