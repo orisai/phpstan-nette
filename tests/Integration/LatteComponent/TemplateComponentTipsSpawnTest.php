@@ -7,8 +7,10 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function dirname;
 use function str_replace;
+use function strpos;
 
-// The tip of a template's component read names the renderers, and those the child is missing on.
+// The tip of a template's component read names the renderers the child is missing on, how many hold it, and then what may
+// add it to those lacking it.
 final class TemplateComponentTipsSpawnTest extends BaseTestCase
 {
 
@@ -83,6 +85,11 @@ final class TipWidgetA extends TipBaseWidget
 		return new TipChild();
 	}
 
+	protected function createComponentWired(): TipChild
+	{
+		return new TipChild();
+	}
+
 }
 
 PHP);
@@ -95,7 +102,25 @@ final class TipWidgetB extends TipBaseWidget
 }
 
 PHP);
-		$this->project->write('src/widget.latte', "{control extra}\n{control nope}\n");
+		$this->project->write('src/TipWiring.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class TipWiring
+{
+
+	public function wire(TipWidgetB $widget): void
+	{
+		$widget->addComponent(new TipChild(), 'wired');
+		$widget->addComponent(new TipChild(), 'outer');
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/widget.latte',
+			"{control extra}\n{control nope}\n{control wired}\n{control outer}\n",
+		);
 
 		$result = $this->project->analyse(
 			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
@@ -124,7 +149,7 @@ PHP);
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			if ($message['identifier'] === 'orisai.nette.latte.orphanTemplate') {
+			if (strpos((string) $message['identifier'], 'orisai.nette.component.') !== 0) {
 				continue;
 			}
 
@@ -136,11 +161,18 @@ PHP);
 		self::assertSame(
 			[
 				"widget.latte:1 orisai.nette.component.possiblyNoSuchComponent Component 'extra' may not exist on TipBaseWidget."
-					. ' | Not every renderer of the template holds it. It is missing on TipWidgetB of the renderers'
-					. " TipWidgetA, TipWidgetB. Check {ifset \$control['extra']} before reading it.",
+					. ' | 1 of the 2 renderers of the template holds it; it is missing on TipWidgetB. Check'
+					. " {ifset \$control['extra']} before reading it.",
 				"widget.latte:2 orisai.nette.component.noSuchComponent Component 'nope' does not exist on TipBaseWidget."
 					. ' | No renderer of the template holds it, and none declares its factory. The template is rendered by'
 					. ' TipWidgetA, TipWidgetB.',
+				"widget.latte:3 orisai.nette.component.possiblyNoSuchComponent Component 'wired' may not exist on"
+					. ' TipBaseWidget. | 1 of the 2 renderers of the template holds it; it is missing on TipWidgetB. Something'
+					. " else may add it there: TipWiring::wire() adds it. Check {ifset \$control['wired']} before reading it.",
+				"widget.latte:4 orisai.nette.component.possiblyNoSuchComponent Component 'outer' may not exist on"
+					. ' TipBaseWidget. | None of the 2 renderers of the template, TipWidgetA, TipWidgetB, declares its factory.'
+					. " Something else may add it there: TipWiring::wire() adds it. Check {ifset \$control['outer']} before"
+					. ' reading it.',
 			],
 			$findings,
 		);

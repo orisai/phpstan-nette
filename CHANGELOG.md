@@ -55,8 +55,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `getComponent('x')`, `{control x}`) are typed and judged per class rendering the template, so a
   subclass's factory override or a factory only some renderers declare is seen, while a read through a form keeps
   the Forms shape's type; a name no renderer holds is
-  `orisai.nette.component.noSuchComponent`, one some renderers lack `possiblyNoSuchComponent`, the tip naming them,
-  reported once however many contexts the template is analysed in
+  `orisai.nette.component.noSuchComponent`, one some renderers lack `possiblyNoSuchComponent`, the tip naming first
+  the renderers lacking it and how many hold it, then what may add it to them, reported once however many contexts
+  the template is analysed in
 - Components: a read of a child no path holds (`$this['x']`, `getComponent('x')`) on a presenter or control is
   reported from the component tree — certain where the method creates the container, possible where the child is
   held on some paths only or the container may hold children the analysis does not name (a later method, a subclass,
