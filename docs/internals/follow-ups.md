@@ -118,8 +118,6 @@ The allowed directions and the rules pinning them are in the [architecture overv
   `getComponentTree()` yield nothing the trace knows.
 - `removeComponent()` is taken as detaching even where a monitor's detached callback puts the child back (the vendor
   body checks `getParent()` again); the callbacks are not run.
-- The attachment domain runs the tree's lazy read but not its nette/forms model (`FormFactories`): a form factory's
-  `addText()` is still followed, its attach read off the body.
 - `beforeCall()` adds unknown to every escaped component at every call; a call the trace reads to its end and that
   reaches no store could keep it (a summary of what a body can reach).
 ## Component tree
@@ -156,9 +154,7 @@ from T2:
 - Known gaps from T1: a joined name in one argument (`getComponent('a-b')`) is split by the trace only where every hop
   is held (no factory runs for an earlier hop).
 
-- **The nette/forms model is the tree's only.** The attachment domain still follows nette/forms' bodies (a factory's
-  `$this[$name] = …` is its attach) and spends its own vendor budget on them; it could read `FormFactories` the same
-  way. Whether a class overrides a method the package calls on itself is asked for the whole package
+- **The nette/forms model** (read by the tree and the attachment domain). Whether a class overrides a method the package calls on itself is asked for the whole package
   (`SELF_CALLED`): per claimed method, from the methods its body reaches, a form overriding `setValues()` would keep
   `addText()` modelled. Extension methods (`Container::extensionMethod()`, Kdyby's `addDynamic()`) and an integer
   name (`addContainer(0)`) are not modelled.

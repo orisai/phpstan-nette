@@ -39,6 +39,17 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 		];
 	}
 
+	// nette/forms is read from its tested model (FormFactories): a factory's control is attached, addComponent() attaches.
+	public function testTheFormsModelAttachesWhatItAdds(): void
+	{
+		$this->analyse(
+			[self::Fixtures . '/FormsFactoryAttachment.php'],
+			[
+				[self::certain('getForm'), 29, self::certainTip('getForm(false)')],
+			],
+		);
+	}
+
 	public function testTheTraceFollowsCallsAcrossMethodsClassesAndFiles(): void
 	{
 		$attached = 'it is attached on some paths reaching it';

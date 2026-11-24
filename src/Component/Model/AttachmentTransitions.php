@@ -7,6 +7,7 @@ use Nette\ComponentModel\Component;
 use Nette\ComponentModel\Container;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
+use Nette\Forms\Container as FormsContainer;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionClass;
 use ReflectionMethod;
@@ -20,7 +21,7 @@ use function trait_exists;
 // succeeds completely or throws: addComponent() attaches its argument (a name clash, a circular reference and a
 // refused validateParent() throw), removeComponent() detaches it, setParent(null) detaches the receiver and
 // setParent($parent) attaches it, and getComponent() creates a child of the receiver, running a factory of its own.
-// offsetSet() of the component model is addComponent().
+// offsetSet() of the component model is addComponent(); nette/forms' override of addComponent() adds as it does.
 final class AttachmentTransitions
 {
 
@@ -41,7 +42,7 @@ final class AttachmentTransitions
 	public const CREATES_CHILD = 'createsChild';
 
 	private const TRANSITIONS = [
-		self::ADD_COMPONENT => [[Container::class, IContainer::class], self::ATTACHES_ARGUMENT, [0, 'component']],
+		self::ADD_COMPONENT => [[Container::class, IContainer::class, FormsContainer::class], self::ATTACHES_ARGUMENT, [0, 'component']],
 		self::REMOVE_COMPONENT => [[Container::class, IContainer::class], self::DETACHES_ARGUMENT, [0, 'component']],
 		self::SET_PARENT => [[Component::class, IComponent::class], self::SETS_PARENT, null],
 		self::GET_COMPONENT => [[Container::class, IContainer::class], self::CREATES_CHILD, null],
