@@ -6,6 +6,7 @@ use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Type\ComponentTypeNarrowing;
 use OriPhpstan\Nette\Component\Type\DynamicChildRead;
+use OriPhpstan\Nette\Component\Type\ReadNarrowing;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -14,17 +15,14 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
-use PHPStan\Type\ErrorType;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\MixedType;
-use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function array_unshift;
 use function count;
 use function implode;
-use function in_array;
 use function spl_object_id;
 use function strtolower;
 
@@ -41,8 +39,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 
 	private ComponentChildren $children;
 
-	/** @var list<ComponentTypeNarrowing> */
-	private array $narrowings;
+	private ReadNarrowing $narrowing;
 
 	/** @var array<string, true> */
 	private array $resolving = [];
@@ -63,7 +60,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->children = $children;
-		$this->narrowings = $narrowings;
+		$this->narrowing = new ReadNarrowing($narrowings);
 	}
 
 	public function getType(Expr $expr, Scope $scope): ?Type
@@ -120,8 +117,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		$would = $scope->getType($expr);
-		$nullable = !$would instanceof MixedType && !$would->isNull()->no();
-		$narrowed = $this->narrowed($nullable ? TypeCombinator::removeNull($would) : $would, $tree);
+		$narrowed = $this->narrowing->narrowedRead($would, $tree);
 		if ($narrowed === null) {
 			// Answered rather than declined: an extension after this one re-entering the scope would otherwise get this
 			// one's answer and stand aside, leaving a narrowing of the scope in place of the type.
@@ -132,7 +128,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			$this->fromMixed[self::nodeKey($scope, $expr)] = true;
 		}
 
-		return $nullable ? TypeCombinator::addNull($narrowed) : $narrowed;
+		return $narrowed;
 	}
 
 	// A narrowing of the read itself (instanceof, isset()) is the scope's.
@@ -219,67 +215,17 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 				}
 			}
 
-			// The component model's own declared type is no class the tree traced: it does not narrow what was given.
-			if ($answer->getClasses() === [] || in_array(IComponent::class, $answer->getClasses(), true)) {
-				$known = false;
+			$childTypes = [];
+			foreach ($answer->getClasses() as $childClass) {
+				$childTypes[] = new ObjectType($childClass);
 			}
 
-			foreach ($answer->getClasses() as $childClass) {
-				$types[] = new ObjectType($childClass);
-			}
+			$type = TypeCombinator::union(...$childTypes);
+			$known = $known && ReadNarrowing::knows($type);
+			$types[] = $type;
 		}
 
 		return $known ? TypeCombinator::union(...$types) : null;
-	}
-
-	// The type the rest of the analysis gives narrowed to the tree's classes, an area's carrier keeping its shape; null
-	// when that narrows nothing.
-	private function narrowed(Type $base, Type $tree): ?Type
-	{
-		if ($base instanceof ErrorType || $base instanceof NeverType) {
-			return null;
-		}
-
-		// Compared by class: a form shape's description leaves its class out, and PHPStan caches isSuperTypeOf() by it.
-		$classes = $base->isObject()->yes() ? $base->getObjectClassNames() : [];
-		$plain = $base;
-		if ($classes !== []) {
-			$plain = [];
-			foreach ($classes as $class) {
-				$plain[] = new ObjectType($class);
-			}
-
-			$plain = TypeCombinator::union(...$plain);
-		}
-
-		if ($tree->isSuperTypeOf($plain)->yes()) {
-			return null;
-		}
-
-		if ($plain->isSuperTypeOf($tree)->yes()) {
-			$types = [];
-			foreach ($tree->getObjectClassNames() as $class) {
-				$types[] = $this->carrier($base, $class) ?? new ObjectType($class);
-			}
-
-			return TypeCombinator::union(...$types);
-		}
-
-		$common = TypeCombinator::intersect($base, $tree);
-
-		return $common instanceof NeverType ? null : $common;
-	}
-
-	private function carrier(Type $base, string $class): ?Type
-	{
-		foreach ($this->narrowings as $narrowing) {
-			$narrowed = $narrowing->narrowedTo($base, $class);
-			if ($narrowed !== null) {
-				return $narrowed;
-			}
-		}
-
-		return null;
 	}
 
 	/**

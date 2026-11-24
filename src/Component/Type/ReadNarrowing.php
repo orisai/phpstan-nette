@@ -1,0 +1,116 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Component\Type;
+
+use Nette\ComponentModel\IComponent;
+use PHPStan\Type\ErrorType;
+use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
+use function in_array;
+
+// The type the rest of the analysis gives a read of a child, narrowed to the classes the component model proves: it
+// never replaces a better answer. A class set naming the component model's own IComponent knows nothing.
+final class ReadNarrowing
+{
+
+	/** @var list<ComponentTypeNarrowing> */
+	private array $narrowings;
+
+	/**
+	 * @param list<ComponentTypeNarrowing> $narrowings
+	 */
+	public function __construct(array $narrowings)
+	{
+		$this->narrowings = $narrowings;
+	}
+
+	public static function knows(Type $classes): bool
+	{
+		$names = TypeCombinator::removeNull($classes)->getObjectClassNames();
+
+		return $names !== [] && !in_array(IComponent::class, $names, true);
+	}
+
+	// The read's type narrowed to the classes, its nullability kept; null when that narrows nothing.
+	public function narrowedRead(Type $would, Type $classes): ?Type
+	{
+		$nullable = !$would instanceof MixedType && !$would->isNull()->no();
+		$narrowed = $this->narrowed(
+			$nullable ? TypeCombinator::removeNull($would) : $would,
+			TypeCombinator::removeNull($classes),
+		);
+		if ($narrowed === null) {
+			return null;
+		}
+
+		return $nullable ? TypeCombinator::addNull($narrowed) : $narrowed;
+	}
+
+	// The type the rest of the analysis gives narrowed to the classes, an area's carrier keeping its shape; null when
+	// that narrows nothing.
+	private function narrowed(Type $base, Type $tree): ?Type
+	{
+		if ($base instanceof ErrorType || $base instanceof NeverType) {
+			return null;
+		}
+
+		$plain = self::plain($base);
+		if ($tree->isSuperTypeOf($plain)->yes()) {
+			return null;
+		}
+
+		if ($plain->isSuperTypeOf($tree)->yes()) {
+			$types = [];
+			foreach ($tree->getObjectClassNames() as $class) {
+				$types[] = $this->carrier($base, $class) ?? new ObjectType($class);
+			}
+
+			return TypeCombinator::union(...$types);
+		}
+
+		$common = TypeCombinator::intersect($base, $tree);
+
+		return $common instanceof NeverType ? null : $common;
+	}
+
+	// Two types of the same classes, compared without their nullability and carriers.
+	public static function sameClasses(Type $a, Type $b): bool
+	{
+		$a = self::plain(TypeCombinator::removeNull($a));
+		$b = self::plain(TypeCombinator::removeNull($b));
+
+		return $a->isSuperTypeOf($b)->yes() && $b->isSuperTypeOf($a)->yes();
+	}
+
+	// Compared by class: a form shape's description leaves its class out, and PHPStan caches isSuperTypeOf() by it.
+	private static function plain(Type $type): Type
+	{
+		$classes = $type->isObject()->yes() ? $type->getObjectClassNames() : [];
+		if ($classes === []) {
+			return $type;
+		}
+
+		$plain = [];
+		foreach ($classes as $class) {
+			$plain[] = new ObjectType($class);
+		}
+
+		return TypeCombinator::union(...$plain);
+	}
+
+	private function carrier(Type $base, string $class): ?Type
+	{
+		foreach ($this->narrowings as $narrowing) {
+			$narrowed = $narrowing->narrowedTo($base, $class);
+			if ($narrowed !== null) {
+				return $narrowed;
+			}
+		}
+
+		return null;
+	}
+
+}

@@ -1,0 +1,358 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\LatteComponent;
+
+use Nette\Neon\Neon;
+use Nette\Utils\FileSystem;
+use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_keys;
+use function dirname;
+use function explode;
+use function in_array;
+use function is_string;
+use function ksort;
+use function str_replace;
+use function strlen;
+use function substr;
+
+// Every read of a literal child the fixture templates dump, typed with the component-Latte bridge and without it: the
+// bridge keeps what the rest of the analysis gives, reads through a form keep the Forms shape, and every difference is
+// listed here.
+final class TemplateReadNarrowingSpawnTest extends BaseTestCase
+{
+
+	private const DUMPED = 'Dumped type: ';
+
+	private const DIFFERENCES = [
+		// A renderer's override of the factory its base declares, which the read on the base's class does not see.
+		'shared.latte:1' => 'SharedChild -> SharedChild|SharedSpecialChild',
+		// A factory only one renderer declares.
+		'shared.latte:2' => 'mixed~null -> SharedChild',
+	];
+
+	/** @var list<ScratchProject> */
+	private array $projects = [];
+
+	protected function tearDown(): void
+	{
+		foreach ($this->projects as $project) {
+			$project->cleanup();
+		}
+
+		parent::tearDown();
+	}
+
+	public function testTheBridgeKeepsTheTypeTheRestOfTheAnalysisGives(): void
+	{
+		$with = $this->types(false);
+		$without = $this->types(true);
+		self::assertNotSame([], $with);
+		self::assertSame(array_keys($without), array_keys($with));
+
+		$differences = [];
+		foreach ($with as $key => $type) {
+			if ($type !== $without[$key]) {
+				$differences[$key] = $without[$key] . ' -> ' . $type;
+			}
+		}
+
+		foreach ($differences as $key => $difference) {
+			self::assertNotContains(
+				explode(' -> ', $difference)[1],
+				['Nette\\ComponentModel\\IComponent', 'Nette\\ComponentModel\\IComponent|null', 'mixed'],
+				$key . ': the generic component type is no answer of the bridge',
+			);
+		}
+
+		self::assertSame(self::DIFFERENCES, $differences);
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private function types(bool $withoutBridge): array
+	{
+		$project = ScratchProject::create('template-read-narrowing');
+		$this->projects[] = $project;
+		self::seed($project);
+
+		$includes = null;
+		if ($withoutBridge) {
+			$includes = [self::extensionWithoutBridge($project)];
+		}
+
+		$result = $project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'fileExtensions' => ['php', 'latte'],
+				'bootstrapFiles' => [
+					dirname(__DIR__, 3) . '/tests/autoload.php',
+					$project->path('src/autoload.php'),
+				],
+				'excludePaths' => [$project->path('src/autoload.php')],
+				'orisai' => [
+					'nette' => [
+						'latte' => [
+							'enabled' => true,
+							'discovery' => [
+								'enabled' => true,
+								'storePath' => $project->path('discovery'),
+							],
+							'firstPartyPaths' => [$project->path('src')],
+						],
+					],
+				],
+			],
+			['src'],
+			[],
+			[],
+			$includes,
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+
+		$types = [];
+		$failures = [];
+		foreach ($result['messages'] as $message) {
+			$file = str_replace($project->path('src') . '/', '', $message['file']);
+			if ($message['identifier'] === 'phpstan.dumpType') {
+				self::assertArrayNotHasKey($file . ':' . $message['line'], $types);
+				$types[$file . ':' . $message['line']] = substr($message['message'], strlen(self::DUMPED));
+			} elseif (in_array($message['identifier'], ['offsetAccess.nonOffsetAccessible', 'method.notFound'], true)) {
+				$failures[] = $file . ':' . $message['line'] . ' ' . $message['message'];
+			}
+		}
+
+		self::assertSame([], $failures);
+		ksort($types);
+
+		return $types;
+	}
+
+	private static function extensionWithoutBridge(ScratchProject $project): string
+	{
+		$root = dirname(__DIR__, 3);
+		$extension = Neon::decode(FileSystem::read($root . '/extension.neon'));
+		$includes = [];
+		foreach ($extension['includes'] as $include) {
+			if (is_string($include) && $include !== 'config/latteComponent.neon') {
+				$includes[] = $root . '/' . $include;
+			}
+		}
+
+		$extension['includes'] = $includes;
+		$project->write('extension-without-bridge.neon', Neon::encode($extension, true));
+
+		return $project->path('extension-without-bridge.neon');
+	}
+
+	private static function seed(ScratchProject $project): void
+	{
+		$project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$project->write('src/FormWidget.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Form;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
+
+final class FormWidget extends Nette\Application\UI\Control
+{
+
+	public function formatTemplateClass(): string
+	{
+		return Nette\Bridges\ApplicationLatte\DefaultTemplate::class;
+	}
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/form.latte');
+		$template->render();
+	}
+
+	public function createComponentForm(): Form
+	{
+		$form = new ApplicationForm();
+		$rows = $form->addDynamic('questions', static function (FormContainer $container): void {
+			$container->addText('question');
+		}, 1);
+		$rows->addSubmit('add');
+		$knockOut = $form->addContainer('knockOut');
+		$knockOut->addCheckbox('icons');
+		$knockOut->addDynamic('areas', static function (FormContainer $container): void {
+			$container->addText('area');
+		});
+		$form->addSubmit('send');
+
+		return $form;
+	}
+
+}
+
+PHP);
+		$project->write('src/form.latte', <<<'LATTE'
+{do \PHPStan\dumpType($control['form'])}
+{do \PHPStan\dumpType($control['form']['questions'])}
+{do \PHPStan\dumpType($control['form']['questions']['add'])}
+{var $addButton = $control['form']['questions']['add']}
+{do \PHPStan\dumpType($addButton)}
+{do \PHPStan\dumpType($control['form']['questions']->getContainers())}
+{var $container = $control['form']['knockOut']}
+{do \PHPStan\dumpType($container)}
+{do \PHPStan\dumpType($container['icons'])}
+{do \PHPStan\dumpType($container['icons']->getLabelPart())}
+{do \PHPStan\dumpType($container['areas']->getContainers())}
+{do \PHPStan\dumpType($control['form']['knockOut']['areas'])}
+{do \PHPStan\dumpType($control->getComponent('form')->getComponent('knockOut'))}
+{do \PHPStan\dumpType($control->getComponent('form')['questions'])}
+{do \PHPStan\dumpType($control->getComponent('form', false))}
+{do \PHPStan\dumpType($control->offsetGet('form')['send'])}
+
+LATTE);
+		$project->write('src/SharedChild.php', self::childSource('SharedChild'));
+		$project->write('src/SharedSpecialChild.php', self::childSource('SharedSpecialChild'));
+		$project->write('src/SharedBase.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Form;
+
+abstract class SharedBase extends Nette\Application\UI\Control
+{
+
+	public function formatTemplateClass(): string
+	{
+		return Nette\Bridges\ApplicationLatte\DefaultTemplate::class;
+	}
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/shared.latte');
+		$template->render();
+	}
+
+	protected function createComponentChild(): Nette\Application\UI\Control
+	{
+		return new SharedChild();
+	}
+
+	protected function createComponentSearch(): Form
+	{
+		$form = new Form();
+		$form->addText('query');
+
+		return $form;
+	}
+
+}
+
+PHP);
+		$project->write('src/SharedA.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class SharedA extends SharedBase
+{
+
+	protected function createComponentChild(): SharedSpecialChild
+	{
+		return new SharedSpecialChild();
+	}
+
+	protected function createComponentExtra(): SharedChild
+	{
+		return new SharedChild();
+	}
+
+}
+
+PHP);
+		$project->write('src/SharedB.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class SharedB extends SharedBase
+{
+
+	protected function createComponentExtra(): SharedChild
+	{
+		return new SharedChild();
+	}
+
+}
+
+PHP);
+		$project->write('src/shared.latte', <<<'LATTE'
+{do \PHPStan\dumpType($control['child'])}
+{do \PHPStan\dumpType($control['extra'])}
+{do \PHPStan\dumpType($control['search'])}
+{do \PHPStan\dumpType($control['search']['query'])}
+
+LATTE);
+		$project->write('src/BasePresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+abstract class BasePresenter extends Nette\Application\UI\Presenter
+{
+
+	public function formatTemplateClass(): string
+	{
+		return Nette\Bridges\ApplicationLatte\DefaultTemplate::class;
+	}
+
+	public function renderDefault(): void
+	{
+		$this->getTemplate()->setFile(__DIR__ . '/page.latte');
+	}
+
+	protected function createComponentMenu(): SharedChild
+	{
+		return new SharedChild();
+	}
+
+}
+
+PHP);
+		$project->write('src/HomePresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class HomePresenter extends BasePresenter
+{
+
+}
+
+PHP);
+		$project->write('src/page.latte', <<<'LATTE'
+{do \PHPStan\dumpType($presenter['menu'])}
+{do \PHPStan\dumpType($control['menu'])}
+{do \PHPStan\dumpType($presenter->getComponent('menu', false))}
+
+LATTE);
+	}
+
+	private static function childSource(string $className): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+final class $className extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+	}
+
+}
+
+PHP;
+	}
+
+}
