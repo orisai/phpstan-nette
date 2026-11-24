@@ -148,11 +148,31 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
+			->excluding(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
 			->shouldNotDependOn()
 			->classes(
 				...self::areas('Dic', 'DicTracing', 'Latte', 'LatteComponent', 'LatteForms', 'NetteTracing', 'Tracing'),
 			)
 			->because('forms build on components and are independent of Latte; the bridge builds on both');
+	}
+
+	public function testTheFormsDomainDependsNeitherOnLatteNorOnTheBridges(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
+			->shouldNotDependOn()
+			->classes(...self::areas('Dic', 'DicTracing', 'Latte', 'LatteComponent', 'LatteForms'))
+			->because('the forms domain extends the tracing core for forms only; the bridges read its answers');
+	}
+
+	public function testFormsReadTheFormsDomainOnlyThroughItsAnswers(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
+			->excluding(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
+			->shouldNotDependOn()
+			->classes(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
+			->because('the traced form shapes are answered through Forms\Shapes\FormShapes, which names no tracing type');
 	}
 
 	public function testComponentsDependOnNoOtherFeature(): Rule
