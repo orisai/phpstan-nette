@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Tree;
 
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Adds\PendingClassCollector;
+use OriPhpstan\Nette\Component\Adds\TypedAddSites;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Support\PackageType;
 use PHPStan\Analyser\CollectedDataEmitter;
@@ -14,6 +15,7 @@ use function in_array;
 
 /**
  * @phpstan-type Partial array{Certainty::*, list<string>, Certainty::*|null, bool, string, string}
+ * @phpstan-import-type PendingProfile from ComponentAdds
  */
 // Whether a read of a child path finds it on an object of a class after its constructor, as the component tree and the
 // adds of first-party code answer it. The tree answers in the analysis, the files it read declared to the scope; where
@@ -33,33 +35,35 @@ final class ChildExistence
 
 	private ComponentAdds $adds;
 
-	/** @var array<string, true> */
-	private array $profiled = [];
+	private TypedAddSites $sites;
+
+	/** @var array<string, array{PendingProfile|null}> */
+	private array $profiles = [];
 
 	public function __construct(
 		ComponentChildren $children,
 		ReflectionProvider $reflectionProvider,
 		PackageType $packageType,
-		ComponentAdds $adds
+		ComponentAdds $adds,
+		TypedAddSites $sites
 	)
 	{
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->project = $packageType->get() === PackageType::PROJECT;
 		$this->adds = $adds;
+		$this->sites = $sites;
 	}
 
 	// What the end of the run needs of a class a read pending on it asks about (ComponentAdds::pendingProfile()), sent
-	// once per file.
+	// once per analysis of a file.
 	public function profile(string $className, Scope $scope): void
 	{
-		$key = $scope->getFile() . "\0" . $className;
-		if (isset($this->profiled[$key]) || !$scope instanceof CollectedDataEmitter) {
+		if (!$scope instanceof CollectedDataEmitter || !$this->sites->firstPending($scope->getFile(), $className)) {
 			return;
 		}
 
-		$this->profiled[$key] = true;
-		$profile = $this->adds->pendingProfile($className);
+		$profile = ($this->profiles[$className] ??= [$this->adds->pendingProfile($className)])[0];
 		if ($profile !== null) {
 			$scope->emitCollectedData(PendingClassCollector::class, [$className, $profile]);
 		}
