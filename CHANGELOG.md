@@ -192,7 +192,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and it is a value of `ComponentAddValues`; a value's origin follows the hops of one expression to its end and six
   assignments back, a static property is typed by its declaration, an increment is no object, a list whose second
   element is a number no callable, a constructor's parameter is an origin of its own resolved through the
-  constructor's calls in the facts, whose constructor calls are never dropped (`ComponentAddIndex::FORMAT_VERSION` 4)
+  constructor's calls in the facts, whose constructor calls are never dropped (`ComponentAddIndex::FORMAT_VERSION` 5)
 - Components and Latte: the component–Latte bridge (`LatteComponent`, its own config and phpat rules) types a
   template's read on each renderer class with the renderer variable narrowed to the class (the Forms shape reads a
   variable root), stands aside inside a form and for a renderer answering the component model's own `IComponent`,

@@ -41,7 +41,7 @@ use const PHP_VERSION;
 final class ComponentAddIndex
 {
 
-	public const FORMAT_VERSION = 4;
+	public const FORMAT_VERSION = 5;
 
 	private const CACHE_KEY = 'orisai-nette-component-add-facts';
 
