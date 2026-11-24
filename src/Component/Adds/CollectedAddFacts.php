@@ -8,6 +8,7 @@ use function is_array;
 use function strtolower;
 
 /**
+ * @phpstan-type TraitResolutions array<string, array<string, Resolved>>
  * @phpstan-import-type Declaration from DeclaredHierarchy
  * @phpstan-import-type Profile from ClassProfiles
  * @phpstan-import-type Resolved from ComponentAdds
@@ -30,6 +31,9 @@ final class CollectedAddFacts implements AddFacts
 
 	/** @var array<string, array<string, SubclassProfile>> */
 	private array $subclasses = [];
+
+	/** @var array<string, array<string, list<Resolved>>> */
+	private array $traitResolutions = [];
 
 	/** @var array<string, Profile> */
 	private array $profiles = [];
@@ -60,9 +64,15 @@ final class CollectedAddFacts implements AddFacts
 			}
 
 			[$facts, $declarations, $sites, $packed] = $data[0];
-			/** @var array{list<Resolved|null>, array<string, Profile>, array<string, SubclassProfile>} $unpacked */
+			/** @var array{list<Resolved|null>, array<string, Profile>, array<string, SubclassProfile>, 3?: TraitResolutions} $unpacked */
 			$unpacked = Packed::unpack($packed);
 			[$resolved, $profiles, $subclasses] = $unpacked;
+			foreach ($unpacked[3] ?? [] as $traitFile => $traitFacts) {
+				foreach ($traitFacts as $key => $factResolved) {
+					$this->traitResolutions[$traitFile][$key][] = $factResolved;
+				}
+			}
+
 			$this->collected[$file] = [$facts, TypedAddsCollector::decodeDeclarations($declarations), $sites];
 			$this->resolved[$file] = $resolved;
 			$this->subclasses[$file] = $subclasses;
@@ -168,6 +178,11 @@ final class CollectedAddFacts implements AddFacts
 		}
 
 		return $facts;
+	}
+
+	public function traitResolutionsOf(string $file, string $key): array
+	{
+		return $this->traitResolutions[$file][$key] ?? [];
 	}
 
 	public function sitesOf(string $file): ?array

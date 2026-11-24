@@ -7,12 +7,15 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Cache\Cache;
 use PHPStan\Collectors\Collector;
 use PHPStan\Node\FileNode;
+use PHPStan\Parser\Parser;
+use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Php\PhpVersion;
 use function array_keys;
 use function explode;
 use function implode;
 use function in_array;
 use function is_array;
+use function is_file;
 use function is_string;
 use function serialize;
 use function sha1_file;
@@ -49,6 +52,8 @@ final class TypedAddsCollector implements Collector
 
 	private Cache $cache;
 
+	private Parser $parser;
+
 	private bool $enabled;
 
 	private string $identity;
@@ -58,13 +63,17 @@ final class TypedAddsCollector implements Collector
 	/** @var array<string, bool> */
 	private array $verdicts = [];
 
-	/** @var array<string, array{Resolved|null, array<string, Profile>}> */
+	/** @var array<string, array{Resolved, array<string, Profile>}> */
 	private array $resolutions = [];
+
+	/** @var array<string, list<array{AddData, bool}>> */
+	private array $traitFacts = [];
 
 	public function __construct(
 		TypedAddSites $sites,
 		ComponentAdds $adds,
 		Cache $cache,
+		Parser $parser,
 		bool $enabled,
 		?PhpVersion $phpVersion = null
 	)
@@ -72,6 +81,7 @@ final class TypedAddsCollector implements Collector
 		$this->sites = $sites;
 		$this->adds = $adds;
 		$this->cache = $cache;
+		$this->parser = $parser;
 		$this->enabled = $enabled;
 		$this->identity = self::FORMAT_VERSION . '|' . ComponentAddIndex::FORMAT_VERSION . '|'
 			. ComponentAddIndex::runtime($phpVersion);
@@ -118,7 +128,7 @@ final class TypedAddsCollector implements Collector
 			}
 
 			[$resolution, $factProfiles] = $this->resolutions[$key];
-			if ($resolution !== null && ComponentAdds::reachesNoContainer($add, $resolution, $factProfiles)) {
+			if (ComponentAdds::reachesNoContainer($add, $resolution, $factProfiles)) {
 				continue;
 			}
 
@@ -127,11 +137,7 @@ final class TypedAddsCollector implements Collector
 			$resolved[] = $resolution;
 			$profiles += $factProfiles;
 			$callee = $add->getCallee();
-			if (
-				$resolution !== null
-				&& ($callee[0] ?? '') === 'method'
-				&& in_array($resolution[5], $untyped, true)
-			) {
+			if (($callee[0] ?? '') === 'method' && in_array($resolution[5], $untyped, true)) {
 				foreach ($sites[$at] as $site) {
 					foreach ($site as $siteKey) {
 						if ($siteKey[0] === 'c') {
@@ -154,10 +160,20 @@ final class TypedAddsCollector implements Collector
 		}
 
 		$subclasses = [];
+		$traits = [];
 		foreach ($declarations as [$kind, $name]) {
-			$subclass = $kind === DeclaredHierarchy::CLASS_ ? $local->subclassProfile($name) : null;
+			if ($kind !== DeclaredHierarchy::CLASS_) {
+				continue;
+			}
+
+			$subclass = $local->subclassProfile($name);
 			if ($subclass !== null) {
 				$subclasses[$name] = $subclass;
+			}
+
+			$factsOf = fn (string $traitFile): array => $this->traitFacts($traitFile);
+			foreach ($local->traitResolutions($name, $factsOf, $profiles) as $traitFile => $traitFacts) {
+				$traits[$traitFile] = ($traits[$traitFile] ?? []) + $traitFacts;
 			}
 		}
 
@@ -181,7 +197,9 @@ final class TypedAddsCollector implements Collector
 			$facts,
 			self::encodeDeclarations($declarations),
 			$keptSites,
-			Packed::pack([$resolved, $profiles, $subclasses]),
+			Packed::pack(
+				$traits === [] ? [$resolved, $profiles, $subclasses] : [$resolved, $profiles, $subclasses, $traits],
+			),
 		];
 	}
 
@@ -219,14 +237,52 @@ final class TypedAddsCollector implements Collector
 		return $declarations;
 	}
 
+	// The facts of a trait's file a class of the analysed file uses, with whether each may widen, read as the trait's
+	// own worker reads them.
+
+	/**
+	 * @return list<array{AddData, bool}>
+	 */
+	private function traitFacts(string $file): array
+	{
+		if (!isset($this->traitFacts[$file])) {
+			$facts = [];
+			if (strncmp($file, 'phar://', 7) !== 0 && is_file($file)) {
+				[$adds, , , $widening] = $this->extracted($file, null);
+				foreach ($adds as $at => $data) {
+					$facts[] = [$data, isset($widening[$at])];
+				}
+			}
+
+			$this->traitFacts[$file] = $facts;
+		}
+
+		return $this->traitFacts[$file];
+	}
+
+	/**
+	 * @return array<Node>
+	 */
+	private function parsed(string $file): array
+	{
+		try {
+			return $this->parser->parseFile($file);
+		} catch (ParserErrorsException $e) {
+			return [];
+		}
+	}
+
 	/**
 	 * @return Extracted
 	 */
-	private function extracted(string $file, FileNode $node): array
+	private function extracted(string $file, ?FileNode $node): array
 	{
 		$hash = substr($file, -4) === '.php' ? @sha1_file($file) : false;
 		if (!is_string($hash)) {
-			return (new ComponentAddExtractor())->extract($node->getNodes(), true);
+			return (new ComponentAddExtractor())->extract(
+				$node === null ? $this->parsed($file) : $node->getNodes(),
+				true,
+			);
 		}
 
 		$key = self::CACHE_KEY . $file;
@@ -237,7 +293,10 @@ final class TypedAddsCollector implements Collector
 			return [$cached[0] === '' ? [] : ComponentAddIndex::decode($cached[0]), $cached[1], $cached[2], $cached[3]];
 		}
 
-		$extracted = (new ComponentAddExtractor())->extract($node->getNodes(), true);
+		$extracted = (new ComponentAddExtractor())->extract(
+			$node === null ? $this->parsed($file) : $node->getNodes(),
+			true,
+		);
 		$this->cache->save($key, $variable, [
 			$extracted[0] === [] ? '' : ComponentAddIndex::encode($extracted[0]),
 			$extracted[1],

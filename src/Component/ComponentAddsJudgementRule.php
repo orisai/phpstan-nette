@@ -62,8 +62,13 @@ final class ComponentAddsJudgementRule implements Rule
 		}
 
 		$facts = new CollectedAddFacts($this->index, $node);
-		$adds = $this->adds->withFacts($facts);
-		$statistics = clone $adds->statistics();
+		// What the workers resolved is all in the collected data. A judgement that reflects a class, which PHPStan records
+		// as a dependency of the rule, or reads a file from the index declares first a value no two runs share, so that
+		// PHPStan neither reuses its errors nor evaluates the classes' dependencies to find out.
+		$rerun = static function () use ($scope): void {
+			$scope->trackValueDependency(RerunValueExtension::class, self::class);
+		};
+		$adds = $this->adds->withFacts($facts, $rerun);
 		$errors = [];
 		foreach ($pending as $index => $files) {
 			ksort($files);
@@ -74,14 +79,8 @@ final class ComponentAddsJudgementRule implements Rule
 			}
 		}
 
-		// What the workers resolved is all in the collected data; a fact typed or a class reflected here, or a file
-		// read from the index, is not.
-		if (
-			$facts->readIndex()
-			|| $adds->statistics()->typed !== $statistics->typed
-			|| $adds->statistics()->reflected !== $statistics->reflected
-		) {
-			$scope->trackValueDependency(RerunValueExtension::class, self::class);
+		if ($facts->readIndex()) {
+			$rerun();
 		}
 
 		return $errors;

@@ -70,6 +70,13 @@ interface AddFacts
 	 */
 	public function subclassCandidates(): array;
 
+	// What the classes using a trait declared in the file resolved of one of its facts (ComponentAdds::traitResolutions()).
+
+	/**
+	 * @return list<Resolved>
+	 */
+	public function traitResolutionsOf(string $file, string $key): array;
+
 	public function release(): void;
 
 }

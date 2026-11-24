@@ -17,7 +17,7 @@ use function strtolower;
 final class AddContext
 {
 
-	private const NOT_OBJECTS = ['array', 'string', 'int', 'float', 'bool', 'true', 'false', 'null', 'void', 'never'];
+	public const NOT_OBJECTS = ['array', 'string', 'int', 'float', 'bool', 'true', 'false', 'null', 'void', 'never'];
 
 	private ?string $class;
 
