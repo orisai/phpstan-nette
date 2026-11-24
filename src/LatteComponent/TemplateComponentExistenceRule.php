@@ -20,6 +20,7 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
+use PHPStan\Node\FileNode;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
@@ -28,7 +29,7 @@ use function count;
 use function implode;
 
 /**
- * @implements MultipleNodeTypesRule<Expr>
+ * @implements MultipleNodeTypesRule<Node>
  */
 final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 {
@@ -42,8 +43,6 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 	private TemplateEdgeIndex $edges;
 
 	private bool $enabled;
-
-	private string $file = '';
 
 	/** @var array<string, true> */
 	private array $reported = [];
@@ -64,16 +63,24 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 	public function getNodeType(): string
 	{
-		return Expr::class;
+		return Node::class;
 	}
 
 	public function getNodeTypes(): array
 	{
-		return [ArrayDimFetch::class, MethodCall::class, StaticCall::class];
+		return [FileNode::class, ArrayDimFetch::class, MethodCall::class, StaticCall::class];
 	}
 
 	public function processNode(Node $node, Scope $scope): array
 	{
+		// One analysis of a file starts with its FileNode, the one node type here that is no expression; a process may
+		// analyse the same file again.
+		if (!$node instanceof Expr) {
+			$this->reported = [];
+
+			return [];
+		}
+
 		if (
 			!$this->enabled
 			|| !TemplatePath::is($scope->getFile())
@@ -180,11 +187,6 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 		// Each context of the template is a clone of its body. The renderers and their answers are the template's, not
 		// the context's, so every context reaching this point answers the same: one read reports once.
-		if ($scope->getFile() !== $this->file) {
-			$this->file = $scope->getFile();
-			$this->reported = [];
-		}
-
 		$line = $node->getStartLine() > 0 ? $node->getStartLine() : $read->getNameExpr()->getStartLine();
 		$key = $line . "\0" . $read->getVariable() . "\0" . $name;
 		if (isset($this->reported[$key])) {

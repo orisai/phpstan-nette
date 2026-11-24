@@ -241,6 +241,9 @@ parameters:
 		-
 			identifier: phpstanApi.constructor
 			path: ../tests/Unit/Component/Events/ResolvedAppendStoreTest.php
+		-
+			identifier: phpstanApi.constructor
+			path: ../tests/Unit/LatteComponent/TemplateComponentExistenceRuleStateTest.php
 
 		# The benchmarks drive PHPStan in-process the way bin/phpstan does, with its internal services and the
 		# pre-analysis hook Latte's discovery build runs in; Tally calls their constructors, hooks and data providers.
