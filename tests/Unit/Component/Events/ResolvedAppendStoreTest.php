@@ -10,6 +10,7 @@ use PHPStan\Cache\Cache;
 use PHPStan\Cache\MemoryCacheStorage;
 use PHPStan\Testing\PHPStanTestCase;
 use stdClass;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function sys_get_temp_dir;
 use function uniqid;
 
@@ -17,6 +18,8 @@ use function uniqid;
 // resolved from and the classes found absent, and resolves again only when one of those changed.
 final class ResolvedAppendStoreTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	private string $file;
 
