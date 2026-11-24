@@ -219,33 +219,49 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			$paths = $paths || $answered === Certainty::MAYBE;
 		}
 
-		$renderers = '';
-		if (count($answers) > 1) {
-			$renderers = count($missing) === count($answers)
-				? ' The template is rendered by ' . self::listed(array_keys($answers)) . '.'
-				: ' It is missing on ' . self::listed($missing) . ' of the renderers '
-					. self::listed(array_keys($answers)) . '.';
-		}
-
+		$several = count($answers) > 1;
 		if ($presence === Certainty::NEVER && $reasons === []) {
 			return RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))
 				->identifier('orisai.nette.component.noSuchComponent')
-				->tip('No renderer of the template holds it, and none declares its factory.' . $renderers)
+				->tip(
+					'No renderer of the template holds it, and none declares its factory.'
+						. ($several ? ' The template is rendered by ' . self::listed(array_keys($answers)) . '.' : ''),
+				)
 				->line($line)
 				->build();
 		}
 
-		if ($reasons !== []) {
-			$why = 'The container may hold children the analysis does not name: ' . implode('; ', $reasons) . '.';
-		} elseif ($paths) {
-			$why = 'It is added on some paths only.';
-		} else {
-			$why = 'Not every renderer of the template holds it.';
+		// The renderers lacking the child first, then what may add it to them.
+		$why = [];
+		if ($several && count($missing) < count($answers)) {
+			$held = count($answers) - count($missing);
+			$why[] = sprintf(
+				'%d of the %d renderers of the template %s it; it is missing on %s.',
+				$held,
+				count($answers),
+				$held === 1 ? 'holds' : 'hold',
+				self::listed($missing),
+			);
+		} elseif ($several) {
+			$why[] = sprintf(
+				'None of the %d renderers of the template, %s, declares its factory.',
+				count($answers),
+				self::listed(array_keys($answers)),
+			);
 		}
+
+		if ($reasons !== []) {
+			$why[] = ($several ? 'Something else may add it there: ' : 'The container may hold children the analysis does not name: ')
+				. implode('; ', $reasons) . '.';
+		} elseif ($paths) {
+			$why[] = 'It is added on some paths only.';
+		}
+
+		$why[] = sprintf("Check {ifset \$%s['%s']} before reading it.", $variable, $name);
 
 		return RuleErrorBuilder::message(sprintf("Component '%s' may not exist on %s.", $name, $owner))
 			->identifier('orisai.nette.component.possiblyNoSuchComponent')
-			->tip($why . $renderers . sprintf(" Check {ifset \$%s['%s']} before reading it.", $variable, $name))
+			->tip(implode(' ', $why))
 			->line($line)
 			->build();
 	}

@@ -348,8 +348,11 @@ type each of them is (not reassigned in the template) and not nullable.
 - **Existence** (`TemplateComponentExistenceRule`): the same judgement as a read on `$this` in PHP, per renderer
   class (`Component\Tree\ChildExistence`: the tree's presence, the outside adds, a subclass of a class that is not
   final), joined: a name no renderer holds and nothing can add is `orisai.nette.component.noSuchComponent`, a name
-  some renderers hold or that is held on some paths only `orisai.nette.component.possiblyNoSuchComponent`; the tip
-  names the renderers and those it is missing on. `{ifset $control['x']}`, `n:ifset`, `isset()`, a checked
+  some renderers hold or that is held on some paths only `orisai.nette.component.possiblyNoSuchComponent`. The tip
+  says first which renderers lack the child — how many of how many hold it and those it is missing on (up to three
+  and how many others), or that none of them declares its factory — and only then what else may add it to those
+  lacking it (the outside adds of those classes, each a reason only where it may reach them); a certain finding names
+  every renderer (`TemplateComponentTipsSpawnTest`). `{ifset $control['x']}`, `n:ifset`, `isset()`, a checked
   `getComponent('x', false)` and `getComponent('x', false)` itself guard it, as in PHP, and in a presenter's template
   `{ifset $presenter['x']}` guards `{control x}`; a nested path is judged only where its outer hops certainly exist on
   every renderer and the receiver is no form (the Forms shape's, as in PHP). The certain judgement relies on the
