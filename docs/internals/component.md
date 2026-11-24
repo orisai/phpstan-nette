@@ -443,7 +443,11 @@ fluent calls (`setRequired()`, `setHtmlAttribute()`, `setCurrentGroup()`) return
 `addCondition()`, `toggle()` change nothing, so a form factory of any size costs no vendor budget for the package and
 every field it adds keeps its class. An override of a factory (`addText()` in your form or a library's) is still
 followed; a class overriding a method the package calls on itself (`setValue()`, `addComponent()`, `getForm()`, …)
-has every nette/forms body followed, as before.
+has every nette/forms body followed, as before. The attachment domain reads the same model: a control or container
+a factory creates is attached to its container, nette/forms' `addComponent()` attaches its argument, and no modelled
+body is entered (`UnattachedParentAccessTracingRuleTest`; on `tests/Unit/Component` the attachment traces entered
+888 vendor bodies before, 818 of them nette/forms', and 268 after, 198 of them the constructors of controls the
+fixtures create).
 
 ### Component types from the tree
 

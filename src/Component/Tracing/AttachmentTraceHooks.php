@@ -6,6 +6,7 @@ use Nette\ComponentModel\Container as ModelContainer;
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
+use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
@@ -720,15 +721,27 @@ final class AttachmentTraceHooks implements TraceHooks
 		return false;
 	}
 
+	// nette/forms is the tree's tested model here too, on an object of a class overriding none of its methods.
 	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
-		return $this->nette->models($target) || ComponentTree::operation($target) !== null;
+		return $this->nette->models($target)
+			|| ComponentTree::operation($target) !== null
+			|| (FormFactories::claims($target) && !FormFactories::overridesPackage($receiver->getNativeReflection()));
 	}
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
 		$this->observeRead($target, $call, $frame, $state);
 		$changed = $this->unsetDetached($target, $call, $frame, $this->transition($target, $call, $frame, $state));
+		if (FormFactories::claims($target) || FormFactories::addsComponent($target)) {
+			$result = $this->tree->boundaryCall($target, $call, $frame, $changed, $this);
+			if ($result === null) {
+				return $changed === $state ? null : [Flow::NEXT, $changed];
+			}
+
+			return [$result[0], $this->createdAttached($target, $call, $frame, $result[1])];
+		}
+
 		$operation = ComponentTree::operation($target);
 		if ($operation !== null) {
 			return $this->tree->boundaryCall(
@@ -757,6 +770,27 @@ final class AttachmentTraceHooks implements TraceHooks
 			$returnType instanceof ReflectionNamedType && $returnType->getName() === 'never' ? Flow::THROW : Flow::NEXT,
 			$changed,
 		];
+	}
+
+	// A control or container a nette/forms factory creates is attached to the container it is added to.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function createdAttached(ReflectionMethod $target, $call, Frame $frame, PathState $state): PathState
+	{
+		if (FormFactories::factory($target) === null) {
+			return $state;
+		}
+
+		$domain = self::domain($state);
+		foreach ($state->local($frame->activation(), ValueId::result($call)) as $object => $_) {
+			if ($domain->attachment($object) === null) {
+				$domain = $domain->withAllocated($object)->withAttachment($object, AttachmentTraceState::ATTACHED);
+			}
+		}
+
+		return $state->withDomain($domain);
 	}
 
 	// What each read of a named child in the traced body itself finds, joined over the paths reaching it.
