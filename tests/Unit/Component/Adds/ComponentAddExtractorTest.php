@@ -21,7 +21,6 @@ final class ComponentAddExtractorTest extends TestCase
 	{
 		self::assertSame(
 			[
-				['A', '__construct', [['property', 'onAnything']], []],
 				['A', '__construct{closure}', [['this']], ['lit', 'later']],
 				['A', 'm', [['unknown']], ['lit', 'destructured']],
 				['A', 'm', [['unknown']], []],
@@ -37,29 +36,29 @@ class A
 
 	public function __construct()
 	{
-		$this['built'] = 1;
+		$this['built'] = v();
 		$this->onAnything[] = function (): void {
-			$this['later'] = 1;
+			$this['later'] = v();
 		};
 	}
 
 	public function m(): void
 	{
-		$undefined['never'] = 1;
+		$undefined['never'] = v();
 		$list = [];
-		$list[] = 1;
+		$list[] = v();
 		$args = ['name' => $list];
 		[$destructured] = $args;
-		$destructured['destructured'] = 1;
+		$destructured['destructured'] = v();
 		foreach ($args as [$inner]) {
-			$inner[] = 1;
+			$inner[] = v();
 		}
 
 		implode(',', $read);
-		$read['read'] = 1;
+		$read['read'] = v();
 		preg_match('~x~', 'x', $matches);
-		$matches['matched'] = 1;
-		$this['own'] = 1;
+		$matches['matched'] = v();
+		$this['own'] = v();
 	}
 
 }
@@ -69,7 +68,7 @@ trait T
 
 	public function m(string $name): void
 	{
-		$this[$name] = 1;
+		$this[$name] = v();
 	}
 
 }
@@ -96,7 +95,7 @@ class A
 	public function m(Nette\ComponentModel\IContainer $parent): void
 	{
 		$grid = new G();
-		$grid->a()->b()->c()->d()->e()->onClick[] = 1;
+		$grid->a()->b()->c()->d()->e()->onClick[] = v();
 		$one = new E();
 		$two = $one->rows();
 		$three = $two[0];
@@ -105,7 +104,7 @@ class A
 			v($value, $parent);
 		}
 
-		self::$cache[$value] = 1;
+		self::$cache[$value] = v();
 		$column = 1;
 		$grid->set([$column++, 1], [$column, 2]);
 	}
@@ -127,6 +126,89 @@ PHP;
 				['A', 'm', [['type', 'Nette\\ComponentModel\\IContainer']], 1],
 			],
 			self::hands($code),
+		);
+	}
+
+	// A written value that cannot be a component adds nothing (ComponentAddsRuntimeParityTest): a closure, an array, a
+	// literal, an operator's result, a variable only ever assigned one, a scalar parameter; a `new` keeps its classes for
+	// the judgement, anything else stays. A destructuring target and a list whose second value is no string are no
+	// callables, and a static call of the component model's adding methods adds to `$this`.
+	public function testAValueThatCannotBeAComponentAddsNothing(): void
+	{
+		self::assertSame(
+			[
+				['A', 'm', [['unknown']], ['lit', 'new'], ['Grid']],
+				['A', 'm', [['unknown']], ['lit', 'either'], ['Grid', 'Other']],
+				['A', 'm', [['unknown']], ['lit', 'call'], []],
+				['A', 'm', [['unknown']], ['lit', 'untyped'], []],
+				['A', 'm', [['unknown']], ['lit', 'object'], []],
+				['A', 'm', [['unknown']], ['lit', 'referenced'], []],
+				['A', 'm', [['unknown']], ['lit', 'coalesced'], []],
+				['A', 'm', [['unknown']], ['lit', 'piped'], []],
+				['A', 'm', [['unknown']], ['lit', 'enum'], []],
+				['A', 'm', [['unknown']], ['lit', 'byAddComponent'], []],
+				['A', 'm', [['unknown']], [], []],
+				['A', 'm', [['this']], ['lit', 'parent'], []],
+				['A', 'm', [['unknown']], ['lit', 'destructured'], []],
+				['A', 'm', [['this']], [], []],
+			],
+			self::valuedAdds(<<<'PHP'
+<?php
+
+class A
+{
+
+	public function m($c, string $text, $untyped, int ...$numbers): void
+	{
+		$c->onClick[] = function (): void {
+		};
+		$c->onRender[] = fn () => 1;
+		$c['array'] = [1, 2];
+		$c['string'] = 'x';
+		$c['interpolated'] = "x{$text}";
+		$c['number'] = 1.5;
+		$c['null'] = null;
+		$c['bool'] = !$text;
+		$c['sum'] = $text . 'x' . 1 + 2;
+		$c['compared'] = $text === 'x';
+		$c['cast'] = (int) $text;
+		$c['class'] = A::class;
+		$c['text'] = $text;
+		$c['numbers'] = $numbers;
+		$c['concat'] .= 'x';
+		$c['increment']++;
+		$row = [];
+		$row['x'] = 1;
+		$c['row'] = $row;
+		$count = 1;
+		$count = $count + 1;
+		$c['count'] = $count;
+		$c['ternary'] = $text ? 'a' : null;
+		$c['new'] = new Grid();
+		$c['either'] = $text ? new Grid() : new Other();
+		$c['call'] = v();
+		$c['untyped'] = $untyped;
+		$c['object'] = (object) $text;
+		$referenced = 1;
+		$alias = &$referenced;
+		$c['referenced'] = $referenced;
+		$coalesced = null;
+		$coalesced ??= v();
+		$c['coalesced'] = $coalesced;
+		$c['piped'] = $text |> v(...);
+		$c['enum'] = E::Case;
+		$c->addComponent(fn () => 1, 'byClosure');
+		$c->addComponent(v(), 'byAddComponent');
+		$c->offsetSet('byOffsetSet', [1]);
+		$c[] = v();
+		parent::addComponent(v(), 'parent');
+		[$c['destructured'], $method] = v();
+		$c->set([$text, ['a' => 1]], [$text, null], [$text, $text + 1]);
+		[$this, $method];
+	}
+
+}
+PHP),
 		);
 	}
 
@@ -162,6 +244,23 @@ PHP;
 		}
 
 		return array_values(array_filter($adds, static fn (array $add): bool => $add[3] !== ['lit', 'built']));
+	}
+
+	/**
+	 * @return list<array{string|null, string, list<list<string>>, list<string>, list<string>}>
+	 */
+	private static function valuedAdds(string $code): array
+	{
+		$parser = (new ParserFactory())->createForNewestSupportedVersion();
+		$ast = (new NodeTraverser(new NameResolver()))->traverse($parser->parse($code) ?? []);
+		$adds = [];
+		foreach ((new ComponentAddExtractor())->extract($ast)[0] as $add) {
+			if ($add[0] === ComponentAdd::ADD) {
+				$adds[] = [$add[1], $add[2], $add[3], $add[4], $add[9]];
+			}
+		}
+
+		return $adds;
 	}
 
 }

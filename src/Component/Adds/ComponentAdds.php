@@ -132,6 +132,24 @@ final class ComponentAdds
 	}
 
 	/**
+	 * @return list<array{string, ComponentAdd|null}>
+	 */
+	public function allReasons(string $className, string $name): array
+	{
+		return $this->collect($className, $name, null);
+	}
+
+	public function allReasonsValue(string $className, string $name): string
+	{
+		$reasons = [];
+		foreach ($this->allReasons($className, $name) as [$reason, $add]) {
+			$reasons[] = [$reason, $add === null ? null : [$add->getFile(), $add->toArray()]];
+		}
+
+		return sha1(serialize($reasons));
+	}
+
+	/**
 	 * @return array{list<string>, string}
 	 */
 	private function answer(string $className, string $name): array
@@ -141,32 +159,59 @@ final class ComponentAdds
 			return $this->answers[$key];
 		}
 
+		$reasons = [];
+		foreach ($this->collect($className, $name, self::MAX_REASONS + 1) as [$reason]) {
+			$reasons[] = $reason;
+		}
+
+		if ($reasons === ['the class is not known']) {
+			return $this->answers[$key] = [$reasons, 'missing'];
+		}
+
+		$shown = count($reasons) > self::MAX_REASONS
+			? [...array_slice($reasons, 0, self::MAX_REASONS), 'others']
+			: $reasons;
+
+		return $this->answers[$key] = [$shown, sha1(serialize($shown))];
+	}
+
+	// Every reason with the site it was found at, a reason text once unless a limit is given; the facts are read until
+	// the limit of distinct reasons is reached.
+
+	/**
+	 * @return list<array{string, ComponentAdd|null}>
+	 */
+	private function collect(string $className, string $name, ?int $limit): array
+	{
 		if (!$this->reflectionProvider->hasClass($className)) {
-			return $this->answers[$key] = [['the class is not known'], 'missing'];
+			return [['the class is not known', null]];
 		}
 
 		$class = $this->reflectionProvider->getClass($className);
 		$object = new ObjectType($className);
 		$reasons = [];
+		$found = [];
 		foreach (array_merge($class->getParents(), array_values($class->getTraits(true))) as $ancestor) {
 			$file = $ancestor->getFileName();
 			if (($file === null || !$this->isFirstParty($file)) && strncmp($ancestor->getName(), 'Nette\\', 6) !== 0) {
 				$reasons[] = sprintf('it extends %s, which the analysis does not read', $ancestor->getName());
+				$found[] = [$reasons[count($reasons) - 1], null];
 			}
 		}
 
 		foreach ($this->subclassReasons($class, $name) as $reason) {
 			$reasons[] = $reason;
+			$found[] = [$reason, null];
 		}
 
 		$any = new ObjectWithoutClassType();
 		foreach ($this->facts() as $index => [$file]) {
-			if (count($reasons) > self::MAX_REASONS) {
+			if ($limit !== null && count($reasons) >= $limit) {
 				break;
 			}
 
 			foreach ($this->records($index) as $at => $record) {
-				if (count($reasons) > self::MAX_REASONS) {
+				if ($limit !== null && count($reasons) >= $limit) {
 					break 2;
 				}
 
@@ -190,17 +235,21 @@ final class ComponentAdds
 				$reason = $add->getKind() === ComponentAdd::ADD
 					? $this->addReason($index, $at, $add, $value, $class, $object, $name, $any)
 					: $this->handReason($index, $at, $add, $value, $object, $name, $any);
-				if ($reason !== null && !in_array($reason, $reasons, true)) {
-					$reasons[] = $reason;
+				if ($reason === null) {
+					continue;
 				}
+
+				if (!in_array($reason, $reasons, true)) {
+					$reasons[] = $reason;
+				} elseif ($limit !== null) {
+					continue;
+				}
+
+				$found[] = [$reason, $add];
 			}
 		}
 
-		$shown = count($reasons) > self::MAX_REASONS
-			? [...array_slice($reasons, 0, self::MAX_REASONS), 'others']
-			: $reasons;
-
-		return $this->answers[$key] = [$shown, sha1(serialize($shown))];
+		return $found;
 	}
 
 	// The facts of each file in the order of its path, a file decoded when a judgement first reaches it; a fact that
@@ -320,9 +369,39 @@ final class ComponentAdds
 			return null;
 		}
 
+		if (!$this->writesComponent($add)) {
+			unset($this->facts[$index][2][$at]);
+
+			return null;
+		}
+
 		return $added === null
 			? sprintf('%s adds a child under a name that is not a literal', $this->who($add))
 			: sprintf('%s adds it', $this->who($add));
+	}
+
+	// An add writing what a `new` creates writes a component only where one of the classes is one; a class the analysis
+	// does not know, and `new static`, may be.
+	private function writesComponent(ComponentAdd $add): bool
+	{
+		if ($add->getValue() === []) {
+			return true;
+		}
+
+		foreach ($add->getValue() as $written) {
+			$class = $this->className($written, $add->getClass());
+			if (
+				$class === null
+				|| strtolower($written) === 'static'
+				|| !$this->reflectionProvider->hasClass($class)
+				|| $this->reflectionProvider->getClass($class)->isTrait()
+				|| $this->reflectionProvider->getClass($class)->implementsInterface(IComponent::class)
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	// A hand reaching no code that may take an object there is dropped; a call on `$this`, `self` or `static` needs no
@@ -913,6 +992,10 @@ final class ComponentAdds
 			}
 
 			$class = $this->reflectionProvider->getClass($className);
+			if (!$class->isClass()) {
+				continue;
+			}
+
 			foreach ([$class, ...$class->getParents()] as $level) {
 				if (isset($level->getTraits(true)[$trait])) {
 					$users[] = new ObjectType($className);

@@ -3,6 +3,8 @@ parameters:
 		nette:
 			component:
 				enabled: true
+	scanFiles:
+		- ../src/Component/Testing/dumpComponentAdds.php
 
 services:
 	# Tags expressions that are compared to null with === or !==, so rules can fold
@@ -182,6 +184,15 @@ services:
 			tracer: @orisai.nette.component.attachmentTracer
 			children: @orisai.nette.component.children
 			existence: @orisai.nette.component.childExistence
+			enabled: @orisai.nette.configuration::get(component.enabled)
+		tags:
+			- phpstan.rules.rule
+
+	-
+		class: OriPhpstan\Nette\Component\ComponentAddsDumpRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			adds: @orisai.nette.component.adds
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
 			- phpstan.rules.rule

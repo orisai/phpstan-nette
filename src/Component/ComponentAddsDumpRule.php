@@ -1,0 +1,97 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Component;
+
+use OriPhpstan\Nette\Component\Adds\ComponentAdds;
+use OriPhpstan\Nette\Component\Adds\ComponentAddValues;
+use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use PhpParser\Node;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Name;
+use PHPStan\Analyser\Scope;
+use PHPStan\Rules\Rule;
+use PHPStan\Rules\RuleErrorBuilder;
+use function count;
+use function implode;
+use function json_encode;
+use function sprintf;
+use function strtolower;
+use const JSON_UNESCAPED_SLASHES;
+use const JSON_UNESCAPED_UNICODE;
+
+/**
+ * @implements Rule<FuncCall>
+ */
+final class ComponentAddsDumpRule implements Rule
+{
+
+	private const FUNCTION = 'oriphpstan\nette\component\testing\dumpcomponentadds';
+
+	private ComponentAdds $adds;
+
+	private bool $enabled;
+
+	public function __construct(ConfigurationGuard $guard, ComponentAdds $adds, bool $enabled)
+	{
+		$guard->validate();
+		$this->adds = $adds;
+		$this->enabled = $enabled;
+	}
+
+	public function getNodeType(): string
+	{
+		return FuncCall::class;
+	}
+
+	public function processNode(Node $node, Scope $scope): array
+	{
+		if (
+			!$this->enabled
+			|| !$node->name instanceof Name
+			|| strtolower($node->name->toString()) !== self::FUNCTION
+		) {
+			return [];
+		}
+
+		$args = $node->getArgs();
+		$classes = isset($args[0]) ? $scope->getType($args[0]->value)->getConstantStrings() : [];
+		$names = isset($args[1]) ? $scope->getType($args[1]->value)->getConstantStrings() : [];
+		if (count($classes) !== 1 || count($names) !== 1) {
+			return [
+				RuleErrorBuilder::message(
+					'dumpComponentAdds() expects a class name and a child name as constant strings.',
+				)
+					->nonIgnorable()
+					->identifier('orisai.nette.component.addsDump')
+					->build(),
+			];
+		}
+
+		$className = $classes[0]->getValue();
+		$name = $names[0]->getValue();
+		$scope->trackValueDependency(ComponentAddValues::class, ComponentAddValues::allKey($className, $name));
+		$lines = [];
+		foreach ($this->adds->allReasons($className, $name) as [$reason, $add]) {
+			$lines[] = $add === null
+				? $reason
+				: sprintf(
+					'%s: %s',
+					$reason,
+					(string) json_encode($add->toArray(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+				);
+		}
+
+		return [
+			RuleErrorBuilder::message(sprintf(
+				"What may add '%s' to %s: %s",
+				$name,
+				$className,
+				$lines === [] ? 'nothing' : "\n" . implode("\n", $lines),
+			))
+				->nonIgnorable()
+				->identifier('orisai.nette.component.addsDump')
+				->build(),
+		];
+	}
+
+}

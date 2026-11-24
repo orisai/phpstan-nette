@@ -28,7 +28,7 @@ use const PHP_VERSION;
 
 /**
  * @phpstan-type Entry array{string, list<Declaration>, string}
- * @phpstan-type Run array{string|null, string, list<array{ComponentAdd::ADD|ComponentAdd::HAND, list<list<string>>, list<string>, list<string>, int, array<int|string, list<string>>, string|null}>}
+ * @phpstan-type Run array{string|null, string, list<array{ComponentAdd::ADD|ComponentAdd::HAND, list<list<string>>, list<string>, list<string>, int, array<int|string, list<string>>, string|null, 7?: list<string>}>}
  * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type Declaration from DeclaredHierarchy
  */
@@ -41,7 +41,7 @@ use const PHP_VERSION;
 final class ComponentAddIndex
 {
 
-	public const FORMAT_VERSION = 5;
+	public const FORMAT_VERSION = 6;
 
 	private const CACHE_KEY = 'orisai-nette-component-add-facts';
 
@@ -254,7 +254,9 @@ final class ComponentAddIndex
 				$last = count($runs) - 1;
 			}
 
-			$runs[$last][2][] = [$add[0], $add[3], $add[4], $add[5], $add[6], $add[7], $add[8]];
+			$runs[$last][2][] = $add[9] === []
+				? [$add[0], $add[3], $add[4], $add[5], $add[6], $add[7], $add[8]]
+				: [$add[0], $add[3], $add[4], $add[5], $add[6], $add[7], $add[8], $add[9]];
 		}
 
 		try {
@@ -280,8 +282,9 @@ final class ComponentAddIndex
 		$runs = json_decode($facts, true, 512, JSON_THROW_ON_ERROR);
 		$adds = [];
 		foreach ($runs as [$class, $member, $runAdds]) {
-			foreach ($runAdds as [$kind, $origins, $name, $callee, $position, $arguments, $argumentName]) {
-				$adds[] = [$kind, $class, $member, $origins, $name, $callee, $position, $arguments, $argumentName];
+			foreach ($runAdds as $add) {
+				[$kind, $origins, $name, $callee, $position, $arguments, $argumentName] = $add;
+				$adds[] = [$kind, $class, $member, $origins, $name, $callee, $position, $arguments, $argumentName, $add[7] ?? []];
 			}
 		}
 

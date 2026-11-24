@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ArrayItem;
 use PhpParser\Node\ClosureUse;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -96,6 +97,9 @@ final class ComponentAddExtractor
 	/** @var array<string, list<list<string>>> */
 	private array $variables = [];
 
+	/** @var array<int, true> */
+	private array $targets = [];
+
 	/**
 	 * @param array<Node> $ast
 	 * @return array{list<AddData>, list<Declaration>}
@@ -107,6 +111,7 @@ final class ComponentAddExtractor
 		$this->declarations = [];
 		$this->memo = new SplObjectStorage();
 		$this->variables = [];
+		$this->targets = [];
 		$this->walk($ast, new AddContext(null, false, false, '{main}', null, $ast));
 
 		return [$this->adds, $this->declarations];
@@ -204,11 +209,17 @@ final class ComponentAddExtractor
 
 	private function sites(Node $node, AddContext $context): void
 	{
+		// An operator other than `??=` writes what it computes from the child read, and an increment or decrement adds
+		// nothing (ComponentAddsRuntimeParityTest): no component reaches offsetSet().
 		if (
 			($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp)
 			&& $node->var instanceof ArrayDimFetch
 		) {
-			$this->elementWrite($node->var, $context);
+			if ($node instanceof Assign || $node instanceof AssignOp\Coalesce) {
+				$this->elementWrite($node->var, $context, $node->expr);
+			} elseif ($node instanceof AssignRef) {
+				$this->elementWrite($node->var, $context, null);
+			}
 
 			return;
 		}
@@ -223,6 +234,7 @@ final class ComponentAddExtractor
 				|| $node->var instanceof Array_
 			)
 		) {
+			$this->targets($node->var);
 			$this->destructured($node->var, $context);
 		}
 
@@ -230,16 +242,15 @@ final class ComponentAddExtractor
 			($node instanceof PreInc || $node instanceof PreDec || $node instanceof PostInc || $node instanceof PostDec)
 			&& $node->var instanceof ArrayDimFetch
 		) {
-			$this->elementWrite($node->var, $context);
-
 			return;
 		}
 
 		if ($node instanceof Foreach_) {
 			foreach ([$node->keyVar, $node->valueVar] as $target) {
 				if ($target instanceof ArrayDimFetch) {
-					$this->elementWrite($target, $context);
+					$this->elementWrite($target, $context, null);
 				} elseif ($target instanceof List_ || $target instanceof Array_) {
+					$this->targets($target);
 					$this->destructured($target, $context);
 				}
 			}
@@ -247,7 +258,14 @@ final class ComponentAddExtractor
 			return;
 		}
 
-		if ($node instanceof Array_ && self::isCallableArray($node)) {
+		if ($node instanceof StaticCall && $node->class instanceof Name && $node->name instanceof Identifier) {
+			$method = $node->name->toLowerString();
+			if ($method === 'addcomponent' || $method === 'offsetset') {
+				$this->componentCall($node, $method, [$context->thisOrigin()], $context);
+			}
+		}
+
+		if ($node instanceof Array_ && !isset($this->targets[spl_object_id($node)]) && self::isCallableArray($node)) {
 			$items = $node->items;
 			$this->add($context, $this->origins($items[0]->value, $context, 0), null);
 
@@ -305,15 +323,7 @@ final class ComponentAddExtractor
 
 		$method = strtolower($call->name->toString());
 		if ($method === 'addcomponent' || $method === 'offsetset') {
-			$name = $method === 'addcomponent'
-				? self::argument(self::arguments($call), 1, 'name')
-				: self::argument(self::arguments($call), 0, 'offset', 'name');
-
-			$this->add(
-				$context,
-				$this->origins($call->var, $context, 0),
-				$name === null ? null : self::nameOf($name),
-			);
+			$this->componentCall($call, $method, $this->origins($call->var, $context, 0), $context);
 
 			return;
 		}
@@ -358,13 +368,240 @@ final class ComponentAddExtractor
 		return null;
 	}
 
-	private function elementWrite(ArrayDimFetch $target, AddContext $context): void
+	/**
+	 * @param list<list<string>> $receiver
+	 */
+	private function componentCall(CallLike $call, string $method, array $receiver, AddContext $context): void
+	{
+		$args = self::arguments($call);
+		$name = $method === 'addcomponent'
+			? self::argument($args, 1, 'name')
+			: self::argument($args, 0, 'offset', 'name');
+		$value = $method === 'addcomponent'
+			? self::argument($args, 0, 'component')
+			: self::argument($args, 1, 'component', 'value');
+
+		$this->add(
+			$context,
+			$receiver,
+			$name === null ? null : self::nameOf($name),
+			$value === null ? [] : $this->valueClasses($value, $context, 0),
+		);
+	}
+
+	private function elementWrite(ArrayDimFetch $target, AddContext $context, ?Expr $value): void
 	{
 		$this->add(
 			$context,
 			$this->origins($target->var, $context, 0),
 			$target->dim === null ? null : self::nameOf($target->dim),
+			$value === null ? [] : $this->valueClasses($value, $context, 0),
 		);
+	}
+
+	// The arrays a destructuring assigns into, which are no values.
+
+	/**
+	 * @param List_|Array_ $target
+	 */
+	private function targets(Expr $target): void
+	{
+		$this->targets[spl_object_id($target)] = true;
+		foreach ($target->items as $item) {
+			if ($item !== null && ($item->value instanceof List_ || $item->value instanceof Array_)) {
+				$this->targets($item->value);
+			}
+		}
+	}
+
+	// What a written value may be where it may be a component: the classes a `new` creates (judged by ComponentAdds), or
+	// [] for anything else; null where it cannot be one, which no component model accepts (addComponent() takes an
+	// IComponent, ComponentAddsRuntimeParityTest). Variables are followed through their assignments as origins() does.
+
+	/**
+	 * @return list<string>|null
+	 */
+	private function valueClasses(Expr $expr, AddContext $context, int $depth): ?array
+	{
+		$classes = $this->newClasses($expr, $context, $depth);
+
+		return $classes === null ? [] : ($classes === [] ? null : $classes);
+	}
+
+	/**
+	 * @return list<string>|null
+	 */
+	private function newClasses(Expr $expr, AddContext $context, int $depth): ?array
+	{
+		if ($depth > self::MAX_DEPTH) {
+			return null;
+		}
+
+		if ($expr instanceof New_) {
+			return $expr->class instanceof Name ? [$expr->class->toString()] : null;
+		}
+
+		if ($expr instanceof Clone_) {
+			return $this->newClasses($expr->expr, $context, $depth);
+		}
+
+		if ($expr instanceof Assign) {
+			return $this->newClasses($expr->expr, $context, $depth);
+		}
+
+		if ($expr instanceof Ternary) {
+			return self::joined(
+				$this->newClasses($expr->if ?? $expr->cond, $context, $depth),
+				$this->newClasses($expr->else, $context, $depth),
+			);
+		}
+
+		if ($expr instanceof Coalesce) {
+			return self::joined(
+				$this->newClasses($expr->left, $context, $depth),
+				$this->newClasses($expr->right, $context, $depth),
+			);
+		}
+
+		if ($expr instanceof Match_) {
+			$classes = [];
+			foreach ($expr->arms as $arm) {
+				$classes = self::joined($classes, $this->newClasses($arm->body, $context, $depth));
+			}
+
+			return $classes;
+		}
+
+		if ($expr instanceof Variable) {
+			return is_string($expr->name) && $expr->name !== 'this'
+				? $this->variableClasses($expr->name, $context, $depth)
+				: null;
+		}
+
+		if ($expr instanceof Expr\ConstFetch) {
+			return in_array($expr->name->toLowerString(), ['null', 'true', 'false'], true) ? [] : null;
+		}
+
+		if ($expr instanceof ClassConstFetch) {
+			return $expr->name instanceof Identifier && $expr->name->toLowerString() === 'class' ? [] : null;
+		}
+
+		return self::cannotBeObject($expr) ? [] : null;
+	}
+
+	// A value no object can be: a literal (an interpolated string included), an array, a closure, and what an operator
+	// other than `??` and `|>` computes (PHP's own number objects being no components).
+	private static function cannotBeObject(Expr $expr): bool
+	{
+		return $expr instanceof Scalar
+			|| $expr instanceof Array_
+			|| $expr instanceof Closure
+			|| $expr instanceof ArrowFunction
+			|| ($expr instanceof Expr\BinaryOp && !$expr instanceof Coalesce && !$expr instanceof Expr\BinaryOp\Pipe)
+			|| ($expr instanceof AssignOp && !$expr instanceof AssignOp\Coalesce)
+			|| $expr instanceof Expr\BooleanNot
+			|| $expr instanceof Expr\Isset_
+			|| $expr instanceof Expr\Empty_
+			|| $expr instanceof Expr\Instanceof_
+			|| $expr instanceof Expr\UnaryMinus
+			|| $expr instanceof Expr\UnaryPlus
+			|| $expr instanceof Expr\BitwiseNot
+			|| $expr instanceof Expr\Print_
+			|| $expr instanceof Expr\Throw_
+			|| $expr instanceof Expr\Exit_
+			|| ($expr instanceof Expr\Cast && !$expr instanceof Expr\Cast\Object_);
+	}
+
+	private static function cannotBeString(Expr $expr): bool
+	{
+		if (
+			$expr instanceof String_
+			|| $expr instanceof Scalar\InterpolatedString
+			|| $expr instanceof Scalar\MagicConst
+			|| $expr instanceof Expr\BinaryOp\Concat
+			|| $expr instanceof AssignOp\Concat
+			|| $expr instanceof Expr\Cast\String_
+		) {
+			return false;
+		}
+
+		return self::cannotBeObject($expr)
+			|| (
+				$expr instanceof Expr\ConstFetch
+				&& in_array($expr->name->toLowerString(), ['null', 'true', 'false'], true)
+			);
+	}
+
+	// A variable of a function-like: what its parameter declares (a scalar type or a variadic one is none), and what
+	// each of its assignments gives where every one is a plain assignment; a variable nothing assigns is undefined. A
+	// variable of a script may come from the code including it.
+
+	/**
+	 * @return list<string>|null
+	 */
+	private function variableClasses(string $name, AddContext $context, int $depth): ?array
+	{
+		$function = $context->getFunction();
+		$memo = $this->memoOf($context);
+		if ($function === null || $function instanceof ArrowFunction || $memo[1] === true || isset($memo[1][$name])) {
+			return null;
+		}
+
+		if ($function instanceof Closure) {
+			foreach ($function->uses as $use) {
+				if ($use->var->name === $name) {
+					return null;
+				}
+			}
+		}
+
+		$classes = [];
+		foreach ($function->getParams() as $param) {
+			if (!$param->var instanceof Variable || $param->var->name !== $name) {
+				continue;
+			}
+
+			if ($param->byRef || (!$param->variadic && $context->typeOrigins($param->type) !== [['none']])) {
+				return null;
+			}
+		}
+
+		foreach ($memo[0][$name] ?? [] as $node) {
+			if (
+				!($node instanceof Assign || $node instanceof AssignOp\Coalesce)
+				|| !$node->var instanceof Variable
+				|| $node->var->name !== $name
+			) {
+				return null;
+			}
+
+			$classes = self::joined($classes, $this->newClasses($node->expr, $context, $depth + 1));
+			if ($classes === null) {
+				return null;
+			}
+		}
+
+		return $classes;
+	}
+
+	/**
+	 * @param list<string>|null $left
+	 * @param list<string>|null $right
+	 * @return list<string>|null
+	 */
+	private static function joined(?array $left, ?array $right): ?array
+	{
+		if ($left === null || $right === null) {
+			return null;
+		}
+
+		foreach ($right as $class) {
+			if (!in_array($class, $left, true)) {
+				$left[] = $class;
+			}
+		}
+
+		return $left;
 	}
 
 	/**
@@ -378,7 +615,7 @@ final class ComponentAddExtractor
 			}
 
 			if ($item->value instanceof ArrayDimFetch) {
-				$this->elementWrite($item->value, $context);
+				$this->elementWrite($item->value, $context, null);
 			} elseif ($item->value instanceof List_ || $item->value instanceof Array_) {
 				$this->destructured($item->value, $context);
 			}
@@ -388,10 +625,11 @@ final class ComponentAddExtractor
 	/**
 	 * @param list<list<string>> $receiver
 	 * @param list<string>|null $name
+	 * @param list<string>|null $value
 	 */
-	private function add(AddContext $context, array $receiver, ?array $name): void
+	private function add(AddContext $context, array $receiver, ?array $name, ?array $value = []): void
 	{
-		if ($receiver === [['none']]) {
+		if ($receiver === [['none']] || $value === null) {
 			return;
 		}
 
@@ -405,6 +643,7 @@ final class ComponentAddExtractor
 			-1,
 			[],
 			null,
+			$value,
 		]);
 	}
 
@@ -461,6 +700,7 @@ final class ComponentAddExtractor
 				$arg->unpack ? ComponentAdd::UNPACKED : ($arg->name !== null ? ComponentAdd::NAMED : $index),
 				$names,
 				$arg->name !== null ? $arg->name->toString() : null,
+				[],
 			]);
 		}
 	}
@@ -511,8 +751,8 @@ final class ComponentAddExtractor
 			return false;
 		}
 
-		// A list of two numbers or of a number and anything else is no callable (`[$column++, 1]`).
-		if ($method->value instanceof Scalar && !$method->value instanceof String_) {
+		// A list whose second value is no string is no callable (`[$column++, 1]`, `[$row, ['a' => 1]]`, `[$a, null]`).
+		if (self::cannotBeString($method->value)) {
 			return false;
 		}
 
@@ -643,7 +883,7 @@ final class ComponentAddExtractor
 		if (
 			$expr instanceof Scalar
 			|| $expr instanceof Array_
-			|| $expr instanceof Expr\BinaryOp
+			|| ($expr instanceof Expr\BinaryOp && !$expr instanceof Expr\BinaryOp\Pipe)
 			|| $expr instanceof Expr\BooleanNot
 			|| $expr instanceof Expr\Isset_
 			|| $expr instanceof Expr\Empty_
@@ -904,6 +1144,11 @@ final class ComponentAddExtractor
 
 		if ($node instanceof ClosureUse && $node->byRef && is_string($node->var->name)) {
 			$elsewhere[$node->var->name] = true;
+		} elseif ($node instanceof AssignRef || ($node instanceof ArrayItem && $node->byRef)) {
+			$referenced = $node instanceof AssignRef ? $node->expr : $node->value;
+			if ($referenced instanceof Variable && is_string($referenced->name)) {
+				$elsewhere[$referenced->name] = true;
+			}
 		} elseif ($node instanceof CallLike) {
 			foreach (self::writtenArguments($node) as $name) {
 				$elsewhere[$name] = true;
