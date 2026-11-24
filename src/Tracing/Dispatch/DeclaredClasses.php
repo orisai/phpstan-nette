@@ -1,0 +1,362 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Tracing\Dispatch;
+
+use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\List_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Static_;
+use PhpParser\Node\Stmt\Unset_;
+use PHPStan\Analyser\OutOfClassScope;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\StaticType;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
+use function count;
+use function in_array;
+use function is_string;
+use function spl_object_id;
+use function strtolower;
+
+// The class an expression is declared to hold, without a scope: `$this`, a `new`, a parameter by its declared type, a
+// local the body assigns once and writes no other way, a property, a method or static call by its declared type
+// (PHPDoc included, `static` the class it is called on). Null where one class is not declared. The classes whose
+// declarations were read are recorded: an answer depends on their files.
+final class DeclaredClasses
+{
+
+	public const MAX_DEPTH = 8;
+
+	private ReflectionProvider $reflectionProvider;
+
+	/** @var array<string, true> */
+	private array $readFiles = [];
+
+	/** @var array<string, Expr|false> */
+	private array $assigned = [];
+
+	public function __construct(ReflectionProvider $reflectionProvider)
+	{
+		$this->reflectionProvider = $reflectionProvider;
+	}
+
+	public function classOf(Expr $expr, Frame $frame, int $depth = 0): ?ClassReflection
+	{
+		if ($expr instanceof Variable && $expr->name === 'this') {
+			return $frame->isFree() ? null : $frame->getEntryClass();
+		}
+
+		if ($depth > self::MAX_DEPTH) {
+			return null;
+		}
+
+		if ($expr instanceof New_) {
+			return $expr->class instanceof Name ? $this->named($this->nameOf($expr->class, $frame)) : null;
+		}
+
+		if ($expr instanceof Variable && is_string($expr->name)) {
+			return $this->variable($expr->name, $frame, $depth);
+		}
+
+		if (
+			(
+				$expr instanceof PropertyFetch
+				|| $expr instanceof NullsafePropertyFetch
+			)
+			&& $expr->name instanceof Identifier
+		) {
+			$owner = $this->classOf($expr->var, $frame, $depth + 1);
+			$name = $expr->name->toString();
+			if ($owner === null || !$owner->hasInstanceProperty($name)) {
+				return null;
+			}
+
+			$property = $owner->getInstanceProperty($name, new OutOfClassScope());
+			$this->read($property->getDeclaringClass());
+
+			return $this->single($property->getReadableType(), $owner);
+		}
+
+		if (($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall) && $expr->name instanceof Identifier) {
+			return $this->returned($this->classOf($expr->var, $frame, $depth + 1), $expr->name->toString());
+		}
+
+		if ($expr instanceof StaticCall && $expr->class instanceof Name && $expr->name instanceof Identifier) {
+			return $this->returned($this->nameOf($expr->class, $frame), $expr->name->toString());
+		}
+
+		return null;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getReadFiles(): array
+	{
+		$files = [];
+		foreach ($this->readFiles as $file => $_) {
+			$files[] = $file;
+		}
+
+		return $files;
+	}
+
+	private function returned(?ClassReflection $owner, string $name): ?ClassReflection
+	{
+		if ($owner === null || !$owner->hasMethod($name)) {
+			return null;
+		}
+
+		$method = $owner->getMethod($name, new OutOfClassScope());
+		$this->read($method->getDeclaringClass());
+
+		return $this->single($method->getVariants()[0]->getReturnType(), $owner);
+	}
+
+	private function variable(string $name, Frame $frame, int $depth): ?ClassReflection
+	{
+		$node = $frame->getNode();
+		$assigned = $this->assignedOnce($node, $name);
+		if ($assigned === false) {
+			return null;
+		}
+
+		if ($assigned !== null) {
+			return $this->classOf($assigned, $frame, $depth + 1);
+		}
+
+		foreach ($node->params as $param) {
+			if (!$param->var instanceof Variable || $param->var->name !== $name) {
+				continue;
+			}
+
+			if ($param->variadic) {
+				return null;
+			}
+
+			if ($node instanceof ClassMethod && !$frame->isFree()) {
+				$lexical = $frame->getLexicalClass();
+				if ($lexical->hasNativeMethod($node->name->toString())) {
+					foreach ($lexical->getNativeMethod(
+						$node->name->toString(),
+					)->getVariants()[0]->getParameters() as $parameter) {
+						if ($parameter->getName() === $name) {
+							$this->read($lexical);
+
+							return $this->single($parameter->getType(), $lexical);
+						}
+					}
+				}
+			}
+
+			return $param->type instanceof Name ? $this->named($this->nameOf($param->type, $frame)) : null;
+		}
+
+		return null;
+	}
+
+	// The one expression a body assigns to a local of its own and writes no other way; null for none, false where it
+	// may hold anything else.
+
+	/**
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
+	 * @return Expr|false|null
+	 */
+	private function assignedOnce($node, string $name)
+	{
+		$key = spl_object_id($node) . "\0" . $name;
+		if (isset($this->assigned[$key])) {
+			return $this->assigned[$key];
+		}
+
+		if ($node instanceof Closure) {
+			foreach ($node->uses as $use) {
+				if ($use->var->name === $name) {
+					return $this->assigned[$key] = false;
+				}
+			}
+		}
+
+		$assignments = [];
+		$other = false;
+		$stmts = $node instanceof ArrowFunction ? [$node->expr] : ($node->getStmts() ?? []);
+		foreach (BodyNodes::find($stmts, static fn (Node $inner): bool => true, true) as $inner) {
+			if ($inner instanceof Assign && $inner->var instanceof Variable && $inner->var->name === $name) {
+				$assignments[] = $inner->expr;
+			} elseif (self::writes($inner, $name)) {
+				$other = true;
+			}
+		}
+
+		foreach ($node->params as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $name && $assignments !== []) {
+				$other = true;
+			}
+		}
+
+		if ($other || count($assignments) > 1 || self::capturesByReference($stmts, $name)) {
+			return $this->assigned[$key] = false;
+		}
+
+		if ($assignments === []) {
+			return null;
+		}
+
+		return $this->assigned[$key] = $assignments[0];
+	}
+
+	/**
+	 * @param array<Node> $stmts
+	 */
+	private static function capturesByReference(array $stmts, string $name): bool
+	{
+		foreach (BodyNodes::find($stmts, static fn (Node $inner): bool => $inner instanceof Closure) as $closure) {
+			if (!$closure instanceof Closure) {
+				continue;
+			}
+
+			foreach ($closure->uses as $use) {
+				if ($use->byRef && $use->var->name === $name) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private static function writes(Node $inner, string $name): bool
+	{
+		if ($inner instanceof Variable) {
+			return !is_string($inner->name);
+		}
+
+		if ($inner instanceof AssignRef || $inner instanceof AssignOp) {
+			return self::names($inner->var, $name);
+		}
+
+		if ($inner instanceof Assign) {
+			return $inner->var instanceof List_ && self::names($inner->var, $name);
+		}
+
+		if ($inner instanceof Foreach_) {
+			return self::names($inner->valueVar, $name) || ($inner->keyVar !== null && self::names(
+				$inner->keyVar,
+				$name,
+			));
+		}
+
+		if ($inner instanceof Unset_) {
+			foreach ($inner->vars as $var) {
+				if (self::names($var, $name)) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		return $inner instanceof Static_ || $inner instanceof Global_
+			|| ($inner instanceof FuncCall && $inner->name instanceof Name
+				&& in_array(
+					strtolower($inner->name->toString()),
+					['extract', 'parse_str', 'compact', 'get_defined_vars'],
+					true,
+				));
+	}
+
+	private static function names(Expr $target, string $name): bool
+	{
+		if ($target instanceof Variable) {
+			return $target->name === $name;
+		}
+
+		if ($target instanceof List_ || $target instanceof Array_) {
+			foreach ($target->items as $item) {
+				if ($item !== null && self::names($item->value, $name)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private function nameOf(Name $name, Frame $frame): ?ClassReflection
+	{
+		$lower = strtolower($name->toString());
+		if ($lower === 'self') {
+			return $frame->isFree() ? null : $frame->getLexicalClass();
+		}
+
+		if ($lower === 'static') {
+			return $frame->isFree() ? null : $frame->getEntryClass();
+		}
+
+		if ($lower === 'parent') {
+			return $frame->isFree() ? null : $frame->getLexicalClass()->getParentClass();
+		}
+
+		return $this->reflectionProvider->hasClass($name->toString())
+			? $this->reflectionProvider->getClass($name->toString())
+			: null;
+	}
+
+	private function single(Type $type, ClassReflection $owner): ?ClassReflection
+	{
+		$type = TypeCombinator::removeNull($type);
+		if ($type instanceof StaticType) {
+			return $owner;
+		}
+
+		$classes = $type->getObjectClassReflections();
+
+		return count($classes) === 1 ? $this->named($classes[0]) : null;
+	}
+
+	private function named(?ClassReflection $class): ?ClassReflection
+	{
+		if ($class === null) {
+			return null;
+		}
+
+		$this->read($class);
+		foreach ($class->getAncestors() as $ancestor) {
+			$this->read($ancestor);
+		}
+
+		return $class;
+	}
+
+	private function read(ClassReflection $class): void
+	{
+		$file = $class->getFileName();
+		if ($file !== null) {
+			$this->readFiles[$file] = true;
+		}
+	}
+
+}

@@ -138,7 +138,7 @@ final class Composer
 	/** @var array<string, int> */
 	private array $live = [];
 
-	/** @var array<string, MethodCall> */
+	/** @var array<string, MethodCall|New_> */
 	private array $callbacks = [];
 
 	/** @var array<int, true> */
@@ -370,16 +370,20 @@ final class Composer
 	// A closure composed where it is written, its captured variables read in the enclosing frame, or one wired
 	// elsewhere, composed for the traced class.
 
+	// A closure the driver runs itself may have its parameters bound to objects, by position.
+
 	/**
 	 * @param Closure|ArrowFunction $closure
 	 * @param list<PathState> $states
+	 * @param array<int, array<string, true>> $parameters
 	 */
 	public function invokeClosure(
 		$closure,
 		ClassReflection $lexicalClass,
 		string $file,
 		array $states,
-		?Frame $enclosing = null
+		?Frame $enclosing = null,
+		array $parameters = []
 	): Flow
 	{
 		$key = 'closure:' . spl_object_id($closure);
@@ -401,6 +405,17 @@ final class Composer
 			$enclosing,
 		);
 		$states = $enclosing === null ? $states : $this->captured($closure, $frame, $enclosing, $states);
+		foreach ($parameters as $position => $ids) {
+			$param = $closure->params[$position] ?? null;
+			if ($param === null || !$param->var instanceof Variable || !is_string($param->var->name)) {
+				continue;
+			}
+
+			foreach ($states as $index => $state) {
+				$states[$index] = $state->withLocal($frame->activation(), $param->var->name, $ids);
+			}
+		}
+
 		if ($this->summaries->of($closure)->jumps()) {
 			return Flow::of($this->unreadClosure($frame, $states));
 		}
@@ -691,6 +706,27 @@ final class Composer
 			if ($event !== null) {
 				return $event;
 			}
+
+			[$modelled, $unmodelled] = $this->undeclared($call, $receiver, $frame, $states);
+			if ($unmodelled === []) {
+				return $modelled;
+			}
+
+			if (count($unmodelled) !== count($states)) {
+				$modelled->absorb(
+					$this->opaque(
+						$call,
+						OpaqueCall::UNRESOLVED,
+						null,
+						self::handedBy($call, $frame),
+						$frame,
+						$unmodelled,
+					),
+					'',
+				);
+
+				return $modelled;
+			}
 		}
 
 		if ($receiver === null || $target === null) {
@@ -710,6 +746,35 @@ final class Composer
 		return !$call instanceof StaticCall && $this->typedByHooks($call->var, $frame, $states[0])
 			? $this->overridden($target, $receiver, $call, $frame, $states, $flow)
 			: $flow;
+	}
+
+	// A call of a method the receiver's class does not declare (a magic or an extension method) the hooks model on some
+	// paths, and the paths they do not.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 * @param list<PathState> $states
+	 * @return array{Flow, list<PathState>}
+	 */
+	private function undeclared($call, ClassReflection $receiver, Frame $frame, array $states): array
+	{
+		$flow = new Flow();
+		$unmodelled = [];
+		foreach ($states as $state) {
+			$effect = $this->hooks->undeclaredCall($receiver, $call, $frame, $state);
+			if ($effect === null) {
+				$unmodelled[] = $state;
+
+				continue;
+			}
+
+			$flow->add($effect[0], $effect[1], '');
+			if (isset($effect[2])) {
+				$flow->add(Flow::NEXT, $effect[2], '');
+			}
+		}
+
+		return [$flow, $unmodelled];
 	}
 
 	// A receiver the domain typed, rather than the traced object or an allocation of a known class.
@@ -1053,6 +1118,14 @@ final class Composer
 		}
 
 		$file = $target->getFileName();
+		$modelled = null;
+		if ($target->isAbstract() && !$call instanceof New_) {
+			$modelled = $this->hooks->models($target, $entryClass, $frame);
+			if ($modelled) {
+				return $this->modelled($target, $call, $frame, $states);
+			}
+		}
+
 		if ($file !== false && $this->boundary->isFirstParty($file)) {
 			$refusal = null;
 			$flow = $this->enter($target, $file, $states, $frame, $call, $entryClass, $foreign, $receiver, $refusal);
@@ -1070,28 +1143,10 @@ final class Composer
 			return $this->hooks->terminates($target, $entryClass, $frame) ? self::ended($flow) : $flow;
 		}
 
-		if ($this->hooks->models($target, $entryClass, $frame)) {
-			if ($call instanceof New_) {
-				return $this->runOn($target, $states);
-			}
-
-			$flow = new Flow();
-			$never = $this->declaresNever($target);
-			foreach ($this->handedToModel($target, $call, $frame, $states) as $state) {
-				$effect = $this->hooks->boundaryCall($target, $call, $frame, $state);
-				if ($effect === null) {
-					$flow->add($never ? Flow::THROW : Flow::NEXT, $state, '');
-
-					continue;
-				}
-
-				$flow->add($effect[0], $effect[1], '');
-				if (isset($effect[2])) {
-					$flow->add(Flow::NEXT, $effect[2], '');
-				}
-			}
-
-			return $flow;
+		if ($modelled ?? $this->hooks->models($target, $entryClass, $frame)) {
+			return $call instanceof New_
+				? $this->runOn($target, $states)
+				: $this->modelled($target, $call, $frame, $states);
 		}
 
 		if ($target->isInternal()) {
@@ -1137,6 +1192,31 @@ final class Composer
 		return $this->declaresNever($target) || $this->hooks->terminates($target, $entryClass, $frame)
 			? self::ended($flow)
 			: $flow;
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @param list<PathState> $states
+	 */
+	private function modelled(ReflectionMethod $target, CallLike $call, Frame $frame, array $states): Flow
+	{
+		$flow = new Flow();
+		$never = $this->declaresNever($target);
+		foreach ($this->handedToModel($target, $call, $frame, $states) as $state) {
+			$effect = $this->hooks->boundaryCall($target, $call, $frame, $state);
+			if ($effect === null) {
+				$flow->add($never ? Flow::THROW : Flow::NEXT, $state, '');
+
+				continue;
+			}
+
+			$flow->add($effect[0], $effect[1], '');
+			if (isset($effect[2])) {
+				$flow->add(Flow::NEXT, $effect[2], '');
+			}
+		}
+
+		return $flow;
 	}
 
 	// A hooked property read or written runs its hook as a call on the object would, a write with the value assigned
@@ -1510,7 +1590,10 @@ final class Composer
 				[$receiver, $method] = $callBack;
 				$arguments = $callBack[2] ?? [];
 				$key = spl_object_id($call) . '#' . $index . '#' . $method . '#' . count($arguments);
-				if (!isset($this->callbacks[$key])) {
+				if (!isset($this->callbacks[$key]) && $receiver instanceof New_ && $method === '') {
+					$this->callbacks[$key] = $receiver;
+					$this->callbackCalls[spl_object_id($receiver)] = true;
+				} elseif (!isset($this->callbacks[$key])) {
 					$args = [];
 					foreach ($arguments as $argument) {
 						$args[] = new Arg($argument, false, false, $call->getAttributes());

@@ -772,6 +772,11 @@ final class AttachmentTraceHooks implements TraceHooks
 		];
 	}
 
+	public function undeclaredCall(ClassReflection $receiver, $call, Frame $frame, PathState $state): ?array
+	{
+		return null;
+	}
+
 	// A control or container a nette/forms factory creates is attached to the container it is added to.
 
 	/**

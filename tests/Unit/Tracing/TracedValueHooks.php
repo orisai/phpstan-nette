@@ -162,6 +162,11 @@ final class TracedValueHooks implements TraceHooks
 		return null;
 	}
 
+	public function undeclaredCall(ClassReflection $receiver, $call, Frame $frame, PathState $state): ?array
+	{
+		return null;
+	}
+
 	public function mayTerminate(string $methodName): bool
 	{
 		return false;
