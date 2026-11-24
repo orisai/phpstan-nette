@@ -13,6 +13,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;
 use function count;
+use function sha1;
 
 final class FormShapeType extends ObjectType
 {
@@ -20,6 +21,8 @@ final class FormShapeType extends ObjectType
 	private FormShape $shape;
 
 	private bool $validated;
+
+	private ?string $cacheDescription = null;
 
 	public function __construct(string $className, FormShape $shape, bool $validated = false)
 	{
@@ -118,8 +121,16 @@ final class FormShapeType extends ObjectType
 			&& $this->describe(VerbosityLevel::precise()) === $type->describe(VerbosityLevel::precise());
 	}
 
+	// PHPStan keys its isSuperTypeOf() and union caches by the cache description, so it carries the class, the shape
+	// and the validation; the other levels stay the class and the shape users read.
 	public function describe(VerbosityLevel $level): string
 	{
+		if ($level->isCache()) {
+			return $this->cacheDescription ??= parent::describe($level) . '{' . sha1(
+				$this->shape->describe(VerbosityLevel::precise(), true),
+			) . ($this->validated ? ',validated' : '') . '}';
+		}
+
 		if ($level->isPrecise()) {
 			return $this->getClassName() . $this->shape->describe($level, true);
 		}

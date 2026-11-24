@@ -85,7 +85,8 @@ final class ReadNarrowing
 		return $a->isSuperTypeOf($b)->yes() && $b->isSuperTypeOf($a)->yes();
 	}
 
-	// Compared by class: a form shape's description leaves its class out, and PHPStan caches isSuperTypeOf() by it.
+	// Compared by class: an area's carrier may answer for more than its class (a validated form is narrower than one
+	// not proven validated), which is no class the tree proves.
 	private static function plain(Type $type): Type
 	{
 		$classes = $type->isObject()->yes() ? $type->getObjectClassNames() : [];

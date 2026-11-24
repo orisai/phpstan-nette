@@ -79,7 +79,10 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
 - Registering a `TypeSpecifyingExtension` makes the method a check method for the impossible-check rule; checking a
   receiver that is already narrowed then reports `alreadyNarrowedType`.
 - An `ObjectType` subclass used as a marker (`ContainerMissingServicesType`) needs its own `describe()`, because the
-  static `isSuperTypeOf` cache of `ObjectType` is keyed by the description.
+  static `isSuperTypeOf` cache of `ObjectType` is keyed by the description (`VerbosityLevel::cache()`). The Forms
+  carriers describe there with their class (`parent::describe()`, which adds the declaration line and the type's
+  class) and a digest of their shape and validation (`FormShapeType`, `FormReplicatorType` also with its row and own
+  children); the other levels keep what users read (`FormReplicatorTypeTest`).
 - shipmonk's `ReflectionBasedMemberUsageProvider::getUsages()` is public, so a subclass names its helpers differently.
 - A docblock tag regex is anchored to the start of a docblock line; otherwise the extension's own prose docblocks
   match it (the `@form-*` tags hit this twice).

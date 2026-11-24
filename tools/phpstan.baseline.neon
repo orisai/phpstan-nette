@@ -40,6 +40,18 @@ parameters:
 			path: ../src/Forms/Index/IndexShapeResolver.php
 
 		-
+			rawMessage: 'Calling PHPStan\Type\VerbosityLevel::isCache() is not covered by backward compatibility promise. The method might change in a minor PHPStan version.'
+			identifier: phpstanApi.method
+			count: 1
+			path: ../src/Forms/Type/FormReplicatorType.php
+
+		-
+			rawMessage: 'Calling PHPStan\Type\VerbosityLevel::isCache() is not covered by backward compatibility promise. The method might change in a minor PHPStan version.'
+			identifier: phpstanApi.method
+			count: 1
+			path: ../src/Forms/Type/FormShapeType.php
+
+		-
 			rawMessage: 'Calling PHPStan\Type\VerbosityLevel::isPrecise() is not covered by backward compatibility promise. The method might change in a minor PHPStan version.'
 			identifier: phpstanApi.method
 			count: 1
