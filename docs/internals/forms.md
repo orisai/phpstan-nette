@@ -2308,7 +2308,8 @@ Preserve exactly:
 - `SubmitButton` and `BaseControl` are deliberately not redeclared there; a stub would drop their vendor `@property`
   tags, which differ per line. The `setValue()` of every class declaring one is restated with its PHPDoc and
   `@phpstan-impure`, so PHPStan forgets a remembered `getValue()` once the value is written; `setDefaultValue()`
-  (`BaseControl`'s) is not marked.
+  (`BaseControl`'s) and `ChoiceControl::setValue()` (its PHPDoc names `BackedEnum`, which PHP 7.4 lacks, so the stub
+  would not validate there) are not marked.
 - `Nette\Forms\Container` can never be stubbed: phpstan-nette owns its stub
   ([one stub per class](phpstan-workarounds.md#one-stub-per-class)).
 
