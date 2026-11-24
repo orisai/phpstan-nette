@@ -1,13 +1,10 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Component\Tracing;
+namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\FormFactories;
-use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
-use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
-use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
@@ -15,30 +12,30 @@ use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use OriPhpstan\Nette\Tracing\Compose\Values;
+use OriPhpstan\Nette\Tracing\Dispatch\DeclaredClasses;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
-use PhpParser\Node\Expr\NullsafePropertyFetch;
-use PhpParser\Node\Expr\PropertyFetch;
-use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Stmt;
-use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
-use PHPStan\Type\StaticType;
-use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use function count;
 use function in_array;
+use function spl_object_id;
 use function strtolower;
 
 // The component tree as a domain of its own (ComponentTreeModel), whose state is the tree: a call that may create a
 // container is followed into its body, and one whose body is not entered creates an open container of the class it
-// declares.
+// declares. A generated factory (an interface declaring only `create()`, returning a class) constructs that class.
+// Factories an area declares (ContainerFactories) add their child as nette/forms' do.
 final class ComponentTreeTraceHooks implements TraceHooks
 {
 
@@ -46,13 +43,26 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	private ComponentTreeModel $tree;
 
-	/** @var array<string, true> */
-	private array $readFiles = [];
+	private ReflectionProvider $reflectionProvider;
 
-	public function __construct(ReflectionProvider $reflectionProvider, NetteModel $nette)
+	private DeclaredClasses $declared;
+
+	/** @var list<ContainerFactories> */
+	private array $factories;
+
+	/** @var array<int, New_> */
+	private array $constructions = [];
+
+	/**
+	 * @param list<ContainerFactories> $factories
+	 */
+	public function __construct(ReflectionProvider $reflectionProvider, NetteModel $nette, array $factories = [])
 	{
 		$this->nette = $nette;
+		$this->reflectionProvider = $reflectionProvider;
 		$this->tree = new ComponentTreeModel($reflectionProvider);
+		$this->declared = new DeclaredClasses($reflectionProvider);
+		$this->factories = $factories;
 	}
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
@@ -71,17 +81,33 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	{
 		return $this->nette->models($target)
 			|| ComponentTree::operation($target) !== null
-			|| (FormFactories::claims($target) && !FormFactories::overridesPackage($receiver->getNativeReflection()));
+			|| (FormFactories::claims($target) && !FormFactories::overridesPackage($receiver->getNativeReflection()))
+			|| $this->generated($target) !== null
+			|| $this->factoryOf($receiver, $target->getName(), $target) !== null;
 	}
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
+		if ($this->generated($target) !== null) {
+			return null;
+		}
+
 		if (
 			ComponentTree::operation($target) === null
 			&& !FormFactories::addsComponent($target)
 			&& !FormFactories::claims($target)
 		) {
-			return $this->nette->boundaryCall($target, $call, $state);
+			$factory = $this->reflectionProvider->hasClass($target->getDeclaringClass()->getName())
+				? $this->factoryOf(
+					$this->reflectionProvider->getClass($target->getDeclaringClass()->getName()),
+					$target->getName(),
+					$target,
+				)
+				: null;
+
+			return $factory === null
+				? $this->nette->boundaryCall($target, $call, $state)
+				: $this->tree->factoryCall($factory, $call, $frame, $state, $this);
 		}
 
 		return $this->tree->boundaryCall($target, $call, $frame, $state, $this);
@@ -89,11 +115,22 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	public function undeclaredCall(ClassReflection $receiver, $call, Frame $frame, PathState $state): ?array
 	{
-		return null;
+		if (!$call->name instanceof Identifier) {
+			return null;
+		}
+
+		$factory = $this->factoryOf($receiver, $call->name->toString(), null);
+
+		return $factory === null ? null : $this->tree->factoryCall($factory, $call, $frame, $state, $this);
 	}
 
 	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
 	{
+		$generated = $this->generated($target);
+		if ($generated !== null) {
+			return [[$this->construction($generated, $call), '', [], true]];
+		}
+
 		return $this->tree->callsBack($target, $call, $frame, $state, $this);
 	}
 
@@ -184,7 +221,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection
 	{
-		return $this->declaredClassOf($receiver, $frame, 0);
+		return $this->declared->classOf($receiver, $frame);
 	}
 
 	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array
@@ -241,7 +278,6 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		);
 	}
 
-	// The container a method call may return when its body is not entered: one of the class the call declares, opened.
 	// The files declaring the properties and methods whose declared types named a class, and those of the classes named:
 	// the answer depends on them as on the bodies the trace read.
 
@@ -250,121 +286,114 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	 */
 	public function getReadFiles(): array
 	{
-		$files = [];
-		foreach ($this->readFiles as $file => $_) {
-			$files[] = $file;
-		}
-
-		return $files;
+		return $this->declared->getReadFiles();
 	}
 
+	// A call that may return a container whose body is not entered, or a followed one: an allocation for the core, which
+	// then knows its class and follows the bodies it is handed to; positioned at the method name, so no `new` shares it.
 	private function madeId(CallLike $call, Frame $frame): ?string
 	{
 		if (
-			!($call instanceof MethodCall || $call instanceof NullsafeMethodCall)
+			!($call instanceof MethodCall || $call instanceof NullsafeMethodCall || $call instanceof StaticCall)
 			|| !$call->name instanceof Identifier
 			|| $call->isPartialFunctionApplication()
 			|| in_array(strtolower($call->name->toString()), ['getcomponent', 'offsetget'], true)
+			|| ($call instanceof StaticCall && (
+				!$call->class instanceof Name
+				|| in_array(strtolower($call->class->toString()), ['self', 'static', 'parent'], true)
+			))
 		) {
 			return null;
 		}
 
-		$class = $this->declaredClassOf($call, $frame, 0);
+		$class = $this->declared->classOf($call, $frame);
 		if (
 			$class === null
 			|| !$class->is(IContainer::class)
-			|| $this->createsModelled($call->var, $call->name->toString(), $frame)
+			|| (!$call instanceof StaticCall && $this->createsModelled($call->var, $call->name->toString(), $frame))
 		) {
 			return null;
 		}
 
-		// An allocation for the core, which then knows its class and follows the bodies it is handed to; positioned at
-		// the method name, so no `new` shares it.
 		return ValueId::allocation($class->getName(), $frame->getFile(), $call->name->getStartFilePos());
 	}
 
-	// A factory of nette/forms the model answers creates the container itself.
+	// A factory of nette/forms the model answers creates the container itself, as does one an area declares.
 	private function createsModelled(Expr $receiver, string $name, Frame $frame): bool
 	{
-		$owner = $this->declaredClassOf($receiver, $frame, 1);
-		if ($owner === null || !$owner->getNativeReflection()->hasMethod($name)) {
+		$owner = $this->declared->classOf($receiver, $frame, 1);
+		if ($owner === null) {
 			return false;
 		}
 
+		if (!$owner->getNativeReflection()->hasMethod($name)) {
+			return $this->factoryOf($owner, $name, null) !== null;
+		}
+
 		$method = $owner->getNativeReflection()->getMethod($name);
+		if ($this->factoryOf($owner, $name, $method) !== null) {
+			return true;
+		}
 
 		return FormFactories::factory($method) !== null
 			&& !FormFactories::overridesPackage($owner->getNativeReflection());
 	}
 
-	private function declaredClassOf(Expr $expr, Frame $frame, int $depth): ?ClassReflection
+	// The class a generated factory's method constructs: an interface's only method `create()`, declaring one class
+	// that can be instantiated.
+	private function generated(ReflectionMethod $target): ?string
 	{
-		if ($expr instanceof Variable && $expr->name === 'this') {
-			return $frame->getEntryClass();
-		}
-
-		if ($depth > ComponentTree::MAX_DEPTH) {
+		$interface = $target->getDeclaringClass();
+		if (
+			!$interface->isInterface()
+			|| strtolower($target->getName()) !== 'create'
+			|| count($interface->getMethods()) !== 1
+			|| !$this->reflectionProvider->hasClass($interface->getName())
+		) {
 			return null;
 		}
 
-		if (
-			($expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch)
-			&& $expr->name instanceof Identifier
-		) {
-			$owner = $this->declaredClassOf($expr->var, $frame, $depth + 1);
-			$name = $expr->name->toString();
-			if ($owner === null || !$owner->hasInstanceProperty($name)) {
-				return null;
-			}
-
-			$property = $owner->getInstanceProperty($name, new OutOfClassScope());
-			$this->read($property->getDeclaringClass());
-
-			return $this->named(self::singleClass($property->getReadableType()));
+		$declared = $this->reflectionProvider->getClass($interface->getName());
+		if (!$declared->hasNativeMethod($target->getName())) {
+			return null;
 		}
 
-		if (
-			($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
-			&& $expr->name instanceof Identifier
-		) {
-			$owner = $this->declaredClassOf($expr->var, $frame, $depth + 1);
-			$name = $expr->name->toString();
-			if ($owner === null || !$owner->hasMethod($name)) {
-				return null;
+		$classes = TypeCombinator::removeNull(
+			$declared->getNativeMethod($target->getName())->getVariants()[0]->getReturnType(),
+		)->getObjectClassReflections();
+		if (count($classes) !== 1 || !$classes[0]->isClass() || $classes[0]->isAbstract()) {
+			return null;
+		}
+
+		return $classes[0]->is(IContainer::class) ? $classes[0]->getName() : null;
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function construction(string $class, $call): New_
+	{
+		return $this->constructions[spl_object_id($call)] ??= new New_(
+			new FullyQualified($class),
+			[],
+			$call->getAttributes(),
+		);
+	}
+
+	private function factoryOf(
+		ClassReflection $receiver,
+		string $methodName,
+		?ReflectionMethod $target
+	): ?ContainerFactory
+	{
+		foreach ($this->factories as $factories) {
+			$factory = $factories->factoryOf($receiver, $methodName, $target);
+			if ($factory !== null) {
+				return $factory;
 			}
-
-			$method = $owner->getMethod($name, new OutOfClassScope());
-			$this->read($method->getDeclaringClass());
-			$returned = TypeCombinator::removeNull($method->getVariants()[0]->getReturnType());
-
-			return $returned instanceof StaticType ? $owner : $this->named(self::singleClass($returned));
 		}
 
 		return null;
-	}
-
-	private function named(?ClassReflection $class): ?ClassReflection
-	{
-		foreach ($class === null ? [] : $class->getAncestors() as $ancestor) {
-			$this->read($ancestor);
-		}
-
-		return $class;
-	}
-
-	private function read(ClassReflection $class): void
-	{
-		$file = $class->getFileName();
-		if ($file !== null) {
-			$this->readFiles[$file] = true;
-		}
-	}
-
-	private static function singleClass(Type $type): ?ClassReflection
-	{
-		$classes = TypeCombinator::removeNull($type)->getObjectClassReflections();
-
-		return count($classes) === 1 ? $classes[0] : null;
 	}
 
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
