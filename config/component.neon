@@ -121,6 +121,7 @@ services:
 		class: OriPhpstan\Nette\Component\Adds\TypedAddsSiteCollector
 		arguments:
 			sites: @orisai.nette.component.typedAddSites
+			adds: @orisai.nette.component.adds
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
 			- phpstan.collector
@@ -207,6 +208,7 @@ services:
 		arguments:
 			children: @orisai.nette.component.children
 			packageType: @orisai.nette.packageType
+			adds: @orisai.nette.component.adds
 		autowired: false
 
 	-
@@ -224,6 +226,7 @@ services:
 		class: OriPhpstan\Nette\Component\ComponentAddsDumpRule
 		arguments:
 			guard: @orisai.nette.configurationGuard
+			existence: @orisai.nette.component.childExistence
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
 			- phpstan.rules.rule

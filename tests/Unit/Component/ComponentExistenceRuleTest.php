@@ -19,7 +19,7 @@ use function dirname;
 /**
  * @extends RuleTestCase<JudgedRule>
  */
-final class ComponentExistenceRuleTest extends RuleTestCase
+class ComponentExistenceRuleTest extends RuleTestCase
 {
 
 	use VersionGroupGate;

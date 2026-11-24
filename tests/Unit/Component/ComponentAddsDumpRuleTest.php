@@ -28,7 +28,12 @@ final class ComponentAddsDumpRuleTest extends RuleTestCase
 	protected function getRule(): Rule
 	{
 		return new JudgedRule(
-			new ComponentAddsDumpRule(TestGuard::of(self::getContainer()), true),
+			new ComponentAddsDumpRule(
+				TestGuard::of(self::getContainer()),
+				self::getContainer()->getService('orisai.nette.component.childExistence'),
+				self::createReflectionProvider(),
+				true,
+			),
 			self::getContainer()->getByType(ComponentAddsJudgementRule::class),
 		);
 	}
@@ -65,6 +70,7 @@ final class ComponentAddsDumpRuleTest extends RuleTestCase
 				],
 				["What may add 'data' to $presenter: nothing", 17],
 				['dumpComponentAdds() expects a class name and a child name as constant strings.', 18],
+				["What may add 'outside' to $adder: nothing, it is no container", 19],
 			],
 		);
 	}

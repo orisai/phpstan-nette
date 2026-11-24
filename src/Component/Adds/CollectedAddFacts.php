@@ -5,9 +5,15 @@ namespace OriPhpstan\Nette\Component\Adds;
 use PHPStan\Node\CollectedDataNode;
 use function in_array;
 use function is_array;
+use function strtolower;
 
 /**
  * @phpstan-import-type Declaration from DeclaredHierarchy
+ * @phpstan-import-type Profile from ClassProfiles
+ * @phpstan-import-type Resolved from ComponentAdds
+ * @phpstan-import-type MethodSummary from ComponentAdds
+ * @phpstan-import-type PendingProfile from ComponentAdds
+ * @phpstan-import-type SubclassProfile from ComponentAdds
  */
 // The facts of the files the run analysed as their workers collected them, typed, and those of every other first-party
 // file from the syntactic index, read on demand.
@@ -19,6 +25,23 @@ final class CollectedAddFacts implements AddFacts
 	/** @var array<string, array{string, list<Declaration>, list<list<list<string>>>}> */
 	private array $collected = [];
 
+	/** @var array<string, list<Resolved|null>> */
+	private array $resolved = [];
+
+	/** @var array<string, array<string, SubclassProfile>> */
+	private array $subclasses = [];
+
+	/** @var array<string, Profile> */
+	private array $profiles = [];
+
+	/** @var array<string, PendingProfile> */
+	private array $pending = [];
+
+	/** @var array<string, array<string, MethodSummary>> */
+	private array $methods = [];
+
+	private bool $indexed = false;
+
 	/** @var array<string, array<string, array{list<string>|string|null, bool}>> */
 	private array $types = [];
 
@@ -29,19 +52,98 @@ final class CollectedAddFacts implements AddFacts
 	{
 		$this->index = $index;
 		foreach ($node->get(TypedAddsCollector::class) as $file => $data) {
-			$this->collected[$file] = $data[0] === []
-				? ['', [], []]
-				: [$data[0][0], TypedAddsCollector::decodeDeclarations($data[0][1]), $data[0][2]];
+			if ($data[0] === []) {
+				$this->collected[$file] = ['', [], []];
+				$this->resolved[$file] = [];
+
+				continue;
+			}
+
+			[$facts, $declarations, $sites, $packed] = $data[0];
+			/** @var array{list<Resolved|null>, array<string, Profile>, array<string, SubclassProfile>} $unpacked */
+			$unpacked = Packed::unpack($packed);
+			[$resolved, $profiles, $subclasses] = $unpacked;
+			$this->collected[$file] = [$facts, TypedAddsCollector::decodeDeclarations($declarations), $sites];
+			$this->resolved[$file] = $resolved;
+			$this->subclasses[$file] = $subclasses;
+			foreach ($profiles as $class => $profile) {
+				$this->profiles[$class] ??= $profile;
+			}
 		}
 
 		foreach ($node->get(TypedAddsSiteCollector::class) as $file => $data) {
-			foreach ($data as [$key, $classes, $component]) {
+			foreach ($data as [$key, $classes, $component, $packed]) {
+				/** @var array{array<string, Profile>, array<string, array<string, MethodSummary>>} $unpacked */
+				$unpacked = $packed === '' ? [[], []] : Packed::unpack($packed);
+				[$profiles, $methods] = $unpacked;
 				$known = $this->types[$file][$key] ?? null;
 				$this->types[$file][$key] = $known === null
 					? [$classes, $component]
 					: self::joined($known, $classes, $component);
+				foreach ($profiles as $class => $profile) {
+					$this->profiles[$class] ??= $profile;
+				}
+
+				foreach ($methods as $class => $summaries) {
+					foreach ($summaries as $method => $summary) {
+						$this->methods[$class][$method] ??= $summary;
+					}
+				}
 			}
 		}
+
+		foreach ($node->get(PendingClassCollector::class) as $data) {
+			foreach ($data as [$class, $profile]) {
+				$this->pending[$class] ??= $profile;
+			}
+		}
+	}
+
+	// Whether a file no worker analysed was read from the index, whose syntax the collected data does not hash.
+	public function readIndex(): bool
+	{
+		return $this->indexed;
+	}
+
+	public function resolvedOf(string $file): ?array
+	{
+		return $this->resolved[$file] ?? null;
+	}
+
+	public function profile(string $className): ?array
+	{
+		return $this->profiles[$className] ?? null;
+	}
+
+	public function pendingProfile(string $className): ?array
+	{
+		return $this->pending[$className] ?? null;
+	}
+
+	public function methodSummary(string $className, string $method): ?array
+	{
+		return $this->methods[$className][strtolower($method)] ?? null;
+	}
+
+	public function subclassCandidates(): array
+	{
+		$candidates = [];
+		foreach ($this->entries() as $file => [, $declarations]) {
+			$collected = isset($this->collected[$file]);
+			foreach ($declarations as [$kind, $name]) {
+				if ($kind !== DeclaredHierarchy::CLASS_) {
+					continue;
+				}
+
+				if (!$collected) {
+					$candidates[] = [$name, null];
+				} elseif (isset($this->subclasses[$file][$name])) {
+					$candidates[] = [$name, $this->subclasses[$file][$name]];
+				}
+			}
+		}
+
+		return $candidates;
 	}
 
 	public function declarations(): array
@@ -97,6 +199,7 @@ final class CollectedAddFacts implements AddFacts
 					$this->entries[$file] = ['', $collected[1], $collected[0]];
 				} elseif ($entry !== null) {
 					$this->entries[$file] = $entry;
+					$this->indexed = true;
 				}
 			}
 		}

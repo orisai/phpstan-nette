@@ -137,6 +137,38 @@ final class ComponentAddIndex implements AddFacts
 		return null;
 	}
 
+	public function resolvedOf(string $file): ?array
+	{
+		return null;
+	}
+
+	public function profile(string $className): ?array
+	{
+		return null;
+	}
+
+	public function pendingProfile(string $className): ?array
+	{
+		return null;
+	}
+
+	public function methodSummary(string $className, string $method): ?array
+	{
+		return null;
+	}
+
+	public function subclassCandidates(): array
+	{
+		$candidates = [];
+		foreach ($this->declarations() as [$kind, $name]) {
+			if ($kind === DeclaredHierarchy::CLASS_) {
+				$candidates[] = [$name, null];
+			}
+		}
+
+		return $candidates;
+	}
+
 	// The entry of every first-party file in the order of their paths, null for a file given, read on demand otherwise
 	// and kept for later runs.
 

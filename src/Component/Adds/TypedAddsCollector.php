@@ -8,6 +8,7 @@ use PHPStan\Cache\Cache;
 use PHPStan\Collectors\Collector;
 use PHPStan\Node\FileNode;
 use PHPStan\Php\PhpVersion;
+use function array_keys;
 use function explode;
 use function implode;
 use function in_array;
@@ -20,10 +21,13 @@ use function strtolower;
 use function substr;
 
 /**
- * @phpstan-type FileAdds array{string, string, list<list<list<string>>>}|array{}
+ * @phpstan-type FileAdds array{string, string, list<list<list<string>>>, string}|array{}
  * @phpstan-type Extracted array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>}
  * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type Declaration from DeclaredHierarchy
+ * @phpstan-import-type Profile from ClassProfiles
+ * @phpstan-import-type Resolved from ComponentAdds
+ * @phpstan-import-type SubclassProfile from ComponentAdds
  *
  * @implements Collector<FileNode, FileAdds>
  */
@@ -53,6 +57,9 @@ final class TypedAddsCollector implements Collector
 
 	/** @var array<string, bool> */
 	private array $verdicts = [];
+
+	/** @var array<string, array{Resolved|null, array<string, Profile>}> */
+	private array $resolutions = [];
 
 	public function __construct(
 		TypedAddSites $sites,
@@ -90,17 +97,50 @@ final class TypedAddsCollector implements Collector
 		$local = $this->local ??= $this->adds->local();
 		$kept = [];
 		$keptSites = [];
+		$resolved = [];
+		$profiles = [];
+		$methods = [];
 		$called = [];
+		$untyped = [[[ComponentAdds::UNTYPED_RECEIVER, null]], [[ComponentAdds::OBJECT_RECEIVER, null]]];
 		foreach ($adds as $at => $data) {
 			$add = ComponentAdd::fromArray($file, $data);
-			$key = serialize($data) . isset($widening[$at]);
-			if (!($this->verdicts[$key] ??= $local->mayGiveReason($add, isset($widening[$at])))) {
+			$key = serialize($data);
+			if (!($this->verdicts[$key . isset($widening[$at])] ??= $local->mayGiveReason(
+				$add,
+				isset($widening[$at]),
+			))) {
+				continue;
+			}
+
+			if (!isset($this->resolutions[$key])) {
+				$factProfiles = [];
+				$this->resolutions[$key] = [$local->resolvedOf($add, $factProfiles), $factProfiles];
+			}
+
+			[$resolution, $factProfiles] = $this->resolutions[$key];
+			if ($resolution !== null && ComponentAdds::reachesNoContainer($add, $resolution, $factProfiles)) {
 				continue;
 			}
 
 			$kept[] = $data;
 			$keptSites[] = $sites[$at];
+			$resolved[] = $resolution;
+			$profiles += $factProfiles;
 			$callee = $add->getCallee();
+			if (
+				$resolution !== null
+				&& ($callee[0] ?? '') === 'method'
+				&& in_array($resolution[5], $untyped, true)
+			) {
+				foreach ($sites[$at] as $site) {
+					foreach ($site as $siteKey) {
+						if ($siteKey[0] === 'c') {
+							$methods[substr($siteKey, 1)][] = $callee[1];
+						}
+					}
+				}
+			}
+
 			if ($add->getClass() !== null && ($callee[0] ?? '') === 'method' && ($callee[2] ?? '') === 'this') {
 				$called[strtolower($add->getClass())][] = strtolower($callee[1]);
 			} elseif ($add->getClass() !== null && ($callee[0] ?? '') === 'static') {
@@ -108,9 +148,17 @@ final class TypedAddsCollector implements Collector
 			}
 		}
 
-		$this->sites->expect($file, $keptSites);
+		$this->sites->expect($file, $keptSites, $methods, array_keys($profiles));
 		if ($kept === [] && $declarations === []) {
 			return [];
+		}
+
+		$subclasses = [];
+		foreach ($declarations as [$kind, $name]) {
+			$subclass = $kind === DeclaredHierarchy::CLASS_ ? $local->subclassProfile($name) : null;
+			if ($subclass !== null) {
+				$subclasses[$name] = $subclass;
+			}
 		}
 
 		foreach ($declarations as $index => $declaration) {
@@ -129,7 +177,12 @@ final class TypedAddsCollector implements Collector
 
 		$facts = $kept === [] ? '' : ComponentAddIndex::encode($kept);
 
-		return [$facts, self::encodeDeclarations($declarations), $keptSites];
+		return [
+			$facts,
+			self::encodeDeclarations($declarations),
+			$keptSites,
+			Packed::pack([$resolved, $profiles, $subclasses]),
+		];
 	}
 
 	/**

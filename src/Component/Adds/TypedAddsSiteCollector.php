@@ -6,20 +6,45 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
+use PHPStan\Reflection\ReflectionProvider;
+use function is_array;
+use function strtolower;
 
 /**
- * @implements Collector<Expr, array{string, list<string>|string|null, bool}>
+ * @phpstan-import-type Profile from ClassProfiles
+ * @phpstan-import-type MethodSummary from ComponentAdds
+ *
+ * @implements Collector<Expr, array{string, list<string>|string|null, bool, string}>
  */
 final class TypedAddsSiteCollector implements Collector
 {
 
 	private TypedAddSites $sites;
 
+	private ComponentAdds $adds;
+
+	private ReflectionProvider $reflectionProvider;
+
 	private bool $enabled;
 
-	public function __construct(TypedAddSites $sites, bool $enabled)
+	private ?ComponentAdds $local = null;
+
+	/** @var array<string, Profile> */
+	private array $profiles = [];
+
+	/** @var array<string, array<string, MethodSummary>> */
+	private array $summaries = [];
+
+	public function __construct(
+		TypedAddSites $sites,
+		ComponentAdds $adds,
+		ReflectionProvider $reflectionProvider,
+		bool $enabled
+	)
 	{
 		$this->sites = $sites;
+		$this->adds = $adds;
+		$this->reflectionProvider = $reflectionProvider;
 		$this->enabled = $enabled;
 	}
 
@@ -30,7 +55,7 @@ final class TypedAddsSiteCollector implements Collector
 
 	/**
 	 * @param Expr $node
-	 * @return array{string, list<string>|string|null, bool}|null
+	 * @return array{string, list<string>|string|null, bool, string}|null
 	 */
 	public function processNode(Node $node, Scope $scope): ?array
 	{
@@ -44,8 +69,62 @@ final class TypedAddsSiteCollector implements Collector
 		}
 
 		$type = $scope->getType($node);
+		$classes = TypedAddSites::describe($node, $type, $scope);
+		$profiles = [];
+		$summaries = [];
+		foreach (is_array($classes) ? $classes : [] as $class) {
+			foreach ($this->sites->methodsAt($key) as $method) {
+				$summary = $this->summaries[$class][strtolower($method)] ??= $this->summaryOf($class, $method);
+				$summaries[$class][strtolower($method)] = $summary;
+			}
+		}
 
-		return [$key, TypedAddSites::describe($node, $type, $scope), TypedAddSites::mayBeComponent($type)];
+		foreach ($summaries as $methods) {
+			foreach ($methods as $summary) {
+				foreach ($summary as [, $parameters]) {
+					foreach ($parameters ?? [] as [, , , $accepts]) {
+						foreach (is_array($accepts) ? $accepts : [] as $class) {
+							$this->profile($class, $profiles);
+						}
+					}
+				}
+			}
+		}
+
+		foreach (is_array($classes) ? $classes : [] as $class) {
+			$this->profile($class, $profiles);
+		}
+
+		return [
+			$key,
+			$classes,
+			TypedAddSites::mayBeComponent($type),
+			$profiles === [] && $summaries === [] ? '' : Packed::pack([$profiles, $summaries]),
+		];
+	}
+
+	/**
+	 * @param array<string, Profile> $profiles
+	 */
+	private function profile(string $className, array &$profiles): void
+	{
+		if ($this->sites->profiles($className)) {
+			$profiles[$className] = $this->profiles[$className] ??= ClassProfiles::of(
+				$this->reflectionProvider,
+				$className,
+			);
+		}
+	}
+
+	/**
+	 * @return MethodSummary
+	 */
+	private function summaryOf(string $className, string $method): array
+	{
+		$this->local ??= $this->adds->local();
+		$profiles = [];
+
+		return $this->local->methodSummary($className, $method, $profiles);
 	}
 
 }

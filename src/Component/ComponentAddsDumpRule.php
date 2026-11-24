@@ -2,12 +2,15 @@
 
 namespace OriPhpstan\Nette\Component;
 
+use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
+use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -27,11 +30,22 @@ final class ComponentAddsDumpRule implements Rule
 
 	private const FUNCTION = 'oriphpstan\nette\component\testing\dumpcomponentadds';
 
+	private ChildExistence $existence;
+
+	private ReflectionProvider $reflectionProvider;
+
 	private bool $enabled;
 
-	public function __construct(ConfigurationGuard $guard, bool $enabled)
+	public function __construct(
+		ConfigurationGuard $guard,
+		ChildExistence $existence,
+		ReflectionProvider $reflectionProvider,
+		bool $enabled
+	)
 	{
 		$guard->validate();
+		$this->existence = $existence;
+		$this->reflectionProvider = $reflectionProvider;
 		$this->enabled = $enabled;
 	}
 
@@ -64,6 +78,24 @@ final class ComponentAddsDumpRule implements Rule
 			];
 		}
 
+		$class = $classes[0]->getValue();
+		if (
+			$this->reflectionProvider->hasClass($class)
+			&& !$this->reflectionProvider->getClass($class)->is(IContainer::class)
+		) {
+			return [
+				RuleErrorBuilder::message(sprintf(
+					"What may add '%s' to %s: nothing, it is no container",
+					$names[0]->getValue(),
+					$class,
+				))
+					->nonIgnorable()
+					->identifier('orisai.nette.component.addsDump')
+					->build(),
+			];
+		}
+
+		$this->existence->profile($class, $scope);
 		$scope->emitCollectedData(
 			PendingExistenceCollector::class,
 			[ExistencePendingJudgement::DUMP, $names[0]->getValue(), $classes[0]->getValue(), $node->getStartLine(), []],

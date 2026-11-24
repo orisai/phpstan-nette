@@ -4,6 +4,11 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 /**
  * @phpstan-import-type Declaration from DeclaredHierarchy
+ * @phpstan-import-type Profile from ClassProfiles
+ * @phpstan-import-type Resolved from ComponentAdds
+ * @phpstan-import-type MethodSummary from ComponentAdds
+ * @phpstan-import-type PendingProfile from ComponentAdds
+ * @phpstan-import-type SubclassProfile from ComponentAdds
  */
 // The facts ComponentAdds judges, per first-party file in the order of their paths: syntactic, and for a file a worker
 // analysed, refined by the types the analysis gave the expressions they were read from.
@@ -33,6 +38,37 @@ interface AddFacts
 	 * @return array{list<string>|string|null, bool}|null
 	 */
 	public function typeAt(string $file, string $key): ?array;
+
+	// What the worker of a file resolved of each of its facts (null for a fact it left to the end of the run), null for
+	// a file no worker analysed.
+
+	/**
+	 * @return list<Resolved|null>|null
+	 */
+	public function resolvedOf(string $file): ?array;
+
+	/**
+	 * @return Profile|null
+	 */
+	public function profile(string $className): ?array;
+
+	/**
+	 * @return PendingProfile|null
+	 */
+	public function pendingProfile(string $className): ?array;
+
+	/**
+	 * @return MethodSummary|null
+	 */
+	public function methodSummary(string $className, string $method): ?array;
+
+	// The classes the files declare in the order of their paths, each with what a worker read of it where it may be a
+	// subclass of a container, null where no worker read its file.
+
+	/**
+	 * @return list<array{string, SubclassProfile|null}>
+	 */
+	public function subclassCandidates(): array;
 
 	public function release(): void;
 

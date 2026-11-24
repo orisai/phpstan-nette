@@ -16,6 +16,7 @@ final class AddsDump
 		dumpComponentAdds(OutsideAddedPresenter::class, 'either');
 		dumpComponentAdds(OutsideAddedPresenter::class, 'data');
 		dumpComponentAdds(OutsideAddedPresenter::class, $name);
+		dumpComponentAdds(OutsideAdder::class, 'outside');
 	}
 
 }
