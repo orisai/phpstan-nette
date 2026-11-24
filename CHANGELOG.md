@@ -73,6 +73,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   findings of forms share the identifiers (`orisai.nette.component.noSuchComponent`,
   `orisai.nette.component.possiblyNoSuchComponent`, `orisai.nette.component.constantExistenceCheck`,
   `orisai.nette.component.shapeInvalidComponentName`)
+- Components: what first-party code may add to a component is judged at the end of the run, over the facts of every
+  analysed file typed by PHPStan (the others' from their syntax), so an add appearing elsewhere does not re-analyse
+  the reading file; an untyped value outside component context is no container, and a call on an untyped receiver
+  counts only where the class has the method
 - Components: a direct call of a `createComponent<Name>()` factory, which creates a component its container does not
   hold while a read of the component creates another one, is reported (`orisai.nette.component.directFactoryCall`);
   the attachment trace keeps the object such a call returns apart from the one a later read creates
@@ -145,6 +149,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- Components: the syntactic facts of outside adds keep at most 16 origins per value, which shrinks the cached
+  facts of a file reassigning a value in a loop of calls (183 MB to 2.3 MB on the library's own sources)
 - Components: the attachment domain reads nette/forms from the tested model (`Component\Model\FormFactories`) as the
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a

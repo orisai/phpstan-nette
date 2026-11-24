@@ -166,23 +166,16 @@ Next, in order:
     (under Tracing), would name the objects passed. An object reaching unread code through an array or another
     object's property, a by-reference write and reflection-free dynamic invocations beyond `Closure`/`Reflection*` are
     not followed; a path of more than one name and an anonymous class keep the open answer;
-  - *outside adds, the openers of a consumer application* (2026-11-24, `dumpComponentAdds()`'s `allReasons()` over its
-    2,949 files, in a project): a read of a name the class has no factory for and the constructor does not add
-    (`regzecForm` on a presenter, three others alike) is never certain, because 3,448 sites (1,302 distinct tips) may
-    add any name to any object; 3,438 of them are the same for every class. The value filter removes 76 (175 adds
-    → 98); every hand stays. What is left, by the fix that would remove it: 1,856 are the top level of legacy scripts
-    (`content/`) that `include` other files, so every variable is unknown and a call on one hands another — not
-    knowable syntactically, a decision to make (treat a script's variables as the including code leaves them?);
-    1,092 hand a value whose declared type is `mixed` (an untyped return, property or array element, an untyped
-    parameter) to vendor code accepting `mixed` (PHPUnit's assertions 610, Dibi's fluent 277, …), and 349 are a call
-    on, or an add to, a receiver the index types as `mixed` — both need the value typed (PHPStan's scope at
-    extraction, or a cheaper typed-local pass); 69 are dynamic calls (genuinely possible); 6 are adds to a parameter
-    of a container type (a call index).
-  - *outside adds, cost*: the read-ahead pass extracts the facts in the coordinator, one file after another (about
-    0.3 s of an empty-cache analysis of `tests/Unit`, under 2 s for 2,960 files of a consumer application); a worker's
-    first judgement loads the one entry and hashes every file; a judgement of a class many first-party classes extend
-    with factories (a base container) reflects each of them, and a hand whose value may be an object types it through
-    reflection of its owner, as the first version did ([component.md](component.md#outside-adds));
+  - *outside adds, the openers of a consumer application* (2026-11-24, syntactic tier alone over its files, in a
+    project): with the rules for untyped values ([component.md](component.md#untyped-values-outside-components-ruling-2026-11-24))
+    the 3,372 sites of a pair are 120 (106 distinct tips) for the three presenter pairs and 111 for the control pair.
+    What stays: hands of `getByType()`/`getService()` results (`object`, a wide declared type) in tests to PHPUnit and
+    to dynamic calls, which PHPStan types as the service class (the typed tier); `mixed` values of component classes
+    (a property of the presenter, `getHttpData()`), typed by PHPStan too; dynamic calls (`$factory(...)`) handed a
+    component; adds under a non-literal name to a declared `Container`/`Component` parameter (a call index); a few
+    `Reflection*` hands. The typed tier's effect on the application is measured by a real run;
+  - *outside adds, the end-of-run judgement*: with PHPStan's `reuseCollectedDataRuleErrors` toggle the files judged
+    from the index declare no value dependency; a trait's body is never refined by types;
   - *constant existence checks*: a joined `isset($this['a']['b'])` is answered only when the outer hop is certain;
   - *forms on the tree*: the Forms shape decides inside forms (an unguarded literal name on an open shape is the
     possibly tier everywhere since 2026-11-23); its presence is not the tree's yet;
@@ -203,10 +196,7 @@ Next, in order:
     PHPDoc type a declaration reads from a file other than its class's hierarchy and type alias imports (a constant's
     value, a type the configuration defines is salted) is not one of them.
 - **Values the coordinator recomputes on a fully warm run.** PHPStan re-asks every value a kept result recorded before
-  it forks. `ComponentAddValues` reflects the class judged, its candidate subclasses and the classes the facts name on
-  every such run: on the generated application measured in tracing.md (15 judged reads) 47 ms before the appends' classes were kept and
-  91–106 ms after, as the reflection the event values used to do no longer warms it; keeping the answer would need its
-  dependencies over the whole adds index. The DI bridge reads each compiled container once per process (about 8 ms for
+  it forks. The DI bridge reads each compiled container once per process (about 8 ms for
   the four containers of a consumer application) and reflects the few classes its setups append to. Neither is kept.
 
 - **Per-field presence carried by a value** (design note for ruling R3 2026-11-22, open; also wanted by another

@@ -255,13 +255,12 @@ or a reference makes it unknown. It also keeps every argument that may be an obj
 (and, for a constructor, the names the call's arguments spell), and the classes, interfaces and traits the file declares
 with the supertypes and traits they name and the methods they declare. A fact equal to an earlier one of the file is
 kept once (the line is not part of a fact). Each body is walked once for what it assigns and what may set its variables,
-so a script of thousands of element writes costs as much as its parse, not its square. The read-ahead pass hands it
-every first-party file (`ComponentAddsReader`, a `Support\FirstPartyFileReader`) and then tells it every file was read
-(`finish()`): the facts are written to one entry of PHPStan's cache directory, each file's under its content hash
-(`ComponentAddIndex::FORMAT_VERSION` and the PHP version salt it), as JSON with a run of facts of one class and member
-under one head (a file spelling a name that is not valid UTF-8 serialised). A file the pass did not read (one of another
-extension) is extracted by the first process needing it, and every process checks each file's hash, so an edited file is
-read again wherever it is asked.
+so a script of thousands of element writes costs as much as its parse, not its square. A file a run analyses is
+extracted by its worker from the syntax tree PHPStan parsed ([below](#judged-at-the-end-of-the-run)); every other file
+is extracted at the end of the run when a judgement needs it, and kept in one entry of PHPStan's cache directory, each
+file's under its content hash (`ComponentAddIndex::FORMAT_VERSION` and the PHP version salt it), as JSON with a run of
+facts of one class and member under one head (a file spelling a name that is not valid UTF-8 serialised), so an edited
+file is read again.
 
 `ComponentAdds` answers, for a class C and a name N, what may add N to an object that may be of C after its
 constructor, resolving the facts on demand through reflection (declared types, PHPDoc included) and, for a child of
@@ -307,12 +306,72 @@ The rule asks it where the tree's only reason is `LATER` (`ChildAnswer::getPrese
 found, the presence is the one the constructor leaves, and the subclass reason stays only for a class that is not final
 in a library (`Support\PackageType`, following the ruling on uncalled public methods: in a project nothing outside
 first-party code can extend the class); something found, the tip names up to three (class and method, or a function's or
-script's file) and "others". An anonymous class is not asked: it is known only where its declaration is analysed, not in
-the coordinator validating the result cache, so its value would differ there. The answer is a value
-(`ComponentAddValues`, a `ResultCacheValueExtension` keyed by class and name, valued by the reasons shown and the
-package type): an add appearing in a file the reading file never read (a new file or an edit of one the index keeps),
-its removal, or a subclass declaring the factory re-analyses the reading file (`ComponentAddsInvalidationTest`, cold
-equals warm).
+script's file) and "others". An anonymous class is not asked: it is known only where its declaration is analysed, not at
+the end of the run.
+
+#### Judged at the end of the run
+
+Such a read depends on every file, so it is not judged in the analysis of the file holding it (ruling 2026-11-24). The
+existence rules (`ComponentExistenceRule`, `TemplateComponentExistenceRule`, and `dumpComponentAdds()`) emit it as a
+pending entry (`PendingExistenceCollector`, `PendingTemplateExistenceCollector`: what is read or checked, the name, the
+class or type named in the message, the line, the tree's partial answer of each class or renderer, `ChildExistence::partial()`,
+and for a template the provenance tip of the line); a finding that does not depend on the adds stays in the analysis.
+`ComponentAddsJudgementRule`, a `CollectedDataNode` rule, runs in the coordinator over the cached and the fresh data of
+every run and judges each pending entry through the area's `Component\Tree\PendingJudgement` (tag
+`orisai.nette.component.pendingJudgement`), with the same verdicts the analysis uses (`ExistenceVerdict`,
+`TemplateExistenceVerdict`), joined per renderer and deduplicated by file, line, variable and name, in file and line
+order. The facts it judges (`CollectedAddFacts`) are, for every file the run analysed, what its worker read
+(`TypedAddsCollector`: the syntactic facts of the file's own syntax tree, no second parse, with the position of each
+expression a fact was read from) refined by the types PHPStan gave those expressions (`TypedAddsSiteCollector`), and for
+every other first-party file the syntactic facts of the index, read on demand and kept per content hash
+(`ComponentAddIndex::entriesExcept()`; the read-ahead pass is gone). A reading file is therefore not analysed again when
+an add appears, changes or goes away elsewhere: its entry comes from the result cache and is judged anew
+(`ComponentAddsInvalidationTest`); `ComponentAddValues` is deleted. The tree's answer still depends on the files it read
+(`ComponentTreeValueExtension`). Line ignores, `ignoreErrors` and baselines apply to these findings as to any
+(`ComponentAddsJudgementSpawnTest`).
+
+A type refines a fact only by removing it: a site counts where its syntax counts and its type does not exclude it — a
+receiver or handed value PHPStan types as classes none of which may be the class, a written value that cannot be an
+`IComponent`; a call on a receiver the syntax cannot type runs the methods of the classes PHPStan types it as. Typed
+facts are a subset of the syntactic ones by construction (`TypedAddsParityTest` lists what the types remove), so a run
+of some files only is never more certain than a run of all. A body reaching its variables in a way PHPStan does not
+model (`extract()`, a variable variable, `eval()`, `parse_str()` without a target, `get_defined_vars()`, and in a
+function-like an `include`) keeps its syntactic facts unrefined (`UntypedScope`); the top level of a script is refined,
+the types PHPStan gives its variables, `@var` included, being trusted (ruling 2026-11-24). A trait's body is never
+refined: PHPStan analyses it in the classes using it and keys the data by the trait's file.
+
+#### Untyped values outside components (ruling 2026-11-24)
+
+Like closed shapes, an add made through a value the analysis has no reason to connect with components is not counted;
+code doing that gets a false "does not exist" and must type the value. Both tiers apply the same rules
+(`ComponentAdds`), the syntactic one more conservatively where it cannot tell:
+
+1. A receiver or handed value whose type may be the class — a declared type related to it, `$this` of its hierarchy,
+   `new` of it, a union with one — counts as before; so do wide declared types that are not `mixed` (`IContainer`,
+   `IComponent`, `object`, `ArrayAccess`).
+2. An untyped (`mixed`) value counts only in component context: produced by a call, a property or an element of a
+   receiver typed as an `IComponent` (`$this->getComponent($n)`, a `mixed` getter of a control), or — in the
+   syntactic tier, which cannot tell where a value it cannot follow comes from — inside a method of a component class.
+   A `mixed` parameter of a service, a variable of a legacy script (`$db->query($sql, $params)`), a database row is no
+   container: it is no receiver of an add and handing it to unread code opens nothing. The typed tier leaves a
+   variable holding `mixed` to the syntax, which follows its assignments.
+3. A call on an untyped receiver is relevant to the class only where both hold: the receiver has component context
+   and the class has the method (or `__call()`); it is then judged as a call of the class's own method (its body if
+   first-party, the vendor rules otherwise). A dynamic call stays a reason (its method is not known).
+4. An element write on an untyped receiver follows rule 2 for the receiver; the value filter stays.
+
+Pinned in both tiers by `TypedAddsParityTest` (`Doubles/Component/TypedAdds`) and `ComponentAddsReasonsSpawnTest`. A
+value reassigned in a loop of calls keeps at most 16 origins (`ComponentAddExtractor::MAX_ORIGINS`), beyond which it is
+unknown: the facts of the library's own `src/` were 183 MB before, 2.3 MB after.
+
+#### Soundness
+
+A finding is certain only where no fact of either tier gives a reason and the tree's presence, were the map closed
+after the constructor, is that no path holds the child. A run of some files judges the others from their syntax, which
+gives a superset of their typed reasons: it is never wrong, at most less certain than a run of all. A run with internal
+errors skips `CollectedDataNode` rules, so these findings are missing from a run that already failed. With PHPStan's
+`reuseCollectedDataRuleErrors` toggle (off by default) the judgement may be reused while the collected data is
+unchanged; the files judged from the index then declare no value dependency, a gap left open.
 
 `constantExistenceCheck` follows: `isset($this['nope'])` where nothing can add `nope` never holds.
 
@@ -385,8 +444,8 @@ type each of them is (not reassigned in the template) and not nullable.
   (`orisai.nette.latteForms.unknownForm`, `unknownControl`, …). A `{form x}` naming a child no renderer holds is
   reported by neither bridge: nette/forms 3.3's `{form scope x}` nested in another form reads a container of the outer
   form, and it compiles to the same `Helpers::form('x')` as an opener reading the control's child.
-- Each renderer's answer declares its read files (`ComponentTreeValueExtension`) and outside adds
-  (`ComponentAddValues`) to the template's scope, as a PHP read does; the renderer set is the template's discovery
+- Each renderer's answer declares its read files (`ComponentTreeValueExtension`) to the template's scope, and a read
+  the outside adds decide is judged at the end of the run ([above](#judged-at-the-end-of-the-run)), as a PHP read is; the renderer set is the template's discovery
   records (`LatteTemplateValueExtension`), so a factory added to one renderer in another file re-analyses the template
   (`TemplateComponentReadsTest`).
 
