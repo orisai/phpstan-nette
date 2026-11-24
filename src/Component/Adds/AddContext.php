@@ -34,6 +34,8 @@ final class AddContext
 
 	private bool $static;
 
+	private bool $typed;
+
 	/**
 	 * @param array<Node> $statements
 	 */
@@ -44,7 +46,8 @@ final class AddContext
 		string $member,
 		?FunctionLike $function,
 		array $statements,
-		bool $static = false
+		bool $static = false,
+		bool $typed = true
 	)
 	{
 		$this->class = $class;
@@ -54,20 +57,36 @@ final class AddContext
 		$this->function = $function;
 		$this->statements = $statements;
 		$this->static = $static;
+		$this->typed = $typed;
 	}
 
 	/**
 	 * @param array<Node> $statements
 	 */
-	public function entering(string $member, FunctionLike $function, array $statements, bool $static = false): self
+	public function entering(
+		string $member,
+		FunctionLike $function,
+		array $statements,
+		bool $static = false,
+		bool $typed = true
+	): self
 	{
-		return new self($this->class, $this->inClass, $this->trait, $member, $function, $statements, $static);
+		return new self(
+			$this->class,
+			$this->inClass,
+			$this->trait,
+			$member,
+			$function,
+			$statements,
+			$static,
+			$typed && !$this->trait,
+		);
 	}
 
 	/**
 	 * @param array<Node> $statements
 	 */
-	public function enteringClosure(FunctionLike $function, array $statements, bool $static): self
+	public function enteringClosure(FunctionLike $function, array $statements, bool $static, bool $typed = true): self
 	{
 		return new self(
 			$this->class,
@@ -77,7 +96,15 @@ final class AddContext
 			$function,
 			$statements,
 			$static || $this->static,
+			$typed && $this->typed,
 		);
+	}
+
+	// Whether PHPStan's types of the context's expressions may refine its facts: not in a trait, whose body is analysed
+	// in the classes using it, nor in a body reaching its variables in a way PHPStan does not model.
+	public function isTyped(): bool
+	{
+		return $this->typed;
 	}
 
 	public function getClass(): ?string

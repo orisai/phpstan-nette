@@ -1,0 +1,12 @@
+parameters:
+	customRulesetUsed: true
+	orisai:
+		nette:
+			packageType: project
+	bootstrapFiles:
+		- ../../../tests/autoload.php
+	paths:
+		- ../../Doubles/Component/TypedAdds
+
+includes:
+	- ../../../extension.neon

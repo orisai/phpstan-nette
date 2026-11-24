@@ -12,8 +12,8 @@ use function strpos;
 // What may add a child to an object of a class, in a project: an add or a hand-over counts only where the receiver or
 // the handed value may be of the class by its type, typed to the end of a call chain and through several assignments
 // (Chained, Assigned, a static property and a list of numbers included); a nette/* method adds nothing (Flashed); a constructor's parameter is what its calls pass (Passed,
-// not Unpassed); a value of a declared type that may be the class (Handed) and an untyped one handed to unread code
-// count.
+// not Unpassed); a value of a declared type that may be the class (Handed) counts, an untyped one of a class that is no
+// component handed to unread code does not (ReasonUser::untyped(), ruling of 2026-11-24).
 final class ComponentAddsReasonsSpawnTest extends BaseTestCase
 {
 
@@ -168,24 +168,26 @@ PHP);
 		}
 
 		$sheet = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet::setValue()';
-		$untyped = "ReasonUser::untyped() hands it to $sheet, which the analysis does not read";
 		$open = 'The container may hold children the analysis does not name: ';
 		$check = " Check isset(\$container['outside']) before reading it.";
 		$possibly = static fn (string $presenter, string $reasons): string => "{$presenter}Presenter.php:8 Component"
 			. " 'outside' may not exist on {$presenter}Presenter. | $open$reasons.$check";
+		$certain = static fn (string $presenter): string => "{$presenter}Presenter.php:8 Component 'outside' does not"
+			. " exist on {$presenter}Presenter. | No path holds it here, and {$presenter}Presenter declares no"
+			. ' createComponentOutside().';
 		self::assertSame(
 			[
-				$possibly('Assigned', $untyped),
-				$possibly('Chained', $untyped),
-				$possibly('Flashed', $untyped),
-				$possibly('Handed', "ReasonUser::handed() hands it to $sheet, which the analysis does not read; $untyped"),
+				$certain('Assigned'),
+				$certain('Chained'),
+				$certain('Flashed'),
+				$possibly('Handed', "ReasonUser::handed() hands it to $sheet, which the analysis does not read"),
 				$possibly(
 					'Passed',
 					'ReasonGrid::__construct() hands it to Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorGrid'
-						. "::__construct(), which the analysis does not read; $untyped",
+						. '::__construct(), which the analysis does not read',
 				),
-				$possibly('Unpassed', $untyped),
-				$possibly('Untyped', $untyped),
+				$certain('Unpassed'),
+				$certain('Untyped'),
 			],
 			$findings,
 		);

@@ -82,10 +82,14 @@ final class ComponentAddExtractor
 
 	private const MAX_ORIGIN = 32;
 
+	// The origins a value may have; beyond them it is unknown, which keeps a value reassigned in a loop of calls from
+	// growing a set of chains of every length.
+	private const MAX_ORIGINS = 16;
+
 	/** @var list<AddData> */
 	private array $adds = [];
 
-	/** @var array<string, true> */
+	/** @var array<string, int> */
 	private array $seen = [];
 
 	/** @var list<Declaration> */
@@ -100,11 +104,19 @@ final class ComponentAddExtractor
 	/** @var array<int, true> */
 	private array $targets = [];
 
+	private bool $siting = false;
+
+	/** @var list<list<list<string>>> */
+	private array $sites = [];
+
+	// With sites, also the positions of the expressions each fact was read from, where PHPStan's types of them may
+	// refine it (TypedAddSites).
+
 	/**
 	 * @param array<Node> $ast
-	 * @return array{list<AddData>, list<Declaration>}
+	 * @return array{list<AddData>, list<Declaration>, list<list<list<string>>>}
 	 */
-	public function extract(array $ast): array
+	public function extract(array $ast, bool $sites = false): array
 	{
 		$this->adds = [];
 		$this->seen = [];
@@ -112,9 +124,23 @@ final class ComponentAddExtractor
 		$this->memo = new SplObjectStorage();
 		$this->variables = [];
 		$this->targets = [];
-		$this->walk($ast, new AddContext(null, false, false, '{main}', null, $ast));
+		$this->siting = $sites;
+		$this->sites = [];
+		$this->walk(
+			$ast,
+			new AddContext(
+				null,
+				false,
+				false,
+				'{main}',
+				null,
+				$ast,
+				false,
+				$sites && UntypedScope::isTypedScript($ast),
+			),
+		);
 
-		return [$this->adds, $this->declarations];
+		return [$this->adds, $this->declarations, $this->sites];
 	}
 
 	/**
@@ -139,7 +165,13 @@ final class ComponentAddExtractor
 
 			$context = new AddContext($name, true, $node instanceof Trait_, '{class}', null, []);
 		} elseif ($node instanceof ClassMethod) {
-			$context = $context->entering($node->name->toString(), $node, $node->stmts ?? []);
+			$context = $context->entering(
+				$node->name->toString(),
+				$node,
+				$node->stmts ?? [],
+				false,
+				$this->siting && UntypedScope::isTypedBody($node->stmts ?? []),
+			);
 		} elseif ($node instanceof Function_) {
 			$context = new AddContext(
 				null,
@@ -148,12 +180,15 @@ final class ComponentAddExtractor
 				$node->namespacedName !== null ? $node->namespacedName->toString() : $node->name->toString(),
 				$node,
 				$node->stmts,
+				false,
+				$this->siting && UntypedScope::isTypedBody($node->stmts),
 			);
 		} elseif ($node instanceof Closure || $node instanceof ArrowFunction) {
 			$context = $context->enteringClosure(
 				$node,
 				$node instanceof Closure ? $node->stmts : [$node->expr],
 				$node->static,
+				UntypedScope::isTypedBody($node instanceof Closure ? $node->stmts : [$node->expr]),
 			);
 		}
 
@@ -261,13 +296,13 @@ final class ComponentAddExtractor
 		if ($node instanceof StaticCall && $node->class instanceof Name && $node->name instanceof Identifier) {
 			$method = $node->name->toLowerString();
 			if ($method === 'addcomponent' || $method === 'offsetset') {
-				$this->componentCall($node, $method, [$context->thisOrigin()], $context);
+				$this->componentCall($node, $method, [$context->thisOrigin()], $context, null);
 			}
 		}
 
 		if ($node instanceof Array_ && !isset($this->targets[spl_object_id($node)]) && self::isCallableArray($node)) {
 			$items = $node->items;
-			$this->add($context, $this->origins($items[0]->value, $context, 0), null);
+			$this->add($context, $this->origins($items[0]->value, $context, 0), null, [], ['r' => $items[0]->value]);
 
 			return;
 		}
@@ -285,6 +320,7 @@ final class ComponentAddExtractor
 					? ['static', $node->class->toString(), $node->name->toString()]
 					: ['dynamic'],
 				self::arguments($node),
+				null,
 			);
 
 			return;
@@ -295,6 +331,7 @@ final class ComponentAddExtractor
 				$context,
 				$node->name instanceof Name ? ['func', self::functionName($node->name)] : ['dynamic'],
 				self::arguments($node),
+				null,
 			);
 
 			return;
@@ -305,6 +342,7 @@ final class ComponentAddExtractor
 				$context,
 				$node->class instanceof Name ? ['new', $node->class->toString()] : ['dynamic'],
 				self::arguments($node),
+				null,
 			);
 		}
 	}
@@ -315,15 +353,15 @@ final class ComponentAddExtractor
 	private function methodCall(Expr $call, AddContext $context): void
 	{
 		if (!$call->name instanceof Identifier) {
-			$this->add($context, $this->origins($call->var, $context, 0), null);
-			$this->handed($context, ['dynamic'], self::arguments($call));
+			$this->add($context, $this->origins($call->var, $context, 0), null, [], ['r' => $call->var]);
+			$this->handed($context, ['dynamic'], self::arguments($call), null);
 
 			return;
 		}
 
 		$method = strtolower($call->name->toString());
 		if ($method === 'addcomponent' || $method === 'offsetset') {
-			$this->componentCall($call, $method, $this->origins($call->var, $context, 0), $context);
+			$this->componentCall($call, $method, $this->origins($call->var, $context, 0), $context, $call->var);
 
 			return;
 		}
@@ -332,6 +370,7 @@ final class ComponentAddExtractor
 			$context,
 			['method', $call->name->toString(), ...self::first($this->origins($call->var, $context, 0))],
 			self::arguments($call),
+			$call->var,
 		);
 	}
 
@@ -371,7 +410,13 @@ final class ComponentAddExtractor
 	/**
 	 * @param list<list<string>> $receiver
 	 */
-	private function componentCall(CallLike $call, string $method, array $receiver, AddContext $context): void
+	private function componentCall(
+		CallLike $call,
+		string $method,
+		array $receiver,
+		AddContext $context,
+		?Expr $receiverExpr
+	): void
 	{
 		$args = self::arguments($call);
 		$name = $method === 'addcomponent'
@@ -386,6 +431,7 @@ final class ComponentAddExtractor
 			$receiver,
 			$name === null ? null : self::nameOf($name),
 			$value === null ? [] : $this->valueClasses($value, $context, 0),
+			['r' => $receiverExpr, 'v' => $value],
 		);
 	}
 
@@ -396,6 +442,7 @@ final class ComponentAddExtractor
 			$this->origins($target->var, $context, 0),
 			$target->dim === null ? null : self::nameOf($target->dim),
 			$value === null ? [] : $this->valueClasses($value, $context, 0),
+			['r' => $target->var, 'v' => $value],
 		);
 	}
 
@@ -626,8 +673,9 @@ final class ComponentAddExtractor
 	 * @param list<list<string>> $receiver
 	 * @param list<string>|null $name
 	 * @param list<string>|null $value
+	 * @param array<string, Expr|null> $site
 	 */
-	private function add(AddContext $context, array $receiver, ?array $name, ?array $value = []): void
+	private function add(AddContext $context, array $receiver, ?array $name, ?array $value = [], array $site = []): void
 	{
 		if ($receiver === [['none']] || $value === null) {
 			return;
@@ -644,20 +692,41 @@ final class ComponentAddExtractor
 			[],
 			null,
 			$value,
-		]);
+		], $context, $site);
 	}
 
-	// A fact equal to one the file already has answers as that one does.
+	// A fact equal to one the file already has answers as that one does; its sites are each place it was read at.
 
 	/**
 	 * @param AddData $fact
+	 * @param array<string, Expr|null> $site
 	 */
-	private function fact(array $fact): void
+	private function fact(array $fact, AddContext $context, array $site): void
 	{
 		$key = serialize($fact);
 		if (!isset($this->seen[$key])) {
-			$this->seen[$key] = true;
+			$this->seen[$key] = count($this->adds);
 			$this->adds[] = $fact;
+			if ($this->siting) {
+				$this->sites[] = [];
+			}
+		}
+
+		if (!$this->siting) {
+			return;
+		}
+
+		$keys = [];
+		foreach ($context->isTyped() ? $site : [] as $kind => $expr) {
+			$position = $expr === null ? null : TypedAddSites::key($expr);
+			if ($position !== null) {
+				$keys[] = $kind . $position;
+			}
+		}
+
+		$at = $this->seen[$key];
+		if (!in_array($keys, $this->sites[$at], true)) {
+			$this->sites[$at][] = $keys;
 		}
 	}
 
@@ -665,7 +734,7 @@ final class ComponentAddExtractor
 	 * @param list<string> $callee
 	 * @param array<int, Arg|null> $args
 	 */
-	private function handed(AddContext $context, array $callee, array $args): void
+	private function handed(AddContext $context, array $callee, array $args, ?Expr $receiver): void
 	{
 		$names = [];
 		if (self::mayConstructForm($callee)) {
@@ -701,7 +770,7 @@ final class ComponentAddExtractor
 				$names,
 				$arg->name !== null ? $arg->name->toString() : null,
 				[],
-			]);
+			], $context, ['a' => $arg->unpack ? null : $arg->value, 'c' => $receiver]);
 		}
 	}
 
@@ -1299,7 +1368,7 @@ final class ComponentAddExtractor
 			$left = array_values(array_filter($left, static fn (array $origin): bool => $origin !== ['none']));
 		}
 
-		return $left;
+		return count($left) > self::MAX_ORIGINS ? [['unknown']] : $left;
 	}
 
 	// `$this['a']['b']` and `$this->getComponent('a')` of literal names.
