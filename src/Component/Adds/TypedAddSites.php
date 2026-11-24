@@ -38,13 +38,30 @@ final class TypedAddSites
 	/** @var array<string, true> */
 	private array $wanted = [];
 
+	/** @var array<string, list<string>> */
+	private array $methods = [];
+
+	/** @var array<string, true> */
+	private array $profiled = [];
+
+	// The sites of the facts a file keeps, for a receiver the methods called on it where PHPStan's types of it decide
+	// what the call runs, and the classes the file's data profiles already.
+
 	/**
 	 * @param list<list<list<string>>> $sites
+	 * @param array<string, list<string>> $methods
+	 * @param list<string> $profiled
 	 */
-	public function expect(string $file, array $sites): void
+	public function expect(string $file, array $sites, array $methods = [], array $profiled = []): void
 	{
 		$this->file = $file;
 		$this->wanted = [];
+		$this->methods = $methods;
+		$this->profiled = [];
+		foreach ($profiled as $className) {
+			$this->profiled[$className] = true;
+		}
+
 		foreach ($sites as $factSites) {
 			foreach ($factSites as $site) {
 				foreach ($site as $key) {
@@ -52,6 +69,26 @@ final class TypedAddSites
 				}
 			}
 		}
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function methodsAt(string $key): array
+	{
+		return $this->methods[$key] ?? [];
+	}
+
+	// Whether the class is profiled in the file's data for the first time.
+	public function profiles(string $className): bool
+	{
+		if (isset($this->profiled[$className])) {
+			return false;
+		}
+
+		$this->profiled[$className] = true;
+
+		return true;
 	}
 
 	public function expectsAny(): bool

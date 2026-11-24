@@ -61,10 +61,9 @@ final class ComponentAddsJudgementRule implements Rule
 			return [];
 		}
 
-		// The judgement reads reflection and the files the run did not analyse, which the collected data does not hash.
-		$scope->trackValueDependency(RerunValueExtension::class, self::class);
-
-		$adds = $this->adds->withFacts(new CollectedAddFacts($this->index, $node));
+		$facts = new CollectedAddFacts($this->index, $node);
+		$adds = $this->adds->withFacts($facts);
+		$statistics = clone $adds->statistics();
 		$errors = [];
 		foreach ($pending as $index => $files) {
 			ksort($files);
@@ -73,6 +72,16 @@ final class ComponentAddsJudgementRule implements Rule
 					$errors[] = $error;
 				}
 			}
+		}
+
+		// What the workers resolved is all in the collected data; a fact typed or a class reflected here, or a file
+		// read from the index, is not.
+		if (
+			$facts->readIndex()
+			|| $adds->statistics()->typed !== $statistics->typed
+			|| $adds->statistics()->reflected !== $statistics->reflected
+		) {
+			$scope->trackValueDependency(RerunValueExtension::class, self::class);
 		}
 
 		return $errors;

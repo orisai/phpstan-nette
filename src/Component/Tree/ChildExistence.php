@@ -2,8 +2,11 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
+use OriPhpstan\Nette\Component\Adds\ComponentAdds;
+use OriPhpstan\Nette\Component\Adds\PendingClassCollector;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Support\PackageType;
+use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
@@ -28,15 +31,38 @@ final class ChildExistence
 
 	private bool $project;
 
+	private ComponentAdds $adds;
+
+	/** @var array<string, true> */
+	private array $profiled = [];
+
 	public function __construct(
 		ComponentChildren $children,
 		ReflectionProvider $reflectionProvider,
-		PackageType $packageType
+		PackageType $packageType,
+		ComponentAdds $adds
 	)
 	{
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->project = $packageType->get() === PackageType::PROJECT;
+		$this->adds = $adds;
+	}
+
+	// What the end of the run needs of a class a read pending on it asks about (ComponentAdds::pendingProfile()), sent
+	// once per file.
+	public function profile(string $className, Scope $scope): void
+	{
+		$key = $scope->getFile() . "\0" . $className;
+		if (isset($this->profiled[$key]) || !$scope instanceof CollectedDataEmitter) {
+			return;
+		}
+
+		$this->profiled[$key] = true;
+		$profile = $this->adds->pendingProfile($className);
+		if ($profile !== null) {
+			$scope->emitCollectedData(PendingClassCollector::class, [$className, $profile]);
+		}
 	}
 
 	// A subclass of a class not final may declare the factory.
@@ -69,6 +95,9 @@ final class ChildExistence
 		$answered = $answer->getPresence();
 		$closed = $answer->getPresenceIfClosed();
 		$pending = $closed !== null && $answered !== Certainty::HAPPENS && !$this->isAnonymous($className);
+		if ($pending) {
+			$this->profile($className, $scope);
+		}
 
 		return [$answered, $answer->getOpenReasons(), $pending ? $closed : null, $open, $className, $path];
 	}

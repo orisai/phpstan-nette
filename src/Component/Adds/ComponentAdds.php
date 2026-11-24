@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 use Nette\ComponentModel\IComponent;
+use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
@@ -21,6 +22,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use Throwable;
 use function array_key_exists;
+use function array_keys;
 use function array_merge;
 use function array_slice;
 use function array_values;
@@ -28,6 +30,7 @@ use function count;
 use function implode;
 use function in_array;
 use function is_array;
+use function is_bool;
 use function is_int;
 use function is_string;
 use function pack;
@@ -42,10 +45,18 @@ use function strncmp;
 use function strrpos;
 use function strtolower;
 use function substr;
+use function usort;
 use const DIRECTORY_SEPARATOR;
 
 /**
- * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}|string>, list<list<list<string>>>|null}
+ * @phpstan-type Accepts true|array{bool, list<string>|bool|null}|null
+ * @phpstan-type Parameters list<array{string, bool, bool, list<string>|bool|null}>
+ * @phpstan-type MethodSummary list<array{string, Parameters|null}>
+ * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>, string|false|null}
+ * @phpstan-type PendingProfile array{Profile, bool, list<string>, array<string, MethodSummary>}
+ * @phpstan-type SubclassProfile array{list<string>, list<string>, bool}
+ * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null, 2?: Resolved}|string>, list<list<list<string>>>|null, list<Resolved|null>|null}
+ * @phpstan-import-type Profile from ClassProfiles
  */
 // Whether first-party code can add a child of a name to an object that may be of a class after its constructor: an add
 // of that name or of a name that is not a literal on a receiver that may be of the class (one of its ancestors or
@@ -59,9 +70,9 @@ final class ComponentAdds implements ChildAdds
 
 	private const MAX_REASONS = 3;
 
-	private const UNTYPED_RECEIVER = "\0untyped";
+	public const UNTYPED_RECEIVER = "\0untyped";
 
-	private const OBJECT_RECEIVER = 'an object the analysis cannot type';
+	public const OBJECT_RECEIVER = 'an object the analysis cannot type';
 
 	private AddFacts $source;
 
@@ -100,6 +111,14 @@ final class ComponentAdds implements ChildAdds
 
 	private bool $local = false;
 
+	private JudgementStatistics $statistics;
+
+	/** @var list<array{string, SubclassProfile|null}>|null */
+	private ?array $candidates = null;
+
+	/** @var array{array<string, list<array{int, int}>>, list<array{int, int}>}|null */
+	private ?array $atomIndex = null;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param list<string> $analysedPaths
@@ -133,6 +152,12 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		$this->root = rtrim($projectRoot, '/\\') . DIRECTORY_SEPARATOR;
+		$this->statistics = new JudgementStatistics();
+	}
+
+	public function statistics(): JudgementStatistics
+	{
+		return $this->statistics;
 	}
 
 	// The same judgement over other facts, nothing of this one's answers kept.
@@ -148,6 +173,8 @@ final class ComponentAdds implements ChildAdds
 		$adds->answers = [];
 		$adds->passed = [];
 		$adds->local = false;
+		$adds->candidates = null;
+		$adds->atomIndex = null;
 
 		return $adds;
 	}
@@ -227,6 +254,257 @@ final class ComponentAdds implements ChildAdds
 		return $file !== false && self::under($file, $this->analysed);
 	}
 
+	// What the end of the run needs of a fact it judges without reflection: whether its value may be any object, the
+	// classes it may be an object of or of a subclass, the classes it is exactly, for an add the name it adds and
+	// whether it is the construction of `$this`, for a hand the code its call runs with whether the parameter at the
+	// position may take an object (any, and which classes) and the name a form constructor's call spells (false
+	// where it calls none). Null where an answer
+	// needs other files or a type ClassProfiles cannot describe, the fact then judged at the end by reflection; the
+	// classes named are profiled.
+
+	/**
+	 * @param array<string, Profile> $profiles
+	 * @return Resolved|null
+	 */
+	public function resolvedOf(ComponentAdd $add, array &$profiles): ?array
+	{
+		try {
+			[$types, $exact] = $this->typeOf($add);
+			$any = false;
+			$atoms = [];
+			foreach ($types as $type) {
+				$described = ClassProfiles::ofValue($type);
+				if ($described === null) {
+					return null;
+				}
+
+				if ($described === true) {
+					$any = true;
+
+					continue;
+				}
+
+				foreach ($described as $atom) {
+					$atoms[$atom] = true;
+				}
+			}
+
+			$resolved = [$any, array_keys($atoms), $exact, null, false, [], false];
+			foreach ([...$resolved[1], ...$exact] as $class) {
+				$profiles[$class] ??= ClassProfiles::of($this->reflectionProvider, $class);
+			}
+
+			if ($add->getKind() === ComponentAdd::ADD) {
+				$resolved[3] = $this->nameOf($add->getName(), $add->getClass());
+				$resolved[4] = $add->getMember() === '__construct'
+					&& $add->getOrigins() === [['this']]
+					&& $add->getClass() !== null;
+
+				return $resolved;
+			}
+
+			$targets = [];
+			foreach ($this->callees($add) as [$target, $parameters]) {
+				$accepts = $parameters === null
+					? null
+					: self::selected($this->parameterSummary($parameters, null, $profiles), $add);
+				if (is_array($accepts) && $accepts[1] === null) {
+					return null;
+				}
+
+				$targets[] = [$target, $accepts];
+				if ($target === self::NETTE_FORM) {
+					$resolved[6] = $this->nameOf($add->argumentNameAt(1, 'name'), $add->getClass());
+				}
+			}
+
+			$resolved[5] = $targets;
+
+			return $resolved;
+		} catch (NeedsEveryFile $e) {
+			return null;
+		}
+	}
+
+	// A fact no pending read can take as a reason, a read being pending only on a container: its value is no object
+	// of one. A constructor's call is kept for the parameters it passes (passedTo()).
+
+	/**
+	 * @param Resolved $resolved
+	 * @param array<string, Profile> $profiles
+	 */
+	public static function reachesNoContainer(ComponentAdd $add, array $resolved, array $profiles): bool
+	{
+		if ($resolved[0] || ($add->getKind() === ComponentAdd::HAND && self::callsConstructor($add))) {
+			return false;
+		}
+
+		foreach ([...$resolved[1], ...$resolved[2]] as $class) {
+			if (!isset($profiles[$class]) || !ClassProfiles::noContainer($profiles[$class])) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	// What a call of a method of a class runs (methodOf()), its parameters described for a judgement without
+	// reflection; an anonymous class, which the end of the run does not know, as methodOf() answers it there.
+
+	/**
+	 * @param array<string, Profile> $profiles
+	 * @return MethodSummary
+	 */
+	public function methodSummary(string $className, string $method, array &$profiles): array
+	{
+		if (
+			$this->reflectionProvider->hasClass($className)
+			&& $this->reflectionProvider->getClass($className)->isAnonymous()
+		) {
+			return [[$className, null]];
+		}
+
+		$summary = [];
+		foreach ($this->methodOf($className, $method) as [$target, $parameters]) {
+			$summary[] = [$target, $parameters === null ? null : $this->parameterSummary($parameters, null, $profiles)];
+		}
+
+		return $summary;
+	}
+
+	// What a judgement of a pending read of a container needs of it: its profile, whether it is known, the ancestors and
+	// traits outside first-party code and nette/* (collect()), and what each of its methods runs, a parameter's
+	// acceptance of an object of the class decided here. Null for a class that is no container, which only
+	// dumpComponentAdds() asks about and which is judged by reflection.
+
+	/**
+	 * @return PendingProfile|null
+	 */
+	public function pendingProfile(string $className): ?array
+	{
+		$profile = ClassProfiles::of($this->reflectionProvider, $className, true);
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return [$profile, false, [], []];
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		if (!$class->is(IContainer::class)) {
+			return null;
+		}
+
+		$ancestors = [];
+		foreach (array_merge($class->getParents(), array_values($class->getTraits(true))) as $ancestor) {
+			$file = $ancestor->getFileName();
+			if (($file === null || !$this->isFirstParty($file)) && strncmp($ancestor->getName(), 'Nette\\', 6) !== 0) {
+				$ancestors[] = $ancestor->getName();
+			}
+		}
+
+		$methods = [];
+		$profiles = [];
+		foreach ($class->getNativeReflection()->getMethods() as $method) {
+			$summary = [];
+			foreach ($this->methodOf($className, $method->getName()) as [$target, $parameters]) {
+				$summary[] = [
+					$target,
+					$parameters === null ? null : $this->parameterSummary($parameters, $className, $profiles),
+				];
+			}
+
+			$methods[strtolower($method->getName())] = $summary;
+		}
+
+		return [$profile, true, $ancestors, $methods];
+	}
+
+	// What a subclass reason needs of a first-party class that may be a subclass of a container (subclassReasons()):
+	// its ancestors, the factories it has, and whether it overrides createComponent().
+
+	/**
+	 * @return SubclassProfile|null
+	 */
+	public function subclassProfile(string $className): ?array
+	{
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return null;
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		if (!$class->is(IContainer::class)) {
+			return null;
+		}
+
+		$native = $class->getNativeReflection();
+		$factories = [];
+		foreach ($native->getMethods() as $method) {
+			if (strncmp(strtolower($method->getName()), 'createcomponent', 15) === 0) {
+				$factories[] = $method->getName();
+			}
+		}
+
+		return [
+			ClassProfiles::of($this->reflectionProvider, $className)[2],
+			$factories,
+			$native->hasMethod('createComponent')
+				&& strncmp($native->getMethod('createComponent')->getDeclaringClass()->getName(), 'Nette\\', 6) !== 0,
+		];
+	}
+
+	// Each parameter's name, whether it is variadic, whether it may take an object, and the classes it may take an
+	// object of (null where ClassProfiles cannot describe its type), or for a class given whether it may take an object
+	// of that class.
+
+	/**
+	 * @param list<ParameterReflection> $parameters
+	 * @param array<string, Profile> $profiles
+	 * @return Parameters
+	 */
+	private function parameterSummary(array $parameters, ?string $className, array &$profiles): array
+	{
+		$any = new ObjectWithoutClassType();
+		$summary = [];
+		foreach ($parameters as $parameter) {
+			$type = $parameter->getType();
+			if ($className !== null) {
+				$accepts = !$type->isSuperTypeOf(new ObjectType($className))->no();
+			} else {
+				$accepts = ClassProfiles::ofParameter($type);
+				foreach (is_array($accepts) ? $accepts : [] as $class) {
+					$profiles[$class] ??= ClassProfiles::of($this->reflectionProvider, $class);
+				}
+			}
+
+			$summary[] = [$parameter->getName(), $parameter->isVariadic(), !$type->isSuperTypeOf($any)->no(), $accepts];
+		}
+
+		return $summary;
+	}
+
+	// The parameter a fact's argument is passed to (accepts()): true where there is none, which takes anything.
+
+	/**
+	 * @param Parameters $parameters
+	 * @return true|array{bool, list<string>|bool|null}
+	 */
+	private static function selected(array $parameters, ComponentAdd $add)
+	{
+		$parameter = null;
+		if ($add->getPosition() >= 0) {
+			$parameter = $parameters[$add->getPosition()] ?? null;
+			if ($parameter === null && $parameters !== [] && $parameters[count($parameters) - 1][1]) {
+				$parameter = $parameters[count($parameters) - 1];
+			}
+		} elseif ($add->getPosition() === ComponentAdd::NAMED) {
+			foreach ($parameters as $candidate) {
+				if ($candidate[0] === $add->getArgumentName()) {
+					$parameter = $candidate;
+				}
+			}
+		}
+
+		return $parameter === null ? true : [$parameter[2], $parameter[3]];
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -282,6 +560,11 @@ final class ComponentAdds implements ChildAdds
 	 */
 	private function collect(string $className, string $name, ?int $limit): array
 	{
+		$pending = $this->local ? null : $this->source->pendingProfile($className);
+		if ($pending !== null) {
+			return $this->collectResolved($className, $pending, $name, $limit);
+		}
+
 		if (!$this->reflectionProvider->hasClass($className)) {
 			return [['the class is not known', null]];
 		}
@@ -351,6 +634,564 @@ final class ComponentAdds implements ChildAdds
 		return $found;
 	}
 
+	// collect() over what the workers resolved: the class's profile from the worker of a pending read, the subclasses'
+	// from the workers of their files, and of the facts only those whose value may be an object of the class, by the
+	// classes they name (atomIndex()); a fact or a file no worker resolved is judged by reflection, the class reflected
+	// then.
+
+	/**
+	 * @param PendingProfile $pending
+	 * @return list<array{string, ComponentAdd|null}>
+	 */
+	private function collectResolved(string $className, array $pending, string $name, ?int $limit): array
+	{
+		[$profile, $known, $ancestors] = $pending;
+		if (!$known || $profile[0] === null) {
+			return [['the class is not known', null]];
+		}
+
+		$reasons = [];
+		$found = [];
+		foreach ($ancestors as $ancestor) {
+			$reasons[] = sprintf('it extends %s, which the analysis does not read', $ancestor);
+			$found[] = [$reasons[count($reasons) - 1], null];
+		}
+
+		$factory = ContainerLazyRead::factoryMethodFor($name);
+		$this->candidates ??= $this->source->subclassCandidates();
+		$class = null;
+		foreach ($this->candidates as [$subclassName, $subclass]) {
+			if ($subclass === null) {
+				$class ??= $this->reflected($className);
+				$subclassReasons = $this->subclassReasonsOf($class, $subclassName, $factory);
+			} elseif ($subclassName === $profile[0] || !in_array(strtolower($profile[0]), $subclass[0], true)) {
+				$subclassReasons = [];
+			} else {
+				$subclassReasons = [];
+				if ($factory !== null && in_array($factory, $subclass[1], true)) {
+					$subclassReasons[] = sprintf('the subclass %s declares %s()', $subclassName, $factory);
+				}
+
+				if ($subclass[2]) {
+					$subclassReasons[] = sprintf('the subclass %s overrides createComponent()', $subclassName);
+				}
+			}
+
+			foreach ($subclassReasons as $reason) {
+				$reasons[] = $reason;
+				$found[] = [$reason, null];
+			}
+		}
+
+		$object = new ObjectType($className);
+		$any = new ObjectWithoutClassType();
+		foreach ($this->candidatesOf($className, $profile) as [$index, $at]) {
+			if ($limit !== null && count($reasons) >= $limit) {
+				break;
+			}
+
+			$record = $this->records($index)[$at] ?? null;
+			if ($record === null) {
+				continue;
+			}
+
+			if (is_string($record)) {
+				$literal = self::literal($name);
+				if (strncmp($record, $literal, strlen($literal)) !== 0) {
+					continue;
+				}
+
+				foreach (ComponentAddIndex::decode(substr($record, strlen($literal))) as $data) {
+					$record = [ComponentAdd::fromArray($this->facts[$index][0], $data), null];
+					$this->facts[$index][2][$at] = $record;
+				}
+
+				if (is_string($record)) {
+					continue;
+				}
+			}
+
+			$add = $record[0];
+			$reason = $this->resolvedReason($index, $at, $record, $className, $pending, $name);
+			if ($reason === false) {
+				$class ??= $this->reflected($className);
+				$reason = $add->getKind() === ComponentAdd::ADD
+					? $this->addReason($index, $at, $add, $record[1], $class, $object, $name, $any)
+					: $this->handReason($index, $at, $add, $record[1], $object, $name, $any);
+			}
+
+			if ($reason === null) {
+				continue;
+			}
+
+			if (!in_array($reason, $reasons, true)) {
+				$reasons[] = $reason;
+			} elseif ($limit !== null) {
+				continue;
+			}
+
+			$found[] = [$reason, $add];
+		}
+
+		return $found;
+	}
+
+	// The reason a fact its worker resolved gives, false where it is judged by reflection.
+
+	/**
+	 * @param array{ComponentAdd, array{list<Type>, list<string>}|null, 2?: Resolved} $record
+	 * @param PendingProfile $pending
+	 * @return string|false|null
+	 */
+	private function resolvedReason(int $index, int $at, array $record, string $className, array $pending, string $name)
+	{
+		if (!isset($record[2])) {
+			return false;
+		}
+
+		[$add, , $resolved] = $record;
+		try {
+			$reason = $add->getKind() === ComponentAdd::ADD
+				? $this->resolvedAddReason($index, $at, $add, $resolved, $className, $pending[0], $name)
+				: $this->resolvedHandReason($index, $at, $add, $resolved, $className, $pending[0], $pending[3], $name);
+		} catch (NeedsReflection $e) {
+			return false;
+		}
+
+		$this->statistics->resolved++;
+
+		return $reason;
+	}
+
+	private function reflected(string $className): ClassReflection
+	{
+		$this->statistics->reflected++;
+
+		return $this->reflectionProvider->getClass($className);
+	}
+
+	// The facts a judgement of a class reads, in their order: every fact no worker resolved, every fact whose value may
+	// be any object, and those naming a class that may be related to the class.
+
+	/**
+	 * @param Profile $profile
+	 * @return list<array{int, int}>
+	 */
+	private function candidatesOf(string $className, array $profile): array
+	{
+		$this->facts();
+		if ($this->atomIndex === null) {
+			$byAtom = [];
+			$always = [];
+			foreach ($this->facts as $index => [, , , , $fileResolved]) {
+				if ($fileResolved === null) {
+					foreach ($this->records($index) as $at => $record) {
+						$always[] = [$index, $at];
+					}
+
+					continue;
+				}
+
+				foreach ($fileResolved as $at => $resolved) {
+					$atoms = $resolved === null ? null : $this->siteAtoms($index, $at);
+					if ($atoms === null && $resolved !== null && !$resolved[0]) {
+						$atoms = [...$resolved[1], ...$resolved[2]];
+					}
+
+					if ($atoms === null) {
+						$always[] = [$index, $at];
+
+						continue;
+					}
+
+					foreach ($atoms as $atom) {
+						$byAtom[$atom][] = [$index, $at];
+					}
+				}
+			}
+
+			$this->atomIndex = [$byAtom, $always];
+		}
+
+		[$byAtom, $always] = $this->atomIndex;
+		$candidates = [];
+		foreach ($always as $candidate) {
+			$candidates[$candidate[0] . ':' . $candidate[1]] = $candidate;
+		}
+
+		foreach ($byAtom as $atom => $atomFacts) {
+			$atomProfile = $this->source->profile($atom);
+			if ($atomProfile !== null && !ClassProfiles::related($atom, $atomProfile, $className, $profile)) {
+				continue;
+			}
+
+			foreach ($atomFacts as $candidate) {
+				$candidates[$candidate[0] . ':' . $candidate[1]] = $candidate;
+			}
+		}
+
+		$candidates = array_values($candidates);
+		usort($candidates, static fn (array $a, array $b): int => $a <=> $b);
+
+		return $candidates;
+	}
+
+	// The classes the typed sites of a fact allow it for, a site allowing a class only where the type of its receiver
+	// (an add's `r`) or of its handed value (a hand's `a`) may be an object of the class; null where a site is not typed
+	// so.
+
+	/**
+	 * @return list<string>|null
+	 */
+	private function siteAtoms(int $index, int $at): ?array
+	{
+		$sites = $this->sitesAt($index, $at);
+		if ($sites === null || $sites === []) {
+			return null;
+		}
+
+		$atoms = [];
+		foreach ($sites as $site) {
+			$typed = null;
+			foreach ($site as $key) {
+				if ($key[0] === 'r' || $key[0] === 'a') {
+					$typed = $this->source->typeAt($this->facts[$index][0], substr($key, 1));
+				}
+			}
+
+			if ($typed === null || $typed[0] === TypedAddSites::UNRELATED) {
+				if ($typed === null) {
+					return null;
+				}
+
+				continue;
+			}
+
+			if (!is_array($typed[0])) {
+				return null;
+			}
+
+			foreach ($typed[0] as $class) {
+				$atoms[] = $class;
+			}
+		}
+
+		return $atoms;
+	}
+
+	/**
+	 * @param Resolved $resolved
+	 * @param Profile $profile
+	 */
+	private function resolvedAddReason(
+		int $index,
+		int $at,
+		ComponentAdd $add,
+		array $resolved,
+		string $className,
+		array $profile,
+		string $name
+	): ?string
+	{
+		$added = $resolved[3];
+		$owner = $add->getClass();
+		if (
+			($added !== null && $added !== $name)
+			|| (
+				$resolved[4]
+				&& $owner !== null
+				&& ($owner === $profile[0] || in_array(strtolower($owner), $profile[2], true))
+			)
+			|| !$this->resolvedMayBe($resolved, $className, $profile)
+			|| !$this->resolvedSitesAdd($index, $at, $add, $className, $profile)
+		) {
+			return null;
+		}
+
+		return $added === null
+			? sprintf('%s adds a child under a name that is not a literal', $this->who($add))
+			: sprintf('%s adds it', $this->who($add));
+	}
+
+	/**
+	 * @param Resolved $resolved
+	 * @param Profile $profile
+	 * @param array<string, MethodSummary> $methods
+	 */
+	private function resolvedHandReason(
+		int $index,
+		int $at,
+		ComponentAdd $add,
+		array $resolved,
+		string $className,
+		array $profile,
+		array $methods,
+		string $name
+	): ?string
+	{
+		$callees = $resolved[5];
+		if (
+			(
+				!self::callsConstructor($add)
+				&& ($this->callsOwnMethod($add) || (self::callsOnThis($add) && $callees === []))
+			)
+			|| !$this->resolvedMayBe($resolved, $className, $profile)
+		) {
+			return null;
+		}
+
+		foreach ($this->resolvedCallees($index, $at, $add, $callees, $className, $profile) as $targets) {
+			$reason = $this->resolvedHandedTo($add, $resolved, $targets, $name, $className, $profile, $methods);
+			if ($reason !== null) {
+				return $reason;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param Resolved $resolved
+	 * @param Profile $profile
+	 */
+	private function resolvedMayBe(array $resolved, string $className, array $profile): bool
+	{
+		if ($resolved[0]) {
+			return true;
+		}
+
+		foreach ($resolved[1] as $atom) {
+			if (ClassProfiles::related($atom, $this->profileOf($atom), $className, $profile)) {
+				return true;
+			}
+		}
+
+		foreach ($resolved[2] as $exact) {
+			if (ClassProfiles::isA($exact, $this->profileOf($exact), $className, $profile)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @return Profile
+	 */
+	private function profileOf(string $className): array
+	{
+		$profile = $this->source->profile($className);
+		if ($profile === null) {
+			throw new NeedsReflection();
+		}
+
+		return $profile;
+	}
+
+	/**
+	 * @param list<string>|string|null $type
+	 * @param Profile $profile
+	 */
+	private function resolvedTypedMayBe($type, string $className, array $profile): bool
+	{
+		if ($type === TypedAddSites::UNRELATED) {
+			return false;
+		}
+
+		if (!is_array($type)) {
+			return true;
+		}
+
+		foreach ($type as $class) {
+			if (ClassProfiles::related($class, $this->profileOf($class), $className, $profile)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param Profile $profile
+	 */
+	private function resolvedSitesAdd(int $index, int $at, ComponentAdd $add, string $className, array $profile): bool
+	{
+		$sites = $this->sitesAt($index, $at);
+		if ($sites === null || $sites === []) {
+			return true;
+		}
+
+		foreach ($sites as $site) {
+			$allowed = true;
+			foreach ($site as $key) {
+				$type = $this->source->typeAt($add->getFile(), substr($key, 1));
+				if (
+					$type !== null
+					&& (
+						($key[0] === 'r' && !$this->resolvedTypedMayBe($type[0], $className, $profile))
+						|| ($key[0] === 'v' && !$type[1])
+					)
+				) {
+					$allowed = false;
+
+					break;
+				}
+			}
+
+			if ($allowed) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param list<array{string, Accepts}> $callees
+	 * @param Profile $profile
+	 * @return list<list<array{string, Accepts}>>
+	 */
+	private function resolvedCallees(
+		int $index,
+		int $at,
+		ComponentAdd $add,
+		array $callees,
+		string $className,
+		array $profile
+	): array
+	{
+		$sites = $this->sitesAt($index, $at);
+		if ($sites === null || $sites === []) {
+			return [$callees];
+		}
+
+		$untyped = in_array($callees, [[[self::UNTYPED_RECEIVER, null]], [[self::OBJECT_RECEIVER, null]]], true)
+			&& $add->getCallee()[0] === 'method';
+		$lists = [];
+		foreach ($sites as $site) {
+			$targets = $callees;
+			foreach ($site as $key) {
+				$type = $this->source->typeAt($add->getFile(), substr($key, 1));
+				if ($type === null || $type[0] === TypedAddSites::OBJECT) {
+					continue;
+				}
+
+				if ($key[0] === 'a' && !$this->resolvedTypedMayBe($type[0], $className, $profile)) {
+					continue 2;
+				}
+
+				if ($key[0] === 'c' && $type[0] === TypedAddSites::UNRELATED) {
+					$targets = [];
+				} elseif ($key[0] === 'c' && $type[0] === TypedAddSites::COMPONENT_MIXED) {
+					$targets = [[self::UNTYPED_RECEIVER, null]];
+				} elseif ($key[0] === 'c' && $untyped && is_array($type[0])) {
+					$targets = [];
+					foreach ($type[0] as $class) {
+						$summary = $this->source->methodSummary($class, $add->getCallee()[1]);
+						if ($summary === null) {
+							throw new NeedsReflection();
+						}
+
+						foreach ($summary as [$target, $parameters]) {
+							$targets[] = [$target, $parameters === null ? null : self::selected($parameters, $add)];
+						}
+					}
+				}
+			}
+
+			if (!in_array($targets, $lists, true)) {
+				$lists[] = $targets;
+			}
+		}
+
+		return $lists;
+	}
+
+	/**
+	 * @param Resolved $resolved
+	 * @param list<array{string, true|array{bool, list<string>|bool|null}|null}> $targets
+	 * @param Profile $profile
+	 * @param array<string, MethodSummary> $methods
+	 */
+	private function resolvedHandedTo(
+		ComponentAdd $add,
+		array $resolved,
+		array $targets,
+		string $name,
+		string $className,
+		array $profile,
+		array $methods
+	): ?string
+	{
+		foreach ($targets as [$target, $accepts]) {
+			if ($target === self::UNTYPED_RECEIVER) {
+				$own = $methods[strtolower($add->getCallee()[1])] ?? $methods['__call'] ?? null;
+				if ($own === null) {
+					continue;
+				}
+
+				$ownTargets = [];
+				foreach ($own as [$ownTarget, $parameters]) {
+					$ownTargets[] = [$ownTarget, $parameters === null ? null : self::selected($parameters, $add)];
+				}
+
+				$reason = $this->resolvedHandedTo($add, $resolved, $ownTargets, $name, $className, $profile, $methods);
+				if ($reason !== null) {
+					return $reason;
+				}
+
+				continue;
+			}
+
+			if ($target === self::NETTE_FORM) {
+				if ($add->getPosition() !== 0 && $add->getArgumentName() !== 'parent') {
+					continue;
+				}
+
+				if ($resolved[6] === false) {
+					throw new NeedsReflection();
+				}
+
+				if ($resolved[6] === null || $resolved[6] === $name) {
+					return sprintf('%s creates a form adding itself to it', $this->who($add));
+				}
+
+				continue;
+			}
+
+			if (is_array($accepts) && (!$accepts[0] || !$this->acceptsClass($accepts[1], $className, $profile))) {
+				continue;
+			}
+
+			return sprintf('%s hands it to %s, which the analysis does not read', $this->who($add), $target);
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param list<string>|bool|null $accepts
+	 * @param Profile $profile
+	 */
+	private function acceptsClass($accepts, string $className, array $profile): bool
+	{
+		if ($accepts === null) {
+			throw new NeedsReflection();
+		}
+
+		if (is_bool($accepts)) {
+			return $accepts;
+		}
+
+		foreach ($accepts as $class) {
+			if (ClassProfiles::related($class, $this->profileOf($class), $className, $profile)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	// The facts of each file in the order of its path, a file decoded when a judgement first reaches it; a fact that
 	// can be no reason for any object is dropped once that is known, and an add under a literal name is kept as that
 	// name and its data until a judgement asks for the name.
@@ -364,7 +1205,7 @@ final class ComponentAdds implements ChildAdds
 			$this->read = true;
 			$this->hierarchy();
 			foreach ($this->source->encodedFacts() as $file => $encoded) {
-				$this->facts[] = [$file, $encoded, [], $this->source->sitesOf($file)];
+				$this->facts[] = [$file, $encoded, [], $this->source->sitesOf($file), $this->source->resolvedOf($file)];
 			}
 
 			$this->source->release();
@@ -374,20 +1215,28 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * @return array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}|string>
+	 * @return array<int, array{0: ComponentAdd, 1: array{list<Type>, list<string>}|null, 2?: Resolved}|string>
 	 */
 	private function records(int $index): array
 	{
-		[$file, $encoded, , $sites] = $this->facts[$index];
+		[$file, $encoded, , $sites, $resolved] = $this->facts[$index];
 		if ($encoded !== null) {
 			$records = [];
-			foreach (ComponentAddIndex::decode($encoded) as $data) {
+			foreach (ComponentAddIndex::decode($encoded) as $at => $data) {
+				if ($resolved !== null) {
+					$records[] = isset($resolved[$at])
+						? [ComponentAdd::fromArray($file, $data), null, $resolved[$at]]
+						: [ComponentAdd::fromArray($file, $data), null];
+
+					continue;
+				}
+
 				$records[] = $data[0] === ComponentAdd::ADD && ($data[4][0] ?? null) === 'lit'
 					? self::literal($data[4][1]) . ComponentAddIndex::encode([$data])
 					: [ComponentAdd::fromArray($file, $data), null];
 			}
 
-			$this->facts[$index] = [$file, null, $records, $sites];
+			$this->facts[$index] = [$file, null, $records, $sites, $resolved];
 		}
 
 		return $this->facts[$index][2];
@@ -419,31 +1268,44 @@ final class ComponentAdds implements ChildAdds
 		$factory = ContainerLazyRead::factoryMethodFor($name);
 		$reasons = [];
 		foreach ($this->hierarchy()->classes() as $subclassName) {
-			if (
-				$subclassName === $class->getName()
-				|| !$this->hierarchy()->mayDerive($subclassName, $class)
-				|| !$this->hierarchy()->mayHaveFactory($subclassName, $factory)
-				|| !$this->reflectionProvider->hasClass($subclassName)
-				|| !$this->reflectionProvider->getClass($subclassName)->isSubclassOfClass($class)
-			) {
-				continue;
+			foreach ($this->subclassReasonsOf($class, $subclassName, $factory) as $reason) {
+				$reasons[] = $reason;
 			}
+		}
 
-			$native = $this->reflectionProvider->getClass($subclassName)->getNativeReflection();
-			if (
-				$factory !== null
-				&& $native->hasMethod($factory)
-				&& $native->getMethod($factory)->getName() === $factory
-			) {
-				$reasons[] = sprintf('the subclass %s declares %s()', $subclassName, $factory);
-			}
+		return $reasons;
+	}
 
-			if (
-				$native->hasMethod('createComponent')
-				&& strncmp($native->getMethod('createComponent')->getDeclaringClass()->getName(), 'Nette\\', 6) !== 0
-			) {
-				$reasons[] = sprintf('the subclass %s overrides createComponent()', $subclassName);
-			}
+	/**
+	 * @return list<string>
+	 */
+	private function subclassReasonsOf(ClassReflection $class, string $subclassName, ?string $factory): array
+	{
+		if (
+			$subclassName === $class->getName()
+			|| !$this->hierarchy()->mayDerive($subclassName, $class)
+			|| !$this->hierarchy()->mayHaveFactory($subclassName, $factory)
+			|| !$this->reflectionProvider->hasClass($subclassName)
+			|| !$this->reflectionProvider->getClass($subclassName)->isSubclassOfClass($class)
+		) {
+			return [];
+		}
+
+		$reasons = [];
+		$native = $this->reflectionProvider->getClass($subclassName)->getNativeReflection();
+		if (
+			$factory !== null
+			&& $native->hasMethod($factory)
+			&& $native->getMethod($factory)->getName() === $factory
+		) {
+			$reasons[] = sprintf('the subclass %s declares %s()', $subclassName, $factory);
+		}
+
+		if (
+			$native->hasMethod('createComponent')
+			&& strncmp($native->getMethod('createComponent')->getDeclaringClass()->getName(), 'Nette\\', 6) !== 0
+		) {
+			$reasons[] = sprintf('the subclass %s overrides createComponent()', $subclassName);
 		}
 
 		return $reasons;
@@ -822,7 +1684,9 @@ final class ComponentAdds implements ChildAdds
 		if ($value === null) {
 			$value = $this->typeOf($add);
 			if ($this->mayBe($value, $any)) {
-				$this->facts[$index][2][$at] = [$add, $value];
+				$record = $this->facts[$index][2][$at] ?? null;
+				$resolved = is_array($record) ? $record[2] ?? null : null;
+				$this->facts[$index][2][$at] = $resolved === null ? [$add, $value] : [$add, $value, $resolved];
 			} else {
 				unset($this->facts[$index][2][$at]);
 			}
@@ -1013,6 +1877,10 @@ final class ComponentAdds implements ChildAdds
 	 */
 	private function typeOf(ComponentAdd $add): array
 	{
+		if (!$this->local) {
+			$this->statistics->typed++;
+		}
+
 		$types = [];
 		$exact = [];
 		foreach ($add->getOrigins() as $origin) {
