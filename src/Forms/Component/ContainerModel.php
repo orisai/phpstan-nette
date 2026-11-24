@@ -3097,12 +3097,13 @@ final class ContainerModel
 
 		// Collect every `return $form` arm (excluding ones nested in a closure, which return the
 		// closure's local, not this method's form) so divergent arms join below. A builder-chain
-		// return only wins when it precedes every variable return, mirroring the old first-return.
+		// return is read only as the method's sole return.
 		$closureInnerIds = ClosureScope::innerNodeIds($fn->getStmts() ?? []);
 		$returnVars = [];
 		$returnNews = [];
 		$returnChain = null;
 		$returnPropertyFetch = false;
+		$returnOther = false;
 		foreach ((new NodeFinder())->findInstanceOf($fn->getStmts() ?? [], Return_::class) as $ret) {
 			if (isset($closureInnerIds[spl_object_id($ret)])) {
 				continue;
@@ -3113,12 +3114,45 @@ final class ContainerModel
 			} elseif ($ret->expr instanceof New_ && $ret->expr->class instanceof Name) {
 				$returnNews[] = [$ret->expr->class->toString(), count($ret->expr->getArgs())];
 			} elseif ($ret->expr instanceof MethodCall) {
-				if ($returnVars === [] && $returnNews === [] && $returnChain === null) {
+				if ($returnChain === null) {
 					$returnChain = $ret->expr;
+				} else {
+					$returnOther = true;
 				}
 			} elseif ($ret->expr instanceof Node\Expr\PropertyFetch) {
 				$returnPropertyFetch = true;
+			} elseif (
+				$ret->expr !== null
+				&& !($ret->expr instanceof Node\Expr\ConstFetch && $ret->expr->name->toLowerString() === 'null')
+			) {
+				$returnOther = true;
 			}
+		}
+
+		if (
+			$returnChain !== null
+			&& (
+				$returnVars !== []
+				|| $returnNews !== []
+				|| $returnOther
+				|| $returnPropertyFetch
+			)
+		) {
+			$returnChain = null;
+			$returnOther = true;
+		}
+
+		// Every return is an arm: one this walk cannot read (a call, a closure's result, a ternary, a property beside
+		// other returns) is an open shape of the declared class, and arms of different classes join to their deepest
+		// common class, which the component tree narrows to the classes the returns create.
+		$otherArm = null;
+		if ($returnOther || ($returnPropertyFetch && ($returnVars !== [] || $returnNews !== []))) {
+			$declared = self::declaredReturnClass($fn);
+			if ($declared === null) {
+				return null;
+			}
+
+			$otherArm = FormShape::empty($declared)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
 		}
 
 		if ($returnChain !== null) {
@@ -3153,19 +3187,21 @@ final class ContainerModel
 		// a `return new X()` arm resolves the constructed form's own controls through the shared
 		// resolver. An unresolvable new (unknown class, inherited constructor) is skipped so it never
 		// empty-closes; if every arm is an unresolvable new the shape stays open exactly as before.
-		$newShape = null;
+		$newShape = $otherArm;
+		$armClasses = $otherArm === null ? [] : [$otherArm->getClassName()];
 		foreach ($returnNews as [$newClass, $newArgCount]) {
 			$constructed = $this->constructedFormShape(ltrim($newClass, '\\'), $newArgCount);
 			if ($constructed === null) {
 				continue;
 			}
 
+			$armClasses[] = $constructed->getClassName();
 			$newShape = $newShape === null ? $constructed : $newShape->joinBranch($constructed);
 		}
 
 		if ($returnVars === []) {
 			if ($newShape !== null) {
-				return $newShape;
+				return $this->withArmsClass($newShape, $armClasses, self::declaredReturnClass($fn));
 			}
 
 			if (!$returnPropertyFetch) {
@@ -3242,10 +3278,16 @@ final class ContainerModel
 				$arm = $arm->merge($constructorShape);
 			}
 
+			$armClasses[] = $arm->getClassName();
 			$shape = $shape === null ? $arm : $shape->joinBranch($arm);
 		}
 
-		$folded = $this->foldVendorParamMutations($fn, $shape, $factory, $scope);
+		$folded = $this->foldVendorParamMutations(
+			$fn,
+			$this->withArmsClass($shape, $armClasses, self::declaredReturnClass($fn)),
+			$factory,
+			$scope,
+		);
 
 		if (ReturnShapeSupport::isClassNameUnresolved($folded->getClassName())) {
 			$declared = $fn->returnType instanceof Name
@@ -3262,6 +3304,69 @@ final class ContainerModel
 		}
 
 		return $folded;
+	}
+
+	private static function declaredReturnClass(ClassMethod $fn): ?string
+	{
+		$declared = $fn->returnType instanceof Name
+			? $fn->returnType->toString()
+			: ($fn->returnType instanceof Node\NullableType && $fn->returnType->type instanceof Name
+				? $fn->returnType->type->toString()
+				: null);
+
+		return $declared === null ? null : '\\' . ltrim($declared, '\\');
+	}
+
+	/**
+	 * The joined shape of a method's returns with the deepest class every arm is, where the arms name different
+	 * classes, else the declared one; a class an arm does not resolve leaves the join as it is.
+	 *
+	 * @param list<string|null> $armClasses
+	 */
+	private function withArmsClass(FormShape $shape, array $armClasses, ?string $declared): FormShape
+	{
+		$classes = [];
+		foreach ($armClasses as $class) {
+			if ($class === null) {
+				return $shape;
+			}
+
+			$classes[ltrim($class, '\\')] = true;
+		}
+
+		if (count($classes) < 2) {
+			return $shape;
+		}
+
+		$reflectionProvider = $this->catalogReader->getReflectionProvider();
+		$names = array_keys($classes);
+		if (!$reflectionProvider->hasClass($names[0])) {
+			return $shape;
+		}
+
+		$first = $reflectionProvider->getClass($names[0]);
+		foreach ([$first, ...$first->getParents()] as $candidate) {
+			$common = true;
+			foreach ($names as $name) {
+				if (
+					!$reflectionProvider->hasClass($name)
+					|| (
+						$name !== $candidate->getName()
+						&& !$reflectionProvider->getClass($name)->isSubclassOfClass($candidate)
+					)
+				) {
+					$common = false;
+
+					break;
+				}
+			}
+
+			if ($common) {
+				return $shape->withClassName($candidate->getName());
+			}
+		}
+
+		return $declared === null ? $shape : $shape->withClassName($declared);
 	}
 
 	/**
