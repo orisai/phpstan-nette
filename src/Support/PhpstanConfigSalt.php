@@ -9,10 +9,13 @@ use ReflectionClass;
 use Throwable;
 use function array_diff;
 use function array_key_exists;
+use function array_shift;
+use function array_slice;
 use function count;
 use function get_loaded_extensions;
 use function is_array;
 use function is_file;
+use function is_int;
 use function is_string;
 use function ksort;
 use function serialize;
@@ -102,8 +105,8 @@ final class PhpstanConfigSalt
 		if (is_array($notInvalidating)) {
 			foreach ($notInvalidating as $path) {
 				$path = is_array($path) ? $path : [$path];
-				if (count($path) === 2 && $path[0] === 'parameters' && is_string($path[1])) {
-					unset($parameters[$path[1]]);
+				if (count($path) >= 2 && $path[0] === 'parameters') {
+					self::without($parameters, array_slice($path, 1));
 				}
 			}
 		}
@@ -130,6 +133,24 @@ final class PhpstanConfigSalt
 			'files' => $files,
 			'extensionFiles' => $this->extensionFiles(),
 		];
+	}
+
+	/**
+	 * @param array<mixed> $parameters
+	 * @param array<mixed> $path
+	 */
+	private static function without(array &$parameters, array $path): void
+	{
+		$key = array_shift($path);
+		if ((!is_string($key) && !is_int($key)) || !array_key_exists($key, $parameters)) {
+			return;
+		}
+
+		if ($path === []) {
+			unset($parameters[$key]);
+		} elseif (is_array($parameters[$key])) {
+			self::without($parameters[$key], $path);
+		}
 	}
 
 	/**

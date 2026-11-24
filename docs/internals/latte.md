@@ -2451,7 +2451,7 @@ order the renders do not decide; a description PHPStan cannot read is joined as 
 - **Kept per body.** The descriptions of a body are kept in the Latte analysis cache under a key of the body's source,
   its file, the class it is entered for and `PhpstanConfigSalt` (what PHPStan's own result-cache metadata holds about
   types: the PHPStan and PHP versions, the PHP version analysed for, the PHP extensions, the parameters minus
-  `parametersNotInvalidatingCache`, the installed packages, the bootstrap, stub and scanned files and the files of the
+  `parametersNotInvalidatingCache` at any depth (`[parameters, orisai, nette, x]` included), the installed packages, the bootstrap, stub and scanned files and the files of the
   registered type extensions). An entry is valid while its file — without the bodies of its other methods and
   functions, a constructor's aside — every file PHPStan records the pass depends on and every value an extension
   declared through `DependencyTracker` stay the same. The facts envelope carries the salt and those values too, and
