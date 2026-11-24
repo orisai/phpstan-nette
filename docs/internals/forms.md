@@ -1251,6 +1251,29 @@ Three controls change their read type through a method — they are covered in t
 [date `setFormat`](#date-formats), choice [`setItems`](#choice-items), and the per-control modifier methods documented
 under [custom controls](#supporting-your-own-controls-and-components).
 
+### A control the shape does not know
+
+A processor of a form built from runtime data reads its controls by class (`foreach ($form->getControls() as $c)` with
+`instanceof` branches), where no shape names the control. There `$control->getValue()` is what the control's class
+may hold in any configuration (`ControlClassValues`, answered by `ControlClassValueTypeResolver` after the shape's
+resolver, so a shape's answer wins, and narrowed by the declared return type): a text control or a hidden field
+`bool|float|int|string|Stringable|null` — `setValue()` keeps any scalar or `Stringable` as written, a filter and a cast
+rule write through it, and a nullable one reads `null` — a checkbox `bool`, a select box or radio list
+`int|string|null`, a multi-select or checkbox list `list<int|string>`, an upload `array<FileUpload>|FileUpload|null`,
+a date control `DateTimeImmutable|int|string|null`, a colour picker `non-empty-string`. The validated read is the same
+set, so the validated context changes nothing there. A class the table does not know — a custom control, a nette
+class a subclass outside nette/forms overrides `getValue()` or `setValue()` of — keeps its declared type.
+
+Inside `if ($control->isFilled())` the read excludes what `isFilled()` is false for, by the class declaring it
+(`ControlFilledTypeSpecifyingExtension`): `null`, `''` and `[]` for `BaseControl`'s, `false` for a checkbox, `null` for a
+choice control, `[]` for a multi-choice control, `null` and `[]` for an upload. The narrowing's root is the call itself,
+so PHPStan never takes a check of `isFilled()` as always true, and a write of the value (`setValue()`, marked impure in
+the stub) forgets it; PHPStan asks a type-specifying extension only on a receiver of one class, so a union receiver
+(`SelectBox|RadioList`) is not narrowed. `isRequired()` narrows nothing: a required control is empty in `onSuccess`
+where the submitting button's validation scope leaves it out or it is disabled. `ControlClassValuesRuntimeParityTest`
+pins every entry on the installed line (fresh, written in each scalar type, submitted, filtered, cast while validating)
+and the two empty required controls; `InferenceDynamicFormSnapshotTest` pins the processor (`DynamicFormProcessor`).
+
 ### Where these vendor facts live, and how they are kept fresh
 
 Nothing in that table is a hardcoded name switch. It has two halves, from two different sources:
@@ -2282,7 +2305,10 @@ Preserve exactly:
 
 - `stubs/forms-control-value-types.stub` restates every vendor `@property` tag of a class it redeclares
   ([the freshness gate](#where-these-vendor-facts-live-and-how-they-are-kept-fresh)).
-- `SubmitButton` is deliberately not redeclared there; a stub would drop its vendor `@property` tags.
+- `SubmitButton` and `BaseControl` are deliberately not redeclared there; a stub would drop their vendor `@property`
+  tags, which differ per line. The `setValue()` of every class declaring one is restated with its PHPDoc and
+  `@phpstan-impure`, so PHPStan forgets a remembered `getValue()` once the value is written; `setDefaultValue()`
+  (`BaseControl`'s) is not marked.
 - `Nette\Forms\Container` can never be stubbed: phpstan-nette owns its stub
   ([one stub per class](phpstan-workarounds.md#one-stub-per-class)).
 

@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   validation scope, a name the form has no field of; `ArrayHash`, array and mapped object, guarded by `isset()`, `??`
   and checks before the read), unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is
   being validated or not valid (narrowed by `isValid()`/`hasErrors()` conditions) and `createComponent*()` returning a non-UI form
+- Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
+  a control's value forgets what PHPStan remembered of it
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
   (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
