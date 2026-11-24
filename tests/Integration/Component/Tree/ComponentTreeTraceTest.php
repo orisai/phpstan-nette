@@ -18,6 +18,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeFactoryForm;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeForm;
+use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeMadeOwner;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeOverridingFactoryForm;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeOwner;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeOwnerChild;
@@ -78,6 +79,11 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 			'box',
 			'Container happens',
 		];
+
+		yield 'what a static call returns' => [TreeMadeOwner::class, 'static-leaf', 'TreeLeaf happens'];
+		yield 'what a call on a local returns' => [TreeMadeOwner::class, 'local-extra', 'TreeLeaf happens'];
+		yield 'what a generated factory constructs' => [TreeMadeOwner::class, 'generated-leaf', 'TreeLeaf happens'];
+		yield 'the class a generated factory constructs' => [TreeMadeOwner::class, 'generated', 'TreeBuilt happens'];
 
 		yield 'the vendor factory of a container the form does not override' => [
 			TreeOverridingFactoryForm::class,
