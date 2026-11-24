@@ -15,6 +15,7 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
@@ -88,21 +89,24 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		$receiver = $node instanceof StaticCall ? new Variable($read->getVariable()) : self::receiverOf($node);
-		if (
-			$receiver === null
-			|| ExistenceGuard::guarded($receiver, $read->getNameExpr(), $scope)
-			|| ($node instanceof StaticCall && $this->guardedOnPresenter($read, $scope))
-		) {
-			return [];
-		}
-
 		$names = $scope->getType($read->getNameExpr())->getConstantStrings();
 		if (count($names) !== 1) {
 			return [];
 		}
 
+		// The guard is matched by the printed read, so a compiled `"x"` is spelled as the template's `'x'`.
 		$name = $names[0]->getValue();
+		$nameExpr = new String_($name);
+		$receiver = $node instanceof StaticCall ? new Variable($read->getVariable()) : self::receiverOf($node);
+		if (
+			$receiver === null
+			|| ExistenceGuard::guarded($receiver, $read->getNameExpr(), $scope)
+			|| ExistenceGuard::guarded($receiver, $nameExpr, $scope)
+			|| ($node instanceof StaticCall && $this->guardedOnPresenter($nameExpr, $scope))
+		) {
+			return [];
+		}
+
 		foreach (ComponentPath::split($name) as $segment) {
 			if (!ComponentPath::isValidSegment($segment)) {
 				return [];
@@ -238,13 +242,13 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 	}
 
 	// In a presenter's template `$control` is the presenter, so `{ifset $presenter['x']}` guards `{control x}` too.
-	private function guardedOnPresenter(RendererRead $read, Scope $scope): bool
+	private function guardedOnPresenter(Expr $nameExpr, Scope $scope): bool
 	{
 		$presenters = $this->renderers->classesOf($scope, RendererRead::PRESENTER);
 
 		return $presenters !== []
 			&& $presenters === $this->renderers->classesOf($scope, RendererRead::CONTROL)
-			&& ExistenceGuard::guarded(new Variable(RendererRead::PRESENTER), $read->getNameExpr(), $scope);
+			&& ExistenceGuard::guarded(new Variable(RendererRead::PRESENTER), $nameExpr, $scope);
 	}
 
 	private static function receiverOf(Expr $read): ?Expr
