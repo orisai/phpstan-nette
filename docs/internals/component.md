@@ -313,8 +313,8 @@ template's read of a child of its renderer is answered per class rendering the t
 template's `$control` and `$presenter` are typed as (the renderers' deepest common class ancestor, see
 [latte.md](latte.md#templatefactory-provided-variables)). The reads are `$control['x']`, `$presenter['x']`,
 `getComponent('x')` and `offsetGet('x')` on either, a path of literal names (`$control['grid']['filter']`), and
-`{control x}`, `{control x:part}` and the `{form x}` family, which the compiled template reads through the control
-provider (`Helpers::component('x')`, `Helpers::form('x')`). The classes are those
+`{control x}` and `{control x:part}`, which the compiled template reads through the control provider
+(`Helpers::component('x')`). The classes are those
 `Latte\Includes\FactoryProvidedVars::rendererClassesFor()` answers: for `$control` every renderer handing itself to
 the template factory, for `$presenter` every such renderer that is a presenter; an abstract one is left out, as its
 concrete subclasses render the template as renderers of their own. A read is answered only where the variable is of a
@@ -338,9 +338,10 @@ type each of them is (not reassigned in the template) and not nullable.
   every renderer and the receiver is no form (the Forms shape's, as in PHP). The certain judgement relies on the
   renderer set being the classes that really render the template — a subclass of a renderer rendering it is a
   renderer of its own in the discovery store.
-- The `{form x}` opener is judged for existence only: whether the child is a form, and the controls inside, are the
-  Latte–Forms bridge's (`orisai.nette.latteForms.unknownForm`, `unknownControl`, …), which says nothing of a name no
-  renderer resolves.
+- The `{form x}` family is the Latte–Forms bridge's: whether the child is a form and the controls inside
+  (`orisai.nette.latteForms.unknownForm`, `unknownControl`, …). A `{form x}` naming a child no renderer holds is
+  reported by neither bridge: nette/forms 3.3's `{form scope x}` nested in another form reads a container of the outer
+  form, and it compiles to the same `Helpers::form('x')` as an opener reading the control's child.
 - Each renderer's answer declares its read files (`ComponentTreeValueExtension`) and outside adds
   (`ComponentAddValues`) to the template's scope, as a PHP read does; the renderer set is the template's discovery
   records (`LatteTemplateValueExtension`), so a factory added to one renderer in another file re-analyses the template

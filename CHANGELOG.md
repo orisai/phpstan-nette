@@ -52,7 +52,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
   nette/component-model 4 reported
 - Latte and components: a template's reads of its renderer's children (`$control['x']`, `$presenter['x']`,
-  `getComponent('x')`, `{control x}`, `{form x}`) are typed and judged per class rendering the template, so a
+  `getComponent('x')`, `{control x}`) are typed and judged per class rendering the template, so a
   subclass's factory override or a factory only some renderers declare is seen; a name no renderer holds is
   `orisai.nette.component.noSuchComponent`, one some renderers lack `possiblyNoSuchComponent`, the tip naming them
 - Components: a read of a child no path holds (`$this['x']`, `getComponent('x')`) on a presenter or control is

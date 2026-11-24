@@ -144,7 +144,8 @@ from T2:
   typed per class of its type and not judged for existence, a constant `isset()` in a template is not reported
   (`constantExistenceCheck`), and a `{control x:part}` naming a `render<Part>()` the child does not declare is not
   reported. `getComponent('x', false)` on a renderer without the factory is phpstan-nette's `mixed`, so a union with
-  it is `mixed`.
+  it is `mixed`. A `{form x}` naming a child no renderer holds is reported by no bridge: telling an opener from
+  nette/forms 3.3's nested `{form scope x}` needs the eliminator to keep which one it was.
 - From T3: a handler a factory appends to its child runs in the signal step from its own frame, not with the factory
   run's captures (the child fires it in its own trace; running it in the renderer's needs the child's fire there, or
   the deferred arm under Tracing); the Latte domain drops the `cmp:` identities of children it does not hold (an

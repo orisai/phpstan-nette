@@ -20,8 +20,9 @@ use function ltrim;
 use function strtolower;
 
 // A read of a child a template makes on its renderer: `$control['x']`, `$presenter['x']`, `getComponent('x')` or
-// `offsetGet('x')` on either, through literal names (`$control['a']['b']`), and the `{control x}` and `{form x}` the
-// compiled template reads through the control provider (Helpers::component('x'), Helpers::form('x')).
+// `offsetGet('x')` on either, through literal names (`$control['a']['b']`), and the `{control x}` the compiled template
+// reads through the control provider (Helpers::component('x')). `{form x}` is not one: nette/forms 3.3's nested
+// `{form scope x}` compiles to the same Helpers::form('x') and reads a container of the outer form.
 final class RendererRead
 {
 
@@ -108,14 +109,14 @@ final class RendererRead
 		return $this->throw;
 	}
 
-	// `{control x}` and `{form x}` read the child through the control provider, which is `$control`.
+	// `{control x}` reads the child through the control provider, which is `$control`.
 	private static function provider(StaticCall $call): ?self
 	{
 		if (
 			!$call->class instanceof Name
 			|| ltrim($call->class->toString(), '\\') !== Helpers::class
 			|| !$call->name instanceof Identifier
-			|| !in_array($call->name->toString(), ['component', 'form'], true)
+			|| $call->name->toString() !== 'component'
 			|| count($call->args) !== 1
 			|| !$call->args[0] instanceof Arg
 			|| $call->args[0]->unpack
