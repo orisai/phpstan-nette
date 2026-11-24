@@ -110,6 +110,28 @@ services:
 			- orisai.nette.firstPartyFileReader
 		autowired: false
 
+	# The facts of each analysed file, read by its worker from the file's own syntax tree, and the types PHPStan gives the
+	# expressions they were read from (docs/internals/component.md).
+	orisai.nette.component.typedAddSites:
+		class: OriPhpstan\Nette\Component\Adds\TypedAddSites
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Component\Adds\TypedAddsCollector
+		arguments:
+			sites: @orisai.nette.component.typedAddSites
+			enabled: @orisai.nette.configuration::get(component.enabled)
+		tags:
+			- phpstan.collector
+
+	-
+		class: OriPhpstan\Nette\Component\Adds\TypedAddsSiteCollector
+		arguments:
+			sites: @orisai.nette.component.typedAddSites
+			enabled: @orisai.nette.configuration::get(component.enabled)
+		tags:
+			- phpstan.collector
+
 	orisai.nette.component.adds:
 		class: OriPhpstan\Nette\Component\Adds\ComponentAdds
 		arguments:

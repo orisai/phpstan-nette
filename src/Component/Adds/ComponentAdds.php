@@ -43,6 +43,9 @@ use function strtolower;
 use function substr;
 use const DIRECTORY_SEPARATOR;
 
+/**
+ * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}|string>, list<list<list<string>>>|null}
+ */
 // Whether first-party code can add a child of a name to an object that may be of a class after its constructor: an add
 // of that name or of a name that is not a literal on a receiver that may be of the class (one of its ancestors or
 // subtypes), the object handed to code the index does not read whose parameter accepts it, a first-party subclass
@@ -55,7 +58,11 @@ final class ComponentAdds
 
 	private const MAX_REASONS = 3;
 
-	private ComponentAddIndex $index;
+	private const UNTYPED_RECEIVER = "\0untyped";
+
+	private const OBJECT_RECEIVER = 'an object the analysis cannot type';
+
+	private AddFacts $source;
 
 	private ComponentChildren $children;
 
@@ -70,7 +77,7 @@ final class ComponentAdds
 
 	private ?DeclaredHierarchy $hierarchy = null;
 
-	/** @var array<int, array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}|string>}> */
+	/** @var array<int, FileFacts> */
 	private array $facts = [];
 
 	private bool $read = false;
@@ -91,7 +98,7 @@ final class ComponentAdds
 	 * @param list<string> $firstPartyPaths
 	 */
 	public function __construct(
-		ComponentAddIndex $index,
+		AddFacts $index,
 		ComponentChildren $children,
 		ReflectionProvider $reflectionProvider,
 		PackageType $packageType,
@@ -100,7 +107,7 @@ final class ComponentAdds
 	)
 	{
 		$this->project = $packageType->get() === PackageType::PROJECT;
-		$this->index = $index;
+		$this->source = $index;
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
 		foreach ($firstPartyPaths as $path) {
@@ -111,6 +118,22 @@ final class ComponentAdds
 		}
 
 		$this->root = rtrim($projectRoot, '/\\') . DIRECTORY_SEPARATOR;
+	}
+
+	// The same judgement over other facts, nothing of this one's answers kept.
+	public function withFacts(AddFacts $facts): self
+	{
+		$adds = clone $this;
+		$adds->source = $facts;
+		$adds->hierarchy = null;
+		$adds->facts = [];
+		$adds->read = false;
+		$adds->originTypes = [];
+		$adds->callees = [];
+		$adds->answers = [];
+		$adds->passed = [];
+
+		return $adds;
 	}
 
 	/**
@@ -257,18 +280,18 @@ final class ComponentAdds
 	// name and its data until a judgement asks for the name.
 
 	/**
-	 * @return array<int, array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null}|string>}>
+	 * @return array<int, FileFacts>
 	 */
 	private function facts(): array
 	{
 		if (!$this->read) {
 			$this->read = true;
 			$this->hierarchy();
-			foreach ($this->index->encodedFacts() as $file => $encoded) {
-				$this->facts[] = [$file, $encoded, []];
+			foreach ($this->source->encodedFacts() as $file => $encoded) {
+				$this->facts[] = [$file, $encoded, [], $this->source->sitesOf($file)];
 			}
 
-			$this->index->release();
+			$this->source->release();
 		}
 
 		return $this->facts;
@@ -279,7 +302,7 @@ final class ComponentAdds
 	 */
 	private function records(int $index): array
 	{
-		[$file, $encoded] = $this->facts[$index];
+		[$file, $encoded, , $sites] = $this->facts[$index];
 		if ($encoded !== null) {
 			$records = [];
 			foreach (ComponentAddIndex::decode($encoded) as $data) {
@@ -288,7 +311,7 @@ final class ComponentAdds
 					: [ComponentAdd::fromArray($file, $data), null];
 			}
 
-			$this->facts[$index] = [$file, null, $records];
+			$this->facts[$index] = [$file, null, $records, $sites];
 		}
 
 		return $this->facts[$index][2];
@@ -302,7 +325,7 @@ final class ComponentAdds
 	private function hierarchy(): DeclaredHierarchy
 	{
 		if ($this->hierarchy === null) {
-			$this->hierarchy = new DeclaredHierarchy($this->reflectionProvider, $this->index->declarations());
+			$this->hierarchy = new DeclaredHierarchy($this->reflectionProvider, $this->source->declarations());
 		}
 
 		return $this->hierarchy;
@@ -375,6 +398,10 @@ final class ComponentAdds
 			return null;
 		}
 
+		if (!$this->typedSitesAdd($index, $at, $add, $object)) {
+			return null;
+		}
+
 		return $added === null
 			? sprintf('%s adds a child under a name that is not a literal', $this->who($add))
 			: sprintf('%s adds it', $this->who($add));
@@ -435,8 +462,60 @@ final class ComponentAdds
 			return null;
 		}
 
+		[$calleeLists, $complete] = $this->typedCallees($index, $at, $add, $object);
 		$open = false;
-		foreach ($this->callees($add) as [$target, $parameters]) {
+		foreach ($calleeLists as $callees) {
+			$reason = $this->handedTo($add, $callees, $name, $object, $any, $open);
+			if ($reason !== null) {
+				return $reason;
+			}
+		}
+
+		if (!$open && !$constructs && $complete) {
+			unset($this->facts[$index][2][$at]);
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param list<array{string, list<ParameterReflection>|null}> $callees
+	 */
+	private function handedTo(
+		ComponentAdd $add,
+		array $callees,
+		string $name,
+		ObjectType $object,
+		Type $any,
+		bool &$open
+	): ?string
+	{
+		foreach ($callees as [$target, $parameters]) {
+			if ($target === self::UNTYPED_RECEIVER) {
+				// A receiver of no type is the class only where the class has the method (ruling of 2026-11-24): the call
+				// is one of its own method.
+				$open = true;
+				$method = $add->getCallee()[1];
+				$native = $this->reflectionProvider->hasClass($object->getClassName())
+					? $this->reflectionProvider->getClass($object->getClassName())->getNativeReflection()
+					: null;
+				if ($native !== null && ($native->hasMethod($method) || $native->hasMethod('__call'))) {
+					$reason = $this->handedTo(
+						$add,
+						$this->methodOf($object->getClassName(), $native->hasMethod($method) ? $method : '__call'),
+						$name,
+						$object,
+						$any,
+						$open,
+					);
+					if ($reason !== null) {
+						return $reason;
+					}
+				}
+
+				continue;
+			}
+
 			if ($target === self::NETTE_FORM) {
 				if ($add->getPosition() !== 0 && $add->getArgumentName() !== 'parent') {
 					continue;
@@ -463,11 +542,165 @@ final class ComponentAdds
 			return sprintf('%s hands it to %s, which the analysis does not read', $this->who($add), $target);
 		}
 
-		if (!$open && !$constructs) {
-			unset($this->facts[$index][2][$at]);
+		return null;
+	}
+
+	// The sites a fact was read at, typed: a site whose type PHPStan knows counts only where it may be of the class
+	// (a receiver; a handed value) and may be a component (a written value). A fact without them is judged by its
+	// syntax alone.
+
+	/**
+	 * @return list<list<string>>|null
+	 */
+	private function sitesAt(int $index, int $at): ?array
+	{
+		$sites = $this->facts[$index][3] ?? null;
+
+		return $sites === null ? null : ($sites[$at] ?? null);
+	}
+
+	private function typedSitesAdd(int $index, int $at, ComponentAdd $add, ObjectType $object): bool
+	{
+		$sites = $this->sitesAt($index, $at);
+		if ($sites === null || $sites === []) {
+			return true;
 		}
 
-		return null;
+		foreach ($sites as $site) {
+			$allowed = true;
+			foreach ($site as $key) {
+				$type = $this->source->typeAt($add->getFile(), substr($key, 1));
+				if (
+					$type !== null
+					&& (
+						($key[0] === 'r' && !$this->typedMayBe($type[0], $object))
+						|| ($key[0] === 'v' && !$type[1])
+					)
+				) {
+					$allowed = false;
+
+					break;
+				}
+			}
+
+			if ($allowed) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// The code each typed site of a hand may reach: a site whose value PHPStan types as no object of the class hands it
+	// nothing, and a call on a receiver the syntax does not type runs the methods of the classes PHPStan types it as.
+	// Complete where no site was left out for the class.
+
+	/**
+	 * @return array{list<list<array{string, list<ParameterReflection>|null}>>, bool}
+	 */
+	private function typedCallees(int $index, int $at, ComponentAdd $add, ObjectType $object): array
+	{
+		$callees = $this->callees($add);
+		$sites = $this->sitesAt($index, $at);
+		if ($sites === null || $sites === []) {
+			return [[$callees], true];
+		}
+
+		$untyped = in_array($callees, [[[self::UNTYPED_RECEIVER, null]], [[self::OBJECT_RECEIVER, null]]], true)
+			&& $add->getCallee()[0] === 'method';
+		$lists = [];
+		$complete = true;
+		foreach ($sites as $site) {
+			$targets = $callees;
+			foreach ($site as $key) {
+				$type = $this->source->typeAt($add->getFile(), substr($key, 1));
+				if ($type === null || $type[0] === TypedAddSites::OBJECT) {
+					continue;
+				}
+
+				if ($key[0] === 'a' && !$this->typedMayBe($type[0], $object)) {
+					$complete = false;
+
+					continue 2;
+				}
+
+				if ($key[0] === 'c' && $type[0] === TypedAddSites::UNRELATED) {
+					$targets = [];
+				} elseif ($key[0] === 'c' && $type[0] === TypedAddSites::COMPONENT_MIXED) {
+					$targets = [[self::UNTYPED_RECEIVER, null]];
+				} elseif ($key[0] === 'c' && $untyped && is_array($type[0])) {
+					$targets = [];
+					foreach ($type[0] as $class) {
+						foreach ($this->methodOf($class, $add->getCallee()[1]) as $target) {
+							$targets[] = $target;
+						}
+					}
+				}
+			}
+
+			if (!in_array($targets, $lists, true)) {
+				$lists[] = $targets;
+			}
+		}
+
+		return [$lists, $complete];
+	}
+
+	/**
+	 * @param list<string>|string|null $type
+	 */
+	private function typedMayBe($type, ObjectType $object): bool
+	{
+		if ($type === TypedAddSites::UNRELATED) {
+			return false;
+		}
+
+		return !is_array($type) || $this->mayBeAny($type, $object);
+	}
+
+	// An untyped value may be a container only where it comes from a component (ruling of 2026-11-24): what a call, a
+	// property or an element of a component gives, or anything of a component class's own body the syntax cannot follow.
+
+	/**
+	 * @param list<string> $origin
+	 */
+	private function componentContext(array $origin, ComponentAdd $add): bool
+	{
+		$kind = $origin[0] ?? '';
+		$inner = $kind === 'call' || $kind === 'prop'
+			? array_slice($origin, 2)
+			: ($kind === 'dim' || $kind === 'iter' ? array_slice($origin, 1) : null);
+		if ($inner !== null && $inner !== []) {
+			$type = $this->typeOfOrigin($inner, $add->getClass(), 0);
+			if ($type === null) {
+				return false;
+			}
+
+			return $type instanceof MixedType
+				? $this->componentContext($inner, $add)
+				: (new ObjectType(IComponent::class))->isSuperTypeOf($type)->yes();
+		}
+
+		$owner = $add->getClass();
+
+		return $owner !== null
+			&& $this->reflectionProvider->hasClass($owner)
+			&& $this->reflectionProvider->getClass($owner)->is(IComponent::class);
+	}
+
+	/**
+	 * @param list<string> $classes
+	 */
+	private function mayBeAny(array $classes, ObjectType $object): bool
+	{
+		foreach ($classes as $class) {
+			$type = new ObjectType($class);
+			if (!$type->isSuperTypeOf($object)->no() || !$object->isSuperTypeOf($type)->no()) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private static function callsConstructor(ComponentAdd $add): bool
@@ -572,8 +805,12 @@ final class ComponentAdds
 				case 'method':
 					$receiver = $this->typeOfOrigin(array_slice($callee, 2), $add->getClass(), 0);
 					$classes = $receiver === null ? [] : $receiver->getObjectClassNames();
-					if ($receiver !== null && $classes === []) {
-						$targets = [['an object the analysis cannot type', null]];
+					if ($receiver instanceof MixedType) {
+						$targets = $this->componentContext(array_slice($callee, 2), $add)
+							? [[self::UNTYPED_RECEIVER, null]]
+							: [];
+					} elseif ($receiver !== null && $classes === []) {
+						$targets = [[self::OBJECT_RECEIVER, null]];
 					}
 
 					foreach ($classes as $class) {
@@ -718,7 +955,7 @@ final class ComponentAdds
 			}
 
 			$type = $this->typeOfOrigin($origin, $add->getClass(), 0);
-			if ($type !== null) {
+			if ($type !== null && (!$type instanceof MixedType || $this->componentContext($origin, $add))) {
 				$types[] = $type;
 			}
 		}

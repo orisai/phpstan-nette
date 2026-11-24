@@ -38,10 +38,10 @@ use const PHP_VERSION;
 // constant, or none) and the origins its receiver may come from; and every call handing a value that may be an object
 // to another function, method or constructor, which may be code the index does not read. Kept in one cache entry, each
 // file's facts under its content hash, so a worker and a warm run parse no file.
-final class ComponentAddIndex
+final class ComponentAddIndex implements AddFacts
 {
 
-	public const FORMAT_VERSION = 6;
+	public const FORMAT_VERSION = 7;
 
 	private const CACHE_KEY = 'orisai-nette-component-add-facts';
 
@@ -145,6 +145,54 @@ final class ComponentAddIndex
 		}
 
 		return $facts;
+	}
+
+	public function sitesOf(string $file): ?array
+	{
+		return null;
+	}
+
+	public function typeAt(string $file, string $key): ?array
+	{
+		return null;
+	}
+
+	// The entry of every first-party file in the order of their paths, null for a file given, read on demand otherwise
+	// and kept for later runs.
+
+	/**
+	 * @param array<string, mixed> $given
+	 * @return array<string, Entry|null>
+	 */
+	public function entriesExcept(array $given): array
+	{
+		$entries = [];
+		$stored = $this->stored();
+		$kept = [];
+		foreach ($this->files() as $file) {
+			if (isset($given[$file])) {
+				$entries[$file] = null;
+				if (isset($stored[$file])) {
+					$kept[$file] = $stored[$file];
+				}
+
+				continue;
+			}
+
+			$entry = $this->entryOf($file, true);
+			if ($entry !== null) {
+				$entries[$file] = $entry;
+				$kept[$file] = $entry;
+			}
+		}
+
+		if ($kept !== $stored) {
+			$this->cache->save(self::CACHE_KEY, $this->identity, $kept);
+		}
+
+		$this->stored = null;
+
+		return $entries;
 	}
 
 	// Forgets the facts read in this process.
