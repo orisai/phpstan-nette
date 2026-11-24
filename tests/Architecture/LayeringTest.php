@@ -12,11 +12,14 @@ use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Latte\FixSupport;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\FactoryProvidedVars;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
+use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
@@ -333,11 +336,16 @@ final class LayeringTest
 			->classes(...self::areas('Latte'))
 			->excluding(
 				Selector::classname(FactoryProvidedVars::class),
+				Selector::classname(FixSupport::class),
 				Selector::classname(Helpers::class),
+				Selector::classname(LatteProvenanceTipRule::class),
 				Selector::classname(LatteUniverse::class),
+				Selector::classname(TemplateEdgeIndex::class),
 				Selector::classname(TemplatePath::class),
 			)
-			->because('the bridge reads the renderers Latte resolves for a template, never its internals');
+			->because(
+				'the bridge reads the renderers Latte resolves for a template and a line\'s provenance, never its internals',
+			);
 	}
 
 	public function testTheConfigurationBaseKnowsNoArea(): Rule

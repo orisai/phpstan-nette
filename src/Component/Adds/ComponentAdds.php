@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Support\PackageType;
 use PhpParser\Node\Name;
@@ -51,7 +52,7 @@ use const DIRECTORY_SEPARATOR;
 // subtypes), the object handed to code the index does not read whose parameter accepts it, a first-party subclass
 // declaring the factory of the name or overriding createComponent(), and an ancestor or trait outside first-party code
 // and nette/*. Each answer is the reasons, none when nothing can, and a value of everything it matched.
-final class ComponentAdds
+final class ComponentAdds implements ChildAdds
 {
 
 	private const NETTE_FORM = 'Nette\Application\UI\Form';
@@ -144,11 +145,6 @@ final class ComponentAdds
 		return $this->answer($className, $name)[0];
 	}
 
-	public function value(string $className, string $name): string
-	{
-		return $this->answer($className, $name)[1];
-	}
-
 	public static function key(string $className, string $name): string
 	{
 		return $className . '::' . $name;
@@ -160,16 +156,6 @@ final class ComponentAdds
 	public function allReasons(string $className, string $name): array
 	{
 		return $this->collect($className, $name, null);
-	}
-
-	public function allReasonsValue(string $className, string $name): string
-	{
-		$reasons = [];
-		foreach ($this->allReasons($className, $name) as [$reason, $add]) {
-			$reasons[] = [$reason, $add === null ? null : [$add->getFile(), $add->toArray()]];
-		}
-
-		return sha1(serialize($reasons));
 	}
 
 	/**

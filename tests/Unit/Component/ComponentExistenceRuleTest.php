@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component;
 
+use OriPhpstan\Nette\Component\ComponentAddsJudgementRule;
 use OriPhpstan\Nette\Component\ComponentExistenceRule;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
@@ -9,13 +10,14 @@ use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\JudgedRule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function dirname;
 
 /**
- * @extends RuleTestCase<ComponentExistenceRule>
+ * @extends RuleTestCase<JudgedRule>
  */
 final class ComponentExistenceRuleTest extends RuleTestCase
 {
@@ -35,13 +37,16 @@ final class ComponentExistenceRuleTest extends RuleTestCase
 		$existence = self::getContainer()->getService('orisai.nette.component.childExistence');
 		assert($existence instanceof ChildExistence);
 
-		return new ComponentExistenceRule(
-			TestGuard::of(self::getContainer()),
-			$tracer,
-			$children,
-			self::getContainer()->getByType(ReflectionProvider::class),
-			$existence,
-			true,
+		return new JudgedRule(
+			new ComponentExistenceRule(
+				TestGuard::of(self::getContainer()),
+				$tracer,
+				$children,
+				self::getContainer()->getByType(ReflectionProvider::class),
+				$existence,
+				true,
+			),
+			self::getContainer()->getByType(ComponentAddsJudgementRule::class),
 		);
 	}
 

@@ -23,7 +23,14 @@ final class ExistenceVerdict
 	 * @param Certainty::* $presence
 	 * @param list<string> $reasons
 	 */
-	public static function read(string $name, string $owner, string $presence, array $reasons): ?IdentifierRuleError
+	public static function read(
+		string $name,
+		string $owner,
+		string $presence,
+		array $reasons,
+		?string $file = null,
+		int $line = 0
+	): ?IdentifierRuleError
 	{
 		if ($presence === Certainty::HAPPENS) {
 			return null;
@@ -32,24 +39,30 @@ final class ExistenceVerdict
 		$factory = ContainerLazyRead::factoryMethodFor(ComponentPath::split($name)[0]);
 		$guard = "Check isset(\$container['$name']) before reading it.";
 		if ($presence === Certainty::NEVER && $reasons === []) {
-			return RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))
-				->identifier('orisai.nette.component.noSuchComponent')
-				->tip(
-					$factory === null
-						? 'Nette resolves no factory for a capitalised name, and no path holds it here.'
-						: sprintf('No path holds it here, and %s declares no %s().', $owner, $factory),
-				)
-				->build();
+			return self::at(
+				RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))
+					->identifier('orisai.nette.component.noSuchComponent')
+					->tip(
+						$factory === null
+							? 'Nette resolves no factory for a capitalised name, and no path holds it here.'
+							: sprintf('No path holds it here, and %s declares no %s().', $owner, $factory),
+					),
+				$file,
+				$line,
+			);
 		}
 
 		$why = $reasons === []
 			? 'It is added on some paths only.'
 			: 'The container may hold children the analysis does not name: ' . implode('; ', $reasons) . '.';
 
-		return RuleErrorBuilder::message(sprintf("Component '%s' may not exist on %s.", $name, $owner))
-			->identifier('orisai.nette.component.possiblyNoSuchComponent')
-			->tip($why . ' ' . $guard)
-			->build();
+		return self::at(
+			RuleErrorBuilder::message(sprintf("Component '%s' may not exist on %s.", $name, $owner))
+				->identifier('orisai.nette.component.possiblyNoSuchComponent')
+				->tip($why . ' ' . $guard),
+			$file,
+			$line,
+		);
 	}
 
 	/**
@@ -61,7 +74,9 @@ final class ExistenceVerdict
 		string $owner,
 		string $spelling,
 		string $presence,
-		array $reasons
+		array $reasons,
+		?string $file = null,
+		int $line = 0
 	): ?IdentifierRuleError
 	{
 		$exists = $presence === Certainty::HAPPENS;
@@ -69,7 +84,7 @@ final class ExistenceVerdict
 			return null;
 		}
 
-		return RuleErrorBuilder::message(
+		return self::at(RuleErrorBuilder::message(
 			sprintf(
 				"Component '%s' in %s %s exists on %s.",
 				$name,
@@ -83,8 +98,19 @@ final class ExistenceVerdict
 				$exists
 					? 'The check runs the factory itself, so it holds the component afterwards on every path.'
 					: 'No path holds it here, and no factory creates it.',
-			)
-			->build();
+			), $file, $line);
+	}
+
+	/**
+	 * @param RuleErrorBuilder<IdentifierRuleError> $builder
+	 */
+	private static function at(RuleErrorBuilder $builder, ?string $file, int $line): IdentifierRuleError
+	{
+		if ($file !== null) {
+			$builder->file($file)->line($line);
+		}
+
+		return $builder->build();
 	}
 
 }

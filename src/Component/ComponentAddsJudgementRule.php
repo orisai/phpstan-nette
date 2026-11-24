@@ -1,0 +1,77 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Component;
+
+use OriPhpstan\Nette\Component\Adds\CollectedAddFacts;
+use OriPhpstan\Nette\Component\Adds\ComponentAddIndex;
+use OriPhpstan\Nette\Component\Adds\ComponentAdds;
+use OriPhpstan\Nette\Component\Tree\PendingJudgement;
+use PhpParser\Node;
+use PHPStan\Analyser\Scope;
+use PHPStan\Node\CollectedDataNode;
+use PHPStan\Rules\Rule;
+use function ksort;
+
+/**
+ * @implements Rule<CollectedDataNode>
+ */
+// The reads whose answer depends on what first-party code may add, judged once the run has every file's adds: those of
+// the files the run analysed as their workers typed them (TypedAddsCollector), the others' from the syntactic index.
+// Runs in the coordinator over the cached and the fresh data of every run, so a read is judged by the adds of a file
+// the reading file never read, without analysing the reading file again.
+final class ComponentAddsJudgementRule implements Rule
+{
+
+	private ComponentAdds $adds;
+
+	private ComponentAddIndex $index;
+
+	/** @var list<PendingJudgement> */
+	private array $judgements;
+
+	/**
+	 * @param list<PendingJudgement> $judgements
+	 */
+	public function __construct(ComponentAdds $adds, ComponentAddIndex $index, array $judgements)
+	{
+		$this->adds = $adds;
+		$this->index = $index;
+		$this->judgements = $judgements;
+	}
+
+	public function getNodeType(): string
+	{
+		return CollectedDataNode::class;
+	}
+
+	/**
+	 * @param CollectedDataNode $node
+	 */
+	public function processNode(Node $node, Scope $scope): array
+	{
+		$pending = [];
+		foreach ($this->judgements as $index => $judgement) {
+			foreach ($node->get($judgement->collectorType()) as $file => $entries) {
+				$pending[$index][$file] = $entries;
+			}
+		}
+
+		if ($pending === []) {
+			return [];
+		}
+
+		$adds = $this->adds->withFacts(new CollectedAddFacts($this->index, $node));
+		$errors = [];
+		foreach ($pending as $index => $files) {
+			ksort($files);
+			foreach ($files as $file => $entries) {
+				foreach ($this->judgements[$index]->judge($file, $entries, $adds) as $error) {
+					$errors[] = $error;
+				}
+			}
+		}
+
+		return $errors;
+	}
+
+}
