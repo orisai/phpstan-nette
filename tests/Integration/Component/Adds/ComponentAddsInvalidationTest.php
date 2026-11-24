@@ -7,7 +7,8 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
 // A read of a component no first-party code adds is certain; an add appearing in a file the reading file never read (a new
 // file or an edit of one the index keeps), or a subclass declaring the factory, makes it possible on a warm run as on a
-// cold one, and going away makes it certain again; so does a written class becoming a component.
+// cold one, and going away makes it certain again; so does a written class becoming a component. The reading file is not
+// analysed again: its pending read is restored from the result cache and judged at the end of the run.
 final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -35,12 +36,12 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 						self::wiringSource(),
 					),
 					'expect' => [self::POSSIBLY, self::DEAD_WIRE],
-					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddWiring.php'],
+					'reanalysed' => ['ScratchAddWiring.php'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete('ScratchAddWiring.php'),
 					'expect' => [self::CERTAIN],
-					'reanalysed' => ['ScratchAddPresenter.php'],
+					'reanalysed' => [],
 				],
 			],
 			static function (InvalidationScenario $scenario): void {
@@ -62,7 +63,7 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 						self::wiringSource(),
 					),
 					'expect' => [self::POSSIBLY, self::DEAD_WIRE],
-					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddWiring.php'],
+					'reanalysed' => ['ScratchAddWiring.php'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
@@ -70,7 +71,7 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 						self::idleWiringSource(),
 					),
 					'expect' => [self::CERTAIN, self::DEAD_WIRE],
-					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddWiring.php'],
+					'reanalysed' => ['ScratchAddWiring.php'],
 				],
 			],
 			static function (InvalidationScenario $scenario): void {
@@ -93,7 +94,7 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 						self::valueSource(' extends Nette\Application\UI\Control'),
 					),
 					'expect' => [self::POSSIBLY, self::DEAD_WIRE],
-					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddValue.php', 'ScratchAddWiring.php'],
+					'reanalysed' => ['ScratchAddValue.php', 'ScratchAddWiring.php'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
@@ -101,7 +102,7 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 						self::valueSource(''),
 					),
 					'expect' => [self::CERTAIN, self::DEAD_WIRE, self::NOT_ACCEPTED],
-					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddValue.php', 'ScratchAddWiring.php'],
+					'reanalysed' => ['ScratchAddValue.php', 'ScratchAddWiring.php'],
 				],
 			],
 			static function (InvalidationScenario $scenario): void {
@@ -138,14 +139,14 @@ PHP);
 						self::subclassSource(),
 					),
 					'expect' => [self::POSSIBLY],
-					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddSubclass.php'],
+					'reanalysed' => ['ScratchAddSubclass.php'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete(
 						'ScratchAddSubclass.php',
 					),
 					'expect' => [self::CERTAIN],
-					'reanalysed' => ['ScratchAddPresenter.php'],
+					'reanalysed' => [],
 				],
 			],
 			static function (InvalidationScenario $scenario): void {
@@ -171,7 +172,7 @@ PHP);
 						self::gridUserSource('$presenter'),
 					),
 					'expect' => [self::DEAD_BUILD, self::POSSIBLY],
-					'reanalysed' => ['ScratchAddGridUser.php', 'ScratchAddPresenter.php'],
+					'reanalysed' => ['ScratchAddGridUser.php'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
@@ -179,7 +180,7 @@ PHP);
 						self::gridUserSource('null'),
 					),
 					'expect' => [self::DEAD_BUILD, self::CERTAIN],
-					'reanalysed' => ['ScratchAddGridUser.php', 'ScratchAddPresenter.php'],
+					'reanalysed' => ['ScratchAddGridUser.php'],
 				],
 			],
 			static function (InvalidationScenario $scenario): void {

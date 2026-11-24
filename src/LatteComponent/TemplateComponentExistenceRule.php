@@ -8,6 +8,9 @@ use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\FixSupport;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -36,6 +39,8 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 	private ChildExistence $existence;
 
+	private TemplateEdgeIndex $edges;
+
 	private bool $enabled;
 
 	private string $file = '';
@@ -43,8 +48,14 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 	/** @var array<string, true> */
 	private array $reported = [];
 
-	public function __construct(ConfigurationGuard $guard, TemplateRenderers $renderers, ChildExistence $existence)
+	public function __construct(
+		ConfigurationGuard $guard,
+		TemplateRenderers $renderers,
+		ChildExistence $existence,
+		TemplateEdgeIndex $edges
+	)
 	{
+		$this->edges = $edges;
 		$guard->validate();
 		$this->renderers = $renderers;
 		$this->existence = $existence;
@@ -129,33 +140,41 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		$answers = [];
+		$partials = [];
+		$pending = false;
 		foreach ($classes as $class) {
 			if (!$rendererType->isSuperTypeOf(new ObjectType($class))->yes()) {
 				return [];
 			}
 
 			if ($prefix !== '') {
-				$outer = $this->existence->onClass($class, $prefix, false, $scope);
-				if ($outer === null || $outer[0] !== Certainty::HAPPENS) {
+				$outer = $this->existence->partial($class, $prefix, false, $scope);
+				if (
+					$outer === null
+					|| ChildExistence::isPending($outer)
+					|| $this->existence->resolved($outer, null)[0] !== Certainty::HAPPENS
+				) {
 					return [];
 				}
 			}
 
-			$answer = $this->existence->onClass(
+			$partial = $this->existence->partial(
 				$class,
 				$prefix === '' ? $name : $prefix . '-' . $name,
 				$this->existence->isOpen($class),
 				$scope,
 			);
-			if ($answer === null) {
+			if ($partial === null) {
 				return [];
 			}
 
-			$answers[$class] = $answer;
+			$pending = $pending || ChildExistence::isPending($partial);
+			$partials[$class] = $partial;
+			$answers[$class] = $this->existence->resolved($partial, null);
 		}
 
 		[$presence, $reasons] = ChildExistence::joined(array_values($answers));
-		if ($presence === Certainty::HAPPENS) {
+		if (!$pending && $presence === Certainty::HAPPENS) {
 			return [];
 		}
 
@@ -173,10 +192,27 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		$this->reported[$key] = true;
+		$owner = $scope->getType($receiver)->describe(VerbosityLevel::typeOnly());
+		if ($pending) {
+			$scope->emitCollectedData(PendingTemplateExistenceCollector::class, [
+				$name,
+				$owner,
+				$read->getVariable(),
+				$line,
+				$partials,
+				FixSupport::supportsFixes($scope) ? null : LatteProvenanceTipRule::tipOf(
+					$node,
+					$scope,
+					$this->edges,
+				),
+			]);
+
+			return [];
+		}
 
 		$error = TemplateExistenceVerdict::error(
 			$name,
-			$scope->getType($receiver)->describe(VerbosityLevel::typeOnly()),
+			$owner,
 			$presence,
 			$reasons,
 			$answers,

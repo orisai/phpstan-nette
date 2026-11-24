@@ -35,7 +35,8 @@ final class TemplateExistenceVerdict
 		array $answers,
 		string $variable,
 		int $line,
-		?string $tip = null
+		?string $tip = null,
+		?string $file = null
 	): ?IdentifierRuleError
 	{
 		if ($presence === Certainty::HAPPENS) {
@@ -55,15 +56,14 @@ final class TemplateExistenceVerdict
 		$several = count($answers) > 1;
 		$provenance = $tip === null ? '' : "\n" . $tip;
 		if ($presence === Certainty::NEVER && $reasons === []) {
-			return RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))
+			return self::at(RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))
 				->identifier('orisai.nette.component.noSuchComponent')
 				->tip(
 					'No renderer of the template holds it, and none declares its factory.'
 						. ($several ? ' The template is rendered by ' . self::listed(array_keys($answers)) . '.' : '')
 						. $provenance,
 				)
-				->line($line)
-				->build();
+				->line($line), $file);
 		}
 
 		// The renderers lacking the child first, then what may add it to them.
@@ -94,11 +94,22 @@ final class TemplateExistenceVerdict
 
 		$why[] = sprintf("Check {ifset \$%s['%s']} before reading it.", $variable, $name);
 
-		return RuleErrorBuilder::message(sprintf("Component '%s' may not exist on %s.", $name, $owner))
+		return self::at(RuleErrorBuilder::message(sprintf("Component '%s' may not exist on %s.", $name, $owner))
 			->identifier('orisai.nette.component.possiblyNoSuchComponent')
 			->tip(implode(' ', $why) . $provenance)
-			->line($line)
-			->build();
+			->line($line), $file);
+	}
+
+	/**
+	 * @param RuleErrorBuilder<IdentifierRuleError> $builder
+	 */
+	private static function at(RuleErrorBuilder $builder, ?string $file): IdentifierRuleError
+	{
+		if ($file !== null) {
+			$builder->file($file);
+		}
+
+		return $builder->build();
 	}
 
 	/**

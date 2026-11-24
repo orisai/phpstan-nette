@@ -3,12 +3,12 @@
 namespace OriPhpstan\Nette\Component;
 
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
-use OriPhpstan\Nette\Component\Adds\ComponentAddValues;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
+use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function count;
@@ -27,14 +27,11 @@ final class ComponentAddsDumpRule implements Rule
 
 	private const FUNCTION = 'oriphpstan\nette\component\testing\dumpcomponentadds';
 
-	private ComponentAdds $adds;
-
 	private bool $enabled;
 
-	public function __construct(ConfigurationGuard $guard, ComponentAdds $adds, bool $enabled)
+	public function __construct(ConfigurationGuard $guard, bool $enabled)
 	{
 		$guard->validate();
-		$this->adds = $adds;
 		$this->enabled = $enabled;
 	}
 
@@ -67,11 +64,23 @@ final class ComponentAddsDumpRule implements Rule
 			];
 		}
 
-		$className = $classes[0]->getValue();
-		$name = $names[0]->getValue();
-		$scope->trackValueDependency(ComponentAddValues::class, ComponentAddValues::allKey($className, $name));
+		$scope->emitCollectedData(
+			PendingExistenceCollector::class,
+			[ExistencePendingJudgement::DUMP, $names[0]->getValue(), $classes[0]->getValue(), $node->getStartLine(), []],
+		);
+
+		return [];
+	}
+
+	// Judged at the end of the run, with the adds of every file.
+
+	/**
+	 * @return RuleErrorBuilder<IdentifierRuleError>
+	 */
+	public static function dump(string $className, string $name, ComponentAdds $adds): RuleErrorBuilder
+	{
 		$lines = [];
-		foreach ($this->adds->allReasons($className, $name) as [$reason, $add]) {
+		foreach ($adds->allReasons($className, $name) as [$reason, $add]) {
 			$lines[] = $add === null
 				? $reason
 				: sprintf(
@@ -81,17 +90,14 @@ final class ComponentAddsDumpRule implements Rule
 				);
 		}
 
-		return [
-			RuleErrorBuilder::message(sprintf(
-				"What may add '%s' to %s: %s",
-				$name,
-				$className,
-				$lines === [] ? 'nothing' : "\n" . implode("\n", $lines),
-			))
-				->nonIgnorable()
-				->identifier('orisai.nette.component.addsDump')
-				->build(),
-		];
+		return RuleErrorBuilder::message(sprintf(
+			"What may add '%s' to %s: %s",
+			$name,
+			$className,
+			$lines === [] ? 'nothing' : "\n" . implode("\n", $lines),
+		))
+			->nonIgnorable()
+			->identifier('orisai.nette.component.addsDump');
 	}
 
 }

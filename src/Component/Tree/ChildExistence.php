@@ -2,8 +2,6 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
-use OriPhpstan\Nette\Component\Adds\ComponentAdds;
-use OriPhpstan\Nette\Component\Adds\ComponentAddValues;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Support\PackageType;
 use PHPStan\Analyser\DependencyTracker;
@@ -15,9 +13,10 @@ use function in_array;
  * @phpstan-type Partial array{Certainty::*, list<string>, Certainty::*|null, bool, string, string}
  */
 // Whether a read of a child path finds it on an object of a class after its constructor, as the component tree and the
-// adds of first-party code answer it, the files and values the answer depends on declared to the scope. The tree's
-// answer is partial where the adds decide (the class's own map open only for what may be added after the
-// constructor). Shared by the existence rule and every area judging a read of a known class.
+// adds of first-party code answer it. The tree answers in the analysis, the files it read declared to the scope; where
+// the answer depends on the adds (the class's own map open only for what may be added after the constructor), it is
+// pending (ChildExistence::isPending()) until the end of the run judges the adds of every file
+// (ComponentAddsJudgementRule). Shared by the existence rule and every area judging a read of a known class.
 final class ChildExistence
 {
 
@@ -25,21 +24,17 @@ final class ChildExistence
 
 	private ComponentChildren $children;
 
-	private ComponentAdds $adds;
-
 	private ReflectionProvider $reflectionProvider;
 
 	private bool $project;
 
 	public function __construct(
 		ComponentChildren $children,
-		ComponentAdds $adds,
 		ReflectionProvider $reflectionProvider,
 		PackageType $packageType
 	)
 	{
 		$this->children = $children;
-		$this->adds = $adds;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->project = $packageType->get() === PackageType::PROJECT;
 	}
@@ -49,23 +44,6 @@ final class ChildExistence
 	{
 		return !$this->reflectionProvider->hasClass($className)
 			|| !$this->reflectionProvider->getClass($className)->isFinalByKeyword();
-	}
-
-	/**
-	 * @return array{Certainty::*, list<string>}|null
-	 */
-	public function onClass(string $className, string $path, bool $open, Scope $scope): ?array
-	{
-		$partial = $this->partial($className, $path, $open, $scope);
-		if ($partial === null) {
-			return null;
-		}
-
-		if (self::isPending($partial) && $scope instanceof DependencyTracker) {
-			$scope->trackValueDependency(ComponentAddValues::class, ComponentAdds::key($className, $path));
-		}
-
-		return $this->resolved($partial, $this->adds);
 	}
 
 	// The tree's answer of the path: its presence, the reasons the object may hold children the tree does not name, the
@@ -109,7 +87,7 @@ final class ChildExistence
 	 * @param Partial $partial
 	 * @return array{Certainty::*, list<string>}
 	 */
-	public function resolved(array $partial, ?ComponentAdds $adds): array
+	public function resolved(array $partial, ?ChildAdds $adds): array
 	{
 		[$answered, $reasons, $closed, $open, $className, $path] = $partial;
 		if ($closed !== null && $adds !== null) {

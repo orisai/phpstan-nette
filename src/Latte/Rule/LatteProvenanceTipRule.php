@@ -62,7 +62,7 @@ final class LatteProvenanceTipRule implements Rule
 			return $errors;
 		}
 
-		$tip = $this->provenanceTip($node, $scope);
+		$tip = self::tipOf($node, $scope, $this->templateEdgeIndex);
 		if ($tip === null) {
 			return $errors;
 		}
@@ -87,7 +87,7 @@ final class LatteProvenanceTipRule implements Rule
 	// (e.g. {foreach}{myFn($x)}{/foreach}) would otherwise inherit that macro's line-map tip -
 	// "Functions: no tip" is unconditional, so this short-circuits regardless of what
 	// else shares the line.
-	private function provenanceTip(Node $node, Scope $scope): ?string
+	public static function tipOf(Node $node, Scope $scope, TemplateEdgeIndex $templateEdgeIndex): ?string
 	{
 		$filterName = $node->getAttribute(FilterRewriter::FILTER_PROVENANCE_ATTRIBUTE);
 		$renderers = $node->getAttribute(FilterRewriter::VARIANT_RENDERERS_ATTRIBUTE);
@@ -112,9 +112,9 @@ final class LatteProvenanceTipRule implements Rule
 			return null;
 		}
 
-		$macros = $this->templateEdgeIndex->factsFor($scope->getFile())->getLineMacros()[$line] ?? [];
+		$macros = $templateEdgeIndex->factsFor($scope->getFile())->getLineMacros()[$line] ?? [];
 
-		return $this->macroTip($macros);
+		return self::macroTip($macros);
 	}
 
 	// The fact-extractor map only tells us WHICH macros produced code on this line, never WHICH
@@ -126,7 +126,7 @@ final class LatteProvenanceTipRule implements Rule
 	/**
 	 * @param list<array{name: string, column: int}> $macros
 	 */
-	private function macroTip(array $macros): ?string
+	private static function macroTip(array $macros): ?string
 	{
 		if ($macros === []) {
 			return null;

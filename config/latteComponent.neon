@@ -25,5 +25,14 @@ services:
 			guard: @orisai.nette.configurationGuard
 			renderers: @latteComponentRenderers
 			existence: @orisai.nette.component.childExistence
+			edges: @latteTemplateEdgeIndex
 		tags:
 			- phpstan.rules.rule
+
+	-
+		class: OriPhpstan\Nette\LatteComponent\TemplatePendingJudgement
+		arguments:
+			existence: @orisai.nette.component.childExistence
+		tags:
+			- orisai.nette.component.pendingJudgement
+		autowired: false

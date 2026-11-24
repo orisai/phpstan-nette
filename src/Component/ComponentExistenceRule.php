@@ -21,6 +21,7 @@ use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
@@ -37,6 +38,8 @@ use function strtolower;
 use function substr;
 
 /**
+ * @phpstan-import-type Partial from ChildExistence
+ *
  * @implements MultipleNodeTypesRule<Expr>
  */
 final class ComponentExistenceRule implements MultipleNodeTypesRule
@@ -164,17 +167,28 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 		}
 
-		$judged = $this->judged($receiver, $name, $classes, $scope);
-		if ($judged === null || $judged[0] === Certainty::HAPPENS) {
-			return [];
-		}
-
-		[$presence, $reasons] = $judged;
 		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
 			? $scope->getClassReflection()->getName()
 			: implode('|', $classes);
+		$judged = $this->judged($receiver, $name, $classes, $scope);
+		if ($judged === null) {
+			return [];
+		}
 
-		$error = ExistenceVerdict::read($name, $owner, $presence, $reasons);
+		if (isset($judged['pending'])) {
+			self::pend(
+				ExistencePendingJudgement::READ,
+				$name,
+				$owner,
+				$node->getStartLine(),
+				$judged['pending'],
+				$scope,
+			);
+
+			return [];
+		}
+
+		$error = ExistenceVerdict::read($name, $owner, $judged[0], $judged[1]);
 
 		return $error === null ? [] : [$error];
 	}
@@ -194,15 +208,25 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		$name = $names[0]->getValue();
-		$judged = $this->observed($receiver, $name, $scope)
-			?? $this->classLevel($receiver, $name, $classes, $scope);
-		if ($judged === null) {
-			return [];
-		}
-
 		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
 			? $scope->getClassReflection()->getName()
 			: implode('|', $classes);
+		$judged = $this->observed($receiver, $name, $scope);
+		if ($judged === null) {
+			$partials = $this->classLevel($receiver, $name, $classes, $scope);
+			if ($partials === null) {
+				return [];
+			}
+
+			if (self::pending($partials)) {
+				self::pend($spelling, $name, $owner, $receiver->getStartLine(), $partials, $scope);
+
+				return [];
+			}
+
+			$judged = $this->resolved($partials);
+		}
+
 		$error = ExistenceVerdict::check($name, $owner, $spelling, $judged[0], $judged[1]);
 
 		return $error === null ? [] : [$error];
@@ -211,18 +235,71 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	// The class answers first: a child it holds after the read on every path is there whatever the body did, and only
 	// a read it does not prove asks the trace of the body holding it, which is the costlier answer.
 
+	// The answer, or the tree's partial answers where the adds of every file decide, judged at the end of the run.
+
 	/**
 	 * @param list<string> $classes
-	 * @return array{Certainty::*, list<string>}|null
+	 * @return array{0: Certainty::*, 1: list<string>}|array{pending: non-empty-list<Partial>}|null
 	 */
 	private function judged(Expr $receiver, string $name, array $classes, Scope $scope): ?array
 	{
-		$class = $this->classLevel($receiver, $name, $classes, $scope);
+		$partials = $this->classLevel($receiver, $name, $classes, $scope);
+		$class = $partials === null || self::pending($partials) ? null : $this->resolved($partials);
 		if ($class !== null && $class[0] === Certainty::HAPPENS) {
 			return $class;
 		}
 
-		return $this->observed($receiver, $name, $scope) ?? $class;
+		$observed = $this->observed($receiver, $name, $scope) ?? $class;
+		if ($observed !== null || $partials === null) {
+			return $observed;
+		}
+
+		return ['pending' => $partials];
+	}
+
+	/**
+	 * @param list<Partial> $partials
+	 */
+	private static function pending(array $partials): bool
+	{
+		foreach ($partials as $partial) {
+			if (ChildExistence::isPending($partial)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param non-empty-list<Partial> $partials
+	 * @return array{Certainty::*, list<string>}
+	 */
+	private function resolved(array $partials): array
+	{
+		$answers = [];
+		foreach ($partials as $partial) {
+			$answers[] = $this->existence->resolved($partial, null);
+		}
+
+		return ChildExistence::joined($answers);
+	}
+
+	/**
+	 * @param list<Partial> $partials
+	 */
+	private static function pend(
+		string $kind,
+		string $name,
+		string $owner,
+		int $line,
+		array $partials,
+		Scope $scope
+	): void
+	{
+		if ($scope instanceof CollectedDataEmitter) {
+			$scope->emitCollectedData(PendingExistenceCollector::class, [$kind, $name, $owner, $line, $partials]);
+		}
 	}
 
 	// What the trace of the body holding the read found the receiver holding there, unless the receiver is $this and
@@ -260,7 +337,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	/**
 	 * @param list<string> $classes
-	 * @return array{Certainty::*, list<string>}|null
+	 * @return non-empty-list<Partial>|null
 	 */
 	private function classLevel(Expr $receiver, string $name, array $classes, Scope $scope): ?array
 	{
@@ -282,17 +359,17 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 		}
 
-		$answers = [];
+		$partials = [];
 		foreach ($asks as [$class, $path, $open]) {
-			$answer = $this->existence->onClass($class, $path, $open, $scope);
-			if ($answer === null) {
+			$partial = $this->existence->partial($class, $path, $open, $scope);
+			if ($partial === null) {
 				return null;
 			}
 
-			$answers[] = $answer;
+			$partials[] = $partial;
 		}
 
-		return $answers === [] ? null : ChildExistence::joined($answers);
+		return $partials === [] ? null : $partials;
 	}
 
 	// The classes of a container the receiver is, null where it may be anything else, a form container, whose existence

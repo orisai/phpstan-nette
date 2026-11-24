@@ -2,13 +2,13 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component;
 
-use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\ComponentAddsDumpRule;
+use OriPhpstan\Nette\Component\ComponentAddsJudgementRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\JudgedRule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
-use function assert;
 use function dirname;
 use function str_replace;
 
@@ -16,7 +16,7 @@ use function str_replace;
 // none, a `new` of a component class is.
 
 /**
- * @extends RuleTestCase<ComponentAddsDumpRule>
+ * @extends RuleTestCase<JudgedRule>
  */
 final class ComponentAddsDumpRuleTest extends RuleTestCase
 {
@@ -27,10 +27,10 @@ final class ComponentAddsDumpRuleTest extends RuleTestCase
 
 	protected function getRule(): Rule
 	{
-		$adds = self::getContainer()->getService('orisai.nette.component.adds');
-		assert($adds instanceof ComponentAdds);
-
-		return new ComponentAddsDumpRule(TestGuard::of(self::getContainer()), $adds, true);
+		return new JudgedRule(
+			new ComponentAddsDumpRule(TestGuard::of(self::getContainer()), true),
+			self::getContainer()->getByType(ComponentAddsJudgementRule::class),
+		);
 	}
 
 	public function testEveryReasonIsDumped(): void
