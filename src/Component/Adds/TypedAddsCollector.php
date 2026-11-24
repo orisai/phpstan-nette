@@ -8,6 +8,8 @@ use PHPStan\Cache\Cache;
 use PHPStan\Collectors\Collector;
 use PHPStan\Node\FileNode;
 use PHPStan\Php\PhpVersion;
+use function explode;
+use function implode;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -18,7 +20,7 @@ use function strtolower;
 use function substr;
 
 /**
- * @phpstan-type FileAdds array{string, list<Declaration>, list<list<list<string>>>}|array{}
+ * @phpstan-type FileAdds array{string, string, list<list<list<string>>>}|array{}
  * @phpstan-type Extracted array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>}
  * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type Declaration from DeclaredHierarchy
@@ -26,9 +28,10 @@ use function substr;
  * @implements Collector<FileNode, FileAdds>
  */
 // The facts of the analysed file that may give a reason (ComponentAdds::mayGiveReason()), the declarations with the
-// methods a judgement asks about, and the sites of the facts kept; an empty array for a file that has none, so the end
-// of the run knows the file was analysed. What the extractor reads of a PHP file is kept in PHPStan's cache directory
-// under the file's content hash, so a run analysing an unchanged file does not walk it again.
+// methods a judgement asks about (a line each, encodeDeclarations()), and the sites of the facts kept; an empty array
+// for a file that has none, so the end of the run knows the file was analysed. What the extractor reads of a PHP file
+// is kept in PHPStan's cache directory under the file's content hash, so a run analysing an unchanged file does not
+// walk it again.
 final class TypedAddsCollector implements Collector
 {
 
@@ -124,7 +127,43 @@ final class TypedAddsCollector implements Collector
 			$declarations[$index][4] = $methods;
 		}
 
-		return [$kept === [] ? '' : ComponentAddIndex::encode($kept), $declarations, $keptSites];
+		$facts = $kept === [] ? '' : ComponentAddIndex::encode($kept);
+
+		return [$facts, self::encodeDeclarations($declarations), $keptSites];
+	}
+
+	/**
+	 * @param list<Declaration> $declarations
+	 */
+	public static function encodeDeclarations(array $declarations): string
+	{
+		$lines = [];
+		foreach ($declarations as [$kind, $name, $supertypes, $traits, $methods]) {
+			$lines[] = $kind[0] . "\t" . $name . "\t" . implode(',', $supertypes) . "\t" . implode(',', $traits) . "\t"
+				. implode(',', $methods);
+		}
+
+		return implode("\n", $lines);
+	}
+
+	/**
+	 * @return list<Declaration>
+	 */
+	public static function decodeDeclarations(string $encoded): array
+	{
+		$declarations = [];
+		foreach ($encoded === '' ? [] : explode("\n", $encoded) as $line) {
+			[$kind, $name, $supertypes, $traits, $methods] = explode("\t", $line);
+			$declarations[] = [
+				$kind === 'c' ? DeclaredHierarchy::CLASS_ : ($kind === 'i' ? DeclaredHierarchy::INTERFACE_ : DeclaredHierarchy::TRAIT_),
+				$name,
+				$supertypes === '' ? [] : explode(',', $supertypes),
+				$traits === '' ? [] : explode(',', $traits),
+				$methods === '' ? [] : explode(',', $methods),
+			];
+		}
+
+		return $declarations;
 	}
 
 	/**
