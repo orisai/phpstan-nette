@@ -475,8 +475,10 @@ $this->getComponent('list', false); // SortedList, as Control was
 An area plugs into it through `Component\Type\ComponentTypeNarrowing` (tag `orisai.nette.component.typeNarrowing`):
 Forms narrows its own carriers to the subclass the tree proves ([forms.md](forms.md#which-machinery-answers)).
 Presence is not the tree's yet: the nullability of the read is the one it was given, and a name the Forms shape proves
-absent keeps its `*ERROR*`; so is a factory's first return the Forms vendor shape takes, which the tree's union of
-returns does not widen. Each first-party file the answer was read from is a value dependency of the reading file
+absent keeps its `*ERROR*`. A factory's returns are joined by the Forms shape as well: every return outside a
+closure is an arm (one the walk cannot read is an open shape of the declared class), and arms of unrelated classes
+join to their deepest common class, which the tree narrows to the classes the returns create (`TreeTypedChildren`).
+Each first-party file the answer was read from is a value dependency of the reading file
 (`ComponentTreeValueExtension`, valued by its tokens without layout), so an edit of a factory or a body it calls
 re-analyses the readers and a comment does not (`ComponentTreeInvalidationTest`). Answers are kept per process,
 per class and path.

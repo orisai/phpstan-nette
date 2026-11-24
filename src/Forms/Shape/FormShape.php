@@ -503,7 +503,7 @@ final class FormShape
 		);
 
 		return new self(
-			$this->mergeClassName($other->className),
+			$this->joinClassName($other->className),
 			$slots,
 			$containers,
 			$replicators,
@@ -515,6 +515,36 @@ final class FormShape
 			$componentTypePresence,
 			$this->mappedType ?? $other->mappedType,
 		);
+	}
+
+	// Branches of unrelated classes (each return of a factory creating another form) are their deepest common class,
+	// which the component tree narrows to the classes the branches create; related ones keep the narrower, as merging
+	// does, for an arm resolving the class less precisely than another.
+	private function joinClassName(?string $other): ?string
+	{
+		if ($this->className === null || $other === null) {
+			return $this->mergeClassName($other);
+		}
+
+		$thisClass = (new ObjectType(ltrim($this->className, '\\')))->getClassReflection();
+		$thatClass = (new ObjectType(ltrim($other, '\\')))->getClassReflection();
+		if (
+			$thisClass === null
+			|| $thatClass === null
+			|| $thisClass->getName() === $thatClass->getName()
+			|| $thisClass->isSubclassOfClass($thatClass)
+			|| $thatClass->isSubclassOfClass($thisClass)
+		) {
+			return $this->mergeClassName($other);
+		}
+
+		foreach ($thisClass->getParents() as $parent) {
+			if ($thatClass->isSubclassOfClass($parent)) {
+				return $parent->getName();
+			}
+		}
+
+		return $this->mergeClassName($other);
 	}
 
 	private function mergeClassName(?string $other): ?string

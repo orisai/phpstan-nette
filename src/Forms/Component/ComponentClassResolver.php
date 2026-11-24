@@ -8,10 +8,11 @@ use OriPhpstan\Nette\Forms\Analyzer\AnalyzerStackFactory;
 use OriPhpstan\Nette\Forms\Analyzer\FormShapeAnalyzer;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
+use OriPhpstan\Nette\Forms\Graph\ClosureScope;
 use OriPhpstan\Nette\Forms\Inference\EnclosingFunctionLikeLocator;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
-use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Stmt\Class_;
@@ -130,19 +131,27 @@ final class ComponentClassResolver
 			return null;
 		}
 
-		$formExpr = $this->returnedExpr($factory);
-		if ($formExpr === null) {
+		$formExprs = $this->returnedExprs($factory);
+		if ($formExprs === null) {
 			return null;
 		}
 
-		$shape = $this->analyzer->analyzeFormValue(
-			$formExpr,
-			$factory,
-			$this->records->taggedRecords($factory, $scope),
-			$scope,
-		);
+		$shape = null;
+		foreach ($formExprs as $formExpr) {
+			$arm = $this->analyzer->analyzeFormValue(
+				$formExpr,
+				$factory,
+				$this->records->taggedRecords($factory, $scope),
+				$scope,
+			);
+			if ($arm->getClassName() === null || ($shape !== null && $shape->getClassName() !== $arm->getClassName())) {
+				return null;
+			}
 
-		return $shape->getClassName() === null ? null : $shape;
+			$shape = $shape === null ? $arm : $shape->joinBranch($arm);
+		}
+
+		return $shape;
 	}
 
 	private function ownShapeOf(Class_ $ownerClass, Scope $scope): ?FormShape
@@ -179,16 +188,33 @@ final class ComponentClassResolver
 		return $shape->getClassName() === null ? null : $shape;
 	}
 
-	private function returnedExpr(FunctionLike $factory): ?Expr
+	/**
+	 * Every return of the factory giving a component, one in a closure in it not being one; null where one returns no
+	 * local variable.
+	 *
+	 * @return non-empty-list<Variable>|null
+	 */
+	private function returnedExprs(FunctionLike $factory): ?array
 	{
-		$returns = (new NodeFinder())->findInstanceOf($factory->getStmts() ?? [], Return_::class);
-		if ($returns === [] || $returns[0]->expr === null) {
-			return null;
+		$inner = ClosureScope::innerNodeIds($factory->getStmts() ?? []);
+		$exprs = [];
+		foreach ((new NodeFinder())->findInstanceOf($factory->getStmts() ?? [], Return_::class) as $return) {
+			if (
+				isset($inner[spl_object_id($return)])
+				|| $return->expr === null
+				|| ($return->expr instanceof ConstFetch && $return->expr->name->toLowerString() === 'null')
+			) {
+				continue;
+			}
+
+			if (!$return->expr instanceof Variable || !is_string($return->expr->name)) {
+				return null;
+			}
+
+			$exprs[] = $return->expr;
 		}
 
-		$expr = $returns[0]->expr;
-
-		return $expr instanceof Variable && is_string($expr->name) ? $expr : null;
+		return $exprs === [] ? null : $exprs;
 	}
 
 }

@@ -127,11 +127,14 @@ The allowed directions and the rules pinning them are in the [architecture overv
 Component types come from the tree (slices T1, T2; [component.md](component.md#component-types-from-the-tree)). Open
 from T2:
 
-- **The tree only narrows, so a Forms answer narrower than the truth stays.** The Forms vendor shape takes the first
-  of a factory's returns (`TreeTypedChildren`: `TreeTypedLeaf` where the tree knows `TreeTypedLeaf|TreeTypedOtherLeaf`);
-  the fix belongs in `ContainerModel`'s vendor shaping. `createComponentFallback()`, `ComponentAccessTypeResolver`,
-  `ComponentClassResolver` and `ComponentConstructionLocator` stay the fallback where the tree knows no class
-  (a receiver the tree has no factory for, a dynamic or unpacked name, a merged template receiver).
+- **The tree only narrows, so a Forms answer narrower than the truth would stay.** A factory's returns are joined
+  (2026-11-24): `ContainerModel`'s vendor shaping reads every return outside a closure as an arm, `ComponentClassResolver`
+  every local-variable return, and `FormShape::joinBranch()` joins arms of unrelated classes to their deepest common
+  class. Arms of related classes still keep the narrower (a less precise arm is taken as less informed), which is
+  wrong where a factory really returns a form and its subclass on different paths; telling the two apart needs the
+  arms' origins. `createComponentFallback()`, `ComponentAccessTypeResolver`, `ComponentClassResolver` and
+  `ComponentConstructionLocator` stay the fallback where the tree knows no class (a receiver the tree has no factory
+  for, a dynamic or unpacked name, a merged template receiver).
 - **Static calls and local receivers.** A factory returning `Maker::make()` is not followed for its result (the core
   enters static calls for their effects only), and a call on a local variable or a parameter is not followed for a
   container it may create (`TraceHooks::receiverClass()` reads no path state). Both leave the factory's declared class.
