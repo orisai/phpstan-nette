@@ -45,6 +45,11 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 	private bool $enabled;
 
+	private string $file = '';
+
+	/** @var array<string, true> */
+	private array $reported = [];
+
 	public function __construct(ConfigurationGuard $guard, TemplateRenderers $renderers, ChildExistence $existence)
 	{
 		$guard->validate();
@@ -161,6 +166,21 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
+		// Each context of the template is a clone of its body. The renderers and their answers are the template's, not
+		// the context's, so every context reaching this point answers the same: one read reports once.
+		if ($scope->getFile() !== $this->file) {
+			$this->file = $scope->getFile();
+			$this->reported = [];
+		}
+
+		$line = $node->getStartLine() > 0 ? $node->getStartLine() : $read->getNameExpr()->getStartLine();
+		$key = $line . "\0" . $read->getVariable() . "\0" . $name;
+		if (isset($this->reported[$key])) {
+			return [];
+		}
+
+		$this->reported[$key] = true;
+
 		return [
 			$this->error(
 				$name,
@@ -169,7 +189,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				$reasons,
 				$answers,
 				$read->getVariable(),
-				$node->getStartLine() > 0 ? $node->getStartLine() : $read->getNameExpr()->getStartLine(),
+				$line,
 			),
 		];
 	}

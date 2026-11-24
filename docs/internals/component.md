@@ -343,7 +343,10 @@ type each of them is (not reassigned in the template) and not nullable.
   `{ifset $presenter['x']}` guards `{control x}`; a nested path is judged only where its outer hops certainly exist on
   every renderer and the receiver is no form (the Forms shape's, as in PHP). The certain judgement relies on the
   renderer set being the classes that really render the template — a subclass of a renderer rendering it is a
-  renderer of its own in the discovery store.
+  renderer of its own in the discovery store. A template analysed in several contexts (a layout extended by views
+  with different variables, [latte.md](latte.md#cross-file-model--includes-layout-import-embed)) is a clone of its
+  body per context; the renderers and each class's answer belong to the template, not to the context, so every context
+  reaching the judgement answers the same and a read is reported once (`TemplateComponentContextsSpawnTest`).
 - The `{form x}` family is the Latte–Forms bridge's: whether the child is a form and the controls inside
   (`orisai.nette.latteForms.unknownForm`, `unknownControl`, …). A `{form x}` naming a child no renderer holds is
   reported by neither bridge: nette/forms 3.3's `{form scope x}` nested in another form reads a container of the outer
