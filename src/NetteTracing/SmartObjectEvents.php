@@ -187,7 +187,7 @@ final class SmartObjectEvents
 		return [[
 			EventHandlerValues::class,
 			$key,
-			$this->values[$key] ??= EventHandlerValues::of($this->sources, $class, $name),
+			$this->values[$key] ??= EventHandlerValues::of($this->sources, $class->getName(), $name),
 		]];
 	}
 

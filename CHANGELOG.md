@@ -163,7 +163,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a handler of an event source runs with what the variables of its appending frame hold (`TraceHooks::eventHandlers()`);
   every `EventHandlerSource` answers a value of what it may answer (`handlersValue()`), which the facts of a class
   firing the event depend on through `NetteTracing\EventHandlerValues`, so an append appearing, going away or reaching
-  another class in a file the facts did not read reaches a warm run
+  another class in a file the facts did not read reaches a warm run; asked by class name, the value reflects and traces
+  nothing for an unchanged project: the classes each append's object may be and the firing class's supertypes are kept
+  across runs with the content hashes of the files they were resolved from and the classes found absent
+  (`ResolvedAppendStore`, salted by `EventAppendsCodeVersion` and the PHPStan configuration)
 - Components: the component tree's operations are `NetteTracing\ComponentTree\ComponentTreeModel`, which the tree, Latte
   and attachment domains run on the tree their states carry (`ComponentTreeHolder`); the Latte salt covers
   `src/Component/Model`; a `foreach` over an expression other than a property or an array literal asks the domain what
@@ -171,7 +174,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   on some paths only is `maybe`; the attachment trace records what each read of a named child finds and runs the
   component model's operations as its model, a joined name held hop by hop included, and traces the method a scope
   is in (`AttachmentTracer::traceAt()`); `ExistenceCheckMarkingNodeVisitor`
-  moved to `Component\Shape`; a tree answer reads the files of the class's ancestors and traits; the adds of
+  moved to `Component\Shape`; a tree answer reads the files of the class's ancestors and traits and those declaring a
+  property or method whose declared type names a container on the path; the adds of
   first-party code are read ahead per project file and kept in one cache entry, each file's under its content hash
   (`Component\Adds`, a `Support\FirstPartyFileReader`, which the pass now tells when every file was read,
   `finish()`), a judgement resolves them only as it reaches them and reflects only the first-party classes whose
@@ -188,5 +192,5 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   once the build is over, so they no longer grow its memory with the project nor raise it for the rest of the run; whether
   a class renders is read off one pass over its file's methods instead of three; the build reads every first-party file
   once ahead of its walks, finding there the facts of what renders nothing and Forms' registration facts, so a fold of
-  the registration index during the build no longer parses every file again; validating the kept facts hashes each
-  file of their read sets once per run
+  the registration index during the build no longer parses every file again; validating the kept facts and the kept
+  classes of event appends hashes each file once per run (`Support\FileHashes`)

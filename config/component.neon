@@ -76,6 +76,10 @@ services:
 			index: @orisai.nette.component.eventAppends
 			children: @orisai.nette.component.children
 			summaries: @orisai.nette.tracing.methodSummaries
+			store: OriPhpstan\Nette\Component\Tracing\Events\ResolvedAppendStore(
+				fileHashes: @orisai.nette.fileHashes
+				configSalt: @orisai.nette.phpstanConfigSalt
+			)
 		tags:
 			- orisai.nette.tracing.eventHandlerSource
 		autowired: false

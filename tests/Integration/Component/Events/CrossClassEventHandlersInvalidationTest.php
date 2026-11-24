@@ -17,6 +17,14 @@ final class CrossClassEventHandlersInvalidationTest extends LatteInvalidationMat
 	private const FACTORY_WIRING_DEAD_CONSTRUCTOR = 'ScratchEventFactoryWiring.php:8 :: shipmonk.deadMethod :: '
 		. 'Unused ScratchEventFactoryWiring::__construct';
 
+	private const SPECIAL_DEAD = 'ScratchEventSpecialGrid.php:7 :: shipmonk.deadProperty.neverRead :: '
+		. 'Property ScratchEventSpecialGrid::$onReload is never read';
+
+	private const SPECIAL_WIRING_DEAD = 'ScratchEventSpecialWiring.php:6 :: shipmonk.deadMethod :: Unused ScratchEventSpecialWiring::wire';
+
+	private const OTHER_DEAD = 'ScratchEventOtherGrid.php:7 :: shipmonk.deadProperty.neverRead :: '
+		. 'Property ScratchEventOtherGrid::$onReload is never read';
+
 	private const UNDEFINED = 'grid.latte:1 :: variable.undefined :: Undefined variable: $loaded';
 
 	private const POSSIBLY = 'grid.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $loaded might not be defined. | '
@@ -121,27 +129,182 @@ final class CrossClassEventHandlersInvalidationTest extends LatteInvalidationMat
 		);
 	}
 
-	private static function gridSource(): string
+	// The append's object is of a class declared in a file nothing else the grid's facts read: its hierarchy decides
+	// whether the append reaches the grid, so the kept classes of the append depend on that file.
+	public function testAHierarchyEditOfTheAppendedClassReachesTheFiringClass(): void
+	{
+		$this->assertScenario(
+			'cross-class-event-handler-hierarchy',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchEventSpecialGrid.php',
+						self::specialGridSource('ScratchEventGrid'),
+					),
+					'expect' => [self::DEAD, self::SPECIAL_DEAD, self::SPECIAL_WIRING_DEAD, self::POSSIBLY],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchEventSpecialGrid.php',
+						self::specialGridSource('Nette\Application\UI\Control'),
+					),
+					'expect' => [self::DEAD, self::SPECIAL_DEAD, self::SPECIAL_WIRING_DEAD, self::UNDEFINED],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				$scenario->write('ScratchEventGrid.php', self::gridSource(''));
+				$scenario->write('ScratchEventPresenter.php', self::presenterSource('other'));
+				$scenario->write('grid.latte', "{\$loaded}\n");
+				$scenario->write(
+					'ScratchEventSpecialGrid.php',
+					self::specialGridSource('Nette\Application\UI\Control'),
+				);
+				$scenario->write('ScratchEventSpecialWiring.php', self::specialWiringSource());
+			},
+			[self::DEAD, self::SPECIAL_DEAD, self::SPECIAL_WIRING_DEAD, self::UNDEFINED],
+		);
+	}
+
+	// The append's object is a child of the appending presenter, of the class a generated factory in another file
+	// declares: the tree answer read that file, so the kept classes of the append depend on it.
+	public function testATreeReadFileEditChangesTheClassOfTheChildAppendedTo(): void
+	{
+		$this->assertScenario(
+			'cross-class-event-handler-tree',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchEventGridFactory.php',
+						self::factorySource('ScratchEventGrid'),
+					),
+					'expect' => [self::DEAD, self::OTHER_DEAD, self::POSSIBLY],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchEventGridFactory.php',
+						self::factorySource('ScratchEventOtherGrid'),
+					),
+					'expect' => [self::DEAD, self::OTHER_DEAD, self::UNDEFINED],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				$scenario->write('ScratchEventGrid.php', self::gridSource());
+				$scenario->write('ScratchEventOtherGrid.php', self::otherGridSource());
+				$scenario->write('grid.latte', "{\$loaded}\n");
+				$scenario->write('ScratchEventGridFactory.php', self::factorySource('ScratchEventOtherGrid'));
+				$scenario->write('ScratchEventPresenter.php', self::childPresenterSource());
+			},
+			[self::DEAD, self::OTHER_DEAD, self::UNDEFINED],
+		);
+	}
+
+	private static function specialGridSource(string $parent): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+class ScratchEventSpecialGrid extends $parent
+{
+
+	/** @var list<callable(): void> */
+	public array \$onReload = [];
+
+}
+
+PHP;
+	}
+
+	private static function specialWiringSource(): string
 	{
 		return <<<'PHP'
 <?php declare(strict_types = 1);
 
-final class ScratchEventGrid extends Nette\Application\UI\Control
+final class ScratchEventSpecialWiring
+{
+
+	public function wire(ScratchEventSpecialGrid $grid): void
+	{
+		$grid->onReload[] = function () use ($grid): void {
+			$grid->template->loaded = true;
+		};
+	}
+
+}
+
+PHP;
+	}
+
+	private static function otherGridSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchEventOtherGrid extends Nette\Application\UI\Control
 {
 
 	/** @var list<callable(): void> */
 	public array $onReload = [];
 
+}
+
+PHP;
+	}
+
+	private static function childPresenterSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchEventPresenter extends Nette\Application\UI\Presenter
+{
+
+	private ScratchEventGridFactory $factory;
+
+	public function __construct(ScratchEventGridFactory $factory)
+	{
+		parent::__construct();
+		$this->factory = $factory;
+	}
+
+	public function actionDefault(): void
+	{
+		$grid = $this['grid'];
+		$grid->onReload[] = function () use ($grid): void {
+			$grid->template->loaded = true;
+		};
+	}
+
+	protected function createComponentGrid(): Nette\ComponentModel\IComponent
+	{
+		return $this->factory->create();
+	}
+
+}
+
+PHP;
+	}
+
+	private static function gridSource(string $final = 'final '): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+{$final}class ScratchEventGrid extends Nette\Application\UI\Control
+{
+
+	/** @var list<callable(): void> */
+	public array \$onReload = [];
+
 	public function handleReload(): void
 	{
-		$this->onReload();
+		\$this->onReload();
 	}
 
 	public function render(): void
 	{
-		$template = $this->getTemplate();
-		$template->setFile(__DIR__ . '/grid.latte');
-		$template->render();
+		\$template = \$this->getTemplate();
+		\$template->setFile(__DIR__ . '/grid.latte');
+		\$template->render();
 	}
 
 }

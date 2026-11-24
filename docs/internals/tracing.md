@@ -784,8 +784,30 @@ PHPStan's result cache through the facts' hash (`LatteRenderFactsValueExtension`
 did not read, a removed one, a factory's declared return type now reaching the class, or a container setup added to a
 service of the class re-traces the class on a warm run as on a cold one (`CrossClassEventHandlersInvalidationTest`,
 `ContainerEventHandlersInvalidationTest`). A value is computed once per class and event in a process
-(`SmartObjectEvents`, the log's memo); it walks the appends of one event, whose classes are memoised per append, and
-reads no body; a validation builds the append index once per process from the per-file facts.
+(`SmartObjectEvents`, the log's memo); it walks the appends of one event and reads no body; a validation builds the
+append index once per process from the per-file facts. The sources are asked by class name
+(`EventHandlerSource::handlersValue()`), since the facts are validated in the coordinator before anything reflects
+the class.
+
+What an append's object may be is kept across runs (`ResolvedAppendStore`, in PHPStan's cache directory, one entry
+per appending class and origins): the classes, the tree answer's read files, and per class its own name with its parents
+and interfaces in lower case, which decide whether it may be the firing class, an ancestor or a subclass of it; the
+firing class's own supertypes are kept the same way. An entry records the content hash of every file it was resolved
+from — the tree answer's read files, and the files declaring each class it reflected (the appending class, the
+receivers of the calls whose declared results it read, each class named) with their ancestors and traits and the classes
+they import PHPDoc types from — and the classes it found absent; it is valid while each file has its hash and each
+absent class is still absent, and its key's variable part is `ResolvedAppendStore::FORMAT_VERSION`, the code
+version of the areas the resolution can load (`EventAppendsCodeVersion`: `Component`, `Configuration`, `NetteTracing`,
+`Support`, `Tracing`) and the PHPStan configuration salt (`Support\PhpstanConfigSalt`, the installed packages
+included). A validation of unchanged facts so hashes files — once per run for every kept answer, `Support\FileHashes`,
+shared with the facts' read sets — and reflects and traces nothing; a changed file resolves again only the appends
+that read it (`ResolvedAppendStoreTest`, `CrossClassEventHandlersTest`, and in
+`CrossClassEventHandlersInvalidationTest` the hierarchy of an appended class and a file the tree answer read). On a
+generated application of 150 presenters appending to their forms' `onSuccess` and their grids' `onReload` in the
+factories (warm library caches, PHPStan's result cache deleted, 16 workers, A/B ×3 at load below 3), the
+coordinator's validation of those values took 314–328 ms and 55 MB before and 15 ms and 2 MB after, its memory at the
+fork 94.5 MB and 49.7 MB, the largest worker 988 MB and 954 MB, the run 4.99–5.07 s and 4.86–4.98 s; a run with every
+cache warm 1.72–1.73 s and 1.62–1.67 s, the coordinator's peak 146 MB and 114 MB.
 
 On `tests/Unit` as one project (1,596 files): 132 files hold `->on`, 157 appends of 11 events (`onSuccess` 124), 67.6 KB
 of facts; a cold index without the shared parse 379 ms, warm 6.8 ms. Over the Latte fixture corpora (`App`, 229

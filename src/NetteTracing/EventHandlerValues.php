@@ -3,8 +3,6 @@
 namespace OriPhpstan\Nette\NetteTracing;
 
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
-use PHPStan\Reflection\ClassReflection;
-use PHPStan\Reflection\ReflectionProvider;
 use function get_class;
 use function sha1;
 use function strrpos;
@@ -19,15 +17,12 @@ final class EventHandlerValues implements ResultCacheValueExtension
 	/** @var list<EventHandlerSource> */
 	private array $sources;
 
-	private ReflectionProvider $reflectionProvider;
-
 	/**
 	 * @param list<EventHandlerSource> $sources
 	 */
-	public function __construct(array $sources, ReflectionProvider $reflectionProvider)
+	public function __construct(array $sources)
 	{
 		$this->sources = $sources;
-		$this->reflectionProvider = $reflectionProvider;
 	}
 
 	public static function key(string $className, string $event): string
@@ -38,11 +33,11 @@ final class EventHandlerValues implements ResultCacheValueExtension
 	/**
 	 * @param list<EventHandlerSource> $sources
 	 */
-	public static function of(array $sources, ClassReflection $class, string $event): string
+	public static function of(array $sources, string $className, string $event): string
 	{
 		$value = '';
 		foreach ($sources as $source) {
-			$value .= get_class($source) . "\0" . $source->handlersValue($class, $event) . "\0";
+			$value .= get_class($source) . "\0" . $source->handlersValue($className, $event) . "\0";
 		}
 
 		return sha1($value);
@@ -55,12 +50,7 @@ final class EventHandlerValues implements ResultCacheValueExtension
 			return '';
 		}
 
-		$className = substr($key, 0, $separator);
-		if (!$this->reflectionProvider->hasClass($className)) {
-			return 'missing';
-		}
-
-		return self::of($this->sources, $this->reflectionProvider->getClass($className), substr($key, $separator + 2));
+		return self::of($this->sources, substr($key, 0, $separator), substr($key, $separator + 2));
 	}
 
 	public function keyToResultCache(string $key): string

@@ -18,17 +18,23 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use function array_pop;
 use function array_slice;
+use function array_unique;
+use function array_values;
 use function in_array;
 use function serialize;
 use function sha1;
+use function sort;
+use function strtolower;
 
 // Handlers first-party code of any class appends to an event of an object of another class (EventAppendIndex), for
 // the class or one related to it: every append whose object may be of the class runs at every fire, each as an arm
 // the event may skip, a never-called appending method included (ruling 2026-11-22). The handler runs in the frame of
 // the appending method, foreign: its `$this` is an object of the appending class the trace does not follow, and the
 // variable holding the object appended to holds the firing object. The appending files, and those the classes of the
-// object were read from, join the read set.
+// object were read from, join the read set. What each append's object may be is kept across runs
+// (ResolvedAppendStore).
 final class CrossClassEventHandlers implements EventHandlerSource
 {
 
@@ -40,16 +46,20 @@ final class CrossClassEventHandlers implements EventHandlerSource
 
 	private ReflectionProvider $reflectionProvider;
 
-	/** @var array<string, array{list<string>, list<string>}> */
-	private array $classes = [];
+	private ResolvedAppendStore $store;
+
+	/** @var array<string, array<string, true>> */
+	private array $supertypes = [];
 
 	public function __construct(
 		EventAppendIndex $index,
 		ComponentChildren $children,
 		MethodSummaries $summaries,
-		ReflectionProvider $reflectionProvider
+		ReflectionProvider $reflectionProvider,
+		ResolvedAppendStore $store
 	)
 	{
+		$this->store = $store;
 		$this->index = $index;
 		$this->children = $children;
 		$this->summaries = $summaries;
@@ -61,12 +71,12 @@ final class CrossClassEventHandlers implements EventHandlerSource
 		$handlers = [];
 		$files = [];
 		foreach ($this->index->appendsOf($event) as $append) {
-			[$classes, $read] = $this->classesOf($append);
-			if (!$this->mayBe($classes, $class)) {
+			$resolved = $this->resolved($append);
+			if (!$resolved->mayBe($class->getName(), $this->supertypesOf($class->getName()))) {
 				continue;
 			}
 
-			foreach ([$append->getFile(), ...$read] as $file) {
+			foreach ([$append->getFile(), ...$resolved->getReadFiles()] as $file) {
 				if (!in_array($file, $files, true)) {
 					$files[] = $file;
 				}
@@ -81,11 +91,11 @@ final class CrossClassEventHandlers implements EventHandlerSource
 		return new AppendedHandlers($handlers, $files);
 	}
 
-	public function handlersValue(ClassReflection $class, string $event): string
+	public function handlersValue(string $className, string $event): string
 	{
 		$matched = [];
 		foreach ($this->index->appendsOf($event) as $append) {
-			if ($this->mayBe($this->classesOf($append)[0], $class)) {
+			if ($this->resolved($append)->mayBe($className, $this->supertypesOf($className))) {
 				$matched[] = [
 					$append->getFile(),
 					$append->getClass(),
@@ -100,22 +110,46 @@ final class CrossClassEventHandlers implements EventHandlerSource
 		return sha1(serialize($matched));
 	}
 
+	// The firing class's own name and supertypes, lower case, kept across runs like the appends' classes.
+
 	/**
-	 * @param list<string> $classes
+	 * @return array<string, true>
 	 */
-	private function mayBe(array $classes, ClassReflection $class): bool
+	private function supertypesOf(string $className): array
 	{
-		foreach ($classes as $name) {
-			if (
-				$class->is($name)
-				|| ($this->reflectionProvider->hasClass($name)
-					&& $this->reflectionProvider->getClass($name)->is($class->getName()))
-			) {
-				return true;
-			}
+		if (isset($this->supertypes[$className])) {
+			return $this->supertypes[$className];
 		}
 
-		return false;
+		$resolved = $this->store->remember(
+			"\0" . $className,
+			fn (): ResolvedAppend => $this->resolveClass($className),
+		);
+		$supertypes = [];
+		foreach ($resolved->getKin($className) ?? [] as $name) {
+			$supertypes[$name] = true;
+		}
+
+		return $this->supertypes[$className] = $supertypes;
+	}
+
+	private function resolveClass(string $className): ResolvedAppend
+	{
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return new ResolvedAppend([$className], [], [$className => null], [], [$className]);
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		$files = [];
+		$this->declarationFiles($class, $files);
+		$dependencies = [];
+		foreach ($files as $file => $_) {
+			$dependencies[] = $file;
+		}
+
+		sort($dependencies);
+
+		return new ResolvedAppend([$className], [], [$className => self::kin($class)], $dependencies, []);
 	}
 
 	/**
@@ -164,40 +198,133 @@ final class CrossClassEventHandlers implements EventHandlerSource
 		return [$handler, $frame, $held];
 	}
 
-	// The classes the object appended to may be of, and the files that answer was read from.
-
-	/**
-	 * @return array{list<string>, list<string>}
-	 */
-	private function classesOf(EventAppend $append): array
+	// The classes the object appended to may be of, and the files that answer was read from, kept across runs.
+	private function resolved(EventAppend $append): ResolvedAppend
 	{
-		$key = $append->getFile() . "\0" . $append->getLine() . "\0" . $append->getHandler();
-		if (isset($this->classes[$key])) {
-			return $this->classes[$key];
-		}
+		return $this->store->remember(
+			$append->getClass() . "\0" . serialize($append->getOrigins()),
+			fn (): ResolvedAppend => $this->resolve($append),
+		);
+	}
 
+	private function resolve(EventAppend $append): ResolvedAppend
+	{
 		$classes = [];
 		$read = [];
+		$reflected = [];
+		$absent = [];
 		if ($this->reflectionProvider->hasClass($append->getClass())) {
 			$owner = $this->reflectionProvider->getClass($append->getClass());
+			$reflected[] = $owner;
 			foreach ($append->getOrigins() as $origin) {
-				foreach ($this->originClasses($origin, $owner, $read) as $name) {
+				foreach ($this->originClasses($origin, $owner, $read, $reflected, $absent) as $name) {
 					if (!in_array($name, $classes, true)) {
 						$classes[] = $name;
 					}
 				}
 			}
+		} else {
+			$absent[] = $append->getClass();
 		}
 
-		return $this->classes[$key] = [$classes, $read];
+		$kin = [];
+		foreach ($classes as $name) {
+			if (!$this->reflectionProvider->hasClass($name)) {
+				$kin[$name] = null;
+				$absent[] = $name;
+
+				continue;
+			}
+
+			$class = $this->reflectionProvider->getClass($name);
+			$reflected[] = $class;
+			$kin[$name] = self::kin($class);
+		}
+
+		$dependencies = [];
+		foreach ($read as $file) {
+			$dependencies[$file] = true;
+		}
+
+		foreach ($reflected as $class) {
+			$this->declarationFiles($class, $dependencies);
+		}
+
+		$files = [];
+		foreach ($dependencies as $file => $_) {
+			$files[] = $file;
+		}
+
+		sort($files);
+
+		return new ResolvedAppend($classes, $read, $kin, $files, array_values(array_unique($absent)));
+	}
+
+	// The files declaring the class, its ancestors and traits, and the classes they import PHPDoc types from.
+
+	/**
+	 * @param array<string, true> $files
+	 */
+	private function declarationFiles(ClassReflection $class, array &$files): void
+	{
+		$todo = [$class];
+		$seen = [];
+		while ($todo !== []) {
+			$next = array_pop($todo);
+			foreach ($next->getAncestors() as $name => $ancestor) {
+				if (isset($seen[$name])) {
+					continue;
+				}
+
+				$seen[$name] = true;
+				$file = $ancestor->getFileName();
+				if ($file !== null) {
+					$files[$file] = true;
+				}
+
+				$phpDoc = $ancestor->getResolvedPhpDoc();
+				foreach ($phpDoc === null ? [] : $phpDoc->getTypeAliasImportTags() as $import) {
+					if ($this->reflectionProvider->hasClass($import->getImportedFrom())) {
+						$todo[] = $this->reflectionProvider->getClass($import->getImportedFrom());
+					}
+				}
+			}
+		}
+	}
+
+	// The class's own name, parents and interfaces, lower case, as a subclass check reads them.
+
+	/**
+	 * @return list<string>
+	 */
+	private static function kin(ClassReflection $class): array
+	{
+		$kin = [strtolower($class->getName())];
+		foreach ($class->getParentClassesNames() as $name) {
+			$kin[] = strtolower($name);
+		}
+
+		foreach ($class->getNativeReflection()->getInterfaceNames() as $name) {
+			$kin[] = strtolower($name);
+		}
+
+		return $kin;
 	}
 
 	/**
 	 * @param list<string> $origin
 	 * @param list<string> $read
+	 * @param list<ClassReflection> $reflected
+	 * @param list<string> $absent
 	 * @return list<string>
 	 */
-	private function originClasses(array $origin, ClassReflection $owner, array &$read): array
+	private function originClasses(
+		array $origin,
+		ClassReflection $owner,
+		array &$read,
+		array &$reflected,
+		array &$absent
+	): array
 	{
 		switch ($origin[0] ?? '') {
 			case 'new':
@@ -223,17 +350,17 @@ final class CrossClassEventHandlers implements EventHandlerSource
 					)
 					: [];
 			case 'static':
-				return $this->reflectionProvider->hasClass($origin[1])
-					? $this->returned($this->reflectionProvider->getClass($origin[1]), $origin[2])
-					: [];
+				return $this->returnedBy($origin[1], $origin[2], $reflected, $absent);
 			case 'call':
 				$names = [];
-				foreach ($this->originClasses(array_slice($origin, 2), $owner, $read) as $receiver) {
-					if (!$this->reflectionProvider->hasClass($receiver)) {
-						continue;
-					}
-
-					foreach ($this->returned($this->reflectionProvider->getClass($receiver), $origin[1]) as $name) {
+				foreach ($this->originClasses(
+					array_slice($origin, 2),
+					$owner,
+					$read,
+					$reflected,
+					$absent,
+				) as $receiver) {
+					foreach ($this->returnedBy($receiver, $origin[1], $reflected, $absent) as $name) {
 						$names[] = $name;
 					}
 				}
@@ -245,10 +372,20 @@ final class CrossClassEventHandlers implements EventHandlerSource
 	}
 
 	/**
+	 * @param list<ClassReflection> $reflected
+	 * @param list<string> $absent
 	 * @return list<string>
 	 */
-	private function returned(ClassReflection $class, string $method): array
+	private function returnedBy(string $className, string $method, array &$reflected, array &$absent): array
 	{
+		if (!$this->reflectionProvider->hasClass($className)) {
+			$absent[] = $className;
+
+			return [];
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		$reflected[] = $class;
 		if (!$class->hasMethod($method)) {
 			return [];
 		}
