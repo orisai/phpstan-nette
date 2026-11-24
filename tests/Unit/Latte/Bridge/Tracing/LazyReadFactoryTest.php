@@ -16,7 +16,8 @@ use function dirname;
 use function realpath;
 
 // A lazy read of a child the path does not hold yet runs its factory there, once: what the factory does to the
-// renderer's template is done on the paths reading the child before the render.
+// renderer's template is done on the paths reading the child before the render. A direct call of the factory runs its
+// body as any call does.
 final class LazyReadFactoryTest extends PHPStanTestCase
 {
 
@@ -58,6 +59,14 @@ final class LazyReadFactoryTest extends PHPStanTestCase
 					['fromFactory' => [false, $conditional]],
 				],
 				'twice' => [
+					['fromFactory' => [true, null], 'reloaded' => [false, $wired]],
+					['fromFactory' => [true, null]],
+				],
+				'direct' => [
+					['fromFactory' => [true, null], 'reloaded' => [false, $wired]],
+					['fromFactory' => [true, null]],
+				],
+				'directThenRead' => [
 					['fromFactory' => [true, null], 'reloaded' => [false, $wired]],
 					['fromFactory' => [true, null]],
 				],

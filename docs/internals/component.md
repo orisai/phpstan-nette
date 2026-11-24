@@ -523,6 +523,41 @@ presenter is an append to the class the tree answers for the presenter's `grid`,
   unread code through an array or a property of another object, and a callee writing into a by-reference argument,
   are not followed; a path of more than one name and an anonymous class keep the open answer.
 
+## `orisai.nette.component.directFactoryCall`
+
+> Call to createComponentDatagrid() creates a component App\Grids\UserGrid does not hold; reading component 'datagrid'
+> creates another one.
+
+`DirectFactoryCallRule` reports a call of a method named by Nette's factory convention — exactly the names a lazy read
+resolves (`ContainerLazyRead::childNameOfFactory()`, the inverse of `factoryMethodFor()`: `createComponent` and a
+suffix whose `lcfirst()` is a valid name `ucfirst()` changes, so `createComponent_x()` and `createComponent0()` are no
+factories) — on a receiver every class of which is a `Nette\ComponentModel\Container` whose `createComponent()` is
+the convention's (`ContainerLazyRead::factoryOf()`) and whose method may return a component: `$this->…()`,
+`$other->…()`, `$maybe?->…()`, `self::`, `static::`, `parent::`, a class name, a first-class callable and a callable
+array (`[$this, 'createComponentGrid']`, PHPStan typing it callable). The pins are in `ComponentTreeRuntimeParityTest`:
+a direct call runs the body and attaches nothing, the container does not hold the child, a later read runs the
+factory again and holds another object, and the first one has no parent; an element write or `addComponent()` of the
+result attaches it.
+
+Not reported: `parent::createComponentX()` inside `createComponentX()` (extending a factory); any call inside an
+override of `createComponent()`, which is the lazy read's own dispatch; a call whose result the same expression adds
+explicitly (`DirectFactoryCallVisitor`: `$c['x'] = …`, a chain of assignments ending in it, `addComponent()`,
+`offsetSet()`, positional or named, on a receiver that may be a container — an element write into an array is
+reported); a callable array checked by `is_callable()`; a method so named on a class that is no container, a
+`void` factory (it must add the child itself), and a receiver overriding `createComponent()` (its body decides what
+a read creates). The generic `createComponent('x')` called directly is not reported.
+
+Known limitations: a factory that both adds what it creates and returns it attaches the child on a direct call too,
+and is reported; a callable string (`'Class::createComponentX'`) is not recognised.
+
+The traces treat the call as any call of a first-party method: the factory's body runs (its writes to the template
+are made, `LazyReadFactoryTest`), and nothing attaches the object it returns. The attachment trace used to name the
+object a later read of the child creates with the same identity as the one the direct call returned (one abstract
+object per `new`), so the read attached both and `$direct->lookup(…)` after `$this['datagrid']` was silent; an object a
+body creates while a model calls it back (the lazy read running the factory) is now another object than the same
+`new` reached by an ordinary call (`Composer::calledBack()`), and the call is reported as always throwing
+(`UnattachedParentAccessTracingRuleTest`).
+
 ## The nullable return types that are not nullable
 
 `getForm(): ?Form`, `getPresenter(): ?Presenter` and `lookupPath(): ?string` all describe the call

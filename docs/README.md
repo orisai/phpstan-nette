@@ -1364,6 +1364,7 @@ method name — makes an unguarded literal read possibly missing (`possiblyNoSuc
 | `isset($this['x'])`/`offsetExists('x')` the tree answers on a presenter or control | `orisai.nette.component.constantExistenceCheck` | always exists with a factory; never on a container the method creates or a class nothing adds it to; `component.enabled` |
 | `dumpComponentAdds()` output | `orisai.nette.component.addsDump` | [debugging](#component-debugging) |
 | `getComponents()` with a recursive flag or a filter type (nette/component-model 4 throws) | `orisai.nette.component.getComponentsArguments`, `orisai.nette.component.possiblyGetComponentsArguments` | use `getComponentTree()`; `component.enabled` |
+| A direct call of a `createComponent<Name>()` factory (`$this->createComponentGrid()`, a callable of it) | `orisai.nette.component.directFactoryCall` | the container does not hold what it creates, and reading the component creates another one; read it (`$this['grid']`) instead; not reported for `parent::` in an override of the same factory, inside `createComponent()`, or where the result is added explicitly (`$this['grid'] = …`, `addComponent()`, `offsetSet()`); `component.enabled` |
 
 Whether a component is attached is traced along the paths of the method holding the call, into the methods,
 classes and files it calls — the component's own methods and constructor included, vendor code too — so a component

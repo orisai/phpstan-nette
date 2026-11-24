@@ -73,6 +73,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   findings of forms share the identifiers (`orisai.nette.component.noSuchComponent`,
   `orisai.nette.component.possiblyNoSuchComponent`, `orisai.nette.component.constantExistenceCheck`,
   `orisai.nette.component.shapeInvalidComponentName`)
+- Components: a direct call of a `createComponent<Name>()` factory, which creates a component its container does not
+  hold while a read of the component creates another one, is reported (`orisai.nette.component.directFactoryCall`);
+  the attachment trace keeps the object such a call returns apart from the one a later read creates
 - Components: `$c['x']`, `getComponent()` and `offsetGet()` typed by the classes the factories and constructors really
   create, traced into the bodies they call (an override in the asking subclass, every return of a factory, the
   concrete replicator, the children a generated factory's or a builder's form gets in the factory; a factory returning

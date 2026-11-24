@@ -36,6 +36,19 @@ final class LazyReadPresenter extends Presenter
 		$this->getComponent('grid');
 	}
 
+	public function actionDirect(): void
+	{
+		// @phpstan-ignore orisai.nette.component.directFactoryCall
+		$this->createComponentGrid();
+	}
+
+	public function actionDirectThenRead(): void
+	{
+		// @phpstan-ignore orisai.nette.component.directFactoryCall
+		$this->createComponentGrid()->getName();
+		$this['grid']->getName();
+	}
+
 	public function actionNone(): void
 	{
 	}

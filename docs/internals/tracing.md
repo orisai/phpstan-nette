@@ -264,7 +264,9 @@ set of them stays finite:
 
 - `ValueId::ENTRY` — the traced object itself, `$this` of every body that runs on it;
 - an allocation, `ValueId::allocation()` — an object created where a traced value is handed to its constructor, one
-  per `new` in the source, whatever path, call or loop iteration reaches it;
+  per `new` in the source, whatever path, call or loop iteration reaches it, and one more for the same `new` reached
+  in a body a model calls back (`callsBack()`: a factory the lazy read runs is another object than the one a direct
+  call of the factory returns);
 - a domain's object — whatever the hooks' `value()` names for an expression the core does not read: the Latte domain
   names the renderer's own template (`own`), the one an override of `createTemplate()` builds (`created`), a template
   `createTemplate()` returns elsewhere (named by the local it is assigned to, or by the call when it is not), an engine
