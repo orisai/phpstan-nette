@@ -226,6 +226,9 @@ parameters:
 			path: ../src/Component/Adds/ComponentAddIndex.php
 		-
 			identifier: phpstanApi.method
+			path: ../src/Component/Adds/TypedAddsCollector.php
+		-
+			identifier: phpstanApi.method
 			path: ../src/Component/Tracing/Events/ResolvedAppendStore.php
 		-
 			identifiers: [phpstanApi.class, phpstanApi.classConstant, phpstanApi.constructor]
