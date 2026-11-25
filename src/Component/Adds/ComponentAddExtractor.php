@@ -1118,8 +1118,9 @@ final class ComponentAddExtractor
 
 	// What a body shows of components, for its untyped parameters: the classes it creates, the calls and element reads
 	// it makes (their origins, which ComponentAdds types), the native class types of its parameters and return, `d`
-	// where a doc comment may declare more; `*` where it cannot tell (a dynamic call or class, a receiver the syntax
-	// lost, more than MAX_EVIDENCE of them).
+	// where a doc comment may declare more; `*` where a declared type cannot be read (a dynamic class created, a
+	// receiver the syntax lost, `object`, a closure's doc comment, more than MAX_EVIDENCE of them). A dynamic call is no
+	// evidence.
 	private function evidenceOf(AddContext $context): string
 	{
 		$id = spl_object_id($context);
@@ -1220,17 +1221,13 @@ final class ComponentAddExtractor
 
 				$atoms['n' . $node->class->toString()] = true;
 			} elseif (
-				(($node instanceof MethodCall || $node instanceof NullsafeMethodCall) && !$node->name instanceof Identifier)
-				|| ($node instanceof StaticCall && (!$node->class instanceof Name || !$node->name instanceof Identifier))
-				|| ($node instanceof FuncCall && !$node->name instanceof Name)
-			) {
-				throw new CannotTell();
-			} elseif (
-				$node instanceof MethodCall
+				// A dynamic call declares no type the rule could read: no evidence (ruling 2026-11-26).
+				!self::isDynamicCall($node)
+				&& ($node instanceof MethodCall
 				|| $node instanceof NullsafeMethodCall
 				|| $node instanceof StaticCall
 				|| $node instanceof FuncCall
-				|| $node instanceof ArrayDimFetch
+				|| $node instanceof ArrayDimFetch)
 			) {
 				foreach ($this->origins($node, $context, 0) as $origin) {
 					$root = ComponentAdd::root($origin);
@@ -1258,6 +1255,13 @@ final class ComponentAddExtractor
 				$this->bodyEvidence(is_array($sub) ? $sub : [$sub], $context, $atoms);
 			}
 		}
+	}
+
+	private static function isDynamicCall(Node $node): bool
+	{
+		return (($node instanceof MethodCall || $node instanceof NullsafeMethodCall) && !$node->name instanceof Identifier)
+			|| ($node instanceof StaticCall && (!$node->class instanceof Name || !$node->name instanceof Identifier))
+			|| ($node instanceof FuncCall && !$node->name instanceof Name);
 	}
 
 	// A parameter declared `mixed`, natively or by every PHPDoc tag naming it.

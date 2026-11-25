@@ -156,4 +156,98 @@ PHP);
 		self::assertSame($expected, $findings);
 	}
 
+	// A dynamic call is no evidence (ruling 2026-11-26): a closure handing its untyped parameter to a captured callable
+	// shows no component through the call; a Control parameter beside it does. Both tiers: the whole project typed, and
+	// a run of the reading file alone judging the other from its syntax.
+	public function testADynamicCallIsNoEvidence(): void
+	{
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/FilterPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FilterPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['filtered']->getName();
+	}
+
+}
+
+PHP);
+		$filter = static fn (string $type): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class Filters extends Nette\\Application\\UI\\Control
+{
+
+	public function filter(callable \$condition): Closure
+	{
+		return function (\$item, $type \$el) use (\$condition): void {
+			\$condition(\$item);
+		};
+	}
+
+}
+
+PHP;
+		$certain = "FilterPresenter.php:8 Component 'filtered' does not exist on FilterPresenter. | No path holds it here, and"
+			. ' FilterPresenter declares no createComponentFiltered().';
+		$counted = "FilterPresenter.php:8 Component 'filtered' may not exist on FilterPresenter. | The container may hold"
+			. ' children the analysis does not name: a closure in Filters::filter() hands it to a call the analysis cannot'
+			. " resolve, which the analysis does not read. Check isset(\$container['filtered']) before reading it.";
+		foreach ([[], [$this->project->path('src/FilterPresenter.php')]] as $only) {
+			$this->project->write('src/Filters.php', $filter('Nette\\Application\\UI\\Control'));
+			self::assertSame([$counted], $this->findings($only));
+			$this->project->write('src/Filters.php', $filter('Nette\\Utils\\Html'));
+			self::assertSame([$certain], $this->findings($only));
+		}
+	}
+
+	/**
+	 * @param list<string> $only
+	 * @return list<string>
+	 */
+	private function findings(array $only): array
+	{
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'bootstrapFiles' => [
+					dirname(__DIR__, 4) . '/tests/autoload.php',
+					$this->project->path('src/autoload.php'),
+				],
+				'excludePaths' => [$this->project->path('src/autoload.php')],
+				'orisai' => ['nette' => ['packageType' => 'project']],
+			],
+			['src'],
+			[],
+			$only,
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+		$findings = [];
+		foreach ($result['messages'] as $message) {
+			if (strpos((string) $message['identifier'], 'orisai.nette.component.') === 0) {
+				$findings[] = str_replace(
+					$this->project->path('src') . '/',
+					'',
+					$message['file'],
+				) . ':' . $message['line']
+					. ' ' . $message['message'] . ' | '
+					. $this->project->tipOf($message['file'], $message['line'], $message['message']);
+			}
+		}
+
+		return $findings;
+	}
+
 }
