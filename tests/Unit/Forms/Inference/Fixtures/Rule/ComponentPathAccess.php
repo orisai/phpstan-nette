@@ -256,8 +256,8 @@ final class ComponentPathAccess
 		$form['nope-x'] ?? null;
 	}
 
-	// CP-22: no error — a path under a MAYBE-present leaf still names a real child; presence is a
-	// different axis from absence and only the DEFINITE-existence consumer asks about it
+	// CP-22: possiblyNoSuchComponent — a path to a MAYBE-present leaf names a child the form holds on some paths only
+	// (ruling 2026-11-22: a name present only on some paths is reported under the weaker identifier)
 	public function cp22(bool $c): void
 	{
 		$form = new ApplicationForm();

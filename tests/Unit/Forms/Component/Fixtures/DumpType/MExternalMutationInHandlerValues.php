@@ -26,7 +26,8 @@ final class MExternalMutationInHandlerValuesControl extends Control
 	public function succeeded(ApplicationForm $form): void
 	{
 		dumpType($form->getValues('array')); // => array{own: string, flag?: bool, extra?: int|null}
-		dumpType($form['extra']); // => Nette\Forms\Controls\TextInput
+		$extra = $form['extra']; // !! Form component 'extra' may not exist.
+		dumpType($extra); // => Nette\Forms\Controls\TextInput
 		$this['extForm']['other']->setRequired(); // !! Form component 'other' does not exist.
 	}
 

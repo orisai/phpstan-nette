@@ -47,10 +47,10 @@ final class MOffsetWrittenFactoryContainer extends Control
 	public function go(): void
 	{
 		$form = $this['form'];
-		dumpType($form['phone']); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MOffsetWrittenFactoryContainerPhone{number: string, …+unknown(container_reference)}
+		dumpType($form['phone']); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MOffsetWrittenFactoryContainerPhone{number: string}
 		dumpType($form['phone']['number']); // => Nette\Forms\Controls\TextInput
 		dumpType($form['card']); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MOffsetWrittenFactoryContainerPhone{number: string}
-		dumpType($form->getValues('array')); // => array{own: string, phone: array{number: string, ...<string, mixed>}, card: array{number: string}}
+		dumpType($form->getValues('array')); // => array{own: string, phone: array{number: string}, card: array{number: string}}
 		$form['card']['nope']->setRequired(); // !! Form component 'nope' does not exist.
 	}
 

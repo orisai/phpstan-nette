@@ -31,6 +31,6 @@ final class MCyclicVendorChain extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{...<mixed>}
 	}
 }

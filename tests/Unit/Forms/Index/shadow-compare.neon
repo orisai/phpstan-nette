@@ -7,6 +7,7 @@ parameters:
 			forms:
 				internals:
 					indexShadowCompare: true
+					tracedShapes: false
 	# Narrows the inherited paths to the fixture directories this shadow corpus actually needs, so the
 	# RegistrationIndex universe never pulls in the PHP8-only fixture trees this PHP7.4-targeted config
 	# cannot parse.

@@ -85,7 +85,13 @@ final class ShapePrecision
 	// Null where the two contradict each other.
 	private function atLeastAsPrecise(FormShape $a, FormShape $b): ?bool
 	{
+		// The class of an open shape may be a guess (the declared class of a row factory neither reads), so only two closed
+		// shapes contradict by class.
 		$class = $this->classPrecision($a->getClassName(), $b->getClassName());
+		if ($class === null && ($a->getUnknown()->hasUnknown() || $b->getUnknown()->hasUnknown())) {
+			return false;
+		}
+
 		if ($class !== true) {
 			return $class;
 		}

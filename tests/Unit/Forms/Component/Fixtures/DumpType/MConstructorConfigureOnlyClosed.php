@@ -12,8 +12,9 @@ use function PHPStan\dumpType;
  * with a provably inert body (the ContentForm production pattern: `parent::__construct();
  * $this->configureRender();` where configureRender only touches the renderer) does not open
  * the shape. Contrasted against a same-shaped private helper that DOES add a control or write
- * `$this[...]` (must stay open — field extraction is not attempted through indirection) and a
- * protected helper with an otherwise-inert body (must stay open — dispatch is overridable).
+ * `$this[...]` and a protected helper with an otherwise-inert body: the old engine opens both
+ * (field extraction is not attempted through indirection, dispatch is overridable), the trace
+ * reads the helper on the exact class constructed.
  */
 class ConfigureOnlyForm_MConstructorConfigureOnly extends RawForm
 {
@@ -149,7 +150,7 @@ final class MConstructorHelperAddStaysOpen extends Control
 
 	public function process(BuildingHelperForm_MConstructorConfigureOnly $form): void
 	{
-		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{...<mixed>}
+		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{fromHelper: string}
 	}
 
 }
@@ -167,7 +168,7 @@ final class MConstructorHelperOffsetStaysOpen extends Control
 
 	public function process(OffsetHelperForm_MConstructorConfigureOnly $form): void
 	{
-		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{...<mixed>}
+		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{fromOffset: string}
 	}
 
 }
@@ -185,7 +186,7 @@ final class MConstructorProtectedHelperStaysOpen extends Control
 
 	public function process(ProtectedHelperForm_MConstructorConfigureOnly $form): void
 	{
-		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{...<mixed>}
+		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{}
 	}
 
 }
@@ -259,7 +260,7 @@ final class MConstructorInheritedHelperStaysOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{csrf: string|null}
 	}
 
 }
@@ -274,7 +275,7 @@ final class MConstructorNewThisSinkStaysOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{fromSink: string}
 	}
 
 }
@@ -289,7 +290,7 @@ final class MConstructorNewThisSinkAssignStaysOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{fromSink: string}
 	}
 
 }

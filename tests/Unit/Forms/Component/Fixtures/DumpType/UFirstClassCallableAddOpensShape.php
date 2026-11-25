@@ -20,7 +20,7 @@ final class UFirstClassCallableAddOpensShape extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{plain: string, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{plain: string}
 	}
 
 }

@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\Forms\Container as NetteContainer;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
@@ -308,6 +309,18 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	): array
 	{
 		$slots = $shape->getSlots();
+		if (!$isValues && self::presence($shape, $name) === Certainty::MAYBE) {
+			return [
+				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
+					->identifier('orisai.nette.component.possiblyNoSuchComponent')
+					->tip(
+						'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.',
+					)
+					->line($node->getStartLine())
+					->build(),
+			];
+		}
+
 		if (isset($slots[$name])) {
 			if (!$slots[$name]->isTypeOpaque()) {
 				return [];
@@ -456,6 +469,23 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			$shape->getUnknown()->getReasons(),
 			$shape->getUnknown()->getNameReasons(),
 		))));
+	}
+
+	private static function presence(FormShape $shape, string $name): ?string
+	{
+		if (isset($shape->getSlots()[$name])) {
+			return $shape->getSlots()[$name]->getPresence();
+		}
+
+		if (isset($shape->getContainers()[$name])) {
+			return $shape->getContainerPresence()[$name] ?? Certainty::HAPPENS;
+		}
+
+		if (isset($shape->getReplicators()[$name])) {
+			return $shape->getReplicatorPresence()[$name] ?? Certainty::HAPPENS;
+		}
+
+		return isset($shape->getComponentTypes()[$name]) ? $shape->componentTypePresence($name) : null;
 	}
 
 }

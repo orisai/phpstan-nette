@@ -21,7 +21,7 @@ final class MReferencedFormStaysOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{r1: string, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{r1: string, r2: string}
 	}
 
 }

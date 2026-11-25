@@ -9,8 +9,7 @@ use function PHPStan\dumpType;
 /**
  * Two forms are built in one factory but only $main is returned as the component. The
  * onSuccess handler is bound on $filter, so the handler parameter must not inherit the
- * returned component ($main) shape — receiver matching skips the registration and the
- * parameter stays open.
+ * returned component ($main) shape: the trace gives it the $filter form it is appended to.
  */
 final class TwoFormsOneFactory extends Control
 {
@@ -30,7 +29,7 @@ final class TwoFormsOneFactory extends Control
 	public function filterSubmitted(ApplicationForm $f): void
 	{
 		dumpType($f['mainField']); // => Nette\ComponentModel\IComponent
-		dumpType($f['filterField']); // => Nette\ComponentModel\IComponent
+		dumpType($f['filterField']); // => Nette\Forms\Controls\TextInput
 	}
 
 }

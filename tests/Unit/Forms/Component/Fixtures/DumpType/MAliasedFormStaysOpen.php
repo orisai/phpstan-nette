@@ -21,7 +21,7 @@ final class MAliasedFormStaysOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{a: string, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{a: string, b: string}
 	}
 
 }

@@ -8,8 +8,9 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 use function PHPStan\dumpType;
 
 /**
- * The ways following a call can fail all land on the same, safe answer: the shape stays OPEN, exactly
- * as before this mechanism existed.
+ * The ways following a call can fail all land on the same, safe answer in the old engine: the shape
+ * stays OPEN. The trace follows the tweaker and the removing callees: the removed control is
+ * possibly present where the two answers contradict (their join, opened).
  *
  * - $this->tweaker: a receiver that is not $this cannot be typed without the live scope, and a
  *   scope-dependent answer would poison a cache shared between consumers.
@@ -98,10 +99,10 @@ final class MUnfollowableCalleeKeepsShapeOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['foreignReceiver']->getValues(true)); // => array{known: string, ...<string, mixed>}
+		dumpType($this['foreignReceiver']->getValues(true)); // => array{known: string, fromTweaker: string}
 		dumpType($this['openCallee']->getValues(true)); // => array{known: string, fromHelper: string, ...<string, mixed>}
-		dumpType($this['removingCallee']->getValues(true)); // => array{known: string, ...<string, mixed>}
-		dumpType($this['unsettingCallee']->getValues(true)); // => array{known: string, ...<string, mixed>}
+		dumpType($this['removingCallee']->getValues(true)); // => array{known?: string, ...<string, mixed>}
+		dumpType($this['unsettingCallee']->getValues(true)); // => array{known?: string, ...<string, mixed>}
 		dumpType($this['disablingCallee']->getValues(true)); // => array{known: string, ...<string, mixed>}
 	}
 

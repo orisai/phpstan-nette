@@ -65,6 +65,14 @@ final class ShapePrecisionTest extends PHPStanTestCase
 			$precision->compare(self::shape(Form::class, ['a' => Certainty::HAPPENS], null, true), $open),
 			'a flag differs',
 		);
+		self::assertSame(
+			ShapePrecision::INDEXED,
+			$precision->compare(
+				FormShape::empty(TextInput::class)->withUnknownReason(UnknownReason::NON_ENUMERABLE_CLOSURE),
+				FormShape::empty(Form::class),
+			),
+			'the class of an open shape may be a guess: no contradiction',
+		);
 		self::assertSame($closed, $precision->select($closed, self::shape(Form::class, ['a' => Certainty::HAPPENS])));
 		self::assertSame($more, $precision->select($open, $more));
 

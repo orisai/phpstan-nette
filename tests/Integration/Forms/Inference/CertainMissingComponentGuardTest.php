@@ -35,6 +35,10 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 	// A handler registered by a createComponent<Name>() factory returning the form: the same folded shape.
 	private const FACTORY_HANDLER = 'handler of a factory';
 
+	// A read the traced shape answers (`forms.internals.tracedShapes`): a handler given the form a factory appends it
+	// to and hands to nothing else, a component a generated factory creates as its declared class built by its constructor.
+	private const TRACED = 'traced';
+
 	private const IDENTIFIERS = [
 		'orisai.nette.component.noSuchComponent',
 		'orisai.nette.component.possiblyNoSuchComponent',
@@ -54,7 +58,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackTimingKeepsFormsSeparate.php:56' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:145' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:147' => self::COMPONENT_READ,
-		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:30' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:31' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:57' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:54' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:65' => self::COMPONENT_READ,
@@ -62,6 +66,8 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperDynamicContainerKeepsFormsSeparate.php:53' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperKeepsFormsSeparate.php:54' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperKeepsFormsSeparate.php:55' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/TwoFormsOneFactory.php:31' => self::TRACED,
+		'Unit/Forms/Component/Fixtures/DumpType/UndeclaredFactoryReturnStaysIComponent.php:35' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/InvalidCode.php:114' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/InvalidCode.php:72' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:100' => self::BUILDER,
@@ -97,7 +103,8 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 
 	// A form class building itself in its constructor (and its parent's), a trait, a helper, a static factory, a generated
 	// factory, a handler typed as the plain form, a closure capturing the form, a form attached elsewhere: certain only in
-	// the handler of a createComponent<Name>() factory.
+	// the handler of a createComponent<Name>() factory. A name the form holds on some paths only (`late`) is possibly
+	// missing; the names the traced shape of a trait, a helper, a static factory or a generated factory holds are not.
 	public function testAHandlerReadIsCertainOnlyWhereTheShapeIsCompleteForTheObjectRead(): void
 	{
 		$fixture = 'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php';
@@ -109,15 +116,13 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 				$fixture . ':136 ' . $possibly,
 				$fixture . ':150 ' . $possibly,
 				$fixture . ':164 ' . $possibly,
-				$fixture . ':177 ' . $possibly,
 				$fixture . ':178 ' . $possibly,
-				$fixture . ':191 ' . $possibly,
 				$fixture . ':192 ' . $possibly,
-				$fixture . ':205 ' . $possibly,
 				$fixture . ':206 ' . $possibly,
-				$fixture . ':219 ' . $possibly,
 				$fixture . ':220 ' . $possibly,
+				$fixture . ':232 ' . $possibly,
 				$fixture . ':253 ' . $possibly,
+				$fixture . ':263 ' . $possibly,
 				$fixture . ':264 orisai.nette.component.noSuchComponent',
 			],
 			$this->componentFindings([$fixture]),

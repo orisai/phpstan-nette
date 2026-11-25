@@ -13,7 +13,7 @@ final class OpenCrateUnsealedOffset extends Control
 	{
 		$form = new OpaqueLeafForm();
 		$form->addText('known');
-		$form->addOpaque('opaque'); // an unfollowable add opens the shape
+		$form->addOpaque('opaque'); // an add the old engine cannot follow and the trace reads
 
 		return $form;
 	}
@@ -21,7 +21,7 @@ final class OpenCrateUnsealedOffset extends Control
 	public function go(): void
 	{
 		$values = $this['form']->getValues();
-		dumpType($values); // => Nette\Utils\ArrayHash{known: string, opaque: mixed, ...<mixed>}
+		dumpType($values); // => Nette\Utils\ArrayHash{known: string, opaque: mixed}
 		dumpType($values['known']); // => string
 		dumpType($values['whoKnows']); // => mixed
 	}

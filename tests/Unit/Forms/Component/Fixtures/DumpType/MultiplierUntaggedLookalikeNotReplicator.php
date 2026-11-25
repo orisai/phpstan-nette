@@ -27,7 +27,7 @@ final class MultiplierUntaggedLookalikeNotReplicator extends BaseFormControl
 
 	public function values(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{rep: mixed, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{rep: Nette\Utils\ArrayHash{}}
 	}
 
 }

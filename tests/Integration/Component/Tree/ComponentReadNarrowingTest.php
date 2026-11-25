@@ -40,8 +40,6 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		// not null where it holds it on every path.
 		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:195:6844-6883' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
-		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:84:2699-2719' => 'mixed -> TextArea|TextInput',
-		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:85:2801-2823' => 'mixed -> TextInput',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:52:1210-1245' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:53:1341-1379' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf|null',
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:105:3358-3387' => 'Nette\\ComponentModel\\IComponent -> TextInput',
@@ -57,15 +55,11 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1814' => 'mixed~null -> ~Doubles\\Forms\\Form\\ApplicationForm',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:78:1792-1822' => 'mixed -> SelectBox',
 		'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:83:1601-1635' => 'Nette\\ComponentModel\\IComponent -> HiddenField',
-		'Unit/Forms/Component/Fixtures/DumpTypePhp84/FirstClassCallableImmediateInvoke.php:28:629-655' => 'Nette\\ComponentModel\\IComponent -> TextInput',
 		'Unit/Forms/Component/Fixtures/TypeInference/G11ComponentPathEquivalenceType.php:67:3271-3288' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:154:4426-4446' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:197:6047-6061' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:222:7044-7067' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:234:7507-7530' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:177:3216-3233' => 'Nette\\ComponentModel\\IComponent -> SubmitButton',
-		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:191:3471-3489' => 'Nette\\ComponentModel\\IComponent -> SubmitButton',
-		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:219:4001-4018' => 'Nette\\ComponentModel\\IComponent -> SubmitButton',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

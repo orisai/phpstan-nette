@@ -8,7 +8,7 @@ parameters:
 				catalogs: []
 				internals:
 					indexShadowCompare: false
-					tracedShapes: false
+					tracedShapes: true
 	# Loaded even with orisai.nette.forms.enabled off: stubFiles cannot be conditional, and it only adds @form-* tags and
 	# marks the writes of a control's value impure, which PHPStan's own memory of getValue() needs anyway.
 	stubFiles:

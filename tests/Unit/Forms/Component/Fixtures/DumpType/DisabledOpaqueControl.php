@@ -20,7 +20,7 @@ final class DisabledOpaqueControl extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues(true)); // => array{a: string, ...<string, mixed>}
+		dumpType($this['form']->getValues(true)); // => array{a: string}
 	}
 
 }

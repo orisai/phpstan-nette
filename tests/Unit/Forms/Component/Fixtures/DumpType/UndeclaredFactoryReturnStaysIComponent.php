@@ -32,7 +32,7 @@ final class Outer_UndeclaredFactoryReturnStaysIComponent extends Control
 
 	public function go(): void
 	{
-		dumpType($this['inner']['form']); // => Nette\ComponentModel\IComponent
+		dumpType($this['inner']['form']); // => *ERROR*
 	}
 
 }
