@@ -996,6 +996,12 @@ final class FormShapeAnalyzer
 
 			if (!$selfReboundAdd) {
 				$rebind = $this->trackedRebindKind($stmt, $trackedName);
+				if ($rebind !== null && $ctx->isHolder()) {
+					$reboundAway = true;
+
+					continue;
+				}
+
 				if ($rebind === self::REBIND_CLEAN) {
 					if (!$state->isInitial()) {
 						$state = CompositionState::initial();
@@ -1091,6 +1097,10 @@ final class FormShapeAnalyzer
 			}
 
 			$state = $this->applyStatementHeaders($stmt, $state, $ctx);
+
+			if ($ctx->isHolder() && $this->rebindsInArms($stmt, $trackedName)) {
+				$reboundAway = true;
+			}
 
 			if ($stmt instanceof If_) {
 				$result = $this->joinConditional(
@@ -1362,7 +1372,7 @@ final class FormShapeAnalyzer
 
 		$childShape = $this->subWalk(
 			$followingStmts,
-			new WalkContext($childVar, $childClassName, $recordsByNode, $rootStmts, $ctx->getScope()),
+			new WalkContext($childVar, $childClassName, $recordsByNode, $rootStmts, $ctx->getScope(), true),
 			$childClassName,
 		);
 		$mappedType = MappedTypeDetector::detectTopLevel($followingStmts, $childVar);
@@ -2481,6 +2491,24 @@ final class FormShapeAnalyzer
 		}
 
 		return $state;
+	}
+
+	// A statement of a compound statement's arms, outside closures, rebinding the name: the rest of the enclosing block
+	// may reach the variable bound to something else.
+	private function rebindsInArms(Node\Stmt $compound, string $trackedName): bool
+	{
+		$arms = $this->compoundArmStmts($compound);
+		$closureInnerIds = ClosureScope::innerNodeIds($arms);
+		foreach ((new NodeFinder())->findInstanceOf($arms, Node\Stmt::class) as $stmt) {
+			if (
+				!isset($closureInnerIds[spl_object_id($stmt)])
+				&& $this->trackedRebindKind($stmt, $trackedName) !== null
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

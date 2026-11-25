@@ -49,4 +49,9 @@ final class InferenceAssertRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAContainerVariableRebindKeepsWhatWasAddedThroughIt(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/HolderRebindKeepsAdds.php'], []);
+	}
+
 }
