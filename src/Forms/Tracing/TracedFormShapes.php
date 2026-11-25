@@ -329,7 +329,11 @@ final class TracedFormShapes implements FormShapes
 		$shape = $this->projection($hooks)->project($state, $forms, $class->getName());
 
 		return new ShapeAnswer(
-			$unknown ? $shape->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN) : $shape,
+			$unknown
+				? $shape->joinBranch(
+					FormShape::empty($shape->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
+				)
+				: $shape,
 			$this->firstParty($read),
 		);
 	}

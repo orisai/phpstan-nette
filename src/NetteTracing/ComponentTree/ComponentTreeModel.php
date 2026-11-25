@@ -149,17 +149,18 @@ final class ComponentTreeModel
 		$component = $componentAt !== null && isset($args[$componentAt])
 			? Values::of($args[$componentAt]->value, $frame, $state, $hooks)
 			: [];
-		$exact = count($parents) === 1;
+		$exact = count($parents) === 1 && count(self::receiverIds($call, $frame, $state, $hooks)) === 1;
 
 		if ($kind === ComponentTree::ADD) {
 			foreach ($parents as $parent => $_) {
+				$held = $component === [] ? self::unknownChild($parent, $name ?? '') : $component;
 				$tree = $name === null
 					? $tree->withOpened($parent, ComponentTreeState::DYNAMIC_NAME)
-					: $tree->withPresent(
+					: ($exact ? $tree->withPresent($parent, $name, $held) : $tree->withMaybePresent(
 						$parent,
 						$name,
-						$component === [] ? self::unknownChild($parent, $name) : $component,
-					);
+						$held,
+					));
 			}
 
 			return [Flow::NEXT, self::withTree($state, $tree)];
@@ -196,7 +197,7 @@ final class ComponentTreeModel
 			$read = ComponentTree::lazyRead(self::tree($state), $parent, $name, $class);
 			if ($read === ComponentTree::FACTORY || $read === ComponentTree::OVERRIDDEN) {
 				$throws = false;
-				if ($returned !== []) {
+				if ($returned !== [] && $returned !== [ValueId::UNKNOWN => true]) {
 					$tree = $tree->withPresent($parent, $name, $returned);
 				} elseif ($tree->presence($parent, $name) !== Certainty::HAPPENS) {
 					$tree = $read === ComponentTree::FACTORY
@@ -300,12 +301,16 @@ final class ComponentTreeModel
 		}
 
 		$position = $call->name instanceof Identifier ? $call->name->getStartFilePos() : $call->getStartFilePos();
-		$created = ValueId::allocation($class, $frame->getFile(), $position);
+		$created = ValueId::allocation($class, $frame->getFile(), $position, false, $frame);
 		$tree = self::tree($state);
-		foreach ($this->parents($call, $frame, $state, $tree, $hooks) as $parent => $_) {
+		$parents = $this->parents($call, $frame, $state, $tree, $hooks);
+		$exact = count($parents) === 1 && count(self::receiverIds($call, $frame, $state, $hooks)) === 1;
+		foreach ($parents as $parent => $_) {
 			$tree = $name === null
 				? $tree->withOpened($parent, ComponentTreeState::DYNAMIC_NAME)
-				: $tree->withPresent($parent, $name, [$created => true]);
+				: ($exact
+					? $tree->withPresent($parent, $name, [$created => true])
+					: $tree->withMaybePresent($parent, $name, [$created => true]));
 		}
 
 		if (is_a($class, IContainer::class, true)) {

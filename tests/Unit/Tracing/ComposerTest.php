@@ -107,6 +107,37 @@ final class ComposerTest extends PHPStanTestCase
 		);
 	}
 
+	// A `new` reached through different calls of its body is another object for each, and a recursion names finitely many.
+	public function testAnObjectIsCreatedPerCallSiteOfItsBody(): void
+	{
+		self::assertSame(
+			[
+				'nested:new:ComposerProduct,new:ComposerProduct' => 'always',
+				'oneCall:new:ComposerProduct' => 'always',
+				'productConstructed' => 'always',
+				'recursive:new:ComposerProduct' => 'always',
+				'twoCalls:new:ComposerProduct,new:ComposerProduct' => 'always',
+			],
+			$this->marks('callSiteAllocations'),
+		);
+	}
+
+	// A local or a return that may be an object the trace does not know keeps it through a join with a known one.
+	public function testAnObjectTheTraceDoesNotKnowSurvivesAJoin(): void
+	{
+		self::assertSame(
+			[
+				'afterLoop:@unknown,new:ComposerProduct' => 'always',
+				'inLoop:@unknown' => 'maybe',
+				'joined:@unknown,new:ComposerProduct' => 'always',
+				'productConstructed' => 'always',
+				'returned:@unknown,new:ComposerProduct' => 'always',
+				'scalar:' => 'always',
+			],
+			$this->marks('unknownObjects'),
+		);
+	}
+
 	public function testRecursionStopsAndCallsBindForTheTracedClass(): void
 	{
 		self::assertSame(
@@ -232,7 +263,10 @@ final class ComposerTest extends PHPStanTestCase
 
 				public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
 				{
-					return $expr instanceof New_ ? ['made' => true] : [];
+					return $expr instanceof New_
+						&& !($expr->class instanceof Name && $expr->class->toString() === ComposerProduct::class)
+						? ['made' => true]
+						: [];
 				}
 
 				public function iterated(Expr $expr, Frame $frame, PathState $state): array

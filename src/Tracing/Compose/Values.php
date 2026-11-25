@@ -233,6 +233,18 @@ final class Values
 		return $reached;
 	}
 
+	// What a local or a return holds of a value: the objects it may be, or an object the trace does not know where it
+	// knows none and the value may be an object.
+
+	/**
+	 * @param array<string, true> $ids
+	 * @return array<string, true>
+	 */
+	public static function stored(Expr $expr, array $ids): array
+	{
+		return $ids === [] && !self::isNoObject($expr) ? [ValueId::UNKNOWN => true] : $ids;
+	}
+
 	// A value that is never an object the hooks name: a scalar, an array, an operation's result.
 	private static function isNoObject(Expr $expr): bool
 	{
@@ -283,7 +295,10 @@ final class Values
 				$state = $state->withLocal(
 					$activation,
 					ValueId::RETURNED,
-					$stmt->expr === null ? [] : self::of($stmt->expr, $frame, $state, $hooks),
+					$stmt->expr === null ? [] : self::stored(
+						$stmt->expr,
+						self::of($stmt->expr, $frame, $state, $hooks),
+					),
 				);
 			}
 		} elseif ($stmt instanceof Unset_) {
@@ -350,7 +365,7 @@ final class Values
 
 		$ids = $node instanceof AssignOp && !$node instanceof AssignOp\Coalesce
 			? []
-			: self::of($node, $frame, $state, $hooks);
+			: self::stored($node->expr, self::of($node, $frame, $state, $hooks));
 		$state = $state->withLocal($activation, $target->name, $ids);
 		foreach ($state->local($activation, self::REFERENCE . $target->name) as $alias => $_) {
 			if ($alias === self::UNTRACKED) {

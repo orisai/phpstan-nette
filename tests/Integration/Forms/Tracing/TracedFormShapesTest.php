@@ -46,6 +46,20 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		);
 	}
 
+	// Each call of a helper creates its own control: a modifier through one call reaches no other's.
+	public function testTheControlsOfEachCallOfAHelperAreTheirOwn(): void
+	{
+		$answer = self::shapes()->shapeOf(TracedOwner::class, 'helper');
+		self::assertNotNull($answer);
+		self::assertSame(
+			'{"class":"Nette\\\\Forms\\\\Form","open":[],"openNames":[],"mapped":null,"slots":{'
+			. '"first":{"value":"string","validated":"string","presence":"happens","flags":"Ronever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
+			. '"second":{"value":"string","validated":"string","presence":"happens","flags":"onever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]}},'
+			. '"types":[],"containers":[],"replicators":[]}',
+			ParityShapes::describe($answer->getShape()),
+		);
+	}
+
 	// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	public function testTheFormABuilderOutsideTheFactoryCreates(): void
 	{

@@ -9,8 +9,9 @@ use function strncmp;
 use function substr;
 
 // The objects a value may be, by abstract identity, so the set of them stays finite: the traced object itself, an
-// object created where a traced value is handed to its constructor (one per `new`, whatever path or call reaches it),
-// or an object a domain introduces, named by the domain without the core's prefix.
+// object created where a traced value is handed to its constructor (one per `new` and the calls entering its body, but
+// one for every path and loop iteration reaching it), or an object a domain introduces, named by the domain without
+// the core's prefix.
 final class ValueId
 {
 
@@ -22,13 +23,47 @@ final class ValueId
 
 	private const CALLED_BACK = '<';
 
+	// An object the trace has no identity for, held where a local or a return may be one: a join with a path holding a
+	// known object keeps that it may be another one.
+	public const UNKNOWN = '@unknown';
+
 	public const THIS = "\0this";
 
 	public const RETURNED = "\0return";
 
-	public static function allocation(string $class, string $file, int $position, bool $calledBack = false): string
+	// The calls entering the creating body that tell its objects apart: an object a body creates is another one for each
+	// call site the body is entered from, up to this many calls out, so a helper called twice creates two objects and a
+	// recursion still names finitely many.
+	public const CONTEXT_DEPTH = 3;
+
+	public static function allocation(
+		string $class,
+		string $file,
+		int $position,
+		bool $calledBack = false,
+		?Frame $frame = null
+	): string
 	{
-		return self::ALLOCATION_PREFIX . $class . '@' . $file . ':' . $position . ($calledBack ? self::CALLED_BACK : '');
+		return self::ALLOCATION_PREFIX . $class . '@' . $file . ':' . $position . ($calledBack ? self::CALLED_BACK : '')
+			. ($frame === null ? '' : self::context($frame));
+	}
+
+	private static function context(Frame $frame): string
+	{
+		$context = '';
+		$depth = 0;
+		for ($current = $frame; $current !== null && $depth < self::CONTEXT_DEPTH; $current = $current->getCaller()) {
+			$caller = $current->getCaller();
+			$call = $current->getCall();
+			if ($caller === null || $call === null) {
+				break;
+			}
+
+			$context .= '#' . $caller->getFile() . ':' . $call->getStartFilePos();
+			$depth++;
+		}
+
+		return $context;
 	}
 
 	// The class an allocation creates.
