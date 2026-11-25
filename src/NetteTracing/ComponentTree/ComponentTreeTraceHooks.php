@@ -13,22 +13,37 @@ use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use OriPhpstan\Nette\Tracing\Compose\Values;
 use OriPhpstan\Nette\Tracing\Dispatch\DeclaredClasses;
+use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
+use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Return_;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
+use function assert;
 use function count;
 use function in_array;
+use function is_string;
 use function spl_object_id;
 use function strtolower;
 
@@ -65,9 +80,81 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		$this->factories = $factories;
 	}
 
+	// A container stored where the trace does not keep it - in an array, a property of the traced object, a static
+	// property - is out of sight from there on: what is added through the copy is not seen.
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
-		return $state;
+		if (!$stmt instanceof Expression && !$stmt instanceof Return_) {
+			return $state;
+		}
+
+		$stored = [];
+		foreach (BodyNodes::find([$stmt], static fn (Node $node): bool => $node instanceof Assign, true) as $assign) {
+			if (!$assign instanceof Assign) {
+				continue;
+			}
+
+			$target = $assign->var;
+			$tree = ComponentTreeModel::tree($state);
+			$added = false;
+			if ($target instanceof ArrayDimFetch) {
+				foreach (Values::of($target->var, $frame, $state, $this) as $id => $_) {
+					$added = $added || $tree->tracks($id);
+				}
+			}
+
+			while ($target instanceof ArrayDimFetch) {
+				$target = $target->var;
+			}
+
+			$kept = $added
+				|| ($target instanceof Variable && is_string($target->name) && $target === $assign->var)
+				|| (($target instanceof PropertyFetch || $target instanceof NullsafePropertyFetch)
+					&& self::allHolders(Values::of($target->var, $frame, $state, $this)));
+			if (!$kept || $assign->expr instanceof Array_) {
+				$stored += $this->held($assign->expr, $frame, $state);
+			}
+		}
+
+		return $stored === [] ? $state : ComponentTreeModel::opened($stored, $state);
+	}
+
+	/**
+	 * @return array<string, true>
+	 */
+	private function held(Expr $expr, Frame $frame, PathState $state): array
+	{
+		if (!$expr instanceof Array_) {
+			$ids = Values::of($expr, $frame, $state, $this);
+			unset($ids[ValueId::ENTRY]);
+
+			return $ids;
+		}
+
+		$ids = [];
+		foreach ($expr->items as $item) {
+			$ids += $this->held($item->value, $frame, $state);
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	private static function allHolders(array $ids): bool
+	{
+		if ($ids === []) {
+			return false;
+		}
+
+		foreach ($ids as $id => $_) {
+			if (!ValueId::isHolder($id) && !ComponentTree::isChild($id)) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool
@@ -239,9 +326,28 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		return $this->nette->mayTerminate($methodName);
 	}
 
+	// A parameter compared with null is decided where the bodies entered bind it to a literal (`new Form()` leaving the
+	// name null).
 	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool
 	{
-		return $this->nette->condition($condition, $state);
+		$decided = $this->nette->condition($condition, $state);
+		if ($decided !== null || !($condition instanceof Identical || $condition instanceof NotIdentical)) {
+			return $decided;
+		}
+
+		$variable = $condition->left instanceof Variable ? $condition->left : $condition->right;
+		$other = $variable === $condition->left ? $condition->right : $condition->left;
+		if (
+			!$variable instanceof Variable
+			|| !$other instanceof ConstFetch
+			|| strtolower($other->name->toString()) !== 'null'
+		) {
+			return null;
+		}
+
+		$null = $this->tree->boundToNull($variable, $frame);
+
+		return $null === null ? null : ($condition instanceof Identical ? $null : !$null);
 	}
 
 	public function allocation(
@@ -273,8 +379,13 @@ final class ComponentTreeTraceHooks implements TraceHooks
 			return $state;
 		}
 
+		$domain = $state->getDomain();
+		assert($domain instanceof ComponentTreeHolder);
+
 		return $state->withDomain(
-			ComponentTreeModel::tree($state)->withParent($made, ComponentTreeState::UNREAD_CREATOR),
+			$domain->withComponentTree(
+				$domain->getComponentTree()->withParent($made, ComponentTreeState::UNREAD_CREATOR),
+			),
 		);
 	}
 

@@ -27,6 +27,7 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
@@ -154,7 +155,11 @@ final class ComponentTreeModel
 			foreach ($parents as $parent => $_) {
 				$tree = $name === null
 					? $tree->withOpened($parent, ComponentTreeState::DYNAMIC_NAME)
-					: $tree->withPresent($parent, $name, $component);
+					: $tree->withPresent(
+						$parent,
+						$name,
+						$component === [] ? self::unknownChild($parent, $name) : $component,
+					);
 			}
 
 			return [Flow::NEXT, self::withTree($state, $tree)];
@@ -195,7 +200,7 @@ final class ComponentTreeModel
 					$tree = $tree->withPresent($parent, $name, $returned);
 				} elseif ($tree->presence($parent, $name) !== Certainty::HAPPENS) {
 					$tree = $read === ComponentTree::FACTORY
-						? $tree->withPresent($parent, $name, [])
+						? $tree->withPresent($parent, $name, self::unknownChild($parent, $name))
 						: $tree->withOpened($parent, ComponentTreeState::OVERRIDE);
 				}
 			} elseif ($read === ComponentTree::NO_FACTORY) {
@@ -245,6 +250,19 @@ final class ComponentTreeModel
 		}
 
 		return $this->created($factory[0], $factory[1], $call, $frame, $state, $hooks);
+	}
+
+	// A child whose object the trace does not know, named for its parent and name, so a join with a path holding a known
+	// object keeps that it may be another one.
+
+	/**
+	 * @return array<string, true>
+	 */
+	private static function unknownChild(string $parent, string $name): array
+	{
+		$child = ComponentTree::childId($parent, $name);
+
+		return $child === null ? [] : [$child => true];
 	}
 
 	// A factory an area declares (ContainerFactories): a new child of its class under the name, returned.
@@ -515,7 +533,7 @@ final class ComponentTreeModel
 		} elseif (
 			($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
 			&& $expr->name instanceof Identifier
-			&& strtolower($expr->name->toString()) === 'getcomponent'
+			&& in_array(strtolower($expr->name->toString()), ['getcomponent', 'offsetget'], true)
 			&& !$expr->isPartialFunctionApplication()
 		) {
 			$receiver = $expr->var;
@@ -860,6 +878,37 @@ final class ComponentTreeModel
 		$bound = $frame->boundParameter($expr->name);
 
 		return $bound === null ? null : $this->literalOf($bound[0], $bound[1], $integer, $depth + 1);
+	}
+
+	// Whether a parameter the body leaves unchanged is bound to null, through the bodies entered, as far as the bound
+	// expression tells: true for `null`, false for a scalar, an array or a `new`, null for anything else.
+	public function boundToNull(Variable $variable, Frame $frame, int $depth = 0): ?bool
+	{
+		if (
+			!is_string($variable->name)
+			|| $depth >= ComponentTree::MAX_DEPTH
+			|| $this->writes($frame->getNode(), $variable->name)
+		) {
+			return null;
+		}
+
+		$bound = $frame->boundParameter($variable->name);
+		if ($bound === null) {
+			return null;
+		}
+
+		[$expr, $in] = $bound;
+		if ($expr instanceof ConstFetch) {
+			$name = strtolower($expr->name->toString());
+
+			return $name === 'null' ? true : (in_array($name, ['true', 'false'], true) ? false : null);
+		}
+
+		if ($expr instanceof String_ || $expr instanceof Int_ || $expr instanceof Array_ || $expr instanceof New_) {
+			return false;
+		}
+
+		return $expr instanceof Variable ? $this->boundToNull($expr, $in, $depth + 1) : null;
 	}
 
 	// Whether a body may change what a variable of its own holds after it is bound.
