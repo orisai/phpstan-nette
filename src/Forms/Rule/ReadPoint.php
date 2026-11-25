@@ -116,6 +116,89 @@ final class ReadPoint
 	}
 
 	/**
+	 * Whether a statement that certainly ran before the read evaluates a throwing component read $matches accepts
+	 * unconditionally: the statement's expression, or the value it assigns, is a chain of calls, property and offset
+	 * reads ending in it (`$form['x']->getValue();`, `$c = $form['x'];`). A try before the read whose catches all leave
+	 * the function and which has no finally counts with its own statements, so a read there proved the component.
+	 *
+	 * @param array<Stmt> $fileStmts
+	 * @param callable(Expr): bool $matches
+	 */
+	public static function readBefore(array $fileStmts, Expr $read, callable $matches): bool
+	{
+		$point = self::point($fileStmts, $read);
+		if ($point === null) {
+			return false;
+		}
+
+		foreach ($point[0] as [$list, $index]) {
+			for ($i = $index - 1; $i >= 0; $i--) {
+				$stmts = [$list[$i]];
+				if ($list[$i] instanceof TryCatch) {
+					if ($list[$i]->finally !== null) {
+						continue;
+					}
+
+					foreach ($list[$i]->catches as $catch) {
+						if (!self::leaves($catch->stmts)) {
+							continue 2;
+						}
+					}
+
+					$stmts = $list[$i]->stmts;
+				}
+
+				foreach ($stmts as $stmt) {
+					if ($stmt instanceof Expression && self::evaluates($stmt->expr, $matches)) {
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param callable(Expr): bool $matches
+	 */
+	private static function evaluates(Expr $expr, callable $matches): bool
+	{
+		if ($expr instanceof Assign) {
+			$expr = $expr->expr;
+		}
+
+		while (true) {
+			if ($matches($expr)) {
+				return true;
+			}
+
+			if (
+				$expr instanceof MethodCall
+				|| $expr instanceof Expr\PropertyFetch
+				|| $expr instanceof ArrayDimFetch
+			) {
+				$expr = $expr->var;
+
+				continue;
+			}
+
+			return false;
+		}
+	}
+
+	/**
+	 * @param array<Stmt> $stmts
+	 */
+	private static function leaves(array $stmts): bool
+	{
+		$last = $stmts === [] ? null : $stmts[count($stmts) - 1];
+
+		return $last instanceof Stmt\Return_
+			|| ($last instanceof Expression && ($last->expr instanceof Expr\Throw_ || $last->expr instanceof Expr\Exit_));
+	}
+
+	/**
 	 * The read a variable is an alias of: its only write in the function is `$v = <read>;`, a statement that certainly
 	 * ran before the read, of a component read by literal names on `$this` or on a variable the function never writes
 	 * (`$edit = $form['inline_edit']`).

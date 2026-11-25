@@ -3,11 +3,18 @@
 namespace OriPhpstan\Nette\Forms\Component;
 
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\NodeFinder;
@@ -47,6 +54,106 @@ final class ValuesOrigin
 		}
 
 		return $this->model->resolveEventCallbackFormShape($values, $scope);
+	}
+
+	/**
+	 * The form whose values a read reads, spelled as the code spells it where the read can name it: the receiver of a
+	 * getValues() call, also through the variable it was last assigned to, or the first parameter of the handler whose
+	 * later parameter the values are. Its variable must not be written between the values and the read, so a guard on
+	 * that spelling is a guard on that form.
+	 */
+	public function formOf(Expr $values, Expr $read, Scope $scope): ?Expr
+	{
+		if (self::isAnyValuesCall($values)) {
+			return $values->var;
+		}
+
+		if (!$values instanceof Variable || !is_string($values->name)) {
+			return null;
+		}
+
+		$function = $this->model->enclosingFunctionAt($read, $scope);
+		if ($function === null) {
+			return null;
+		}
+
+		$last = self::lastAssignBefore($this->model, $values, $read, $scope);
+		if ($last !== null) {
+			return self::isAnyValuesCall($last->expr)
+				&& !self::writtenBetween($function, $last->expr->var, $last->getEndFilePos(), $read->getStartFilePos())
+				? $last->expr->var
+				: null;
+		}
+
+		$params = $function->getParams();
+		$first = $params[0]->var ?? null;
+		if (!$first instanceof Variable || !is_string($first->name) || $first->name === $values->name) {
+			return null;
+		}
+
+		foreach ($params as $param) {
+			if (
+				$param->var instanceof Variable
+				&& $param->var->name === $values->name
+				&& !self::writtenBetween($function, $first, 0, $read->getStartFilePos())
+			) {
+				return $first;
+			}
+		}
+
+		return null;
+	}
+
+	// A write of the variable the expression is rooted at, in the function, ending between the two positions.
+	private static function writtenBetween(FunctionLike $function, Expr $expr, int $from, int $to): bool
+	{
+		while ($expr instanceof ArrayDimFetch || $expr instanceof MethodCall || $expr instanceof PropertyFetch) {
+			$expr = $expr->var;
+		}
+
+		if (!$expr instanceof Variable || !is_string($expr->name)) {
+			return true;
+		}
+
+		$name = $expr->name;
+		if ($name === 'this') {
+			return false;
+		}
+
+		return (new NodeFinder())->findFirst(
+			$function->getStmts() ?? [],
+			static fn (Node $node): bool => (
+				($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp)
+					&& !$node->var instanceof ArrayDimFetch
+					&& (new NodeFinder())->findFirst(
+						$node->var,
+						static fn (Node $inner): bool => $inner instanceof Variable && $inner->name === $name,
+					) !== null
+					&& $node->getEndFilePos() > $from
+					&& $node->getStartFilePos() < $to
+				) || ($node instanceof Closure && self::capturesByReference($node, $name)),
+		) !== null;
+	}
+
+	private static function capturesByReference(Closure $closure, string $name): bool
+	{
+		foreach ($closure->uses as $use) {
+			if ($use->byRef && $use->var->name === $name) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @phpstan-assert-if-true MethodCall $expr
+	 */
+	private static function isAnyValuesCall(Expr $expr): bool
+	{
+		return $expr instanceof MethodCall
+			&& $expr->name instanceof Identifier
+			&& in_array($expr->name->toLowerString(), ['getvalues', 'getuntrustedvalues', 'getunsafevalues'], true);
 	}
 
 	// The last assignment to the variable that ends before the read, in the function holding the read.

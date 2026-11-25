@@ -502,6 +502,18 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   closure, an arrow function or a class declared inside the `try` runs at another time and is not covered; a read in a
   `catch` or `finally` is not either. The trade-off: a `try` meant for another failure of the same statement also
   guards the read.
+- **A component guard removes only "the control may not exist" from a value read** (owner: "Value stays possibly, but
+  the 'control may not exist' should go."). Where the code has established that control X of the form whose values are
+  read exists — `isset($form['x'])`, a guard on anything nested inside X (`isset($form['x']['child'])`), an early
+  return or throw when it is missing, a checked `getComponent('x', false)`, a throwing read of it that certainly ran
+  before (the `try` of the ruling above with a catch that leaves) — a read of X's value (`$values->x`, `$values['x']`,
+  a mapped property) has no "added on some paths only" or "the form may have fields the analysis does not know" among
+  its causes. With no other cause it is not reported; on an open shape, whose flags the analysis does not know, it
+  stays `possiblyMissingValue` and the tip names only those; disabled, omitted and validation-scope causes stay. The
+  values are connected to the form by the machinery the validation scopes use (`ValuesOrigin`): the `getValues()`
+  receiver and a handler's form parameter, unwritten in between. A name a closed shape lacks stays certain, since the
+  guard can never hold there. The trade-off: a guard in another method, or on the form through another variable, is
+  not seen and the read keeps the cause.
 
 ## Compatibility
 

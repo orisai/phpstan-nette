@@ -2836,7 +2836,20 @@ Beyond inference, a few rules flag misuse:
   The values are recognised by their type (`FormValuesObjectShapeType`, `FormMappedValuesType`), or as the variable
   last assigned from `getValues()` or the values parameter of an event handler in the same function; a guard is
   PHPStan's own narrowing of the read — `isset()`, `??`, `empty()`, `array_key_exists()`, `property_exists()`, a null
-  check, before the read or around it, an early return or throw included — and `SubmitterContext` at the read. A
+  check, before the read or around it, an early return or throw included — and `SubmitterContext` at the read. A guard
+  of the control on the form the values come from (`ControlExistence`, ruling 2026-11-26) removes only the cause "the
+  control may not exist" — added on some paths only, or a name an open shape does not know: `isset($form['x'])`, an
+  `isset()` of anything nested inside it (`isset($form['x']['submit'])`), a checked `getComponent('x', false)`, an early
+  return when it is missing, and a throwing read of it in a statement that certainly ran before the read (also in a
+  `try` before it whose every `catch` leaves, `try { $form['x']; } catch (…) { return; }`, read through
+  `ReadPoint::readBefore()`). The form is what `ValuesOrigin::formOf()` names: the receiver of the `getValues()` call,
+  also through the variable last assigned from it, or a handler's first parameter where the values are a later one,
+  its variable not written between the values and the read (a guard of another form proves nothing). A known control
+  with no other cause is then not reported; a name an open shape does not know stays `possiblyMissingValue`, the tip
+  saying the control exists but whether it is disabled, omitted or out of a validation scope is not known, and a
+  control disabled or scoped out on some paths keeps those causes. A name a closed shape lacks stays certain: the guard
+  is never true there (`constantExistenceCheck`). A guard in another method, or of a form in another variable than the
+  values come from, is not read. A
   certainly missing array key is PHPStan's own `offsetAccess.notFound`; where the rule reports, PHPStan's
   `offsetAccess.notFound`/`property.notFound` of the same read is ignored (`FormValueReadIgnoreExtension`). A
   `setDisabled()`/`setOmitted()` is followed on a control the builder holds in a variable; on `$form['x']` or on a

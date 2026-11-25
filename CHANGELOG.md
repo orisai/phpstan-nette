@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   reads back wider than its read type, values of unknown structure written into a form (the values take a closed shape of the fields), keys naming no control, unmappable values (outside a validated context against the unconverted values,
   PHPDoc types apart), reads of form fields missing from the values (omitted, disabled, conditional, out of a
   validation scope, a name the form has no field of; `ArrayHash`, array and mapped object, guarded by `isset()`, `??`
-  and checks before the read), unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is
+  and checks before the read; a guard of the control on the form removes only the cause that it may not exist), unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is
   being validated or not valid (narrowed by `isValid()`/`hasErrors()` conditions) and `createComponent*()` returning a non-UI form
 - Forms: forms read in another method, a handler or a template are answered from shapes traced on the tracing core
   where they are more precise than the indexed ones: a form built by a trait method, a helper, a static factory or a
