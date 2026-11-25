@@ -45,6 +45,9 @@ final class TypedAddSites
 	/** @var array<string, true> */
 	private array $profiled = [];
 
+	/** @var array<string, true> the sites naming the class of a static call */
+	private array $classNames = [];
+
 	/** @var array<string, true> */
 	private array $pending = [];
 
@@ -60,6 +63,7 @@ final class TypedAddSites
 	{
 		$this->file = $file;
 		$this->wanted = [];
+		$this->classNames = [];
 		$this->methods = $methods;
 		$this->profiled = [];
 		$this->pending = [];
@@ -71,6 +75,9 @@ final class TypedAddSites
 			foreach ($factSites as $site) {
 				foreach ($site as $key) {
 					$this->wanted[substr($key, 1)] = true;
+					if ($key[0] === 's') {
+						$this->classNames[substr($key, 1)] = true;
+					}
 				}
 			}
 		}
@@ -111,6 +118,12 @@ final class TypedAddSites
 		$this->pending[$className] = true;
 
 		return true;
+	}
+
+	// Whether the site is the expression naming the class of a static call: an object or a class string.
+	public function namesClass(string $key): bool
+	{
+		return isset($this->classNames[$key]);
 	}
 
 	public function expectsAny(): bool

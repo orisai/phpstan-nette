@@ -537,6 +537,10 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   part: it is no receiver and no handed object for a read pending on such a class (a control, a presenter); a read
   pending on a `Nette\Forms\Container` subclass is not excluded. Both tiers. The trade-off: Nette does not forbid
   adding an arbitrary `IComponent` to a form container; the analysis does not support it.
+- **A static call on a variable typed as a class runs that class's method** (owner: "ok"). `$grid::create($parent,
+  …)` where `$grid` is an object or a `class-string<T>` of a known class resolves in the typed tier to that class's
+  method, by the same policy as an instance call on a receiver of that type; a string of no known class, and the
+  syntactic tier, keep it a call the analysis cannot resolve, so the typed facts stay a subset of the syntactic ones.
 - **A declared component return is evidence only where a return may give a component from elsewhere.** The owner
   likes "a declared return type counts as evidence unless every return in the method returns $this" and adds "other
   easy to prove returns such as scalar and null (the null return is the only one that will happen in methods that

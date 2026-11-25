@@ -94,7 +94,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `getValues()`, `getHttpData()`, `Html` and HTTP request getters, `getParameter()`), a child read is never a presenter (nor a call on it returning `$this`, nullsafe included) and a child of a form never
   an application control, a
   call on an untyped receiver
-  counts only where the class has the method, a call runs what the class PHPStan types its receiver as declares,
+  counts only where the class has the method, a call runs what the class PHPStan types its receiver as declares (a static call on a class an expression names,
+  an object or a `class-string`, included),
   reading a property or describing an object through reflection adds nothing, and nor do nette/* magic methods,
   the library's own runtime models and code of a package that does not depend on nette/component-model
 - Components: a direct call of a `createComponent<Name>()` factory, which creates a component its container does not

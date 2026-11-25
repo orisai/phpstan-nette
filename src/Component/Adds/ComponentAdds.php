@@ -110,6 +110,10 @@ final class ComponentAdds implements ChildAdds
 
 	public const OBJECT_RECEIVER = 'an object the analysis cannot type';
 
+	// A static call on a class an expression names (`$grid::create()`): the syntax cannot tell which class, the types
+	// of the expression may (ruling 2026-11-26).
+	public const CLASS_RECEIVER = 'a static call on a class the analysis cannot type';
+
 	private AddFacts $source;
 
 	private ComponentChildren $children;
@@ -1674,11 +1678,11 @@ final class ComponentAdds implements ChildAdds
 					continue 2;
 				}
 
-				if ($key[0] === 'c' && $type[0] === TypedAddSites::UNRELATED) {
+				if (($key[0] === 'c' || $key[0] === 's') && $type[0] === TypedAddSites::UNRELATED) {
 					$targets = [];
-				} elseif ($key[0] === 'c' && $type[0] === TypedAddSites::COMPONENT_MIXED) {
+				} elseif (($key[0] === 'c' || $key[0] === 's') && $type[0] === TypedAddSites::COMPONENT_MIXED) {
 					$targets = [[self::UNTYPED_RECEIVER, null]];
-				} elseif ($key[0] === 'c' && $untyped && is_array($type[0])) {
+				} elseif (($key[0] === 'c' || $key[0] === 's') && $untyped && is_array($type[0])) {
 					$targets = [];
 					foreach ($type[0] as $class) {
 						$summary = $this->source->methodSummary($class, $add->getCallee()[1]);
@@ -2168,11 +2172,11 @@ final class ComponentAdds implements ChildAdds
 					continue 2;
 				}
 
-				if ($key[0] === 'c' && $type[0] === TypedAddSites::UNRELATED) {
+				if (($key[0] === 'c' || $key[0] === 's') && $type[0] === TypedAddSites::UNRELATED) {
 					$targets = [];
-				} elseif ($key[0] === 'c' && $type[0] === TypedAddSites::COMPONENT_MIXED) {
+				} elseif (($key[0] === 'c' || $key[0] === 's') && $type[0] === TypedAddSites::COMPONENT_MIXED) {
 					$targets = [[self::UNTYPED_RECEIVER, null]];
-				} elseif ($key[0] === 'c' && $untyped && is_array($type[0])) {
+				} elseif (($key[0] === 'c' || $key[0] === 's') && $untyped && is_array($type[0])) {
 					$targets = [];
 					foreach ($type[0] as $class) {
 						foreach ($this->methodOf($class, $add->getCallee()[1]) as $target) {
@@ -2492,6 +2496,12 @@ final class ComponentAdds implements ChildAdds
 
 					break;
 				case 'method':
+					if (($callee[2] ?? '') === 'class') {
+						$targets = [[self::CLASS_RECEIVER, null]];
+
+						break;
+					}
+
 					$receiver = $this->typeOfOrigin(array_slice($callee, 2), $add->getClass(), 0);
 					$classes = $receiver === null ? [] : $receiver->getObjectClassNames();
 					if ($receiver instanceof MixedType) {

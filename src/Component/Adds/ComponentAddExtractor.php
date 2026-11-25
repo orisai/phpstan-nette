@@ -335,6 +335,20 @@ final class ComponentAddExtractor
 		}
 
 		if ($node instanceof StaticCall) {
+			if (!$node->class instanceof Name && $node->name instanceof Identifier) {
+				// A static call on a class an expression names: a call of the method on that class, typed by the classes
+				// PHPStan gives the expression (ruling 2026-11-26), any class in the syntax.
+				$this->handed(
+					$context,
+					['method', $node->name->toString(), 'class'],
+					self::arguments($node),
+					$node->class,
+					's',
+				);
+
+				return;
+			}
+
 			$this->handed(
 				$context,
 				$node->class instanceof Name && $node->name instanceof Identifier
@@ -760,7 +774,13 @@ final class ComponentAddExtractor
 	 * @param list<string> $callee
 	 * @param array<int, Arg|null> $args
 	 */
-	private function handed(AddContext $context, array $callee, array $args, ?Expr $receiver): void
+	private function handed(
+		AddContext $context,
+		array $callee,
+		array $args,
+		?Expr $receiver,
+		string $receiverKind = 'c'
+	): void
 	{
 		$names = [];
 		if (self::mayConstructForm($callee)) {
@@ -796,7 +816,7 @@ final class ComponentAddExtractor
 				$names,
 				$arg->name !== null ? $arg->name->toString() : null,
 				[],
-			], $context, ['a' => $arg->unpack ? null : $arg->value, 'c' => $receiver]);
+			], $context, ['a' => $arg->unpack ? null : $arg->value, $receiverKind => $receiver]);
 		}
 	}
 

@@ -81,7 +81,15 @@ final class TypedAddsSiteCollector implements Collector
 		}
 
 		$type = $scope->getType($node);
-		$classes = TypedAddSites::describe($node, $type, $scope);
+		if ($this->sites->namesClass($key) && !$type->isString()->no()) {
+			// A class string names its class; any other string any class.
+			$classes = $type->isClassString()->yes()
+				? TypedAddSites::describe($node, $type->getClassStringObjectType(), $scope)
+				: TypedAddSites::OBJECT;
+		} else {
+			$classes = TypedAddSites::describe($node, $type, $scope);
+		}
+
 		$profiles = [];
 		$summaries = [];
 		foreach (is_array($classes) ? $classes : [] as $class) {
