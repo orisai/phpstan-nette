@@ -29,7 +29,7 @@ final class MByRefClosureEscapesStaysOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{direct: string, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{direct: string, viaEscape: string|null}
 	}
 
 }

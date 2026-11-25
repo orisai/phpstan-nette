@@ -76,9 +76,9 @@ final class SpecificFormSubclass extends Control
 
 	/**
 	 * A constructor calling a build method is not read by ConstructorFormShapeResolver's statement
-	 * predicate — a helper registering controls is not inert — so the shape OPENS. Nothing is claimed
-	 * and nothing is denied, which is the honest answer while the descent does not exist. All four
-	 * cases below must stay open: a closed shape here would say the form has no controls at all.
+	 * predicate — a helper registering controls is not inert — so the old engine opens the shape. The
+	 * trace reads the constructor and the build methods it calls, so all four resolve their controls;
+	 * a control a build method adds on some paths only is optional.
 	 *
 	 * The handed-container pair is the descent that DOES exist, and it resolves exactly. Those two are
 	 * the sensitive half of this fixture: they go through resolveContainerParam(), whose registration
@@ -94,25 +94,30 @@ final class SpecificFormSubclass extends Control
 	{
 		assertComponent($this['privateBuild'], <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\SpecificPrivateBuildForm{
+			  email: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
-			  ...<IComponent>,
+			  note: Nette\Forms\Controls\TextArea<bool|float|int|string|Stringable|null, string>,
+			  phone?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 		assertComponent($this['protectedBuild'], <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\SpecificProtectedBuildForm{
 			  id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
-			  ...<IComponent>,
+			  nick: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  public: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			}
 			OUTPUT);
 		assertComponent($this['vendorParent'], <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\SpecificVendorParentForm{
-			  ...<IComponent>,
+			  street: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  zip: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, int|string|null>,
 			}
 			OUTPUT);
 		assertComponent($this['nestedBuild'], <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\SpecificNestedBuildForm{
 			  id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
-			  ...<IComponent>,
+			  inner: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  outer: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 		assertComponent($this['handedPrivate'], <<<'OUTPUT'

@@ -147,6 +147,10 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$reflection = $this->reflectionProvider->getClass($class);
+		if ($reflection->isAbstract()) {
+			return null;
+		}
+
 		$shape = null;
 		$files = [];
 		foreach ($this->registering($reflection, $method) as $registering) {
@@ -299,7 +303,8 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		if (!$class->is(IContainer::class)) {
+		// An abstract class is traced through its concrete subclasses: the hook methods it calls on itself have no body.
+		if (!$class->is(IContainer::class) || $class->isAbstract()) {
 			return null;
 		}
 

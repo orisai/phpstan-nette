@@ -61,10 +61,10 @@ final class FormShapeParityTest extends BaseTestCase
 	// How many sites take which answer (ShapePrecision): the traced one where it is more precise, the indexed one where
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
-		ShapePrecision::CONTRADICTS => 8,
-		ShapePrecision::EQUAL => 196,
-		ShapePrecision::INDEXED => 76,
-		ShapePrecision::TRACED => 77,
+		ShapePrecision::CONTRADICTS => 3,
+		ShapePrecision::EQUAL => 195,
+		ShapePrecision::INDEXED => 85,
+		ShapePrecision::TRACED => 74,
 	];
 
 	private const CAUSES = [
@@ -81,7 +81,7 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:41:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
 		'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:51:handler#0:process' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
 		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:72:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
-		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:69:builder:createComponentDisablingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee disabling the control, but an omission is taken from the trace only where both agree'],
+		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:70:builder:createComponentDisablingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee disabling the control, but an omission is taken from the trace only where both agree'],
 		'Unit/Forms/Component/Fixtures/DumpType/MultiplierUnresolvableFactoryOpens.php:12:builder:createComponentForm' => [self::BOTH_OPEN, 'a row factory neither resolves'],
 		'Unit/Forms/Component/Fixtures/DumpType/ReplicatorNonEnumerableStaysIComponent.php:13:builder:createComponentForm' => [self::BOTH_OPEN, 'a row factory neither resolves'],
 		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:15:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims'],
@@ -94,6 +94,10 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationUnreadableOpens.php:22:handler#0:succeeded' => [self::TRACED_UNKNOWN, 'adds from outside the builder the old engine opens for (external_mutation_unmodelled)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MInheritedHelperReplicatorResolves.php:18:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'the replicator\'s own children are open where the trace hands the container to code it does not read'],
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:35:builder:createComponentMutated' => [self::BOTH_OPEN, 'a child the trace holds where the old engine closes the container: their join, opened'],
+		'Unit/Forms/Component/Fixtures/DumpType/MAbstractClassFormShapeResolves.php:13:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
+		'Unit/Forms/Component/Fixtures/DumpType/MAbstractHookBaseStaysOpen.php:12:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
+		'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:12:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
+		'Unit/Forms/Component/Fixtures/DumpType/Support/AbstractHookBaseControl.php:11:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

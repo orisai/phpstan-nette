@@ -113,9 +113,9 @@ final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 		]);
 	}
 
-	// The shared add*() helper's declared return type is what the value projection reads, so
-	// widening it is the signature edit with the largest reach in this corpus: pairField loses its
-	// type AND the whole shape opens, in every consumer that goes through ScratchForm.
+	// The shared add*() helper's declared return type is what the old engine's value projection reads; the traced
+	// shape reads the control the helper creates, so widening the declared type changes no consumer's shape. The
+	// edit still re-analyses every consumer that goes through ScratchForm, and the settled state equals a cold run.
 	public function testSharedHelperReturnTypeWidened(): void
 	{
 		$this->assertScenario('b4-return-type', [
@@ -125,7 +125,7 @@ final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 					$this->sharedMethodsSource('$name', ': \Nette\Forms\Controls\BaseControl'),
 				),
 				'expect' => $this->dumps(
-					'ctorField: string, childField: string, pairField: mixed, ...<mixed>',
+					'ctorField: string, childField: string, pairField: string',
 					'ctorField: string, sharedField: string',
 					'ctorField: string, grandField: string',
 					'ctorField: string, traitField: string',
@@ -148,7 +148,7 @@ final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 						$this->sharedMethodsSource('$name', '', self::HELPER_DOCBLOCK_WIDENED),
 					),
 					'expect' => $this->dumps(
-						'ctorField: string, childField: string, pairField: mixed, ...<mixed>',
+						'ctorField: string, childField: string, pairField: string',
 						'ctorField: string, sharedField: string',
 						'ctorField: string, grandField: string',
 						'ctorField: string, traitField: string',

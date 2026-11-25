@@ -28,6 +28,16 @@ return array (
     0 => 'traced does not know: a method handed the form by a call, not appended to an event (8g)',
     1 => 'new-none',
   ),
+  'Unit/Forms/Component/Fixtures/DumpType/MAbstractClassFormShapeResolves.php:13:builder:createComponentForm' => 
+  array (
+    0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
+    1 => 'new-none',
+  ),
+  'Unit/Forms/Component/Fixtures/DumpType/MAbstractHookBaseStaysOpen.php:12:builder:createComponentForm' => 
+  array (
+    0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
+    1 => 'new-none',
+  ),
   'Unit/Forms/Component/Fixtures/DumpType/MCallbackDeferredStoredStaysUnknown.php:32:builder:createComponentForm' => 
   array (
     0 => 'traced does not know: a callback stored for later (an event handler) may add a child; the builder\'s shape leaves it out (8g)',
@@ -138,7 +148,7 @@ return array (
     0 => 'traced does not know: a name held in a local',
     1 => 'name-old-only:extra ; name-old-only:flag',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:43:builder:createComponentExtCtrl' => 
+  'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:44:builder:createComponentExtCtrl' => 
   array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
@@ -187,6 +197,11 @@ return array (
   array (
     0 => 'traced does not know: a validation scope is recorded, not projected',
     1 => 'name:flags:onevers2->onever ; rows[own]/open-new:unfollowed_call',
+  ),
+  'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:12:builder:createComponentForm' => 
+  array (
+    0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
+    1 => 'new-none',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MInheritedHelperReplicatorResolves.php:18:builder:createComponentForm' => 
   array (
@@ -278,17 +293,17 @@ return array (
     0 => 'traced does not know: a form held in a property of the traced object, whose fields the trace does not keep',
     1 => 'new-none',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:51:builder:createComponentRemovingCallee' => 
+  'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:52:builder:createComponentRemovingCallee' => 
   array (
     0 => 'traced does not know: a child added from outside the builder or through code the trace does not read',
     1 => 'open-old:unfollowed_call ; name-old-only:known',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:60:builder:createComponentUnsettingCallee' => 
+  'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:61:builder:createComponentUnsettingCallee' => 
   array (
     0 => 'traced does not know: a child added from outside the builder or through code the trace does not read',
     1 => 'open-old:unfollowed_call ; name-old-only:known',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:69:builder:createComponentDisablingCallee' => 
+  'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:70:builder:createComponentDisablingCallee' => 
   array (
     0 => 'traced more precise: the trace follows the callee disabling the control, but an omission is taken from the trace only where both agree',
     1 => 'open-old:unfollowed_call ; known:flags:onever->ohappens',
@@ -322,6 +337,11 @@ return array (
   array (
     0 => 'both open, for another reason: a replicator\'s own children (the trace names its class)',
     1 => 'rows[own]/open-new:unfollowed_call',
+  ),
+  'Unit/Forms/Component/Fixtures/DumpType/Support/AbstractHookBaseControl.php:11:builder:createComponentForm' => 
+  array (
+    0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
+    1 => 'new-none',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:48:builder:createComponentSub' => 
   array (

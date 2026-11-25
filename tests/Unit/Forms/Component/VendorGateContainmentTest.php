@@ -19,14 +19,14 @@ use const PHP_BINARY;
  * formSucceeded() and reads `$form->getComponent('note')`. BaseControl.php is never CLI-listed by
  * this single-file run but IS under the config's declared paths (Fixtures/VendorGate), so a full
  * run analysing both files never treats it as vendor either — confirmed separately: a full run
- * over both fixtures dumps `Nette\ComponentModel\IComponent` (the containerModel gate refuses,
- * and nothing else in the chain resolves this cross-class handler-origin pattern).
+ * over both fixtures dumps `Nette\Forms\Controls\TextInput`, the traced handler shape (the
+ * trace draws the first-party line from the declared paths too), as the single-file run does.
  *
  * A CLI-narrowed gate wrongly treats the non-CLI-listed BaseControl.php as vendor and resolves
  * 'note' through the crude AST fallback (vendorParentCallbackShape), giving a MORE precise answer
  * than a full run ever confirms (`Nette\Forms\Controls\TextInput` instead of the full run's
  * `Nette\ComponentModel\IComponent`) — a single-file/IDE-only false precision a project's own
- * `make phpstan` would never back up. The config-scoped gate refuses identically to a full run.
+ * `make phpstan` would never back up. The config-scoped gate answers identically to a full run.
  */
 final class VendorGateContainmentTest extends BaseTestCase
 {
@@ -43,7 +43,7 @@ final class VendorGateContainmentTest extends BaseTestCase
 			$dumped = $this->dumpedTypeFor($isolated->getConfigPath(), $file);
 
 			self::assertSame(
-				'Nette\ComponentModel\IComponent',
+				'Nette\Forms\Controls\TextInput',
 				$dumped,
 				"a single-file run must not resolve BaseControl's createComponentForm (never CLI-listed "
 					. 'here) any more precisely than a full run does — BaseControl.php is a project file under '

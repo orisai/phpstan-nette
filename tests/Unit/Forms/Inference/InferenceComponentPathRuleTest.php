@@ -49,6 +49,11 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 				["Form component 'a b' does not exist.", 190],
 				["Form component 'rows-nope' does not exist.", 219],
 				["Form component 'nope-x' does not exist.", 244],
+				[
+					"Form component 'outer-a' may not exist.",
+					269,
+					'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.',
+				],
 			],
 		);
 	}

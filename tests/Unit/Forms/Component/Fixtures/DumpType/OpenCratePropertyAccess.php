@@ -13,7 +13,7 @@ final class OpenCratePropertyAccess extends Control
 	{
 		$form = new OpaqueLeafForm();
 		$form->addText('known');
-		$form->addOpaque('opaque'); // an unfollowable add opens the shape
+		$form->addOpaque('opaque'); // an add the old engine cannot follow and the trace reads
 
 		return $form;
 	}
@@ -22,7 +22,7 @@ final class OpenCratePropertyAccess extends Control
 	{
 		$values = $this['form']->getValues();
 		dumpType($values->known); // => string
-		dumpType($values->mysteryField); // => mixed
+		dumpType($values->mysteryField); // => *ERROR*
 	}
 
 }
