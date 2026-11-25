@@ -434,7 +434,14 @@ by an expression, a static call on a class named by an expression, a call of a v
 `use` variable included) — is no evidence (ruling 2026-11-26): it declares no type the rule could read, and the rule's
 evidence is a created class, a declared return type or a parameter type. `*` stays only where a declared type cannot
 be read: `new` of a class named by an expression, a call whose receiver the syntax lost, an `object` in the signature,
-a closure's doc comment and more than 64 atoms. So `attachTo($parent)` adding `new Control()` to
+a closure's doc comment and more than 64 atoms. A declared return type of the body — native or `@return` — is evidence
+unless every `return` of the body gives `$this`, a scalar (a literal, `true`, `false`) or `null`, a bare `return;`
+included (`FunctionReturns::returnsNothingElse()`, ruling 2026-11-26): such a body returns no component it got from
+elsewhere, so `/** @return static */ setItemId($id) { $this->itemId = $id; return $this; }` and
+`none($x): ?Control { return null; }` show none, while `find($name): ?Control { if (…) { return null; } return
+$this->other; }` does. A body the extractor cannot read keeps its declared type as evidence; the doc comment then
+counts with its `@param` tags only (atom `p`). A parameter declared `mixed`, by `@param mixed` included, is data
+whatever the body shows (rule 5). So `attachTo($parent)` adding `new Control()` to
    `$parent` counts, and `handleRemove($id)` passing `$id` to a database call does not
    (`$this->connection->delete('t')->where('id = %i', $id)->execute()`), and `function ($item, Html $el) use ($condition)
 { $condition($item); }` does not either, while the same closure with a `Control $el` does (`ComponentAddsUntypedSpawnTest`,

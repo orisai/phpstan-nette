@@ -521,6 +521,15 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   a class named by an expression, a receiver the syntax lost, `object`, a closure's doc comment). Both tiers read the
   same evidence. The trade-off: a method whose only sign of a component is a dynamic call returning one gets a false
   "does not exist" for an add through its untyped parameter — type the parameter.
+- **A declared component return is evidence only where a return may give a component from elsewhere.** The owner
+  likes "a declared return type counts as evidence unless every return in the method returns $this" and adds "other
+  easy to prove returns such as scalar and null (the null return is the only one that will happen in methods that
+  return components)". So a native or `@return` component type of the method holding an untyped parameter counts
+  unless every `return` gives `$this`, a scalar or `null` (a bare `return;` too); a body that cannot be read keeps the
+  declared type. Both tiers read the returns from the syntax. A parameter declared `mixed`, `@param mixed` included,
+  is data anyway (his remark: a `setItemId` with a `@param mixed` tag is already excluded by that rule), so the rule
+  matters for a parameter with no type at all. The trade-off: a fluent setter receiving a container untyped and adding
+  to it gets a false "does not exist" — type the parameter.
 
 ## Compatibility
 

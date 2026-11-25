@@ -88,8 +88,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: what first-party code may add to a component is judged at the end of the run, over the facts of every
   analysed file typed by PHPStan (the others' from their syntax), so an add appearing elsewhere does not re-analyse
   the reading file; an untyped value outside component context is no container, an untyped parameter only where its
-  method shows a component (creates one, calls a method returning one, another parameter or the return; a dynamic call
-  shows none), a value
+  method shows a component (creates one, calls a method returning one, another parameter or the return, the return
+  only where it may give a component other than `$this`; a dynamic call shows none), a value
   or a vendor parameter declared `mixed` is data and takes or holds none, and so are nette's data getters (`getValue()`,
   `getValues()`, `getHttpData()`, `Html` and HTTP request getters, `getParameter()`), a child read is never a presenter, a
   call on an untyped receiver

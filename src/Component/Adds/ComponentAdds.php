@@ -2219,8 +2219,8 @@ final class ComponentAdds implements ChildAdds
 				) {
 					return true;
 				}
-			} elseif ($kind === 'd') {
-				if ($this->documentsComponent($add)) {
+			} elseif ($kind === 'd' || $kind === 'p') {
+				if ($this->documentsComponent($add, $kind === 'd')) {
 					return true;
 				}
 			} elseif ($this->callShowsComponent(explode("\x1f", $rest), $add->getClass())) {
@@ -2231,8 +2231,8 @@ final class ComponentAdds implements ChildAdds
 		return $this->evidence[$key] = false;
 	}
 
-	// The declared types of the fact's own method or function, PHPDoc included.
-	private function documentsComponent(ComponentAdd $add): bool
+	// The declared types of the fact's own method or function, PHPDoc included, its return only where it counts.
+	private function documentsComponent(ComponentAdd $add, bool $return): bool
 	{
 		$member = $add->getMember();
 		$class = $add->getClass();
@@ -2260,7 +2260,7 @@ final class ComponentAdds implements ChildAdds
 			$variant = $this->reflectionProvider->getFunction($name, null)->getVariants()[0];
 		}
 
-		if ($this->isComponentType($variant->getReturnType())) {
+		if ($return && $this->isComponentType($variant->getReturnType())) {
 			return true;
 		}
 
