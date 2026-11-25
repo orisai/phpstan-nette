@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Cache\Cache;
@@ -42,7 +43,7 @@ use function substr;
 final class TypedAddsCollector implements Collector
 {
 
-	public const FORMAT_VERSION = 3;
+	public const FORMAT_VERSION = 4;
 
 	private const CACHE_KEY = 'orisai-nette-component-typed-facts-';
 
@@ -167,6 +168,10 @@ final class TypedAddsCollector implements Collector
 			} elseif ($add->getClass() !== null && ($callee[0] ?? '') === 'static') {
 				$called[strtolower($add->getClass())][] = strtolower($callee[2]);
 			}
+		}
+
+		foreach ($local->bodiesRead() as $bodyFile) {
+			$scope->trackValueDependency(ComponentTreeValueExtension::class, $bodyFile);
 		}
 
 		$this->sites->expect($file, $keptSites, $methods, array_keys($profiles));

@@ -24,6 +24,23 @@ final class FunctionReturns
 	{
 	}
 
+	// Whether the body has returns and every one is `return $this;`; null for a function-like without a body.
+	public static function everyReturnsThis(FunctionLike $function): ?bool
+	{
+		$returns = self::returns($function);
+		if ($returns === null) {
+			return null;
+		}
+
+		foreach ($returns as $returned) {
+			if ($returned === null || !self::isThis($returned)) {
+				return false;
+			}
+		}
+
+		return $returns !== [];
+	}
+
 	// Whether no return of the body gives a component obtained from elsewhere: each is `$this`, a scalar, `null` or
 	// empty (ruling 2026-11-26); null for a function-like without a body.
 	public static function returnsNothingElse(FunctionLike $function): ?bool

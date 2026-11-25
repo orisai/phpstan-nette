@@ -473,7 +473,16 @@ both tiers). The trade-off: an untyped parameter of a
    or `getControls()`) is never a presenter (ruling 2026-11-25, `ComponentAdds::readsChild()`): the value carries the
    mark (`typeOf()`'s third element, a `Value`'s fourth, `Resolved`'s index 12), and a judgement for a class that is an
    `IPresenter` drops it, in both tiers. A presenter attached as a child, which Nette allows, is not supported: an add
-   through it is not seen.
+   through it is not seen. A call on a child keeps the mark where the method every class of its receiver resolves to
+   returns `$this` on every `return` (ruling 2026-11-26, `ComponentAdds::returnsThis()`, the body read from its file
+   through the shared rich parse, vendor and first-party alike, `FunctionReturns::everyReturnsThis()`): `$form['x']->
+   setOption('a', 1)` (nette's `BaseControl::setOption()`) and a chain of such calls stay a child, `clone $this`
+   returned under the same declared type does not. A nullsafe call (`getComponent('x', false)?->setOption(…)`) and
+   `?? null` keep it too: the other outcome is `null`, no component. A receiver whose class is unknown (an element read
+   typed `IComponent`), a method without a body and an internal one do not qualify. An override of the method in a
+   subclass is taken to return `$this` too — a fluent method overridden to return another object is not supported, the
+   same kind of assumption as the presenter root. A first-party body read is a value dependency of the worker's file
+   (`ComponentTreeValueExtension`), so an edit making it return something else re-analyses the file.
 
 Pinned in both tiers by `TypedAddsParityTest` (`Doubles/Component/TypedAdds`) and `ComponentAddsReasonsSpawnTest`. A
 value reassigned in a loop of calls keeps at most 16 origins (`ComponentAddExtractor::MAX_ORIGINS`), beyond which it is
