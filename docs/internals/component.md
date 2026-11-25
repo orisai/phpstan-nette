@@ -428,7 +428,7 @@ code doing that gets a false "does not exist" and must type the value. Both tier
    control would qualify. The extractor records the evidence with the origin (`['untyped', E]`, E the classes the body
    creates, the origins of the calls and element reads it makes, the native class types of its signature, `d` where a
    doc comment may declare more), and the judgement types it by reflection, in the worker of an analysed file; where
-   the syntax cannot tell (`*`: a dynamic call or class, a receiver it lost, a closure's PHPDoc, more than 64 atoms) and
+   the syntax cannot tell (`*`: a class named by an expression, a receiver it lost, a closure's PHPDoc, more than 64 atoms) and
    for a known callee declaring no return type, the parameter counts. A dynamic call — a method or a static method named
 by an expression, a static call on a class named by an expression, a call of a value (`$condition($item)`, a captured
 `use` variable included) — is no evidence (ruling 2026-11-26): it declares no type the rule could read, and the rule's
