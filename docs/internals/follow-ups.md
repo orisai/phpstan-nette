@@ -217,29 +217,43 @@ Next, in order:
     (under Tracing), would name the objects passed. An object reaching unread code through an array or another
     object's property, a by-reference write and reflection-free dynamic invocations beyond `Closure`/`Reflection*` are
     not followed; a path of more than one name and an anonymous class keep the open answer;
-  - *outside adds, the openers of a consumer application* (2026-11-25, classified offline from the collected data of a
-    full run of 4df0945 against the rulings of 2026-11-25, [design rulings](design-rulings.md#outside-adds-refined)).
-    A presenter pair had 30 distinct reasons (31 with an unresolved one); the rulings remove 22 of them — packages
-    that do not relate to the component model (Dibi's `query()`/`where()`, `PHP_IBAN\IBAN`), nette's data getters
-    (`getHttpData()`, `getText()`, `$control->value`), a child read never a presenter (nine templates handing
-    `$form['x']` to `FormRenderer::renderPair()`/`renderLabel()`, an add on a form child) and the seven of `tests/` —
-    and the untyped-parameter rule brings back none that stays (the seven untyped hands it counts again go to Dibi or
-    to a vendor parameter declared `mixed`, but one). What stays, each right under the rulings:
-    - genuinely dynamic calls: `$callback($replicator, $parent)` of a `callable` parameter, a closure of a grid
-      callback forwarding unpacked unknown arguments, `$condition($item)` of an untyped closure parameter (counted:
-      the closure's dynamic call is evidence the syntax cannot tell), and `$grid::createGridoActionSignal($parent, …)`,
-      a static call on a variable class the typed tier could resolve by the class PHPStan types `$grid` as;
-    - vendor code of a package relating to the component model: `Kdyby\Replicator\Container::remove()`;
-    - first-party code: a `Closure` call's result handed to `IComponent::setItems()` of a child read by a dynamic name
-      (`invalidateAddressSelect()`), `$form['x']->setOption(…)` handed to `renderPair()` in a template (the fluent
-      setter returns the child, which the presenter rule does not see through), and a value of a nested `foreach`
-      over `getValues()` handed to the grid's `saveSessionData()` whose deepest origin is past the six followed
-      assignments (unknown, so counted in a component class).
-    That leaves 9 (8 of 4df0945's and the closure the untyped-parameter rule counts). For a control
-    (`ProjectTestControl`, 27 reasons before) the presenter rule does not apply, so the nine template reasons on form
-    children stay as well: 17 are left. Proposals (not rulings): a call on a child returning `static` keeps the child's mark; a child of a
-    form is never an `Application\UI\Control` that is no form part; a loop-carried origin cut by the depth limit takes
-    the union of its other origins; a static call on a variable typed as a class resolves to that class's method.
+  - *outside adds, the openers of a consumer application* (2026-11-26, classified from the application's sources with
+    the extractor of the rulings of 2026-11-26 run standalone over the files, and from the collected data of its last
+    full run; the judgement was not replayed, since the workers' resolutions changed with B1–B5). Of the 9 reasons each
+    presenter pair kept after 2026-11-25, these go: the grid closure `function ($item, Html $el) use ($condition, …)
+    { $condition($item); … }` of a static grid helper (its dynamic call is no evidence, and its captured `$presenter` is
+    the helper's `Presenter` parameter, whose `link()` gives a string), the two static calls `$grid::create…($parent,
+    …)` on a variable PHPStan types as the final first-party grid class (resolved to its static method, whose own
+    facts then give only `setConfirm($confirm)` of a parameter PHPStan types `null`, no object), and the values of a
+    nested `foreach` over `$values = $values['filter']` handed to the grid's `saveSessionData()` (now element reads of
+    `getValues()`, data). What stays, each right under the rulings, with the rule that could remove it (proposals):
+    - `$callback($replicator, $parent)` of a `callable` parameter in a submit button helper — genuinely dynamic; a call
+      index naming the closures the callers pass would read them;
+    - a grid callback forwarding unpacked unknown arguments to a dynamic call — genuinely dynamic; none without the
+      grid's callback types;
+    - `Kdyby\Replicator\Container::remove()` — vendor code of a package relating to the component model; a tested
+      model of the replicator saying `remove()` adds nothing (it removes) would drop it, backed by a runtime test where
+      the package is installed;
+    - `IComponent::setItems($tmpArr)` on `$this['form'][$key]`, `$tmpArr` a `Closure` call's result — the receiver's
+      class is unknown; the receiver is a form part (ruling of 2026-11-26), so a model of the form parts' methods, or
+      `$tmpArr` read as an array because the body passes it to `array_keys()` before (flow-sensitive), would drop it;
+    - `$form['users']->setOption(…)` handed to `renderPair()` in a template — not removed by B1: the template's fact
+      is `call setOption` on `dim` of `Helpers::form()`, whose receiver the syntax types as the `IComponent`
+      `offsetGet()` declares, so the method does not resolve; the compiled template is an untyped scope (it calls
+      `extract()`), so no types refine it. Refining facts of compiled templates whose expressions read no extracted
+      variable (`Helpers::form('x')['users']` reads none) would type the value as the shape's control and drop it, as
+      would a `dim` origin keeping its literal name for the tree.
+    That leaves 5 per presenter pair (`UserPresenter` regzecForm and emailGroupHistory,
+    `CommunicationPresenter::emailGroupMailsHistory`, the `@layout.latte` reads on `GuestPresenter`), so the reads stay
+    `possiblyNoSuchComponent`. For `ProjectTestControl::projectFilterForm` (17 before) the same four go; of the nine
+    template reasons on form children some are now form parts (ruling of 2026-11-26) where their origin is a child read
+    from a form container: those of `Helpers::form()` reads (`$form['x']` in `{form}`, `Helpers::form()` declaring
+    `UI\Form`) are, so they should go; the
+    `setOption()` hand and the reasons above stay. The expectation for a fresh run: the same five per presenter pair
+    and fewer on the control, no certain finding newly; to be confirmed by the coordinator's run. The untyped
+    parameters counting only because of a `self`/`static`/`$this` return (B6): one before, `setLang($value)` of a
+    profile control (`@return $this`, its value handed to `Strings::lower()`), none after; it gave no reason to any
+    pair.
   - *outside adds, the zero-reflection judgement on that application*: seven facts of one constructor calling methods
     on another constructor parameter (`$param->select()->from()->where($value)`) have no callees in the worker (the
     parameter's classes are what the constructor's calls pass), so the judgement reflects one class per pair there and
