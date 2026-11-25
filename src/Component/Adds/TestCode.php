@@ -62,6 +62,10 @@ final class TestCode
 
 		$composerFile = getenv('COMPOSER');
 		$file = $root . '/' . (is_string($composerFile) && $composerFile !== '' ? $composerFile : 'composer.json');
+		if (!is_file($file)) {
+			$file = $root . '/composer.json';
+		}
+
 		$content = is_file($file) ? file_get_contents($file) : false;
 		$composer = $content === false ? null : json_decode($content, true);
 		$autoload = is_array($composer) && is_array($composer['autoload-dev'] ?? null) ? $composer['autoload-dev'] : [];
