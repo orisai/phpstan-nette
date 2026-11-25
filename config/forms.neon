@@ -474,7 +474,7 @@ services:
 			- orisai.nette.firstPartyFileReader
 		autowired: false
 
-	# The form shapes on the tracing core, in shadow: built when asked, asked by nothing but FormShapeParityTest
+	# The form shapes on the tracing core, asked by the shape selection below for every form read
 	# (docs/internals/forms.md#the-forms-domain-on-the-tracing-core).
 	orisai.nette.forms.tracedShapes:
 		class: OriPhpstan\Nette\Forms\Tracing\TracedFormShapes

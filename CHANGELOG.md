@@ -42,6 +42,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   validation scope, a name the form has no field of; `ArrayHash`, array and mapped object, guarded by `isset()`, `??`
   and checks before the read), unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is
   being validated or not valid (narrowed by `isValid()`/`hasErrors()` conditions) and `createComponent*()` returning a non-UI form
+- Forms: forms read in another method, a handler or a template are answered from shapes traced on the tracing core
+  where they are more precise than the indexed ones: a form built by a trait method, a helper, a static factory or a
+  generated factory's product has its full shape, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
+  removal under a dynamic name and custom button classes; a name a form holds on some paths only is possibly missing
+  (`forms.internals.tracedShapes`, on)
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
@@ -172,8 +177,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a
   digest of their shape, so carriers of different classes or shapes no longer share a cached `isSuperTypeOf()` answer
-- Forms: form shapes are traced in shadow on the tracing core (`Forms\Tracing`, answered by `Forms\Shapes\FormShapes`,
-  consulted by nothing but `FormShapeParityTest`, which classifies every difference to the old engine): per control
+- Forms: form shapes are traced on the tracing core (`Forms\Tracing`, answered by `Forms\Shapes\FormShapes`) and a
+  read takes the traced shape at one selection point (`Forms\Shapes\ShapeSelection`, the rule `ShapePrecision`, the
+  read files recorded as the answer's dependencies, the store salted by the switch); `FormReadNarrowingTest` guards
+  that the switch only narrows reads and `FormShapeParityTest` pins the sites staying on the old engine: per control
   and container the records of the modelled calls (`FieldRecord`), the Forms catalog's container factories
   (`NetteTracing\ComponentTree\ContainerFactories`) and the projection to `FormShape`; the tracing core offers a
   method without a body and an undeclared method to the hooks' model (`TraceHooks::undeclaredCall()`), lets a model

@@ -62,29 +62,28 @@ The allowed directions and the rules pinning them are in the [architecture overv
 - The Forms core architecture (the registration index) is described only in the maintainer's design record
   (`docs/superpowers/specs/2026-07-11-forms-registration-index-design.md`, not committed); forms.md covers it barely.
 
-- **Forms on core, the remaining slices** (8d landed the domain in shadow,
-  [forms.md](forms.md#the-forms-domain-on-the-tracing-core)):
-  - 8e: reads answered from the traced shapes, the indexed answer as the fallback. Done: call-site sensitive
-    allocations, the unknown object (tracing.md#identity), the selection rule (`ShapePrecision`,
-    [forms.md](forms.md#which-answer-a-read-takes)). Open: the switch itself. There is no single point: the
-    (class, first segment) answer is `ContainerModel::classComponentShape()` (memoised, through
-    `FormShapeCache::loadInterprocedural()` keyed `forClassComponent`, deeper paths by `walk()`/`descendShape()` and
-    `classHop()`), and `LatteForms\FormPairing` calls `IndexShapeResolver::classComponentShape()` directly, so the
-    switch belongs in `IndexShapeResolver::classComponentShape()` (both reach it) and `resolveMethodParam()` for
-    handlers; the traced answer must then go through the interprocedural store with its read files recorded
-    (`DependencyRecorder::record()`), which also gives the invalidation, and `ComponentAccessTypeResolver` takes the
-    class-only path (`ComponentClassResolver`) and needs nothing; `FormShapeParityTest` to classify by `ShapePrecision`,
-    a `FormReadNarrowingTest` beside `ComponentReadNarrowingTest` with a `forms.internals.tracedShapes` switch (also in
-    `TestGuard`, `ConfigReferenceCoverageTest`, `FormsOffSwitchTest`), the cost on the pre-analysis build; also still
-    open from 8d: names held in locals (`literalOf()` follows parameters only),
-    validation scopes projected into `ScopedSubmitter`s, typing written values and items through declarations or a
-    scope, the items a custom choice control's constructor is handed, a row factory that is no closure, finer unknown
-    reasons than `UNFOLLOWED_CALL` for an escape (`LOST_FIELD_UNKNOWN_REASONS` tells them apart), owners that are no
-    container, and the read files as value dependencies (the tree's `ComponentTreeValueExtension` lives in
-    `Component\Tree`, which Forms may not name; a neutral one in `Support` would serve both);
-  - 8f: presence and existence inside forms on the tree;
+- **Forms on core, the remaining slices** (8d landed the domain, 8e reads answered from it with the old engine as the
+  fallback, [forms.md](forms.md#which-answer-a-read-takes)):
+  - the coordinator cost: template values typed by `ScopeValueTyper` before the analysis ask the traced shapes
+    serially (a generated application of 80 presenters: 400 traces, 0.48 s, +9 % wall; `tests/Unit` +1 %). Keeping
+    that pass on the old engine needs every Forms memo and store keyed by the pass (`FormShapeCache` keys,
+    `ContainerModel`'s and `IndexShapeResolver`'s memos, `FormPairing`'s), or a shape the pass computes leaks into the
+    analysis and a warm run differs from a cold one; a condition on `ShapeSelection` alone was tried and leaked.
+    Decision for the owner: accept, key the memos, or cheaper traces;
+  - still open from 8d: names held in locals (`literalOf()` follows parameters only), validation scopes projected into
+    `ScopedSubmitter`s (until then a slot's scope flags keep the old engine's answer), typing written values and items
+    through declarations or a scope, the items a custom choice control's constructor is handed, a row factory that is
+    no closure (a `new` replicator's constructor argument included), finer unknown reasons than `UNFOLLOWED_CALL` for an
+    escape, owners that are no container, a private property of a parent class read on a subclass's trace (the
+    generated factory held in it is lost, the answer falls back), and an abstract owner's own answer (a join over its
+    concrete subclasses);
+  - the in-file walk (reads inside the method building a local form, `ExistenceCheck` EC-21–24, `AliasedFormOpen`) and
+    bare receivers (`$owner['form']` of a parameter) are not answered by the trace yet;
+  - 8f: presence and existence inside forms on the tree (a name held on some paths only is already
+    `possiblyNoSuchComponent` on a shape, ruling 2026-11-22);
   - 8g: handlers and submission order on the trace, a tested model of `Form::fireEvents()` (callbacks stored on an
-    event adding a child later, methods handed the form by a call);
+    event adding a child later, methods handed the form by a call; until then the old engine's `CALLBACK_TIMING` keeps
+    its answer);
   - 8h: per-field presence as a neutral core facility (below, under Tracing);
   - 8i: delete the old engine.
 
