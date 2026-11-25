@@ -2217,6 +2217,66 @@ Add the component through a real mechanism instead, so there is no magic method 
   shapes like any other control. This also keeps presenter-attached forms on `Nette\Application\UI\Form` (see
   [What's checked](#whats-checked)).
 
+# The forms domain on the tracing core
+
+Slice 8d of "forms on core" (ruling "One tracing engine", 2026-11-16): the form shapes are traced on the shared core,
+in shadow. Nothing reads them yet; every finding and type still comes from the engine described above
+(`ContainerModel`, the registration index, `FormShapeAnalyzer`). `FormShapeParityTest` compares the two.
+
+- **The answer.** `Forms\Shapes\FormShapes` names no tracing type: `shapeOf(class, path)` is the form an object of the
+  class holds at the component path after its constructor and a read of the path, `handlerParam(class, method, 0)` the
+  form a method appended to `onSuccess`, `onSubmit`, `onError` or `onValidate` is given, joined over the methods of the
+  class appending it (a method that is no component factory hands the form on: `REGISTERED_OUTSIDE_FACTORY`, a name
+  reason, and the return lets it out of sight). The answer (`ShapeAnswer`) is a `FormShape` with the first-party files
+  it was read from. `Forms\Tracing\TracedFormShapes` traces per class as `TracedComponentChildren` does, keeps answers
+  per process, guards re-entry, and is the DI service `orisai.nette.forms.tracedShapes` (not autowired, built only
+  when asked). An owner that is no component container has no answer.
+- **The domain.** `FormsTraceHooks` runs over the component tree's hooks (`NetteTracing\ComponentTree\
+  ComponentTreeTraceHooks`): the tree adds, removes and reads the children; the domain state (`FormsTraceState`) carries
+  the tree and, by the tree's identities, a `FieldRecord` per control and container. Before a call, a method call on a
+  traced object changes its record: `setRequired()` (not inside a condition), `addRule(Form::Filled)`, `setNullable()`,
+  `setDisabled()`, `setOmitted()`, `setDefaultValue()`/`setValue()` (the literal type written, anything else unknown),
+  `setItems()`, `checkDefaultValue()`, `addRule()` with a cast rule or `:enum` (inside a condition chain the rules are
+  held as `rules:<depth>:<control>`), `setMappedType()`, `setValidationScope()` (recorded, not projected yet),
+  `setDefaults()`/`setValues()` on a container (a literal array key by key, nested arrays into containers, anything
+  else writes an unknown value to every control below), a `@form-disabler` method (every control below disabled), and
+  any other call with its literal first argument (the catalog's `@form-modifier` and read-by-argument methods). A
+  factory's record keeps the factory's name, whose catalog entry types the value, and a choice factory's items. Paths
+  join facet by facet: a call on some paths only is maybe, an argument the trace cannot read unknown. Reading the
+  values (`getValues()` and its siblings) is taken as changing no child. The modelled methods are pinned on the real
+  forms by `FormValuesParityTest::testTheModifiersTheFormsDomainModels()` beside the existing value pins.
+- **Container factories.** `NetteTracing\ComponentTree\ContainerFactories` is the tree's extension point for methods
+  outside the component model that add a child of a known class: `Forms\Tracing\CatalogContainerFactories` answers a
+  vendor method whose only `@form-adds` names a class, a catalog replicator factory (Kdyby's `addDynamic()`, also as an
+  extension method, which the core offers to the hooks through `TraceHooks::undeclaredCall()`), and an undeclared
+  `add*()` whose `@method` returns one component class. A replicator's row factory (a closure handed to a catalog
+  replicator method) is kept by its parent and name and run with a row as its first parameter
+  (`Composer::invokeClosure()` binding parameters).
+- **The projection.** `FormShapeProjection` turns the tree's children (names, presence, classes, nested containers, a
+  replicator's row and own children) and the records (`FieldValues`, the value resolution the walk applies to an
+  add-call's chain) into a `FormShape`; why the tree may hold more children becomes the unknown reasons
+  (`DYNAMIC_NAME`, `UNFOLLOWED_CALL` for a container handed to unread code, `UNRESOLVED_ORIGIN` for one created by
+  unread code or a child whose object the trace does not know).
+
+The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
+`DumpType` and inference fixtures, 358 sites): 183 equal, 175 differ, each classified with its facets:
+
+| class | sites | examples |
+|---|---:|---|
+| traced more precise | 58 | forms built by a trait method, a non-private helper, a static factory, a generated factory, a UI form subclass (14 sites only the trace answers); aliases, rebinds and constructor builds the old engine opens for; `addDynamic()` chains keeping their adds; a removal under a dynamic name; the class of a custom button |
+| both open, another reason | 65 | a replicator's own children (30), a child that is no form (17), an unknown method or dynamic method opening both |
+| traced does not know | 42 | names held in locals (12), event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 8), validation scopes not projected (5), row factories that are no closure (5), adds from outside the builder (`MExternalMutationInHandlerValues`), forms in properties of the traced object, methods handed the form by a call, an owner that is no container |
+| traced less precise | 6 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal, a name of different kinds per path |
+| traced wrong | 3 | a first-party helper's controls share one identity per `new` (2), a return of an untraced object on some paths joined away |
+| old wrong | 1 | `setRequired()` inside a condition taken as required |
+
+Slice 8e reads the answers from the traced shapes with the old arms as the fallback: what it changes for users is the
+"traced more precise" rows (full shapes for forms built outside the factory, kept chained adds, the names the old
+engine opened for), and it has to keep the old answer for every "traced does not know" and "traced wrong" cause above.
+The cost on the tree (cold analysis of `DumpType`, cold analysis of `tests/Unit` as one project, before and after,
+interleaved, load 2.5–5.4): `DumpType` 6.87–6.94 s and 6.96–7.01 s, `tests/Unit` 11.69–11.84 s and 12.16–12.28 s wall,
+49.9–50.0 s and 49.9–50.2 s CPU; findings identical; the traced shapes themselves cost nothing unless asked.
+
 # Maintainer traps
 
 Invariants the code alone does not make obvious; each has cost a debugging cycle at least once.
