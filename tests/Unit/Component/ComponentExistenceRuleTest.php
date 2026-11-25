@@ -178,6 +178,34 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		);
 	}
 
+	public function testAReadInsideATryCatchingWhatAMissingChildThrows(): void
+	{
+		$presenter = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\CaughtReadPresenter';
+		$somePaths = 'It is added on some paths only' . self::check('conditional');
+		$this->analyse(
+			[self::Fixtures . '/CaughtReadPresenter.php'],
+			[
+				["Component 'conditional' may not exist on $presenter.", 72, $somePaths],
+				["Component 'conditional' may not exist on $presenter.", 77, $somePaths],
+				["Component 'conditional' may not exist on $presenter.", 82, $somePaths],
+				["Component 'conditional' may not exist on $presenter.", 90, $somePaths],
+				["Component 'conditional' may not exist on $presenter.", 95, $somePaths],
+				[
+					"Component 'nope' does not exist on $presenter.",
+					102,
+					"No path holds it here, and $presenter declares no createComponentNope().",
+				],
+				[
+					"Component 'later' may not exist on $presenter.",
+					106,
+					'The container may hold children the analysis does not name: '
+						. 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\CaughtReadAdder::wire() adds it'
+						. self::check('later'),
+				],
+			],
+		);
+	}
+
 	private static function check(string $name): string
 	{
 		return ". Check isset(\$container['$name']) before reading it.";

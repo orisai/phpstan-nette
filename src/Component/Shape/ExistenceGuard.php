@@ -2,6 +2,8 @@
 
 namespace OriPhpstan\Nette\Component\Shape;
 
+use Nette\InvalidArgumentException;
+use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -10,12 +12,19 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Stmt\Catch_;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ReflectionProvider;
+use function is_array;
 
 // isset() of a child read, or a non-throwing read compared with null or checked by instanceof, around the read or
 // before it with an early return: PHPStan's own narrowing of the scope.
 final class ExistenceGuard
 {
+
+	// What nette/component-model throws for a child it does not hold, on every supported line
+	// (ExistenceGuardRuntimeParityTest).
+	public const THROWN = InvalidArgumentException::class;
 
 	public static function guarded(Expr $receiver, Expr $nameExpr, Scope $scope): bool
 	{
@@ -33,6 +42,31 @@ final class ExistenceGuard
 			);
 			if ($scope->hasExpressionType($check)->yes() && $scope->getType($check)->isNull()->no()) {
 				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// A read inside a try whose catch catches what the component model throws for a missing child
+	// (CaughtReadNodeVisitor): its failure is handled.
+	public static function caught(Node $read, Scope $scope, ReflectionProvider $reflectionProvider): bool
+	{
+		$caught = $read->getAttribute(CaughtReadNodeVisitor::ATTRIBUTE);
+		if (!is_array($caught) || !$reflectionProvider->hasClass(self::THROWN)) {
+			return false;
+		}
+
+		$thrown = $reflectionProvider->getClass(self::THROWN);
+		foreach ($caught as $catch) {
+			if (!$catch instanceof Catch_) {
+				continue;
+			}
+
+			foreach ($catch->types as $class) {
+				if ($thrown->is($scope->resolveName($class))) {
+					return true;
+				}
 			}
 		}
 

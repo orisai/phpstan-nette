@@ -34,6 +34,17 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 	private const NARROWINGS = [
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		// A child the constructor adds, on every path or on some.
+		'Doubles/Component/Existence/CaughtReadPresenter.php:31:648-667' => 'mixed~null -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/CaughtReadPresenter.php:36:744-777' => 'Nette\\ComponentModel\\IComponent -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/CaughtReadPresenter.php:41:849-879' => 'mixed~null -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/CaughtReadPresenter.php:46:930-949' => 'mixed~null -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/CaughtReadPresenter.php:56:1054-1073' => 'mixed~null -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/CaughtReadPresenter.php:62:1153-1172' => 'mixed~null -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/CaughtReadPresenter.php:72:1305-1324' => 'mixed~null -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/CaughtReadPresenter.php:77:1377-1396' => 'mixed~null -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/CaughtReadPresenter.php:82:1454-1473' => 'mixed~null -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/CaughtReadPresenter.php:90:1580-1599' => 'mixed~null -> Nette\\Application\\UI\\Control',
+		'Doubles/Component/Existence/CaughtReadPresenter.php:95:1650-1669' => 'mixed~null -> Nette\\Application\\UI\\Control',
 		'Doubles/Component/Existence/ExistencePresenter.php:27:580-593' => 'mixed~null -> Nette\\Application\\UI\\Control',
 		'Doubles/Component/Existence/ExistencePresenter.php:28:609-628' => 'mixed~null -> Nette\\Application\\UI\\Control',
 		// A non-throwing read is null where the tree's presence may miss the child (a capitalised name no factory answers),

@@ -8,7 +8,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
 
 /**
- * @phpstan-type Pending array{string, string, string, int, array<string, Partial>, string|null}
+ * @phpstan-type Pending array{string, string, string, int, array<string, Partial>, string|null, bool}
  * @phpstan-import-type Partial from ChildExistence
  *
  * @implements Collector<Node, Pending>

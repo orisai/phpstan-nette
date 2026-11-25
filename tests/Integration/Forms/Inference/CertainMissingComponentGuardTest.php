@@ -78,6 +78,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:100' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:37' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:76' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/CaughtReads.php:43' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:190' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:219' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:244' => self::BUILDER,

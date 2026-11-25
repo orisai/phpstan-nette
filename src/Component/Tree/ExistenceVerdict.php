@@ -28,17 +28,20 @@ final class ExistenceVerdict
 		string $owner,
 		string $presence,
 		array $reasons,
+		bool $caught,
 		?string $file = null,
 		int $line = 0
 	): ?IdentifierRuleError
 	{
-		if ($presence === Certainty::HAPPENS) {
+		$never = $presence === Certainty::NEVER && $reasons === [];
+		// A read inside a try catching what a missing child throws handles the failure, unless it can never succeed.
+		if ($presence === Certainty::HAPPENS || ($caught && !$never)) {
 			return null;
 		}
 
 		$factory = ContainerLazyRead::factoryMethodFor(ComponentPath::split($name)[0]);
 		$guard = "Check isset(\$container['$name']) before reading it.";
-		if ($presence === Certainty::NEVER && $reasons === []) {
+		if ($never) {
 			return self::at(
 				RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))
 					->identifier('orisai.nette.component.noSuchComponent')

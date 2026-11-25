@@ -488,6 +488,21 @@ finding relies on, a deliberate trade-off.
   and no handed object for a read pending on a presenter class. Both tiers apply it to the fact's value. The
   trade-off: Nette does not forbid attaching a presenter as a child; the analysis does not support it.
 
+## Guards and outside adds, settled
+
+The owner's answers of 2026-11-26 on guards of component existence and form values, and on the proposals for the
+reasons left on a consumer application. Each is an assumption a certain finding relies on or a trade-off.
+
+- **A `try` catching what a missing component throws is an existence guard** (owner: "Ok"). A read of a child by a
+  literal name — `$c['x']`, `getComponent('x')`, `offsetGet('x')`, on a form, a form container or any other container,
+  and `{try}` in a template — inside the statements of a `try` whose `catch` catches `Nette\InvalidArgumentException`
+  (what nette/component-model throws on every supported line, pinned by a runtime test) or a supertype of it is not
+  `possiblyNoSuchComponent`. A certain `noSuchComponent` inside it stays: the read can never succeed, so the code after
+  it in the `try` is dead, and a guard the analysis proves never true is reported as `constantExistenceCheck` too. A
+  closure, an arrow function or a class declared inside the `try` runs at another time and is not covered; a read in a
+  `catch` or `finally` is not either. The trade-off: a `try` meant for another failure of the same statement also
+  guards the read.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Forms\Rule\ComponentShapeDumpRule;
 use OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule;
 use OriPhpstan\Nette\Forms\Rule\FormWriteAccessRule;
 use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
@@ -53,6 +54,7 @@ final class InferenceKillSwitchRuleTest extends RuleTestCase
 			TestGuard::of(self::getContainer()),
 			false,
 			self::getContainer()->getByType(ContainerModel::class),
+			self::getContainer()->getByType(ReflectionProvider::class),
 		);
 		$this->analyse([__DIR__ . '/Fixtures/Rule/UnknownAccess.php'], []);
 	}

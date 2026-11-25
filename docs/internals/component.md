@@ -688,6 +688,17 @@ shared with Forms), and PHPStan's own narrowing of `isset()` — around the read
 guards `$c['x']` and `$c->getComponent('x')` after it. The non-throwing `getComponent('x', false)` is never reported:
 its `null` is the answer. `isset()` runs the factory itself (`ComponentTreeRuntimeParityTest`).
 
+A read inside the statements of a `try` whose `catch` catches what the component model throws for a child it does not
+hold — `Nette\InvalidArgumentException` on every supported line (`ExistenceGuard::THROWN`, pinned by
+`ExistenceGuardRuntimeParityTest`) or a supertype of it, `InvalidArgumentException`, `LogicException`, `Exception`,
+`Throwable` — handles the failure (ruling 2026-11-26): `CaughtReadNodeVisitor` marks each read inside a `try` with its
+catches, up to a closure, an arrow function or a class declared inside it, which run at another time, and
+`ExistenceGuard::caught()` resolves their names in the read's scope. Such a read is not `possiblyNoSuchComponent`; a
+certain `noSuchComponent` stays, as the read can never succeed and the code after it in the `try` never runs. A read in
+a `catch` or a `finally` is not guarded. The pending entry of a read the outside adds decide keeps the mark (kind
+`caught read`), so the end of the run drops the possible verdict too. In a template `{try}` compiles to a `try`
+catching `Throwable`, so it guards the reads inside it in both Latte lines the same way.
+
 ## The component tree
 
 `Component\Tree\ComponentChildren` answers what a read of a child path (`a-b` is `['a']['b']`) gives on an object of

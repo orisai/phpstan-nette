@@ -21,6 +21,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\FileNode;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
@@ -42,6 +43,8 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 	private TemplateEdgeIndex $edges;
 
+	private ReflectionProvider $reflectionProvider;
+
 	private bool $enabled;
 
 	/** @var array<string, true> */
@@ -51,10 +54,12 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		ConfigurationGuard $guard,
 		TemplateRenderers $renderers,
 		ChildExistence $existence,
-		TemplateEdgeIndex $edges
+		TemplateEdgeIndex $edges,
+		ReflectionProvider $reflectionProvider
 	)
 	{
 		$this->edges = $edges;
+		$this->reflectionProvider = $reflectionProvider;
 		$guard->validate();
 		$this->renderers = $renderers;
 		$this->existence = $existence;
@@ -195,6 +200,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 		$this->reported[$key] = true;
 		$owner = $scope->getType($receiver)->describe(VerbosityLevel::typeOnly());
+		$caught = ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
 		if ($pending) {
 			$scope->emitCollectedData(PendingTemplateExistenceCollector::class, [
 				$name,
@@ -207,6 +213,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 					$scope,
 					$this->edges,
 				),
+				$caught,
 			]);
 
 			return [];
@@ -220,6 +227,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			$answers,
 			$read->getVariable(),
 			$line,
+			$caught,
 		);
 
 		return $error === null ? [] : [$error];

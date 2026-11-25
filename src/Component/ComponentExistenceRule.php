@@ -175,9 +175,10 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
+		$caught = ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
 		if (isset($judged['pending'])) {
 			self::pend(
-				ExistencePendingJudgement::READ,
+				$caught ? ExistencePendingJudgement::CAUGHT_READ : ExistencePendingJudgement::READ,
 				$name,
 				$owner,
 				$node->getStartLine(),
@@ -188,7 +189,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		$error = ExistenceVerdict::read($name, $owner, $judged[0], $judged[1]);
+		$error = ExistenceVerdict::read($name, $owner, $judged[0], $judged[1], $caught);
 
 		return $error === null ? [] : [$error];
 	}

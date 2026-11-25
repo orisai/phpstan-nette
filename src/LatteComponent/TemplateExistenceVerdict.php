@@ -35,11 +35,14 @@ final class TemplateExistenceVerdict
 		array $answers,
 		string $variable,
 		int $line,
+		bool $caught,
 		?string $tip = null,
 		?string $file = null
 	): ?IdentifierRuleError
 	{
-		if ($presence === Certainty::HAPPENS) {
+		$never = $presence === Certainty::NEVER && $reasons === [];
+		// A read inside {try} handles the failure, unless it can never succeed.
+		if ($presence === Certainty::HAPPENS || ($caught && !$never)) {
 			return null;
 		}
 
@@ -55,7 +58,7 @@ final class TemplateExistenceVerdict
 
 		$several = count($answers) > 1;
 		$provenance = $tip === null ? '' : "\n" . $tip;
-		if ($presence === Certainty::NEVER && $reasons === []) {
+		if ($never) {
 			return self::at(RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))
 				->identifier('orisai.nette.component.noSuchComponent')
 				->tip(
