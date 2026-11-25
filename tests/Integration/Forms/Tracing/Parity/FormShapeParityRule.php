@@ -65,8 +65,8 @@ final class FormShapeParityRule implements Rule
 			$name = lcfirst(substr($method, 15));
 			$old = $this->old->classComponentShape($owner, $name);
 			$new = $this->traced->shapeOf($owner, $name);
-			if ($old !== null || $new !== null) {
-				$errors[] = $this->line('builder', $method, $old, $new === null ? null : $new->getShape());
+			if ($old !== null || $new->getShape() !== null) {
+				$errors[] = $this->line('builder', $method, $old, $new->getShape());
 			}
 		}
 
@@ -77,8 +77,8 @@ final class FormShapeParityRule implements Rule
 
 			$old = $this->old->resolveMethodParam($owner, $method, $index);
 			$new = $this->traced->handlerParam($owner, $method, $index);
-			if ($old !== null || $new !== null) {
-				$errors[] = $this->line('handler#' . $index, $method, $old, $new === null ? null : $new->getShape());
+			if ($old !== null || $new->getShape() !== null) {
+				$errors[] = $this->line('handler#' . $index, $method, $old, $new->getShape());
 			}
 		}
 

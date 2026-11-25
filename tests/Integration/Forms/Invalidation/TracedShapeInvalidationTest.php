@@ -2,7 +2,13 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Invalidation;
 
+use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use function basename;
+use function glob;
+use function ksort;
+use function strpos;
 
 // The forms the traced shapes answer and the old engine opens for - built by a trait method, a static factory, a helper
 // of the parent class, a generated factory's product - each read by a consumer in a file of its own: a body edit of the
@@ -76,6 +82,83 @@ final class TracedShapeInvalidationTest extends FormsInvalidationMatrixCase
 			null,
 			$this->tracedDumps(),
 		);
+	}
+
+	// The traced answers persist in the shape store: an edit of a file one was read from is seen with the store kept and
+	// the result cache gone, with both kept and with both gone.
+	public function testEveryStateOfTheCachesAgreesAfterAnEditOfATracedFile(): void
+	{
+		$scenario = $this->newScenario('t3-traced-states');
+		try {
+			$this->seed($scenario);
+			self::assertSame(self::errorText($this->tracedDumps()), $scenario->settle()->getErrorText());
+
+			$scenario->write('TracedMaker.php', $this->makerSource("\t\t\$form->addCheckbox('fromStatic');\n"));
+			$expected = self::errorText($this->tracedDumps('fromTrait: string', 'fromStatic: bool'));
+			self::assertSame($expected, $scenario->cold()->getErrorText(), 'the store kept, the result cache gone');
+			self::assertSame($expected, $scenario->settle()->getErrorText(), 'both kept');
+			self::assertSame($expected, $scenario->pristine()->getErrorText(), 'both gone');
+
+			$scenario->write(
+				'TracedGeneratedForm.php',
+				$this->generatedFormSource("\t\t\$this->addCheckbox('fromGenerated');\n"),
+			);
+			$expected = self::errorText($this->tracedDumps(
+				'fromTrait: string',
+				'fromStatic: bool',
+				'fromHelper: string',
+				'fromGenerated: bool',
+			));
+			self::assertSame($expected, $scenario->cold()->getErrorText(), 'the store kept, the result cache gone');
+			self::assertSame($expected, $scenario->settle()->getErrorText(), 'both kept');
+			self::assertSame($expected, $scenario->pristine()->getErrorText(), 'both gone');
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
+	// A stored traced answer is a function of its key and what it was read from only: the coordinator computing every
+	// answer (one process), forked workers inheriting what the coordinator computed before the fork and spawned workers
+	// computing everything afresh store byte-identical entries.
+	public function testAStoredTracedAnswerIsTheSameWhicheverProcessComputesIt(): void
+	{
+		$scenario = $this->newScenario('t4-traced-who');
+		try {
+			$this->seed($scenario);
+			$expected = self::errorText($this->tracedDumps());
+			self::assertSame($expected, $scenario->pristine()->getErrorText());
+			$forked = self::tracedEntries($scenario);
+			self::assertNotSame([], $forked);
+
+			$scenario->spawnWorkers();
+			self::assertSame($expected, $scenario->pristine()->getErrorText());
+			self::assertSame($forked, self::tracedEntries($scenario), 'spawned workers');
+
+			$scenario->singleProcess();
+			self::assertSame($expected, $scenario->pristine()->getErrorText());
+			self::assertSame($forked, self::tracedEntries($scenario), 'the coordinator alone');
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private static function tracedEntries(InvalidationScenario $scenario): array
+	{
+		$entries = [];
+		$files = glob($scenario->getTmpDir() . '/form-shape-cache/*/*.ser');
+		foreach ($files === false ? [] : $files as $file) {
+			$contents = FileSystem::read($file);
+			if (strpos($contents, ShapeAnswer::class) !== false) {
+				$entries[basename($file)] = $contents;
+			}
+		}
+
+		ksort($entries);
+
+		return $entries;
 	}
 
 	protected function seed(InvalidationScenario $scenario): void

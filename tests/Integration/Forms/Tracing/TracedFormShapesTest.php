@@ -27,7 +27,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 	public function testTheModifiersOfTheBuilder(): void
 	{
 		$answer = self::shapes()->shapeOf(TracedOwner::class, 'modifiers');
-		self::assertNotNull($answer);
+		self::assertNotNull($answer->getShape());
 		self::assertSame(
 			'{"class":"Nette\\\\Forms\\\\Form","open":[],"openNames":[],"mapped":null,"slots":{'
 			. '"required":{"value":"string","validated":"string","presence":"happens","flags":"Ronever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
@@ -50,7 +50,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 	public function testTheControlsOfEachCallOfAHelperAreTheirOwn(): void
 	{
 		$answer = self::shapes()->shapeOf(TracedOwner::class, 'helper');
-		self::assertNotNull($answer);
+		self::assertNotNull($answer->getShape());
 		self::assertSame(
 			'{"class":"Nette\\\\Forms\\\\Form","open":[],"openNames":[],"mapped":null,"slots":{'
 			. '"first":{"value":"string","validated":"string","presence":"happens","flags":"Ronever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
@@ -67,7 +67,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		$described = [];
 		foreach (['static', 'trait', 'generated'] as $path) {
 			$answer = $shapes->shapeOf(TracedOwner::class, $path);
-			self::assertNotNull($answer);
+			self::assertNotNull($answer->getShape());
 			$described[$path] = $answer->getShape()->getClassName() . $answer->getShape()->describe(
 				VerbosityLevel::precise(),
 			);
@@ -86,7 +86,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 	public function testAReplicatorKeepsTheChainedAddsAndItsRow(): void
 	{
 		$answer = self::shapes()->shapeOf(TracedOwner::class, 'dynamic');
-		self::assertNotNull($answer);
+		self::assertNotNull($answer->getShape());
 		$replicator = $answer->getShape()->getReplicators()['rows'];
 		self::assertSame(
 			'Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{name: string}',
@@ -107,11 +107,11 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		$shapes = self::shapes();
 		$handler = $shapes->handlerParam(TracedOwner::class, 'succeeded', 0);
 		$builder = $shapes->shapeOf(TracedOwner::class, 'modifiers');
-		self::assertNotNull($handler);
-		self::assertNotNull($builder);
+		self::assertNotNull($handler->getShape());
+		self::assertNotNull($builder->getShape());
 		self::assertSame(ParityShapes::describe($builder->getShape()), ParityShapes::describe($handler->getShape()));
-		self::assertNull($shapes->handlerParam(TracedOwner::class, 'succeeded', 1));
-		self::assertNull($shapes->handlerParam(TracedOwner::class, 'createComponentStatic', 0));
+		self::assertNull($shapes->handlerParam(TracedOwner::class, 'succeeded', 1)->getShape());
+		self::assertNull($shapes->handlerParam(TracedOwner::class, 'createComponentStatic', 0)->getShape());
 	}
 
 	// A handler appended to a form that may be an object the trace does not know is given a form whose fields may be any.
@@ -120,8 +120,8 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		$shapes = self::shapes();
 		$maybe = $shapes->handlerParam(TracedOwner::class, 'maybeKnownSucceeded', 0);
 		$unknown = $shapes->handlerParam(TracedOwner::class, 'unknownSucceeded', 0);
-		self::assertNotNull($maybe);
-		self::assertNotNull($unknown);
+		self::assertNotNull($maybe->getShape());
+		self::assertNotNull($unknown->getShape());
 		self::assertSame(
 			'{"class":"Nette\\\\Forms\\\\Form","open":["unresolved_origin"],"openNames":[],"mapped":null,"slots":{'
 			. '"known":{"value":"string","validated":"string","presence":"maybe","flags":"onever",'

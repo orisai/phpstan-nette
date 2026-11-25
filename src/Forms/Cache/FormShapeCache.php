@@ -189,6 +189,32 @@ final class FormShapeCache
 	}
 
 	/**
+	 * A value kept across runs and processes while every dependency it was computed from has its recorded state: a pure
+	 * function of the key and the dependencies, so whichever process computes it first, the others read the same value.
+	 * The computation returns the value with its dependencies, or null dependencies for a value that may not be kept (one
+	 * computed with a cycle cut short, which depends on what asked first). Nothing is replayed: the value carries what
+	 * its readers depend on.
+	 *
+	 * @param callable(): array{0: mixed, 1: array<string, string>|null} $compute
+	 * @return mixed
+	 */
+	public function rememberValidated(string $key, callable $compute)
+	{
+		$entryKey = sha1('validated|' . $key);
+		$entry = $this->readEntry($entryKey);
+		if ($entry !== null) {
+			return $entry['v'];
+		}
+
+		[$value, $dependencies] = $compute();
+		if ($dependencies !== null) {
+			$this->writeEntry($entryKey, $value, $dependencies);
+		}
+
+		return $value;
+	}
+
+	/**
 	 * The RegistrationIndex's built reverse maps, content-addressed by a universe manifest hash (the
 	 * sorted file => content-hash set the fold reduces). A hit is unconditionally valid: the manifest
 	 * captures every universe file's content and this versioned directory captures the extraction code,
