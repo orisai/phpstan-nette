@@ -519,7 +519,8 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   method or function named by an expression, and a call of a value (a captured `use` variable, a `callable`
   parameter), shows nothing: it declares no type. What the syntax cannot read of a declared type still counts (`new` of
   a class named by an expression, a receiver the syntax lost, `object`, a closure's doc comment). Both tiers read the
-  same evidence. The trade-off: a method whose only sign of a component is a dynamic call returning one gets a false
+  same evidence. A variable a closure captures by value is what the creating body's variable may be, so a call on it is
+  typed by the declaration there instead of counting as a receiver the syntax lost. The trade-off: a method whose only sign of a component is a dynamic call returning one gets a false
   "does not exist" for an add through its untyped parameter — type the parameter.
 - **A fluent call on a child keeps it a child only where the callee returns `$this`** (owner: "That's not
   necessarily truth, checking that self/static return type is actually return $this would settle it", and on the

@@ -225,15 +225,16 @@ final class FilterPresenter extends Nette\Application\UI\Presenter
 }
 
 PHP);
-		$filter = static fn (string $type): string => <<<PHP
+		$filter = static fn (string $type, string $call = ''): string => <<<PHP
 <?php declare(strict_types = 1);
 
 final class Filters extends Nette\\Application\\UI\\Control
 {
 
-	public function filter(callable \$condition): Closure
+	public function filter(callable \$condition, Nette\\Application\\UI\\Control \$control): Closure
 	{
-		return function (\$item, $type \$el) use (\$condition): void {
+		return function (\$item, $type \$el) use (\$condition, \$control): void {
+			$call
 			\$condition(\$item);
 		};
 	}
@@ -251,6 +252,11 @@ PHP;
 			self::assertSame([$counted], $this->findings($only));
 			$this->project->write('src/Filters.php', $filter('Nette\\Utils\\Html'));
 			self::assertSame([$certain], $this->findings($only));
+			// A variable captured by value is what the creating method's variable is: a call on it shows what it returns.
+			$this->project->write('src/Filters.php', $filter('Nette\\Utils\\Html', '$control->getName();'));
+			self::assertSame([$certain], $this->findings($only));
+			$this->project->write('src/Filters.php', $filter('Nette\\Utils\\Html', '$control->getParent();'));
+			self::assertSame([$counted], $this->findings($only));
 		}
 	}
 
