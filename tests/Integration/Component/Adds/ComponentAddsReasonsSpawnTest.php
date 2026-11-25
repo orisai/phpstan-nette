@@ -13,7 +13,8 @@ use function strpos;
 // the handed value may be of the class by its type, typed to the end of a call chain and through several assignments
 // (Chained, Assigned, a static property and a list of numbers included); a nette/* method adds nothing (Flashed); a constructor's parameter is what its calls pass (Passed,
 // not Unpassed); a value of a declared type that may be the class (Handed) counts, an untyped one of a class that is no
-// component handed to unread code does not (ReasonUser::untyped(), ruling of 2026-11-24).
+// component handed to unread code does not (ReasonUser::untyped(), ruling of 2026-11-24); a child read is no presenter
+// (ReasonUser::child(), ruling of 2026-11-25).
 final class ComponentAddsReasonsSpawnTest extends BaseTestCase
 {
 
@@ -43,7 +44,7 @@ spl_autoload_register(static function (string $class): void {
 });
 
 PHP);
-		foreach (['Chained', 'Assigned', 'Flashed', 'Handed', 'Passed', 'Unpassed', 'Untyped'] as $name) {
+		foreach (['Chained', 'Assigned', 'Child', 'Flashed', 'Handed', 'Passed', 'Unpassed', 'Untyped'] as $name) {
 			$this->project->write('src/' . $name . 'Presenter.php', <<<PHP
 <?php declare(strict_types = 1);
 
@@ -117,6 +118,14 @@ final class ReasonUser
 		$presenter->flashMessage('Saved.');
 	}
 
+	public function child(Nette\Application\UI\Control $control, string $name): void
+	{
+		(new VendorSheet())->setValue($control->getComponent($name));
+		foreach ($control->getComponents() as $child) {
+			(new VendorSheet())->setValue($child);
+		}
+	}
+
 	public function handed(HandedPresenter $presenter): void
 	{
 		(new VendorSheet())->setValue($presenter);
@@ -179,6 +188,7 @@ PHP);
 			[
 				$certain('Assigned'),
 				$certain('Chained'),
+				$certain('Child'),
 				$certain('Flashed'),
 				$possibly('Handed', "ReasonUser::handed() hands it to $sheet, which the analysis does not read"),
 				$possibly(

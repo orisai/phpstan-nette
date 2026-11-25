@@ -435,6 +435,12 @@ code doing that gets a false "does not exist" and must type the value. Both tier
    or every `@param` tag says `mixed`, origin `none`; the types read it from reflection and from PHPStan's scope,
    `TypedAddSites::UNRELATED`), and a vendor parameter declared `mixed` takes nothing. A template type is not data. A
    value with no type at all is a missing type and follows rules 2–4.
+6. A value every origin of which is a child read from a container (`child`, a `getComponent()`, `offsetGet()` or
+   `createComponent*()` call or an element on a receiver that is an `IContainer`, an iteration of its `getComponents()`
+   or `getControls()`) is never a presenter (ruling 2026-11-25, `ComponentAdds::readsChild()`): the value carries the
+   mark (`typeOf()`'s third element, a `Value`'s fourth, `Resolved`'s index 12), and a judgement for a class that is an
+   `IPresenter` drops it, in both tiers. A presenter attached as a child, which Nette allows, is not supported: an add
+   through it is not seen.
 
 Pinned in both tiers by `TypedAddsParityTest` (`Doubles/Component/TypedAdds`) and `ComponentAddsReasonsSpawnTest`. A
 value reassigned in a loop of calls keeps at most 16 origins (`ComponentAddExtractor::MAX_ORIGINS`), beyond which it is
