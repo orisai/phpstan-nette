@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use OriPhpstan\Nette\Tracing\Compose\Values;
+use OriPhpstan\Nette\Tracing\Dispatch\DeclarationMemo;
 use OriPhpstan\Nette\Tracing\Dispatch\DeclaredClasses;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use PhpParser\Node;
@@ -40,6 +41,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
+use function array_key_exists;
 use function assert;
 use function count;
 use function in_array;
@@ -68,15 +70,27 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	/** @var array<int, New_> */
 	private array $constructions = [];
 
+	/** @var array<int, array{Stmt, list<Assign>}> */
+	private array $stores = [];
+
+	/** @var array<string, string|null> */
+	private array $generated = [];
+
 	/**
 	 * @param list<ContainerFactories> $factories
 	 */
-	public function __construct(ReflectionProvider $reflectionProvider, NetteModel $nette, array $factories = [])
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		NetteModel $nette,
+		array $factories = [],
+		?ComponentTreeModel $tree = null,
+		?DeclarationMemo $memo = null
+	)
 	{
 		$this->nette = $nette;
 		$this->reflectionProvider = $reflectionProvider;
-		$this->tree = new ComponentTreeModel($reflectionProvider);
-		$this->declared = new DeclaredClasses($reflectionProvider);
+		$this->tree = $tree ?? new ComponentTreeModel($reflectionProvider);
+		$this->declared = new DeclaredClasses($reflectionProvider, $memo);
 		$this->factories = $factories;
 	}
 
@@ -89,8 +103,9 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		}
 
 		$stored = [];
-		foreach (BodyNodes::find([$stmt], static fn (Node $node): bool => $node instanceof Assign, true) as $assign) {
-			if (!$assign instanceof Assign) {
+		foreach ($this->stores($stmt) as $assign) {
+			$held = $this->held($assign->expr, $frame, $state);
+			if ($held === []) {
 				continue;
 			}
 
@@ -112,11 +127,41 @@ final class ComponentTreeTraceHooks implements TraceHooks
 				|| (($target instanceof PropertyFetch || $target instanceof NullsafePropertyFetch)
 					&& self::allHolders(Values::of($target->var, $frame, $state, $this)));
 			if (!$kept || $assign->expr instanceof Array_) {
-				$stored += $this->held($assign->expr, $frame, $state);
+				$stored += $held;
 			}
 		}
 
 		return $stored === [] ? $state : ComponentTreeModel::opened($stored, $state);
+	}
+
+	// The assignments of a statement that may store a value elsewhere than in a local.
+
+	/**
+	 * @param Expression|Return_ $stmt
+	 * @return list<Assign>
+	 */
+	private function stores(Stmt $stmt): array
+	{
+		$known = $this->stores[spl_object_id($stmt)] ?? null;
+		if ($known !== null && $known[0] === $stmt) {
+			return $known[1];
+		}
+
+		$stores = [];
+		foreach (BodyNodes::find([$stmt], static fn (Node $node): bool => $node instanceof Assign, true) as $assign) {
+			if (
+				$assign instanceof Assign
+				&& (!$assign->var instanceof Variable || !is_string(
+					$assign->var->name,
+				) || $assign->expr instanceof Array_)
+			) {
+				$stores[] = $assign;
+			}
+		}
+
+		$this->stores[spl_object_id($stmt)] = [$stmt, $stores];
+
+		return $stores;
 	}
 
 	/**
@@ -417,6 +462,19 @@ final class ComponentTreeTraceHooks implements TraceHooks
 			return null;
 		}
 
+		return $this->declared->rememberedName(
+			'made' . "\0" . DeclaredClasses::frameKey($frame) . "\0" . spl_object_id($call),
+			$call,
+			fn (): ?string => $this->computedMadeId($call, $frame),
+		);
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function computedMadeId(CallLike $call, Frame $frame): ?string
+	{
+		assert($call->name instanceof Identifier);
 		$class = $this->declared->classOf($call, $frame);
 		if (
 			$class === null
@@ -453,6 +511,16 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	// The class a generated factory's method constructs: an interface's only method `create()`, declaring one class
 	// that can be instantiated.
 	private function generated(ReflectionMethod $target): ?string
+	{
+		$key = $target->getDeclaringClass()->getName() . '::' . $target->getName();
+		if (!array_key_exists($key, $this->generated)) {
+			$this->generated[$key] = $this->generatedClass($target);
+		}
+
+		return $this->generated[$key];
+	}
+
+	private function generatedClass(ReflectionMethod $target): ?string
 	{
 		$interface = $target->getDeclaringClass();
 		if (
