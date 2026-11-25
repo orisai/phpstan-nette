@@ -10,7 +10,11 @@ use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PHPStan\Reflection\ClassReflection;
+use function count;
+use function implode;
+use function md5;
 use function spl_object_id;
+use function substr;
 
 // The body being composed: for which class, in which class's source, under which name for messages - and, for a body
 // entered through a call, the caller's frame and the call. A function or a script's top level has no class of its own:
@@ -43,6 +47,8 @@ final class Frame
 	private bool $foreign;
 
 	private ?string $activation = null;
+
+	private ?string $context = null;
 
 	/**
 	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
@@ -182,6 +188,23 @@ final class Frame
 		}
 
 		return null;
+	}
+
+	// The calls entering the body, up to the depth out, by where each is written (ValueId::allocation()).
+	public function allocationContext(int $depth): string
+	{
+		if ($this->context !== null) {
+			return $this->context;
+		}
+
+		$parts = [];
+		$current = $this;
+		while (count($parts) < $depth && $current->caller !== null && $current->call !== null) {
+			$parts[] = $current->caller->file . ':' . $current->call->getStartFilePos();
+			$current = $current->caller;
+		}
+
+		return $this->context = $parts === [] ? '' : '#' . substr(md5(implode('#', $parts)), 0, 12);
 	}
 
 	// The body runs on another object than the traced one.

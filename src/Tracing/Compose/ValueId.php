@@ -45,25 +45,7 @@ final class ValueId
 	): string
 	{
 		return self::ALLOCATION_PREFIX . $class . '@' . $file . ':' . $position . ($calledBack ? self::CALLED_BACK : '')
-			. ($frame === null ? '' : self::context($frame));
-	}
-
-	private static function context(Frame $frame): string
-	{
-		$context = '';
-		$depth = 0;
-		for ($current = $frame; $current !== null && $depth < self::CONTEXT_DEPTH; $current = $current->getCaller()) {
-			$caller = $current->getCaller();
-			$call = $current->getCall();
-			if ($caller === null || $call === null) {
-				break;
-			}
-
-			$context .= '#' . $caller->getFile() . ':' . $call->getStartFilePos();
-			$depth++;
-		}
-
-		return $context;
+			. ($frame === null ? '' : $frame->allocationContext(self::CONTEXT_DEPTH));
 	}
 
 	// The class an allocation creates.

@@ -2737,7 +2737,7 @@ final class Composer
 		$grew = false;
 		do {
 			$body = $this->program($node->getBody(), $frame, $this->iterating($node, $frame, $entry));
-			$entry = self::carried($body, $frame, $entry, $grew);
+			$entry = self::carried($body, $frame, $entry, $node->getAssigned(), $grew);
 		} while ($grew);
 
 		$out = new Flow();
@@ -2795,13 +2795,14 @@ final class Composer
 	}
 
 	// The body runs once, so a value a run leaves in a local for the next one is added to what the locals hold entering
-	// it, and the body runs again, until no local gains a value.
+	// it, and the body runs again, until no local gains a value. The variables the loop assigns start each run anew.
 
 	/**
 	 * @param list<PathState> $entry
+	 * @param list<string> $assigned
 	 * @return list<PathState>
 	 */
-	private static function carried(Flow $body, Frame $frame, array $entry, bool &$grew): array
+	private static function carried(Flow $body, Frame $frame, array $entry, array $assigned, bool &$grew): array
 	{
 		$activation = $frame->activation();
 		$carried = [];
@@ -2810,6 +2811,10 @@ final class Composer
 			foreach ($body->states($bucket) as $state) {
 				foreach ($state->locals($activation) as $name => $ids) {
 					$carried[$name] = ($carried[$name] ?? []) + $ids;
+				}
+
+				foreach ($assigned as $name) {
+					unset($carried[$name]);
 				}
 
 				$heap = PathState::unionLocals($heap, $state->getHeap());
