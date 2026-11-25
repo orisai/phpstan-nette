@@ -1,0 +1,63 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Forms\Narrowing;
+
+use Symfony\Component\Process\Process;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
+use function dirname;
+use function preg_match_all;
+use const PHP_BINARY;
+use const PREG_SET_ORDER;
+
+// Forms the old engine answers closed - built in their factory, a conditional field, a container, read in handlers and
+// a render method - ask the trace nothing; the one built by a static factory, which the old engine leaves open, is
+// asked once per process for each read path.
+final class TracedShapeCostTest extends BaseTestCase
+{
+
+	public function testAClosedIndexedShapeAsksTheTraceNothing(): void
+	{
+		$root = dirname(__DIR__, 3);
+		$isolated = IsolatedPhpstanConfig::create(__DIR__ . '/cost.neon');
+		try {
+			$process = new Process(
+				[
+					PHP_BINARY,
+					dirname($root) . '/' . VendorDirectory::name() . '/bin/phpstan',
+					'analyse',
+					'-c',
+					$isolated->getConfigPath(),
+					'--error-format=raw',
+					'--no-progress',
+					'--debug',
+				],
+				dirname($root),
+			);
+			$process->setTimeout(600.0);
+			$process->run();
+			$out = $process->getOutput() . $process->getErrorOutput();
+		} finally {
+			$isolated->cleanup();
+		}
+
+		preg_match_all(
+			'~' . TracedAskCountRule::PREFIX . '\|(?<key>[^|]+)\|(?<count>\d+)~',
+			$out,
+			$matches,
+			PREG_SET_ORDER,
+		);
+		$asked = [];
+		foreach ($matches as $match) {
+			$asked[$match['key']] = (int) $match['count'];
+		}
+
+		self::assertSame(
+			['Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::made' => 1],
+			$asked,
+			$out,
+		);
+	}
+
+}
