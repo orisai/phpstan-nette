@@ -531,6 +531,12 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   a subclass is taken to return `$this` too, so `$form['x']->setOption('a', 1)` on a `TextInput` keeps the mark; the
   trade-off is that a subclass overriding a fluent method to return another object is not supported, like a presenter
   attached as a child.
+- **A child of a form is a form part** (owner: "ok"). A value read as a child of a `Nette\Forms\Container` (a `Form`
+  included) — by name, `getComponent()`, `getComponents()`/`getControls()` iteration, a fluent call returning `$this`
+  on such a child — is a form control or a form container, never a `Nette\Application\UI\Component` that is no form
+  part: it is no receiver and no handed object for a read pending on such a class (a control, a presenter); a read
+  pending on a `Nette\Forms\Container` subclass is not excluded. Both tiers. The trade-off: Nette does not forbid
+  adding an arbitrary `IComponent` to a form container; the analysis does not support it.
 - **A declared component return is evidence only where a return may give a component from elsewhere.** The owner
   likes "a declared return type counts as evidence unless every return in the method returns $this" and adds "other
   easy to prove returns such as scalar and null (the null return is the only one that will happen in methods that

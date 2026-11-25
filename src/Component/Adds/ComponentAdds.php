@@ -3,8 +3,10 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 use Nette\Application\IPresenter;
+use Nette\Application\UI\Component as ApplicationComponent;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
+use Nette\Forms\Container as FormsContainer;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
@@ -68,14 +70,14 @@ use const DIRECTORY_SEPARATOR;
  * @phpstan-type Accepts true|array{bool, list<string>|bool|null}|null
  * @phpstan-type Parameters list<array{string, bool, bool, list<string>|bool|null}>
  * @phpstan-type MethodSummary list<array{string, Parameters|null}>
- * @phpstan-type Value array{0: bool, 1: list<string>, 2: list<string>, 3?: true}
+ * @phpstan-type Value array{0: bool, 1: list<string>, 2: list<string>, 3?: true, 4?: true}
  * @phpstan-type Passed array{string, list<string>}
  * @phpstan-type Passes array{'=', string, array<int, array<string, Value|null>>}|array{'static', string}|array{'any'}
  * @phpstan-type Ref array{string, int, string, string, list<string>}
- * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true}
+ * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true, 12?: true}
  * @phpstan-type PendingProfile array{Profile, bool, list<string>, array<string, MethodSummary>}
  * @phpstan-type SubclassProfile array{list<string>, list<string>, bool}
- * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true}|null, 2?: Resolved}|string>, list<list<list<string>>>|null, list<Resolved|null>|null}
+ * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null, 2?: Resolved}|string>, list<list<list<string>>>|null, list<Resolved|null>|null}
  * @phpstan-import-type Profile from ClassProfiles
  * @phpstan-import-type AddData from ComponentAdd
  */
@@ -152,7 +154,7 @@ final class ComponentAdds implements ChildAdds
 	/** @var array<string, array{list<string>, string}> */
 	private array $answers = [];
 
-	/** @var array<string, array{0: list<Type>, 1: list<string>, 2?: true}|false> */
+	/** @var array<string, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|false> */
 	private array $passed = [];
 
 	private bool $local = false;
@@ -376,6 +378,10 @@ final class ComponentAdds implements ChildAdds
 			$resolved[11] = true;
 		}
 
+		if (isset($described[4])) {
+			$resolved[12] = true;
+		}
+
 		if ($add->getKind() === ComponentAdd::ADD) {
 			$resolved[3] = $this->nameOf($add->getName(), $add->getClass());
 			$resolved[4] = $add->getMember() === '__construct'
@@ -423,7 +429,7 @@ final class ComponentAdds implements ChildAdds
 	// A value as the end of the run reads it, the classes named profiled; null where ClassProfiles cannot describe it.
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true} $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true} $value
 	 * @param array<string, Profile> $profiles
 	 * @return Value|null
 	 */
@@ -458,6 +464,10 @@ final class ComponentAdds implements ChildAdds
 			$described[3] = true;
 		}
 
+		if (isset($value[3])) {
+			$described[4] = true;
+		}
+
 		return $described;
 	}
 
@@ -467,7 +477,7 @@ final class ComponentAdds implements ChildAdds
 	// only that. Null where it runs no constructor of a first-party class, whose parameters alone the facts read.
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true}|null $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null $value
 	 * @param array<string, Profile> $profiles
 	 * @return Passes|null
 	 */
@@ -1145,7 +1155,7 @@ final class ComponentAdds implements ChildAdds
 	// The reason a fact its worker resolved gives, false where it is judged by reflection.
 
 	/**
-	 * @param array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true}|null, 2?: Resolved} $record
+	 * @param array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null, 2?: Resolved} $record
 	 * @param PendingProfile $pending
 	 * @return string|false|null
 	 */
@@ -1392,7 +1402,7 @@ final class ComponentAdds implements ChildAdds
 
 		if (
 			$this->valueMayBe(
-				isset($resolved[11]) ? [$resolved[0], $resolved[1], $resolved[2], true] : [$resolved[0], $resolved[1], $resolved[2]],
+				self::markedValue($resolved),
 				$className,
 				$profile,
 			)
@@ -1412,12 +1422,33 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
+	 * @param Resolved $resolved
+	 * @return Value
+	 */
+	private static function markedValue(array $resolved): array
+	{
+		$value = [$resolved[0], $resolved[1], $resolved[2]];
+		if (isset($resolved[11])) {
+			$value[3] = true;
+		}
+
+		if (isset($resolved[12])) {
+			$value[4] = true;
+		}
+
+		return $value;
+	}
+
+	/**
 	 * @param Value $value
 	 * @param Profile $profile
 	 */
 	private function valueMayBe(array $value, string $className, array $profile): bool
 	{
-		if (isset($value[3]) && self::isPresenter($profile)) {
+		if (
+			isset($value[3])
+			&& (self::isPresenter($profile) || (isset($value[4]) && self::isApplicationComponent($profile)))
+		) {
 			return false;
 		}
 
@@ -1787,7 +1818,7 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * @return array<int, array{0: ComponentAdd, 1: array{0: list<Type>, 1: list<string>, 2?: true}|null, 2?: Resolved}|string>
+	 * @return array<int, array{0: ComponentAdd, 1: array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null, 2?: Resolved}|string>
 	 */
 	private function records(int $index): array
 	{
@@ -1884,7 +1915,7 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true}|null $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null $value
 	 */
 	private function addReason(
 		int $index,
@@ -1949,7 +1980,7 @@ final class ComponentAdds implements ChildAdds
 	// value typed to know, a first-party class's own method no reflection.
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true}|null $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null $value
 	 */
 	private function handReason(
 		int $index,
@@ -2382,8 +2413,8 @@ final class ComponentAdds implements ChildAdds
 	// What the value of a fact may be, kept with the fact; a fact whose value cannot be an object is dropped.
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true}|null $value
-	 * @return array{0: list<Type>, 1: list<string>, 2?: true}
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null $value
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}
 	 */
 	private function valueOf(int $index, int $at, ComponentAdd $add, ?array $value, Type $any): array
 	{
@@ -2598,7 +2629,7 @@ final class ComponentAdds implements ChildAdds
 	// What the value of a site may be: the declared types it may have, and the classes a `new` creates exactly.
 
 	/**
-	 * @return array{0: list<Type>, 1: list<string>, 2?: true}
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}
 	 */
 	private function typeOf(ComponentAdd $add): array
 	{
@@ -2609,15 +2640,21 @@ final class ComponentAdds implements ChildAdds
 		$types = [];
 		$exact = [];
 		$children = null;
+		$formParts = null;
 		foreach ($add->getOrigins() as $origin) {
 			$before = count($types) + count($exact);
 			$this->typeOfOne($add, $origin, $types, $exact);
 			if (count($types) + count($exact) > $before) {
 				$children = ($children ?? true) && $this->readsChild($origin, $add->getClass());
+				$formParts = $children && ($formParts ?? true) && $this->readsChild($origin, $add->getClass(), true);
 			}
 		}
 
-		return $children === true ? [$types, $exact, true] : [$types, $exact];
+		if ($children !== true) {
+			return [$types, $exact];
+		}
+
+		return $formParts === true ? [$types, $exact, true, true] : [$types, $exact, true];
 	}
 
 	/**
@@ -2670,11 +2707,11 @@ final class ComponentAdds implements ChildAdds
 	/**
 	 * @param list<string> $origin
 	 */
-	private function readsChild(array $origin, ?string $owner): bool
+	private function readsChild(array $origin, ?string $owner, bool $ofForm = false): bool
 	{
 		$kind = $origin[0] ?? '';
 		if ($kind === 'child') {
-			return true;
+			return !$ofForm || $this->childOfForm($origin[1] ?? '', $owner);
 		}
 
 		if ($kind === 'iter') {
@@ -2683,11 +2720,11 @@ final class ComponentAdds implements ChildAdds
 
 			return ($inner[0] ?? '') === 'call'
 				&& ($method === 'getcomponents' || $method === 'getcontrols')
-				&& $this->isContainer(array_slice($inner, 2), $owner);
+				&& $this->isContainer(array_slice($inner, 2), $owner, $ofForm);
 		}
 
 		if ($kind === 'dim') {
-			return $this->isContainer(array_slice($origin, 1), $owner);
+			return $this->isContainer(array_slice($origin, 1), $owner, $ofForm);
 		}
 
 		if ($kind !== 'call') {
@@ -2700,7 +2737,7 @@ final class ComponentAdds implements ChildAdds
 			|| $method === 'offsetget'
 			|| strncmp($method, 'createcomponent', 15) === 0
 		) {
-			return $this->isContainer(array_slice($origin, 2), $owner);
+			return $this->isContainer(array_slice($origin, 2), $owner, $ofForm);
 		}
 
 		// A fluent call keeps the child it is called on only where the method returns `$this` on every return (ruling
@@ -2708,8 +2745,39 @@ final class ComponentAdds implements ChildAdds
 		$receiver = array_slice($origin, 2);
 
 		return $receiver !== []
-			&& $this->readsChild($receiver, $owner)
+			&& $this->readsChild($receiver, $owner, $ofForm)
 			&& $this->returnsThis($receiver, $origin[1] ?? '', $owner);
+	}
+
+	// Whether the container a child path of `$this` reads its last name from is a form container: `$this` for one name,
+	// else the child the path before it names, by the tree.
+	private function childOfForm(string $path, ?string $owner): bool
+	{
+		if ($owner === null) {
+			return false;
+		}
+
+		$at = strrpos($path, '-');
+		if ($at === false) {
+			return $this->reflectionProvider->hasClass($owner)
+				&& $this->reflectionProvider->getClass($owner)->is(FormsContainer::class);
+		}
+
+		$answer = $this->children->childOf($owner, substr($path, 0, $at));
+		if ($answer === null || $answer->getClasses() === []) {
+			return false;
+		}
+
+		foreach ($answer->getClasses() as $class) {
+			if (
+				!$this->reflectionProvider->hasClass($class)
+				|| !$this->reflectionProvider->getClass($class)->is(FormsContainer::class)
+			) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	// Whether the method each class the receiver may be resolves to returns `$this` on every return, read from its body.
@@ -2802,11 +2870,30 @@ final class ComponentAdds implements ChildAdds
 	/**
 	 * @param list<string> $origin
 	 */
-	private function isContainer(array $origin, ?string $owner): bool
+	private function isContainer(array $origin, ?string $owner, bool $ofForm = false): bool
 	{
 		$type = $origin === [] ? null : $this->typeOfOrigin($origin, $owner, 0);
 
-		return $type !== null && (new ObjectType(IContainer::class))->isSuperTypeOf($type)->yes();
+		return $type !== null
+			&& (new ObjectType($ofForm ? FormsContainer::class : IContainer::class))->isSuperTypeOf($type)->yes();
+	}
+
+	// Whether an object of the class is an application component that is no form part: no child of a form container is
+	// (ruling 2026-11-26), as no child read is a presenter.
+
+	/**
+	 * @param Profile $profile
+	 */
+	private static function isApplicationComponent(array $profile): bool
+	{
+		if ($profile[0] === null) {
+			return false;
+		}
+
+		$own = [strtolower($profile[0]), ...$profile[2]];
+
+		return in_array(strtolower(ApplicationComponent::class), $own, true)
+			&& !in_array(strtolower(FormsContainer::class), $own, true);
 	}
 
 	// Whether an object of the class is a presenter, which no child read gives.
@@ -2957,7 +3044,7 @@ final class ComponentAdds implements ChildAdds
 	// declared type the key of the narrowing.
 
 	/**
-	 * @return array{0: list<Type>, 1: list<string>, 2?: true}|null
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null
 	 */
 	private function passedTo(string $className, int $position, Type $declared, ?string $declaredKey = null): ?array
 	{
@@ -3029,8 +3116,8 @@ final class ComponentAdds implements ChildAdds
 	// What a call may pass that the parameter's declared type admits: anything else throws a TypeError.
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true} $values
-	 * @return array{0: list<Type>, 1: list<string>, 2?: true}
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true} $values
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}
 	 */
 	private function narrowedTo(array $values, Type $declared): array
 	{
@@ -3297,11 +3384,21 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true} $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true} $value
 	 */
 	private function mayBe(array $value, Type $object): bool
 	{
-		if (isset($value[2]) && (new ObjectType(IPresenter::class))->isSuperTypeOf($object)->yes()) {
+		if (
+			isset($value[2])
+			&& (
+				(new ObjectType(IPresenter::class))->isSuperTypeOf($object)->yes()
+				|| (
+					isset($value[3])
+					&& (new ObjectType(ApplicationComponent::class))->isSuperTypeOf($object)->yes()
+					&& (new ObjectType(FormsContainer::class))->isSuperTypeOf($object)->no()
+				)
+			)
+		) {
 			return false;
 		}
 

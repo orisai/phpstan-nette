@@ -311,6 +311,72 @@ PHP;
 		}
 	}
 
+	// A child of a form container is a form part, never an application component that is no form part (ruling
+	// 2026-11-26): handing one to unread code is no reason for a control, while a child of a control is. Both tiers.
+	public function testAChildOfAFormIsAFormPart(): void
+	{
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/PartControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PartControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this['outside']->getName();
+	}
+
+}
+
+PHP);
+		$holder = static fn (string $hand): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class PartHolder extends Nette\\Application\\UI\\Control
+{
+
+	protected function createComponentForm(): Nette\\Application\\UI\\Form
+	{
+		return new Nette\\Application\\UI\\Form();
+	}
+
+	public function hand(string \$name): void
+	{
+		(new Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet())->setValue($hand);
+	}
+
+}
+
+PHP;
+		$certain = "PartControl.php:8 Component 'outside' does not exist on PartControl. | No path holds it here, and"
+			. ' PartControl declares no createComponentOutside().';
+		$possibly = "PartControl.php:8 Component 'outside' may not exist on PartControl. | The container may hold"
+			. ' children the analysis does not name: PartHolder::hand() hands it to'
+			. ' Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet::setValue(), which the analysis does not read.'
+			. " Check isset(\$container['outside']) before reading it.";
+		$hands = [
+			['$this[\'form\']->getComponent($name)', $certain],
+			['$this->getComponent(\'form\')[$name]', $certain],
+			['$this->getComponent($name)', $possibly],
+		];
+		foreach ($hands as [$hand, $expected]) {
+			$this->project->write('src/PartHolder.php', $holder($hand));
+			foreach ([[], [$this->project->path('src/PartControl.php')]] as $only) {
+				self::assertSame([$expected], $this->findings($only), $hand);
+			}
+		}
+	}
+
 	/**
 	 * @param list<string> $only
 	 * @return list<string>

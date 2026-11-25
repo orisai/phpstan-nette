@@ -483,6 +483,18 @@ both tiers). The trade-off: an untyped parameter of a
    subclass is taken to return `$this` too — a fluent method overridden to return another object is not supported, the
    same kind of assumption as the presenter root. A first-party body read is a value dependency of the worker's file
    (`ComponentTreeValueExtension`), so an edit making it return something else re-analyses the file.
+8. A value every origin of which is a child read from a `Nette\Forms\Container` — `$form['x']`, `getComponent()`,
+   `offsetGet()`, `getComponents()`/`getControls()` iterated, a `$this['form']['x']` path whose container the tree knows
+   as a form container, a fluent call on such a child as in rule 7 — is a form part, a form control or a form
+   container (ruling 2026-11-26, `readsChild(…, true)`, the value's fifth element, `Resolved`'s index 12): a judgement
+   for a class that is a `Nette\Application\UI\Component` (a control, a presenter) and no `Nette\Forms\Container`
+   drops it, in both tiers (`ComponentAdds::isApplicationComponent()` over the profile, `mayBe()` over a type). A
+   pending read on a form container subclass is not excluded (such reads are the Forms shape's anyway). An `addX()`
+   result is not marked: its declared type, a form control, already relates to no application component. The
+   limitation, as for the presenter root: Nette does not forbid adding an arbitrary `IComponent` (an application
+   control) to a form container; the analysis does not support it, and an add through such a child is not seen. A
+   class that is an application component and implements `Nette\Forms\Control` without being a form container is
+   taken as an application component.
 
 Pinned in both tiers by `TypedAddsParityTest` (`Doubles/Component/TypedAdds`) and `ComponentAddsReasonsSpawnTest`. A
 value reassigned in a loop of calls keeps at most 16 origins (`ComponentAddExtractor::MAX_ORIGINS`), beyond which it is
