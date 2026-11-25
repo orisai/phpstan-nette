@@ -445,7 +445,16 @@ code doing that gets a false "does not exist" and must type the value. Both tier
    or every `@param` tag says `mixed`, origin `none`; the types read it from reflection and from PHPStan's scope,
    `TypedAddSites::UNRELATED`), and a vendor parameter declared `mixed` takes nothing. A template type is not data. A
    value with no type at all is a missing type and follows rules 2–4.
-6. A value every origin of which is a child read from a container (`child`, a `getComponent()`, `offsetGet()` or
+6. Nette's data getters (`NetteDataGetters`, ruling 2026-11-25) give data whatever they declare: a call resolving to a
+   listed method nette declares on a listed class or a nette subclass of one (`getValue()`, `getRawValue()`,
+   `getHttpData()`, `getValues()` — `object|array` — and the other values getters, `Html`'s text, attribute and magic
+   `get*()` getters, `IRequest`'s accessors, `getParameter()` of a component and of an application request) and the
+   magic `$control->value` are data, in the syntax's reflection (`returnType()`, `propertyType()`) and in the types
+   (`TypedAddSites::describe()` asks the classes PHPStan types the receiver as). A first-party override is judged by
+   its own declared type. `NetteDataGettersParityTest` runs each getter on the installed line for absent and submitted
+   values and checks each listed method exists and declares no component return type, so an upgrade changing one
+   fails it.
+7. A value every origin of which is a child read from a container (`child`, a `getComponent()`, `offsetGet()` or
    `createComponent*()` call or an element on a receiver that is an `IContainer`, an iteration of its `getComponents()`
    or `getControls()`) is never a presenter (ruling 2026-11-25, `ComponentAdds::readsChild()`): the value carries the
    mark (`typeOf()`'s third element, a `Value`'s fourth, `Resolved`'s index 12), and a judgement for a class that is an

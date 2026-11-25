@@ -6,6 +6,9 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Presenter;
 use Nette\ComponentModel\IComponent;
 use Nette\DI\Container;
+use Nette\Forms\Controls\TextInput;
+use Nette\Forms\Form;
+use Nette\Http\IRequest;
 use Nette\Forms\Controls\SelectBox;
 use Nette\Utils\Html;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
@@ -88,6 +91,17 @@ final class TypedAddsHandler
 
 		$this->sheet->setValue($control->offsetGet('grid'));
 		$this->sheet->setValue($control->getComponent('grid'));
+	}
+
+	public function dataGetters(Form $form, TextInput $input, TypedAddsInput $own, Html $element, IRequest $request): void
+	{
+		$this->sheet->setValue($form->getValues());
+		$this->sheet->setValue($form->getUntrustedValues());
+		$this->sheet->setValue($input->getValue());
+		$this->sheet->setValue($input->value);
+		$this->sheet->setValue($element->getTitle());
+		$this->sheet->setValue($request->getPost('x'));
+		$this->sheet->setValue($own->getValue());
 	}
 
 	public function explicitParameter(TypedAddsPresenter $presenter): void

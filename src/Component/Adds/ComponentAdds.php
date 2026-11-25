@@ -3037,6 +3037,10 @@ final class ComponentAdds implements ChildAdds
 
 	private function propertyType(ClassReflection $class, string $property): Type
 	{
+		if (NetteDataGetters::readsData($class, $property)) {
+			return new MixedType(true);
+		}
+
 		return $class->hasInstanceProperty($property)
 			? $class->getInstanceProperty($property, new OutOfClassScope())->getReadableType()
 			: new MixedType();
@@ -3044,6 +3048,10 @@ final class ComponentAdds implements ChildAdds
 
 	private function returnType(ClassReflection $class, string $method): Type
 	{
+		if (NetteDataGetters::returnsData($class, $method)) {
+			return new MixedType(true);
+		}
+
 		if (!$class->hasMethod($method)) {
 			return new MixedType();
 		}
