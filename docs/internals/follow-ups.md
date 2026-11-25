@@ -64,12 +64,21 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 - **Forms on core, the remaining slices** (8d landed the domain, 8e reads answered from it with the old engine as the
   fallback, [forms.md](forms.md#which-answer-a-read-takes)):
-  - the coordinator cost: template values typed by `ScopeValueTyper` before the analysis ask the traced shapes
-    serially (a generated application of 80 presenters: 400 traces, 0.48 s, +9 % wall; `tests/Unit` +1 %). Keeping
-    that pass on the old engine needs every Forms memo and store keyed by the pass (`FormShapeCache` keys,
-    `ContainerModel`'s and `IndexShapeResolver`'s memos, `FormPairing`'s), or a shape the pass computes leaks into the
-    analysis and a warm run differs from a cold one; a condition on `ShapeSelection` alone was tried and leaked.
-    Decision for the owner: accept, key the memos, or cheaper traces;
+  - the coordinator cost is resolved by keeping the traced answers in the shape store and asking the trace only for
+    open indexed shapes ([forms.md](forms.md#the-forms-domain-on-the-tracing-core)); left: a cold run with an empty
+    store still traces each open answer once, serially in the coordinator before the fork (template values typed by
+    `ScopeValueTyper`), and the end-of-run `LatteFormsRule` still recomputes `FormPairing` and the indexed
+    `classComponentShape()` on every run, warm ones included (about 0.4 s of a 1.9 s warm run of a generated
+    application of 450 templates, profiled 3.9 s on a large real one, unchanged since before 8e). Reading the pairing
+    from the store needs the whole `classComponentShape()` answer persisted under (class, component) with what it
+    captured (its files and contributor fingerprints); the indexed walk borrows the asking scope, so it first has to be
+    proven independent of it ([A shape does not depend on who asks](forms.md#a-shape-does-not-depend-on-who-asks));
+  - a traced answer's dependencies are the files the trace read, vendor included, and the classes its first-party read
+    files name and the reflection lacks; a class reflected but not named in a read file (the declared type of a
+    property or a return a call resolved through) is covered only through the files the trace records for other
+    reasons, the same boundary the shape store has elsewhere;
+  - a closed indexed shape keeps its answer without a trace, so where the old engine closes a shape wrongly the trace no
+    longer corrects it (no parity site does today);
   - still open from 8d: names held in locals (`literalOf()` follows parameters only), validation scopes projected into
     `ScopedSubmitter`s (until then a slot's scope flags keep the old engine's answer), typing written values and items
     through declarations or a scope, the items a custom choice control's constructor is handed, a row factory that is
@@ -86,6 +95,15 @@ The allowed directions and the rules pinning them are in the [architecture overv
     its answer);
   - 8h: per-field presence as a neutral core facility (below, under Tracing);
   - 8i: delete the old engine.
+
+- **Reads under a correlated condition** (decision for the owner, from the 8e review of a large application): a field
+  added under a condition and read under the same condition — the same property or method in the builder and a handler
+  (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) { $form['admin_sk'] }`),
+  a template flag the renderer derives from it (`{if $showReview}` around `{input action}`), a values key implying the
+  field (`foreach ($values as $key => …) { if ($key === 'other') { $form['other'] } }`) — stays
+  `possiblyNoSuchComponent` (ruling "conditional means maybe"; no correlation analysis is built). About a fifth of the
+  application's new findings are of this kind; the others were a guard the rule did not see (fixed) or a read genuinely
+  unguarded, chiefly in a `{snippet}` that an AJAX redraw renders without the `{if isset(…)}` around it.
 
 - **Missing form values read in other methods** (ruling R3 2026-11-22, open): a read of a possibly missing field is
   judged where it is read (`FormValueReadRule`) only while the values keep their carrier type — the variable a

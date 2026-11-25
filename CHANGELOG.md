@@ -45,8 +45,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: forms read in another method, a handler or a template are answered from shapes traced on the tracing core
   where they are more precise than the indexed ones: a form built by a trait method, a helper, a static factory or a
   generated factory's product has its full shape, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
-  removal under a dynamic name and custom button classes; a name a form holds on some paths only is possibly missing
-  (`forms.internals.tracedShapes`, on)
+  removal under a dynamic name and custom button classes; the trace is asked only where the indexed shape is open, and
+  its answers are kept in the shape store, so a warm run traces nothing; a name a form holds on some paths only is
+  possibly missing where it is read, unless an add that certainly ran before the read, `isset()` or
+  `getComponent($name, false) !== null` of the same read or of the read a variable is an alias of proves it there, and
+  a variable holding a container keeps what was added through it when it is rebound (`forms.internals.tracedShapes`,
+  on)
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
@@ -179,7 +183,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   digest of their shape, so carriers of different classes or shapes no longer share a cached `isSuperTypeOf()` answer
 - Forms: form shapes are traced on the tracing core (`Forms\Tracing`, answered by `Forms\Shapes\FormShapes`) and a
   read takes the traced shape at one selection point (`Forms\Shapes\ShapeSelection`, the rule `ShapePrecision`, the
-  read files recorded as the answer's dependencies, the store salted by the switch); `FormReadNarrowingTest` guards
+  read files recorded as the answer's dependencies, the store salted by the switch, the traced answers kept in the shape
+  store with what they were read from, `FormShapeCache::rememberValidated()`); `FormReadNarrowingTest` guards
   that the switch only narrows reads and `FormShapeParityTest` pins the sites staying on the old engine: per control
   and container the records of the modelled calls (`FieldRecord`), the Forms catalog's container factories
   (`NetteTracing\ComponentTree\ContainerFactories`) and the projection to `FormShape`; the tracing core offers a

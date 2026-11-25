@@ -2262,8 +2262,8 @@ two.
   unread code or a child whose object the trace does not know).
 
 The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
-`DumpType` and inference fixtures, 357 sites) classifies each site by the answer a read takes: 74 take the traced shape,
-195 are equal (the indexed shape stays), 85 stay on the indexed shape because the trace is not more precise, 3 take the
+`DumpType` and inference fixtures, 360 sites) classifies each site by the answer a read takes: 75 take the traced shape,
+197 are equal (the indexed shape stays), 85 stay on the indexed shape because the trace is not more precise, 3 take the
 opened join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause:
 
 | class | sites | examples |
@@ -2282,14 +2282,42 @@ by the trace, 1 possible finding where the trace knows the form is open), and th
 bridge, where `nope` on forms built by a static and a generated factory becomes certain. A less precise read, a
 certain finding of no proven class and an unclassified difference fail it.
 
-The cost (cold analyses, the switch off and on interleaved, 16 processes, load 4.0–7.8 — above the meaningful limit of
-4, the analyses themselves being the load): `DumpType` 3.57–4.00 s and 3.69–4.14 s wall, 7.5–8.4 s and 7.9–8.8 s CPU,
-371 traced answers asked, 330 traces, 0.42–0.48 s in the traces, all in the workers; `tests/Unit` as one project
-11.43–12.48 s and 11.39–13.14 s wall (noise), 616 asks, 539 traces, 0.75–0.81 s in the workers' traces and 51 asks,
-0.10–0.13 s in the coordinator (template values typed by `ScopeValueTyper`); a generated application of 80 presenters
-(forms from generated factories, traits, static factories) 5.10–5.14 s and 5.58–5.62 s wall (+9 %), 400 asks and 400
-traces in the coordinator, 0.48 s serial there, at 1.2 ms a trace. Cold equals warm on `tests/Unit` and the generated
-application, also with the result cache deleted and the shape store kept.
+**The cost.** Two things keep it to the old engine's: the trace is asked only where the indexed shape is open
+([below](#which-answer-a-read-takes)), and its answers are kept in the shape store, so a warm run, an ordinary cold run
+(the result cache deleted, the store kept) and the coordinator's end-of-run `LatteFormsRule` read them instead of
+tracing. A generated application of 150 presenters and 150 grid controls (450 templates paired with their forms through
+`{form}`/`{input}`, forms from generated factories, traits, static factories and parent helpers, conditional fields
+read guarded in handlers; 16 processes, the variants interleaved ×3, load 3.6–6.9 — the analyses themselves the load),
+before 8e, with 8e as first shipped and now (switch on, and off):
+
+| | before 8e | 8e first | now | now, off |
+|---|---|---|---|---|
+| ordinary cold run | 3.36–3.42 s | 5.03–5.33 s | 3.32–3.42 s | 3.39–3.43 s |
+| warm run | 1.87–1.95 s | 3.37–3.44 s | 1.88–2.00 s | 1.87–1.97 s |
+| traces, ordinary cold (coordinator / workers) | — | 750 / 1340 | 0 / 0 | — |
+| traces, warm (coordinator) | — | 750 | 0 | — |
+| coordinator peak, warm | 140 MB | 230 MB | 144 MB | 140 MB |
+
+The store is asked 300 times in the coordinator and 600 in the workers on an ordinary cold run, 300 on a warm one; 450
+of the 750 component answers the coordinator's pairing asks are closed and ask nothing. A cold run with an empty store
+traces each answer once (the coordinator before the fork, for template values typed by `ScopeValueTyper`, then the
+workers read what it wrote): 10.14 s before 8e, 10.92 s first, 10.23 s now. Counted on every run:
+`TracedShapeCostTest` (a closed form built in its factory, read in handlers and a render method, asks the trace
+nothing; a static factory's form, which the old engine leaves open, asks it once).
+
+**Persistence.** `TracedFormShapes` keeps each answer — `shapeOf(class, path)` and `handlerParam(class, method,
+index)`, the "no form there" answer included — in the shape store (`FormShapeCache::rememberValidated()`, key
+`TracedFormShapes::FORMAT_VERSION` and the question; the version directory carries the switch and the code). An entry
+is valid while every file the trace and the value resolution read — first-party and vendor — has its recorded content,
+every class a read first-party file names in a `new`, a static call, a constant or property fetch or an `instanceof` and
+the reflection did not know is still absent, and each recorded contributor fingerprint is unchanged; its value is the
+answer's shape (`TypeCanonicalizer::canonicalizeShape()`, fresh and stored alike) with what a reader depends on (the
+first-party read files, what the value resolution recorded, the absent classes), replayed into the reader's frame
+whichever answer is taken. The value is a function of the key and those dependencies only, never of the process that
+computed it: an answer computed while a question re-entering itself was cut short is not stored.
+`TracedShapeInvalidationTest` pins an edit of a traced file with the store kept and the result cache gone, with both
+kept and with both gone, and that the coordinator alone (`--debug`), forked workers and spawned workers store
+byte-identical entries.
 
 ## Which answer a read takes
 
@@ -2305,8 +2333,14 @@ store's dependency map and the result cache's source keys (`FormsValueExtension`
 (`TracedShapeInvalidationTest`: a body edit of a trait, a static factory, a parent's helper or a generated factory's
 product re-analyses the reader and moves its shape, a comment edit re-analyses the edited file only; without the
 recording the settled state is stale). The store's version directory carries the switch, `latte.firstPartyPaths` and
-`earlyTerminatingMethodCalls` (`FormShapeCache`, `AnalysedPathsIdentityTest`). Traced answers are kept per process only;
-a selected one persists in the store like any other answer. `forms.internals.tracedShapes` (on) switches it off.
+`earlyTerminatingMethodCalls` (`FormShapeCache`, `AnalysedPathsIdentityTest`); the traced answers persist in it
+([above](#the-forms-domain-on-the-tracing-core)). `forms.internals.tracedShapes` (on) switches it off.
+
+**Only open answers ask the trace.** A closed indexed shape — no unknown reason on either axis, in the shape and in
+every container and replicator in it — is the answer without a trace (`ShapeSelection`, `ShapeSelectionTest`): the trace
+could only narrow a value type of a name both hold or contradict it, and no parity site does either (every site taking
+the traced shape or the contradicting join has an indexed shape that is open somewhere, or none). Where the old engine
+closes a shape wrongly, the trace no longer corrects it.
 
 **The rule** (`Forms\Shapes\ShapePrecision`, `ShapePrecisionTest`), per (class, path) answer, not per read: the traced
 shape is taken when it is more precise than the indexed one — its class the same or a subclass, every name the indexed
@@ -2326,9 +2360,38 @@ and every other case keep the indexed shape, and the indexed shape is the answer
 subclasses, its hooks have no body); reads inside the method building a local form (the in-file walk: `ExistenceCheck`
 EC-21–24 and `AliasedFormOpen` keep their pins), and bare receivers (`$owner['form']` of a parameter, which neither
 engine resolves); everything the parity pins under "traced does not know". The projection holds a name held as children
-of several kinds (a container on one path, a control on another) as possibly present per kind. A name a shape holds on
-some paths only is `possiblyNoSuchComponent` where it is read (`FormShapeUnknownAccessRule`, ruling 2026-11-22), which
-the old engine's open shapes reported only for being open.
+of several kinds (a container on one path, a control on another) as possibly present per kind.
+
+**A name held on some paths only, at the read.** It is `possiblyNoSuchComponent` where it is read
+(`FormShapeUnknownAccessRule`, ruling 2026-11-22), which the old engine's open shapes reported only for being open. A
+shape is the form's on every path, not at the read, so the rule also asks the read's own code
+(`Forms\Rule\ReadPoint`, `InferenceReadPointRuleTest`), reading the statements that certainly ran before the read —
+the statement lists enclosing it (function body, branch arm, loop or closure body) and in each the statements before
+the one holding it, nothing inside an earlier branch:
+
+- an add of the name on the read's receiver among them proves it (`if ($c) { $form->addText('x'); $form['x']; }`), also
+  through the variable holding the container (`$box = $form->addContainer('box'); … $box->addText('x'); …
+  $form['box']['x']`), unless a variable of the receiver is written or a child unset or removed in between; a closure
+  runs after it was created, so an add before its creation proves a read inside it of a by-value capture the closure
+  does not write, and a closure handed to the add of the name itself (a replicator's row factory reading the
+  replicator) runs only once the add did; components are taken as not removed in between, as the shapes take them
+  (ruling 2026-11-23);
+- `isset()`/`getComponent($name, false) !== null` of the read a variable is an alias of guards it (`$edit =
+  $form['inline_edit']` written once, before the read, from a read on `$this` or on a variable the function never
+  writes, inside `isset($form['inline_edit']['submit'])`);
+- the `getComponent($name, false)` guard is looked up in both spellings PHPStan keys it by: `false` is `\false` outside a
+  namespace, which is how a compiled template spells it, so `{if $form->getComponent('x', false) !== null}` guards
+  `{$form['x']}` as `{ifset $form['x']}` does.
+
+A condition correlated with the one the name was added under (`if ($this->isSk) { $form->addSelect('sk') }` read under
+`if ($this->isSk)`, a template flag) is not read: such a read stays possible (ruling "conditional means maybe"; open for
+the owner in [follow-ups](follow-ups.md#forms)).
+
+The in-file walk keeps what was added through a variable holding a container when the variable is rebound
+(`$reporting = $form->addContainer('reporting'); … $reporting = $values['reporting']`): the container is read through its
+parent, so the rebind lets go of it, and an add through the variable after a rebind, on some paths or on all, opens the
+container instead (`WalkContext::isHolder()`, `HolderRebindKeepsAdds`). It used to reset the container to an open, empty
+one, which made everything added before possibly missing.
 
 # Maintainer traps
 
