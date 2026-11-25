@@ -289,7 +289,8 @@ counting as declaring anything), and only a candidate is reflected:
 - an object that may be of C handed to code the index does not read: a constructor, method or function outside
   first-party code and outside nette/* whose parameter accepts C, a call it cannot resolve (a dynamic call, a method a
   class does not declare), and nette/application's form constructor, which adds the form to the container it is
-  given under the name it is given (`new Form($this, 'name')`). PHP's own functions and classes add nothing, but a
+  given under the name it is given (`new Form($this, 'name')`). Code of an installed package that does not relate to
+  the component model takes nothing either (ruling 2026-11-25, [below](#packages-that-cannot-work-with-components)). PHP's own functions and classes add nothing, but a
   closure bound to the object (`Closure`) and the reflection methods that may run any code or write the object
   count as handing it: `invoke()`, `invokeArgs()`, `getClosure()`, `newInstance()`, `newInstanceArgs()`,
   `setValue()`, `setRawValue()` and anything of lazy objects; `setValue()` may write a container's children storage
@@ -432,6 +433,21 @@ code doing that gets a false "does not exist" and must type the value. Both tier
 Pinned in both tiers by `TypedAddsParityTest` (`Doubles/Component/TypedAdds`) and `ComponentAddsReasonsSpawnTest`. A
 value reassigned in a loop of calls keeps at most 16 origins (`ComponentAddExtractor::MAX_ORIGINS`), beyond which it is
 unknown: the facts of the library's own `src/` were 183 MB before, 2.3 MB after.
+
+#### Packages that cannot work with components
+
+`Support\ComponentModelPackages` reads the analysed project's `vendor/composer/installed.json` (the install listing
+this extension, as `ProjectInstalledVersions` finds it) once per process: a package relates to the component model
+where it, or a package replacing or providing it (a monorepo's subpackage), names `nette/component-model` in
+`require`, `require-dev` or `conflict`, or reaches it over `require` transitively. A file belongs to the installed
+package whose install path holds it (the deepest one). A constructor, method, `__call()` or function declared in a
+file of a package that does not relate runs no code the judgement counts, and an ancestor or trait there is no reason
+of its own; the root package, a file of no package and PHP's own code are not judged by it. Both tiers apply it, as
+both ask `callees()`. On the library's dev vendor `nette/application`, `nette/forms` and `nette/component-model`
+relate, `nette/utils`, `nette/di`, `nette/http`, `latte/latte` (its conflict names nette/application, not the
+component model), `phpunit/phpunit` and `nikic/php-parser` do not (`ComponentModelPackagesTest`). Every worker's facts
+depend on the relation (`ComponentAddsValueExtension`, a digest of the packages that do not relate), so a
+`composer update` changing it re-analyses them.
 
 #### Soundness
 

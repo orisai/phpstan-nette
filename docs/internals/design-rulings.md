@@ -435,6 +435,21 @@ The owner's answers of 2026-11-24 on judging what first-party code may add to a 
   chosen; [component.md](component.md#untyped-values-outside-components-ruling-2026-11-24)). An add through a value the
   analysis has no reason to connect with components gets a false "does not exist", and the fix is to type the value.
 
+## Outside adds, refined
+
+The owner's answers of 2026-11-25 on the reasons left on a consumer application. Each is an assumption a certain
+finding relies on, a deliberate trade-off.
+
+- **A package that does not relate to the component model adds nothing.** In the owner's words: "package that does
+  not depend on component-model likely won't work with components. This should be based on require, require-dev,
+  conflicts, monorepo subpackages and indirect dependencies (direct dependency on nette/application is indirect
+  dependency on nette/component-model)." A package relates where it, or a package that replaces or provides it,
+  names `nette/component-model` in `require`, `require-dev` or `conflict`, or reaches it transitively over `require`;
+  the relation is read from the analysed project's installed metadata, once per run. Code of a package that does not
+  relate is no possible adder, and handing a value to it opens nothing. PHP's own code, code of no installed package
+  and first-party code keep the other rules. The trade-off: a package working with components through a dependency it
+  does not declare (a callback it is handed, reflection) is not seen, and its add gets a false "does not exist".
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

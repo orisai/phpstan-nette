@@ -1,0 +1,32 @@
+{
+	"packages": [
+		{
+			"name": "acme/unrelated",
+			"require": {"php": ">=7.4", "nette/utils": "^4.0"},
+			"install-path": "../../../../Doubles/Component/Adds/Packages/Unrelated"
+		},
+		{
+			"name": "acme/related",
+			"require": {"acme/grid": "^1.0"},
+			"install-path": "../../../../Doubles/Component/Adds/Packages/Related"
+		},
+		{
+			"name": "acme/grid-monorepo",
+			"replace": {"acme/grid": "self.version"},
+			"require": {"nette/application": "^3.1"}
+		},
+		{
+			"name": "nette/application",
+			"require": {"nette/component-model": "^3.0"}
+		},
+		{
+			"name": "nette/component-model",
+			"require": {"nette/utils": "^4.0"}
+		},
+		{
+			"name": "nette/utils"
+		}
+	],
+	"dev": true,
+	"dev-package-names": []
+}

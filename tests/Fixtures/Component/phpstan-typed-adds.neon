@@ -10,3 +10,7 @@ parameters:
 
 includes:
 	- ../../../extension.neon
+
+services:
+	orisai.nette.componentModelPackages:
+		factory: Tests\OriPhpstan\Nette\Doubles\Component\Adds\Packages\FixturePackages::create()

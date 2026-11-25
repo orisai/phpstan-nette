@@ -103,6 +103,7 @@ final class TypedAddsCollector implements Collector
 		}
 
 		$file = $scope->getFile();
+		$scope->trackValueDependency(ComponentAddsValueExtension::class, ComponentAddsValueExtension::PACKAGES);
 		[$adds, $declarations, $sites, $widening] = $this->extracted($file, $node);
 		$local = $this->local ??= $this->adds->local();
 		$kept = [];

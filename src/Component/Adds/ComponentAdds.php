@@ -7,6 +7,7 @@ use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
+use OriPhpstan\Nette\Support\ComponentModelPackages;
 use OriPhpstan\Nette\Support\PackageType;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\OutOfClassScope;
@@ -115,6 +116,8 @@ final class ComponentAdds implements ChildAdds
 
 	private bool $project;
 
+	private ComponentModelPackages $packages;
+
 	private ?DeclaredHierarchy $hierarchy = null;
 
 	/** @var array<int, FileFacts> */
@@ -177,10 +180,12 @@ final class ComponentAdds implements ChildAdds
 		PackageType $packageType,
 		array $firstPartyPaths,
 		array $analysedPaths,
-		string $projectRoot
+		string $projectRoot,
+		ComponentModelPackages $packages
 	)
 	{
 		$this->project = $packageType->get() === PackageType::PROJECT;
+		$this->packages = $packages;
 		$this->source = $index;
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
@@ -772,7 +777,10 @@ final class ComponentAdds implements ChildAdds
 		$ancestors = [];
 		foreach (array_merge($class->getParents(), array_values($class->getTraits(true))) as $ancestor) {
 			$file = $ancestor->getFileName();
-			if (($file === null || !$this->isFirstParty($file)) && strncmp($ancestor->getName(), 'Nette\\', 6) !== 0) {
+			if (
+				($file === null || (!$this->isFirstParty($file) && $this->packages->mayAdd($file)))
+				&& strncmp($ancestor->getName(), 'Nette\\', 6) !== 0
+			) {
 				$ancestors[] = $ancestor->getName();
 			}
 		}
@@ -958,7 +966,10 @@ final class ComponentAdds implements ChildAdds
 		$found = [];
 		foreach (array_merge($class->getParents(), array_values($class->getTraits(true))) as $ancestor) {
 			$file = $ancestor->getFileName();
-			if (($file === null || !$this->isFirstParty($file)) && strncmp($ancestor->getName(), 'Nette\\', 6) !== 0) {
+			if (
+				($file === null || (!$this->isFirstParty($file) && $this->packages->mayAdd($file)))
+				&& strncmp($ancestor->getName(), 'Nette\\', 6) !== 0
+			) {
 				$reasons[] = sprintf('it extends %s, which the analysis does not read', $ancestor->getName());
 				$found[] = [$reasons[count($reasons) - 1], null];
 			}
@@ -2376,7 +2387,7 @@ final class ComponentAdds implements ChildAdds
 
 		$file = $constructor->getFileName();
 		if (
-			($file !== false && $this->isFirstParty($file))
+			($file !== false && ($this->isFirstParty($file) || !$this->packages->mayAdd($file)))
 			|| self::addsNothing($declaring)
 			|| ($constructor->isInternal() && !self::runsCode($declaring, '__construct'))
 		) {
@@ -2401,8 +2412,13 @@ final class ComponentAdds implements ChildAdds
 		$class = $this->reflectionProvider->getClass($className);
 		$native = $class->getNativeReflection();
 		if (!$native->hasMethod($method)) {
-			return $native->hasMethod('__call')
-				&& self::addsNothing(self::declarer($native->getMethod('__call')))
+			$call = $native->hasMethod('__call') ? $native->getMethod('__call') : null;
+			$callFile = $call === null ? false : $call->getFileName();
+
+			return $call !== null
+				&& (self::addsNothing(self::declarer($call)) || ($callFile !== false && !$this->packages->mayAdd(
+					$callFile,
+				)))
 				? []
 				: [[sprintf('%s::%s()', $className, $method), null]];
 		}
@@ -2411,7 +2427,7 @@ final class ComponentAdds implements ChildAdds
 		$declaring = self::declarer($reflection);
 		$file = $reflection->getFileName();
 		if (
-			($file !== false && $this->isFirstParty($file))
+			($file !== false && ($this->isFirstParty($file) || !$this->packages->mayAdd($file)))
 			|| self::addsNothing($declaring)
 			|| ($reflection->isInternal() && !self::runsCode($declaring, $reflection->getName()))
 		) {
@@ -2437,7 +2453,10 @@ final class ComponentAdds implements ChildAdds
 
 			$function = $this->reflectionProvider->getFunction($node, null);
 			$file = $function->getFileName();
-			if ($function->isBuiltin() || ($file !== null && $this->isFirstParty($file))) {
+			if (
+				$function->isBuiltin()
+				|| ($file !== null && ($this->isFirstParty($file) || !$this->packages->mayAdd($file)))
+			) {
 				return [];
 			}
 

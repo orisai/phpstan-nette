@@ -87,8 +87,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the reading file; an untyped value outside component context (an untyped parameter included) is no container, a
   call on an untyped receiver
   counts only where the class has the method, a call runs what the class PHPStan types its receiver as declares,
-  reading a property or describing an object through reflection adds nothing, and nor do nette/* magic methods and
-  the library's own runtime models
+  reading a property or describing an object through reflection adds nothing, and nor do nette/* magic methods,
+  the library's own runtime models and code of a package that does not depend on nette/component-model
 - Components: a direct call of a `createComponent<Name>()` factory, which creates a component its container does not
   hold while a read of the component creates another one, is reported (`orisai.nette.component.directFactoryCall`);
   the attachment trace keeps the object such a call returns apart from the one a later read creates
