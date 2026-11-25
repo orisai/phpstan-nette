@@ -1,0 +1,95 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Parity;
+
+use Nette\Forms\Container;
+use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
+use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use PhpParser\Node;
+use PHPStan\Analyser\Scope;
+use PHPStan\Node\InClassMethodNode;
+use PHPStan\Rules\IdentifierRuleError;
+use PHPStan\Rules\Rule;
+use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\Type\ObjectType;
+use function lcfirst;
+use function str_replace;
+use function strlen;
+use function strncmp;
+use function substr;
+
+/**
+ * Reports, for every form builder (`createComponent<Name>()`) and every method parameter a form is handed, the shape
+ * the old engine gives against the traced one, for FormShapeParityTest.
+ *
+ * @implements Rule<InClassMethodNode>
+ */
+final class FormShapeParityRule implements Rule
+{
+
+	public const PREFIX = 'FORMPARITY';
+
+	private IndexShapeResolver $old;
+
+	private FormShapes $traced;
+
+	public function __construct(IndexShapeResolver $old, FormShapes $traced)
+	{
+		$this->old = $old;
+		$this->traced = $traced;
+	}
+
+	public function getNodeType(): string
+	{
+		return InClassMethodNode::class;
+	}
+
+	public function processNode(Node $node, Scope $scope): array
+	{
+		$class = $scope->getClassReflection();
+		if ($class === null || $class->isAnonymous()) {
+			return [];
+		}
+
+		$method = $node->getMethodReflection()->getName();
+		$owner = $class->getName();
+		$this->old->bindScope($scope);
+		$errors = [];
+		if (strncmp($method, 'createComponent', 15) === 0 && strlen($method) > 15) {
+			$name = lcfirst(substr($method, 15));
+			$old = $this->old->classComponentShape($owner, $name);
+			$new = $this->traced->shapeOf($owner, $name);
+			if ($old !== null || $new !== null) {
+				$errors[] = $this->line('builder', $method, $old, $new === null ? null : $new->getShape());
+			}
+		}
+
+		foreach ($node->getMethodReflection()->getVariants()[0]->getParameters() as $index => $parameter) {
+			if (!(new ObjectType(Container::class))->isSuperTypeOf($parameter->getType())->yes()) {
+				continue;
+			}
+
+			$old = $this->old->resolveMethodParam($owner, $method, $index);
+			$new = $this->traced->handlerParam($owner, $method, $index);
+			if ($old !== null || $new !== null) {
+				$errors[] = $this->line('handler#' . $index, $method, $old, $new === null ? null : $new->getShape());
+			}
+		}
+
+		return $errors;
+	}
+
+	private function line(string $kind, string $method, ?FormShape $old, ?FormShape $new): IdentifierRuleError
+	{
+		return RuleErrorBuilder::message(
+			self::PREFIX . '|' . $kind . '|' . $method . '|' . self::described($old) . '|' . self::described($new),
+		)->identifier('tests.formParity')->build();
+	}
+
+	private static function described(?FormShape $shape): string
+	{
+		return $shape === null ? '-' : str_replace('|', '¦', ParityShapes::describe($shape));
+	}
+
+}
