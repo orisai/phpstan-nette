@@ -68,6 +68,7 @@ final class TypedAddsParityTest extends RuleTestCase
 		$presenter = TypedAddsPresenter::class;
 		$component = IComponent::class;
 		$unread = ', which the analysis does not read';
+		$related = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\Packages\\Related\\RelatedStore::store()';
 		$narrowed = "$control::handNarrowed() hands it to $sheet$unread";
 		$this->analyse($files, [
 			["removed: $control::attachTo() adds it at TypedAddsControl.php "
@@ -87,6 +88,7 @@ final class TypedAddsParityTest extends RuleTestCase
 			["syntactic: $control::handChild() hands it to $sheet$unread", -1],
 			["syntactic: $narrowed", -1],
 			["syntactic: $control::handleRemove() hands it to $sheet$unread", -1],
+			["syntactic: $handler::packaged() hands it to $related$unread", -1],
 			["syntactic: $handler::narrowedReceiver() hands it to $component::setOption()$unread", -1],
 			["syntactic: $handler::reflected() hands it to ReflectionProperty::setValue()$unread", -1],
 			["syntactic: $handler::serviceChain() hands it to an object the analysis cannot type$unread", -1],

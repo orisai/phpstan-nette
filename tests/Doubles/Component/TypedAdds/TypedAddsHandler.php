@@ -11,6 +11,8 @@ use Nette\Utils\Html;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use ReflectionClass;
 use ReflectionProperty;
+use Tests\OriPhpstan\Nette\Doubles\Component\Adds\Packages\Related\RelatedStore;
+use Tests\OriPhpstan\Nette\Doubles\Component\Adds\Packages\Unrelated\UnrelatedStore;
 use Tests\OriPhpstan\Nette\Doubles\Component\Adds\VendorEvents;
 use Tests\OriPhpstan\Nette\Doubles\Component\Adds\VendorSheet;
 use function is_string;
@@ -75,6 +77,12 @@ final class TypedAddsHandler
 		Html::el('a')->title($presenter);
 		(new VendorEvents())->onDone($presenter);
 		Helpers::formField($presenter);
+	}
+
+	public function packaged(TypedAddsPresenter $presenter, UnrelatedStore $unrelated, RelatedStore $related): void
+	{
+		$unrelated->store($presenter);
+		$related->store($presenter);
 	}
 
 	public function narrowedReceiver(TypedAddsPresenter $presenter, IComponent $select): void

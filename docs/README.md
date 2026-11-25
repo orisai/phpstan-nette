@@ -1372,6 +1372,11 @@ method name — makes an unguarded literal read possibly missing (`possiblyNoSuc
 | `getComponents()` with a recursive flag or a filter type (nette/component-model 4 throws) | `orisai.nette.component.getComponentsArguments`, `orisai.nette.component.possiblyGetComponentsArguments` | use `getComponentTree()`; `component.enabled` |
 | A direct call of a `createComponent<Name>()` factory (`$this->createComponentGrid()`, a callable of it) | `orisai.nette.component.directFactoryCall` | the container does not hold what it creates, and reading the component creates another one; read it (`$this['grid']`) instead; not reported for `parent::` in an override of the same factory, inside `createComponent()`, or where the result is added explicitly (`$this['grid'] = …`, `addComponent()`, `offsetSet()`); `component.enabled` |
 
+What may add a child to an object of a class is every add, hand-over and subclass factory of your code, judged under
+these assumptions, each a deliberate trade-off: code of an installed package that does not depend on
+`nette/component-model` (through `require`, `require-dev` or `conflict`, directly or over `require`, a monorepo's
+subpackage included) does not work with components, so handing a component to it adds nothing.
+
 Whether a component is attached is traced along the paths of the method holding the call, into the methods,
 classes and files it calls — the component's own methods and constructor included, vendor code too — so a component
 attached by a helper of another file is not reported, and one a helper only reads still is. A call the analysis

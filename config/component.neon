@@ -136,7 +136,15 @@ services:
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			analysedPaths: %paths%
 			projectRoot: %currentWorkingDirectory%
+			packages: @orisai.nette.componentModelPackages
 		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Component\Adds\ComponentAddsValueExtension
+		arguments:
+			packages: @orisai.nette.componentModelPackages
+		tags:
+			- phpstan.resultCacheValueExtension
 
 	# The reads whose answer depends on what first-party code may add, judged at the end of the run over the facts of
 	# every file (docs/internals/component.md).
