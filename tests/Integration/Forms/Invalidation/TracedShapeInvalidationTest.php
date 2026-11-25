@@ -109,9 +109,19 @@ final class TracedShapeInvalidationTest extends FormsInvalidationMatrixCase
 
 	private function buildingSource(string $body = "\t\t\$form->addText('fromTrait');\n"): string
 	{
-		return <<<PHP
-Form$body
-		return \$form;
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+trait TracedBuilding
+{
+
+	protected function buildInTrait(): \Nette\Application\UI\Form
+	{
+		$form = new \Nette\Application\UI\Form();
+
+PHP . $body . <<<'PHP'
+
+		return $form;
 	}
 
 }
@@ -121,9 +131,19 @@ PHP;
 
 	private function makerSource(string $body = "\t\t\$form->addText('fromStatic');\n"): string
 	{
-		return <<<PHP
-Form$body
-		return \$form;
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class TracedMaker
+{
+
+	public static function make(): \Nette\Application\UI\Form
+	{
+		$form = new \Nette\Application\UI\Form();
+
+PHP . $body . <<<'PHP'
+
+		return $form;
 	}
 
 }
