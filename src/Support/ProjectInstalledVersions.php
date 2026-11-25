@@ -24,6 +24,8 @@ final class ProjectInstalledVersions
 
 	private ?string $rootType;
 
+	private ?string $rootInstallPath;
+
 	/** @var array<string, string>|null */
 	private ?array $packageRoots = null;
 
@@ -32,11 +34,17 @@ final class ProjectInstalledVersions
 	/**
 	 * @param array<string, array<string, mixed>> $versions
 	 */
-	private function __construct(array $versions, ?string $rootPackage, ?string $rootType = null)
+	private function __construct(
+		array $versions,
+		?string $rootPackage,
+		?string $rootType = null,
+		?string $rootInstallPath = null
+	)
 	{
 		$this->versions = $versions;
 		$this->rootPackage = $rootPackage;
 		$this->rootType = $rootType;
+		$this->rootInstallPath = $rootInstallPath;
 	}
 
 	public static function get(): self
@@ -53,11 +61,14 @@ final class ProjectInstalledVersions
 			if (isset($install['versions'][self::PACKAGE])) {
 				$rootPackage = $install['root']['name'] ?? null;
 				$rootType = $install['root']['type'] ?? null;
+				$rootPath = $install['root']['install_path'] ?? null;
+				$rootReal = is_string($rootPath) ? realpath($rootPath) : false;
 
 				return new self(
 					$install['versions'],
 					is_string($rootPackage) ? $rootPackage : null,
 					is_string($rootType) ? $rootType : null,
+					$rootReal === false ? null : $rootReal,
 				);
 			}
 		}
@@ -69,6 +80,12 @@ final class ProjectInstalledVersions
 	public function getRootType(): ?string
 	{
 		return $this->rootType;
+	}
+
+	// The directory of the root composer.json, null when the install does not name it.
+	public function getRootInstallPath(): ?string
+	{
+		return $this->rootInstallPath;
 	}
 
 	public function getVersion(string $package): ?string

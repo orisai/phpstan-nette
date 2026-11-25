@@ -21,7 +21,7 @@ use function sprintf;
  *         catalogs: list<string>,
  *         internals: array{indexShadowCompare: bool, tracedShapes: bool},
  *     },
- *     component: array{enabled: bool},
+ *     component: array{enabled: bool, adds: array{fromTests: bool|null, testPaths: list<string>|null}},
  *     latte: array{
  *         enabled: bool,
  *         narrowing: array{enabled: bool, storePath: string},
@@ -74,6 +74,10 @@ final class Configuration
 			])->required(),
 			'component' => Expect::structure([
 				'enabled' => Expect::bool()->required(),
+				'adds' => Expect::structure([
+					'fromTests' => Expect::bool()->nullable()->required(),
+					'testPaths' => Expect::listOf(Expect::string()->required())->nullable()->required(),
+				])->required(),
 			])->required(),
 			'latte' => Expect::structure([
 				'enabled' => Expect::bool()->required(),

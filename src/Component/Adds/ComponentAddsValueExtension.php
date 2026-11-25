@@ -4,8 +4,14 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use OriPhpstan\Nette\Support\ComponentModelPackages;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
+use function rtrim;
+use function strlen;
+use function strncmp;
+use function substr;
+use const DIRECTORY_SEPARATOR;
 
-// What the facts a worker resolves depend on beside the files: which installed packages relate to the component model.
+// What the facts a worker resolves depend on beside the files: which installed packages relate to the component model
+// (PACKAGES), and for a file whether it is test code whose adds do not count (its path).
 final class ComponentAddsValueExtension implements ResultCacheValueExtension
 {
 
@@ -13,24 +19,47 @@ final class ComponentAddsValueExtension implements ResultCacheValueExtension
 
 	private ComponentModelPackages $packages;
 
-	public function __construct(ComponentModelPackages $packages)
+	private TestCode $testCode;
+
+	private string $projectRoot;
+
+	public function __construct(ComponentModelPackages $packages, TestCode $testCode, string $projectRoot)
 	{
 		$this->packages = $packages;
+		$this->testCode = $testCode;
+		$this->projectRoot = rtrim($projectRoot, '/\\') . DIRECTORY_SEPARATOR;
 	}
 
 	public function getValue(string $key): string
 	{
-		return $this->packages->digest();
+		if ($key === self::PACKAGES) {
+			return $this->packages->digest();
+		}
+
+		return $this->testCode->isExcluded($key) ? 'test' : '';
 	}
 
 	public function keyToResultCache(string $key): string
 	{
-		return $key;
+		return $key !== self::PACKAGES && strncmp($key, $this->projectRoot, strlen($this->projectRoot)) === 0
+			? substr($key, strlen($this->projectRoot))
+			: $key;
 	}
 
 	public function keyFromResultCache(string $storedKey): string
 	{
-		return $storedKey;
+		if (
+			$storedKey === self::PACKAGES
+			|| $storedKey === ''
+			|| $storedKey[0] === '/'
+			|| $storedKey[0] === '\\'
+			|| strncmp($storedKey, 'phar://', 7) === 0
+			|| substr($storedKey, 1, 1) === ':'
+		) {
+			return $storedKey;
+		}
+
+		return $this->projectRoot . $storedKey;
 	}
 
 }
