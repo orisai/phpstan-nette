@@ -43,6 +43,12 @@ services:
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
+	# Marks the child reads inside a try with the classes its catches catch, which guard a possibly missing child.
+	-
+		class: OriPhpstan\Nette\Component\Shape\CaughtReadNodeVisitor
+		tags:
+			- phpstan.parser.richParserNodeVisitor
+
 	# The component attachment domain on the tracing core: what each parent accessor call may find its receiver
 	# attached to, traced across methods, classes and files (docs/internals/component.md).
 	orisai.nette.component.attachmentTracer:

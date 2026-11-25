@@ -19,6 +19,8 @@ final class ExistencePendingJudgement implements PendingJudgement
 
 	public const READ = 'read';
 
+	public const CAUGHT_READ = 'caught read';
+
 	public const DUMP = 'dump';
 
 	private ChildExistence $existence;
@@ -65,8 +67,8 @@ final class ExistencePendingJudgement implements PendingJudgement
 			}
 
 			[$presence, $reasons] = ChildExistence::joined($answers);
-			$error = $kind === self::READ
-				? ExistenceVerdict::read($name, $owner, $presence, $reasons, $file, $line)
+			$error = $kind === self::READ || $kind === self::CAUGHT_READ
+				? ExistenceVerdict::read($name, $owner, $presence, $reasons, $kind === self::CAUGHT_READ, $file, $line)
 				: ExistenceVerdict::check($name, $owner, $kind, $presence, $reasons, $file, $line);
 			if ($error !== null) {
 				$errors[] = $error;

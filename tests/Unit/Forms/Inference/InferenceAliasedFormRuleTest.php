@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 
@@ -20,6 +21,7 @@ final class InferenceAliasedFormRuleTest extends InferenceRuleTest
 			TestGuard::of(self::getContainer()),
 			true,
 			self::getContainer()->getByType(ContainerModel::class),
+			self::getContainer()->getByType(ReflectionProvider::class),
 		);
 	}
 

@@ -27,6 +27,7 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -52,11 +53,19 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 
 	private ContainerModel $model;
 
-	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
+	private ReflectionProvider $reflectionProvider;
+
+	public function __construct(
+		ConfigurationGuard $guard,
+		bool $enabled,
+		ContainerModel $model,
+		ReflectionProvider $reflectionProvider
+	)
 	{
 		$guard->validate();
 		$this->enabled = $enabled;
 		$this->model = $model;
+		$this->reflectionProvider = $reflectionProvider;
 	}
 
 	public function getNodeType(): string
@@ -315,12 +324,14 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	): array
 	{
 		$slots = $shape->getSlots();
+		// A read inside a try catching what a missing component throws handles a possibly missing one.
+		$caught = !$isValues && ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
 		if (
 			!$isValues
 			&& self::presence($shape, $name) === Certainty::MAYBE
 			&& !($displayName === $name && $this->addedBefore($node, $name, $scope))
 		) {
-			return [
+			return $caught ? [] : [
 				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
 					->identifier('orisai.nette.component.possiblyNoSuchComponent')
 					->tip(
@@ -371,7 +382,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		// A shape open because components are added dynamically, or because fields were lost, may hold the name: an
 		// explicit read of it is possibly missing (design ruling of 2026-11-23).
 		if ($shape->getUnknown()->hasUnknown() || $shape->getUnknown()->hasNameUnknown()) {
-			return [
+			return $caught ? [] : [
 				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
 					->identifier('orisai.nette.component.possiblyNoSuchComponent')
 					->tip(

@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 
@@ -22,6 +23,7 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 			TestGuard::of(self::getContainer()),
 			true,
 			self::getContainer()->getByType(ContainerModel::class),
+			self::getContainer()->getByType(ReflectionProvider::class),
 		);
 	}
 
@@ -35,6 +37,24 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 				["Form component 'rows' may not exist.", 56, self::SOME_PATHS],
 				["Form component 'submit' may not exist.", 93, self::SOME_PATHS],
 				["Form component 'submit' may not exist.", 97, self::SOME_PATHS],
+			],
+		);
+	}
+
+	public function testAReadInsideATryCatchingWhatAMissingComponentThrows(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/CaughtReads.php'],
+			[
+				["Form component 'sometimes' may not exist.", 37, self::SOME_PATHS],
+				["Form component 'sometimes' may not exist.", 39, self::SOME_PATHS],
+				["Form component 'nope' does not exist.", 43, null],
+				["Form component 'sometimes' may not exist.", 48, self::SOME_PATHS],
+				[
+					"Form component 'any' may not exist.",
+					67,
+					'The form shape is open. Form shape opened by: dynamic_name. Check it with isset() or getComponent($name, false) first.',
+				],
 			],
 		);
 	}

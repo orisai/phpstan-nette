@@ -191,8 +191,9 @@ like friends in C++ ([design ruling](design-rulings.md#component-access) of 2026
 A literal name on a shape the analysis could not close (names from data, a dynamic method name, any reason that loses
 fields, a component added under a name the analysis cannot read) is `possiblyNoSuchComponent` wherever the form is
 read — the builder, handlers, other methods — unless an `isset()`, `getComponent('x', false) !== null`, an early return
-or `??` guards it (`Component\Shape\ExistenceGuard`, shared with the component tree's rule); on a closed shape it is
-`noSuchComponent`. A receiver typed by its class alone — an event handler's `Form $form`, `$form = $this['form']` in a
+or `??` guards it (`Component\Shape\ExistenceGuard`, shared with the component tree's rule), as does a `try` catching
+`Nette\InvalidArgumentException` or a supertype ([component.md](component.md#guards), ruling 2026-11-26), which also
+guards a name held on some paths only; on a closed shape it is `noSuchComponent`, inside such a `try` too. A receiver typed by its class alone — an event handler's `Form $form`, `$form = $this['form']` in a
 signal — is judged against the shape `ContainerModel::resolveFormShapeFromExpression()` resolves for it (a variable
 through its last assignment before the read); where nothing resolves, nothing is judged.
 

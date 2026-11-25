@@ -65,6 +65,7 @@ final class TemplateComponentReadsTest extends LatteInvalidationMatrixCase
 	}
 
 	// `$presenter` is the renderer where it is a presenter: a template every presenter renders reads the children of each.
+	// A read inside {try} is guarded where it may succeed and reported where it never can.
 	public function testAPresenterReadOfASharedTemplateIsJudgedPerPresenter(): void
 	{
 		$this->assertScenario(
@@ -83,12 +84,16 @@ final class TemplateComponentReadsTest extends LatteInvalidationMatrixCase
 {do \PHPStan\dumpType($presenter['crumbs'])}
 {if $presenter['bar']->getName()}{/if}
 {ifset $presenter['bar']}{control bar}{/ifset}
+{try}{$presenter['bar']->getName()}{control bar}{/try}
+{try}{control nope}{/try}
 
 LATTE);
 			},
 			[
 				'page.latte:1 :: phpstan.dumpType :: Dumped type: ScratchChild',
 				"page.latte:2 :: orisai.nette.component.possiblyNoSuchComponent :: Component 'bar' may not exist on "
+					. 'ScratchBasePresenter.',
+				"page.latte:5 :: orisai.nette.component.noSuchComponent :: Component 'nope' does not exist on "
 					. 'ScratchBasePresenter.',
 			],
 		);

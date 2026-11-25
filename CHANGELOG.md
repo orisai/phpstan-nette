@@ -78,8 +78,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a dynamic name), certain on a class no first-party code can add the child to (every add, handing and subclass
   factory of the project indexed, counted only where its receiver or the value handed may be of the class by its
   type and a written value may be a component, a constructor's parameter being what the calls of the constructor pass, named in the tip where one may),
-  guarded by `isset()`, `offsetExists()` and a
-  checked `getComponent('x', false)`, and an `isset()` whose answer the tree proves (always with a factory, never on a
+  guarded by `isset()`, `offsetExists()`, a
+  checked `getComponent('x', false)` and, where it may exist, a `try` (`{try}` in a template) catching what a missing
+  component throws (`Nette\InvalidArgumentException` or a supertype), and an `isset()` whose answer the tree proves (always with a factory, never on a
   container the method creates or on a class nothing adds the child to); the existence
   findings of forms share the identifiers (`orisai.nette.component.noSuchComponent`,
   `orisai.nette.component.possiblyNoSuchComponent`, `orisai.nette.component.constantExistenceCheck`,
