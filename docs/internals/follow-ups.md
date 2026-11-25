@@ -208,7 +208,7 @@ Next, in order:
     not followed; a path of more than one name and an anonymous class keep the open answer;
   - *outside adds, the openers of a consumer application* (2026-11-25, classified offline from the collected data of a
     full run of 4df0945 against the rulings of 2026-11-25, [design rulings](design-rulings.md#outside-adds-refined)).
-    A presenter pair had 30 distinct reasons (31 with an unresolved one); the rulings remove 19 of them — packages
+    A presenter pair had 30 distinct reasons (31 with an unresolved one); the rulings remove 22 of them — packages
     that do not relate to the component model (Dibi's `query()`/`where()`, `PHP_IBAN\IBAN`), nette's data getters
     (`getHttpData()`, `getText()`, `$control->value`), a child read never a presenter (nine templates handing
     `$form['x']` to `FormRenderer::renderPair()`/`renderLabel()`, an add on a form child) and the seven of `tests/` —
@@ -224,8 +224,9 @@ Next, in order:
       setter returns the child, which the presenter rule does not see through), and a value of a nested `foreach`
       over `getValues()` handed to the grid's `saveSessionData()` whose deepest origin is past the six followed
       assignments (unknown, so counted in a component class).
-    For a control (`ProjectTestControl`) the presenter rule does not apply, so the ten template reasons on form children
-    stay as well. Proposals (not rulings): a call on a child returning `static` keeps the child's mark; a child of a
+    That leaves 9 (8 of 4df0945's and the closure the untyped-parameter rule counts). For a control
+    (`ProjectTestControl`, 27 reasons before) the presenter rule does not apply, so the nine template reasons on form
+    children stay as well: 17 are left. Proposals (not rulings): a call on a child returning `static` keeps the child's mark; a child of a
     form is never an `Application\UI\Control` that is no form part; a loop-carried origin cut by the depth limit takes
     the union of its other origins; a static call on a variable typed as a class resolves to that class's method.
   - *outside adds, the zero-reflection judgement on that application*: seven facts of one constructor calling methods
