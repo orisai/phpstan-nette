@@ -176,7 +176,17 @@ final class TracedFormShapes implements FormShapes
 				continue;
 			}
 
-			$form = $this->projection($hooks)->project($state, $registered, $reflection->getName());
+			$unknown = isset($registered[ValueId::UNKNOWN]);
+			unset($registered[ValueId::UNKNOWN]);
+			$form = $registered === []
+				? FormShape::empty(null)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN)
+				: $this->projection($hooks)->project($state, $registered, $reflection->getName());
+			if ($unknown && $registered !== []) {
+				$form = $form->joinBranch(
+					FormShape::empty($form->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
+				);
+			}
+
 			if ($factory === null) {
 				$form = $form->withNameReason(UnknownReason::REGISTERED_OUTSIDE_FACTORY);
 			}

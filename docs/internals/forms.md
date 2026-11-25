@@ -2227,7 +2227,8 @@ in shadow. Nothing reads them yet; every finding and type still comes from the e
   class holds at the component path after its constructor and a read of the path, `handlerParam(class, method, 0)` the
   form a method appended to `onSuccess`, `onSubmit`, `onError` or `onValidate` is given, joined over the methods of the
   class appending it (a method that is no component factory hands the form on: `REGISTERED_OUTSIDE_FACTORY`, a name
-  reason, and the return lets it out of sight). The answer (`ShapeAnswer`) is a `FormShape` with the first-party files
+  reason, and the return lets it out of sight; appended to an object the trace does not know, the handler is given a
+  form open with `UNRESOLVED_ORIGIN`). The answer (`ShapeAnswer`) is a `FormShape` with the first-party files
   it was read from. `Forms\Tracing\TracedFormShapes` traces per class as `TracedComponentChildren` does, keeps answers
   per process, guards re-entry, and is the DI service `orisai.nette.forms.tracedShapes` (not autowired, built only
   when asked). An owner that is no component container has no answer.

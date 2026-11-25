@@ -114,6 +114,27 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		self::assertNull($shapes->handlerParam(TracedOwner::class, 'createComponentStatic', 0));
 	}
 
+	// A handler appended to a form that may be an object the trace does not know is given a form whose fields may be any.
+	public function testAHandlerAppendedToAnUnknownObjectIsOpen(): void
+	{
+		$shapes = self::shapes();
+		$maybe = $shapes->handlerParam(TracedOwner::class, 'maybeKnownSucceeded', 0);
+		$unknown = $shapes->handlerParam(TracedOwner::class, 'unknownSucceeded', 0);
+		self::assertNotNull($maybe);
+		self::assertNotNull($unknown);
+		self::assertSame(
+			'{"class":"Nette\\\\Forms\\\\Form","open":["unresolved_origin"],"openNames":[],"mapped":null,"slots":{'
+			. '"known":{"value":"string","validated":"string","presence":"maybe","flags":"onever",'
+			. '"class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]}},'
+			. '"types":[],"containers":[],"replicators":[]}',
+			ParityShapes::describe($maybe->getShape()),
+		);
+		self::assertSame(
+			'{"class":null,"open":["unresolved_origin"],"openNames":[],"mapped":null,"slots":[],"types":[],"containers":[],"replicators":[]}',
+			ParityShapes::describe($unknown->getShape()),
+		);
+	}
+
 	private static function shapes(): FormShapes
 	{
 		$container = self::getContainer();
