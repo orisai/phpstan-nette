@@ -1,0 +1,97 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Shapes;
+
+use Nette\Forms\Controls\TextInput;
+use Nette\Forms\Form;
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
+use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
+use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
+use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
+use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
+use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
+use PHPStan\Testing\PHPStanTestCase;
+use PHPStan\Type\StringType;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+
+// The trace is asked only where the indexed shape leaves something open: never for a closed one, also through its
+// containers and replicators, and what a traced answer depends on reaches the reader whichever answer is taken.
+final class ShapeSelectionTest extends PHPStanTestCase
+{
+
+	use VersionGroupGate;
+
+	public function testTheTraceIsAskedOnlyWhereTheIndexedShapeIsOpen(): void
+	{
+		$traced = new class implements FormShapes {
+
+			/** @var list<string> */
+			private array $asked = [];
+
+			/**
+			 * @return list<string>
+			 */
+			public function getAsked(): array
+			{
+				return $this->asked;
+			}
+
+			public function shapeOf(string $ownerClass, string $path): ShapeAnswer
+			{
+				$this->asked[] = $path;
+
+				return new ShapeAnswer(null, [], ['/traced.php' => 'hash']);
+			}
+
+			public function handlerParam(string $class, string $method, int $index): ShapeAnswer
+			{
+				$this->asked[] = $method;
+
+				return new ShapeAnswer(null, [], []);
+			}
+
+		};
+		$recorder = new DependencyRecorder();
+		$selection = new ShapeSelection(true, $traced, self::createReflectionProvider(), $recorder);
+		$closed = FormShape::empty(Form::class)->withSlotsAndContainers([
+			'a' => new ComponentSlot('a', new StringType(), Certainty::HAPPENS, [], TextInput::class),
+			'b' => new ComponentSlot('b', new StringType(), Certainty::MAYBE, [], TextInput::class),
+		], []);
+		$open = $closed->withUnknownReason(UnknownReason::REBIND_UNPROVEN);
+		$openName = $closed->withNameReason(UnknownReason::REGISTERED_OUTSIDE_FACTORY);
+		$openContainer = $closed->withContainer('box', $open);
+		$openRow = new FormShape(
+			Form::class,
+			[],
+			[],
+			['rows' => new ReplicatorShape($closed, $open)],
+			new UnknownInfo(),
+			[],
+		);
+
+		[[$kept], $closedDependencies] = $recorder->capture(static fn (): array => [
+			$selection->component('Owner', 'closed', $closed),
+			$selection->component('Owner', 'nested', $closed->withContainer('box', $closed)),
+			$selection->handler('Owner', 'closedHandler', 0, $closed),
+		]);
+		self::assertSame($closed, $kept);
+		self::assertSame([], $traced->getAsked(), 'a closed indexed shape is answered without a trace');
+		self::assertSame([], $closedDependencies);
+
+		[, $openDependencies] = $recorder->capture(static fn (): array => [
+			$selection->component('Owner', 'none', null),
+			$selection->component('Owner', 'open', $open),
+			$selection->component('Owner', 'openName', $openName),
+			$selection->component('Owner', 'openContainer', $openContainer),
+			$selection->component('Owner', 'openRow', $openRow),
+			$selection->handler('Owner', 'openHandler', 0, $open),
+		]);
+		self::assertSame(['none', 'open', 'openName', 'openContainer', 'openRow', 'openHandler'], $traced->getAsked());
+		self::assertSame(['/traced.php' => 'hash'], $openDependencies);
+	}
+
+}
