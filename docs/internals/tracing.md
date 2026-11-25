@@ -737,6 +737,18 @@ object the trace does not know is held as `cmp:<parent>/<name>` so a join with a
 declare reaches them through `TraceHooks::undeclaredCall()`. The forms domain runs over these hooks
 ([forms.md](forms.md#the-forms-domain-on-the-tracing-core)).
 
+The receivers they type are declarations only, so `TracedComponentChildren` keeps them for all its answers in a
+process (`Tracing\Dispatch\DeclarationMemo`: the class of an expression per class and body, a method's declared
+result per class, and whether a call creates a container, each with the files it read, which a later answer taking
+it depends on too). Measured at the hooks' move (cold `--debug` analyses, interleaved, load below 3): on the `DumpType`
+fixtures 460 answers took 3.12–3.19 ms each before the move, 3.36–3.45 ms after it and 3.07–3.11 ms with the memo
+(bodies entered 12,887, 12,129, 12,129, of them vendor 10,146, 9,304, 9,304; paths kept apart by partitions 9,945
+each); on a generated application of 150 presenters, each with a form from a generated factory, one a trait method
+builds, one a static factory returns and a control with a form (1,653 answers), 0.91–0.94, 1.07–1.11 and 0.97–0.98
+ms. The rest is reflection PHPStan does anyway: the whole analysis of that application with 16 workers took
+15.85–16.09 s of CPU before, 16.04–16.09 s after the move and 15.71–15.76 s with the memo, `tests/Unit` as one
+project 44.2, 43.8–44.5 and 43.5–43.7 s.
+
 The tree's operations are `NetteTracing\ComponentTree\ComponentTreeModel`, which any domain whose state carries the
 tree (`ComponentTreeHolder`) runs: the tree domain itself, and the Latte and attachment domains, which each embed a
 `ComponentTreeState` in their state, joined with it. A lazy read in their traces runs the factory once per path as
