@@ -79,6 +79,17 @@ final class TypedAddsHandler
 		Helpers::formField($presenter);
 	}
 
+	public function children(Control $control): void
+	{
+		$control['grid']->addComponent(new Control(), 'outside');
+		foreach ($control->getComponents() as $child) {
+			$this->sheet->setValue($child);
+		}
+
+		$this->sheet->setValue($control->offsetGet('grid'));
+		$this->sheet->setValue($control->getComponent('grid'));
+	}
+
 	public function explicitParameter(TypedAddsPresenter $presenter): void
 	{
 		$this->sheet->setData($presenter);

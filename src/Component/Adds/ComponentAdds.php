@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use Nette\Application\IPresenter;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
@@ -61,14 +62,14 @@ use const DIRECTORY_SEPARATOR;
  * @phpstan-type Accepts true|array{bool, list<string>|bool|null}|null
  * @phpstan-type Parameters list<array{string, bool, bool, list<string>|bool|null}>
  * @phpstan-type MethodSummary list<array{string, Parameters|null}>
- * @phpstan-type Value array{bool, list<string>, list<string>}
+ * @phpstan-type Value array{0: bool, 1: list<string>, 2: list<string>, 3?: true}
  * @phpstan-type Passed array{string, list<string>}
  * @phpstan-type Passes array{'=', string, array<int, array<string, Value|null>>}|array{'static', string}|array{'any'}
  * @phpstan-type Ref array{string, int, string, string, list<string>}
- * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: Value}
+ * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: Value, 12?: true}
  * @phpstan-type PendingProfile array{Profile, bool, list<string>, array<string, MethodSummary>}
  * @phpstan-type SubclassProfile array{list<string>, list<string>, bool}
- * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{list<Type>, list<string>}|null, 2?: Resolved}|string>, list<list<list<string>>>|null, list<Resolved|null>|null}
+ * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true}|null, 2?: Resolved}|string>, list<list<list<string>>>|null, list<Resolved|null>|null}
  * @phpstan-import-type Profile from ClassProfiles
  * @phpstan-import-type AddData from ComponentAdd
  */
@@ -135,7 +136,7 @@ final class ComponentAdds implements ChildAdds
 	/** @var array<string, array{list<string>, string}> */
 	private array $answers = [];
 
-	/** @var array<string, array{list<Type>, list<string>}|false> */
+	/** @var array<string, array{0: list<Type>, 1: list<string>, 2?: true}|false> */
 	private array $passed = [];
 
 	private bool $local = false;
@@ -161,7 +162,7 @@ final class ComponentAdds implements ChildAdds
 
 	private bool $typedContext = false;
 
-	/** @var array<string, array{list<Type>, list<string>}> */
+	/** @var array<string, array{0: list<Type>, 1: list<string>, 2?: true}> */
 	private array $typedValues = [];
 
 	/** @var array<string, Resolved> */
@@ -366,6 +367,10 @@ final class ComponentAdds implements ChildAdds
 			$resolved[11] = $typedDescribed;
 		}
 
+		if (isset($described[3])) {
+			$resolved[12] = true;
+		}
+
 		if ($add->getKind() === ComponentAdd::ADD) {
 			$resolved[3] = $this->nameOf($add->getName(), $add->getClass());
 			$resolved[4] = $add->getMember() === '__construct'
@@ -413,7 +418,7 @@ final class ComponentAdds implements ChildAdds
 	// A value as the end of the run reads it, the classes named profiled; null where ClassProfiles cannot describe it.
 
 	/**
-	 * @param array{list<Type>, list<string>} $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true} $value
 	 * @param array<string, Profile> $profiles
 	 * @return Value|null
 	 */
@@ -444,6 +449,10 @@ final class ComponentAdds implements ChildAdds
 			$profiles[$class] ??= ClassProfiles::of($this->reflectionProvider, $class);
 		}
 
+		if (isset($value[2])) {
+			$described[3] = true;
+		}
+
 		return $described;
 	}
 
@@ -453,7 +462,7 @@ final class ComponentAdds implements ChildAdds
 	// only that. Null where it runs no constructor of a first-party class, whose parameters alone the facts read.
 
 	/**
-	 * @param array{list<Type>, list<string>}|null $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true}|null $value
 	 * @param array<string, Profile> $profiles
 	 * @return Passes|null
 	 */
@@ -1142,7 +1151,7 @@ final class ComponentAdds implements ChildAdds
 	// The reason a fact its worker resolved gives, false where it is judged by reflection.
 
 	/**
-	 * @param array{ComponentAdd, array{list<Type>, list<string>}|null, 2?: Resolved} $record
+	 * @param array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true}|null, 2?: Resolved} $record
 	 * @param PendingProfile $pending
 	 * @return string|false|null
 	 */
@@ -1387,7 +1396,13 @@ final class ComponentAdds implements ChildAdds
 			throw new NeedsReflection();
 		}
 
-		if ($this->valueMayBe([$resolved[0], $resolved[1], $resolved[2]], $className, $profile)) {
+		if (
+			$this->valueMayBe(
+				isset($resolved[12]) ? [$resolved[0], $resolved[1], $resolved[2], true] : [$resolved[0], $resolved[1], $resolved[2]],
+				$className,
+				$profile,
+			)
+		) {
 			return true;
 		}
 
@@ -1408,6 +1423,10 @@ final class ComponentAdds implements ChildAdds
 	 */
 	private function valueMayBe(array $value, string $className, array $profile): bool
 	{
+		if (isset($value[3]) && self::isPresenter($profile)) {
+			return false;
+		}
+
 		if ($value[0]) {
 			return true;
 		}
@@ -1778,7 +1797,7 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * @return array<int, array{0: ComponentAdd, 1: array{list<Type>, list<string>}|null, 2?: Resolved}|string>
+	 * @return array<int, array{0: ComponentAdd, 1: array{0: list<Type>, 1: list<string>, 2?: true}|null, 2?: Resolved}|string>
 	 */
 	private function records(int $index): array
 	{
@@ -1875,7 +1894,7 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * @param array{list<Type>, list<string>}|null $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true}|null $value
 	 */
 	private function addReason(
 		int $index,
@@ -1940,7 +1959,7 @@ final class ComponentAdds implements ChildAdds
 	// value typed to know, a first-party class's own method no reflection.
 
 	/**
-	 * @param array{list<Type>, list<string>}|null $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true}|null $value
 	 */
 	private function handReason(
 		int $index,
@@ -2205,7 +2224,7 @@ final class ComponentAdds implements ChildAdds
 	// context for the types (ruling of 2026-11-24); the syntax alone cannot tell it from a value it lost.
 
 	/**
-	 * @return array{list<Type>, list<string>}
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true}
 	 */
 	private function typedValueOf(ComponentAdd $add): array
 	{
@@ -2268,8 +2287,8 @@ final class ComponentAdds implements ChildAdds
 	// What the value of a fact may be, kept with the fact; a fact whose value cannot be an object is dropped.
 
 	/**
-	 * @param array{list<Type>, list<string>}|null $value
-	 * @return array{list<Type>, list<string>}
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true}|null $value
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true}
 	 */
 	private function valueOf(int $index, int $at, ComponentAdd $add, ?array $value, Type $any): array
 	{
@@ -2484,7 +2503,7 @@ final class ComponentAdds implements ChildAdds
 	// What the value of a site may be: the declared types it may have, and the classes a `new` creates exactly.
 
 	/**
-	 * @return array{list<Type>, list<string>}
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true}
 	 */
 	private function typeOf(ComponentAdd $add): array
 	{
@@ -2494,44 +2513,122 @@ final class ComponentAdds implements ChildAdds
 
 		$types = [];
 		$exact = [];
+		$children = null;
 		foreach ($add->getOrigins() as $origin) {
-			if (($origin[0] ?? '') === 'param' && $add->getClass() !== null) {
-				$declaredOrigin = array_slice($origin, 2);
-				$declared = $this->typeOfOrigin($declaredOrigin, $add->getClass(), 0);
-				$passed = $declared === null ? null : $this->passedTo(
-					$add->getClass(),
-					(int) $origin[1],
-					$declared,
-					implode("\1", $declaredOrigin),
-				);
-				if ($passed !== null) {
-					$types = array_merge($types, $passed[0]);
-					$exact = array_merge($exact, $passed[1]);
-
-					continue;
-				}
-			}
-
-			if (($origin[0] ?? '') === 'new') {
-				$class = $this->className($origin[1], $add->getClass());
-				if ($class !== null && $this->reflectionProvider->hasClass($class)) {
-					$exact[] = $class;
-
-					continue;
-				}
-			}
-
-			$type = $this->typeOfOrigin($origin, $add->getClass(), 0);
-			if (
-				$type !== null
-				&& !self::isData($type)
-				&& (!$type instanceof MixedType || $this->componentContext($origin, $add))
-			) {
-				$types[] = $type;
+			$before = count($types) + count($exact);
+			$this->typeOfOne($add, $origin, $types, $exact);
+			if (count($types) + count($exact) > $before) {
+				$children = ($children ?? true) && $this->readsChild($origin, $add->getClass());
 			}
 		}
 
-		return [$types, $exact];
+		return $children === true ? [$types, $exact, true] : [$types, $exact];
+	}
+
+	/**
+	 * @param list<string> $origin
+	 * @param list<Type> $types
+	 * @param list<string> $exact
+	 */
+	private function typeOfOne(ComponentAdd $add, array $origin, array &$types, array &$exact): void
+	{
+		if (($origin[0] ?? '') === 'param' && $add->getClass() !== null) {
+			$declaredOrigin = array_slice($origin, 2);
+			$declared = $this->typeOfOrigin($declaredOrigin, $add->getClass(), 0);
+			$passed = $declared === null ? null : $this->passedTo(
+				$add->getClass(),
+				(int) $origin[1],
+				$declared,
+				implode("\1", $declaredOrigin),
+			);
+			if ($passed !== null) {
+				$types = array_merge($types, $passed[0]);
+				$exact = array_merge($exact, $passed[1]);
+
+				return;
+			}
+		}
+
+		if (($origin[0] ?? '') === 'new') {
+			$class = $this->className($origin[1], $add->getClass());
+			if ($class !== null && $this->reflectionProvider->hasClass($class)) {
+				$exact[] = $class;
+
+				return;
+			}
+		}
+
+		$type = $this->typeOfOrigin($origin, $add->getClass(), 0);
+		if (
+			$type !== null
+			&& !self::isData($type)
+			&& (!$type instanceof MixedType || $this->componentContext($origin, $add))
+		) {
+			$types[] = $type;
+		}
+	}
+
+	// A child read from a container — `$c['x']`, getComponent(), offsetGet(), a createComponent<Name>() result, an
+	// iteration of getComponents() or getControls() — is never a presenter (ruling of 2026-11-25): the analysis does not
+	// support a presenter attached as a child, although Nette does not forbid it.
+
+	/**
+	 * @param list<string> $origin
+	 */
+	private function readsChild(array $origin, ?string $owner): bool
+	{
+		$kind = $origin[0] ?? '';
+		if ($kind === 'child') {
+			return true;
+		}
+
+		if ($kind === 'iter') {
+			$inner = array_slice($origin, 1);
+			$method = strtolower($inner[1] ?? '');
+
+			return ($inner[0] ?? '') === 'call'
+				&& ($method === 'getcomponents' || $method === 'getcontrols')
+				&& $this->isContainer(array_slice($inner, 2), $owner);
+		}
+
+		if ($kind === 'dim') {
+			return $this->isContainer(array_slice($origin, 1), $owner);
+		}
+
+		if ($kind !== 'call') {
+			return false;
+		}
+
+		$method = strtolower($origin[1] ?? '');
+
+		return (
+			$method === 'getcomponent'
+				|| $method === 'offsetget'
+				|| strncmp($method, 'createcomponent', 15) === 0
+		) && $this->isContainer(array_slice($origin, 2), $owner);
+	}
+
+	/**
+	 * @param list<string> $origin
+	 */
+	private function isContainer(array $origin, ?string $owner): bool
+	{
+		$type = $origin === [] ? null : $this->typeOfOrigin($origin, $owner, 0);
+
+		return $type !== null && (new ObjectType(IContainer::class))->isSuperTypeOf($type)->yes();
+	}
+
+	// Whether an object of the class is a presenter, which no child read gives.
+
+	/**
+	 * @param Profile $profile
+	 */
+	private static function isPresenter(array $profile): bool
+	{
+		$presenter = strtolower(IPresenter::class);
+
+		return $profile[0] !== null
+			&& (strtolower($profile[0]) === $presenter || in_array($presenter, $profile[2], true));
 	}
 
 	/**
@@ -2669,7 +2766,7 @@ final class ComponentAdds implements ChildAdds
 	// declared type the key of the narrowing.
 
 	/**
-	 * @return array{list<Type>, list<string>}|null
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true}|null
 	 */
 	private function passedTo(string $className, int $position, Type $declared, ?string $declaredKey = null): ?array
 	{
@@ -2741,8 +2838,8 @@ final class ComponentAdds implements ChildAdds
 	// What a call may pass that the parameter's declared type admits: anything else throws a TypeError.
 
 	/**
-	 * @param array{list<Type>, list<string>} $values
-	 * @return array{list<Type>, list<string>}
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true} $values
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true}
 	 */
 	private function narrowedTo(array $values, Type $declared): array
 	{
@@ -3001,10 +3098,14 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * @param array{list<Type>, list<string>} $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true} $value
 	 */
 	private function mayBe(array $value, Type $object): bool
 	{
+		if (isset($value[2]) && (new ObjectType(IPresenter::class))->isSuperTypeOf($object)->yes()) {
+			return false;
+		}
+
 		foreach ($value[0] as $type) {
 			if (!$type->isSuperTypeOf($object)->no() || !$object->isSuperTypeOf($type)->no()) {
 				return true;

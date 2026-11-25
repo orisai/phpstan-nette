@@ -457,6 +457,12 @@ finding relies on, a deliberate trade-off.
   the rules of component context. Both tiers read the declaration (PHPStan's `MixedType::isExplicitMixed()`, the
   syntax's native type and `@param` tags); a template type is no such declaration. The trade-off: code declaring
   `mixed` where it means "any object" gets a false "does not exist", fixed by declaring the type it takes.
+- **A presenter is the root of the component tree.** In the owner's words: "That makes sense, just document that we
+  don't support it, although it is technically possible." A value read as a child of a container — `$c['x']`,
+  `getComponent()`, `offsetGet()`, a `createComponent<Name>()` result, an iteration of `getComponents()` or
+  `getControls()`, a control or container of a form — is never a `Nette\Application\IPresenter`, so it is no receiver
+  and no handed object for a read pending on a presenter class. Both tiers apply it to the fact's value. The
+  trade-off: Nette does not forbid attaching a presenter as a child; the analysis does not support it.
 
 ## Compatibility
 
