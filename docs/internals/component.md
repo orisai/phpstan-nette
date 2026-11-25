@@ -480,6 +480,21 @@ component model), `phpunit/phpunit` and `nikic/php-parser` do not (`ComponentMod
 depend on the relation (`ComponentAddsValueExtension`, a digest of the packages that do not relate), so a
 `composer update` changing it re-analyses them.
 
+#### Test code
+
+`component.adds.fromTests` (ruling 2026-11-25) decides whether the facts of test code are reasons: `null` reads
+`Support\PackageType` — a project's tests are probes and do not count, a library's exercise its API and do — and
+`true`/`false` overrides. Test code is `component.adds.testPaths`, or by default the `autoload-dev` `psr-4`, `psr-0`,
+`classmap` and `files` paths of the root `composer.json` (the file `COMPOSER` names, beside the install's root path),
+resolved to real directories (`Component\Adds\TestCode`). The worker of an excluded test file sends what an empty file
+sends (no facts, no declarations: a subclass or a trait user declared in tests is no candidate either), and the end of
+the run skips the index entry of one it did not analyse, so a run of some files is as certain as a run of all. Each
+worker's facts depend on whether its file is excluded (`ComponentAddsValueExtension`, keyed by the file): a
+`composer.json` changing the type or the paths re-analyses the files whose status flips, and a changed parameter
+changes PHPStan's configuration hash. The limitation, in the owner's words: a test modelling regular usage is treated
+like a probe. `ComponentAddsTestCodeSpawnTest` pins both defaults and both overrides, warm and on a run of the reading
+file alone; `TestCodeTest` the paths and the value.
+
 #### Soundness
 
 A finding is certain only where no fact of either tier gives a reason and the tree's presence, were the map closed

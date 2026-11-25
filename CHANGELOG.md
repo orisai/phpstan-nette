@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
+- Components: what test code adds counts as `component.adds.fromTests` says, by default in a library and not in a
+  project, test code being `component.adds.testPaths` or the root package's `autoload-dev` paths
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
   default `$throw`, access to a parent that is not attached yet (`link()`, `redirect()`, `flashMessage()` and the
   other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,

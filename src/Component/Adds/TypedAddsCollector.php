@@ -50,6 +50,8 @@ final class TypedAddsCollector implements Collector
 
 	private ComponentAdds $adds;
 
+	private TestCode $testCode;
+
 	private Cache $cache;
 
 	private Parser $parser;
@@ -72,6 +74,7 @@ final class TypedAddsCollector implements Collector
 	public function __construct(
 		TypedAddSites $sites,
 		ComponentAdds $adds,
+		TestCode $testCode,
 		Cache $cache,
 		Parser $parser,
 		bool $enabled,
@@ -80,6 +83,7 @@ final class TypedAddsCollector implements Collector
 	{
 		$this->sites = $sites;
 		$this->adds = $adds;
+		$this->testCode = $testCode;
 		$this->cache = $cache;
 		$this->parser = $parser;
 		$this->enabled = $enabled;
@@ -103,6 +107,13 @@ final class TypedAddsCollector implements Collector
 		}
 
 		$file = $scope->getFile();
+		$scope->trackValueDependency(ComponentAddsValueExtension::class, $file);
+		if ($this->testCode->isExcluded($file)) {
+			$this->sites->expect($file, []);
+
+			return [];
+		}
+
 		$scope->trackValueDependency(ComponentAddsValueExtension::class, ComponentAddsValueExtension::PACKAGES);
 		[$adds, $declarations, $sites, $widening] = $this->extracted($file, $node);
 		$local = $this->local ??= $this->adds->local();

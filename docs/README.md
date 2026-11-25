@@ -306,6 +306,9 @@ parameters:
 					tracedShapes: true
 			component:
 				enabled: true
+				adds:
+					fromTests: null
+					testPaths: null
 ```
 
 - `forms.enabled` – form and component shape inference, typing and every Forms rule; `false` switches all of them off
@@ -321,6 +324,13 @@ parameters:
   their full shape); a maintainer switch, `false` answers every read from the indexed shapes alone
 - `component.enabled` – component attachment understanding: `getPresenter()`/`getForm()` typed as non-nullable where
   they throw instead of returning null, and its two rules
+- `component.adds.fromTests` – whether what your test code adds to a component, or hands a component to, counts when a
+  read decides whether something may add the child; `null` counts it in a library (whose API the tests exercise the
+  way its users do) and not in a project (whose tests are probes: `packageType`, by default the `type` of your root
+  `composer.json`); `true` or `false` decides. A test modelling regular usage is treated like a probe — the
+  analysis cannot tell them apart
+- `component.adds.testPaths` – the files and directories of your test code; `null` reads the `autoload-dev` paths
+  (`psr-4`, `psr-0`, `classmap`, `files`) of your root `composer.json`
 
 ### Latte options
 

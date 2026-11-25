@@ -3,6 +3,9 @@ parameters:
 		nette:
 			component:
 				enabled: true
+				adds:
+					fromTests: null
+					testPaths: null
 	scanFiles:
 		- ../src/Component/Testing/dumpComponentAdds.php
 
@@ -113,6 +116,7 @@ services:
 		arguments:
 			sites: @orisai.nette.component.typedAddSites
 			adds: @orisai.nette.component.adds
+			testCode: @orisai.nette.component.testCode
 			parser: @orisai.nette.tracing.sharedRichParser
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
@@ -137,12 +141,26 @@ services:
 			analysedPaths: %paths%
 			projectRoot: %currentWorkingDirectory%
 			packages: @orisai.nette.componentModelPackages
+			testCode: @orisai.nette.component.testCode
+		autowired: false
+
+	# Whether the adds of test code count (component.adds.fromTests) and which files are test code.
+	orisai.nette.component.testCode:
+		class: OriPhpstan\Nette\Component\Adds\TestCode
+		arguments:
+			fromTests: @orisai.nette.configuration::get(component.adds.fromTests)
+			testPaths: @orisai.nette.configuration::get(component.adds.testPaths)
+			packageType: @orisai.nette.packageType
+			installed: @orisai.nette.installedVersions
+			currentWorkingDirectory: %currentWorkingDirectory%
 		autowired: false
 
 	-
 		class: OriPhpstan\Nette\Component\Adds\ComponentAddsValueExtension
 		arguments:
 			packages: @orisai.nette.componentModelPackages
+			testCode: @orisai.nette.component.testCode
+			projectRoot: %currentWorkingDirectory%
 		tags:
 			- phpstan.resultCacheValueExtension
 

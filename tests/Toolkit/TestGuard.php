@@ -126,7 +126,7 @@ final class TestGuard
 				'catalogs' => [],
 				'internals' => ['indexShadowCompare' => false, 'tracedShapes' => true],
 			],
-			'component' => ['enabled' => true],
+			'component' => ['enabled' => true, 'adds' => ['fromTests' => null, 'testPaths' => null]],
 			'latte' => [
 				'enabled' => true,
 				'narrowing' => ['enabled' => false, 'storePath' => 'phpstan-latte-store'],

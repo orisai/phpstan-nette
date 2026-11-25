@@ -5,7 +5,10 @@ namespace Tests\OriPhpstan\Nette\Unit\Support;
 use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
 use OriPhpstan\Nette\Component\Adds\ComponentAddsValueExtension;
+use OriPhpstan\Nette\Component\Adds\TestCode;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
+use OriPhpstan\Nette\Support\PackageType;
+use OriPhpstan\Nette\Support\ProjectInstalledVersions;
 use PHPUnit\Framework\Assert;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Doubles\Component\Adds\Packages\FixturePackages;
@@ -110,13 +113,13 @@ final class ComponentModelPackagesTest extends BaseTestCase
 	public function testAnUpdateChangingTheRelationInvalidates(): void
 	{
 		$before = $this->installed(['acme/sheet' => ['require' => ['nette/utils' => '^4.0']]]);
-		$value = (new ComponentAddsValueExtension($before))->getValue(ComponentAddsValueExtension::PACKAGES);
+		$value = self::values($before)->getValue(ComponentAddsValueExtension::PACKAGES);
 		self::assertFalse($before->mayAdd($this->dir . '/acme/sheet/Sheet.php'));
 
 		$same = $this->installed(['acme/sheet' => ['require' => ['nette/utils' => '^4.1']]]);
 		self::assertSame(
 			$value,
-			(new ComponentAddsValueExtension($same))->getValue(ComponentAddsValueExtension::PACKAGES),
+			self::values($same)->getValue(ComponentAddsValueExtension::PACKAGES),
 		);
 
 		$after = $this->installed(['acme/sheet' => ['require' => ['nette/application' => '^3.2']]] + [
@@ -125,7 +128,7 @@ final class ComponentModelPackagesTest extends BaseTestCase
 		self::assertTrue($after->mayAdd($this->dir . '/acme/sheet/Sheet.php'));
 		self::assertNotSame(
 			$value,
-			(new ComponentAddsValueExtension($after))->getValue(ComponentAddsValueExtension::PACKAGES),
+			self::values($after)->getValue(ComponentAddsValueExtension::PACKAGES),
 		);
 	}
 
@@ -143,6 +146,17 @@ final class ComponentModelPackagesTest extends BaseTestCase
 
 		$file = (string) (new ReflectionClass(Assert::class))->getFileName();
 		self::assertSame('phpunit/phpunit', $packages->packageOf($file));
+	}
+
+	private static function values(ComponentModelPackages $packages): ComponentAddsValueExtension
+	{
+		$installed = ProjectInstalledVersions::fromRawData([]);
+
+		return new ComponentAddsValueExtension(
+			$packages,
+			new TestCode(true, null, new PackageType(null, $installed), $installed, '/'),
+			'/',
+		);
 	}
 
 	/**

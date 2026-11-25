@@ -473,6 +473,14 @@ finding relies on, a deliberate trade-off.
   magic attribute getters, the `Nette\Http\IRequest` accessors, `getParameter()`/`getParameters()` of a component and
   of an application request — whose results are never a possible container, in both tiers. A first-party override of
   a listed method is judged by its own declared type. Pinned against the real framework per supported line.
+- **Test code counts as configured.** In the owner's words: "This might be configurable behavior. Dead code detector
+  allows tests to not be counted towards usage - useless for libraries whose APIs are simply not called by the
+  library, but for projects I'd absolutely skip test probes. Questionable is distinction between test probes and tests
+  modeling regular usage, which I'd document as limitation for now. Can we make default based on composer project type
+  and allow to change it." `component.adds.fromTests` (`null` automatic: a project's tests do not count, a library's
+  do, by `packageType`) decides whether add and hand-over facts of test code are reasons; test code is
+  `component.adds.testPaths`, by default the root package's `autoload-dev` paths. The limitation: a test modelling
+  regular usage is treated like a probe.
 - **A presenter is the root of the component tree.** In the owner's words: "That makes sense, just document that we
   don't support it, although it is technically possible." A value read as a child of a container — `$c['x']`,
   `getComponent()`, `offsetGet()`, a `createComponent<Name>()` result, an iteration of `getComponents()` or

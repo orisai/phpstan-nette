@@ -121,6 +121,8 @@ final class ComponentAdds implements ChildAdds
 
 	private ComponentModelPackages $packages;
 
+	private TestCode $testCode;
+
 	private ?DeclaredHierarchy $hierarchy = null;
 
 	/** @var array<int, FileFacts> */
@@ -182,11 +184,13 @@ final class ComponentAdds implements ChildAdds
 		array $firstPartyPaths,
 		array $analysedPaths,
 		string $projectRoot,
-		ComponentModelPackages $packages
+		ComponentModelPackages $packages,
+		TestCode $testCode
 	)
 	{
 		$this->project = $packageType->get() === PackageType::PROJECT;
 		$this->packages = $packages;
+		$this->testCode = $testCode;
 		$this->source = $index;
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
@@ -1753,6 +1757,11 @@ final class ComponentAdds implements ChildAdds
 			$this->read = true;
 			$this->hierarchy();
 			foreach ($this->source->encodedFacts() as $file => $encoded) {
+				// A test file's worker sends none where tests do not count; a file no worker analysed is skipped here.
+				if ($this->testCode->isExcluded($file)) {
+					continue;
+				}
+
 				$this->facts[] = [$file, $encoded, [], $this->source->sitesOf($file), $this->source->resolvedOf($file)];
 			}
 
