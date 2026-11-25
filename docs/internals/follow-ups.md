@@ -206,31 +206,28 @@ Next, in order:
     (under Tracing), would name the objects passed. An object reaching unread code through an array or another
     object's property, a by-reference write and reflection-free dynamic invocations beyond `Closure`/`Reflection*` are
     not followed; a path of more than one name and an anonymous class keep the open answer;
-  - *outside adds, the openers of a consumer application* (2026-11-24, the typed tier: the end-of-run judgement over
-    the collected data of a full run, replayed offline with what the later rules change). A presenter pair had 48
-    distinct reasons (61 before the trait facts were joined for their users); the rules for reflection reads, nette/*
-    magic methods, the library's runtime models, a receiver PHPStan types narrower than the syntax, and untyped
-    parameters (ruling 2026-11-24, [component.md](component.md#untyped-values-outside-components-ruling-2026-11-24))
-    leave 31, of which 7 come from `tests/` (two `ReflectionProperty::setValue()` of `Presenter::$request`, three adds
-    under a dynamic name to a declared `Container` in a PHPStan rule fixture, an `assertCount()` and a `fixNode()` hand).
-    What stays, each right under the rulings:
-    - a call on a nette interface not declaring the method (`$form->getRenderer()->renderPair($form['x'])` in nine
-      templates, `IComponent::setItems()`/`addError()` on a child read by a dynamic name): the implementers decide,
-      first-party ones read, vendor ones not;
-    - `mixed` a component gives (`$form->getHttpData()`, `$control->value`, `getLabelPart()->getText()`) handed to
-      vendor code that stores it (Ublaboo's `redrawItem()`/`saveSessionData()`, Dibi's `where()`/`query()`): a tested
-      model of nette/forms' data getters (`string|array|FileUpload|null`) would remove the first;
-    - dynamic calls: `$callback(...)` of a `callable` parameter (the callers' closures would decide, a call index), a
-      static call on a variable class (`$grid::createGridoActionSignal($parent, …)`, which the typed tier could resolve
-      by the class PHPStan types the variable as, with a class-string as its object type), closures of grid callbacks;
-    - a two-element array of form children in a template (`renderPairMulti([$form['a'], $form['b']])`) taken as a
-      callable that may name `addComponent`, in a template block the syntax does not refine (`extract()`);
-    - hands of values stored by the vendor callee (`InlineEdit::setItemId()`, `Dibi\Fluent::where()`,
-      `Kdyby\Replicator\Container::remove()`, `new PHP_IBAN\IBAN()`). Reading the vendor callee's body
-      (evaluated, not done): every such callee in the application stores the value in its object, a session or an
-      array, or passes it to a parameter of an interface type (PHPUnit's `assertThat()` to `Constraint::evaluate()`,
-      Tracy's dumper), so a check that a callee "neither adds to nor forwards" its argument within a few steps proves
-      none of them; proving them needs following the stored value through the vendor class's other methods;
+  - *outside adds, the openers of a consumer application* (2026-11-25, classified offline from the collected data of a
+    full run of 4df0945 against the rulings of 2026-11-25, [design rulings](design-rulings.md#outside-adds-refined)).
+    A presenter pair had 30 distinct reasons (31 with an unresolved one); the rulings remove 19 of them — packages
+    that do not relate to the component model (Dibi's `query()`/`where()`, `PHP_IBAN\IBAN`), nette's data getters
+    (`getHttpData()`, `getText()`, `$control->value`), a child read never a presenter (nine templates handing
+    `$form['x']` to `FormRenderer::renderPair()`/`renderLabel()`, an add on a form child) and the seven of `tests/` —
+    and the untyped-parameter rule brings back none that stays (the seven untyped hands it counts again go to Dibi or
+    to a vendor parameter declared `mixed`, but one). What stays, each right under the rulings:
+    - genuinely dynamic calls: `$callback($replicator, $parent)` of a `callable` parameter, a closure of a grid
+      callback forwarding unpacked unknown arguments, `$condition($item)` of an untyped closure parameter (counted:
+      the closure's dynamic call is evidence the syntax cannot tell), and `$grid::createGridoActionSignal($parent, …)`,
+      a static call on a variable class the typed tier could resolve by the class PHPStan types `$grid` as;
+    - vendor code of a package relating to the component model: `Kdyby\Replicator\Container::remove()`;
+    - first-party code: a `Closure` call's result handed to `IComponent::setItems()` of a child read by a dynamic name
+      (`invalidateAddressSelect()`), `$form['x']->setOption(…)` handed to `renderPair()` in a template (the fluent
+      setter returns the child, which the presenter rule does not see through), and a value of a nested `foreach`
+      over `getValues()` handed to the grid's `saveSessionData()` whose deepest origin is past the six followed
+      assignments (unknown, so counted in a component class).
+    For a control (`ProjectTestControl`) the presenter rule does not apply, so the ten template reasons on form children
+    stay as well. Proposals (not rulings): a call on a child returning `static` keeps the child's mark; a child of a
+    form is never an `Application\UI\Control` that is no form part; a loop-carried origin cut by the depth limit takes
+    the union of its other origins; a static call on a variable typed as a class resolves to that class's method.
   - *outside adds, the zero-reflection judgement on that application*: seven facts of one constructor calling methods
     on another constructor parameter (`$param->select()->from()->where($value)`) have no callees in the worker (the
     parameter's classes are what the constructor's calls pass), so the judgement reflects one class per pair there and
