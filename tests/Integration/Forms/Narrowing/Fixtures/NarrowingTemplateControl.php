@@ -21,8 +21,9 @@ final class NarrowingTemplateControl extends Control
 
 	public function render(): void
 	{
-		$this->template->setFile(__DIR__ . '/narrowing.latte');
-		$this->template->render();
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/narrowing.latte');
+		$template->render();
 	}
 
 	protected function createComponentTraitForm(): Form
