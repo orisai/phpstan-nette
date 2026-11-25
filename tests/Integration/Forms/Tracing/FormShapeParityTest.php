@@ -3,7 +3,6 @@
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing;
 
 use Nette\Utils\FileSystem;
-use Nette\Utils\Json;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Parity\FormShapeParityRule;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
@@ -19,6 +18,7 @@ use function getenv;
 use function implode;
 use function in_array;
 use function is_array;
+use function json_decode;
 use function ksort;
 use function preg_grep;
 use function preg_match;
@@ -29,6 +29,7 @@ use function strlen;
 use function strrpos;
 use function substr;
 use function var_export;
+use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
@@ -134,8 +135,18 @@ final class FormShapeParityTest extends BaseTestCase
 		$sites = 0;
 		$differences = [];
 		foreach ($matches as $match) {
-			$old = $match['old'] === '-' ? null : Json::decode(str_replace('¦', '|', $match['old']), true);
-			$new = $match['new'] === '-' ? null : Json::decode(str_replace('¦', '|', $match['new']), true);
+			$old = $match['old'] === '-' ? null : json_decode(
+				str_replace('¦', '|', $match['old']),
+				true,
+				512,
+				JSON_THROW_ON_ERROR,
+			);
+			$new = $match['new'] === '-' ? null : json_decode(
+				str_replace('¦', '|', $match['new']),
+				true,
+				512,
+				JSON_THROW_ON_ERROR,
+			);
 			$sites++;
 			if ($old === null) {
 				$facets = ['old-none'];
