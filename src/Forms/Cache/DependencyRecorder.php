@@ -132,13 +132,18 @@ final class DependencyRecorder
 		}
 	}
 
+	public static function absentClassDependencyKey(string $className): string
+	{
+		return self::ABSENT_CLASS_PREFIX . ltrim($className, '\\');
+	}
+
 	public function recordAbsentClass(string $className): void
 	{
 		if ($this->frames === []) {
 			return;
 		}
 
-		$key = self::ABSENT_CLASS_PREFIX . ltrim($className, '\\');
+		$key = self::absentClassDependencyKey($className);
 		foreach ($this->frames as $index => $_) {
 			$this->frames[$index][$key] = '';
 		}
@@ -266,7 +271,7 @@ final class DependencyRecorder
 		return (string) substr($dependencyKey, strlen(self::ABSENT_CLASS_PREFIX));
 	}
 
-	private function hash(string $file): ?string
+	public function hash(string $file): ?string
 	{
 		if (array_key_exists($file, $this->hashes)) {
 			return $this->hashes[$file];

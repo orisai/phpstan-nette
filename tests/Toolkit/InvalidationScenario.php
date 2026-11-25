@@ -187,6 +187,19 @@ final class InvalidationScenario
 		return $this->spawn();
 	}
 
+	// Every cache goes, the result cache and the extensions' stores in the tmpDir alike.
+	public function pristine(): AnalysisRun
+	{
+		FileSystem::delete($this->tmpDir);
+
+		return $this->spawn();
+	}
+
+	public function getTmpDir(): string
+	{
+		return $this->tmpDir;
+	}
+
 	public function cleanup(): void
 	{
 		try {

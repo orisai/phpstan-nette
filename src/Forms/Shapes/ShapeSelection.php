@@ -10,9 +10,9 @@ use PHPStan\Reflection\ReflectionProvider;
 /**
  * The one point a form read takes its answer at (docs/internals/forms.md#which-answer-a-read-takes): the indexed shape
  * of a component factory or a handler parameter against the traced one, chosen by ShapePrecision, the indexed one where
- * the trace has none. The files the traced answer was read from are recorded into the enclosing frame whichever answer
- * is taken, because the choice depends on them. Without traced shapes (`forms.internals.tracedShapes` off) the indexed
- * shape is the answer.
+ * the trace has none. What the traced answer depends on is replayed into the enclosing frame whichever answer is taken,
+ * because the choice depends on it. Without traced shapes (`forms.internals.tracedShapes` off) the indexed shape is the
+ * answer.
  */
 final class ShapeSelection
 {
@@ -53,17 +53,12 @@ final class ShapeSelection
 		return $this->select($this->traced->handlerParam($class, $method, $index), $indexed);
 	}
 
-	private function select(?ShapeAnswer $answer, ?FormShape $indexed): ?FormShape
+	private function select(ShapeAnswer $answer, ?FormShape $indexed): ?FormShape
 	{
-		if ($answer === null) {
-			return $indexed;
-		}
+		$this->recorder->replay($answer->getDependencies());
+		$traced = $answer->getShape();
 
-		foreach ($answer->getReadFiles() as $file) {
-			$this->recorder->record($file);
-		}
-
-		return $indexed === null ? $answer->getShape() : $this->precision->select($indexed, $answer->getShape());
+		return $indexed === null ? $traced : $this->precision->select($indexed, $traced);
 	}
 
 }

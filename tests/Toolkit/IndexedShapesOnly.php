@@ -21,14 +21,14 @@ final class IndexedShapesOnly implements FormShapes
 		return new ShapeSelection(false, new self(), $reflectionProvider, $recorder);
 	}
 
-	public function shapeOf(string $ownerClass, string $path): ?ShapeAnswer
+	public function shapeOf(string $ownerClass, string $path): ShapeAnswer
 	{
-		return null;
+		return new ShapeAnswer(null, [], []);
 	}
 
-	public function handlerParam(string $class, string $method, int $index): ?ShapeAnswer
+	public function handlerParam(string $class, string $method, int $index): ShapeAnswer
 	{
-		return null;
+		return new ShapeAnswer(null, [], []);
 	}
 
 }
