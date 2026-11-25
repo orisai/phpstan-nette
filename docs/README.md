@@ -1381,7 +1381,10 @@ untyped needs the parameter typed); code of an installed package that does not d
 `nette/component-model` (through `require`, `require-dev` or `conflict`, directly or over `require`, a monorepo's
 subpackage included) does not work with components, so handing a component to it adds nothing; a value declared
 `mixed` (natively or by `@param`, `@return`, `@var`) is data, never a container, and a vendor parameter declared
-`mixed` takes none — leave a type out, or declare `object` or the class, where any object may come. A presenter is
+`mixed` takes none — leave a type out, or declare `object` or the class, where any object may come. Nette's data
+getters — a control's `getValue()` and `$control->value`, `getValues()`, `getHttpData()`, `Html` and HTTP request
+getters, `getParameter()` — give data, never a component, whatever they declare; your own override of one is judged
+by its own return type. A presenter is
 the root of the component tree: a component read as a child (`$c['x']`, `getComponent()`, `getComponents()`, a form's
 control) is never taken for a presenter. Nette does allow attaching a presenter as a child; the analysis does not
 support it.

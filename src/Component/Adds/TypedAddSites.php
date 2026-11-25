@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
@@ -145,6 +146,10 @@ final class TypedAddSites
 	 */
 	public static function describe(Expr $expr, Type $type, Scope $scope)
 	{
+		if (self::givesData($expr, $scope)) {
+			return self::UNRELATED;
+		}
+
 		$object = TypeCombinator::intersect($type, new ObjectWithoutClassType());
 		if ($object instanceof NeverType) {
 			return [];
@@ -174,6 +179,31 @@ final class TypedAddSites
 		)->yes()
 			? self::COMPONENT_MIXED
 			: self::UNRELATED;
+	}
+
+	// A call or a magic property read of nette's data getters on every class the receiver may be (NetteDataGetters).
+	private static function givesData(Expr $expr, Scope $scope): bool
+	{
+		$call = $expr instanceof MethodCall || $expr instanceof NullsafeMethodCall;
+		if (
+			!($call || $expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch)
+			|| !$expr->name instanceof Identifier
+		) {
+			return false;
+		}
+
+		$classes = $scope->getType($expr->var)->getObjectClassReflections();
+		foreach ($classes as $class) {
+			if (
+				$call
+					? !NetteDataGetters::returnsData($class, $expr->name->toString())
+					: !NetteDataGetters::readsData($class, $expr->name->toString())
+			) {
+				return false;
+			}
+		}
+
+		return $classes !== [];
 	}
 
 	// The object a call, a property or an element is read from, whose `mixed` it may be.

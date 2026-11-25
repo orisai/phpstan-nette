@@ -74,6 +74,8 @@ final class TypedAddsParityTest extends RuleTestCase
 		$unread = ', which the analysis does not read';
 		$related = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\Packages\\Related\\RelatedStore::store()';
 		$children = "syntactic: $handler::children() hands it to $sheet$unread";
+		// Of nette's data getters only a first-party override declaring a container stays (NetteDataGetters).
+		$dataGetters = "syntactic: $handler::dataGetters() hands it to $sheet$unread";
 		// The second pair, a control: a child read may be it (ruling of 2026-11-25 for presenters only).
 		$this->analyse($files, [
 			["syntactic: $control::addThroughUntyped() adds it", -1],
@@ -85,6 +87,7 @@ final class TypedAddsParityTest extends RuleTestCase
 			[$children, -1],
 			[$children, -1],
 			[$children, -1],
+			[$dataGetters, -1],
 			["removed: $handler::narrowedReceiver() hands it to $component::setOption()$unread at TypedAddsHandler.php "
 				. '["hand","' . self::json($handler) . '","narrowedReceiver",[["type","' . self::json($presenter)
 				. '"]],[],["method","setOption","type","' . self::json($component) . '"],1,[],null,[]]', -1],
@@ -92,6 +95,7 @@ final class TypedAddsParityTest extends RuleTestCase
 			["syntactic: $control::attachChild() adds it", -1],
 			["syntactic: $control::attachTo() adds it", -1],
 			["syntactic: $control::attachWith() adds it", -1],
+			[$dataGetters, -1],
 			["syntactic: $handler::narrowedReceiver() hands it to $component::setOption()$unread", -1],
 			["syntactic: $handler::packaged() hands it to $related$unread", -1],
 			["syntactic: $handler::reflected() hands it to ReflectionProperty::setValue()$unread", -1],

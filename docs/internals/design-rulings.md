@@ -466,6 +466,13 @@ finding relies on, a deliberate trade-off.
   the rules of component context. Both tiers read the declaration (PHPStan's `MixedType::isExplicitMixed()`, the
   syntax's native type and `@param` tags); a template type is no such declaration. The trade-off: code declaring
   `mixed` where it means "any object" gets a false "does not exist", fixed by declaring the type it takes.
+- **Nette's data getters give data.** The owner agreed to model them: a small tested table of nette methods and magic
+  properties that return data although they declare `mixed`, no type or `object` — a control's `getValue()` (and its
+  overrides in nette/forms) and `$control->value`, `getRawValue()`, `getHttpData()`, a container's `getValues()`,
+  `getUntrustedValues()` and `getUnsafeValues()`, `Html`'s `getText()`, `getHtml()`, `getAttribute()`, `getName()` and
+  magic attribute getters, the `Nette\Http\IRequest` accessors, `getParameter()`/`getParameters()` of a component and
+  of an application request — whose results are never a possible container, in both tiers. A first-party override of
+  a listed method is judged by its own declared type. Pinned against the real framework per supported line.
 - **A presenter is the root of the component tree.** In the owner's words: "That makes sense, just document that we
   don't support it, although it is technically possible." A value read as a child of a container — `$c['x']`,
   `getComponent()`, `offsetGet()`, a `createComponent<Name>()` result, an iteration of `getComponents()` or
