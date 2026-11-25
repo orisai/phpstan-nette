@@ -30,6 +30,15 @@ final class TreeMadeOwner extends Control
 		return $maker->build();
 	}
 
+	protected function createComponentStored(): Container
+	{
+		$built = new TreeBuilt();
+		$list = [$built];
+		$list[0]->addComponent(new TreeLeaf(), 'late');
+
+		return $built;
+	}
+
 	protected function createComponentGenerated(): Container
 	{
 		return $this->factory->create();
