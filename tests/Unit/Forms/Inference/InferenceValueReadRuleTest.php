@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormValueReadRule;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\GuardedValueReadsDto;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\ValueReadsDto;
 
 /**
@@ -73,6 +74,41 @@ final class InferenceValueReadRuleTest extends InferenceRuleTest
 				["Form field 'nope' may be missing from the values array.", 79, $open('dynamic_name')],
 				["Form field 'nope' may be missing from the values: reading it warns and gives null.", 91, $open('callback_timing')],
 				["Form field 'outer-a' is missing from the values: reading it warns and gives null.", 101, "The form has no field 'outer-a'."],
+			],
+		);
+	}
+
+	public function testAGuardOfTheControlRemovesOnlyThatItMayNotExist(): void
+	{
+		$guard = ' Read it inside isset() or ??, or after a condition checking it.';
+		$crate = static fn (string $name): string => "Form field '$name' may be missing from the values: reading it warns and gives null.";
+		$flags = 'The control exists here, but the analysis does not know whether it is disabled, omitted or out of a'
+			. ' validation scope: the form shape is opened by: dynamic_name.' . $guard;
+		$somePaths = 'The control is added on some paths only.' . $guard;
+		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/GuardedValueReads.php'],
+			[
+				[$crate('group'), 35, $flags],
+				[
+					$crate('other'),
+					36,
+					'The form may have fields the analysis does not know, its shape is opened by: dynamic_name.' . $guard,
+				],
+				[$crate('sometimes'), 48, $somePaths],
+				[$crate('sometimes'), 78, $somePaths],
+				[$crate('both'), 95, 'The control is disabled or omitted on some paths only.' . $guard],
+				[
+					'Property ' . GuardedValueReadsDto::class . "::\$sometimes may be uninitialized: form field 'sometimes' may be missing from the values, and reading it throws.",
+					108,
+					$somePaths,
+				],
+				[
+					$crate('unguarded'),
+					122,
+					'The form may have fields the analysis does not know, its shape is opened by: dynamic_name.' . $guard,
+				],
+				[$crate('group'), 127, $flags],
 			],
 		);
 	}

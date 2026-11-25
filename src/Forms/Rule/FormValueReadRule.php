@@ -197,7 +197,11 @@ final class FormValueReadRule implements Rule
 	{
 		$slot = $shape->getSlots()[$name] ?? null;
 		if ($slot === null) {
-			return self::unknownField($shape, $name);
+			$unknown = self::unknownField($shape, $name);
+
+			return $unknown === null || $unknown[0] || !$this->established($read, $name, $scope)
+				? $unknown
+				: [false, [self::flagsUnknown($shape)]];
 		}
 
 		$base = $slot->getBeforeScopes();
@@ -225,7 +229,7 @@ final class FormValueReadRule implements Rule
 			);
 		}
 
-		if ($base->getPresence() === Certainty::MAYBE) {
+		if ($base->getPresence() === Certainty::MAYBE && !$this->established($read, $name, $scope)) {
 			$causes[] = 'The control is added on some paths only.';
 		}
 
@@ -234,6 +238,27 @@ final class FormValueReadRule implements Rule
 		}
 
 		return $causes === [] ? null : [$certain, $causes];
+	}
+
+	// A guard of the control proves it exists, not what its flags are (ruling 2026-11-26).
+	private function established(Expr $read, string $name, Scope $scope): bool
+	{
+		return ($read instanceof PropertyFetch || $read instanceof NullsafePropertyFetch || $read instanceof ArrayDimFetch)
+			&& (new ControlExistence($this->model))->established($read, $name, $scope);
+	}
+
+	private static function flagsUnknown(FormShape $shape): string
+	{
+		$reasons = $shape->getUnknown()->getReasons();
+		if (in_array(UnknownReason::REGISTERED_OUTSIDE_FACTORY, $shape->getUnknown()->getNameReasons(), true)) {
+			$reasons[] = UnknownReason::REGISTERED_OUTSIDE_FACTORY;
+		}
+
+		return sprintf(
+			'The control exists here, but the analysis does not know whether it is disabled, omitted or out of a'
+			. ' validation scope: the form shape is opened by: %s.',
+			implode(',', $reasons),
+		);
 	}
 
 	/**
