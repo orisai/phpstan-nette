@@ -1398,8 +1398,9 @@ getters — a control's `getValue()` and `$control->value`, `getValues()`, `getH
 getters, `getParameter()` — give data, never a component, whatever they declare; your own override of one is judged
 by its own return type. A presenter is
 the root of the component tree: a component read as a child (`$c['x']`, `getComponent()`, `getComponents()`, a form's
-control) is never taken for a presenter. Nette does allow attaching a presenter as a child; the analysis does not
-support it.
+control, a fluent call returning `$this` on one) is never taken for a presenter, and a child of a form is a form
+control or container, never an application control. Nette does allow attaching a presenter as a child, or an
+application control to a form; the analysis does not support either.
 
 Whether a component is attached is traced along the paths of the method holding the call, into the methods,
 classes and files it calls — the component's own methods and constructor included, vendor code too — so a component
