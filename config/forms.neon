@@ -8,6 +8,7 @@ parameters:
 				catalogs: []
 				internals:
 					indexShadowCompare: false
+					tracedShapes: false
 	# Loaded even with orisai.nette.forms.enabled off: stubFiles cannot be conditional, and it only adds @form-* tags and
 	# marks the writes of a control's value impure, which PHPStan's own memory of getValue() needs anyway.
 	stubFiles:
@@ -69,6 +70,9 @@ services:
 			# The config's declared paths, as every consumer below: they decide which files count as
 			# project code, so they are part of the store's identity (see FormsCodeVersion::pathsDigest).
 			analysedPaths: %paths%
+			tracedShapes: @orisai.nette.configuration::get(forms.internals.tracedShapes)
+			tracedFirstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 
 	-
 		class: OriPhpstan\Nette\Forms\Cache\FormsValueExtension
@@ -483,9 +487,19 @@ services:
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 		autowired: false
 
+	# The one point a form read takes the traced or the indexed shape at (docs/internals/forms.md#which-answer-a-read-takes).
+	orisai.nette.forms.shapeSelection:
+		class: OriPhpstan\Nette\Forms\Shapes\ShapeSelection
+		arguments:
+			enabled: @orisai.nette.configuration::get(forms.internals.tracedShapes)
+			traced: @orisai.nette.forms.tracedShapes
+			recorder: @formShapeDependencyRecorder
+		autowired: false
+
 	indexShapeResolver:
 		class: OriPhpstan\Nette\Forms\Index\IndexShapeResolver
 		arguments:
+			selection: @orisai.nette.forms.shapeSelection
 			index: @registrationIndex
 			cache: @formShapeCache
 			# The rich parser: the registration site the index resolves may live outside PHPStan's

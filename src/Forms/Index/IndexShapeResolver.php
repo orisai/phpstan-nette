@@ -24,6 +24,7 @@ use OriPhpstan\Nette\Forms\Graph\PropertyFormAccess;
 use OriPhpstan\Nette\Forms\Inference\EnclosingFunctionLikeLocator;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
@@ -142,6 +143,8 @@ final class IndexShapeResolver
 
 	private RegistrationRecognizer $recognizer;
 
+	private ShapeSelection $selection;
+
 	/**
 	 * @param list<string> $analysedPaths
 	 */
@@ -151,10 +154,12 @@ final class IndexShapeResolver
 		Parser $parser,
 		ReflectionProvider $reflectionProvider,
 		ControlAnnotationValueTypeReader $catalogReader,
-		array $analysedPaths
+		array $analysedPaths,
+		ShapeSelection $selection
 	)
 	{
 		$this->index = $index;
+		$this->selection = $selection;
 		$this->cache = $cache;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->analyzer = AnalyzerStackFactory::build($catalogReader, $cache, $parser, $analysedPaths);
@@ -243,7 +248,12 @@ final class IndexShapeResolver
 		$this->resolving[$key] = true;
 		try {
 			$this->memo[$key] = $this->cache->recorder()->capture(
-				fn (): ?FormShape => $this->compute($class, $method, $paramIdx),
+				fn (): ?FormShape => $this->selection->handler(
+					$class,
+					$method,
+					$paramIdx,
+					$this->compute($class, $method, $paramIdx),
+				),
 			);
 		} finally {
 			unset($this->resolving[$key]);
@@ -924,12 +934,12 @@ final class IndexShapeResolver
 
 	public function classComponentShape(string $ownerFqcn, string $componentName): ?FormShape
 	{
-		return $this->registeredFormShapeFor(
+		return $this->selection->component($ownerFqcn, $componentName, $this->registeredFormShapeFor(
 			$ownerFqcn,
 			'createComponent' . ucfirst($componentName),
 			null,
 			$componentName,
-		);
+		));
 	}
 
 	/**

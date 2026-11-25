@@ -78,7 +78,7 @@ final class FormsOffSwitchTest extends BaseTestCase
 				'forms' => [
 					'enabled' => $formsEnabled,
 					'reportUnannotatedRegistrars' => true,
-					'internals' => ['indexShadowCompare' => true],
+					'internals' => ['indexShadowCompare' => true, 'tracedShapes' => true],
 				],
 			]],
 		];

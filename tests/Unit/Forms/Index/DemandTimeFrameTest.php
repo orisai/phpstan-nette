@@ -18,6 +18,7 @@ use PHPStan\File\FileFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\PhpDoc\TypeStringResolver;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\IndexedShapesOnly;
 use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
 use function assert;
 use function getcwd;
@@ -180,6 +181,7 @@ final class DemandTimeFrameTest extends FormShapeTestCase
 			self::createReflectionProvider(),
 			$this->catalogReader(),
 			[self::FIXTURES],
+			IndexedShapesOnly::selection(self::createReflectionProvider(), $cache->recorder()),
 		);
 		$resolver->bindScope($this->scope());
 

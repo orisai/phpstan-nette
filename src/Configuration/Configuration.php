@@ -19,7 +19,7 @@ use function sprintf;
  *         defaultContainerClass: string,
  *         reportUnannotatedRegistrars: bool,
  *         catalogs: list<string>,
- *         internals: array{indexShadowCompare: bool},
+ *         internals: array{indexShadowCompare: bool, tracedShapes: bool},
  *     },
  *     component: array{enabled: bool},
  *     latte: array{
@@ -69,6 +69,7 @@ final class Configuration
 				'catalogs' => Expect::listOf(Expect::string()->required())->required(),
 				'internals' => Expect::structure([
 					'indexShadowCompare' => Expect::bool()->required(),
+					'tracedShapes' => Expect::bool()->required(),
 				])->required(),
 			])->required(),
 			'component' => Expect::structure([

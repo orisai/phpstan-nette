@@ -1,0 +1,34 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Toolkit;
+
+use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
+use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
+use PHPStan\Reflection\ReflectionProvider;
+
+// The shape selection of a resolver built by hand: every read answered by the indexed shapes, as with
+// `forms.internals.tracedShapes` off.
+final class IndexedShapesOnly implements FormShapes
+{
+
+	public static function selection(
+		ReflectionProvider $reflectionProvider,
+		DependencyRecorder $recorder
+	): ShapeSelection
+	{
+		return new ShapeSelection(false, new self(), $reflectionProvider, $recorder);
+	}
+
+	public function shapeOf(string $ownerClass, string $path): ?ShapeAnswer
+	{
+		return null;
+	}
+
+	public function handlerParam(string $class, string $method, int $index): ?ShapeAnswer
+	{
+		return null;
+	}
+
+}

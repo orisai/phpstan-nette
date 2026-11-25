@@ -19,6 +19,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\IndexedShapesOnly;
 use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
 use Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\CountingRegistrationIndex;
 use function array_map;
@@ -909,6 +910,7 @@ final class IndexShapeResolverTest extends FormShapeTestCase
 			self::createReflectionProvider(),
 			$this->catalogReader(),
 			$analysedPaths,
+			IndexedShapesOnly::selection(self::createReflectionProvider(), $cache->recorder()),
 		);
 		$resolver->bindScope($this->scope());
 
@@ -929,6 +931,7 @@ final class IndexShapeResolverTest extends FormShapeTestCase
 			self::createReflectionProvider(),
 			$this->catalogReader(),
 			$analysedPaths,
+			IndexedShapesOnly::selection(self::createReflectionProvider(), $cache->recorder()),
 		);
 		$resolver->bindScope($scope);
 

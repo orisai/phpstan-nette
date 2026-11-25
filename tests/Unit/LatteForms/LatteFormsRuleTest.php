@@ -34,6 +34,7 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\LineRuleError;
 use PHPStan\Rules\NonIgnorableRuleError;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\IndexedShapesOnly;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
@@ -785,6 +786,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 				self::getContainer()->getByType(TypeStringResolver::class),
 			),
 			[self::RENDERERS],
+			IndexedShapesOnly::selection(self::createReflectionProvider(), $cache->recorder()),
 		);
 	}
 
