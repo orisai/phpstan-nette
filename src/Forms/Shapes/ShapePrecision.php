@@ -1,0 +1,221 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Forms\Shapes;
+
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
+use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\ObjectType;
+use function array_diff;
+use function count;
+
+/**
+ * Which of two answers for the same form a read takes (docs/internals/forms.md#which-answer-a-read-takes): the traced
+ * shape when it is at least as precise as the indexed one - its class the same or a subclass, every name the indexed
+ * shape has with a presence at least as certain, each value type a subtype, its unknown reasons no more and among the
+ * indexed ones (or, both open, no more of them) and the mapped type kept - the indexed one when it is not, and where
+ * the two contradict each other (a name one certainly holds the other certainly does not, classes neither of which
+ * extends the other) neither: their join, opened, so every name either may hold is possibly there.
+ */
+final class ShapePrecision
+{
+
+	public const EQUAL = 'equal';
+
+	public const TRACED = 'traced';
+
+	public const INDEXED = 'indexed';
+
+	public const CONTRADICTS = 'contradicts';
+
+	private ReflectionProvider $reflectionProvider;
+
+	public function __construct(ReflectionProvider $reflectionProvider)
+	{
+		$this->reflectionProvider = $reflectionProvider;
+	}
+
+	/**
+	 * @return self::*
+	 */
+	public function compare(FormShape $traced, FormShape $indexed): string
+	{
+		$forward = $this->atLeastAsPrecise($traced, $indexed);
+		if ($forward === null) {
+			return self::CONTRADICTS;
+		}
+
+		if (!$forward) {
+			return self::INDEXED;
+		}
+
+		return $this->atLeastAsPrecise($indexed, $traced) === true ? self::EQUAL : self::TRACED;
+	}
+
+	public function select(FormShape $indexed, ?FormShape $traced): FormShape
+	{
+		if ($traced === null) {
+			return $indexed;
+		}
+
+		$compared = $this->compare($traced, $indexed);
+		if ($compared === self::CONTRADICTS) {
+			return $indexed->joinBranch($traced)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
+		}
+
+		return $compared === self::INDEXED ? $indexed : $traced;
+	}
+
+	// Null where the two contradict each other.
+	private function atLeastAsPrecise(FormShape $a, FormShape $b): ?bool
+	{
+		$class = $this->classPrecision($a->getClassName(), $b->getClassName());
+		if ($class !== true) {
+			return $class;
+		}
+
+		$names = self::names($a);
+		$other = self::names($b);
+		$aClosed = !$a->getUnknown()->hasUnknown();
+		$bClosed = !$b->getUnknown()->hasUnknown();
+		$precise = true;
+		foreach ($other + $names as $name => $_) {
+			$left = $names[$name] ?? ($aClosed ? Certainty::NEVER : Certainty::UNKNOWN);
+			$right = $other[$name] ?? ($bClosed ? Certainty::NEVER : Certainty::UNKNOWN);
+			if (self::certain($left) && self::certain($right) && $left !== $right) {
+				return null;
+			}
+
+			if (self::certain($right) && !self::certain($left)) {
+				$precise = false;
+			}
+		}
+
+		foreach ($b->getSlots() as $name => $slot) {
+			$mine = $a->getSlots()[$name] ?? null;
+			if ($mine !== null && !self::typesWithin($mine, $slot)) {
+				$precise = false;
+			}
+		}
+
+		foreach ($b->getContainers() as $name => $container) {
+			$mine = $a->getContainers()[$name] ?? null;
+			if ($mine === null) {
+				continue;
+			}
+
+			$inner = $this->atLeastAsPrecise($mine, $container);
+			if ($inner === null) {
+				return null;
+			}
+
+			$precise = $precise && $inner;
+		}
+
+		foreach ($b->getReplicators() as $name => $replicator) {
+			$mine = $a->getReplicators()[$name] ?? null;
+			if ($mine === null) {
+				continue;
+			}
+
+			foreach ([[$mine->getInner(), $replicator->getInner()], [$mine->getOwn(), $replicator->getOwn()]] as [$x, $y]) {
+				$inner = $this->atLeastAsPrecise($x, $y);
+				if ($inner === null) {
+					return null;
+				}
+
+				$precise = $precise && $inner;
+			}
+		}
+
+		if ($b->getMappedType() !== null && $a->getMappedType() !== $b->getMappedType()) {
+			$precise = false;
+		}
+
+		return $precise && self::reasonsWithin($a, $b);
+	}
+
+	// True where the first class is the second or extends it, false where it is less known, null where neither extends
+	// the other.
+	private function classPrecision(?string $a, ?string $b): ?bool
+	{
+		if ($b === null || $a === $b) {
+			return true;
+		}
+
+		if ($a === null) {
+			return false;
+		}
+
+		if (!$this->reflectionProvider->hasClass($a) || !$this->reflectionProvider->hasClass($b)) {
+			return false;
+		}
+
+		if ($this->reflectionProvider->getClass($a)->is($b)) {
+			return true;
+		}
+
+		return $this->reflectionProvider->getClass($b)->is($a) ? false : null;
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private static function names(FormShape $shape): array
+	{
+		$names = [];
+		foreach ($shape->getComponentTypes() as $name => $_) {
+			$names[$name] = $shape->componentTypePresence($name);
+		}
+
+		foreach ($shape->getSlots() as $name => $slot) {
+			$names[$name] = $slot->getPresence();
+		}
+
+		foreach ($shape->getContainers() as $name => $_) {
+			$names[$name] = $shape->getContainerPresence()[$name] ?? Certainty::HAPPENS;
+		}
+
+		foreach ($shape->getReplicators() as $name => $_) {
+			$names[$name] = $shape->getReplicatorPresence()[$name] ?? Certainty::HAPPENS;
+		}
+
+		return $names;
+	}
+
+	private static function certain(string $presence): bool
+	{
+		return $presence === Certainty::HAPPENS || $presence === Certainty::NEVER;
+	}
+
+	private static function typesWithin(ComponentSlot $a, ComponentSlot $b): bool
+	{
+		return $b->getValueType()->isSuperTypeOf($a->getValueType())->yes()
+			&& $b->getValidatedValueType()->isSuperTypeOf($a->getValidatedValueType())->yes()
+			&& ($b->getControlClass() === null || $a->getControlClass() === $b->getControlClass() || (
+				$a->getControlClass() !== null
+				&& (new ObjectType($b->getControlClass()))->isSuperTypeOf(new ObjectType($a->getControlClass()))->yes()
+			));
+	}
+
+	private static function reasonsWithin(FormShape $a, FormShape $b): bool
+	{
+		foreach ([
+			[$a->getUnknown()->getReasons(), $b->getUnknown()->getReasons()],
+			[$a->getUnknown()->getNameReasons(), $b->getUnknown()->getNameReasons()],
+		] as [$mine, $theirs]) {
+			if ($mine === [] || array_diff($mine, $theirs) === []) {
+				continue;
+			}
+
+			if ($theirs === [] || count($mine) > count($theirs)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+}

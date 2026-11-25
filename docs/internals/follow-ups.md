@@ -64,10 +64,19 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 - **Forms on core, the remaining slices** (8d landed the domain in shadow,
   [forms.md](forms.md#the-forms-domain-on-the-tracing-core)):
-  - 8e: reads answered from the traced shapes, the old arms as the fallback for every "traced does not know" and
-    "traced wrong" class of `FormShapeParityTest`; before it: call-site sensitive allocations for first-party helpers
-    (their controls share one identity per `new`), an identity for an object the trace does not know (a return of one
-    on some paths is joined away, also in the tree), names held in locals (`literalOf()` follows parameters only),
+  - 8e: reads answered from the traced shapes, the indexed answer as the fallback. Done: call-site sensitive
+    allocations, the unknown object (tracing.md#identity), the selection rule (`ShapePrecision`,
+    [forms.md](forms.md#which-answer-a-read-takes)). Open: the switch itself. There is no single point: the
+    (class, first segment) answer is `ContainerModel::classComponentShape()` (memoised, through
+    `FormShapeCache::loadInterprocedural()` keyed `forClassComponent`, deeper paths by `walk()`/`descendShape()` and
+    `classHop()`), and `LatteForms\FormPairing` calls `IndexShapeResolver::classComponentShape()` directly, so the
+    switch belongs in `IndexShapeResolver::classComponentShape()` (both reach it) and `resolveMethodParam()` for
+    handlers; the traced answer must then go through the interprocedural store with its read files recorded
+    (`DependencyRecorder::record()`), which also gives the invalidation, and `ComponentAccessTypeResolver` takes the
+    class-only path (`ComponentClassResolver`) and needs nothing; `FormShapeParityTest` to classify by `ShapePrecision`,
+    a `FormReadNarrowingTest` beside `ComponentReadNarrowingTest` with a `forms.internals.tracedShapes` switch (also in
+    `TestGuard`, `ConfigReferenceCoverageTest`, `FormsOffSwitchTest`), the cost on the pre-analysis build; also still
+    open from 8d: names held in locals (`literalOf()` follows parameters only),
     validation scopes projected into `ScopedSubmitter`s, typing written values and items through declarations or a
     scope, the items a custom choice control's constructor is handed, a row factory that is no closure, finer unknown
     reasons than `UNFOLLOWED_CALL` for an escape (`LOST_FIELD_UNKNOWN_REASONS` tells them apart), owners that are no
