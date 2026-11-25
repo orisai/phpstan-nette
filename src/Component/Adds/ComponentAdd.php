@@ -155,6 +155,27 @@ final class ComponentAdd
 		return $this->value;
 	}
 
+	// The kind an origin starts from, past its hops (a call, a property, an element, an iteration, a constructor's
+	// parameter).
+
+	/**
+	 * @param list<string> $origin
+	 */
+	public static function root(array $origin): string
+	{
+		$at = 0;
+		while (true) {
+			$kind = $origin[$at] ?? '';
+			if ($kind === 'call' || $kind === 'prop' || $kind === 'param') {
+				$at += 2;
+			} elseif ($kind === 'dim' || $kind === 'iter') {
+				$at++;
+			} else {
+				return $kind;
+			}
+		}
+	}
+
 	/**
 	 * @return list<string>
 	 */

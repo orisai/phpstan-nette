@@ -42,6 +42,26 @@ final class TypedAddsControl extends Control
 		$parent['outside'] = new Control();
 	}
 
+	public function attachWith($parent, Control $child): void
+	{
+		$parent['outside'] = $child;
+	}
+
+	public function attachChild($parent): void
+	{
+		$parent->addComponent($this->getComponent('inner'), 'outside');
+	}
+
+	public function attachThis($parent): void
+	{
+		$parent['outside'] = $this;
+	}
+
+	public function handleImplicit($id): void
+	{
+		$this->sheet->setValue($id)->setValue('removed');
+	}
+
 	/**
 	 * @param mixed $parent
 	 */
