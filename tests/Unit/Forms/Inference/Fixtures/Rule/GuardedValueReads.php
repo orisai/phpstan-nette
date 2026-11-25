@@ -131,12 +131,3 @@ final class GuardedValueReads extends Control
 	}
 
 }
-
-final class GuardedValueReadsDto
-{
-
-	public string $a;
-
-	public string $sometimes;
-
-}
