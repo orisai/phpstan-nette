@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Component\Adds\NetteDataGetters;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Doubles\Component\TypedAdds\TypedAddsInput;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParitySubmittedForm;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function is_iterable;
 
 // Nette's data getters (NetteDataGetters, ruling of 2026-11-25) on the installed lines: each listed method exists where
@@ -23,6 +24,8 @@ use function is_iterable;
 // submitted values is never a component.
 final class NetteDataGettersParityTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	// A listed method declared by nette subclasses of the listed class only.
 	private const DECLARED_BY = [

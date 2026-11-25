@@ -39,6 +39,10 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 	// to and hands to nothing else, a component a generated factory creates as its declared class built by its constructor.
 	private const TRACED = 'traced';
 
+	// A read on a presenter or control of a name nothing can add to an object of its class (Component\Adds), a child
+	// read never being a presenter (ruling of 2026-11-25).
+	private const NO_OUTSIDE_ADD = 'no outside add';
+
 	private const IDENTIFIERS = [
 		'orisai.nette.component.noSuchComponent',
 		'orisai.nette.component.possiblyNoSuchComponent',
@@ -66,6 +70,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperDynamicContainerKeepsFormsSeparate.php:53' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperKeepsFormsSeparate.php:54' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperKeepsFormsSeparate.php:55' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:73' => self::NO_OUTSIDE_ADD,
 		'Unit/Forms/Component/Fixtures/DumpType/TwoFormsOneFactory.php:31' => self::TRACED,
 		'Unit/Forms/Component/Fixtures/DumpType/UndeclaredFactoryReturnStaysIComponent.php:35' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/InvalidCode.php:114' => self::BUILDER,
