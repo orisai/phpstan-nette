@@ -537,6 +537,14 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   part: it is no receiver and no handed object for a read pending on such a class (a control, a presenter); a read
   pending on a `Nette\Forms\Container` subclass is not excluded. Both tiers. The trade-off: Nette does not forbid
   adding an arbitrary `IComponent` to a form container; the analysis does not support it.
+- **A correlated condition is no guard; guard the read with `isset()`** (owner: "PHPStan has some logic that
+  determines whether repeated method calls give the same result and which calls on the same object might cause the
+  call result to change. But I don't expect it to work across method calls and it will never be completely reliable.
+  If it is easy (and does not cost much), we might support it. But otherwise … this should be guarded with isset.").
+  The spike found it neither easy nor cheap within one body ([follow-ups](follow-ups.md#forms)), so a field added
+  under a condition and read under the same condition stays `possiblyNoSuchComponent` / `possiblyMissingValue`, and
+  across methods it is not supported at all. The trade-off: such code needs an `isset()` the condition makes
+  redundant at runtime.
 - **A static call on a variable typed as a class runs that class's method** (owner: "ok"). `$grid::create($parent,
   …)` where `$grid` is an object or a `class-string<T>` of a known class resolves in the typed tier to that class's
   method, by the same policy as an instance call on a receiver of that type; a string of no known class, and the
