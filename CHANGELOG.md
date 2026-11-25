@@ -166,6 +166,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- Components: what the workers resolve of outside adds depends on which installed packages relate to the component
+  model and on whether the file is test code, both tracked as values of each file, so a `composer update` or a
+  `composer.json` changing them re-analyses the files they decide
+
 - Components: the syntactic facts of outside adds keep at most 16 origins per value, which shrinks the cached
   facts of a file reassigning a value in a loop of calls (183 MB to 2.3 MB on the library's own sources)
 - Components: a worker sends to the end-of-run judgement of outside adds only the facts of its file that may give a
