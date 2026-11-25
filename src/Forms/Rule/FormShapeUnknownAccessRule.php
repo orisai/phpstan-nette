@@ -38,6 +38,7 @@ use function array_values;
 use function count;
 use function implode;
 use function is_string;
+use function substr;
 
 /**
  * @implements MultipleNodeTypesRule<Expr>
@@ -131,7 +132,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		$base = $scope->getType($node->var);
 
 		$strings = $scope->getType($args[0]->value)->getConstantStrings();
-		if (count($strings) !== 1 || ExistenceGuard::guarded($node->var, $args[0]->value, $scope)) {
+		if (count($strings) !== 1 || $this->guarded($node->var, $args[0]->value, $node, $scope)) {
 			return [];
 		}
 
@@ -143,12 +144,13 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 				ComponentPath::split($name),
 				$node,
 				$name,
+				$scope,
 			);
 		}
 
 		$shape = $this->componentShape($node->var, $node, $base, $scope);
 
-		return $shape === null ? [] : $this->classify($shape, $strings[0]->getValue(), $node, false);
+		return $shape === null ? [] : $this->classify($shape, $strings[0]->getValue(), $node, false, $scope);
 	}
 
 	// The shape of a form or container read by name: its carrier, or the shape the analysis resolves for a receiver
@@ -224,14 +226,15 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		return $this->classify($base->getFormShape(), $node->name->toString(), $node, true);
+		return $this->classify($base->getFormShape(), $node->name->toString(), $node, true, $scope);
 	}
 
 	/** @return list<IdentifierRuleError> */
 	private function processArrayDimFetch(ArrayDimFetch $node, Scope $scope): array
 	{
-		// isset() of the same access around it, or before it with an early return, proved it there.
-		if ($node->dim === null || ExistenceGuard::guarded($node->var, $node->dim, $scope)) {
+		// isset() of the same access around it, or before it with an early return, proved it there, also of the read a
+		// variable is an alias of.
+		if ($node->dim === null || $this->guarded($node->var, $node->dim, $node, $scope)) {
 			return [];
 		}
 
@@ -250,16 +253,17 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 				ComponentPath::split($name),
 				$node,
 				$name,
+				$scope,
 			);
 		}
 
 		if ($base instanceof FormValuesObjectShapeType) {
-			return $this->classify($base->getFormShape(), $name, $node, true);
+			return $this->classify($base->getFormShape(), $name, $node, true, $scope);
 		}
 
 		$shape = $this->componentShape($node->var, $node, $base, $scope);
 
-		return $shape === null ? [] : $this->classify($shape, $name, $node, false);
+		return $shape === null ? [] : $this->classify($shape, $name, $node, false, $scope);
 	}
 
 	/**
@@ -283,16 +287,17 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		string $name,
 		Expr $node,
 		bool $isValues,
+		Scope $scope,
 		?string $displayName = null
 	): array
 	{
 		$displayName ??= $name;
 
 		if ($isValues) {
-			return $this->classifyLeaf($shape, $name, $node, true, $displayName);
+			return $this->classifyLeaf($shape, $name, $node, true, $displayName, $scope);
 		}
 
-		return $this->classifyPath($shape, ComponentPath::split($name), $node, $displayName);
+		return $this->classifyPath($shape, ComponentPath::split($name), $node, $displayName, $scope);
 	}
 
 	/**
@@ -305,11 +310,16 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		string $name,
 		Expr $node,
 		bool $isValues,
-		string $displayName
+		string $displayName,
+		Scope $scope
 	): array
 	{
 		$slots = $shape->getSlots();
-		if (!$isValues && self::presence($shape, $name) === Certainty::MAYBE) {
+		if (
+			!$isValues
+			&& self::presence($shape, $name) === Certainty::MAYBE
+			&& !($displayName === $name && $this->addedBefore($node, $name, $scope))
+		) {
 			return [
 				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
 					->identifier('orisai.nette.component.possiblyNoSuchComponent')
@@ -403,13 +413,19 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	 * @param non-empty-list<string> $segments
 	 * @return list<IdentifierRuleError>
 	 */
-	private function classifyPath(FormShape $shape, array $segments, Expr $node, string $displayName): array
+	private function classifyPath(
+		FormShape $shape,
+		array $segments,
+		Expr $node,
+		string $displayName,
+		Scope $scope
+	): array
 	{
 		$walk = ShapePath::walk($shape, $segments);
 
 		$hop = $walk->getReplicatorHop();
 		if ($hop !== null) {
-			return $this->classifyReplicatorPath($hop[0]->getOwn(), $hop[1], $node, $displayName);
+			return $this->classifyReplicatorPath($hop[0]->getOwn(), $hop[1], $node, $displayName, $scope);
 		}
 
 		if ($walk->getOutcome() === ComponentPathWalk::OUTCOME_INVALID_NAME) {
@@ -428,7 +444,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			$walk->isLeaf()
 			|| $walk->getOutcome() === ComponentPathWalk::OUTCOME_MISSING
 		) {
-			return $this->classifyLeaf($walk->getShape(), $walk->getSegment(), $node, false, $displayName);
+			return $this->classifyLeaf($walk->getShape(), $walk->getSegment(), $node, false, $displayName, $scope);
 		}
 
 		return [];
@@ -453,14 +469,43 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		FormShape $ownShape,
 		array $segments,
 		Expr $node,
-		string $displayName
+		string $displayName,
+		Scope $scope
 	): array
 	{
 		if (ShapePath::isRowKey($segments[0])) {
 			return [];
 		}
 
-		return $this->classifyPath($ownShape, $segments, $node, $displayName);
+		return $this->classifyPath($ownShape, $segments, $node, $displayName, $scope);
+	}
+
+	private function guarded(Expr $receiver, Expr $nameExpr, Expr $read, Scope $scope): bool
+	{
+		if (ExistenceGuard::guarded($receiver, $nameExpr, $scope)) {
+			return true;
+		}
+
+		if (!$receiver instanceof Variable || !self::isPhpFile($scope)) {
+			return false;
+		}
+
+		$aliased = ReadPoint::aliasOf($this->model->fileStatements($scope), $read, $receiver);
+
+		return $aliased !== null && ExistenceGuard::guarded($aliased, $nameExpr, $scope);
+	}
+
+	// A name the form holds on some paths only is there where a statement that certainly ran before the read added it.
+	private function addedBefore(Expr $read, string $name, Scope $scope): bool
+	{
+		return ($read instanceof ArrayDimFetch || $read instanceof MethodCall)
+			&& self::isPhpFile($scope)
+			&& ReadPoint::addedBefore($this->model->fileStatements($scope), $read, $read->var, $name);
+	}
+
+	private static function isPhpFile(Scope $scope): bool
+	{
+		return substr($scope->getFile(), -4) === '.php';
 	}
 
 	private function reasons(FormShape $shape): string

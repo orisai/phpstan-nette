@@ -1487,6 +1487,15 @@ final class ContainerModel
 	}
 
 	// The closure or arrow function enclosing $at, or else the enclosing method.
+
+	/**
+	 * @return array<Node\Stmt>
+	 */
+	public function fileStatements(Scope $scope): array
+	{
+		return $this->parser->parseFile($scope->getFile());
+	}
+
 	public function enclosingFunctionAt(Expr $at, Scope $scope): ?FunctionLike
 	{
 		$this->evictOnFileChange($scope->getFile());

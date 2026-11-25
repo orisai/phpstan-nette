@@ -9,6 +9,7 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PHPStan\Analyser\Scope;
 
 // isset() of a child read, or a non-throwing read compared with null or checked by instanceof, around the read or
@@ -22,13 +23,20 @@ final class ExistenceGuard
 			return true;
 		}
 
-		$check = new MethodCall(
-			$receiver,
-			new Identifier('getComponent'),
-			[new Arg($nameExpr), new Arg(new ConstFetch(new Name('false')))],
-		);
+		// The scope keys an expression by its spelling: `false` resolved in a file without a namespace (a compiled
+		// template) is `\false`.
+		foreach ([new Name('false'), new FullyQualified('false')] as $false) {
+			$check = new MethodCall(
+				$receiver,
+				new Identifier('getComponent'),
+				[new Arg($nameExpr), new Arg(new ConstFetch($false))],
+			);
+			if ($scope->hasExpressionType($check)->yes() && $scope->getType($check)->isNull()->no()) {
+				return true;
+			}
+		}
 
-		return $scope->hasExpressionType($check)->yes() && $scope->getType($check)->isNull()->no();
+		return false;
 	}
 
 }
