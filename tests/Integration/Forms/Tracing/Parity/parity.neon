@@ -1,0 +1,18 @@
+includes:
+	- ../../../../Unit/Forms/Component/component-real.neon
+
+parameters:
+	orisai:
+		nette:
+			latte:
+				firstPartyPaths:
+					- %currentWorkingDirectory%/tests
+
+services:
+	-
+		class: Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Parity\FormShapeParityRule
+		arguments:
+			old: @indexShapeResolver
+			traced: @orisai.nette.forms.tracedShapes
+		tags:
+			- phpstan.rules.rule
