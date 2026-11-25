@@ -96,14 +96,25 @@ The allowed directions and the rules pinning them are in the [architecture overv
   - 8h: per-field presence as a neutral core facility (below, under Tracing);
   - 8i: delete the old engine.
 
-- **Reads under a correlated condition** (decision for the owner, from the 8e review of a large application): a field
-  added under a condition and read under the same condition — the same property or method in the builder and a handler
-  (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) { $form['admin_sk'] }`),
-  a template flag the renderer derives from it (`{if $showReview}` around `{input action}`), a values key implying the
-  field (`foreach ($values as $key => …) { if ($key === 'other') { $form['other'] } }`) — stays
-  `possiblyNoSuchComponent` (ruling "conditional means maybe"; no correlation analysis is built). About a fifth of the
-  application's new findings are of this kind; the others were a guard the rule did not see (fixed) or a read genuinely
-  unguarded, chiefly in a `{snippet}` that an AJAX redraw renders without the `{if isset(…)}` around it.
+- **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
+  a field added under a condition and read under the same condition — the same property or method in the builder and
+  a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {
+  $form['admin_sk'] }`), a template flag the renderer derives from it (`{if $showReview}` around `{input action}`), a
+  values key implying the field — stays `possiblyNoSuchComponent`. About a fifth of the application's new findings were
+  of this kind. The spike of 2026-11-26 on the case inside one body, reusing PHPStan's remembered expressions:
+  - the read side is cheap: the scope at the read answers whether the condition's expression is known true there
+    (`$scope->getType($cond)->isTrue()`, keyed by the printed expression, `rememberPossiblyImpureFunctionValues`
+    keeping a method call's result until an impure call on its object);
+  - the add side is not: the add's condition is not in the shape. `ComponentSlot`'s presence would have to carry the
+    printed condition of every path that adds the name, threaded through every construction and join, the shape
+    store, `TypeCanonicalizer` and the trace's domain ([a new shape field is threaded everywhere](forms.md#a-new-shape-field-is-threaded-everywhere)),
+    with a new cache format;
+  - and it is not sound by the scope alone: after the first `if` without an `else` the merged scope no longer knows the
+    condition, so the scope at the read proves the condition true now, not that it had the same value when the add ran.
+    A write of the property, an impure call on its object or a by-reference call in between may change it; telling
+    that needs a statement-level "unchanged since" check of the condition's operands (a ReadPoint-like walk over the
+    statements between, treating every call as possibly writing), which PHPStan does not expose.
+  So it was not built. A read in another method is out of reach of both sides.
 
 - **Missing form values read in other methods** (ruling R3 2026-11-22, open): a read of a possibly missing field is
   judged where it is read (`FormValueReadRule`) only while the values keep their carrier type — the variable a
