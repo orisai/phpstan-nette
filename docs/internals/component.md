@@ -501,6 +501,14 @@ both tiers). The trade-off: an untyped parameter of a
    class that is an application component and implements `Nette\Forms\Control` without being a form container is
    taken as an application component.
 
+A variable whose assignments read the variable itself (`$values = $values['filter']`, a loop reassigning it) is no
+longer followed around its cycle until the six assignments run out (ruling 2026-11-26,
+`ComponentAddExtractor::selfDependent()`): a cycle reaching the variable again through element reads and iterations
+only is any number of them applied to its other origins (`dims`, typed by joining the element and iteration types
+until they stop growing, `mixed` after eight rounds), so the values of a form stay data however deep a `foreach` goes
+into them; a cycle through a call or a property (`$x = $x->getParent()`), or a variable with no other origin, stays
+`unknown`, as does a chain of different variables longer than the limit.
+
 Pinned in both tiers by `TypedAddsParityTest` (`Doubles/Component/TypedAdds`) and `ComponentAddsReasonsSpawnTest`. A
 value reassigned in a loop of calls keeps at most 16 origins (`ComponentAddExtractor::MAX_ORIGINS`), beyond which it is
 unknown: the facts of the library's own `src/` were 183 MB before, 2.3 MB after.

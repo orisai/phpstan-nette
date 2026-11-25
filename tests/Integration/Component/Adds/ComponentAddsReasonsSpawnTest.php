@@ -456,6 +456,73 @@ PHP;
 		}
 	}
 
+	// A variable depending on itself through element reads and iterations (`$values = $values['filter']`) is any number
+	// of them applied to its other origins (ruling 2026-11-26), so the values of a form stay data however deep; one
+	// depending on itself through a call (`$x = $x->getParent()`) stays unknown, a reason in a component class. Both tiers.
+	public function testASelfDependentValueTakesItsOtherOrigins(): void
+	{
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/LoopControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class LoopControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this['outside']->getName();
+	}
+
+}
+
+PHP);
+		$holder = static fn (string $body): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class LoopHolder extends Nette\\Application\\UI\\Control
+{
+
+	public function hand(Nette\\Forms\\Form \$form, Nette\\Forms\\Container \$x): void
+	{
+		$body
+	}
+
+}
+
+PHP;
+		$certain = "LoopControl.php:8 Component 'outside' does not exist on LoopControl. | No path holds it here, and"
+			. ' LoopControl declares no createComponentOutside().';
+		$sheet = '(new Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet())';
+		$cases = [
+			[
+				'$values = $form->getValues(); $values = $values[\'filter\'];'
+					. ' foreach ($values as $value) { foreach ($value as $inner) { ' . $sheet . '->setValue($inner); } }',
+				$certain,
+			],
+			[
+				'foreach ([1, 2] as $i) { $x = $x->getParent(); } ' . $sheet . '->setValue($x);',
+				"LoopControl.php:8 Component 'outside' may not exist on LoopControl.",
+			],
+		];
+		foreach ($cases as [$body, $expected]) {
+			$this->project->write('src/LoopHolder.php', $holder($body));
+			foreach ([[], [$this->project->path('src/LoopControl.php')]] as $only) {
+				$findings = $this->findings($only);
+				self::assertCount(1, $findings, $body);
+				self::assertStringStartsWith($expected, $findings[0], $body);
+			}
+		}
+	}
+
 	/**
 	 * @param list<string> $only
 	 * @return list<string>

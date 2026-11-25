@@ -541,6 +541,12 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   …)` where `$grid` is an object or a `class-string<T>` of a known class resolves in the typed tier to that class's
   method, by the same policy as an instance call on a receiver of that type; a string of no known class, and the
   syntactic tier, keep it a call the analysis cannot resolve, so the typed facts stay a subset of the syntactic ones.
+- **A value cut by the depth limit on its own cycle takes its other origins** (owner: "ok"). The condition
+  implemented, for soundness: the cut is a cycle (the variable's own origins reach the variable again), at least one
+  other origin is known, and the cycle passes only element reads and iterations; the value is then those reads applied
+  any number of times to the other origins, typed to a fixpoint. A cycle through a call or a property, and a cut of a
+  genuinely deeper chain of different expressions, stay unknown. The trade-off: none beyond the unknown kept where the
+  cycle cannot be summarised.
 - **A declared component return is evidence only where a return may give a component from elsewhere.** The owner
   likes "a declared return type counts as evidence unless every return in the method returns $this" and adds "other
   easy to prove returns such as scalar and null (the null return is the only one that will happen in methods that
