@@ -514,6 +514,13 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   receiver and a handler's form parameter, unwritten in between. A name a closed shape lacks stays certain, since the
   guard can never hold there. The trade-off: a guard in another method, or on the form through another variable, is
   not seen and the read keeps the cause.
+- **A dynamic call is no component evidence** (owner, on reading the untyped-parameter rule by its wording — a created
+  class, a declared return type, a parameter type —: "Indeed"). For an untyped parameter, a call of a method, static
+  method or function named by an expression, and a call of a value (a captured `use` variable, a `callable`
+  parameter), shows nothing: it declares no type. What the syntax cannot read of a declared type still counts (`new` of
+  a class named by an expression, a receiver the syntax lost, `object`, a closure's doc comment). Both tiers read the
+  same evidence. The trade-off: a method whose only sign of a component is a dynamic call returning one gets a false
+  "does not exist" for an add through its untyped parameter — type the parameter.
 
 ## Compatibility
 

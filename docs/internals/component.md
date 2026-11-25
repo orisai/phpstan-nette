@@ -429,9 +429,16 @@ code doing that gets a false "does not exist" and must type the value. Both tier
    creates, the origins of the calls and element reads it makes, the native class types of its signature, `d` where a
    doc comment may declare more), and the judgement types it by reflection, in the worker of an analysed file; where
    the syntax cannot tell (`*`: a dynamic call or class, a receiver it lost, a closure's PHPDoc, more than 64 atoms) and
-   for a known callee declaring no return type, the parameter counts. So `attachTo($parent)` adding `new Control()` to
+   for a known callee declaring no return type, the parameter counts. A dynamic call — a method or a static method named
+by an expression, a static call on a class named by an expression, a call of a value (`$condition($item)`, a captured
+`use` variable included) — is no evidence (ruling 2026-11-26): it declares no type the rule could read, and the rule's
+evidence is a created class, a declared return type or a parameter type. `*` stays only where a declared type cannot
+be read: `new` of a class named by an expression, a call whose receiver the syntax lost, an `object` in the signature,
+a closure's doc comment and more than 64 atoms. So `attachTo($parent)` adding `new Control()` to
    `$parent` counts, and `handleRemove($id)` passing `$id` to a database call does not
-   (`$this->connection->delete('t')->where('id = %i', $id)->execute()`). The trade-off: an untyped parameter of a
+   (`$this->connection->delete('t')->where('id = %i', $id)->execute()`), and `function ($item, Html $el) use ($condition)
+{ $condition($item); }` does not either, while the same closure with a `Control $el` does (`ComponentAddsUntypedSpawnTest`,
+both tiers). The trade-off: an untyped parameter of a
    method that shows no component and still receives one (`attach($parent) { $parent['x'] = $this; }`) gets a false
    "does not exist"; the fix is to type it. The receiver of an element write, an assignment's target that PHPStan
    visits as no expression, is typed from the assignment.
