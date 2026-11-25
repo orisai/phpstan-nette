@@ -148,6 +148,7 @@ services:
 			projectRoot: %currentWorkingDirectory%
 			packages: @orisai.nette.componentModelPackages
 			testCode: @orisai.nette.component.testCode
+			parser: @orisai.nette.tracing.sharedRichParser
 		autowired: false
 
 	# Whether the adds of test code count (component.adds.fromTests) and which files are test code.

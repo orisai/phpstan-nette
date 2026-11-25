@@ -521,6 +521,16 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   a class named by an expression, a receiver the syntax lost, `object`, a closure's doc comment). Both tiers read the
   same evidence. The trade-off: a method whose only sign of a component is a dynamic call returning one gets a false
   "does not exist" for an add through its untyped parameter — type the parameter.
+- **A fluent call on a child keeps it a child only where the callee returns `$this`** (owner: "That's not
+  necessarily truth, checking that self/static return type is actually return $this would settle it", and on the
+  nullsafe form: "And the null case? $form['x']?->setOption(…)"). A call on a value marked as a child read keeps the
+  mark iff the method each class of the receiver resolves to returns `$this` on every return, read from its body,
+  vendor and first-party alike; an abstract or interface method, an unresolvable callee and a receiver of an unknown
+  class do not qualify. A nullsafe call, and a nullable child read through `??`, keep the mark: the other outcome is
+  `null`. The choice for overridable methods: the method resolved on the receiver's class decides and an override in
+  a subclass is taken to return `$this` too, so `$form['x']->setOption('a', 1)` on a `TextInput` keeps the mark; the
+  trade-off is that a subclass overriding a fluent method to return another object is not supported, like a presenter
+  attached as a child.
 - **A declared component return is evidence only where a return may give a component from elsewhere.** The owner
   likes "a declared return type counts as evidence unless every return in the method returns $this" and adds "other
   easy to prove returns such as scalar and null (the null return is the only one that will happen in methods that

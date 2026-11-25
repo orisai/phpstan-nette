@@ -10,8 +10,12 @@ use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
 use OriPhpstan\Nette\Support\PackageType;
+use PhpParser\Node;
 use PhpParser\Node\Name;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\NodeFinder;
 use PHPStan\Analyser\OutOfClassScope;
+use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ParameterReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -40,6 +44,7 @@ use function implode;
 use function in_array;
 use function is_array;
 use function is_bool;
+use function is_file;
 use function is_int;
 use function is_string;
 use function method_exists;
@@ -121,6 +126,14 @@ final class ComponentAdds implements ChildAdds
 
 	private ComponentModelPackages $packages;
 
+	private Parser $parser;
+
+	/** @var array<string, bool> */
+	private array $returningThis = [];
+
+	/** @var array<string, true> the first-party files whose bodies decided a fluent call */
+	private array $bodiesRead = [];
+
 	private TestCode $testCode;
 
 	private ?DeclaredHierarchy $hierarchy = null;
@@ -185,9 +198,11 @@ final class ComponentAdds implements ChildAdds
 		array $analysedPaths,
 		string $projectRoot,
 		ComponentModelPackages $packages,
-		TestCode $testCode
+		TestCode $testCode,
+		Parser $parser
 	)
 	{
+		$this->parser = $parser;
 		$this->project = $packageType->get() === PackageType::PROJECT;
 		$this->packages = $packages;
 		$this->testCode = $testCode;
@@ -2680,12 +2695,108 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		$method = strtolower($origin[1] ?? '');
-
-		return (
+		if (
 			$method === 'getcomponent'
-				|| $method === 'offsetget'
-				|| strncmp($method, 'createcomponent', 15) === 0
-		) && $this->isContainer(array_slice($origin, 2), $owner);
+			|| $method === 'offsetget'
+			|| strncmp($method, 'createcomponent', 15) === 0
+		) {
+			return $this->isContainer(array_slice($origin, 2), $owner);
+		}
+
+		// A fluent call keeps the child it is called on only where the method returns `$this` on every return (ruling
+		// 2026-11-26); a nullsafe call gives that child or null, which is no component.
+		$receiver = array_slice($origin, 2);
+
+		return $receiver !== []
+			&& $this->readsChild($receiver, $owner)
+			&& $this->returnsThis($receiver, $origin[1] ?? '', $owner);
+	}
+
+	// Whether the method each class the receiver may be resolves to returns `$this` on every return, read from its body.
+	// An override in a subclass is taken to return `$this` too: a fluent method overridden to return another object is
+	// not supported.
+
+	/**
+	 * @param list<string> $receiver
+	 */
+	private function returnsThis(array $receiver, string $method, ?string $owner): bool
+	{
+		// A fluent call returning `$this` is the object it is called on, of that object's classes.
+		$object = $receiver;
+		while (
+			($object[0] ?? '') === 'call'
+			&& count($object) > 2
+			&& !in_array(strtolower($object[1]), ['getcomponent', 'offsetget'], true)
+			&& strncmp(strtolower($object[1]), 'createcomponent', 15) !== 0
+			&& $this->returnsThis(array_slice($object, 2), $object[1], $owner)
+		) {
+			$object = array_slice($object, 2);
+		}
+
+		$type = $this->typeOfOrigin($object, $owner, 0);
+		$classes = $type === null ? [] : $type->getObjectClassNames();
+		if ($classes === [] || $method === '') {
+			return false;
+		}
+
+		foreach ($classes as $class) {
+			if (!$this->reflectionProvider->hasClass($class)) {
+				return false;
+			}
+
+			$reflection = $this->reflectionProvider->getClass($class)->getNativeReflection();
+			if (!$reflection->hasMethod($method)) {
+				return false;
+			}
+
+			$native = $reflection->getMethod($method);
+			$file = $native->getFileName();
+			$line = $native->getStartLine();
+			if ($file === false || $line === false) {
+				return false;
+			}
+
+			$key = $file . "\0" . $line . "\0" . strtolower($method);
+			if (!isset($this->returningThis[$key])) {
+				$this->returningThis[$key] = $this->bodyReturnsThis($file, $line, $method);
+			}
+
+			if ($this->isFirstParty($file)) {
+				$this->bodiesRead[$file] = true;
+			}
+
+			if (!$this->returningThis[$key]) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private function bodyReturnsThis(string $file, int $line, string $method): bool
+	{
+		if (strncmp($file, 'phar://', 7) === 0 || !is_file($file)) {
+			return false;
+		}
+
+		$found = (new NodeFinder())->findFirst(
+			$this->parser->parseFile($file),
+			static fn (Node $node): bool => $node instanceof ClassMethod
+				&& $node->getStartLine() === $line
+				&& $node->name->toLowerString() === strtolower($method),
+		);
+
+		return $found instanceof ClassMethod && FunctionReturns::everyReturnsThis($found) === true;
+	}
+
+	// The first-party files whose method bodies decided whether a fluent call keeps a child, so far in this process.
+
+	/**
+	 * @return list<string>
+	 */
+	public function bodiesRead(): array
+	{
+		return array_keys($this->bodiesRead);
 	}
 
 	/**

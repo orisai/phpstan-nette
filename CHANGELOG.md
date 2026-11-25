@@ -91,7 +91,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   method shows a component (creates one, calls a method returning one, another parameter or the return, the return
   only where it may give a component other than `$this`; a dynamic call shows none), a value
   or a vendor parameter declared `mixed` is data and takes or holds none, and so are nette's data getters (`getValue()`,
-  `getValues()`, `getHttpData()`, `Html` and HTTP request getters, `getParameter()`), a child read is never a presenter, a
+  `getValues()`, `getHttpData()`, `Html` and HTTP request getters, `getParameter()`), a child read is never a presenter (nor a call on it returning `$this`, nullsafe included), a
   call on an untyped receiver
   counts only where the class has the method, a call runs what the class PHPStan types its receiver as declares,
   reading a property or describing an object through reflection adds nothing, and nor do nette/* magic methods,

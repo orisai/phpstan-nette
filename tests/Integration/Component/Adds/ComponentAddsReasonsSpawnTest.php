@@ -8,6 +8,7 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function dirname;
 use function str_replace;
 use function strpos;
+use const PHP_VERSION_ID;
 
 // What may add a child to an object of a class, in a project: an add or a hand-over counts only where the receiver or
 // the handed value may be of the class by its type, typed to the end of a call chain and through several assignments
@@ -201,6 +202,145 @@ PHP);
 			],
 			$findings,
 		);
+	}
+
+	// A fluent call on a child keeps the child mark only where the method returns `$this` on every return (ruling
+	// 2026-11-26), so handing its result to unread code is no reason for a presenter, a nullsafe call included; a method
+	// declared to return the same wide type but returning a clone is a reason. Both tiers: the whole project typed, and
+	// a run of the reading file alone judging the holder from its syntax.
+	public function testAFluentCallOnAChildKeepsTheMarkOnlyWhereItReturnsThis(): void
+	{
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/FluentPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FluentPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['outside']->getName();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/FluentWidget.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+class FluentWidget extends Nette\Application\UI\Control
+{
+
+	public function tagged(): Nette\Application\UI\Control
+	{
+		if ($this->getName() === null) {
+			return $this;
+		}
+
+		return $this;
+	}
+
+	public function copied(): Nette\Application\UI\Control
+	{
+		return clone $this;
+	}
+
+}
+
+PHP);
+		$holder = static fn (string $hand): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class FluentHolder extends Nette\Application\UI\Control
+{
+
+	protected function createComponentWidget(): FluentWidget
+	{
+		return new FluentWidget();
+	}
+
+	protected function createComponentForm(): Nette\\Application\\UI\\Form
+	{
+		\$form = new Nette\\Application\\UI\\Form();
+		\$form->addText('x');
+
+		return \$form;
+	}
+
+	public function hand(): void
+	{
+		(new Tests\OriPhpstan\Nette\Doubles\Component\Adds\VendorSheet())->setValue($hand);
+	}
+
+}
+
+PHP;
+		$certain = "FluentPresenter.php:8 Component 'outside' does not exist on FluentPresenter. | No path holds it here,"
+			. ' and FluentPresenter declares no createComponentOutside().';
+		$possibly = "FluentPresenter.php:8 Component 'outside' may not exist on FluentPresenter. | The container may"
+			. ' hold children the analysis does not name: FluentHolder::hand() hands it to'
+			. ' Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet::setValue(), which the analysis does not read.'
+			. " Check isset(\$container['outside']) before reading it.";
+		$hands = [
+			['$this[\'widget\']->tagged()', $certain],
+			['$this[\'widget\']->tagged()->tagged()', $certain],
+			['$this[\'widget\']->copied()', $possibly],
+			['$this->getComponent(\'widget\', false) ?? null', $certain],
+		];
+		$hands[] = ['$this[\'form\'][\'x\']->setOption(\'a\', 1)', $certain];
+		if (PHP_VERSION_ID >= 80_000) {
+			$hands[] = ['$this->getComponent(\'widget\', false)?->tagged()', $certain];
+			$hands[] = ['$this[\'form\'][\'x\']?->setOption(\'a\', 1)', $certain];
+			$hands[] = ['$this->getComponent(\'form\')->getComponent(\'x\', false)?->setOption(\'a\', 1)', $certain];
+		}
+
+		foreach ($hands as [$hand, $expected]) {
+			$this->project->write('src/FluentHolder.php', $holder($hand));
+			foreach ([[], [$this->project->path('src/FluentPresenter.php')]] as $only) {
+				self::assertSame([$expected], $this->findings($only), $hand);
+			}
+		}
+	}
+
+	/**
+	 * @param list<string> $only
+	 * @return list<string>
+	 */
+	private function findings(array $only): array
+	{
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'bootstrapFiles' => [
+					dirname(__DIR__, 4) . '/tests/autoload.php',
+					$this->project->path('src/autoload.php'),
+				],
+				'excludePaths' => [$this->project->path('src/autoload.php')],
+				'orisai' => ['nette' => ['packageType' => 'project']],
+			],
+			['src'],
+			[],
+			$only,
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+		$findings = [];
+		foreach ($result['messages'] as $message) {
+			if (strpos((string) $message['identifier'], 'orisai.nette.component.') === 0) {
+				$findings[] = str_replace($this->project->path('src') . '/', '', $message['file']) . ':'
+					. $message['line'] . ' ' . $message['message'] . ' | '
+					. $this->project->tipOf($message['file'], $message['line'], $message['message']);
+			}
+		}
+
+		return $findings;
 	}
 
 }
