@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ChildAnswer;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
@@ -18,6 +19,7 @@ use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Dispatch\DeclarationMemo;
 use OriPhpstan\Nette\Tracing\Ir\CallSite;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
@@ -59,6 +61,10 @@ final class TracedComponentChildren implements ComponentChildren
 
 	private NetteModel $nette;
 
+	private ComponentTreeModel $tree;
+
+	private DeclarationMemo $memo;
+
 	/** @var array<string, ChildAnswer|false> */
 	private array $answers = [];
 
@@ -81,6 +87,8 @@ final class TracedComponentChildren implements ComponentChildren
 		$this->calls = new CallResolver();
 		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->nette = new NetteModel($earlyTerminatingMethodCalls);
+		$this->tree = new ComponentTreeModel($reflectionProvider);
+		$this->memo = new DeclarationMemo();
 	}
 
 	public function childOf(string $ownerClass, string $path): ?ChildAnswer
@@ -263,7 +271,7 @@ final class TracedComponentChildren implements ComponentChildren
 	 */
 	private function traced(ClassReflection $class, array $segments, array &$files): ?ComponentTreeState
 	{
-		$hooks = new ComponentTreeTraceHooks($this->reflectionProvider, $this->nette);
+		$hooks = new ComponentTreeTraceHooks($this->reflectionProvider, $this->nette, [], $this->tree, $this->memo);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,

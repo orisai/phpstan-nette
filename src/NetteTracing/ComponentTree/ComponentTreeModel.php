@@ -68,7 +68,7 @@ final class ComponentTreeModel
 
 	private ReflectionProvider $reflectionProvider;
 
-	/** @var array<string, bool> */
+	/** @var array<string, array{FunctionLike, bool}> */
 	private array $writes = [];
 
 	public function __construct(ReflectionProvider $reflectionProvider)
@@ -884,16 +884,12 @@ final class ComponentTreeModel
 	// expression tells: true for `null`, false for a scalar, an array or a `new`, null for anything else.
 	public function boundToNull(Variable $variable, Frame $frame, int $depth = 0): ?bool
 	{
-		if (
-			!is_string($variable->name)
-			|| $depth >= ComponentTree::MAX_DEPTH
-			|| $this->writes($frame->getNode(), $variable->name)
-		) {
+		if (!is_string($variable->name) || $depth >= ComponentTree::MAX_DEPTH) {
 			return null;
 		}
 
 		$bound = $frame->boundParameter($variable->name);
-		if ($bound === null) {
+		if ($bound === null || $this->writes($frame->getNode(), $variable->name)) {
 			return null;
 		}
 
@@ -915,8 +911,12 @@ final class ComponentTreeModel
 	private function writes(FunctionLike $node, string $name): bool
 	{
 		$key = spl_object_id($node) . "\0" . $name;
+		$known = $this->writes[$key] ?? null;
+		if ($known !== null && $known[0] === $node) {
+			return $known[1];
+		}
 
-		return $this->writes[$key] ??= (new NodeFinder())->findFirst(
+		$writes = (new NodeFinder())->findFirst(
 			$node->getStmts() ?? [],
 			static function (Node $inner) use ($name): bool {
 				if ($inner instanceof Variable) {
@@ -951,6 +951,9 @@ final class ComponentTreeModel
 						&& in_array(strtolower($inner->name->toString()), ['extract', 'parse_str'], true));
 			},
 		) !== null;
+		$this->writes[$key] = [$node, $writes];
+
+		return $writes;
 	}
 
 	private static function names(Expr $target, string $name): bool

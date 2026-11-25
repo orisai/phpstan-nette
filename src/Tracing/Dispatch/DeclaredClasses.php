@@ -35,6 +35,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use function array_keys;
 use function count;
 use function in_array;
 use function is_string;
@@ -58,12 +59,85 @@ final class DeclaredClasses
 	/** @var array<string, Expr|false> */
 	private array $assigned = [];
 
-	public function __construct(ReflectionProvider $reflectionProvider)
+	/** @var array<int, array<string, true>> */
+	private array $recordings = [];
+
+	private DeclarationMemo $memo;
+
+	public function __construct(ReflectionProvider $reflectionProvider, ?DeclarationMemo $memo = null)
 	{
 		$this->reflectionProvider = $reflectionProvider;
+		$this->memo = $memo ?? new DeclarationMemo();
 	}
 
 	public function classOf(Expr $expr, Frame $frame, int $depth = 0): ?ClassReflection
+	{
+		$key = 'class' . "\0" . self::frameKey($frame) . "\0" . spl_object_id($expr) . "\0" . $depth;
+
+		return self::classIn(
+			$this->remembered($key, $expr, fn (): ?ClassReflection => $this->resolved($expr, $frame, $depth)),
+		);
+	}
+
+	/**
+	 * @param callable(): ?string $compute
+	 */
+	public function rememberedName(string $key, Node $node, callable $compute): ?string
+	{
+		$name = $this->remembered($key, $node, $compute);
+
+		return is_string($name) ? $name : null;
+	}
+
+	/**
+	 * @param ClassReflection|string|null $value
+	 */
+	private static function classIn($value): ?ClassReflection
+	{
+		return $value === null || is_string($value) ? null : $value;
+	}
+
+	// What the compute reads is recorded with its answer and read again where the answer is taken from the memo.
+
+	/**
+	 * @param callable(): (ClassReflection|string|null) $compute
+	 * @return ClassReflection|string|null
+	 */
+	private function remembered(string $key, ?Node $node, callable $compute)
+	{
+		$known = $this->memo->get($key, $node);
+		if ($known !== null) {
+			foreach ($known[1] as $file) {
+				$this->readFile($file);
+			}
+
+			return $known[0];
+		}
+
+		$recording = count($this->recordings);
+		$this->recordings[$recording] = [];
+		try {
+			$value = $compute();
+			$files = array_keys($this->recordings[$recording]);
+		} finally {
+			unset($this->recordings[$recording]);
+		}
+
+		$this->memo->set($key, $node, $value, $files);
+
+		return $value;
+	}
+
+	// What an answer depends on is the frame's class and body, not the path reaching it.
+	public static function frameKey(Frame $frame): string
+	{
+		return $frame->isFree()
+			? "\0" . spl_object_id($frame->getNode())
+			: $frame->getEntryClass()->getName() . "\0" . $frame->getLexicalClass()->getName() . "\0"
+				. spl_object_id($frame->getNode());
+	}
+
+	private function resolved(Expr $expr, Frame $frame, int $depth): ?ClassReflection
 	{
 		if ($expr instanceof Variable && $expr->name === 'this') {
 			return $frame->isFree() ? null : $frame->getEntryClass();
@@ -126,7 +200,20 @@ final class DeclaredClasses
 
 	private function returned(?ClassReflection $owner, string $name): ?ClassReflection
 	{
-		if ($owner === null || !$owner->hasMethod($name)) {
+		if ($owner === null) {
+			return null;
+		}
+
+		return self::classIn($this->remembered(
+			'returned' . "\0" . $owner->getName() . "\0" . strtolower($name),
+			null,
+			fn (): ?ClassReflection => $this->returnedBy($owner, $name),
+		));
+	}
+
+	private function returnedBy(ClassReflection $owner, string $name): ?ClassReflection
+	{
+		if (!$owner->hasMethod($name)) {
 			return null;
 		}
 
@@ -355,7 +442,15 @@ final class DeclaredClasses
 	{
 		$file = $class->getFileName();
 		if ($file !== null) {
-			$this->readFiles[$file] = true;
+			$this->readFile($file);
+		}
+	}
+
+	private function readFile(string $file): void
+	{
+		$this->readFiles[$file] = true;
+		foreach ($this->recordings as $index => $_) {
+			$this->recordings[$index][$file] = true;
 		}
 	}
 

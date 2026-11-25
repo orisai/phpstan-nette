@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Dispatch;
 
 use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Dispatch\DeclarationMemo;
 use OriPhpstan\Nette\Tracing\Dispatch\DeclaredClasses;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use PhpParser\Node\Expr\FuncCall;
@@ -22,7 +23,7 @@ final class DeclaredClassesTest extends PHPStanTestCase
 
 	use VersionGroupGate;
 
-	public function testTheDeclaredClassOfEachKindOfReceiver(): void
+	public function testTheDeclaredClassOfEachKindOfReceiverAlsoFromTheMemo(): void
 	{
 		$reflectionProvider = self::createReflectionProvider();
 		$class = $reflectionProvider->getClass(DeclaredReceivers::class);
@@ -44,14 +45,27 @@ final class DeclaredClassesTest extends PHPStanTestCase
 		);
 		self::assertInstanceOf(FuncCall::class, $probe);
 
-		$declared = new DeclaredClasses($reflectionProvider);
+		$memo = new DeclarationMemo();
 		$frame = new Frame($class, $class, 'cases', $file, 'cases', $node);
-		$classes = [];
-		foreach ($probe->getArgs() as $arg) {
-			$found = $declared->classOf($arg->value, $frame);
-			$classes[] = $found === null ? null : $found->getName();
-		}
+		foreach ([new DeclaredClasses($reflectionProvider, $memo), new DeclaredClasses(
+			$reflectionProvider,
+			$memo,
+		)] as $declared) {
+			$classes = [];
+			foreach ($probe->getArgs() as $arg) {
+				$found = $declared->classOf($arg->value, $frame);
+				$classes[] = $found === null ? null : $found->getName();
+			}
 
+			$this->assertCases($classes, $declared, $file);
+		}
+	}
+
+	/**
+	 * @param list<string|null> $classes
+	 */
+	private function assertCases(array $classes, DeclaredClasses $declared, string $file): void
+	{
 		self::assertSame(
 			[
 				DeclaredTarget::class,
