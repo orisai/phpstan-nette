@@ -38,16 +38,6 @@ return array (
     0 => 'traced more precise: the trace follows what the old engine opens for',
     1 => 'open-old:extension_method',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/CtFullCustomControlEndToEnd.php:41:builder:createComponentForm' => 
-  array (
-    0 => 'traced wrong: one object per `new`: the controls a first-party helper creates share one identity, so a modifier on one reaches the others (allocations are not call-site sensitive)',
-    1 => 'viaMethod:value:\'a\'|\'b\'|\'c\'->\'a\'|\'b\'|\'c\'|null ; viaMethod:validated:\'a\'|\'b\'|\'c\'->\'a\'|\'b\'|\'c\'|null ; viaMethod:flags:Ronever->RNonever ; viaModifier:flags:Nonever->RNonever',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/CtReadByArgCustomControl.php:48:builder:createComponentForm' => 
-  array (
-    0 => 'traced wrong: one object per `new`: the controls a first-party helper creates share one identity, so a modifier on one reaches the others (allocations are not call-site sensitive)',
-    1 => 'asFallback:value:string|null->mixed ; asFallback:validated:string|null->mixed ; asFallback:flags:onever->Ronever ; asInt:value:int|null->mixed ; asInt:validated:int|null->mixed ; asInt:flags:onever->Ronever ; asIntReq:value:int|null->mixed ; asIntReq:validated:int|null->mixed ; asJson:value:array<string, mixed>|null->mixed ; asJson:validated:array<string, mixed>|null->mixed ; asJson:flags:onever->Ronever ; dyn:flags:onever->Ronever',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/CtReplicatorContainerResolves.php:13:builder:createComponentForm' => 
   array (
     0 => 'both open, for another reason: a replicator\'s own children (the trace names its class)',
@@ -298,20 +288,10 @@ return array (
     0 => 'both open, for another reason',
     1 => 'open-old:rebind_unproven ; open-new:unresolved_origin',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MFormCustomChoiceTagged.php:74:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: the items of a custom choice control handed to its constructor',
-    1 => 'closed:value:\'a\'|\'b\'|null->string|null ; closed:validated:\'a\'|\'b\'|null->string|null ; rating:value:1|2|string->int|string ; rating:validated:1|2|string->int|string',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MFormGetValuesIncludesReplicator.php:13:builder:createComponentForm' => 
   array (
     0 => 'both open, for another reason: a replicator\'s own children (the trace names its class)',
     1 => 'items[own]/class:->CustomReplicatorContainer ; items[own]/open-old:container_reference ; items[own]/open-new:unfollowed_call',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MFormNestedContainerMappedType.php:17:builder:createComponentForm' => 
-  array (
-    0 => 'traced more precise: the children and mapped type of a container a helper builds',
-    1 => 'person/name-new-only:note ; plain/mapped:->MappedFormDto ; plain/name-new-only:age ; plain/name-new-only:name',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MFormReplicatorFilledAfterIsValid.php:18:builder:createComponentForm' => 
   array (
@@ -465,8 +445,8 @@ return array (
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:114:builder:createComponentForm' => 
   array (
-    0 => 'traced wrong: a factory returning an object the trace does not know on some paths joins it away: an untraced value is no identity in the core',
-    1 => 'open-old:rebind_unproven ; name-old-only:loop ; name-new-only:a',
+    0 => 'both open, for another reason: the form may be an object the trace does not know (a foreach value): its fields are possibly present and a call on it opens the form',
+    1 => 'open-old:rebind_unproven ; open-new:unfollowed_call ; open-new:unresolved_origin ; name-old-only:local ; name-old-only:loop ; name-new-only:a',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:146:builder:createComponentForm' => 
   array (

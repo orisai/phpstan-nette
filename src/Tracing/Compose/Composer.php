@@ -1707,6 +1707,7 @@ final class Composer
 			$frame->getFile(),
 			$call->getStartFilePos(),
 			$this->calledBack($frame),
+			$frame,
 		);
 		$object = [$id => true];
 		$allocated = [];
@@ -2776,12 +2777,18 @@ final class Composer
 				: ($element[1] instanceof PropertyFetch
 					? Values::of($element[1], $frame, $state, $this->hooks)
 					: $this->hooks->iterated($element[1], $frame, $state));
-			$items = $literal === null ? [] : $this->held($literal, $frame, $state);
+			$items = $literal === null ? [ValueId::UNKNOWN => true] : $this->held($literal, $frame, $state);
 			foreach ($node->getAssigned() as $name) {
 				$state = $state->withLocal($frame->activation(), $name, $items);
 			}
 
-			$iterating[] = $element === null ? $state : $state->withLocal($frame->activation(), $element[0], $elements);
+			$iterating[] = $element === null
+				? $state
+				: $state->withLocal(
+					$frame->activation(),
+					$element[0],
+					$elements === [] ? [ValueId::UNKNOWN => true] : $elements,
+				);
 		}
 
 		return $iterating;

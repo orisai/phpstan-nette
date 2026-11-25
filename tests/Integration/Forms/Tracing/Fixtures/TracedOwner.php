@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures;
 
 use Nette\Application\UI\Control;
+use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
@@ -70,6 +71,23 @@ final class TracedOwner extends Control
 		})->addSubmit('add');
 
 		return $form;
+	}
+
+	protected function createComponentHelper(): Form
+	{
+		$form = new Form();
+		$this->addPlain($form, 'first')->setRequired();
+		$this->addPlain($form, 'second');
+
+		return $form;
+	}
+
+	private function addPlain(Form $form, string $name): TextInput
+	{
+		$control = new TextInput();
+		$form[$name] = $control;
+
+		return $control;
 	}
 
 }

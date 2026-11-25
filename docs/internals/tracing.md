@@ -265,9 +265,20 @@ set of them stays finite:
 
 - `ValueId::ENTRY` — the traced object itself, `$this` of every body that runs on it;
 - an allocation, `ValueId::allocation()` — an object created where a traced value is handed to its constructor, one
-  per `new` in the source, whatever path, call or loop iteration reaches it, and one more for the same `new` reached
-  in a body a model calls back (`callsBack()`: a factory the lazy read runs is another object than the one a direct
-  call of the factory returns);
+  per `new` in the source and the calls entering its body, up to `ValueId::CONTEXT_DEPTH` (3) calls out: a helper
+  called twice creates two objects, so a modifier through one call does not reach the other's, while a recursion
+  (a body already on the stack is not entered again) and a deeper chain still name finitely many; whatever path or
+  loop iteration reaches it through the same calls, it is one object. The same `new` reached in a body a model calls
+  back is one more (`callsBack()`: a factory the lazy read runs is another object than the one a direct call of the
+  factory returns). A domain naming an object positioned at a call (the tree's container a call creates, a control
+  nette/forms' factory adds) passes the frame, so its objects are told apart the same way;
+- an object the trace has no identity for, `ValueId::UNKNOWN` — what a local or a return holds where the value may be
+  an object and the trace knows none (`Values::stored()`: an untraced call's result, a foreach value of an iterable
+  the trace does not read, a property it does not keep), so a join with a path holding a known object keeps that it
+  may be another one: the component tree holds it as the child of unknown object (`cmp:<parent>/<name>`), a call on
+  it besides a known receiver changes the known one only maybe (an add is `maybe`, a removal is not exact), a
+  factory's body returning only it creates the open container of the declared class, as an unread one does, and a
+  form that may be it has every field possibly present (`UNRESOLVED_ORIGIN`);
 - a domain's object — whatever the hooks' `value()` names for an expression the core does not read: the Latte domain
   names the renderer's own template (`own`), the one an override of `createTemplate()` builds (`created`), a template
   `createTemplate()` returns elsewhere (named by the local it is assigned to, or by the call when it is not), an engine
@@ -896,7 +907,8 @@ classes; `Fleet`, 70) the source was asked 242 times and answered one handler; n
   either: a template in one opens.
 - A name a reference binds (`$a = &$b`) only gains what the other is assigned: a later assignment does not replace it.
   What a callee writes into a by-reference argument that is not a local (`$this->items`, `$list['x']`) is not read.
-- A destructor is not run, and an allocation is one object for every iteration and call reaching its `new`.
+- A destructor is not run, and an allocation is one object for every loop iteration reaching its `new` through the
+  same calls, and for every chain of calls agreeing in the last three.
 - A `throw` or `exit` nested in an expression (`$a ?: throw …`, `$ok or die()`) ends no path: the paths taking it run
   on, which only adds paths. A closure handed to `new Fiber()` runs as an arm where the fiber is created, not where it
   is started or resumed. A closure in a constant expression (a parameter's default) is no callable the trace created:

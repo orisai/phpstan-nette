@@ -244,4 +244,70 @@ abstract class ComposerBase
 		};
 	}
 
+	public function callSiteAllocations(): void
+	{
+		$first = $this->product();
+		$second = $this->product();
+		mark('twoCalls', $this->flag ? $first : $second);
+		mark('oneCall', $this->flag ? $first : $first);
+		mark('nested', $this->flag ? $this->wrapped() : $this->wrapped());
+		mark('recursive', $this->products(3));
+	}
+
+	private function product(): ComposerProduct
+	{
+		return new ComposerProduct();
+	}
+
+	private function wrapped(): ComposerProduct
+	{
+		return $this->product();
+	}
+
+	private function products(int $left): ComposerProduct
+	{
+		return $left === 0 ? new ComposerProduct() : $this->products($left - 1);
+	}
+
+	public function unknownObjects(): void
+	{
+		$held = new ComposerProduct();
+		if ($this->flag) {
+			$held = $this->elsewhere();
+		}
+
+		mark('joined', $held);
+		$looped = new ComposerProduct();
+		foreach ($this->unread() as $looped) {
+			mark('inLoop', $looped);
+		}
+
+		mark('afterLoop', $looped);
+		mark('returned', $this->either());
+		$scalar = 1;
+		mark('scalar', $scalar);
+	}
+
+	private function either(): object
+	{
+		if ($this->flag) {
+			return $this->elsewhere();
+		}
+
+		return new ComposerProduct();
+	}
+
+	private function elsewhere(): object
+	{
+		return ComposerOutside::make();
+	}
+
+	/**
+	 * @return list<object>
+	 */
+	private function unread(): array
+	{
+		return ComposerOutside::items();
+	}
+
 }

@@ -394,6 +394,8 @@ final class FormsTraceHooks implements TraceHooks
 					ValueId::allocatedClass($id),
 					$frame->getFile(),
 					$call->name->getStartFilePos(),
+					false,
+					$frame,
 				)
 			) {
 				continue;

@@ -75,7 +75,7 @@ final class SoundnessTest extends PHPStanTestCase
 		);
 		self::assertSame(['next' => 'captured:T'], $this->trace($class, 'capturedWhereCreated'));
 		self::assertSame(['next' => 'immediately:T'], $this->trace($class, 'immediatelyInvoked'));
-		self::assertSame(['next' => 'invoked:T, opaque:unresolved:?:T'], $this->trace($class, 'invokable'));
+		self::assertSame(['next' => 'invoked:T, opaque:unresolved:?:@unknown,T'], $this->trace($class, 'invokable'));
 		self::assertSame(['next' => 'named:T, opaque:unresolved:?:T'], $this->trace($class, 'stringCallable'));
 		self::assertSame(
 			['next' => 'atShutdown:T (maybe), opaque:unreadable:register_shutdown_function():'],
@@ -102,7 +102,7 @@ final class SoundnessTest extends PHPStanTestCase
 	{
 		$class = PropertyHooks::class;
 		self::assertSame(['next' => 'set:T'], $this->trace($class, 'write'));
-		self::assertSame(['next' => 'get, read:'], $this->trace($class, 'read'));
+		self::assertSame(['next' => 'get, read:@unknown'], $this->trace($class, 'read'));
 		self::assertSame(['next' => 'virtual:T'], $this->trace($class, 'virtual'));
 		self::assertSame(['next' => 'childGet, parentGet'], $this->trace($class, 'parentHook'));
 		self::assertSame(['next' => 'shortSet:T'], $this->trace($class, 'shortSet'));

@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Tracing\Compose\DomainState;
+use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use function array_keys;
 use function assert;
 use function ksort;
@@ -189,9 +190,51 @@ final class ComponentTreeState implements ComponentTreeHolder
 		}
 
 		$children = $this->children;
-		$children[$parent][$name] = [Certainty::HAPPENS, $held];
+		$children[$parent][$name] = [Certainty::HAPPENS, self::known($parent, $name, $held)];
 
 		return new self($children, $this->open);
+	}
+
+	// The container may hold the child from here on: the call adding it may be on another object.
+
+	/**
+	 * @param array<string, true> $held
+	 */
+	public function withMaybePresent(string $parent, string $name, array $held): self
+	{
+		$presence = $this->presence($parent, $name);
+		if ($presence === Certainty::UNKNOWN) {
+			return $this;
+		}
+
+		$children = $this->children;
+		$children[$parent][$name] = [
+			$presence === Certainty::HAPPENS ? Certainty::HAPPENS : Certainty::MAYBE,
+			$this->held($parent, $name) + self::known($parent, $name, $held),
+		];
+
+		return new self($children, $this->open);
+	}
+
+	// An object the trace does not know is the child named for its parent and name.
+
+	/**
+	 * @param array<string, true> $held
+	 * @return array<string, true>
+	 */
+	private static function known(string $parent, string $name, array $held): array
+	{
+		if (!isset($held[ValueId::UNKNOWN])) {
+			return $held;
+		}
+
+		unset($held[ValueId::UNKNOWN]);
+		$child = ComponentTree::childId($parent, $name);
+		if ($child !== null) {
+			$held[$child] = true;
+		}
+
+		return $held;
 	}
 
 	public function withAbsent(string $parent, string $name): self

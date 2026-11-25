@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Fixtures\Outside;
 
+use stdClass;
+
 final class ComposerOutside
 {
 
@@ -115,6 +117,19 @@ final class ComposerOutside
 	public static function chain11($value): void
 	{
 		mark('deepest');
+	}
+
+	public static function make(): object
+	{
+		return new stdClass();
+	}
+
+	/**
+	 * @return list<object>
+	 */
+	public static function items(): array
+	{
+		return [new stdClass()];
 	}
 
 }

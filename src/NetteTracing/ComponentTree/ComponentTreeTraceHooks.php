@@ -281,7 +281,13 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	 */
 	private function madeValue(Expr $expr, Frame $frame, PathState $state): array
 	{
-		if (!$expr instanceof CallLike || $state->local($frame->activation(), ValueId::result($expr)) !== []) {
+		if (!$expr instanceof CallLike) {
+			return [];
+		}
+
+		// A body returning only an object the trace does not know created a container of the declared class.
+		$result = $state->local($frame->activation(), ValueId::result($expr));
+		if ($result !== [] && $result !== [ValueId::UNKNOWN => true]) {
 			return [];
 		}
 
@@ -462,17 +468,21 @@ final class ComponentTreeTraceHooks implements TraceHooks
 			return null;
 		}
 
-		return $this->declared->rememberedName(
+		$class = $this->declared->rememberedName(
 			'made' . "\0" . DeclaredClasses::frameKey($frame) . "\0" . spl_object_id($call),
 			$call,
-			fn (): ?string => $this->computedMadeId($call, $frame),
+			fn (): ?string => $this->madeClass($call, $frame),
 		);
+
+		return $class === null
+			? null
+			: ValueId::allocation($class, $frame->getFile(), $call->name->getStartFilePos(), false, $frame);
 	}
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
-	private function computedMadeId(CallLike $call, Frame $frame): ?string
+	private function madeClass(CallLike $call, Frame $frame): ?string
 	{
 		assert($call->name instanceof Identifier);
 		$class = $this->declared->classOf($call, $frame);
@@ -484,7 +494,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 			return null;
 		}
 
-		return ValueId::allocation($class->getName(), $frame->getFile(), $call->name->getStartFilePos());
+		return $class->getName();
 	}
 
 	// A factory of nette/forms the model answers creates the container itself, as does one an area declares.

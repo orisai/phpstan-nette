@@ -39,7 +39,7 @@ use const PREG_SET_ORDER;
  * against the shape the forms domain on the tracing core gives (Forms\Shapes\FormShapes, consulted by nothing else
  * yet), read in one analysis by FormShapeParityRule. Each difference is pinned with what differs and why
  * (Parity/differences.php, UPDATE_SNAPSHOTS=1 rewrites the facts and keeps the classes it can derive): the traced
- * shape is more precise, wrong, or does not know something the old engine knows, or the old engine is wrong; the
+ * shape is more precise, or does not know something the old engine knows, or the old engine is wrong; the
  * classes are listed in docs/internals/forms.md#the-forms-domain-on-the-tracing-core.
  */
 final class FormShapeParityTest extends BaseTestCase
@@ -53,28 +53,22 @@ final class FormShapeParityTest extends BaseTestCase
 
 	public const TRACED_LESS_PRECISE = 'traced less precise';
 
-	public const TRACED_WRONG = 'traced wrong';
-
 	public const OLD_WRONG = 'old wrong';
 
 	private const CAUSES = [
 		// Pinned by hand: the class the rules below cannot derive, and why.
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:20:builder:createComponentForm' => [self::OLD_WRONG, 'setRequired() inside a condition requires nothing unconditionally (FormValuesParityTest::testTheModifiersTheFormsDomainModels)'],
-		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:114:builder:createComponentForm' => [self::TRACED_WRONG, 'a factory returning an object the trace does not know on some paths joins it away: an untraced value is no identity in the core'],
+		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:114:builder:createComponentForm' => [self::BOTH_OPEN, 'the form may be an object the trace does not know (a foreach value): its fields are possibly present and a call on it opens the form'],
 		'Unit/Forms/Component/Fixtures/DumpType/MUnionContainerBranchesResolves.php:14:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'a name of a container on one path and a control on another: each kind is present on every path the name is'],
 		'Unit/Forms/Component/Fixtures/DumpType/MDestructureListReadOnlyStaysClosed.php:12:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'a form stored in an array literal is out of sight, also where it is only read'],
 		'Unit/Forms/Component/Fixtures/DumpType/MultiplierUntaggedLookalikeNotReplicator.php:13:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a container class the catalog does not tag is a container whose children the trace reads'],
 		'Unit/Forms/Component/Fixtures/DumpType/MFormSetDefaultsReadBackAsWritten.php:18:builder:createComponentDefaults' => [self::TRACED_LESS_PRECISE, 'a written value that is no literal is typed as anything a text control accepts (no scope)'],
-		'Unit/Forms/Component/Fixtures/DumpType/CtFullCustomControlEndToEnd.php:41:builder:createComponentForm' => [self::TRACED_WRONG, 'one object per `new`: the controls a first-party helper creates share one identity, so a modifier on one reaches the others (allocations are not call-site sensitive)'],
-		'Unit/Forms/Component/Fixtures/DumpType/CtReadByArgCustomControl.php:48:builder:createComponentForm' => [self::TRACED_WRONG, 'one object per `new`: the controls a first-party helper creates share one identity, so a modifier on one reaches the others (allocations are not call-site sensitive)'],
 		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:69:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'the trace reads the body of an untyped add helper'],
 		'Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:23:builder:createComponentB' => [self::TRACED_UNKNOWN, 'no path of the lazy read returns a form the trace holds; the cause is not established'],
 		'Unit/Forms/Component/Fixtures/DumpType/HelperFormParamResolves.php:25:handler#0:renderForm' => [self::TRACED_UNKNOWN, 'a method handed the form by a call, not appended to an event (8g)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MParamPassThroughHelperResolves.php:25:handler#0:outerHelper' => [self::TRACED_UNKNOWN, 'a method handed the form by a call, not appended to an event (8g)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MParamPassThroughHelperResolves.php:30:handler#0:innerHelper' => [self::TRACED_UNKNOWN, 'a method handed the form by a call, not appended to an event (8g)'],
-		'Unit/Forms/Component/Fixtures/DumpType/MFormCustomChoiceTagged.php:74:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'the items of a custom choice control handed to its constructor'],
-		'Unit/Forms/Component/Fixtures/DumpType/MFormNestedContainerMappedType.php:17:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'the children and mapped type of a container a helper builds'],
 		'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:41:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
 		'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:51:handler#0:process' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
 		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:72:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],

@@ -2259,20 +2259,22 @@ in shadow. Nothing reads them yet; every finding and type still comes from the e
   unread code or a child whose object the trace does not know).
 
 The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
-`DumpType` and inference fixtures, 358 sites): 183 equal, 175 differ, each classified with its facets:
+`DumpType` and inference fixtures, 358 sites): 187 equal, 171 differ, each classified with its facets:
 
 | class | sites | examples |
 |---|---:|---|
-| traced more precise | 58 | forms built by a trait method, a non-private helper, a static factory, a generated factory, a UI form subclass (14 sites only the trace answers); aliases, rebinds and constructor builds the old engine opens for; `addDynamic()` chains keeping their adds; a removal under a dynamic name; the class of a custom button |
-| both open, another reason | 65 | a replicator's own children (30), a child that is no form (17), an unknown method or dynamic method opening both |
-| traced does not know | 42 | names held in locals (12), event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 8), validation scopes not projected (5), row factories that are no closure (5), adds from outside the builder (`MExternalMutationInHandlerValues`), forms in properties of the traced object, methods handed the form by a call, an owner that is no container |
+| traced more precise | 57 | forms built by a trait method, a non-private helper, a static factory, a generated factory, a UI form subclass (14 sites only the trace answers); aliases, rebinds and constructor builds the old engine opens for; `addDynamic()` chains keeping their adds; a removal under a dynamic name; the class of a custom button |
+| both open, another reason | 66 | a replicator's own children (30), a child that is no form (17), an unknown method or dynamic method opening both, a form that may be an object the trace does not know |
+| traced does not know | 41 | names held in locals (12), event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 8), validation scopes not projected (5), row factories that are no closure (5), adds from outside the builder (`MExternalMutationInHandlerValues`), forms in properties of the traced object, methods handed the form by a call, an owner that is no container |
 | traced less precise | 6 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal, a name of different kinds per path |
-| traced wrong | 3 | a first-party helper's controls share one identity per `new` (2), a return of an untraced object on some paths joined away |
 | old wrong | 1 | `setRequired()` inside a condition taken as required |
 
 Slice 8e reads the answers from the traced shapes with the old arms as the fallback: what it changes for users is the
 "traced more precise" rows (full shapes for forms built outside the factory, kept chained adds, the names the old
-engine opened for), and it has to keep the old answer for every "traced does not know" and "traced wrong" cause above.
+engine opened for), and it has to keep the old answer for every "traced does not know" cause above. The three sites
+8d pinned as "traced wrong" moved: a helper's controls are its own per call (call-site sensitive allocations, two
+sites equal now, and the "more precise" children of a container a helper builds were that leak and are equal too), and
+a form that may be an object the trace does not know is open with every field possibly present.
 The cost on the tree (cold analysis of `DumpType`, cold analysis of `tests/Unit` as one project, before and after,
 interleaved, load 2.5–5.4): `DumpType` 6.87–6.94 s and 6.96–7.01 s, `tests/Unit` 11.69–11.84 s and 12.16–12.28 s wall,
 49.9–50.0 s and 49.9–50.2 s CPU; findings identical; the traced shapes themselves cost nothing unless asked.
