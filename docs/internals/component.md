@@ -419,12 +419,22 @@ code doing that gets a false "does not exist" and must type the value. Both tier
    syntactic tier, which cannot tell where a value it cannot follow comes from — inside a method of a component class.
    A `mixed` parameter of a service, a variable of a legacy script (`$db->query($sql, $params)`), a database row is no
    container: it is no receiver of an add and handing it to unread code opens nothing. The typed tier leaves a
-   variable holding `mixed` to the syntax, which follows its assignments; an untyped (or `mixed`) parameter of the
-   body, other than a constructor's, is an origin of its own there (`untyped`): what the callers pass, produced by no
-   component of the body, so a value only it reaches — the parameter, an element or a call result of it — is no
-   component context for the types (`$this->connection->query('…', $id)` in `handleRemove($id)`), while the syntactic
-   tier still counts it inside a component class. The receiver of an element write, an assignment's target that
-   PHPStan visits as no expression, is typed from the assignment.
+   variable holding `mixed` to the syntax, which follows its assignments. An untyped parameter of the body, other
+   than a constructor's, is what the callers pass (origin `untyped`): it counts only where the body shows component
+   evidence (ruling 2026-11-25, `ComponentAdds::untypedEvidence()`), in both tiers alike — the body creates a component
+   (`new` of a class implementing `IComponent`), calls a method or function whose declared return type, PHPDoc
+   included, is a component type (a child read `$this['x']` or `getComponent()` too), or another parameter or the
+   return is of a component type (`object` included). `$this` being a component is no evidence, or every method of a
+   control would qualify. The extractor records the evidence with the origin (`['untyped', E]`, E the classes the body
+   creates, the origins of the calls and element reads it makes, the native class types of its signature, `d` where a
+   doc comment may declare more), and the judgement types it by reflection, in the worker of an analysed file; where
+   the syntax cannot tell (`*`: a dynamic call or class, a receiver it lost, a closure's PHPDoc, more than 64 atoms) and
+   for a known callee declaring no return type, the parameter counts. So `attachTo($parent)` adding `new Control()` to
+   `$parent` counts, and `handleRemove($id)` passing `$id` to a database call does not
+   (`$this->connection->delete('t')->where('id = %i', $id)->execute()`). The trade-off: an untyped parameter of a
+   method that shows no component and still receives one (`attach($parent) { $parent['x'] = $this; }`) gets a false
+   "does not exist"; the fix is to type it. The receiver of an element write, an assignment's target that PHPStan
+   visits as no expression, is typed from the assignment.
 3. A call on an untyped receiver is relevant to the class only where both hold: the receiver has component context
    and the class has the method (or `__call()`); it is then judged as a call of the class's own method (its body if
    first-party, the vendor rules otherwise). A dynamic call stays a reason (its method is not known).

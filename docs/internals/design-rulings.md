@@ -449,6 +449,15 @@ finding relies on, a deliberate trade-off.
   relate is no possible adder, and handing a value to it opens nothing. PHP's own code, code of no installed package
   and first-party code keep the other rules. The trade-off: a package working with components through a dependency it
   does not declare (a callback it is handed, reflection) is not seen, and its add gets a false "does not exist".
+- **An untyped parameter counts where its method shows component evidence.** The owner kept the earlier change (an
+  untyped parameter does not count on its own) and refined it: "perhaps untyped parameter would work, if we take into
+  account other facts? Like whether any known type in the method (created class, return type of a method/function or
+  their parameter) is a component". An untyped parameter is a possible container only where its method creates a
+  component, calls a method or function whose declared return type is a component type (a child read included), or
+  has another parameter or a return of a component type; `$this` being a component is no evidence. Both tiers apply
+  it; where the syntax cannot tell, the parameter counts. The trade-off: `attachTo($parent) { $parent['x'] = new
+  Control(); }` counts, while a method showing no component that still receives one as an untyped parameter gets a
+  false "does not exist" — type the parameter.
 - **An explicit `mixed` is data; a missing type is not.** In the owner's words: "implicit mixed type is a missing type
   and it might be a component; explicit mixed refers to data and likely only works with scalar, null, recursive
   array, stdClass and does not say so, because phpstan does not support such types well enough." A value, parameter,

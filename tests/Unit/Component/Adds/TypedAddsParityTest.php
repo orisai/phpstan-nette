@@ -2,7 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component\Adds;
 
-use Nette\Application\UI\Control;
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Adds\ComponentAddIndex;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
@@ -74,16 +73,13 @@ final class TypedAddsParityTest extends RuleTestCase
 		$component = IComponent::class;
 		$unread = ', which the analysis does not read';
 		$related = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\Packages\\Related\\RelatedStore::store()';
-		$attachTo = "removed: $control::attachTo() adds it at TypedAddsControl.php "
-			. '["add","' . self::json($control) . '","attachTo",[["untyped"]],["lit","outside"],[],-1,[],null,'
-			. '["' . self::json(Control::class) . '"]]';
 		$children = "syntactic: $handler::children() hands it to $sheet$unread";
 		// The second pair, a control: a child read may be it (ruling of 2026-11-25 for presenters only).
 		$this->analyse($files, [
-			[$attachTo, -1],
-			[$attachTo, -1],
 			["syntactic: $control::addThroughUntyped() adds it", -1],
+			["syntactic: $control::attachChild() adds it", -1],
 			["syntactic: $control::attachTo() adds it", -1],
+			["syntactic: $control::attachWith() adds it", -1],
 			["syntactic: $control::handChild() hands it to $sheet$unread", -1],
 			["syntactic: $handler::children() adds it", -1],
 			[$children, -1],
@@ -93,7 +89,9 @@ final class TypedAddsParityTest extends RuleTestCase
 				. '["hand","' . self::json($handler) . '","narrowedReceiver",[["type","' . self::json($presenter)
 				. '"]],[],["method","setOption","type","' . self::json($component) . '"],1,[],null,[]]', -1],
 			["syntactic: $control::addThroughUntyped() adds it", -1],
+			["syntactic: $control::attachChild() adds it", -1],
 			["syntactic: $control::attachTo() adds it", -1],
+			["syntactic: $control::attachWith() adds it", -1],
 			["syntactic: $handler::narrowedReceiver() hands it to $component::setOption()$unread", -1],
 			["syntactic: $handler::packaged() hands it to $related$unread", -1],
 			["syntactic: $handler::reflected() hands it to ReflectionProperty::setValue()$unread", -1],

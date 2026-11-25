@@ -135,21 +135,23 @@ PHP;
 	// callables, and a static call of the component model's adding methods adds to `$this`.
 	public function testAValueThatCannotBeAComponentAddsNothing(): void
 	{
+		// The body's evidence for its untyped parameter: the classes it creates and the calls it makes.
+		$untyped = ['untyped', "nGrid\x1enOther\x1ecfunc\x1fv\x1ecstatic\x1fparent\x1faddComponent"];
 		self::assertSame(
 			[
-				['A', 'm', [['untyped']], ['lit', 'new'], ['Grid']],
-				['A', 'm', [['untyped']], ['lit', 'either'], ['Grid', 'Other']],
-				['A', 'm', [['untyped']], ['lit', 'call'], []],
-				['A', 'm', [['untyped']], ['lit', 'untyped'], []],
-				['A', 'm', [['untyped']], ['lit', 'object'], []],
-				['A', 'm', [['untyped']], ['lit', 'referenced'], []],
-				['A', 'm', [['untyped']], ['lit', 'coalesced'], []],
-				['A', 'm', [['untyped']], ['lit', 'piped'], []],
-				['A', 'm', [['untyped']], ['lit', 'enum'], []],
-				['A', 'm', [['untyped']], ['lit', 'byAddComponent'], []],
-				['A', 'm', [['untyped']], [], []],
+				['A', 'm', [$untyped], ['lit', 'new'], ['Grid']],
+				['A', 'm', [$untyped], ['lit', 'either'], ['Grid', 'Other']],
+				['A', 'm', [$untyped], ['lit', 'call'], []],
+				['A', 'm', [$untyped], ['lit', 'untyped'], []],
+				['A', 'm', [$untyped], ['lit', 'object'], []],
+				['A', 'm', [$untyped], ['lit', 'referenced'], []],
+				['A', 'm', [$untyped], ['lit', 'coalesced'], []],
+				['A', 'm', [$untyped], ['lit', 'piped'], []],
+				['A', 'm', [$untyped], ['lit', 'enum'], []],
+				['A', 'm', [$untyped], ['lit', 'byAddComponent'], []],
+				['A', 'm', [$untyped], [], []],
 				['A', 'm', [['this']], ['lit', 'parent'], []],
-				['A', 'm', [['untyped']], ['lit', 'destructured'], []],
+				['A', 'm', [$untyped], ['lit', 'destructured'], []],
 				['A', 'm', [['this']], [], []],
 			],
 			self::valuedAdds(<<<'PHP'

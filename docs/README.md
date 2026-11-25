@@ -1373,7 +1373,11 @@ method name — makes an unguarded literal read possibly missing (`possiblyNoSuc
 | A direct call of a `createComponent<Name>()` factory (`$this->createComponentGrid()`, a callable of it) | `orisai.nette.component.directFactoryCall` | the container does not hold what it creates, and reading the component creates another one; read it (`$this['grid']`) instead; not reported for `parent::` in an override of the same factory, inside `createComponent()`, or where the result is added explicitly (`$this['grid'] = …`, `addComponent()`, `offsetSet()`); `component.enabled` |
 
 What may add a child to an object of a class is every add, hand-over and subclass factory of your code, judged under
-these assumptions, each a deliberate trade-off: code of an installed package that does not depend on
+these assumptions, each a deliberate trade-off: a parameter without a type is a possible container only where its
+method shows a component — creates one, calls a method returning one (`$this['x']` included), or has another
+parameter or a return of a component type — so `attachTo($parent) { $parent['x'] = new Control(); }` counts and
+`handleRemove($id)` passing `$id` to the database does not (a method showing no component that still receives one
+untyped needs the parameter typed); code of an installed package that does not depend on
 `nette/component-model` (through `require`, `require-dev` or `conflict`, directly or over `require`, a monorepo's
 subpackage included) does not work with components, so handing a component to it adds nothing; a value declared
 `mixed` (natively or by `@param`, `@return`, `@var`) is data, never a container, and a vendor parameter declared

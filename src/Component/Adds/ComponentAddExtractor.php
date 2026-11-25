@@ -36,7 +36,9 @@ use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\IntersectionType;
 use PhpParser\Node\Name;
+use PhpParser\Node\NullableType;
 use PhpParser\Node\Param;
 use PhpParser\Node\Scalar;
 use PhpParser\Node\Scalar\String_;
@@ -52,10 +54,12 @@ use PhpParser\Node\Stmt\Interface_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\Node\Stmt\TraitUse;
+use PhpParser\Node\UnionType;
 use PhpParser\Node\VarLikeIdentifier;
 use ReflectionFunction;
 use SplObjectStorage;
 use function array_filter;
+use function array_keys;
 use function array_pop;
 use function array_reverse;
 use function array_values;
@@ -65,6 +69,7 @@ use function implode;
 use function in_array;
 use function is_array;
 use function is_string;
+use function preg_match;
 use function preg_match_all;
 use function preg_quote;
 use function serialize;
@@ -88,6 +93,8 @@ final class ComponentAddExtractor
 	// The origins a value may have; beyond them it is unknown, which keeps a value reassigned in a loop of calls from
 	// growing a set of chains of every length.
 	private const MAX_ORIGINS = 16;
+
+	private const MAX_EVIDENCE = 64;
 
 	/** @var list<AddData> */
 	private array $adds = [];
@@ -115,6 +122,11 @@ final class ComponentAddExtractor
 	/** @var array<int, true> */
 	private array $widening = [];
 
+	/** @var array<int, string> */
+	private array $evidence = [];
+
+	private bool $evidencing = false;
+
 	// With sites, also the positions of the expressions each fact was read from, where PHPStan's types of them may
 	// refine it (TypedAddSites), and the facts a site of which calls a method on what a call, a property or an element
 	// gives, which PHPStan may type as `mixed` of a component (TypedAddSites::COMPONENT_MIXED).
@@ -134,6 +146,7 @@ final class ComponentAddExtractor
 		$this->siting = $sites;
 		$this->sites = [];
 		$this->widening = [];
+		$this->evidence = [];
 		$this->walk(
 			$ast,
 			new AddContext(
@@ -994,7 +1007,7 @@ final class ComponentAddExtractor
 	 */
 	private function variableOrigins(string $name, AddContext $context, int $depth): array
 	{
-		$key = spl_object_id($context) . ' ' . $depth . ' ' . $name;
+		$key = spl_object_id($context) . ' ' . $depth . ' ' . $name . ($this->evidencing ? ' e' : '');
 		if (!isset($this->variables[$key])) {
 			$this->variables[$key] = $this->computeVariableOrigins($name, $context, $depth, $this->memoOf($context));
 		}
@@ -1028,8 +1041,9 @@ final class ComponentAddExtractor
 						&& !$param->byRef
 						&& $param->type === null
 					) {
-						// What the callers pass, no value of a component of this body (ComponentAdds::componentContext()).
-						$typeOrigins = [['untyped']];
+						// What the callers pass, a possible container only where the body shows component evidence
+						// (ComponentAdds::untypedEvidence(), ruling of 2026-11-25).
+						$typeOrigins = [$this->evidencing ? ['untyped'] : ['untyped', $this->evidenceOf($context)]];
 					}
 
 					$origins = self::union($origins, $typeOrigins);
@@ -1100,6 +1114,150 @@ final class ComponentAddExtractor
 		}
 
 		return $origins === [] ? [['none']] : $origins;
+	}
+
+	// What a body shows of components, for its untyped parameters: the classes it creates, the calls and element reads
+	// it makes (their origins, which ComponentAdds types), the native class types of its parameters and return, `d`
+	// where a doc comment may declare more; `*` where it cannot tell (a dynamic call or class, a receiver the syntax
+	// lost, more than MAX_EVIDENCE of them).
+	private function evidenceOf(AddContext $context): string
+	{
+		$id = spl_object_id($context);
+		if (isset($this->evidence[$id])) {
+			return $this->evidence[$id];
+		}
+
+		$this->evidencing = true;
+		try {
+			$atoms = [];
+			$function = $context->getFunction();
+			if ($function !== null) {
+				$this->signatureEvidence($function, $atoms);
+			}
+
+			$this->bodyEvidence($context->getStatements(), $context, $atoms);
+			$evidence = count($atoms) > self::MAX_EVIDENCE ? '*' : implode("\x1e", array_keys($atoms));
+		} catch (CannotTell $e) {
+			$evidence = '*';
+		} finally {
+			$this->evidencing = false;
+		}
+
+		return $this->evidence[$id] = $evidence;
+	}
+
+	/**
+	 * @param array<string, true> $atoms
+	 */
+	private function signatureEvidence(FunctionLike $function, array &$atoms): void
+	{
+		if (self::documents($function)) {
+			$atoms['d'] = true;
+		}
+
+		$types = [$function->getReturnType()];
+		foreach ($function->getParams() as $param) {
+			$types[] = $param->type;
+		}
+
+		foreach ($types as $type) {
+			foreach ($type === null ? [] : [$type] as $declared) {
+				$inner = $declared instanceof NullableType
+					? [$declared->type]
+					: (
+					$declared instanceof UnionType || $declared instanceof IntersectionType ? $declared->types : [$declared]
+				);
+				foreach ($inner as $member) {
+					if ($member instanceof Name) {
+						$atoms['t' . $member->toString()] = true;
+					} elseif ($member instanceof Identifier && $member->toLowerString() === 'object') {
+						$atoms['*'] = true;
+					}
+				}
+			}
+		}
+
+		if (isset($atoms['*'])) {
+			throw new CannotTell();
+		}
+	}
+
+	private static function documents(FunctionLike $function): bool
+	{
+		$doc = $function->getDocComment();
+
+		return $doc !== null && preg_match('~@(?:phpstan-|psalm-)?(?:param|return)\b~', $doc->getText()) === 1;
+	}
+
+	/**
+	 * @param array<mixed> $nodes
+	 * @param array<string, true> $atoms
+	 */
+	private function bodyEvidence(array $nodes, AddContext $context, array &$atoms): void
+	{
+		foreach ($nodes as $node) {
+			if (!$node instanceof Node || $node instanceof ClassLike) {
+				continue;
+			}
+
+			if ($node instanceof Closure || $node instanceof ArrowFunction) {
+				$statements = $node instanceof Closure ? $node->stmts : [$node->expr];
+				if (self::documents($node)) {
+					throw new CannotTell();
+				}
+
+				$this->signatureEvidence($node, $atoms);
+
+				$this->bodyEvidence($statements, $context->enteringClosure($node, $statements, $node->static), $atoms);
+
+				continue;
+			}
+
+			if ($node instanceof New_) {
+				if (!$node->class instanceof Name) {
+					throw new CannotTell();
+				}
+
+				$atoms['n' . $node->class->toString()] = true;
+			} elseif (
+				(($node instanceof MethodCall || $node instanceof NullsafeMethodCall) && !$node->name instanceof Identifier)
+				|| ($node instanceof StaticCall && (!$node->class instanceof Name || !$node->name instanceof Identifier))
+				|| ($node instanceof FuncCall && !$node->name instanceof Name)
+			) {
+				throw new CannotTell();
+			} elseif (
+				$node instanceof MethodCall
+				|| $node instanceof NullsafeMethodCall
+				|| $node instanceof StaticCall
+				|| $node instanceof FuncCall
+				|| $node instanceof ArrayDimFetch
+			) {
+				foreach ($this->origins($node, $context, 0) as $origin) {
+					$root = ComponentAdd::root($origin);
+					if ($root === 'unknown' && $node instanceof ArrayDimFetch) {
+						continue;
+					}
+
+					if ($root === 'unknown') {
+						throw new CannotTell();
+					}
+
+					if ($root !== 'none' && $root !== 'untyped') {
+						$atoms['c' . implode("\x1f", $origin)] = true;
+					}
+				}
+			}
+
+			if (count($atoms) > self::MAX_EVIDENCE) {
+				throw new CannotTell();
+			}
+
+			foreach ($node->getSubNodeNames() as $subName) {
+				// @phpstan-ignore property.dynamicName
+				$sub = $node->$subName;
+				$this->bodyEvidence(is_array($sub) ? $sub : [$sub], $context, $atoms);
+			}
+		}
 	}
 
 	// A parameter declared `mixed`, natively or by every PHPDoc tag naming it.
