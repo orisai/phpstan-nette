@@ -9,9 +9,19 @@ final class VendorSheet
 	public array $values = [];
 
 	/**
-	 * @param mixed $value
+	 * @param object|scalar|array<mixed>|null $value
 	 */
 	public function setValue($value): self
+	{
+		$this->values[] = $value;
+
+		return $this;
+	}
+
+	/**
+	 * @param mixed $value
+	 */
+	public function setData($value): self
 	{
 		$this->values[] = $value;
 

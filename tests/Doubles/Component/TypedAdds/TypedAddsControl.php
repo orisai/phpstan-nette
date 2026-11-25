@@ -37,10 +37,15 @@ final class TypedAddsControl extends Control
 		$this->sheet->setValue($id);
 	}
 
+	public function attachTo($parent): void
+	{
+		$parent['outside'] = new Control();
+	}
+
 	/**
 	 * @param mixed $parent
 	 */
-	public function attachTo($parent): void
+	public function attachDocumented($parent): void
 	{
 		$parent['outside'] = new Control();
 	}
@@ -51,10 +56,21 @@ final class TypedAddsControl extends Control
 		$this->find()->register($this->getPresenter());
 	}
 
+	public function addThroughDocumented(): void
+	{
+		$this->findDocumented()->addComponent(new Control(), 'outside');
+		$this->sheet->setValue($this->findDocumented());
+	}
+
+	private function find()
+	{
+		return $this->getParent();
+	}
+
 	/**
 	 * @return mixed
 	 */
-	private function find()
+	private function findDocumented()
 	{
 		return $this->getParent();
 	}

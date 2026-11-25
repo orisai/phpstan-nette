@@ -14,6 +14,7 @@ use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ParameterReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\Generic\TemplateType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
@@ -850,6 +851,12 @@ final class ComponentAdds implements ChildAdds
 		$summary = [];
 		foreach ($parameters as $parameter) {
 			$type = $parameter->getType();
+			if (self::isData($type)) {
+				$summary[] = [$parameter->getName(), $parameter->isVariadic(), false, $className !== null ? false : []];
+
+				continue;
+			}
+
 			if ($className !== null) {
 				$accepts = !$type->isSuperTypeOf(new ObjectType($className))->no();
 			} else {
@@ -2173,7 +2180,7 @@ final class ComponentAdds implements ChildAdds
 			: ($kind === 'dim' || $kind === 'iter' ? array_slice($origin, 1) : null);
 		if ($inner !== null && $inner !== []) {
 			$type = $this->typeOfOrigin($inner, $add->getClass(), 0);
-			if ($type === null) {
+			if ($type === null || self::isData($type)) {
 				return false;
 			}
 
@@ -2299,7 +2306,15 @@ final class ComponentAdds implements ChildAdds
 			}
 		}
 
-		return $parameter === null || !$parameter->getType()->isSuperTypeOf($object)->no();
+		return $parameter === null
+			|| (!self::isData($parameter->getType()) && !$parameter->getType()->isSuperTypeOf($object)->no());
+	}
+
+	// A type declared `mixed` explicitly, natively or by PHPDoc, is data (scalars, arrays, stdClass), never a container
+	// (ruling of 2026-11-25); a missing type is not, and nor is a template type.
+	public static function isData(Type $type): bool
+	{
+		return $type instanceof MixedType && !$type instanceof TemplateType && $type->isExplicitMixed();
 	}
 
 	// The code a call may run that the index does not read, with its parameters where they are known: a vendor body
@@ -2507,7 +2522,11 @@ final class ComponentAdds implements ChildAdds
 			}
 
 			$type = $this->typeOfOrigin($origin, $add->getClass(), 0);
-			if ($type !== null && (!$type instanceof MixedType || $this->componentContext($origin, $add))) {
+			if (
+				$type !== null
+				&& !self::isData($type)
+				&& (!$type instanceof MixedType || $this->componentContext($origin, $add))
+			) {
 				$types[] = $type;
 			}
 		}
@@ -2835,7 +2854,7 @@ final class ComponentAdds implements ChildAdds
 
 		$classes = $receiver->getObjectClassNames();
 		if ($classes === []) {
-			return new MixedType();
+			return new MixedType(self::isData($receiver));
 		}
 
 		$types = [];

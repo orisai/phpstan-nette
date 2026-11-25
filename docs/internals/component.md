@@ -429,6 +429,12 @@ code doing that gets a false "does not exist" and must type the value. Both tier
    and the class has the method (or `__call()`); it is then judged as a call of the class's own method (its body if
    first-party, the vendor rules otherwise). A dynamic call stays a reason (its method is not known).
 4. An element write on an untyped receiver follows rule 2 for the receiver; the value filter stays.
+5. A type declared `mixed` explicitly — a native `mixed`, `@param mixed`, `@return mixed`, `@var mixed`, so also nette's
+   own `mixed` getters such as `getParameter()` — is data (ruling 2026-11-25, `ComponentAdds::isData()`): such a value,
+   and a call or a property read on it, is no container in either tier (the syntax drops a parameter whose native type
+   or every `@param` tag says `mixed`, origin `none`; the types read it from reflection and from PHPStan's scope,
+   `TypedAddSites::UNRELATED`), and a vendor parameter declared `mixed` takes nothing. A template type is not data. A
+   value with no type at all is a missing type and follows rules 2–4.
 
 Pinned in both tiers by `TypedAddsParityTest` (`Doubles/Component/TypedAdds`) and `ComponentAddsReasonsSpawnTest`. A
 value reassigned in a loop of calls keeps at most 16 origins (`ComponentAddExtractor::MAX_ORIGINS`), beyond which it is

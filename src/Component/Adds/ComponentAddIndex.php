@@ -43,7 +43,7 @@ use const PHP_VERSION;
 final class ComponentAddIndex implements AddFacts
 {
 
-	public const FORMAT_VERSION = 8;
+	public const FORMAT_VERSION = 9;
 
 	private const CACHE_KEY = 'orisai-nette-component-add-facts';
 

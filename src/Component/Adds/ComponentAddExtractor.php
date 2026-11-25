@@ -37,6 +37,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Param;
 use PhpParser\Node\Scalar;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\StaticVar;
@@ -64,6 +65,8 @@ use function implode;
 use function in_array;
 use function is_array;
 use function is_string;
+use function preg_match_all;
+use function preg_quote;
 use function serialize;
 use function spl_object_id;
 use function strtolower;
@@ -1015,15 +1018,15 @@ final class ComponentAddExtractor
 			foreach ($function->getParams() as $position => $param) {
 				if ($param->var instanceof Variable && $param->var->name === $name) {
 					$typeOrigins = $context->typeOrigins($param->type);
-					if ($constructor && !$param->variadic && !$param->byRef) {
+					if (self::declaresData($function, $param, $name)) {
+						// Declared `mixed` explicitly: data, never a container (ruling of 2026-11-25).
+						$typeOrigins = [['none']];
+					} elseif ($constructor && !$param->variadic && !$param->byRef) {
 						$typeOrigins = self::wrapped('param', [(string) $position], $typeOrigins);
 					} elseif (
 						!$param->variadic
 						&& !$param->byRef
-						&& (
-							$param->type === null
-							|| ($param->type instanceof Identifier && $param->type->toLowerString() === 'mixed')
-						)
+						&& $param->type === null
 					) {
 						// What the callers pass, no value of a component of this body (ComponentAdds::componentContext()).
 						$typeOrigins = [['untyped']];
@@ -1097,6 +1100,34 @@ final class ComponentAddExtractor
 		}
 
 		return $origins === [] ? [['none']] : $origins;
+	}
+
+	// A parameter declared `mixed`, natively or by every PHPDoc tag naming it.
+	private static function declaresData(FunctionLike $function, Param $param, string $name): bool
+	{
+		if ($param->type !== null) {
+			return $param->type instanceof Identifier && $param->type->toLowerString() === 'mixed';
+		}
+
+		$doc = $function->getDocComment();
+		if ($doc === null || preg_match_all(
+			'~@(?:phpstan-|psalm-)?param\s+(\S+)\s+(?:&\s*)?(?:\.\.\.\s*)?\$' . preg_quote(
+				$name,
+				'~',
+			) . '(?![\w\x80-\xff])~',
+			$doc->getText(),
+			$matches,
+		) === 0) {
+			return false;
+		}
+
+		foreach ($matches[1] as $type) {
+			if (!in_array(strtolower($type), ['mixed', 'mixed|null', 'null|mixed', '?mixed'], true)) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	// The nodes of a context's body by the variables they may assign, and the variables something else may set there, in

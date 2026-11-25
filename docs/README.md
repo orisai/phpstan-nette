@@ -1375,7 +1375,9 @@ method name — makes an unguarded literal read possibly missing (`possiblyNoSuc
 What may add a child to an object of a class is every add, hand-over and subclass factory of your code, judged under
 these assumptions, each a deliberate trade-off: code of an installed package that does not depend on
 `nette/component-model` (through `require`, `require-dev` or `conflict`, directly or over `require`, a monorepo's
-subpackage included) does not work with components, so handing a component to it adds nothing.
+subpackage included) does not work with components, so handing a component to it adds nothing; a value declared
+`mixed` (natively or by `@param`, `@return`, `@var`) is data, never a container, and a vendor parameter declared
+`mixed` takes none — leave a type out, or declare `object` or the class, where any object may come.
 
 Whether a component is attached is traced along the paths of the method holding the call, into the methods,
 classes and files it calls — the component's own methods and constructor included, vendor code too — so a component

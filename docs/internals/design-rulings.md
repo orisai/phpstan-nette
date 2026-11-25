@@ -449,6 +449,14 @@ finding relies on, a deliberate trade-off.
   relate is no possible adder, and handing a value to it opens nothing. PHP's own code, code of no installed package
   and first-party code keep the other rules. The trade-off: a package working with components through a dependency it
   does not declare (a callback it is handed, reflection) is not seen, and its add gets a false "does not exist".
+- **An explicit `mixed` is data; a missing type is not.** In the owner's words: "implicit mixed type is a missing type
+  and it might be a component; explicit mixed refers to data and likely only works with scalar, null, recursive
+  array, stdClass and does not say so, because phpstan does not support such types well enough." A value, parameter,
+  return or property declared `mixed` — natively or by `@param`, `@return`, `@var` — is never a possible container,
+  and a vendor parameter declared `mixed` does not take one; a value with no type at all is a missing type and follows
+  the rules of component context. Both tiers read the declaration (PHPStan's `MixedType::isExplicitMixed()`, the
+  syntax's native type and `@param` tags); a template type is no such declaration. The trade-off: code declaring
+  `mixed` where it means "any object" gets a false "does not exist", fixed by declaring the type it takes.
 
 ## Compatibility
 

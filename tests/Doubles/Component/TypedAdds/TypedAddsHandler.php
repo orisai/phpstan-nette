@@ -79,6 +79,11 @@ final class TypedAddsHandler
 		Helpers::formField($presenter);
 	}
 
+	public function explicitParameter(TypedAddsPresenter $presenter): void
+	{
+		$this->sheet->setData($presenter);
+	}
+
 	public function packaged(TypedAddsPresenter $presenter, UnrelatedStore $unrelated, RelatedStore $related): void
 	{
 		$unrelated->store($presenter);

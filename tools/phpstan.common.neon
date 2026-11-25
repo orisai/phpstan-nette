@@ -65,6 +65,10 @@ parameters:
 			tooWideThrowType: true
 
 	ignoreErrors:
+		# Untyped on purpose: a missing type is no declaration of data, unlike `mixed` (ruling of 2026-11-25).
+		-
+			identifiers: [missingType.parameter, missingType.return]
+			path: ../tests/Doubles/Component/TypedAdds/TypedAddsControl.php
 		# The PHP 8.5 fixtures do not parse as the PHP the analysis is fixed to; their tests parse them as PHP 8.5.
 		-
 			identifier: class.notFound
