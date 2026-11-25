@@ -15,7 +15,8 @@ A tracer extension is the code driving a `Composer` over a class, with the hooks
 
 - `TraceHooks` — everything a domain or a framework model adds to control flow: the effects of a statement
   (`leaf()`), the objects an expression names (`value()`), whether a call hands over a traced value (`handsOver()`), a
-  tested model of vendor methods (`models()`, `boundaryCall()`, `callsBack()`), terminating methods (`terminates()`,
+  tested model of vendor methods (`models()`, `boundaryCall()`, `callsBack()`, `undeclaredCall()` for a method the
+  receiver's class does not declare), terminating methods (`terminates()`,
   `mayTerminate()`), branch conditions it decides (`condition()`), event handlers (`eventHandlers()`), the objects of
   its own whose fields the core keeps (`holdsFields()`), what
   happens to values the trace loses sight of (`opaqueCall()`, `escaped()`), objects of its own a `new` creates
@@ -722,6 +723,19 @@ inside its own, and a cycle stops where a body already on the stack is not enter
 container (its declared return type is one) is followed on the class its receiver declares (`$this`, a property, a
 method chain; `TraceHooks::receiverClass()`), and when its body is not entered its result is a container of that
 class, an allocation positioned at the method name for the core, open (`UNREAD_CREATOR`).
+
+The hooks (`NetteTracing\ComponentTree\ComponentTreeTraceHooks`) type a receiver without a scope through the core's
+`Tracing\Dispatch\DeclaredClasses` (`$this`, a `new`, a parameter by its declaration, a local assigned once, a
+property, a method or static call by its declared result), follow a static call and a call on a local or a parameter
+that may create a container, construct the product of a generated factory (an interface declaring only `create()`
+returning a class: a body-less method the core offers to `models()`, whose construction `callsBack()` names as a `new`
+with an empty method name), and decide a parameter's null check where its binding is a literal (`new Form()`). A
+container stored in an array or a property the trace does not keep is let out of sight (`ESCAPED`), a child whose
+object the trace does not know is held as `cmp:<parent>/<name>` so a join with a known object keeps both, and
+`offsetGet()` reads a child as `getComponent()` does. An area adds factories of its own through
+`ContainerFactories` (the Forms catalog's, used by the forms domain only); a method the receiver's class does not
+declare reaches them through `TraceHooks::undeclaredCall()`. The forms domain runs over these hooks
+([forms.md](forms.md#the-forms-domain-on-the-tracing-core)).
 
 The tree's operations are `NetteTracing\ComponentTree\ComponentTreeModel`, which any domain whose state carries the
 tree (`ComponentTreeHolder`) runs: the tree domain itself, and the Latte and attachment domains, which each embed a

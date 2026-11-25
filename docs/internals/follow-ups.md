@@ -62,6 +62,23 @@ The allowed directions and the rules pinning them are in the [architecture overv
 - The Forms core architecture (the registration index) is described only in the maintainer's design record
   (`docs/superpowers/specs/2026-07-11-forms-registration-index-design.md`, not committed); forms.md covers it barely.
 
+- **Forms on core, the remaining slices** (8d landed the domain in shadow,
+  [forms.md](forms.md#the-forms-domain-on-the-tracing-core)):
+  - 8e: reads answered from the traced shapes, the old arms as the fallback for every "traced does not know" and
+    "traced wrong" class of `FormShapeParityTest`; before it: call-site sensitive allocations for first-party helpers
+    (their controls share one identity per `new`), an identity for an object the trace does not know (a return of one
+    on some paths is joined away, also in the tree), names held in locals (`literalOf()` follows parameters only),
+    validation scopes projected into `ScopedSubmitter`s, typing written values and items through declarations or a
+    scope, the items a custom choice control's constructor is handed, a row factory that is no closure, finer unknown
+    reasons than `UNFOLLOWED_CALL` for an escape (`LOST_FIELD_UNKNOWN_REASONS` tells them apart), owners that are no
+    container, and the read files as value dependencies (the tree's `ComponentTreeValueExtension` lives in
+    `Component\Tree`, which Forms may not name; a neutral one in `Support` would serve both);
+  - 8f: presence and existence inside forms on the tree;
+  - 8g: handlers and submission order on the trace, a tested model of `Form::fireEvents()` (callbacks stored on an
+    event adding a child later, methods handed the form by a call);
+  - 8h: per-field presence as a neutral core facility (below, under Tracing);
+  - 8i: delete the old engine.
+
 - **Missing form values read in other methods** (ruling R3 2026-11-22, open): a read of a possibly missing field is
   judged where it is read (`FormValueReadRule`) only while the values keep their carrier type — the variable a
   `getValues()` call or a handler parameter was assigned to, in the same function. Passed to another method, the
@@ -131,9 +148,6 @@ from T2:
   arms' origins. `createComponentFallback()`, `ComponentAccessTypeResolver`, `ComponentClassResolver` and
   `ComponentConstructionLocator` stay the fallback where the tree knows no class (a receiver the tree has no factory
   for, a dynamic or unpacked name, a merged template receiver).
-- **Static calls and local receivers.** A factory returning `Maker::make()` is not followed for its result (the core
-  enters static calls for their effects only), and a call on a local variable or a parameter is not followed for a
-  container it may create (`TraceHooks::receiverClass()` reads no path state). Both leave the factory's declared class.
 - **Template reads on other values.** The component–Latte bridge ([component.md](component.md#reads-in-templates))
   answers a read on the renderer variables (`$control`, `$presenter`) and the control provider (`{control}`,
   `{form}`) per renderer. A read on another template value (`$grid['filter']` of a variable PHP assigned a grid) is

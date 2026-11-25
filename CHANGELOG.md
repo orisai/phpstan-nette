@@ -172,6 +172,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a
   digest of their shape, so carriers of different classes or shapes no longer share a cached `isSuperTypeOf()` answer
+- Forms: form shapes are traced in shadow on the tracing core (`Forms\Tracing`, answered by `Forms\Shapes\FormShapes`,
+  consulted by nothing but `FormShapeParityTest`, which classifies every difference to the old engine): per control
+  and container the records of the modelled calls (`FieldRecord`), the Forms catalog's container factories
+  (`NetteTracing\ComponentTree\ContainerFactories`) and the projection to `FormShape`; the tracing core offers a
+  method without a body and an undeclared method to the hooks' model (`TraceHooks::undeclaredCall()`), lets a model
+  construct the call's value, binds the parameters of a closure the driver runs and types receivers by their
+  declarations (`Tracing\Dispatch\DeclaredClasses`); the component tree's hooks moved to `NetteTracing\ComponentTree`
+  and follow static calls, receivers in locals and parameters and generated factories, let a container stored in an
+  array or an unkept property out of sight, keep an unknown child apart through a join and read `offsetGet()` as a
+  child read; the Forms salt covers the tracing
 - Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through PHPStan internals
   guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
   values extensions declare in the facts' read set and envelope; `AssignedValueTyper` types only what the trace needs a
