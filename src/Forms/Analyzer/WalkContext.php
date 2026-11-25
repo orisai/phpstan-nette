@@ -21,6 +21,8 @@ final class WalkContext
 
 	private Scope $scope;
 
+	private bool $holder;
+
 	/**
 	 * @param array<int, array{node: Node, stmt: Node, scope: Scope, tagged: TaggedNode}> $recordsByNode
 	 * @param array<Node\Stmt> $rootStmts
@@ -30,7 +32,8 @@ final class WalkContext
 		string $trackedClass,
 		array $recordsByNode,
 		array $rootStmts,
-		Scope $scope
+		Scope $scope,
+		bool $holder = false
 	)
 	{
 		$this->trackedName = $trackedName;
@@ -38,6 +41,17 @@ final class WalkContext
 		$this->recordsByNode = $recordsByNode;
 		$this->rootStmts = $rootStmts;
 		$this->scope = $scope;
+		$this->holder = $holder;
+	}
+
+	/**
+	 * Whether the tracked variable only holds a child its parent already holds (`$c = $form->addContainer('c')`): the
+	 * shape is the child's, read through the parent, so a rebind of the variable lets go of the child instead of
+	 * replacing it, and what was added before stays.
+	 */
+	public function isHolder(): bool
+	{
+		return $this->holder;
 	}
 
 	/**
