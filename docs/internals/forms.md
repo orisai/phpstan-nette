@@ -2279,6 +2279,19 @@ The cost on the tree (cold analysis of `DumpType`, cold analysis of `tests/Unit`
 interleaved, load 2.5–5.4): `DumpType` 6.87–6.94 s and 6.96–7.01 s, `tests/Unit` 11.69–11.84 s and 12.16–12.28 s wall,
 49.9–50.0 s and 49.9–50.2 s CPU; findings identical; the traced shapes themselves cost nothing unless asked.
 
+## Which answer a read takes
+
+Slice 8e's selection rule, implemented and tested (`Forms\Shapes\ShapePrecision`, `ShapePrecisionTest`) but not wired
+into any read yet: for one (class, path) the traced shape is taken when it is at least as precise as the indexed one —
+its class the same or a subclass, every name the indexed shape has with a presence at least as certain, each slot's
+value and validated type a subtype and its control class the same or a subclass, every nested container and
+replicator likewise, the mapped type kept, and its unknown reasons none, among the indexed ones, or (both open) no
+more of them. A name a closed shape lacks counts as certainly absent. Where the two contradict each other — a name
+one certainly holds the other certainly does not, or classes neither of which extends the other — neither is taken:
+their join (`FormShape::joinBranch()`, every name one side lacks possibly present), opened with `UNRESOLVED_ORIGIN`.
+Otherwise the indexed shape stays. The comparison is per answer, not per read: every read of the path sees the same
+choice.
+
 # Maintainer traps
 
 Invariants the code alone does not make obvious; each has cost a debugging cycle at least once.
