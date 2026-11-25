@@ -6,9 +6,11 @@ use Nette\Forms\Container;
 use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Forms\Shapes\ShapePrecision;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassMethodNode;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -21,7 +23,7 @@ use function substr;
 
 /**
  * Reports, for every form builder (`createComponent<Name>()`) and every method parameter a form is handed, the shape
- * the old engine gives against the traced one, for FormShapeParityTest.
+ * the old engine gives against the traced one and which of them a read takes (ShapePrecision), for FormShapeParityTest.
  *
  * @implements Rule<InClassMethodNode>
  */
@@ -34,10 +36,13 @@ final class FormShapeParityRule implements Rule
 
 	private FormShapes $traced;
 
-	public function __construct(IndexShapeResolver $old, FormShapes $traced)
+	private ShapePrecision $precision;
+
+	public function __construct(IndexShapeResolver $old, FormShapes $traced, ReflectionProvider $reflectionProvider)
 	{
 		$this->old = $old;
 		$this->traced = $traced;
+		$this->precision = new ShapePrecision($reflectionProvider);
 	}
 
 	public function getNodeType(): string
@@ -82,8 +87,16 @@ final class FormShapeParityRule implements Rule
 
 	private function line(string $kind, string $method, ?FormShape $old, ?FormShape $new): IdentifierRuleError
 	{
+		$verdict = $old === null
+			? ShapePrecision::TRACED
+			: ($new === null ? ShapePrecision::INDEXED : $this->precision->compare(
+				$new,
+				$old,
+			));
+
 		return RuleErrorBuilder::message(
-			self::PREFIX . '|' . $kind . '|' . $method . '|' . self::described($old) . '|' . self::described($new),
+			self::PREFIX . '|' . $kind . '|' . $method . '|' . $verdict . '|' . self::described($old) . '|'
+				. self::described($new),
 		)->identifier('tests.formParity')->build();
 	}
 

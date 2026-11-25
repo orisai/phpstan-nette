@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing;
 
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Forms\Shapes\ShapePrecision;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Parity\FormShapeParityRule;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
@@ -35,12 +36,14 @@ use const PREG_SET_ORDER;
 
 /**
  * Every form builder (`createComponent<Name>()`) and every method a form is handed as its first parameter in the Forms
- * fixture trees (the dumpType fixtures and the inference fixtures): the shape the old engine gives (IndexShapeResolver)
- * against the shape the forms domain on the tracing core gives (Forms\Shapes\FormShapes, consulted by nothing else
- * yet), read in one analysis by FormShapeParityRule. Each difference is pinned with what differs and why
- * (Parity/differences.php, UPDATE_SNAPSHOTS=1 rewrites the facts and keeps the classes it can derive): the traced
- * shape is more precise, or does not know something the old engine knows, or the old engine is wrong; the
- * classes are listed in docs/internals/forms.md#the-forms-domain-on-the-tracing-core.
+ * fixture trees (the dumpType fixtures and the inference fixtures): the shape the old engine gives (IndexShapeResolver,
+ * with `forms.internals.tracedShapes` off) against the shape the forms domain on the tracing core gives
+ * (Forms\Shapes\FormShapes), read in one analysis by FormShapeParityRule with which of the two a read takes
+ * (ShapePrecision). The counts of each answer are pinned; a site whose read stays on the old engine (the trace is not
+ * more precise, or the two contradict) is pinned with what differs and why (Parity/differences.php, UPDATE_SNAPSHOTS=1
+ * rewrites the facts and keeps the classes it can derive): the trace does not know something the old engine knows, it
+ * is less precise, or the old engine is wrong; the classes are listed in
+ * docs/internals/forms.md#the-forms-domain-on-the-tracing-core.
  */
 final class FormShapeParityTest extends BaseTestCase
 {
@@ -55,16 +58,22 @@ final class FormShapeParityTest extends BaseTestCase
 
 	public const OLD_WRONG = 'old wrong';
 
+	// How many sites take which answer (ShapePrecision): the traced one where it is more precise, the indexed one where
+	// the two are equal or the trace is less precise, their opened join where they contradict.
+	private const VERDICTS = [
+		ShapePrecision::CONTRADICTS => 8,
+		ShapePrecision::EQUAL => 196,
+		ShapePrecision::INDEXED => 76,
+		ShapePrecision::TRACED => 77,
+	];
+
 	private const CAUSES = [
 		// Pinned by hand: the class the rules below cannot derive, and why.
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:20:builder:createComponentForm' => [self::OLD_WRONG, 'setRequired() inside a condition requires nothing unconditionally (FormValuesParityTest::testTheModifiersTheFormsDomainModels)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:114:builder:createComponentForm' => [self::BOTH_OPEN, 'the form may be an object the trace does not know (a foreach value): its fields are possibly present and a call on it opens the form'],
-		'Unit/Forms/Component/Fixtures/DumpType/MUnionContainerBranchesResolves.php:14:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'a name of a container on one path and a control on another: each kind is present on every path the name is'],
 		'Unit/Forms/Component/Fixtures/DumpType/MDestructureListReadOnlyStaysClosed.php:12:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'a form stored in an array literal is out of sight, also where it is only read'],
-		'Unit/Forms/Component/Fixtures/DumpType/MultiplierUntaggedLookalikeNotReplicator.php:13:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a container class the catalog does not tag is a container whose children the trace reads'],
 		'Unit/Forms/Component/Fixtures/DumpType/MFormSetDefaultsReadBackAsWritten.php:18:builder:createComponentDefaults' => [self::TRACED_LESS_PRECISE, 'a written value that is no literal is typed as anything a text control accepts (no scope)'],
-		'Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:69:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'the trace reads the body of an untyped add helper'],
 		'Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:23:builder:createComponentB' => [self::TRACED_UNKNOWN, 'no path of the lazy read returns a form the trace holds; the cause is not established'],
 		'Unit/Forms/Component/Fixtures/DumpType/HelperFormParamResolves.php:25:handler#0:renderForm' => [self::TRACED_UNKNOWN, 'a method handed the form by a call, not appended to an event (8g)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MParamPassThroughHelperResolves.php:25:handler#0:outerHelper' => [self::TRACED_UNKNOWN, 'a method handed the form by a call, not appended to an event (8g)'],
@@ -72,17 +81,19 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:41:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
 		'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:51:handler#0:process' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
 		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:72:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
-		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:69:builder:createComponentDisablingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee disabling the control'],
+		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:69:builder:createComponentDisablingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee disabling the control, but an omission is taken from the trace only where both agree'],
 		'Unit/Forms/Component/Fixtures/DumpType/MultiplierUnresolvableFactoryOpens.php:12:builder:createComponentForm' => [self::BOTH_OPEN, 'a row factory neither resolves'],
 		'Unit/Forms/Component/Fixtures/DumpType/ReplicatorNonEnumerableStaysIComponent.php:13:builder:createComponentForm' => [self::BOTH_OPEN, 'a row factory neither resolves'],
-		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:15:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, the shape stays closed'],
-		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:34:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, the shape stays closed'],
+		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:15:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims'],
+		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:34:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims'],
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:34:builder:createComponentForm' => [self::BOTH_OPEN, 'a dynamic form; the scope of its button is recorded, not projected'],
 		'Unit/Forms/Inference/Fixtures/Integration.php:31:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an owner that is no container: its factory is called, not read lazily, and the trace answers containers only'],
-		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:175:handler#0:processTrait' => [self::TRACED_MORE_PRECISE, 'the handler\'s form built by a trait method has its full shape, registered outside a component factory (open, REGISTERED_OUTSIDE_FACTORY)'],
-		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:189:handler#0:processHelper' => [self::TRACED_MORE_PRECISE, 'the handler\'s form built by a non-private helper has its full shape, registered outside a component factory (open, REGISTERED_OUTSIDE_FACTORY)'],
-		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:203:handler#0:processStatic' => [self::TRACED_MORE_PRECISE, 'the handler\'s form built by a static factory has its full shape, registered outside a component factory (open, REGISTERED_OUTSIDE_FACTORY)'],
-		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:217:handler#0:processGenerated' => [self::TRACED_MORE_PRECISE, 'the handler\'s form built by a generated factory has its full shape, registered outside a component factory (open, REGISTERED_OUTSIDE_FACTORY)'],
+		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:43:builder:createComponentLater' => [self::TRACED_LESS_PRECISE, 'a callback proven to run later is a maybe arm of the trace, the builder\'s shape leaves it out (8g)'],
+		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:54:builder:createComponentUnknown' => [self::TRACED_UNKNOWN, 'a callback whose call may come later: the old engine opens for it (callback_timing, 8g)'],
+		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationUnreadableOpens.php:13:builder:createComponentAliasedForm' => [self::TRACED_UNKNOWN, 'adds from outside the builder the old engine opens for (external_mutation_unmodelled)'],
+		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationUnreadableOpens.php:22:handler#0:succeeded' => [self::TRACED_UNKNOWN, 'adds from outside the builder the old engine opens for (external_mutation_unmodelled)'],
+		'Unit/Forms/Component/Fixtures/DumpType/MInheritedHelperReplicatorResolves.php:18:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'the replicator\'s own children are open where the trace hands the container to code it does not read'],
+		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:35:builder:createComponentMutated' => [self::BOTH_OPEN, 'a child the trace holds where the old engine closes the container: their join, opened'],
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 
@@ -119,7 +130,7 @@ final class FormShapeParityTest extends BaseTestCase
 
 		preg_match_all(
 			'~^(?<file>.+?\.php):(?<line>\d+):' . FormShapeParityRule::PREFIX
-				. '\|(?<kind>[^|]*)\|(?<method>[^|]*)\|(?<old>[^|]*)\|(?<new>.*?)(?: \[identifier=[^\]]+\])?$~m',
+				. '\|(?<kind>[^|]*)\|(?<method>[^|]*)\|(?<verdict>[^|]*)\|(?<old>[^|]*)\|(?<new>.*?)(?: \[identifier=[^\]]+\])?$~m',
 			$out,
 			$matches,
 			PREG_SET_ORDER,
@@ -127,8 +138,10 @@ final class FormShapeParityTest extends BaseTestCase
 		self::assertNotSame([], $matches, $out);
 
 		$sites = 0;
+		$verdicts = [];
 		$differences = [];
 		foreach ($matches as $match) {
+			$verdicts[$match['verdict']] = ($verdicts[$match['verdict']] ?? 0) + 1;
 			$old = $match['old'] === '-' ? null : json_decode(
 				str_replace('¦', '|', $match['old']),
 				true,
@@ -150,7 +163,11 @@ final class FormShapeParityTest extends BaseTestCase
 				$facets = self::facets($old, $new, '');
 			}
 
-			if ($facets === []) {
+			if (
+				$facets === []
+				|| $match['verdict'] === ShapePrecision::TRACED
+				|| $match['verdict'] === ShapePrecision::EQUAL
+			) {
 				continue;
 			}
 
@@ -175,6 +192,12 @@ final class FormShapeParityTest extends BaseTestCase
 		}
 
 		self::assertGreaterThan(300, $sites);
+		ksort($verdicts);
+		self::assertSame(self::VERDICTS, $verdicts);
+		foreach (array_keys(self::CAUSES) as $cause) {
+			self::assertArrayHasKey($cause, $differences, 'a cause pinned for a site the reads take the trace for');
+		}
+
 		self::assertSame(require $expectedFile, $differences);
 	}
 
