@@ -15,11 +15,14 @@ final class TracedOwner extends Control
 
 	private TracedFormFactory $generated;
 
+	private TracedFormSource $source;
+
 	private bool $flag = false;
 
-	public function __construct(TracedFormFactory $generated)
+	public function __construct(TracedFormFactory $generated, TracedFormSource $source)
 	{
 		$this->generated = $generated;
+		$this->source = $source;
 	}
 
 	protected function createComponentModifiers(): Form
@@ -80,6 +83,38 @@ final class TracedOwner extends Control
 		$this->addPlain($form, 'second');
 
 		return $form;
+	}
+
+	protected function createComponentMaybeKnown(): Form
+	{
+		$form = new Form();
+		$form->addText('known');
+		foreach ($this->source->forms() as $form) {
+			$form->addText('looped');
+		}
+
+		$form->onSuccess[] = [$this, 'maybeKnownSucceeded'];
+
+		return $form;
+	}
+
+	protected function createComponentUnknown(): Form
+	{
+		foreach ($this->source->forms() as $form) {
+			$form->onSuccess[] = [$this, 'unknownSucceeded'];
+		}
+
+		return new Form();
+	}
+
+	public function maybeKnownSucceeded(Form $form): void
+	{
+		// The handler appended to a form that may be an object the trace does not know.
+	}
+
+	public function unknownSucceeded(Form $form): void
+	{
+		// The handler appended only to an object the trace does not know.
 	}
 
 	private function addPlain(Form $form, string $name): TextInput

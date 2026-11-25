@@ -391,7 +391,7 @@ return array (
   'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:51:handler#0:process' => 
   array (
     0 => 'traced does not know: a form held in a property of the traced object, whose fields the trace does not keep',
-    1 => 'new-none',
+    1 => 'class:ApplicationForm-> ; open-old:rebind_unproven ; open-new:unresolved_origin ; name-old-only:local',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:20:builder:createComponentForm' => 
   array (

@@ -160,7 +160,7 @@ final class FormsTraceHooks implements TraceHooks
 		}
 
 		foreach (Values::of($stmt->expr->var->var->var, $frame, $state, $this) as $id => $_) {
-			if ($id === ValueId::ENTRY || ValueId::isAllocation($id)) {
+			if ($id === ValueId::ENTRY || $id === ValueId::UNKNOWN || ValueId::isAllocation($id)) {
 				$domain = $domain->withRecord($id, self::recordOf($domain, $id)->withHandler($event, $handler));
 			}
 		}
