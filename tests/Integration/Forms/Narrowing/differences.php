@@ -1,0 +1,431 @@
+<?php declare(strict_types = 1);
+
+// phpcs:ignoreFile
+
+return array (
+  'dump Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:86' => 
+  array (
+    0 => 'narrower: the trace reads the body of an untyped add helper',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{q: string, chained: string, arms: mixed, opaque: mixed, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{q: string, chained: string, arms: string, opaque: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/DisabledOpaqueControl.php:23' => 
+  array (
+    0 => 'narrower: the trace reads the add the indexed shape opens for',
+    1 => '- Dumped type: array{a: string, ...<string, mixed>} ; + Dumped type: array{a: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MAbstractHookBaseStaysOpen.php:25' => 
+  array (
+    0 => 'narrower: a hook method the trace reads on the concrete class',
+    1 => '- Dumped type: array{baseField: string, ...<string, mixed>} ; + Dumped type: array{baseField: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MAliasedFormStaysOpen.php:24' => 
+  array (
+    0 => 'narrower: an alias of the form',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{a: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{a: string, b: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MByRefClosureEscapesStaysOpen.php:32' => 
+  array (
+    0 => 'narrower: a closure capturing the form by reference',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{direct: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{direct: string, viaEscape: string|null}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MChainedAssignAliasStaysOpen.php:23' => 
+  array (
+    0 => 'narrower: an alias of the form',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{viaForm: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{viaForm: string, viaAlias: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:152' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{fromHelper: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:170' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{fromOffset: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:188' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:262' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{csrf: string|null}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:277' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{fromSink: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:292' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{fromSink: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MCyclicVendorChain.php:34' => 
+  array (
+    0 => 'narrower: a shape of the values where there was none',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash ; + Dumped type: Nette\\Utils\\ArrayHash{...<mixed>}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:50' => 
+  array (
+    0 => 'narrower: a container a factory creates, written by offset',
+    1 => '- Dumped type: ~Unit\\Forms\\Component\\Fixtures\\DumpType\\MOffsetWrittenFactoryContainerPhone{number: string, …+unknown(container_reference)} ; + Dumped type: ~Unit\\Forms\\Component\\Fixtures\\DumpType\\MOffsetWrittenFactoryContainerPhone{number: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:53' => 
+  array (
+    0 => 'narrower: a container a factory creates, written by offset',
+    1 => '- Dumped type: array{own: string, phone: array{number: string, ...<string, mixed>}, card: array{number: string}} ; + Dumped type: array{own: string, phone: array{number: string}, card: array{number: string}}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:31' => 
+  array (
+    0 => 'narrower: a rebind of the parent\'s form',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{fromChild: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{fromParent: string, fromChild: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:68' => 
+  array (
+    0 => 'narrower: a child a callback adds, possibly present',
+    1 => '- Dumped type: array{box: array{}, ...<string, mixed>} ; + Dumped type: array{box: array{late?: string}, ...<string, mixed>}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MReferencedFormStaysOpen.php:24' => 
+  array (
+    0 => 'narrower: a reference to the form',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{r1: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{r1: string, r2: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:158' => 
+  array (
+    0 => 'narrower: a rebind the trace follows',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{local: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{local: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:101' => 
+  array (
+    0 => 'narrower: the trace follows the callee',
+    1 => '- Dumped type: array{known: string, ...<string, mixed>} ; + Dumped type: array{known: string, fromTweaker: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:103' => 
+  array (
+    0 => 'opened where the two answers contradict: the callee removes the child the indexed shape keeps',
+    1 => '- Dumped type: array{known: string, ...<string, mixed>} ; + Dumped type: array{known?: string, ...<string, mixed>}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:104' => 
+  array (
+    0 => 'opened where the two answers contradict: the callee unsets the child the indexed shape keeps',
+    1 => '- Dumped type: array{known: string, ...<string, mixed>} ; + Dumped type: array{known?: string, ...<string, mixed>}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MultiplierUntaggedLookalikeNotReplicator.php:30' => 
+  array (
+    0 => 'narrower: a container class the catalog does not tag is a container whose children the trace reads',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{rep: mixed, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{rep: Nette\\Utils\\ArrayHash{}}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/OpenCrateUnsealedOffset.php:24' => 
+  array (
+    0 => 'narrower: the trace reads the add the indexed shape opens for',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{known: string, opaque: mixed, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{known: string, opaque: mixed}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/ScopeFreeConcreteLabelsResolve.php:79' => 
+  array (
+    0 => 'narrower: the class of a replicator\'s own children',
+    1 => '- Dumped type: ~Doubles\\Forms\\Form\\ApplicationForm{filter: ~Doubles\\Forms\\Form\\FormContainer{note: string}, rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} ; + Dumped type: ~Doubles\\Forms\\Form\\ApplicationForm{filter: ~Doubles\\Forms\\Form\\FormContainer{note: string}, rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/TwoFormsOneFactory.php:33' => 
+  array (
+    0 => 'narrower: the handler is given the form it is appended to',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/UFirstClassCallableAddOpensShape.php:23' => 
+  array (
+    0 => 'narrower: the trace follows a first-class callable add',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{plain: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{plain: string}',
+  ),
+  'dump Unit/Forms/Inference/Fixtures/Rule/SpecificFormSubclass.php:101' => 
+  array (
+    0 => 'narrower: the trace reads the build method a constructor calls',
+    1 => '+ Component shape does not match assertComponent() expectation.',
+  ),
+  'dump Unit/Forms/Inference/Fixtures/Rule/SpecificFormSubclass.php:107' => 
+  array (
+    0 => 'narrower: the trace reads the build method a constructor calls',
+    1 => '+ Component shape does not match assertComponent() expectation.',
+  ),
+  'dump Unit/Forms/Inference/Fixtures/Rule/SpecificFormSubclass.php:112' => 
+  array (
+    0 => 'narrower: the trace reads the build method a constructor calls',
+    1 => '+ Component shape does not match assertComponent() expectation.',
+  ),
+  'dump Unit/Forms/Inference/Fixtures/Rule/SpecificFormSubclass.php:95' => 
+  array (
+    0 => 'narrower: the trace reads the build method a constructor calls',
+    1 => '+ Component shape does not match assertComponent() expectation.',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:84' => 
+  array (
+    0 => 'correct code no longer reported: the trace reads the body of an untyped add helper',
+    1 => '- Form value \'arms\' has an unknown type.',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:85' => 
+  array (
+    0 => 'correct code no longer reported: the trace reads the body of an untyped add helper',
+    1 => '- Form value \'opaque\' has an unknown type.',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/MultiplierUntaggedLookalikeNotReplicator.php:25' => 
+  array (
+    0 => 'correct code no longer reported: a container class the catalog does not tag is a container whose children the trace reads',
+    1 => '- Form value \'rep\' has an unknown type.',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/OpenCratePropertyAccess.php:25' => 
+  array (
+    0 => 'proven by the trace: the trace reads the add the indexed shape opens for, so the shape is closed',
+    1 => '- Dumped type: mixed ; - Form field \'mysteryField\' may be missing from the values: reading it warns and gives null. ; + Dumped type: *ERROR* ; + Form field \'mysteryField\' is missing from the values: reading it warns and gives null.',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/OpenCrateUnsealedOffset.php:26' => 
+  array (
+    0 => 'proven by the trace: the trace reads the add the indexed shape opens for, so the shape is closed',
+    1 => '- Form field \'whoKnows\' may be missing from the values: reading it warns and gives null. ; + Form field \'whoKnows\' is missing from the values: reading it warns and gives null.',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/ReplicatorUntypedParamStaysIComponent.php:24' => 
+  array (
+    0 => 'correct code no longer reported: a row read by a computed index is the container the row factory fills',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset int does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: Nette\\Forms\\Container{x: string}',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/TwoFormsOneFactory.php:32' => 
+  array (
+    0 => 'proven by the trace: the handler is given the form it is appended to, not the one the factory returns',
+    1 => '+ Form component \'mainField\' does not exist.',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/UndeclaredFactoryReturnStaysIComponent.php:35' => 
+  array (
+    0 => 'proven by the trace: a generated factory creates its declared class, built by its constructor',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Form component \'form\' may not exist. ; + Dumped type: *ERROR* ; + Form component \'form\' does not exist.',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpTypePhp84/FirstClassCallableImmediateInvoke.php:28' => 
+  array (
+    0 => 'correct code no longer reported: the trace follows an immediately invoked first-class callable',
+    1 => '- Form component \'firstClass\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:177' => 
+  array (
+    0 => 'correct code no longer reported: the handler\'s form built by a trait method has its full shape',
+    1 => '- Form component \'traitSave\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:191' => 
+  array (
+    0 => 'correct code no longer reported: the handler\'s form built by a non-private helper has its full shape',
+    1 => '- Form component \'helperSave\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:205' => 
+  array (
+    0 => 'correct code no longer reported: the handler\'s form built by a static factory has its full shape',
+    1 => '- Form component \'staticSave\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:219' => 
+  array (
+    0 => 'correct code no longer reported: the handler\'s form a generated factory creates has its full shape',
+    1 => '- Form component \'childSave\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:232' => 
+  array (
+    0 => 'possible where the trace does not know: a handler appended to a form handed to another component: open, registered outside a factory',
+    1 => '+ Form component \'nope\' may not exist.',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:86:getvalues:2875-2900' => 
+  array (
+    0 => 'narrower: the trace reads the body of an untyped add helper',
+    1 => 'Nette\\Utils\\ArrayHash{q: string, chained: string, arms: mixed, opaque: mixed, ...<mixed>} -> Nette\\Utils\\ArrayHash{q: string, chained: string, arms: string, opaque: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/DisabledOpaqueControl.php:23:getvalues:536-565' => 
+  array (
+    0 => 'narrower: the trace reads the add the indexed shape opens for',
+    1 => 'array{a: string, ...<string, mixed>} -> array{a: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MAbstractHookBaseStaysOpen.php:25:getvalues:596-628' => 
+  array (
+    0 => 'narrower: a hook method the trace reads on the concrete class',
+    1 => 'array{baseField: string, ...<string, mixed>} -> array{baseField: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MAliasedFormStaysOpen.php:24:getvalues:513-538' => 
+  array (
+    0 => 'narrower: an alias of the form',
+    1 => 'Nette\\Utils\\ArrayHash{a: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{a: string, b: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MByRefClosureEscapesStaysOpen.php:32:getvalues:664-689' => 
+  array (
+    0 => 'narrower: a closure capturing the form by reference',
+    1 => 'Nette\\Utils\\ArrayHash{direct: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{direct: string, viaEscape: string|null}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MChainedAssignAliasStaysOpen.php:23:getvalues:524-549' => 
+  array (
+    0 => 'narrower: an alias of the form',
+    1 => 'Nette\\Utils\\ArrayHash{viaForm: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{viaForm: string, viaAlias: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:152:getvalues:3842-3859' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => 'Nette\\Utils\\ArrayHash{...<mixed>} -> Nette\\Utils\\ArrayHash{fromHelper: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:170:getvalues:4283-4300' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => 'Nette\\Utils\\ArrayHash{...<mixed>} -> Nette\\Utils\\ArrayHash{fromOffset: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:188:getvalues:4736-4753' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => 'Nette\\Utils\\ArrayHash{...<mixed>} -> Nette\\Utils\\ArrayHash{}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:262:getvalues:6315-6340' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => 'Nette\\Utils\\ArrayHash{...<mixed>} -> Nette\\Utils\\ArrayHash{csrf: string|null}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:277:getvalues:6641-6666' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => 'Nette\\Utils\\ArrayHash{...<mixed>} -> Nette\\Utils\\ArrayHash{fromSink: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:292:getvalues:6977-7002' => 
+  array (
+    0 => 'narrower: a form class whose constructor the trace reads',
+    1 => 'Nette\\Utils\\ArrayHash{...<mixed>} -> Nette\\Utils\\ArrayHash{fromSink: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MCyclicVendorChain.php:34:getvalues:638-663' => 
+  array (
+    0 => 'narrower: a shape of the values where there was none',
+    1 => 'Nette\\Utils\\ArrayHash -> Nette\\Utils\\ArrayHash{...<mixed>}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:50:offset:1111-1124' => 
+  array (
+    0 => 'narrower: a container a factory creates, written by offset',
+    1 => '~Unit\\Forms\\Component\\Fixtures\\DumpType\\MOffsetWrittenFactoryContainerPhone{number: string, …+unknown(container_reference)} -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\MOffsetWrittenFactoryContainerPhone{number: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:51:offset:1293-1306' => 
+  array (
+    0 => 'narrower: a container a factory creates, written by offset',
+    1 => '~Unit\\Forms\\Component\\Fixtures\\DumpType\\MOffsetWrittenFactoryContainerPhone{number: string, …+unknown(container_reference)} -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\MOffsetWrittenFactoryContainerPhone{number: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:53:getvalues:1515-1539' => 
+  array (
+    0 => 'narrower: a container a factory creates, written by offset',
+    1 => 'array{own: string, phone: array{number: string, ...<string, mixed>}, card: array{number: string}} -> array{own: string, phone: array{number: string}, card: array{number: string}}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:31:getvalues:1154-1179' => 
+  array (
+    0 => 'narrower: a rebind of the parent\'s form',
+    1 => 'Nette\\Utils\\ArrayHash{fromChild: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{fromParent: string, fromChild: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:68:getvalues:2145-2172' => 
+  array (
+    0 => 'narrower: a child a callback adds, possibly present',
+    1 => 'array{box: array{}, ...<string, mixed>} -> array{box: array{late?: string}, ...<string, mixed>}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MReferencedFormStaysOpen.php:24:getvalues:515-540' => 
+  array (
+    0 => 'narrower: a reference to the form',
+    1 => 'Nette\\Utils\\ArrayHash{r1: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{r1: string, r2: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:158:getvalues:3231-3256' => 
+  array (
+    0 => 'narrower: a rebind the trace follows',
+    1 => 'Nette\\Utils\\ArrayHash{local: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{local: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:101:getvalues:2844-2884' => 
+  array (
+    0 => 'narrower: the trace follows the callee',
+    1 => 'array{known: string, ...<string, mixed>} -> array{known: string, fromTweaker: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:103:getvalues:3063-3102' => 
+  array (
+    0 => 'opened where the two answers contradict: the callee removes the child the indexed shape keeps',
+    1 => 'array{known: string, ...<string, mixed>} -> array{known?: string, ...<string, mixed>}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:104:getvalues:3164-3204' => 
+  array (
+    0 => 'opened where the two answers contradict: the callee unsets the child the indexed shape keeps',
+    1 => 'array{known: string, ...<string, mixed>} -> array{known?: string, ...<string, mixed>}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MultiplierUntaggedLookalikeNotReplicator.php:25:offset:682-701' => 
+  array (
+    0 => 'narrower: a container class the catalog does not tag is a container whose children the trace reads',
+    1 => '~Unit\\Forms\\Component\\Fixtures\\DumpType\\Support\\UntaggedLookalike -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\Support\\UntaggedLookalike{}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MultiplierUntaggedLookalikeNotReplicator.php:30:getvalues:797-822' => 
+  array (
+    0 => 'narrower: a container class the catalog does not tag is a container whose children the trace reads',
+    1 => 'Nette\\Utils\\ArrayHash{rep: mixed, ...<mixed>} -> Nette\\Utils\\ArrayHash{rep: Nette\\Utils\\ArrayHash{}}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/NestedAfterChainResolves.php:27:offset:704-723' => 
+  array (
+    0 => 'narrower: the class of a replicator\'s own children',
+    1 => 'array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>+own{…+unknown(container_reference)}}> -> array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}>',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/NestedReplicatorResolves.php:27:offset:704-723' => 
+  array (
+    0 => 'narrower: the class of a replicator\'s own children',
+    1 => 'array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>+own{…+unknown(container_reference)}}> -> array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}>',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/OpenCratePropertyAccess.php:23:getvalues:572-597' => 
+  array (
+    0 => 'narrower: the trace reads the add the indexed shape opens for',
+    1 => 'Nette\\Utils\\ArrayHash{known: string, opaque: mixed, ...<mixed>} -> Nette\\Utils\\ArrayHash{known: string, opaque: mixed}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/OpenCrateUnsealedOffset.php:23:getvalues:572-597' => 
+  array (
+    0 => 'narrower: the trace reads the add the indexed shape opens for',
+    1 => 'Nette\\Utils\\ArrayHash{known: string, opaque: mixed, ...<mixed>} -> Nette\\Utils\\ArrayHash{known: string, opaque: mixed}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/ReplicatorUntypedParamStaysIComponent.php:24:offset:555-574' => 
+  array (
+    0 => 'narrower: a row read by a computed index is the container the row factory fills',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, Nette\\Forms\\Container{x: string}>',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:90:offset:2416-2435' => 
+  array (
+    0 => 'narrower: the class of a replicator\'s own children',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:94:offset:2994-3013' => 
+  array (
+    0 => 'narrower: the class of a replicator\'s own children',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/TwoFormsOneFactory.php:33:offset:995-1011' => 
+  array (
+    0 => 'narrower: the handler is given the form it is appended to',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/UFirstClassCallableAddOpensShape.php:23:getvalues:516-541' => 
+  array (
+    0 => 'narrower: the trace follows a first-class callable add',
+    1 => 'Nette\\Utils\\ArrayHash{plain: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{plain: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/UndeclaredFactoryReturnStaysIComponent.php:35:offset:732-753' => 
+  array (
+    0 => 'narrower: a child the trace proves absent',
+    1 => 'Nette\\ComponentModel\\IComponent -> *ERROR*',
+  ),
+  'read Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby2/ReplicatorNestedInPlainContainerResolves.php:26:offset:680-701' => 
+  array (
+    0 => 'narrower: the class of a replicator\'s own children',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+  ),
+  'read Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby2/ReplicatorNestedInPlainContainerResolves.php:27:offset:808-829' => 
+  array (
+    0 => 'narrower: the class of a replicator\'s own children',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+  ),
+  'read Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby3/ReplicatorNestedInPlainContainerResolves.php:26:offset:680-701' => 
+  array (
+    0 => 'narrower: the class of a replicator\'s own children',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+  ),
+  'read Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby3/ReplicatorNestedInPlainContainerResolves.php:27:offset:808-829' => 
+  array (
+    0 => 'narrower: the class of a replicator\'s own children',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:205:offset:3731-3749' => 
+  array (
+    0 => 'narrower: the handler\'s form built by a static factory has its full shape',
+    1 => 'Nette\\ComponentModel\\IComponent -> SubmitButton',
+  ),
+);

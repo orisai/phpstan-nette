@@ -4,6 +4,9 @@ includes:
 parameters:
 	orisai:
 		nette:
+			forms:
+				internals:
+					tracedShapes: false
 			latte:
 				firstPartyPaths:
 					- %currentWorkingDirectory%/tests
@@ -14,5 +17,6 @@ services:
 		arguments:
 			old: @indexShapeResolver
 			traced: @orisai.nette.forms.tracedShapes
+			reflectionProvider: @reflectionProvider
 		tags:
 			- phpstan.rules.rule

@@ -1,0 +1,30 @@
+includes:
+	- ../../../Unit/Forms/Component/component-real.neon
+
+parameters:
+	paths!:
+		- ../../../Unit/Forms/Component/Fixtures/DumpType
+		- ../../../Unit/Forms/Component/Fixtures/DumpTypePhp84
+		- ../../../Unit/Forms/Component/Fixtures/TypeInference
+		- ../../../Unit/Forms/Component/Fixtures/ReplicatorRows
+		- ../../../Unit/Forms/Inference/Fixtures
+		- ../Tracing/Fixtures
+	orisai:
+		nette:
+			forms:
+				internals:
+					tracedShapes: true
+			latte:
+				firstPartyPaths:
+					- %currentWorkingDirectory%/tests
+
+services:
+	-
+		class: Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\FormReadTypeRule
+		tags:
+			- phpstan.rules.rule
+
+	-
+		class: Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\FormParamTypeRule
+		tags:
+			- phpstan.rules.rule

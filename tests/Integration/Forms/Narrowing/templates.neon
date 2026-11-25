@@ -1,0 +1,11 @@
+includes:
+	- ../../../../extension.neon
+
+parameters:
+	customRulesetUsed: true
+	bootstrapFiles:
+		- ../../../../tests/autoload.php
+	orisai:
+		nette:
+			forms:
+				defaultContainerClass: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
