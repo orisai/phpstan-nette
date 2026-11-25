@@ -455,7 +455,7 @@ finding relies on, a deliberate trade-off.
   their parameter) is a component". An untyped parameter is a possible container only where its method creates a
   component, calls a method or function whose declared return type is a component type (a child read included), or
   has another parameter or a return of a component type; `$this` being a component is no evidence. Both tiers apply
-  it; where the syntax cannot tell, the parameter counts. The trade-off: `attachTo($parent) { $parent['x'] = new
+  it; where the syntax cannot tell, the parameter counts (a dynamic call is no such case since 2026-11-26). The trade-off: `attachTo($parent) { $parent['x'] = new
   Control(); }` counts, while a method showing no component that still receives one as an untyped parameter gets a
   false "does not exist" — type the parameter.
 - **An explicit `mixed` is data; a missing type is not.** In the owner's words: "implicit mixed type is a missing type
