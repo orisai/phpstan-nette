@@ -62,6 +62,7 @@ use function array_filter;
 use function array_keys;
 use function array_pop;
 use function array_reverse;
+use function array_slice;
 use function array_values;
 use function count;
 use function function_exists;
@@ -94,6 +95,8 @@ final class ComponentAddExtractor
 	// growing a set of chains of every length.
 	private const MAX_ORIGINS = 16;
 
+	private const SELF = "\0self";
+
 	private const MAX_EVIDENCE = 64;
 
 	/** @var list<AddData> */
@@ -118,6 +121,11 @@ final class ComponentAddExtractor
 
 	/** @var list<list<list<string>>> */
 	private array $sites = [];
+
+	// The variables whose origins are being followed.
+
+	/** @var array<string, true> */
+	private array $following = [];
 
 	/** @var array<int, true> */
 	private array $widening = [];
@@ -1027,12 +1035,77 @@ final class ComponentAddExtractor
 	 */
 	private function variableOrigins(string $name, AddContext $context, int $depth): array
 	{
-		$key = spl_object_id($context) . ' ' . $depth . ' ' . $name . ($this->evidencing ? ' e' : '');
-		if (!isset($this->variables[$key])) {
-			$this->variables[$key] = $this->computeVariableOrigins($name, $context, $depth, $this->memoOf($context));
+		// A variable followed again while its own origins are followed depends on itself (`$values = $values['filter']`,
+		// a loop of such assignments): the cycle is its fixpoint, resolved where the variable is (selfDependent()).
+		$following = spl_object_id($context) . ' ' . $name;
+		if (isset($this->following[$following])) {
+			return [[self::SELF, $name]];
 		}
 
-		return $this->variables[$key];
+		$key = spl_object_id($context) . ' ' . $depth . ' ' . $name . ($this->evidencing ? ' e' : '');
+		if (isset($this->variables[$key])) {
+			return $this->variables[$key];
+		}
+
+		$this->following[$following] = true;
+		try {
+			$origins = self::selfDependent(
+				$name,
+				$this->computeVariableOrigins($name, $context, $depth, $this->memoOf($context)),
+			);
+		} finally {
+			unset($this->following[$following]);
+		}
+
+		foreach ($origins as $origin) {
+			if (in_array(self::SELF, $origin, true)) {
+				return $origins;
+			}
+		}
+
+		return $this->variables[$key] = $origins;
+	}
+
+	// The origins of a variable whose assignments read the variable itself: an origin reaching the variable again
+	// through element reads and iterations only (`dim`, `iter`) is any number of them applied to its other origins
+	// (`dims`, ruling 2026-11-26); through anything else (a call, a property), or with no other origin, it is unknown.
+
+	/**
+	 * @param list<list<string>> $origins
+	 * @return list<list<string>>
+	 */
+	private static function selfDependent(string $name, array $origins): array
+	{
+		$bases = [];
+		$cycles = [];
+		foreach ($origins as $origin) {
+			$at = 0;
+			while (in_array($origin[$at] ?? null, ['dim', 'iter'], true)) {
+				$at++;
+			}
+
+			$tail = array_slice($origin, -2);
+			if ($tail === [self::SELF, $name]) {
+				$cycles[] = $at === count($origin) - 2;
+			} else {
+				$bases[] = $origin;
+			}
+		}
+
+		if ($cycles === []) {
+			return $origins;
+		}
+
+		if ($bases === [] || in_array(false, $cycles, true)) {
+			return self::union($bases, [['unknown']]);
+		}
+
+		$left = $bases;
+		foreach ($bases as $origin) {
+			$left = self::union($left, [['dims', ...$origin]]);
+		}
+
+		return $left;
 	}
 
 	/**
@@ -1150,6 +1223,9 @@ final class ComponentAddExtractor
 		}
 
 		$this->evidencing = true;
+		// The evidence reads the body afresh: the variables followed for the fact are no cycle of it.
+		$following = $this->following;
+		$this->following = [];
 		try {
 			$atoms = [];
 			$function = $context->getFunction();
@@ -1163,6 +1239,7 @@ final class ComponentAddExtractor
 			$evidence = '*';
 		} finally {
 			$this->evidencing = false;
+			$this->following = $following;
 		}
 
 		return $this->evidence[$id] = $evidence;

@@ -90,6 +90,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the reading file; an untyped value outside component context is no container, an untyped parameter only where its
   method shows a component (creates one, calls a method returning one, another parameter or the return, the return
   only where it may give a component other than `$this`; a dynamic call shows none), a value
+  reading itself through element reads (`$values = $values['filter']`) keeps its other origins, a value
   or a vendor parameter declared `mixed` is data and takes or holds none, and so are nette's data getters (`getValue()`,
   `getValues()`, `getHttpData()`, `Html` and HTTP request getters, `getParameter()`), a child read is never a presenter (nor a call on it returning `$this`, nullsafe included) and a child of a form never
   an application control, a
@@ -175,7 +176,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `composer.json` changing them re-analyses the files they decide
 
 - Components: the syntactic facts of outside adds keep at most 16 origins per value, which shrinks the cached
-  facts of a file reassigning a value in a loop of calls (183 MB to 2.3 MB on the library's own sources)
+  facts of a file reassigning a value in a loop of calls (183 MB to 2.3 MB on the library's own sources), and follow
+  a variable reading itself around its cycle once
 - Components: a worker sends to the end-of-run judgement of outside adds only the facts of its file that may give a
   reason, resolved with the profiles of the classes they name, keeps what it extracts of a PHP file under its content
   hash, and a run analysing every file reads no syntactic index; a constructor's parameter is resolved from what the

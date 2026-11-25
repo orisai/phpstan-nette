@@ -2217,7 +2217,7 @@ final class ComponentAdds implements ChildAdds
 		$kind = $origin[0] ?? '';
 		$inner = $kind === 'call' || $kind === 'prop'
 			? array_slice($origin, 2)
-			: ($kind === 'dim' || $kind === 'iter' ? array_slice($origin, 1) : null);
+			: ($kind === 'dim' || $kind === 'iter' || $kind === 'dims' ? array_slice($origin, 1) : null);
 		if ($inner !== null && $inner !== []) {
 			$type = $this->typeOfOrigin($inner, $add->getClass(), 0);
 			if ($type === null || self::isData($type)) {
@@ -3040,6 +3040,31 @@ final class ComponentAdds implements ChildAdds
 				$inner = $this->typeOfOrigin(array_slice($origin, 1), $owner, $depth + 1);
 
 				return $inner === null ? null : $inner->getIterableValueType();
+			case 'dims':
+				// Any number of element reads and iterations of the value: their types joined until they stop growing.
+				$inner = $this->typeOfOrigin(array_slice($origin, 1), $owner, $depth + 1);
+				if ($inner === null) {
+					return null;
+				}
+
+				$read = TypeCombinator::union(
+					$inner->getOffsetValueType(new MixedType()),
+					$inner->getIterableValueType(),
+				);
+				for ($i = 0; $i < 8; $i++) {
+					$next = TypeCombinator::union(
+						$read,
+						$read->getOffsetValueType(new MixedType()),
+						$read->getIterableValueType(),
+					);
+					if ($next->equals($read)) {
+						return $read;
+					}
+
+					$read = $next;
+				}
+
+				return new MixedType();
 			default:
 				return new MixedType();
 		}
