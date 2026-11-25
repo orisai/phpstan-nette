@@ -377,6 +377,85 @@ PHP;
 		}
 	}
 
+	// A static call on an expression naming a class runs the method of the classes PHPStan types the expression as, an
+	// object or a class string (ruling 2026-11-26): a first-party static method doing nothing with the presenter it is
+	// handed gives no reason; any other string may name any class. The syntax keeps the call as one it cannot type.
+	public function testAStaticCallOnAVariableClassRunsThatClassesMethod(): void
+	{
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/StaticPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class StaticPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['outside']->getName();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/StaticMaker.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class StaticMaker
+{
+
+	public static function make(Nette\Application\UI\Presenter $presenter): void
+	{
+		$presenter->getName();
+	}
+
+}
+
+PHP);
+		$holder = static fn (string $parameter): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class StaticHolder
+{
+
+	{$parameter}
+	public function hand(\$maker, StaticPresenter \$presenter): void
+	{
+		\$maker::make(\$presenter);
+	}
+
+}
+
+PHP;
+		$certain = "StaticPresenter.php:8 Component 'outside' does not exist on StaticPresenter. | No path holds it here,"
+			. ' and StaticPresenter declares no createComponentOutside().';
+		$possibly = "StaticPresenter.php:8 Component 'outside' may not exist on StaticPresenter. | The container may"
+			. ' hold children the analysis does not name: StaticHolder::hand() hands it to a static call on a class the'
+			. " analysis cannot type, which the analysis does not read. Check isset(\$container['outside']) before reading it.";
+		$cases = [
+			['/** @param StaticMaker $maker */', $certain],
+			['/** @param class-string<StaticMaker> $maker */', $certain],
+			['/** @param string $maker */', $possibly],
+		];
+		foreach ($cases as [$parameter, $typed]) {
+			$this->project->write('src/StaticHolder.php', $holder($parameter));
+			self::assertSame([$typed], $this->findings([]), $parameter);
+			self::assertSame(
+				[$possibly],
+				$this->findings([$this->project->path('src/StaticPresenter.php')]),
+				$parameter,
+			);
+		}
+	}
+
 	/**
 	 * @param list<string> $only
 	 * @return list<string>

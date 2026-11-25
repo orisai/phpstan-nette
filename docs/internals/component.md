@@ -451,7 +451,12 @@ both tiers). The trade-off: an untyped parameter of a
    visits as no expression, is typed from the assignment.
 3. A call on an untyped receiver is relevant to the class only where both hold: the receiver has component context
    and the class has the method (or `__call()`); it is then judged as a call of the class's own method (its body if
-   first-party, the vendor rules otherwise). A dynamic call stays a reason (its method is not known).
+   first-party, the vendor rules otherwise). A dynamic call stays a reason (its method is not known). A static call on
+   a class an expression names (`$grid::create($parent)`) is, in the syntax, a call it cannot type
+   (`ComponentAdds::CLASS_RECEIVER`, a reason for every class as a dynamic call is); the typed tier runs the method of
+   the classes PHPStan types the expression as (ruling 2026-11-26, the site kind `s`): an object of a class, or a
+   `class-string<T>` naming `T`, resolved as a call on a receiver of those classes is; any other string may name any
+   class and stays the reason.
 4. An element write on an untyped receiver follows rule 2 for the receiver; the value filter stays.
 5. A type declared `mixed` explicitly — a native `mixed`, `@param mixed`, `@return mixed`, `@var mixed`, so also nette's
    own `mixed` getters such as `getParameter()` — is data (ruling 2026-11-25, `ComponentAdds::isData()`): such a value,

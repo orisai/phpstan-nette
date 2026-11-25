@@ -43,7 +43,7 @@ use function substr;
 final class TypedAddsCollector implements Collector
 {
 
-	public const FORMAT_VERSION = 4;
+	public const FORMAT_VERSION = 5;
 
 	private const CACHE_KEY = 'orisai-nette-component-typed-facts-';
 
@@ -156,7 +156,7 @@ final class TypedAddsCollector implements Collector
 			) {
 				foreach ($sites[$at] as $site) {
 					foreach ($site as $siteKey) {
-						if ($siteKey[0] === 'c') {
+						if ($siteKey[0] === 'c' || $siteKey[0] === 's') {
 							$methods[substr($siteKey, 1)][] = $callee[1];
 						}
 					}
