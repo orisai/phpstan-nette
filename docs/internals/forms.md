@@ -2219,9 +2219,11 @@ Add the component through a real mechanism instead, so there is no magic method 
 
 # The forms domain on the tracing core
 
-Slice 8d of "forms on core" (ruling "One tracing engine", 2026-11-16): the form shapes are traced on the shared core,
-in shadow. Nothing reads them yet; every finding and type still comes from the engine described above
-(`ContainerModel`, the registration index, `FormShapeAnalyzer`). `FormShapeParityTest` compares the two.
+Slices 8d and 8e of "forms on core" (ruling "One tracing engine", 2026-11-16): the form shapes are traced on the
+shared core, and a read of a form in another method, a handler or a template takes the traced shape where it is more
+precise than the one of the engine described above (`ContainerModel`, the registration index, `FormShapeAnalyzer`),
+which stays the fallback ([Which answer a read takes](#which-answer-a-read-takes)). `FormShapeParityTest` compares the
+two.
 
 - **The answer.** `Forms\Shapes\FormShapes` names no tracing type: `shapeOf(class, path)` is the form an object of the
   class holds at the component path after its constructor and a read of the path, `handlerParam(class, method, 0)` the
@@ -2260,38 +2262,73 @@ in shadow. Nothing reads them yet; every finding and type still comes from the e
   unread code or a child whose object the trace does not know).
 
 The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
-`DumpType` and inference fixtures, 358 sites): 187 equal, 171 differ, each classified with its facets:
+`DumpType` and inference fixtures, 357 sites) classifies each site by the answer a read takes: 74 take the traced shape,
+195 are equal (the indexed shape stays), 85 stay on the indexed shape because the trace is not more precise, 3 take the
+opened join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause:
 
 | class | sites | examples |
 |---|---:|---|
-| traced more precise | 57 | forms built by a trait method, a non-private helper, a static factory, a generated factory, a UI form subclass (14 sites only the trace answers); aliases, rebinds and constructor builds the old engine opens for; `addDynamic()` chains keeping their adds; a removal under a dynamic name; the class of a custom button |
-| both open, another reason | 66 | a replicator's own children (30), a child that is no form (17), an unknown method or dynamic method opening both, a form that may be an object the trace does not know |
-| traced does not know | 41 | names held in locals (12), event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 8), validation scopes not projected (5), row factories that are no closure (5), adds from outside the builder (`MExternalMutationInHandlerValues`), forms in properties of the traced object, methods handed the form by a call, an owner that is no container |
-| traced less precise | 6 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal, a name of different kinds per path |
+| traced does not know | 47 | names held in locals (12), event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 9), validation scopes not projected (5), abstract owners (4), row factories that are no closure, adds from outside the builder, forms in properties of the traced object, methods handed the form by a call (8g), an owner that is no container |
+| both open, another reason | 30 | a replicator's own children, a child that is no form, a row factory neither resolves |
+| traced less precise | 7 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal, a replicator's own children handed to unread code |
+| traced more precise, kept | 3 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them |
 | old wrong | 1 | `setRequired()` inside a condition taken as required |
 
-Slice 8e reads the answers from the traced shapes with the old arms as the fallback: what it changes for users is the
-"traced more precise" rows (full shapes for forms built outside the factory, kept chained adds, the names the old
-engine opened for), and it has to keep the old answer for every "traced does not know" cause above. The three sites
-8d pinned as "traced wrong" moved: a helper's controls are its own per call (call-site sensitive allocations, two
-sites equal now, and the "more precise" children of a container a helper builds were that leak and are equal too), and
-a form that may be an object the trace does not know is open with every field possibly present.
-The cost on the tree (cold analysis of `DumpType`, cold analysis of `tests/Unit` as one project, before and after,
-interleaved, load 2.5–5.4): `DumpType` 6.87–6.94 s and 6.96–7.01 s, `tests/Unit` 11.69–11.84 s and 12.16–12.28 s wall,
-49.9–50.0 s and 49.9–50.2 s CPU; findings identical; the traced shapes themselves cost nothing unless asked.
+The user-visible changes are pinned by `FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`): every form read of
+the Forms fixtures (`$form['x']`, `getComponent()`, `offsetGet()`, `getValues()` and its siblings, a method's form
+parameter, the dumped types) and every finding, analysed with the switch on and off, each difference classified (83:
+65 narrower reads, 4 reads opened where the two answers contradict, 9 findings of correct code gone, 4 findings proven
+by the trace, 1 possible finding where the trace knows the form is open), and the template reads through the Latte
+bridge, where `nope` on forms built by a static and a generated factory becomes certain. A less precise read, a
+certain finding of no proven class and an unclassified difference fail it.
+
+The cost (cold analyses, the switch off and on interleaved, 16 processes, load 4.0–7.8 — above the meaningful limit of
+4, the analyses themselves being the load): `DumpType` 3.57–4.00 s and 3.69–4.14 s wall, 7.5–8.4 s and 7.9–8.8 s CPU,
+371 traced answers asked, 330 traces, 0.42–0.48 s in the traces, all in the workers; `tests/Unit` as one project
+11.43–12.48 s and 11.39–13.14 s wall (noise), 616 asks, 539 traces, 0.75–0.81 s in the workers' traces and 51 asks,
+0.10–0.13 s in the coordinator (template values typed by `ScopeValueTyper`); a generated application of 80 presenters
+(forms from generated factories, traits, static factories) 5.10–5.14 s and 5.58–5.62 s wall (+9 %), 400 asks and 400
+traces in the coordinator, 0.48 s serial there, at 1.2 ms a trace. Cold equals warm on `tests/Unit` and the generated
+application, also with the result cache deleted and the shape store kept.
 
 ## Which answer a read takes
 
-Slice 8e's selection rule, implemented and tested (`Forms\Shapes\ShapePrecision`, `ShapePrecisionTest`) but not wired
-into any read yet: for one (class, path) the traced shape is taken when it is at least as precise as the indexed one —
-its class the same or a subclass, every name the indexed shape has with a presence at least as certain, each slot's
-value and validated type a subtype and its control class the same or a subclass, every nested container and
-replicator likewise, the mapped type kept, and its unknown reasons none, among the indexed ones, or (both open) no
-more of them. A name a closed shape lacks counts as certainly absent. Where the two contradict each other — a name
-one certainly holds the other certainly does not, or classes neither of which extends the other — neither is taken:
-their join (`FormShape::joinBranch()`, every name one side lacks possibly present), opened with `UNRESOLVED_ORIGIN`.
-Otherwise the indexed shape stays. The comparison is per answer, not per read: every read of the path sees the same
-choice.
+**The switch point.** `Forms\Shapes\ShapeSelection` is the one point: `IndexShapeResolver::classComponentShape()` (which
+`ContainerModel::classComponentShape()`, its `walk()`/`descendShape()`/`classHop()` hops, the inherited and pass-through
+compensations and `LatteForms\FormPairing` all reach) asks it with the indexed shape of the (class, component) answer,
+and `IndexShapeResolver::resolveMethodParam()` with the indexed handler parameter, inside its memoised capture. The
+traced answer is asked per single segment (`FormShapes::shapeOf()`), deeper paths descend the selected shape as before.
+`ComponentAccessTypeResolver` takes the class-only resolver and needs nothing; `FormValueReadRule` and
+`GetValuesOnInvalidFormRule` read the shape off `FormShapeType`. The files the traced answer was read from are recorded
+into the enclosing recorder frame (`DependencyRecorder::record()`) whichever answer is taken, so the interprocedural
+store's dependency map and the result cache's source keys (`FormsValueExtension`) cover them
+(`TracedShapeInvalidationTest`: a body edit of a trait, a static factory, a parent's helper or a generated factory's
+product re-analyses the reader and moves its shape, a comment edit re-analyses the edited file only; without the
+recording the settled state is stale). The store's version directory carries the switch, `latte.firstPartyPaths` and
+`earlyTerminatingMethodCalls` (`FormShapeCache`, `AnalysedPathsIdentityTest`). Traced answers are kept per process only;
+a selected one persists in the store like any other answer. `forms.internals.tracedShapes` (on) switches it off.
+
+**The rule** (`Forms\Shapes\ShapePrecision`, `ShapePrecisionTest`), per (class, path) answer, not per read: the traced
+shape is taken when it is more precise than the indexed one — its class the same or a subclass, every name the indexed
+shape has also present in the traced one with a presence at least as certain (a name the indexed shape may hold is
+never given up), every value-less child's class the same or a subclass, each slot's value and validated type a subtype,
+its control class the same or a subclass and its required, nullable, omission and validation-scope flags the same (an
+omission the indexed shape cannot read excepted), every nested container and replicator likewise, the mapped type
+kept, its unknown reasons none, among the indexed ones, or (both open) no more of them, and the indexed shape open for
+nothing the trace does not read (`CALLBACK_TIMING`, `PROPERTY_WRITE_UNMODELLED`, `EXTERNAL_MUTATION_UNMODELLED`). A
+name a closed shape lacks counts as certainly absent. Where the two contradict each other — a name one certainly holds
+the other certainly does not, or two closed shapes of classes neither of which extends the other (the class of an open
+shape may be a guess, such as the declared class of a row factory neither reads) — neither is taken: their join
+(`FormShape::joinBranch()`, every name one side lacks possibly present), opened with `UNRESOLVED_ORIGIN`. Equal answers
+and every other case keep the indexed shape, and the indexed shape is the answer where the trace has none.
+
+**What the trace does not answer, and stays on the old engine:** an abstract owner (traced through its concrete
+subclasses, its hooks have no body); reads inside the method building a local form (the in-file walk: `ExistenceCheck`
+EC-21–24 and `AliasedFormOpen` keep their pins), and bare receivers (`$owner['form']` of a parameter, which neither
+engine resolves); everything the parity pins under "traced does not know". The projection holds a name held as children
+of several kinds (a container on one path, a control on another) as possibly present per kind. A name a shape holds on
+some paths only is `possiblyNoSuchComponent` where it is read (`FormShapeUnknownAccessRule`, ruling 2026-11-22), which
+the old engine's open shapes reported only for being open.
 
 # Maintainer traps
 

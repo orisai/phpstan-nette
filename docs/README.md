@@ -303,7 +303,7 @@ parameters:
 				catalogs: []
 				internals:
 					indexShadowCompare: false
-					tracedShapes: false
+					tracedShapes: true
 			component:
 				enabled: true
 ```
@@ -316,8 +316,9 @@ parameters:
   (see [Forms annotations](#forms-annotations))
 - `forms.catalogs` – interfaces describing third-party controls and methods (see [Forms catalogs](#forms-catalogs))
 - `forms.internals.indexShadowCompare` – maintainer diagnostics comparing two resolution strategies; keep it off
-- `forms.internals.tracedShapes` – form reads take the shapes traced on the shared tracing core where they are at least
-  as precise as the indexed ones; a maintainer switch, `false` answers every read from the indexed shapes alone
+- `forms.internals.tracedShapes` – form reads take the shapes traced on the shared tracing core where they are more
+  precise than the indexed ones (forms built by a trait method, a helper, a static factory or a generated factory get
+  their full shape); a maintainer switch, `false` answers every read from the indexed shapes alone
 - `component.enabled` – component attachment understanding: `getPresenter()`/`getForm()` typed as non-nullable where
   they throw instead of returning null, and its two rules
 

@@ -55,8 +55,8 @@ use function substr;
  * runs its constructor, then a read of the path as the component model runs it, on the forms domain (FormsTraceHooks),
  * and the form the path holds is projected into a FormShape (FormShapeProjection). A handler's form is the form of each
  * factory of the class registering the method for one of the form's events. Answers are kept for the process, with the
- * first-party files they were read from; a question re-entering itself has no answer. Nothing asks it yet: the old
- * engine answers every reader, and FormShapeParityTest compares the two.
+ * first-party files they were read from; a question re-entering itself has no answer. Forms\Shapes\ShapeSelection asks
+ * it for every form read and takes the answer where it is more precise than the old engine's.
  */
 final class TracedFormShapes implements FormShapes
 {
