@@ -124,7 +124,7 @@ final class TestGuard
 				'defaultContainerClass' => 'Nette\\Forms\\Container',
 				'reportUnannotatedRegistrars' => true,
 				'catalogs' => [],
-				'internals' => ['indexShadowCompare' => false],
+				'internals' => ['indexShadowCompare' => false, 'tracedShapes' => false],
 			],
 			'component' => ['enabled' => true],
 			'latte' => [

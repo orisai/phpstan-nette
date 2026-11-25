@@ -18,6 +18,7 @@ use function is_dir;
 use function is_file;
 use function serialize;
 use function sha1;
+use function substr;
 use function uniqid;
 use function unserialize;
 use const GLOB_ONLYDIR;
@@ -62,6 +63,8 @@ final class FormShapeCache
 
 	/**
 	 * @param list<string> $analysedPaths
+	 * @param list<string> $tracedFirstPartyPaths
+	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
 	 */
 	public function __construct(
 		string $baseDirectory,
@@ -70,7 +73,10 @@ final class FormShapeCache
 		?string $codeVersion = null,
 		?string $defaultContainerClass = null,
 		?CatalogIdentity $catalogIdentity = null,
-		array $analysedPaths = []
+		array $analysedPaths = [],
+		bool $tracedShapes = false,
+		array $tracedFirstPartyPaths = [],
+		array $earlyTerminatingMethodCalls = []
 	)
 	{
 		// The wiring supplies recorder + shapeDependencies; codeVersion defaults to the real
@@ -82,7 +88,12 @@ final class FormShapeCache
 		// base is only the inert default for direct-construction tests.
 		$this->defaultContainerClass = $defaultContainerClass ?? NetteContainer::class;
 		$this->baseDirectory = $baseDirectory;
-		$this->codeVersion = $codeVersion ?? FormsCodeVersion::get($this->defaultContainerClass, $analysedPaths);
+		// A shape selected from the trace depends on what the trace counts as first party and on which calls end a
+		// request.
+		$this->codeVersion = ($codeVersion ?? FormsCodeVersion::get($this->defaultContainerClass, $analysedPaths))
+			. ($tracedShapes ? '-t' . substr(sha1(
+				FormsCodeVersion::pathsDigest($tracedFirstPartyPaths) . serialize($earlyTerminatingMethodCalls),
+			), 0, 16) : '');
 		$this->versionedDirectory = $baseDirectory . '/v' . $this->codeVersion;
 		$this->catalogIdentity = $catalogIdentity;
 		$this->rememberCache = new BoundedMap(self::REMEMBER_CACHE_LIMIT);
