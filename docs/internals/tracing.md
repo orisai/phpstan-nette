@@ -965,3 +965,10 @@ it, PHP 8.4, the garbage collector off as PHPStan runs, a fresh `RenderFactsAsse
 grow); path states created over both corpora +9 %, peak memory unchanged. The Latte hooks hold their effects' back
 reference weakly (`TemplateEffects::attach()`): a reference cycle per traced class would otherwise stay in memory under
 PHPStan, which disables the collector (it did: 250 MB instead of 90 MB over the measured passes).
+
+Allocations told apart per call site and objects the trace does not know (both of slice 8e), interleaved A/B ×2 at
+load below 2, cold `--debug` analyses of the Forms `DumpType` fixtures: the component tree's 460 answers took 3.02–3.13
+ms each before and 3.25–3.29 ms after (each half about half of it: 3.13–3.17 ms with the unknown objects alone,
+3.14–3.15 ms with the call sites alone), the bodies entered 12,129 and 12,133, the analysis 6.79–6.98 s and 6.93–7.00 s
+wall. Without leaving out the variables a loop assigns when it compares what a run leaves for the next one (they start
+each run anew), a foreach value holding the unknown object reran every such loop: 13,733 bodies.
