@@ -1,0 +1,74 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures;
+
+use Nette\Application\UI\Control;
+use Nette\Forms\Form;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
+
+final class TracedOwner extends Control
+{
+
+	use TracedBuilding;
+
+	private TracedFormFactory $generated;
+
+	private bool $flag = false;
+
+	public function __construct(TracedFormFactory $generated)
+	{
+		$this->generated = $generated;
+	}
+
+	protected function createComponentModifiers(): Form
+	{
+		$form = new Form();
+		$form->addText('required')->setRequired();
+		$form->addText('nullable')->setNullable();
+		$form->addText('omitted')->setOmitted();
+		$form->addText('cast')->addRule(Form::Integer);
+		$form->addText('conditional')->addCondition(Form::Filled)->addRule(Form::Integer);
+		$form->addSelect('choice', null, ['a' => 'A', 'b' => 'B']);
+		$form->addText('written');
+		if ($this->flag) {
+			$form['written']->setRequired();
+		}
+
+		$form->setDefaults(['written' => 5]);
+		$form->addSubmit('send')->setValidationScope([$form['required']]);
+		$form->onSuccess[] = [$this, 'succeeded'];
+
+		return $form;
+	}
+
+	public function succeeded(Form $form): void
+	{
+	}
+
+	protected function createComponentStatic(): Form
+	{
+		return TracedFormMaker::make();
+	}
+
+	protected function createComponentTrait(): Form
+	{
+		return $this->buildInTrait();
+	}
+
+	protected function createComponentGenerated(): Form
+	{
+		return $this->generated->create();
+	}
+
+	protected function createComponentDynamic(): ApplicationForm
+	{
+		$form = new ApplicationForm();
+		$form->addDynamic('rows', static function (FormContainer $row): void {
+			$row->addText('name');
+		})->addSubmit('add');
+
+		return $form;
+	}
+
+}

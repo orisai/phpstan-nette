@@ -1,0 +1,82 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Forms\Tracing;
+
+use Nette\Forms\Container;
+use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
+use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ContainerFactories;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ContainerFactory;
+use PHPStan\Analyser\OutOfClassScope;
+use PHPStan\Reflection\ClassReflection;
+use ReflectionMethod;
+use function count;
+use function strncmp;
+use function strtolower;
+
+/**
+ * The factories of form containers the Forms catalog declares, for a body the trace does not follow: a vendor method
+ * whose only `@form-adds` names a class (the child named by that parameter), a replicator factory of the catalog
+ * (`addDynamic()`, an extension method of Kdyby's replicator: its container under the first argument), and a method a
+ * container does not declare natively whose `@method` returns one component class from an `add*()` name, which adds
+ * it under its first argument as the walk's naming convention takes it.
+ */
+final class CatalogContainerFactories implements ContainerFactories
+{
+
+	private ControlAnnotationValueTypeReader $catalog;
+
+	public function __construct(ControlAnnotationValueTypeReader $catalog)
+	{
+		$this->catalog = $catalog;
+	}
+
+	public function factoryOf(
+		ClassReflection $receiver,
+		string $methodName,
+		?ReflectionMethod $target
+	): ?ContainerFactory
+	{
+		if (!$receiver->is(Container::class)) {
+			return null;
+		}
+
+		if ($target !== null && $receiver->hasNativeMethod($methodName)) {
+			$specs = $this->catalog->addsSpecsForMethod($receiver->getNativeMethod($methodName));
+			$class = count($specs) === 1 ? $specs[0]->getControlClass() : null;
+			if (
+				$class !== null
+				&& ComponentClassName::isComponent($class)
+				&& $this->catalog->getReflectionProvider()->hasClass($class)
+			) {
+				return new ContainerFactory(
+					$this->catalog->getReflectionProvider()->getClass($class)->getName(),
+					$specs[0]->getParameterIndex(),
+				);
+			}
+		}
+
+		$replicator = $this->catalog->replicatorMetaForAddMethod($methodName);
+		$class = $replicator === null ? null : $replicator->getContainerClass();
+		if ($class !== null && $this->catalog->getReflectionProvider()->hasClass($class)) {
+			return new ContainerFactory($this->catalog->getReflectionProvider()->getClass($class)->getName(), 0);
+		}
+
+		if (
+			$target !== null
+			|| strncmp(strtolower($methodName), 'add', 3) !== 0
+			|| !$receiver->hasMethod($methodName)
+		) {
+			return null;
+		}
+
+		$class = ComponentClassName::of(
+			$receiver->getMethod($methodName, new OutOfClassScope())->getVariants()[0]->getReturnType(),
+		);
+
+		return $class === null || !$this->catalog->getReflectionProvider()->hasClass($class)
+			? null
+			: new ContainerFactory($this->catalog->getReflectionProvider()->getClass($class)->getName(), 0);
+	}
+
+}

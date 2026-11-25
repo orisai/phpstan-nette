@@ -1,0 +1,124 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing;
+
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use PHPStan\Parser\Parser;
+use PHPStan\Testing\PHPStanTestCase;
+use PHPStan\Type\VerbosityLevel;
+use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedOwner;
+use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Parity\ParityShapes;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function assert;
+use function dirname;
+use function realpath;
+
+// The forms domain on the tracing core: a form's shape from the modelled calls of its builder, also one built by a
+// static factory, a trait method or a generated factory, a replicator's chained adds and its row, and the form a
+// handler method is given.
+final class TracedFormShapesTest extends PHPStanTestCase
+{
+
+	use VersionGroupGate;
+
+	public function testTheModifiersOfTheBuilder(): void
+	{
+		$answer = self::shapes()->shapeOf(TracedOwner::class, 'modifiers');
+		self::assertNotNull($answer);
+		self::assertSame(
+			'{"class":"Nette\\\\Forms\\\\Form","open":[],"openNames":[],"mapped":null,"slots":{'
+			. '"required":{"value":"string","validated":"string","presence":"happens","flags":"Ronever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
+			. '"nullable":{"value":"non-empty-string|null","validated":"non-empty-string|null","presence":"happens","flags":"Nonever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
+			. '"omitted":{"value":"string","validated":"string","presence":"happens","flags":"ohappens","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
+			. '"cast":{"value":"int|string","validated":"\'\'|int","presence":"happens","flags":"onever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
+			. '"conditional":{"value":"int|string","validated":"int|string","presence":"happens","flags":"onever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
+			. '"choice":{"value":"\'a\'|\'b\'|null","validated":"\'a\'|\'b\'|null","presence":"happens","flags":"onever","class":["Nette\\\\Forms\\\\Controls\\\\SelectBox"]},'
+			. '"written":{"value":"5|string","validated":"string","presence":"happens","flags":"onever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]}},'
+			. '"types":{"send":"Nette\\\\Forms\\\\Controls\\\\SubmitButton/happens"},"containers":[],"replicators":[]}',
+			ParityShapes::describe($answer->getShape()),
+		);
+		self::assertSame(
+			[realpath(__DIR__ . '/Fixtures/TracedBuilding.php'), realpath(__DIR__ . '/Fixtures/TracedOwner.php')],
+			$answer->getReadFiles(),
+		);
+	}
+
+	public function testTheFormABuilderOutsideTheFactoryCreates(): void
+	{
+		$shapes = self::shapes();
+		$described = [];
+		foreach (['static', 'trait', 'generated'] as $path) {
+			$answer = $shapes->shapeOf(TracedOwner::class, $path);
+			self::assertNotNull($answer);
+			$described[$path] = $answer->getShape()->getClassName() . $answer->getShape()->describe(
+				VerbosityLevel::precise(),
+			);
+		}
+
+		self::assertSame(
+			[
+				'static' => 'Nette\Forms\Form{fromStatic: int|string|null}',
+				'trait' => 'Nette\Forms\Form{fromTrait: bool}',
+				'generated' => 'Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedForm{fromConstructor: string}',
+			],
+			$described,
+		);
+	}
+
+	public function testAReplicatorKeepsTheChainedAddsAndItsRow(): void
+	{
+		$answer = self::shapes()->shapeOf(TracedOwner::class, 'dynamic');
+		self::assertNotNull($answer);
+		self::assertSame(
+			'Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{rows: array<int, '
+			. 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{name: string}>'
+			. '+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+			$answer->getShape()->getClassName() . $answer->getShape()->describe(VerbosityLevel::precise()),
+		);
+		self::assertSame(
+			['add' => 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton'],
+			$answer->getShape()->getReplicators()['rows']->getOwn()->getComponentTypes(),
+		);
+	}
+
+	public function testAHandlerIsGivenTheFormItIsAppendedTo(): void
+	{
+		$shapes = self::shapes();
+		$handler = $shapes->handlerParam(TracedOwner::class, 'succeeded', 0);
+		$builder = $shapes->shapeOf(TracedOwner::class, 'modifiers');
+		self::assertNotNull($handler);
+		self::assertNotNull($builder);
+		self::assertSame(ParityShapes::describe($builder->getShape()), ParityShapes::describe($handler->getShape()));
+		self::assertNull($shapes->handlerParam(TracedOwner::class, 'succeeded', 1));
+		self::assertNull($shapes->handlerParam(TracedOwner::class, 'createComponentStatic', 0));
+	}
+
+	private static function shapes(): FormShapes
+	{
+		$container = self::getContainer();
+		$summaries = $container->getService('orisai.nette.tracing.methodSummaries');
+		assert($summaries instanceof MethodSummaries);
+		$parser = $container->getService('formShapeRecordingRichParser');
+		assert($parser instanceof Parser);
+
+		return new TracedFormShapes(
+			self::createReflectionProvider(),
+			$summaries,
+			$container->getService('formControlValueTypeReader'),
+			$container->getService('formShapeCache'),
+			$parser,
+			[__DIR__ . '/Fixtures', dirname(__DIR__, 3) . '/Doubles'],
+		);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public static function getAdditionalConfigFiles(): array
+	{
+		return [dirname(__DIR__, 3) . '/Fixtures/Component/phpstan-test.neon'];
+	}
+
+}

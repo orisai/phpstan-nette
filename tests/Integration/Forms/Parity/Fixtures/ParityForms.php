@@ -165,6 +165,41 @@ final class ParityForms
 	}
 
 	/**
+	 * @return array<string, mixed>
+	 */
+	public static function modifiersTheDomainModels(): array
+	{
+		$form = new Form();
+		$form->addText('required')->setRequired();
+		$form->addText('notRequired')->setRequired(false);
+		$form->addText('message')->setRequired('Fill it');
+		$form->addText('filled')->addRule(Form::Filled);
+		$form->addText('conditional')->addCondition(Form::Filled)->setRequired();
+		$form->addText('disabled')->setDisabled();
+		$form->addText('disabledKept')->setDisabled()->setOmitted(false);
+		$form->addText('omitted')->setOmitted();
+		$form->addText('nullable')->setNullable();
+		$named = new Form('named');
+
+		return [
+			'required' => [
+				$form['required']->isRequired(),
+				$form['notRequired']->isRequired(),
+				$form['message']->isRequired(),
+				$form['filled']->isRequired(),
+				$form['conditional']->isRequired(),
+			],
+			'omitted' => [
+				$form['disabled']->isOmitted(),
+				$form['disabledKept']->isOmitted(),
+				$form['omitted']->isOmitted(),
+			],
+			'nullable' => $form['nullable']->getValue(),
+			'tracker' => [isset($form[Form::TrackerId]), isset($named[Form::TrackerId]), $named[Form::TrackerId]->isOmitted()],
+		];
+	}
+
+	/**
 	 * @return array<mixed>
 	 */
 	public static function defaultsReadBack(): array

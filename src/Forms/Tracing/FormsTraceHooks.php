@@ -1,0 +1,698 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Forms\Tracing;
+
+use Nette\Forms\Controls\ChoiceControl;
+use Nette\Forms\Controls\MultiChoiceControl;
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
+use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
+use OriPhpstan\Nette\Tracing\Compose\PathState;
+use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
+use OriPhpstan\Nette\Tracing\Compose\ValueId;
+use OriPhpstan\Nette\Tracing\Compose\Values;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Expression;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use ReflectionMethod;
+use function count;
+use function explode;
+use function in_array;
+use function max;
+use function strlen;
+use function strncmp;
+use function strtolower;
+use function substr;
+
+/**
+ * The forms domain over the component tree's hooks: the tree adds, removes and reads the children, and the modelled
+ * calls on a control or container a first-party body makes change its record (FieldRecord) - `setRequired()`,
+ * `setNullable()`, `setDisabled()`, `setOmitted()`, `setDefaultValue()`, `setValue()`, `setItems()`,
+ * `checkDefaultValue()`, `addRule()` and the rules of a condition chain (`addCondition()` … `endCondition()`, held as
+ * the rules of the control at a depth), `setMappedType()`, `setValidationScope()`, `setDefaults()`/`setValues()` on
+ * a container (the writes the trace sees, a literal array key by key), and the handlers appended to a form's events.
+ * A replicator's row factory is kept by its container and name, to be run with a row.
+ */
+final class FormsTraceHooks implements TraceHooks
+{
+
+	public const RULES_PREFIX = 'rules:';
+
+	private const MODIFIERS = [
+		'setrequired' => true,
+		'setnullable' => true,
+		'setdisabled' => true,
+		'setomitted' => true,
+		'setdefaultvalue' => true,
+		'setvalue' => true,
+		'setitems' => true,
+		'checkdefaultvalue' => true,
+		'addrule' => true,
+		'setmappedtype' => true,
+		'setvalidationscope' => true,
+		'setdefaults' => true,
+		'setvalues' => true,
+	];
+
+	private const RULES_RETURNING = [
+		'addcondition' => 1,
+		'addconditionon' => 1,
+		'elsecondition' => 0,
+		'endcondition' => -1,
+		'getrules' => 0,
+		'addrule' => 0,
+		'addfilter' => 0,
+		'setrequired' => 0,
+		'toggle' => 0,
+	];
+
+	private const FILLED_RULE = ':filled';
+
+	private const VALUE_READS = [
+		'Nette\\Forms\\Container::getvalues',
+		'Nette\\Forms\\Container::getuntrustedvalues',
+		'Nette\\Forms\\Container::getunsafevalues',
+	];
+
+	private ComponentTreeTraceHooks $tree;
+
+	private ReflectionProvider $reflectionProvider;
+
+	private ControlAnnotationValueTypeReader $catalog;
+
+	private LiteralTypes $literals;
+
+	/** @var array<string, array{Closure|ArrowFunction, ClassReflection, string}> */
+	private array $rowFactories = [];
+
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		NetteModel $nette,
+		ControlAnnotationValueTypeReader $catalog
+	)
+	{
+		$this->reflectionProvider = $reflectionProvider;
+		$this->catalog = $catalog;
+		$this->tree = new ComponentTreeTraceHooks(
+			$reflectionProvider,
+			$nette,
+			[new CatalogContainerFactories($catalog)],
+		);
+		$this->literals = new LiteralTypes($reflectionProvider);
+	}
+
+	/**
+	 * @return array{Closure|ArrowFunction, ClassReflection, string}|null
+	 */
+	public function rowFactory(string $parent, string $name): ?array
+	{
+		return $this->rowFactories[$parent . "\0" . $name] ?? null;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getReadFiles(): array
+	{
+		return $this->tree->getReadFiles();
+	}
+
+	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
+	{
+		$state = $this->tree->leaf($stmt, $frame, $state);
+		if (
+			!$stmt instanceof Expression
+			|| !$stmt->expr instanceof Assign
+			|| !$stmt->expr->var instanceof ArrayDimFetch
+			|| $stmt->expr->var->dim !== null
+			|| !$stmt->expr->var->var instanceof PropertyFetch
+			|| !$stmt->expr->var->var->name instanceof Identifier
+			|| strncmp($stmt->expr->var->var->name->toString(), 'on', 2) !== 0
+		) {
+			return $state;
+		}
+
+		$handler = self::handlerName($stmt->expr->expr);
+		$event = $stmt->expr->var->var->name->toString();
+		$domain = $state->getDomain();
+		if (!$domain instanceof FormsTraceState) {
+			return $state;
+		}
+
+		foreach (Values::of($stmt->expr->var->var->var, $frame, $state, $this) as $id => $_) {
+			if ($id === ValueId::ENTRY || ValueId::isAllocation($id)) {
+				$domain = $domain->withRecord($id, self::recordOf($domain, $id)->withHandler($event, $handler));
+			}
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	// Reading the values changes no child: what the followed body hands to code the trace does not read (a mapped
+	// object's constructor, the controls' getters) does not reach the tree.
+	public function skipsCall(ReflectionMethod $target, Frame $frame): bool
+	{
+		return in_array(
+			$target->getDeclaringClass()->getName() . '::' . strtolower($target->getName()),
+			self::VALUE_READS,
+			true,
+		) || $this->tree->skipsCall($target, $frame);
+	}
+
+	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		return $this->tree->models($target, $receiver, $frame);
+	}
+
+	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
+	{
+		$effect = $this->tree->boundaryCall($target, $call, $frame, $state);
+		if ($effect !== null) {
+			$effect[1] = $this->created($target->getName(), $call, $frame, $effect[1]);
+		}
+
+		return $effect;
+	}
+
+	public function undeclaredCall(ClassReflection $receiver, $call, Frame $frame, PathState $state): ?array
+	{
+		$effect = $this->tree->undeclaredCall($receiver, $call, $frame, $state);
+		if ($effect !== null && $call->name instanceof Identifier) {
+			$effect[1] = $this->created($call->name->toString(), $call, $frame, $effect[1]);
+		}
+
+		return $effect;
+	}
+
+	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
+	{
+		return $this->tree->callsBack($target, $call, $frame, $state);
+	}
+
+	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
+	{
+		return $this->rulesValue($expr, $frame, $state) ?? $this->tree->value($expr, $frame, $state, $assignedTo);
+	}
+
+	public function iterated(Expr $expr, Frame $frame, PathState $state): array
+	{
+		return $this->tree->iterated($expr, $frame, $state);
+	}
+
+	public function holdsFields(string $id): bool
+	{
+		return $this->tree->holdsFields($id);
+	}
+
+	public function handsOver(CallLike $call, Frame $frame, PathState $state): bool
+	{
+		return $this->tree->handsOver($call, $frame, $state);
+	}
+
+	public function escaped(array $ids, Frame $frame, PathState $state): PathState
+	{
+		return $this->tree->escaped($ids, $frame, $state);
+	}
+
+	public function exposed(array $ids, Stmt $stmt, Frame $frame, PathState $state): PathState
+	{
+		return $this->tree->exposed($ids, $stmt, $frame, $state);
+	}
+
+	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
+	{
+		return $this->tree->opaqueCall($call, $frame, $state);
+	}
+
+	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection
+	{
+		return $this->tree->receiverClass($receiver, $frame);
+	}
+
+	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array
+	{
+		return $this->tree->eventHandlers($call, $receiver, $frame);
+	}
+
+	public function terminates(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		return $this->tree->terminates($target, $receiver, $frame);
+	}
+
+	public function mayTerminate(string $methodName): bool
+	{
+		return $this->tree->mayTerminate($methodName);
+	}
+
+	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool
+	{
+		return $this->tree->condition($condition, $frame, $state);
+	}
+
+	public function allocation(
+		New_ $call,
+		ClassReflection $class,
+		string $id,
+		Frame $frame,
+		PathState $state
+	): ?PathState
+	{
+		return $this->tree->allocation($call, $class, $id, $frame, $state);
+	}
+
+	public function magicAccessor(ClassReflection $class, string $property, bool $write): ?string
+	{
+		return $this->tree->magicAccessor($class, $property, $write);
+	}
+
+	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
+	{
+		$state = $this->tree->beforeCall($call, $frame, $state);
+		if (
+			!($call instanceof MethodCall || $call instanceof NullsafeMethodCall)
+			|| !$call->name instanceof Identifier
+			|| $call->isPartialFunctionApplication()
+		) {
+			return $state;
+		}
+
+		$name = $call->name->toString();
+		$method = strtolower($name);
+		$this->keepRowFactory($name, $call, $frame, $state);
+		$domain = $state->getDomain();
+		if (!$domain instanceof FormsTraceState) {
+			return $state;
+		}
+
+		$receivers = Values::of($call->var, $frame, $state, $this);
+		$disabler = false;
+		foreach ($receivers as $id => $_) {
+			$class = $id === ValueId::ENTRY
+				? $frame->getEntryClass()->getName()
+				: (ValueId::isAllocation($id) ? ValueId::allocatedClass($id) : null);
+			if (
+				$class !== null
+				&& $domain->getComponentTree()->tracks($id)
+				&& $this->catalog->isFormDisabler($class, $name)
+			) {
+				$domain = self::disabled($domain, $id, count($receivers) === 1, 0);
+				$disabler = true;
+			}
+		}
+
+		if ($disabler) {
+			return $state->withDomain($domain);
+		}
+
+		if (!isset(self::MODIFIERS[$method])) {
+			$argument = $call->getArgs()[0]->value ?? null;
+			foreach ($receivers as $id => $_) {
+				$record = $domain->record($id);
+				if ($record !== null) {
+					$domain = $domain->withRecord($id, $record->withCall(
+						$method,
+						$argument === null ? null : $this->literals->stringOf($argument, $frame),
+					));
+				}
+			}
+
+			return $state->withDomain($domain);
+		}
+
+		$targets = [];
+		foreach (Values::of($call->var, $frame, $state, $this) as $id => $_) {
+			$rules = self::rulesOf($id);
+			$targets[$rules === null ? $id : $rules[1]] = $rules === null ? 0 : $rules[0];
+		}
+
+		$exact = count($targets) === 1;
+		foreach ($targets as $id => $depth) {
+			$record = $this->modified(self::recordOf($domain, $id), $method, $call, $depth, $exact, $frame, $state);
+			$domain = $domain->withRecord($id, $record);
+			if (in_array($method, ['setdefaults', 'setvalues'], true)) {
+				$domain = $this->writtenValues($domain, $id, $call->getArgs()[0]->value ?? null, $frame);
+			}
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		return $this->tree->mayOverride($target, $receiver, $frame);
+	}
+
+	/**
+	 * @param list<Stmt> $stmts
+	 */
+	public function unreachable(array $stmts, Frame $frame, PathState $state): PathState
+	{
+		return $this->tree->unreachable($stmts, $frame, $state);
+	}
+
+	// The record of each object the call created (an allocation at its name), the items of a choice control read from
+	// its third argument.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function created(string $factory, $call, Frame $frame, PathState $state): PathState
+	{
+		$domain = $state->getDomain();
+		if (
+			!$domain instanceof FormsTraceState
+			|| !$call->name instanceof Identifier
+			|| $call->isPartialFunctionApplication()
+		) {
+			return $state;
+		}
+
+		foreach ($state->local($frame->activation(), ValueId::result($call)) as $id => $_) {
+			if (
+				!ValueId::isAllocation($id)
+				|| $id !== ValueId::allocation(
+					ValueId::allocatedClass($id),
+					$frame->getFile(),
+					$call->name->getStartFilePos(),
+				)
+			) {
+				continue;
+			}
+
+			$class = ValueId::allocatedClass($id);
+			$reflection = $this->reflectionProvider->hasClass($class)
+				? $this->reflectionProvider->getClass($class)
+				: null;
+			$items = $reflection !== null && ($reflection->is(ChoiceControl::class) || $reflection->is(
+				MultiChoiceControl::class,
+			))
+				? ($call->getArgs()[2]->value ?? null)
+				: null;
+			$record = FieldRecord::created($factory, $items, $frame->getLexicalClass()->getName());
+			$existing = $domain->record($id);
+			$domain = $domain->withRecord($id, $existing === null ? $record : $existing->joinedWith($record));
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private function modified(
+		FieldRecord $record,
+		string $method,
+		$call,
+		int $depth,
+		bool $exact,
+		Frame $frame,
+		PathState $state
+	): FieldRecord
+	{
+		$args = $call->getArgs();
+		$first = $args[0]->value ?? null;
+		switch ($method) {
+			case 'setrequired':
+				return $depth > 0 ? $record : $record->withRequired($this->switched($first, $frame, $exact));
+			case 'setnullable':
+				return $record->withNullable($this->switched($first, $frame, $exact));
+			case 'setdisabled':
+				return $record->withDisabled($this->switched($first, $frame, $exact));
+			case 'setomitted':
+				return $record->withOmitted($this->switched($first, $frame, $exact));
+			case 'setdefaultvalue':
+			case 'setvalue':
+				return $first === null ? $record : $record->withWritten($this->literals->of($first, $frame));
+			case 'setitems':
+				$useKeys = isset($args[1]) ? $this->literals->of($args[1]->value, $frame) : null;
+
+				return $record->withItems(
+					$first,
+					!isset($args[1]) || ($useKeys !== null && !$useKeys->isFalse()->yes()),
+					$frame->getLexicalClass()->getName(),
+				);
+			case 'checkdefaultvalue':
+				return $record->withUnchecked($this->switched($first, $frame, $exact, true));
+			case 'addrule':
+				$rule = $first === null ? null : $this->literals->stringOf($first, $frame);
+				if ($rule === null) {
+					return $record;
+				}
+
+				if ($rule === self::FILLED_RULE && $depth === 0) {
+					return $record->withRequired($exact ? Certainty::HAPPENS : Certainty::MAYBE);
+				}
+
+				$enum = $args[2]->value ?? null;
+				$enumClass = $rule === ':enum' && $enum !== null ? $this->literals->stringOf($enum, $frame) : null;
+
+				return $enumClass !== null && $depth === 0
+					? $record->withEnum($enumClass)
+					: $record->withRule($rule, $depth > 0 || !$exact);
+			case 'setmappedtype':
+				$class = $first === null ? null : $this->literals->stringOf($first, $frame);
+
+				return $class === null ? $record : $record->withMappedType($class);
+			case 'setvalidationscope':
+				return $record->withScope($this->scopeOf($first, $frame, $state));
+			default:
+				return $record;
+		}
+	}
+
+	// A switch method's argument (`setRequired($value = true)`): happens or never by its literal, unknown otherwise; a
+	// call that may be on another object too is maybe. `checkDefaultValue(false)` switches the check off.
+
+	/**
+	 * @return Certainty::*
+	 */
+	private function switched(?Expr $arg, Frame $frame, bool $exact, bool $inverted = false): string
+	{
+		if ($arg === null) {
+			$on = !$inverted;
+		} else {
+			$type = $this->literals->of($arg, $frame);
+			if ($type === null) {
+				return Certainty::UNKNOWN;
+			}
+
+			$on = $inverted ? $type->isTrue()->no() : $type->isFalse()->no();
+		}
+
+		if (!$on) {
+			return Certainty::NEVER;
+		}
+
+		return $exact ? Certainty::HAPPENS : Certainty::MAYBE;
+	}
+
+	/**
+	 * @return list<string>|null
+	 */
+	private function scopeOf(?Expr $arg, Frame $frame, PathState $state): ?array
+	{
+		if ($arg instanceof ConstFetch && strtolower($arg->name->toString()) === 'null') {
+			return null;
+		}
+
+		if (!$arg instanceof Array_) {
+			return null;
+		}
+
+		$ids = [];
+		foreach ($arg->items as $item) {
+			if ($item->unpack) {
+				return null;
+			}
+
+			$held = Values::of($item->value, $frame, $state, $this);
+			if ($held === []) {
+				return null;
+			}
+
+			foreach ($held as $id => $_) {
+				$ids[] = $id;
+			}
+		}
+
+		return $ids;
+	}
+
+	// The values `setDefaults()`/`setValues()` write: each key of a literal array the controls it names, a nested array
+	// a container's; a value of unknown structure every control below the container.
+	private function writtenValues(
+		FormsTraceState $domain,
+		string $container,
+		?Expr $values,
+		Frame $frame
+	): FormsTraceState
+	{
+		$tree = $domain->getComponentTree();
+		if (!$values instanceof Array_) {
+			foreach ($tree->children($container) as [, $held]) {
+				foreach ($held as $id => $_) {
+					$domain = $domain->withRecord($id, self::recordOf($domain, $id)->withWritten(null));
+					$domain = $this->writtenValues($domain, $id, null, $frame);
+				}
+			}
+
+			return $domain;
+		}
+
+		foreach ($values->items as $item) {
+			if (!$item->key instanceof String_) {
+				continue;
+			}
+
+			foreach ($tree->held($container, $item->key->value) as $id => $_) {
+				if ($item->value instanceof Array_ && $tree->tracks($id)) {
+					$domain = $this->writtenValues($domain, $id, $item->value, $frame);
+
+					continue;
+				}
+
+				$domain = $domain->withRecord($id, self::recordOf($domain, $id)->withWritten(
+					$this->literals->of($item->value, $frame),
+				));
+			}
+		}
+
+		return $domain;
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private function keepRowFactory(string $method, $call, Frame $frame, PathState $state): void
+	{
+		$meta = $this->catalog->replicatorMetaForAddMethod(
+			strtolower($method) === 'adddynamic' ? 'addDynamic' : $method,
+		);
+		$args = $call->getArgs();
+		$name = $meta === null || !isset($args[0]) ? null : $this->literals->stringOf($args[0]->value, $frame);
+		$factory = $meta === null ? null : ($args[$meta->getFactoryArgPosition()]->value ?? null);
+		if ($name === null || !($factory instanceof Closure || $factory instanceof ArrowFunction)) {
+			return;
+		}
+
+		foreach (Values::of($call->var, $frame, $state, $this) as $parent => $_) {
+			$this->rowFactories[$parent . "\0" . $name] = [$factory, $frame->getLexicalClass(), $frame->getFile()];
+		}
+	}
+
+	/**
+	 * @return array<string, true>|null
+	 */
+	private function rulesValue(Expr $expr, Frame $frame, PathState $state): ?array
+	{
+		if (
+			!($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
+			|| !$expr->name instanceof Identifier
+			|| !isset(self::RULES_RETURNING[strtolower($expr->name->toString())])
+		) {
+			return null;
+		}
+
+		$step = self::RULES_RETURNING[strtolower($expr->name->toString())];
+		$opens = in_array(strtolower($expr->name->toString()), ['addcondition', 'addconditionon', 'getrules'], true);
+		$ids = [];
+		foreach (Values::of($expr->var, $frame, $state, $this) as $id => $_) {
+			$rules = self::rulesOf($id);
+			if ($rules !== null) {
+				$ids[self::RULES_PREFIX . max(0, $rules[0] + $step) . ':' . $rules[1]] = true;
+			} elseif ($opens && (ValueId::isAllocation($id) || strncmp($id, 'cmp:', 4) === 0)) {
+				$ids[self::RULES_PREFIX . $step . ':' . $id] = true;
+			}
+		}
+
+		return $ids === [] ? null : $ids;
+	}
+
+	/**
+	 * @return array{int, string}|null
+	 */
+	public static function rulesOf(string $id): ?array
+	{
+		if (strncmp($id, self::RULES_PREFIX, strlen(self::RULES_PREFIX)) !== 0) {
+			return null;
+		}
+
+		[$depth] = explode(':', substr($id, strlen(self::RULES_PREFIX)), 2);
+
+		return [(int) $depth, substr($id, strlen(self::RULES_PREFIX) + strlen($depth) + 1)];
+	}
+
+	// A whole-container disabler (`@form-disabler`) disables every control below the container.
+	private static function disabled(
+		FormsTraceState $domain,
+		string $container,
+		bool $exact,
+		int $depth
+	): FormsTraceState
+	{
+		foreach ($domain->getComponentTree()->children($container) as [, $held]) {
+			foreach ($held as $id => $_) {
+				$domain = $domain->withRecord(
+					$id,
+					self::recordOf($domain, $id)->withDisabled($exact ? Certainty::HAPPENS : Certainty::MAYBE),
+				);
+				if ($depth < 8 && $domain->getComponentTree()->tracks($id)) {
+					$domain = self::disabled($domain, $id, $exact, $depth + 1);
+				}
+			}
+		}
+
+		return $domain;
+	}
+
+	private static function recordOf(FormsTraceState $domain, string $id): FieldRecord
+	{
+		return $domain->record($id) ?? FieldRecord::created(null, null, '');
+	}
+
+	private static function handlerName(Expr $handler): string
+	{
+		if (
+			$handler instanceof Array_
+			&& count($handler->items) === 2
+			&& $handler->items[0]->value instanceof Variable
+			&& $handler->items[0]->value->name === 'this'
+			&& $handler->items[1]->value instanceof String_
+		) {
+			return $handler->items[1]->value->value;
+		}
+
+		if (
+			$handler instanceof MethodCall
+			&& $handler->isFirstClassCallable()
+			&& $handler->var instanceof Variable
+			&& $handler->var->name === 'this'
+			&& $handler->name instanceof Identifier
+		) {
+			return $handler->name->toString();
+		}
+
+		return '{closure}';
+	}
+
+}

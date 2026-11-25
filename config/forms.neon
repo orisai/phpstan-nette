@@ -470,6 +470,19 @@ services:
 			- orisai.nette.firstPartyFileReader
 		autowired: false
 
+	# The form shapes on the tracing core, in shadow: built when asked, asked by nothing but FormShapeParityTest
+	# (docs/internals/forms.md#the-forms-domain-on-the-tracing-core).
+	orisai.nette.forms.tracedShapes:
+		class: OriPhpstan\Nette\Forms\Tracing\TracedFormShapes
+		arguments:
+			summaries: @orisai.nette.tracing.methodSummaries
+			catalog: @formControlValueTypeReader
+			cache: @formShapeCache
+			parser: @formShapeRecordingRichParser
+			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
+		autowired: false
+
 	indexShapeResolver:
 		class: OriPhpstan\Nette\Forms\Index\IndexShapeResolver
 		arguments:
