@@ -160,6 +160,23 @@ final class FormValuesParityTest extends BaseTestCase
 		self::assertSame(['second'], ParityForms::replicatorRowAfterSetFactory());
 	}
 
+	// The modifiers the forms domain on the tracing core models (Forms\Tracing\FormsTraceHooks): a required rule set
+	// unconditionally (setRequired() with anything but false, an addRule(Form::Filled)) and not inside a condition,
+	// omission as setOmitted() decides or setDisabled() where it is not set, null for an empty nullable text, and the
+	// tracker field only for a form given a name.
+	public function testTheModifiersTheFormsDomainModels(): void
+	{
+		self::assertSame(
+			[
+				'required' => [true, false, true, true, false],
+				'omitted' => [true, false, true],
+				'nullable' => null,
+				'tracker' => [false, true, true],
+			],
+			ParityForms::modifiersTheDomainModels(),
+		);
+	}
+
 	public function testADefaultReadsBackAsWritten(): void
 	{
 		self::assertSame(['count' => 5, 'id' => 3, 'age' => '7'], ParityForms::defaultsReadBack());

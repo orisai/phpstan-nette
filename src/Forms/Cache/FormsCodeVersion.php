@@ -28,7 +28,9 @@ final class FormsCodeVersion
 		'Component/Type',
 		'Configuration',
 		'Forms',
+		'NetteTracing',
 		'Support',
+		'Tracing',
 	];
 
 	private static ?string $filesDigest = null;

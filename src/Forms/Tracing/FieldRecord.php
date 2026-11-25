@@ -1,0 +1,401 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Forms\Tracing;
+
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use PhpParser\Node\Expr;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
+use function array_key_exists;
+use function array_keys;
+use function array_values;
+use function spl_object_id;
+
+/**
+ * What the modelled calls on one control or container did on a path, beyond its class and presence (the tree's): each
+ * flag as a certainty (a call on some paths only is maybe, an argument the trace cannot read unknown), the values
+ * written, the items of a choice control, the rules that cast, the mapped type, a button's validation scope and the
+ * handlers of the form's events. Paths join facet by facet, conditional meaning maybe, as the tree's presence does.
+ */
+final class FieldRecord
+{
+
+	/** @var array<string, true> */
+	private array $factories = [];
+
+	/** @var Certainty::* */
+	private string $required = Certainty::NEVER;
+
+	/** @var Certainty::* */
+	private string $nullable = Certainty::NEVER;
+
+	/** @var Certainty::* */
+	private string $disabled = Certainty::NEVER;
+
+	/** @var Certainty::*|null */
+	private ?string $omitted = null;
+
+	/** @var list<Type> */
+	private array $written = [];
+
+	private bool $writtenUnknown = false;
+
+	/** @var array<int, array{Expr, bool, string}> */
+	private array $items = [];
+
+	private bool $itemsUnknown = false;
+
+	/** @var Certainty::* */
+	private string $unchecked = Certainty::NEVER;
+
+	/** @var array<string, bool> rule => conditional */
+	private array $rules = [];
+
+	/** @var array<string, true> */
+	private array $enums = [];
+
+	private ?string $mappedType = null;
+
+	/** @var array<string, Certainty::*>|null */
+	private ?array $scope = null;
+
+	private bool $scopeUnknown = false;
+
+	/** @var array<string, array<string, true>> */
+	private array $handlers = [];
+
+	/** @var array<string, string|null> */
+	private array $calls = [];
+
+	public static function created(?string $factory, ?Expr $items, string $lexicalClass): self
+	{
+		$record = new self();
+		if ($factory !== null) {
+			$record->factories[$factory] = true;
+		}
+
+		if ($items !== null) {
+			$record->items[spl_object_id($items)] = [$items, true, $lexicalClass];
+		}
+
+		return $record;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getFactories(): array
+	{
+		return array_keys($this->factories);
+	}
+
+	/**
+	 * @param Certainty::* $required
+	 */
+	public function withRequired(string $required): self
+	{
+		$copy = clone $this;
+		$copy->required = $required;
+
+		return $copy;
+	}
+
+	/**
+	 * @return Certainty::*
+	 */
+	public function getRequired(): string
+	{
+		return $this->required;
+	}
+
+	/**
+	 * @param Certainty::* $nullable
+	 */
+	public function withNullable(string $nullable): self
+	{
+		$copy = clone $this;
+		$copy->nullable = $nullable;
+
+		return $copy;
+	}
+
+	/**
+	 * @return Certainty::*
+	 */
+	public function getNullable(): string
+	{
+		return $this->nullable;
+	}
+
+	/**
+	 * @param Certainty::* $disabled
+	 */
+	public function withDisabled(string $disabled): self
+	{
+		$copy = clone $this;
+		$copy->disabled = $disabled;
+
+		return $copy;
+	}
+
+	/**
+	 * @return Certainty::*
+	 */
+	public function getDisabled(): string
+	{
+		return $this->disabled;
+	}
+
+	/**
+	 * @param Certainty::* $omitted
+	 */
+	public function withOmitted(string $omitted): self
+	{
+		$copy = clone $this;
+		$copy->omitted = $omitted;
+
+		return $copy;
+	}
+
+	/**
+	 * @return Certainty::*|null
+	 */
+	public function getOmitted(): ?string
+	{
+		return $this->omitted;
+	}
+
+	public function withWritten(?Type $type): self
+	{
+		$copy = clone $this;
+		if ($type === null) {
+			$copy->writtenUnknown = true;
+		} else {
+			$copy->written[] = $type;
+		}
+
+		return $copy;
+	}
+
+	public function isWrittenUnknown(): bool
+	{
+		return $this->writtenUnknown;
+	}
+
+	public function withItems(?Expr $items, bool $useKeys, string $lexicalClass): self
+	{
+		$copy = clone $this;
+		if ($items === null) {
+			$copy->itemsUnknown = true;
+		} else {
+			$copy->items = [spl_object_id($items) => [$items, $useKeys, $lexicalClass]];
+		}
+
+		return $copy;
+	}
+
+	/**
+	 * @return list<array{Expr, bool, string}>
+	 */
+	public function getItems(): array
+	{
+		return array_values($this->items);
+	}
+
+	public function isItemsUnknown(): bool
+	{
+		return $this->itemsUnknown;
+	}
+
+	/**
+	 * @param Certainty::* $unchecked
+	 */
+	public function withUnchecked(string $unchecked): self
+	{
+		$copy = clone $this;
+		$copy->unchecked = $unchecked;
+
+		return $copy;
+	}
+
+	/**
+	 * @return Certainty::*
+	 */
+	public function getUnchecked(): string
+	{
+		return $this->unchecked;
+	}
+
+	public function withRule(string $rule, bool $conditional): self
+	{
+		$copy = clone $this;
+		$copy->rules[$rule] = ($copy->rules[$rule] ?? true) && $conditional;
+
+		return $copy;
+	}
+
+	/**
+	 * @return array<string, bool>
+	 */
+	public function getRules(): array
+	{
+		return $this->rules;
+	}
+
+	public function withEnum(string $enum): self
+	{
+		$copy = clone $this;
+		$copy->enums[$enum] = true;
+
+		return $copy;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getEnums(): array
+	{
+		return array_keys($this->enums);
+	}
+
+	public function withMappedType(string $mappedType): self
+	{
+		$copy = clone $this;
+		$copy->mappedType = $mappedType;
+
+		return $copy;
+	}
+
+	public function getMappedType(): ?string
+	{
+		return $this->mappedType;
+	}
+
+	/**
+	 * @param list<string>|null $paths
+	 */
+	public function withScope(?array $paths): self
+	{
+		$copy = clone $this;
+		if ($paths === null) {
+			$copy->scopeUnknown = true;
+			$copy->scope = null;
+
+			return $copy;
+		}
+
+		$copy->scopeUnknown = false;
+		$copy->scope = [];
+		foreach ($paths as $path) {
+			$copy->scope[$path] = Certainty::HAPPENS;
+		}
+
+		return $copy;
+	}
+
+	public function withHandler(string $event, string $handler): self
+	{
+		$copy = clone $this;
+		$copy->handlers[$event][$handler] = true;
+
+		return $copy;
+	}
+
+	/**
+	 * @return array<string, array<string, true>>
+	 */
+	public function getHandlers(): array
+	{
+		return $this->handlers;
+	}
+
+	// Another method called on the control, unconditionally, with its first argument's literal string (a modifier a
+	// catalog declares, `@form-modifier`, or one reading its type by an argument); null for none or an unknown one.
+	public function withCall(string $method, ?string $argument): self
+	{
+		$copy = clone $this;
+		$copy->calls[$method] = $argument;
+
+		return $copy;
+	}
+
+	/**
+	 * @return array<string, string|null>
+	 */
+	public function getCalls(): array
+	{
+		return $this->calls;
+	}
+
+	public function joinedWith(self $other): self
+	{
+		if ($other === $this) {
+			return $this;
+		}
+
+		$joined = new self();
+		$joined->factories = $this->factories + $other->factories;
+		$joined->required = self::join($this->required, $other->required);
+		$joined->nullable = self::join($this->nullable, $other->nullable);
+		$joined->disabled = self::join($this->disabled, $other->disabled);
+		$joined->omitted = $this->omitted === null && $other->omitted === null
+			? null
+			: self::join($this->omitted ?? Certainty::NEVER, $other->omitted ?? Certainty::NEVER);
+		$joined->written = [...$this->written, ...$other->written];
+		$joined->writtenUnknown = $this->writtenUnknown || $other->writtenUnknown;
+		$joined->items = $this->items + $other->items;
+		$joined->itemsUnknown = $this->itemsUnknown || $other->itemsUnknown;
+		$joined->unchecked = self::join($this->unchecked, $other->unchecked);
+		foreach ($this->rules + $other->rules as $rule => $_) {
+			$joined->rules[$rule] = !isset($this->rules[$rule], $other->rules[$rule])
+				|| $this->rules[$rule]
+				|| $other->rules[$rule];
+		}
+
+		$joined->enums = $this->enums + $other->enums;
+		$joined->mappedType = $this->mappedType ?? $other->mappedType;
+		$joined->scopeUnknown = $this->scopeUnknown || $other->scopeUnknown;
+		if ($this->scope !== null || $other->scope !== null) {
+			$joined->scope = [];
+			foreach (($this->scope ?? []) + ($other->scope ?? []) as $path => $_) {
+				$joined->scope[$path] = $this->scope === null || $other->scope === null
+					? Certainty::MAYBE
+					: self::join($this->scope[$path] ?? Certainty::NEVER, $other->scope[$path] ?? Certainty::NEVER);
+			}
+		}
+
+		foreach ([$this->handlers, $other->handlers] as $handlers) {
+			foreach ($handlers as $event => $methods) {
+				$joined->handlers[$event] = ($joined->handlers[$event] ?? []) + $methods;
+			}
+		}
+
+		foreach ($this->calls as $method => $argument) {
+			if (array_key_exists($method, $other->calls) && $other->calls[$method] === $argument) {
+				$joined->calls[$method] = $argument;
+			}
+		}
+
+		return $joined;
+	}
+
+	public function writtenType(): ?Type
+	{
+		return $this->written === [] ? null : TypeCombinator::union(...$this->written);
+	}
+
+	/**
+	 * @param Certainty::* $left
+	 * @param Certainty::* $right
+	 * @return Certainty::*
+	 */
+	private static function join(string $left, string $right): string
+	{
+		if ($left === Certainty::UNKNOWN || $right === Certainty::UNKNOWN) {
+			return Certainty::UNKNOWN;
+		}
+
+		return $left === $right ? $left : Certainty::MAYBE;
+	}
+
+}
