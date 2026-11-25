@@ -159,6 +159,10 @@ final class TypedAddSites
 			return self::OBJECT;
 		}
 
+		if (ComponentAdds::isData($type)) {
+			return self::UNRELATED;
+		}
+
 		if ($expr instanceof Variable) {
 			return null;
 		}
