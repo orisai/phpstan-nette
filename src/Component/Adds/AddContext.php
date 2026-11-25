@@ -36,6 +36,8 @@ final class AddContext
 
 	private bool $typed;
 
+	private ?self $outer = null;
+
 	/**
 	 * @param array<Node> $statements
 	 */
@@ -88,7 +90,7 @@ final class AddContext
 	 */
 	public function enteringClosure(FunctionLike $function, array $statements, bool $static, bool $typed = true): self
 	{
-		return new self(
+		$closure = new self(
 			$this->class,
 			$this->inClass,
 			$this->trait,
@@ -98,6 +100,15 @@ final class AddContext
 			$static || $this->static,
 			$typed && $this->typed,
 		);
+		$closure->outer = $this;
+
+		return $closure;
+	}
+
+	// The context a closure or an arrow function is created in, whose variables it captures.
+	public function getOuter(): ?self
+	{
+		return $this->outer;
 	}
 
 	// Whether PHPStan's types of the context's expressions may refine its facts: not in a trait, whose body is analysed

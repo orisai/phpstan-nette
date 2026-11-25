@@ -89,7 +89,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   analysed file typed by PHPStan (the others' from their syntax), so an add appearing elsewhere does not re-analyse
   the reading file; an untyped value outside component context is no container, an untyped parameter only where its
   method shows a component (creates one, calls a method returning one, another parameter or the return, the return
-  only where it may give a component other than `$this`; a dynamic call shows none), a value
+  only where it may give a component other than `$this`; a dynamic call shows none, a variable a closure
+  captures by value is what the creating method's variable is), a value
   reading itself through element reads (`$values = $values['filter']`) keeps its other origins, a value
   or a vendor parameter declared `mixed` is data and takes or holds none, and so are nette's data getters (`getValue()`,
   `getValues()`, `getHttpData()`, `Html` and HTTP request getters, `getParameter()`), a child read is never a presenter (nor a call on it returning `$this`, nullsafe included) and a child of a form never

@@ -1143,16 +1143,27 @@ final class ComponentAddExtractor
 				}
 			}
 
+			// A variable captured by value is what the creating body's variable may be (ruling 2026-11-26); by reference,
+			// anything may write it later.
+			$outer = $context->getOuter();
 			if ($function instanceof Closure) {
 				foreach ($function->uses as $use) {
 					if ($use->var->name === $name) {
-						$origins = self::union($origins, [['unknown']]);
+						$origins = self::union(
+							$origins,
+							$use->byRef || $outer === null
+								? [['unknown']]
+								: $this->variableOrigins($name, $outer, $depth + 1),
+						);
 					}
 				}
 			}
 
 			if ($function instanceof ArrowFunction) {
-				$origins = self::union($origins, [['unknown']]);
+				$origins = self::union(
+					$origins,
+					$outer === null ? [['unknown']] : $this->variableOrigins($name, $outer, $depth + 1),
+				);
 			}
 		}
 

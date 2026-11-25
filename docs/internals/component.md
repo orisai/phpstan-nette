@@ -434,7 +434,10 @@ by an expression, a static call on a class named by an expression, a call of a v
 `use` variable included) — is no evidence (ruling 2026-11-26): it declares no type the rule could read, and the rule's
 evidence is a created class, a declared return type or a parameter type. `*` stays only where a declared type cannot
 be read: `new` of a class named by an expression, a call whose receiver the syntax lost, an `object` in the signature,
-a closure's doc comment and more than 64 atoms. A declared return type of the body — native or `@return` — is evidence
+a closure's doc comment and more than 64 atoms. A variable a closure captures by value, and one an arrow function
+reads from its creator, is what the creating body's variable may be (any of its origins there), so a call on a
+captured typed parameter (`use ($presenter)` … `$presenter->link(…)`) shows what that call returns; one captured by
+reference stays unknown. A declared return type of the body — native or `@return` — is evidence
 unless every `return` of the body gives `$this`, a scalar (a literal, `true`, `false`) or `null`, a bare `return;`
 included (`FunctionReturns::returnsNothingElse()`, ruling 2026-11-26): such a body returns no component it got from
 elsewhere, so `/** @return static */ setItemId($id) { $this->itemId = $id; return $this; }` and

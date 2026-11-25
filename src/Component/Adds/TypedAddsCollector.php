@@ -43,7 +43,7 @@ use function substr;
 final class TypedAddsCollector implements Collector
 {
 
-	public const FORMAT_VERSION = 7;
+	public const FORMAT_VERSION = 8;
 
 	private const CACHE_KEY = 'orisai-nette-component-typed-facts-';
 
