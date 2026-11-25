@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
+use function count;
 
 /**
  * A traced form as the Forms shape (FormShape): the children the tree holds under the container's identity - their
@@ -104,7 +105,9 @@ final class FormShapeProjection
 				continue;
 			}
 
-			if ($presence === Certainty::UNKNOWN) {
+			// A name held as children of different kinds (a container on one path, a control on another) holds each
+			// kind on some paths only.
+			if ($presence === Certainty::UNKNOWN || ($presence === Certainty::HAPPENS && $this->kinds($held) > 1)) {
 				$presence = Certainty::MAYBE;
 			}
 
@@ -216,6 +219,26 @@ final class FormShapeProjection
 			$resolution->getOmission(),
 			$resolution->getUnvalidatedExtra(),
 		);
+	}
+
+	/**
+	 * @param array<string, true> $held
+	 */
+	private function kinds(array $held): int
+	{
+		$kinds = [];
+		foreach ($held as $child => $_) {
+			$class = $this->classOf($child);
+			if ($class === null || !$this->reflectionProvider->getClass($class)->is(Container::class)) {
+				$kinds['control'] = true;
+			} elseif ($this->catalog->replicatorMetaForContainerType(new ObjectType($class)) !== null) {
+				$kinds['replicator'] = true;
+			} else {
+				$kinds['container'] = true;
+			}
+		}
+
+		return count($kinds);
 	}
 
 	private function classOf(string $id): ?string

@@ -9,15 +9,21 @@ use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use function array_diff;
+use function array_intersect;
+use function array_keys;
 use function count;
+use function sort;
 
 /**
  * Which of two answers for the same form a read takes (docs/internals/forms.md#which-answer-a-read-takes): the traced
- * shape when it is at least as precise as the indexed one - its class the same or a subclass, every name the indexed
- * shape has with a presence at least as certain, each value type a subtype, its unknown reasons no more and among the
- * indexed ones (or, both open, no more of them) and the mapped type kept - the indexed one when it is not, and where
- * the two contradict each other (a name one certainly holds the other certainly does not, classes neither of which
- * extends the other) neither: their join, opened, so every name either may hold is possibly there.
+ * shape when it is more precise than the indexed one - its class the same or a subclass, every name the indexed shape
+ * has, with a presence at least as certain, each value type a subtype, the same required, nullable, omission and
+ * validation-scope flags (an omission the indexed shape cannot read excepted), its unknown reasons no more and among the
+ * indexed ones (or, both open, no more of them), the mapped type kept and the indexed shape open for nothing the trace
+ * does not read (a callback called later, a property write, an add from outside the builder) - the indexed one when it
+ * is not or when the two are equal, and where the two contradict each other (a name one certainly holds the other
+ * certainly does not, classes neither of which extends the other) neither: their join, opened, so every name either
+ * may hold is possibly there.
  */
 final class ShapePrecision
 {
@@ -30,6 +36,14 @@ final class ShapePrecision
 
 	public const CONTRADICTS = 'contradicts';
 
+	// What the indexed shape opens for that the trace does not read: a callback whose call may come later, a write to a
+	// property holding the form and adds from outside the builder.
+	private const UNTRACED_REASONS = [
+		UnknownReason::CALLBACK_TIMING,
+		UnknownReason::PROPERTY_WRITE_UNMODELLED,
+		UnknownReason::EXTERNAL_MUTATION_UNMODELLED,
+	];
+
 	private ReflectionProvider $reflectionProvider;
 
 	public function __construct(ReflectionProvider $reflectionProvider)
@@ -38,7 +52,7 @@ final class ShapePrecision
 	}
 
 	/**
-	 * @return self::*
+	 * @return self::EQUAL|self::TRACED|self::INDEXED|self::CONTRADICTS
 	 */
 	public function compare(FormShape $traced, FormShape $indexed): string
 	{
@@ -65,7 +79,7 @@ final class ShapePrecision
 			return $indexed->joinBranch($traced)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
 		}
 
-		return $compared === self::INDEXED ? $indexed : $traced;
+		return $compared === self::TRACED ? $traced : $indexed;
 	}
 
 	// Null where the two contradict each other.
@@ -91,11 +105,26 @@ final class ShapePrecision
 			if (self::certain($right) && !self::certain($left)) {
 				$precise = false;
 			}
+
+			if (isset($other[$name]) && $other[$name] !== Certainty::NEVER && !isset($names[$name])) {
+				$precise = false;
+			}
+		}
+
+		if (array_intersect($b->getUnknown()->getReasons(), self::UNTRACED_REASONS) !== []) {
+			$precise = false;
 		}
 
 		foreach ($b->getSlots() as $name => $slot) {
 			$mine = $a->getSlots()[$name] ?? null;
 			if ($mine !== null && !self::typesWithin($mine, $slot)) {
+				$precise = false;
+			}
+		}
+
+		foreach ($b->getComponentTypes() as $name => $class) {
+			$mine = $a->getComponentTypes()[$name] ?? null;
+			if ($mine !== null && $this->classPrecision($mine, $class) !== true) {
 				$precise = false;
 			}
 		}
@@ -190,9 +219,20 @@ final class ShapePrecision
 		return $presence === Certainty::HAPPENS || $presence === Certainty::NEVER;
 	}
 
+	// The flags the trace does not model all of (a disabler the old engine reads, a validation scope recorded but not
+	// projected) are taken from the trace only where they agree; an omission the old engine cannot read is no claim.
 	private static function typesWithin(ComponentSlot $a, ComponentSlot $b): bool
 	{
-		return $b->getValueType()->isSuperTypeOf($a->getValueType())->yes()
+		$scopesA = array_keys($a->getScopedOutBy());
+		$scopesB = array_keys($b->getScopedOutBy());
+		sort($scopesA);
+		sort($scopesB);
+
+		return $a->isRequired() === $b->isRequired()
+			&& $a->isNullable() === $b->isNullable()
+			&& ($b->getOmission() === Certainty::UNKNOWN || $a->getOmission() === $b->getOmission())
+			&& $scopesA === $scopesB
+			&& $b->getValueType()->isSuperTypeOf($a->getValueType())->yes()
 			&& $b->getValidatedValueType()->isSuperTypeOf($a->getValidatedValueType())->yes()
 			&& ($b->getControlClass() === null || $a->getControlClass() === $b->getControlClass() || (
 				$a->getControlClass() !== null

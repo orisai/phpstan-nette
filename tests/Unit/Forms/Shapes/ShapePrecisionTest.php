@@ -47,6 +47,27 @@ final class ShapePrecisionTest extends PHPStanTestCase
 			),
 		);
 
+		self::assertSame(
+			ShapePrecision::INDEXED,
+			$precision->compare(
+				$closed,
+				self::shape(Form::class, ['a' => Certainty::HAPPENS, 'b' => Certainty::MAYBE]),
+			),
+			'a name the indexed shape may hold is not given up',
+		);
+		self::assertSame(
+			ShapePrecision::INDEXED,
+			$precision->compare($closed, $closed->withUnknownReason(UnknownReason::CALLBACK_TIMING)),
+			'the indexed shape opens for a callback the trace does not read',
+		);
+		self::assertSame(
+			ShapePrecision::INDEXED,
+			$precision->compare(self::shape(Form::class, ['a' => Certainty::HAPPENS], null, true), $open),
+			'a flag differs',
+		);
+		self::assertSame($closed, $precision->select($closed, self::shape(Form::class, ['a' => Certainty::HAPPENS])));
+		self::assertSame($more, $precision->select($open, $more));
+
 		$selected = $precision->select($closed, self::shape(Form::class, ['b' => Certainty::HAPPENS]));
 		self::assertSame([UnknownReason::UNRESOLVED_ORIGIN], $selected->getUnknown()->getReasons());
 		self::assertSame(Certainty::MAYBE, $selected->getSlots()['a']->getPresence());
@@ -57,7 +78,12 @@ final class ShapePrecisionTest extends PHPStanTestCase
 	/**
 	 * @param array<string, Certainty::*> $names
 	 */
-	private static function shape(string $class, array $names, ?StringType $type = null): FormShape
+	private static function shape(
+		string $class,
+		array $names,
+		?StringType $type = null,
+		bool $required = false
+	): FormShape
 	{
 		$slots = [];
 		foreach ($names as $name => $presence) {
@@ -67,6 +93,9 @@ final class ShapePrecisionTest extends PHPStanTestCase
 				$presence,
 				[],
 				TextInput::class,
+				false,
+				null,
+				$required,
 			);
 		}
 
