@@ -14,6 +14,8 @@ use const PHP_VERSION_ID;
 // An untyped parameter is a possible container only where its method shows component evidence, and a parameter
 // declared `mixed` (by PHPDoc or natively) is data (rulings of 2026-11-25): attachImplicit() creates a component, so its
 // add counts; attachSelf() hands `$this` only, which is no evidence; handleRemove() calls nothing of a component type.
+// A declared component return is evidence unless every return gives `$this`, a scalar or null (ruling 2026-11-26):
+// attachFluent() and attachNone() show none, attachFound() returns a component from elsewhere.
 final class ComponentAddsUntypedSpawnTest extends BaseTestCase
 {
 
@@ -55,7 +57,10 @@ final class UntypedPresenter extends Nette\Application\UI\Presenter
 	{
 		\$this['implicit']->getName();
 		\$this['self']->getName();
-		\$this['documented']->getName();{$nativeRead}
+		\$this['documented']->getName();
+		\$this['fluent']->getName();
+		\$this['found']->getName();
+		\$this['none']->getName();{$nativeRead}
 	}
 
 }
@@ -78,6 +83,8 @@ final class Attacher extends Nette\Application\UI\Control
 {
 
 	private VendorSheet \$sheet;
+
+	private ?Nette\Application\UI\Control \$child = null;
 
 	public function __construct(VendorSheet \$sheet)
 	{
@@ -102,6 +109,33 @@ final class Attacher extends Nette\Application\UI\Control
 		\$parent['documented'] = new Nette\Application\UI\Control();
 	}
 {$nativeMethod}
+	/**
+	 * @return static
+	 */
+	public function attachFluent(\$parent): self
+	{
+		\$parent['fluent'] = \$this->child;
+
+		return \$this;
+	}
+
+	public function attachFound(\$parent): ?Nette\Application\UI\Control
+	{
+		\$parent['found'] = \$this->child;
+		if (\$this->child === null) {
+			return null;
+		}
+
+		return \$this->child;
+	}
+
+	public function attachNone(\$parent): ?Nette\Application\UI\Control
+	{
+		\$parent['none'] = \$this->child;
+
+		return null;
+	}
+
 	public function handleRemove(\$id): void
 	{
 		\$this->sheet->setValue(\$id)->setValue('removed');
@@ -148,12 +182,18 @@ PHP);
 				. " isset(\$container['implicit']) before reading it.",
 			$certain(9, 'self', 'Self'),
 			$certain(10, 'documented', 'Documented'),
+			$certain(11, 'fluent', 'Fluent'),
+			"UntypedPresenter.php:12 Component 'found' may not exist on UntypedPresenter. | The container may hold"
+				. ' children the analysis does not name: Attacher::attachFound() adds it. Check'
+				. " isset(\$container['found']) before reading it.",
+			$certain(13, 'none', 'None'),
 		];
 		if ($native) {
-			$expected[] = $certain(11, 'native', 'Native');
+			$expected[] = $certain(14, 'native', 'Native');
 		}
 
 		self::assertSame($expected, $findings);
+		self::assertSame($expected, $this->findings([$this->project->path('src/UntypedPresenter.php')]));
 	}
 
 	// A dynamic call is no evidence (ruling 2026-11-26): a closure handing its untyped parameter to a captured callable

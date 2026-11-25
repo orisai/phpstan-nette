@@ -1118,7 +1118,8 @@ final class ComponentAddExtractor
 
 	// What a body shows of components, for its untyped parameters: the classes it creates, the calls and element reads
 	// it makes (their origins, which ComponentAdds types), the native class types of its parameters and return, `d`
-	// where a doc comment may declare more; `*` where a declared type cannot be read (a dynamic class created, a
+	// where a doc comment may declare more (`p` for its parameters only, where no return gives anything but `$this`, a
+	// scalar or null); `*` where a declared type cannot be read (a dynamic class created, a
 	// receiver the syntax lost, `object`, a closure's doc comment, more than MAX_EVIDENCE of them). A dynamic call is no
 	// evidence.
 	private function evidenceOf(AddContext $context): string
@@ -1152,11 +1153,13 @@ final class ComponentAddExtractor
 	 */
 	private function signatureEvidence(FunctionLike $function, array &$atoms): void
 	{
-		if (self::documents($function)) {
-			$atoms['d'] = true;
+		// A declared return counts unless every return gives `$this`, a scalar or null (ruling 2026-11-26).
+		$returnCounts = FunctionReturns::returnsNothingElse($function) !== true;
+		if (self::documents($function, $returnCounts)) {
+			$atoms[$returnCounts ? 'd' : 'p'] = true;
 		}
 
-		$types = [$function->getReturnType()];
+		$types = $returnCounts ? [$function->getReturnType()] : [];
 		foreach ($function->getParams() as $param) {
 			$types[] = $param->type;
 		}
@@ -1183,11 +1186,15 @@ final class ComponentAddExtractor
 		}
 	}
 
-	private static function documents(FunctionLike $function): bool
+	private static function documents(FunctionLike $function, bool $return = true): bool
 	{
 		$doc = $function->getDocComment();
 
-		return $doc !== null && preg_match('~@(?:phpstan-|psalm-)?(?:param|return)\b~', $doc->getText()) === 1;
+		return $doc !== null
+			&& preg_match(
+				'~@(?:phpstan-|psalm-)?(?:param' . ($return ? '|return' : '') . ')\b~',
+				$doc->getText(),
+			) === 1;
 	}
 
 	/**

@@ -1385,7 +1385,8 @@ method name — makes an unguarded literal read possibly missing (`possiblyNoSuc
 What may add a child to an object of a class is every add, hand-over and subclass factory of your code, judged under
 these assumptions, each a deliberate trade-off: a parameter without a type is a possible container only where its
 method shows a component — creates one, calls a method returning one (`$this['x']` included), or has another
-parameter or a return of a component type; a dynamic call (`$callback($item)`, `$x->$method()`) shows none — so
+parameter or a return of a component type (a return type only where some `return` gives something other than
+`$this`, a scalar or `null`: a fluent `setItemId($id): static { …; return $this; }` shows none); a dynamic call (`$callback($item)`, `$x->$method()`) shows none — so
 `attachTo($parent) { $parent['x'] = new Control(); }` counts and `handleRemove($id)` passing `$id` to the database
 does not (a method showing no component that still receives one
 untyped needs the parameter typed); code of an installed package that does not depend on
