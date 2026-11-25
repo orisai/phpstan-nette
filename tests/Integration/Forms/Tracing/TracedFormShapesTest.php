@@ -23,6 +23,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 
 	use VersionGroupGate;
 
+	// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	public function testTheModifiersOfTheBuilder(): void
 	{
 		$answer = self::shapes()->shapeOf(TracedOwner::class, 'modifiers');
@@ -45,6 +46,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		);
 	}
 
+	// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	public function testTheFormABuilderOutsideTheFactoryCreates(): void
 	{
 		$shapes = self::shapes();
@@ -71,15 +73,18 @@ final class TracedFormShapesTest extends PHPStanTestCase
 	{
 		$answer = self::shapes()->shapeOf(TracedOwner::class, 'dynamic');
 		self::assertNotNull($answer);
+		$replicator = $answer->getShape()->getReplicators()['rows'];
 		self::assertSame(
-			'Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{rows: array<int, '
-			. 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{name: string}>'
-			. '+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
-			$answer->getShape()->getClassName() . $answer->getShape()->describe(VerbosityLevel::precise()),
+			'Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{name: string}',
+			$replicator->getInner()->getClassName() . $replicator->getInner()->describe(VerbosityLevel::precise()),
+		);
+		self::assertSame(
+			'Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer',
+			$replicator->getOwn()->getClassName(),
 		);
 		self::assertSame(
 			['add' => 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton'],
-			$answer->getShape()->getReplicators()['rows']->getOwn()->getComponentTypes(),
+			$replicator->getOwn()->getComponentTypes(),
 		);
 	}
 

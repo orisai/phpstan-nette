@@ -393,7 +393,7 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$files = [...$composer->getReadFiles(), ...$hooks->getReadFiles()];
-		foreach ([$class, ...$class->getParents(), ...$class->getTraits(true)] as $declaring) {
+		foreach (array_merge([$class], $class->getParents(), array_values($class->getTraits(true))) as $declaring) {
 			$file = $declaring->getFileName();
 			if ($file !== null) {
 				$files[] = $file;

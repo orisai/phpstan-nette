@@ -44,6 +44,7 @@ final class TracedOwner extends Control
 
 	public function succeeded(Form $form): void
 	{
+		// The handler whose form is asked.
 	}
 
 	protected function createComponentStatic(): Form
