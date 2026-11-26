@@ -37,7 +37,18 @@ final class ComponentAddsUntypedSpawnTest extends BaseTestCase
 	{
 		$this->project->writeCalls(
 			'src/calls.php',
-			['Attacher' => ['attachImplicit', 'attachSelf', 'attachDocumented', 'attachFluent', 'attachFound', 'attachNone', 'handleRemove', 'attachNative']],
+			[
+				'Attacher' => [
+					'attachImplicit',
+					'attachSelf',
+					'attachDocumented',
+					'attachFluent',
+					'attachFound',
+					'attachNone',
+					'handleRemove',
+					'attachNative',
+				],
+			],
 		);
 		$native = PHP_VERSION_ID >= 80_000;
 		$this->project->write('src/autoload.php', <<<'PHP'

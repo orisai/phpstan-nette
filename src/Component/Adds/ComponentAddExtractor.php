@@ -289,7 +289,10 @@ final class ComponentAddExtractor
 			}
 
 			// A name that is not valid UTF-8 cannot travel in the collected data; no method is called so in practice.
-			if (preg_match('~^[a-z_\x80-\xff][a-z0-9_\x80-\xff]*$~i', $value) === 1 && preg_match('~~u', $value) === 1) {
+			if (
+				preg_match('~^[a-z_\x80-\xff][a-z0-9_\x80-\xff]*$~i', $value) === 1
+				&& preg_match('~~u', $value) === 1
+			) {
 				$this->references[0][strtolower($value)] = true;
 			}
 		} elseif (
