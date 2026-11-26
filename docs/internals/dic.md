@@ -465,6 +465,18 @@ In doubt, the member counts as injected (soundness: a usage is removed only wher
 - a presenter — nette/application injects every presenter it creates;
 - a class reflection cannot find — a class the container names that PHPStan does not know.
 
+The cost (2026-11-26), measured on a generated application of 1,832 PHP files and 451 templates (150 controls, 100
+presenters, 1,000 services, 300 classes with an inject property and an inject method — a third injected, a third
+registered without `inject: true`, a third created by generated factories, half of those without it — and 30 classes
+calling `callInjects()`), two profiles of 1,331 services and 100 factory creations each, 16 workers, interleaved against
+2791ea5, three runs each at a load of 1–3: a cold run (result cache deleted) 2.69–2.80 s before and 2.74–2.79 s after,
+14.4–14.6 s of CPU before and 15.2 s after; a warm run 1.54–1.62 s and 1.65–1.66 s, the main process 274–290 MB and
+292 MB; the result cache 25.0 MB and 25.4 MB. A first version walking every service of each container for every class
+took a warm run to 1.92–1.94 s; the index of each container read once per process removed that. The run reports 240
+`injectNotConfigured` findings (the 70 services registered without `inject: true` and not reached by a `callInjects()`,
+the 50 factories without it, two members each) and 120 more `property.uninitialized` and `neverWritten` each; every
+other finding is the same, and a cold run reports what a warm one does.
+
 ## Known limitations
 
 - **Inject members (`ContainerInjections`).** A `callInjects()` in vendor code other than nette/application's presenter
