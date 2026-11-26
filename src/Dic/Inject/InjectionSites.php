@@ -9,14 +9,15 @@ use function strncmp;
 use function strtolower;
 
 /**
- * @phpstan-type Site array{0: string, 1: string|null, 2: array<string, true>, 3: bool}
+ * @phpstan-type Site array{0: string, 1: string|null, 2: array<string, true>}
  */
 // Where a compiled container creates an object and which members it sets on it, read from the generated code alone:
 // a service's createService<Name>() and a generated factory's create(), the class its `new` creates (or the declared
 // return type), the methods it calls and the properties it assigns on `$service` (InjectExtension compiles inject
-// methods and properties as such setups, nette/di 3.1 and 3.2, the lazy ghost's initializer included). An object the
-// container does not create itself (`$service = $this->getService('maker')->make()`) is in doubt: its creator may
-// inject anything. `*` is a callInjects() on the object.
+// methods and properties as such setups, nette/di 3.1 and 3.2, the lazy ghost's initializer included). An object
+// another service's method makes (`$service = $this->getService('maker')->make()`) is the service's declared type and
+// gets the setups the container compiles for it, as any other (ruling of 2026-11-26). `*` is a callInjects() on the
+// object.
 final class InjectionSites
 {
 
@@ -29,7 +30,7 @@ final class InjectionSites
 	private const SIGNATURE_END = '~^\t+\)(?:: \??\\\\?([\w\\\\]+))?(?: \{)?\s*$~';
 
 	// A value the definition creates otherwise; not an accessor's or an alias's getService(), nor the container itself.
-	private const OTHER_CREATION = '~^\s+(?:\$service = |return (?!\$service;|\$this;|\$this->(?:container->)?getService\())~';
+	private const OTHER_CREATION = '~^\s+(?:\$service = |return (?!\$service;|\$this;|\$this->(?:container->)?getService\([^()]*\);))~';
 
 	private const PRODUCT = '~^\t\t\t(?:(?:public|protected|private|static|final) )*function (\w+)\((?:[^)]*\)(?:: \??\\\\?([\w\\\\]+))?)?~';
 
@@ -48,7 +49,7 @@ final class InjectionSites
 				self::close($site, $service, $product, $services, $products);
 				$service = strncmp($m[1], 'createService', 13) === 0 ? $m[1] : null;
 				$product = null;
-				$site = $service === null ? null : [$m[1], ($m[2] ?? '') === '' ? null : $m[2], [], false, false];
+				$site = $service === null ? null : [$m[1], ($m[2] ?? '') === '' ? null : $m[2], [], false];
 
 				continue;
 			}
@@ -56,7 +57,7 @@ final class InjectionSites
 			if ($service !== null && preg_match(self::PRODUCT, $line, $m) === 1) {
 				self::close($site, $service, $product, $services, $products);
 				$product = $m[1];
-				$site = $m[1] === '__construct' ? null : [$service . '::' . $m[1] . '()', ($m[2] ?? '') === '' ? null : $m[2], [], false, false];
+				$site = $m[1] === '__construct' ? null : [$service . '::' . $m[1] . '()', ($m[2] ?? '') === '' ? null : $m[2], [], false];
 
 				continue;
 			}
@@ -65,7 +66,7 @@ final class InjectionSites
 				continue;
 			}
 
-			if (!$site[4] && $site[1] === null && preg_match(self::SIGNATURE_END, $line, $m) === 1) {
+			if (!$site[3] && $site[1] === null && preg_match(self::SIGNATURE_END, $line, $m) === 1) {
 				$site[1] = ($m[1] ?? '') === '' ? null : $m[1];
 
 				continue;
@@ -80,10 +81,9 @@ final class InjectionSites
 					$site[1] = $m[1] !== '' ? $m[1] : $m[2];
 				}
 
-				$site[4] = true;
+				$site[3] = true;
 			} elseif (preg_match(self::OTHER_CREATION, $line) === 1) {
 				$site[3] = true;
-				$site[4] = true;
 			}
 
 			if (preg_match('~\$service->(\w+)(\(| = )~', $line, $m) === 1) {
@@ -101,7 +101,7 @@ final class InjectionSites
 	}
 
 	/**
-	 * @param array{0: string, 1: string|null, 2: array<string, true>, 3: bool, 4: bool}|null $site
+	 * @param array{0: string, 1: string|null, 2: array<string, true>, 3: bool}|null $site
 	 * @param array<string, Site> $services
 	 * @param list<Site> $products
 	 */
@@ -113,11 +113,11 @@ final class InjectionSites
 		array &$products
 	): void
 	{
-		if ($site === null || !$site[4]) {
+		if ($site === null || !$site[3]) {
 			return;
 		}
 
-		$value = [$site[0], $site[1] === null ? null : ltrim($site[1], '\\'), $site[2], $site[3]];
+		$value = [$site[0], $site[1] === null ? null : ltrim($site[1], '\\'), $site[2]];
 		if ($product === null) {
 			if ($service !== null) {
 				$services[strtolower($service)] = $value;

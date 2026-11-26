@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   compiled containers inject them; a member no service of its class is configured to inject is reported
   (`orisai.nette.dic.injectNotConfigured`, possibly where only some services or first-party `new` miss it:
   `orisai.nette.dic.possiblyInjectNotConfigured`); a presenter is judged by its service like any class, one no
-  container creates counts as injected; in a project an object created in test code (`testPaths`) is no sign of a
+  container creates counts as injected, and a service another service's method makes by the setups compiled for it; in a project an object created in test code (`testPaths`) is no sign of a
   creation nothing injects
 - DI: usage provider for shipmonk/dead-code-detector 0.15 and 1.x (`config/dic-dead-code.neon`) marking constructors
   and methods the containers call
