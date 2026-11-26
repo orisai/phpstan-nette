@@ -75,6 +75,7 @@ use function preg_match_all;
 use function preg_quote;
 use function serialize;
 use function spl_object_id;
+use function strncmp;
 use function strpos;
 use function strrpos;
 use function strtolower;
@@ -546,12 +547,69 @@ final class ComponentAddExtractor
 			return;
 		}
 
+		$spelled = $call->name->toString();
+		if (strncmp($method, 'add', 3) === 0 && $method !== 'add') {
+			$this->formsAdd($call, $spelled, $context);
+		}
+
 		$this->handed(
 			$context,
-			['method', $call->name->toString(), ...self::first($this->origins($call->var, $context, 0))],
+			['method', $spelled, ...self::first($this->origins($call->var, $context, 0))],
 			self::arguments($call),
 			$call->var,
 		);
+	}
+
+	// A call of an `add*()` method, which adds a child under its first argument where the receiver is a form container
+	// (`$form->addText('x')`, a catalog factory, a first-party one). A receiver a `new` of the body creates is the
+	// builder's own form, whose adds the trace reads; a first-party `add*()` method adding through `$this` under its own
+	// parameter is no add of its own: its calls name the child.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private function formsAdd(Expr $call, string $method, AddContext $context): void
+	{
+		$receiver = $this->origins($call->var, $context, 0);
+		$created = true;
+		foreach ($receiver as $origin) {
+			$created = $created && $origin[0] === 'new';
+		}
+
+		$name = self::argument(self::arguments($call), 0, 'name');
+		$function = $context->getFunction();
+		if (
+			$created
+			|| (
+				$receiver === [['this']]
+				&& $name instanceof Variable
+				&& $function instanceof ClassMethod
+				&& strncmp($function->name->toLowerString(), 'add', 3) === 0
+				&& self::isParameter($function, $name)
+			)
+		) {
+			return;
+		}
+
+		$this->add(
+			$context,
+			$receiver,
+			$name === null ? null : self::nameOf($name),
+			[],
+			['r' => $call->var],
+			[ComponentAdd::FORMS_ADD, $method],
+		);
+	}
+
+	private static function isParameter(FunctionLike $function, Variable $variable): bool
+	{
+		foreach ($function->getParams() as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $variable->name) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	// The arguments a call is given, a placeholder of a partial application as null.
@@ -854,8 +912,16 @@ final class ComponentAddExtractor
 	 * @param list<string>|null $name
 	 * @param list<string>|null $value
 	 * @param array<string, Expr|null> $site
+	 * @param list<string> $callee
 	 */
-	private function add(AddContext $context, array $receiver, ?array $name, ?array $value = [], array $site = []): void
+	private function add(
+		AddContext $context,
+		array $receiver,
+		?array $name,
+		?array $value = [],
+		array $site = [],
+		array $callee = []
+	): void
 	{
 		if ($receiver === [['none']] || $value === null) {
 			return;
@@ -867,7 +933,7 @@ final class ComponentAddExtractor
 			$context->getMember(),
 			$receiver,
 			$name ?? [],
-			[],
+			$callee,
 			-1,
 			[],
 			null,

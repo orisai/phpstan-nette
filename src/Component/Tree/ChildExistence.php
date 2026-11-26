@@ -14,7 +14,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use function in_array;
 
 /**
- * @phpstan-type Partial array{0: Certainty::*, 1: list<string>, 2: Certainty::*|null, 3: bool, 4: string, 5: string, 6?: list<string>}
+ * @phpstan-type Partial array{0: Certainty::*, 1: list<string>, 2: Certainty::*|null, 3: bool, 4: string, 5: string, 6?: list<string>, 7?: true}
  * @phpstan-import-type PendingProfile from ComponentAdds
  */
 // Whether a read of a child path finds it on an object of a class after its constructor, as the component tree and the
@@ -119,6 +119,30 @@ final class ChildExistence
 		return $partial;
 	}
 
+	// The classes of the child at the path where the tree holds it on every path as objects the trace created, null
+	// otherwise; the files the answer was read from declared to the scope.
+
+	/**
+	 * @return non-empty-list<string>|null
+	 */
+	public function createdClasses(string $className, string $path, Scope $scope): ?array
+	{
+		$answer = $this->children->childOf($className, $path);
+		if ($answer === null || $answer->getPresence() !== Certainty::HAPPENS || !$answer->isCreated()) {
+			return null;
+		}
+
+		foreach ($answer->getReadFiles() as $file) {
+			if ($file !== $scope->getFile() && $scope instanceof DependencyTracker) {
+				$scope->trackValueDependency(ComponentTreeValueExtension::class, $file);
+			}
+		}
+
+		$classes = $answer->getClasses();
+
+		return $classes === [] ? null : $classes;
+	}
+
 	/**
 	 * @param Partial $partial
 	 */
@@ -137,7 +161,7 @@ final class ChildExistence
 	{
 		[$answered, $reasons, $closed, $open, $className, $path] = $partial;
 		if ($closed !== null && $adds !== null) {
-			$reasons = $adds->reasons($className, $path, $partial[6] ?? []);
+			$reasons = $adds->reasons($className, $path, $partial[6] ?? [], isset($partial[7]));
 			if ($reasons === []) {
 				$answered = $closed;
 				$open = $open && !$this->project;

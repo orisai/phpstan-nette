@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ChildRead;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
@@ -29,10 +30,8 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_merge;
-use function array_unshift;
 use function count;
 use function implode;
-use function in_array;
 use function sprintf;
 use function strtolower;
 use function substr;
@@ -117,7 +116,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		$read = self::read($node);
+		$read = ChildRead::of($node);
 		if ($read === null) {
 			return [];
 		}
@@ -366,7 +365,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	 */
 	private function classLevel(Expr $receiver, string $name, array $classes, Scope $scope): ?array
 	{
-		$prefix = self::pathFromThis($receiver, $scope);
+		$prefix = ChildRead::pathFromThis($receiver, $scope);
 		$asks = [];
 		if ($prefix !== null && $scope->isInClass()) {
 			$class = $scope->getClassReflection();
@@ -431,56 +430,6 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		return $classes;
-	}
-
-	/**
-	 * @return array{Expr, Expr, Expr|null}|null
-	 */
-	private static function read(Node $node): ?array
-	{
-		if ($node instanceof ArrayDimFetch) {
-			return $node->dim === null ? null : [$node->var, $node->dim, null];
-		}
-
-		if (
-			!$node instanceof MethodCall
-			|| !$node->name instanceof Identifier
-			|| $node->isPartialFunctionApplication()
-			|| !in_array(strtolower($node->name->toString()), ['getcomponent', 'offsetget'], true)
-		) {
-			return null;
-		}
-
-		$args = $node->getArgs();
-		if ($args === [] || $args[0]->unpack || $args[0]->name !== null || count($args) > 2) {
-			return null;
-		}
-
-		return [$node->var, $args[0]->value, $args[1]->value ?? null];
-	}
-
-	// The path of literal names a receiver reads from `$this` ('' for `$this` itself), or null.
-	private static function pathFromThis(Expr $receiver, Scope $scope): ?string
-	{
-		$segments = [];
-		while (true) {
-			if ($receiver instanceof Variable && $receiver->name === 'this') {
-				return implode('-', $segments);
-			}
-
-			$read = self::read($receiver);
-			if ($read === null || $read[2] !== null) {
-				return null;
-			}
-
-			$names = $scope->getType($read[1])->getConstantStrings();
-			if (count($names) !== 1) {
-				return null;
-			}
-
-			array_unshift($segments, $names[0]->getValue());
-			$receiver = $read[0];
-		}
 	}
 
 }

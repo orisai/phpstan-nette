@@ -55,6 +55,8 @@ final class InferenceKillSwitchRuleTest extends RuleTestCase
 			false,
 			self::getContainer()->getByType(ContainerModel::class),
 			self::getContainer()->getByType(ReflectionProvider::class),
+			self::getContainer()->getService('orisai.nette.component.childExistence'),
+			self::getContainer()->getService('orisai.nette.forms.tracedShapes'),
 		);
 		$this->analyse([__DIR__ . '/Fixtures/Rule/UnknownAccess.php'], []);
 	}

@@ -145,8 +145,20 @@ services:
 			guard: @orisai.nette.configurationGuard
 			enabled: @orisai.nette.configuration::get(forms.enabled)
 			model: @containerModel
+			existence: @orisai.nette.component.childExistence
+			shapes: @orisai.nette.forms.tracedShapes
 		tags:
 			- phpstan.rules.rule
+
+	# The reads of a form instance the analysis knows whose shape lacks the name, judged at the end of the run by what
+	# first-party code may add to that instance.
+	-
+		class: OriPhpstan\Nette\Forms\Rule\FormExistencePendingJudgement
+		arguments:
+			existence: @orisai.nette.component.childExistence
+		tags:
+			- orisai.nette.component.pendingJudgement
+		autowired: false
 
 	# The other half of the same question: where the absence rule stays silent because an isset()
 	# marked the access as an existence CHECK, the check's own answer may still be constant.

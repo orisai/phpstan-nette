@@ -25,6 +25,8 @@ final class ChildAnswer
 	/** @var list<string> */
 	private array $instanceClasses;
 
+	private bool $created;
+
 	/**
 	 * @param list<string> $classes
 	 * @param Certainty::* $presence
@@ -39,7 +41,8 @@ final class ChildAnswer
 		array $openReasons,
 		array $readFiles = [],
 		?string $presenceIfClosed = null,
-		array $instanceClasses = []
+		array $instanceClasses = [],
+		bool $created = false
 	)
 	{
 		$this->classes = $classes;
@@ -48,6 +51,7 @@ final class ChildAnswer
 		$this->readFiles = $readFiles;
 		$this->presenceIfClosed = $presenceIfClosed;
 		$this->instanceClasses = $instanceClasses;
+		$this->created = $created;
 	}
 
 	// The classes the child may be; empty when the trace knows none.
@@ -108,6 +112,13 @@ final class ChildAnswer
 	public function getInstanceClasses(): array
 	{
 		return $this->instanceClasses;
+	}
+
+	// Whether every object the child may be is one the trace created with `new`, so that its classes are exact: no
+	// subclass's factory reaches it.
+	public function isCreated(): bool
+	{
+		return $this->created;
 	}
 
 }
