@@ -36,6 +36,14 @@ final class CountingFormShapes implements FormShapes
 	}
 
 	/**
+	 * @return non-empty-list<string>|null
+	 */
+	public function handlerFactories(string $class, string $method): ?array
+	{
+		return $this->traced->handlerFactories($class, $method);
+	}
+
+	/**
 	 * @return array<string, int>
 	 */
 	public function getAsked(): array

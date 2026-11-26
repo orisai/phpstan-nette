@@ -4,9 +4,11 @@ namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\Forms\Container as NetteContainer;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ChildRead;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
+use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\ValuesOrigin;
@@ -14,6 +16,7 @@ use OriPhpstan\Nette\Forms\Shape\ComponentPathWalk;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesObjectShapeType;
@@ -26,7 +29,9 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
@@ -55,17 +60,25 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 
 	private ReflectionProvider $reflectionProvider;
 
+	private ChildExistence $existence;
+
+	private FormShapes $shapes;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		bool $enabled,
 		ContainerModel $model,
-		ReflectionProvider $reflectionProvider
+		ReflectionProvider $reflectionProvider,
+		ChildExistence $existence,
+		FormShapes $shapes
 	)
 	{
 		$guard->validate();
 		$this->enabled = $enabled;
 		$this->model = $model;
 		$this->reflectionProvider = $reflectionProvider;
+		$this->existence = $existence;
+		$this->shapes = $shapes;
 	}
 
 	public function getNodeType(): string
@@ -159,7 +172,15 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 
 		$shape = $this->componentShape($node->var, $node, $base, $scope);
 
-		return $shape === null ? [] : $this->classify($shape, $strings[0]->getValue(), $node, false, $scope);
+		return $shape === null ? [] : $this->classify(
+			$shape,
+			$strings[0]->getValue(),
+			$node,
+			false,
+			$scope,
+			null,
+			$this->instances($node->var, $node, $base, $scope),
+		);
 	}
 
 	// The shape of a form or container read by name: its carrier, or the shape the analysis resolves for a receiver
@@ -278,7 +299,15 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 
 		$shape = $this->componentShape($node->var, $node, $base, $scope);
 
-		return $shape === null ? [] : $this->classify($shape, $name, $node, false, $scope);
+		return $shape === null ? [] : $this->classify(
+			$shape,
+			$name,
+			$node,
+			false,
+			$scope,
+			null,
+			$this->instances($node->var, $node, $base, $scope),
+		);
 	}
 
 	/**
@@ -295,6 +324,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	 * @param string|null $displayName the name to put in the reported message, when it differs from
 	 * $name (the lookup key) - a separator path reports the FULL name the user wrote (e.g.
 	 * 'rep-addNode'), not just the segment the lookup actually failed on
+	 * @param non-empty-list<array{string, string, non-empty-list<string>, bool}>|null $instance
 	 * @return list<IdentifierRuleError>
 	 */
 	private function classify(
@@ -303,7 +333,8 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		Expr $node,
 		bool $isValues,
 		Scope $scope,
-		?string $displayName = null
+		?string $displayName = null,
+		?array $instance = null
 	): array
 	{
 		$displayName ??= $name;
@@ -312,12 +343,22 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			return $this->classifyLeaf($shape, $name, $node, true, $displayName, $scope);
 		}
 
-		return $this->classifyPath($shape, ComponentPath::split($name), $node, $displayName, $scope);
+		$segments = ComponentPath::split($name);
+
+		return $this->classifyPath(
+			$shape,
+			$segments,
+			$node,
+			$displayName,
+			$scope,
+			count($segments) === 1 ? $instance : null,
+		);
 	}
 
 	/**
 	 * One name looked up in one shape, with no path semantics left in it.
 	 *
+	 * @param non-empty-list<array{string, string, non-empty-list<string>, bool}>|null $instance
 	 * @return list<IdentifierRuleError>
 	 */
 	private function classifyLeaf(
@@ -326,7 +367,8 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		Expr $node,
 		bool $isValues,
 		string $displayName,
-		Scope $scope
+		Scope $scope,
+		?array $instance = null
 	): array
 	{
 		$slots = $shape->getSlots();
@@ -393,6 +435,12 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			return [];
 		}
 
+		if ($instance !== null && self::openOnlyOutside($shape)) {
+			$this->pend($instance, $name, $node, $caught, $scope);
+
+			return [];
+		}
+
 		if ($shape->getUnknown()->hasUnknown() || $shape->getUnknown()->hasNameUnknown()) {
 			return $caught ? [] : [
 				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
@@ -434,6 +482,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	 * reflection to prove a control class is not itself an IContainer.
 	 *
 	 * @param non-empty-list<string> $segments
+	 * @param non-empty-list<array{string, string, non-empty-list<string>, bool}>|null $instance
 	 * @return list<IdentifierRuleError>
 	 */
 	private function classifyPath(
@@ -441,7 +490,8 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		array $segments,
 		Expr $node,
 		string $displayName,
-		Scope $scope
+		Scope $scope,
+		?array $instance = null
 	): array
 	{
 		$walk = ShapePath::walk($shape, $segments);
@@ -467,7 +517,15 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			$walk->isLeaf()
 			|| $walk->getOutcome() === ComponentPathWalk::OUTCOME_MISSING
 		) {
-			return $this->classifyLeaf($walk->getShape(), $walk->getSegment(), $node, false, $displayName, $scope);
+			return $this->classifyLeaf(
+				$walk->getShape(),
+				$walk->getSegment(),
+				$node,
+				false,
+				$displayName,
+				$scope,
+				$walk->isLeaf() ? $instance : null,
+			);
 		}
 
 		return [];
@@ -501,6 +559,113 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		}
 
 		return $this->classifyPath($ownShape, $segments, $node, $displayName, $scope);
+	}
+
+	// The form instances a read may be on, where the analysis knows them: the path of literal names the class reads it
+	// at from `$this`, or the forms the createComponent<Name>() factories of the class append a handler to, read on the
+	// handler's first parameter unwritten before the read; each the class, the path and the classes of the form.
+
+	/**
+	 * @return non-empty-list<array{string, string, non-empty-list<string>, bool}>|null
+	 */
+	private function instances(Expr $receiver, Expr $read, Type $base, Scope $scope): ?array
+	{
+		$classes = $base->getObjectClassNames();
+		if (!$scope->isInClass() || $scope->getClassReflection()->isAnonymous() || $classes === []) {
+			return null;
+		}
+
+		$owner = $scope->getClassReflection()->getName();
+		$path = ChildRead::pathFromThis($receiver, $scope);
+		if ($path !== null) {
+			return $path === '' ? null : [$this->instance($owner, $path, $classes, $scope)];
+		}
+
+		$function = $scope->getFunction();
+		if (
+			!$receiver instanceof Variable
+			|| !is_string($receiver->name)
+			|| $function === null
+			|| $scope->isInAnonymousFunction()
+			|| !$function instanceof MethodReflection
+			|| ($function->getVariants()[0]->getParameters()[0] ?? null) === null
+			|| $function->getVariants()[0]->getParameters()[0]->getName() !== $receiver->name
+			|| ValuesOrigin::lastAssignBefore($this->model, $receiver, $read, $scope) !== null
+		) {
+			return null;
+		}
+
+		$factories = $this->shapes->handlerFactories($owner, $function->getName());
+		if ($factories === null) {
+			return null;
+		}
+
+		$instances = [];
+		foreach ($factories as $factory) {
+			$instances[] = $this->instance($owner, $factory, $classes, $scope);
+		}
+
+		return $instances;
+	}
+
+	// The classes of the object the tree holds at the path where the trace created it, so that they are exact, else
+	// those the read's type names.
+
+	/**
+	 * @param non-empty-list<string> $classes
+	 * @return array{string, string, non-empty-list<string>, bool}
+	 */
+	private function instance(string $owner, string $path, array $classes, Scope $scope): array
+	{
+		$created = $this->existence->createdClasses($owner, $path, $scope);
+
+		return [$owner, $path, $created ?? $classes, $created !== null];
+	}
+
+	// A shape open only because code outside the method building it mutates the form in a way the shape's fold cannot
+	// read: the adds of first-party code to the instance decide, at the end of the run. A closed shape keeps its answer.
+	private static function openOnlyOutside(FormShape $shape): bool
+	{
+		$reasons = array_merge($shape->getUnknown()->getReasons(), $shape->getUnknown()->getNameReasons());
+		foreach ($reasons as $reason) {
+			if ($reason !== UnknownReason::EXTERNAL_MUTATION_UNMODELLED) {
+				return false;
+			}
+		}
+
+		return $reasons !== [];
+	}
+
+	/**
+	 * @param non-empty-list<array{string, string, non-empty-list<string>, bool}> $instances
+	 */
+	private function pend(array $instances, string $name, Expr $node, bool $caught, Scope $scope): void
+	{
+		if (!$scope instanceof CollectedDataEmitter) {
+			return;
+		}
+
+		$partials = [];
+		foreach ($instances as [$owner, $path, $classes, $created]) {
+			$this->existence->profile($owner, $scope);
+			foreach ($classes as $class) {
+				$this->existence->profile($class, $scope);
+			}
+
+			$partial = [Certainty::MAYBE, [], Certainty::NEVER, false, $owner, $path . '-' . $name, $classes];
+			if ($created) {
+				$partial[7] = true;
+			}
+
+			$partials[] = $partial;
+		}
+
+		$scope->emitCollectedData(FormPendingExistenceCollector::class, [
+			$caught ? FormExistencePendingJudgement::CAUGHT_READ : FormExistencePendingJudgement::READ,
+			$name,
+			$node->getStartLine(),
+			$partials,
+		]);
 	}
 
 	private function guarded(Expr $receiver, Expr $nameExpr, Expr $read, Scope $scope): bool

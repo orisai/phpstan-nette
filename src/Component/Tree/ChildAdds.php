@@ -12,6 +12,6 @@ interface ChildAdds
 	 * @param list<string> $instanceClasses
 	 * @return list<string>
 	 */
-	public function reasons(string $className, string $name, array $instanceClasses = []): array;
+	public function reasons(string $className, string $name, array $instanceClasses = [], bool $created = false): array;
 
 }

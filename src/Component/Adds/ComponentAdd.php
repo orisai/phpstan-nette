@@ -7,7 +7,8 @@ namespace OriPhpstan\Nette\Component\Adds;
  */
 // One first-party site that may add a child to a container (ADD: the receiver's origins and the name, none when it is
 // not a literal or a class constant), or that hands a value that may be an object to a call (HAND: the argument's
-// origins, the callee, the argument's position or name, and for a constructor the names the call's arguments spell). An
+// origins, the callee, the argument's position or name, and for a constructor the names the call's arguments spell; an
+// ADD's callee is the method of an `add*()` call, FORMS_ADD first). An
 // add's value is the classes a `new` written there creates, none when it may be anything else.
 final class ComponentAdd
 {
@@ -15,6 +16,9 @@ final class ComponentAdd
 	public const ADD = 'add';
 
 	public const HAND = 'hand';
+
+	// The callee of an ADD that is an `add*()` call, which adds only to a form container.
+	public const FORMS_ADD = 'forms';
 
 	public const UNPACKED = -2;
 

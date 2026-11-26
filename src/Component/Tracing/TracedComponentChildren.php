@@ -153,6 +153,7 @@ final class TracedComponentChildren implements ComponentChildren
 		$classes = [];
 		$instance = [];
 		$instanceClosed = true;
+		$created = true;
 		foreach ($segments as $index => $segment) {
 			$last = $index === count($segments) - 1;
 			$next = [];
@@ -168,6 +169,7 @@ final class TracedComponentChildren implements ComponentChildren
 				}
 
 				if (!$tree->tracks($parent)) {
+					$created = false;
 					$inner = $this->childOf($parentClass, implode('-', array_slice($segments, $index)));
 					if ($inner === null) {
 						return new ChildAnswer(
@@ -205,6 +207,7 @@ final class TracedComponentChildren implements ComponentChildren
 					}
 				}
 
+				$created = $created && !$unknown;
 				$declared = $unknown ? $this->declaredClasses($parentClass, $segment, $files) : [];
 				$child = ComponentTree::childId($parent, $segment);
 				foreach ($child === null ? [] : $declared as $declaredClass) {
@@ -249,7 +252,15 @@ final class TracedComponentChildren implements ComponentChildren
 			);
 		}
 
-		return new ChildAnswer(self::sorted($classes), $presence, $reasons, $this->firstParty($files), $closed);
+		return new ChildAnswer(
+			self::sorted($classes),
+			$presence,
+			$reasons,
+			$this->firstParty($files),
+			$closed,
+			[],
+			$created && $classes !== [],
+		);
 	}
 
 	/**

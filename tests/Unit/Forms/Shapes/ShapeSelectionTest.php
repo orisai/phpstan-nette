@@ -54,6 +54,14 @@ final class ShapeSelectionTest extends PHPStanTestCase
 				return new ShapeAnswer(null, [], []);
 			}
 
+			/**
+			 * @return non-empty-list<string>|null
+			 */
+			public function handlerFactories(string $class, string $method): ?array
+			{
+				return null;
+			}
+
 		};
 		$recorder = new DependencyRecorder();
 		$selection = new ShapeSelection(true, $traced, self::createReflectionProvider(), $recorder);

@@ -22,6 +22,8 @@ final class InferenceAliasedFormRuleTest extends InferenceRuleTest
 			true,
 			self::getContainer()->getByType(ContainerModel::class),
 			self::getContainer()->getByType(ReflectionProvider::class),
+			self::getContainer()->getService('orisai.nette.component.childExistence'),
+			self::getContainer()->getService('orisai.nette.forms.tracedShapes'),
 		);
 	}
 

@@ -12,4 +12,12 @@ interface FormShapes
 
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer;
 
+	// The components whose createComponent<Name>() factories of the class append the method to an event, null where a
+	// method that is no such factory appends it or none does.
+
+	/**
+	 * @return non-empty-list<string>|null
+	 */
+	public function handlerFactories(string $class, string $method): ?array;
+
 }

@@ -100,6 +100,9 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, ShapeAnswer> */
 	private array $answers = [];
 
+	/** @var array<string, array{non-empty-list<string>|null}> */
+	private array $factories = [];
+
 	/** @var array<string, true> */
 	private array $resolving = [];
 
@@ -149,6 +152,41 @@ final class TracedFormShapes implements FormShapes
 			"handler\0" . $class . "\0" . $method . "\0" . $index,
 			fn (): array => $this->computeHandler($class, $method, $index),
 		);
+	}
+
+	public function handlerFactories(string $class, string $method): ?array
+	{
+		return ($this->factories[$class . "\0" . $method] ??= [$this->computeFactories($class, $method)])[0];
+	}
+
+	/**
+	 * @return non-empty-list<string>|null
+	 */
+	private function computeFactories(string $class, string $method): ?array
+	{
+		if (!$this->reflectionProvider->hasClass($class)) {
+			return null;
+		}
+
+		$reflection = $this->reflectionProvider->getClass($class);
+		if ($reflection->isAbstract() || !$reflection->is(IContainer::class)) {
+			return null;
+		}
+
+		$factories = [];
+		foreach ($this->registering($reflection, $method) as $registering) {
+			$factory = lcfirst(substr($registering->getName(), 15));
+			if (
+				strncmp($registering->getName(), 'createComponent', 15) !== 0
+				|| !ComponentPath::isValidSegment($factory)
+			) {
+				return null;
+			}
+
+			$factories[] = $factory;
+		}
+
+		return $factories === [] ? null : $factories;
 	}
 
 	/**

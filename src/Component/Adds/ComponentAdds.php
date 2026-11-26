@@ -99,6 +99,8 @@ final class ComponentAdds implements ChildAdds
 
 	private const NETTE_FORM = 'Nette\Application\UI\Form';
 
+	private const FORMS_CONTAINER = 'Nette\Forms\Container';
+
 	private const MAX_REASONS = 3;
 
 	private const LIBRARY = 'OriPhpstan\\Nette\\';
@@ -1077,7 +1079,7 @@ final class ComponentAdds implements ChildAdds
 	 * @param list<string> $instanceClasses
 	 * @return list<string>
 	 */
-	public function reasons(string $className, string $name, array $instanceClasses = []): array
+	public function reasons(string $className, string $name, array $instanceClasses = [], bool $created = false): array
 	{
 		if ($instanceClasses === []) {
 			return $this->answer($className, $name, null)[0];
@@ -1087,7 +1089,7 @@ final class ComponentAdds implements ChildAdds
 		$instance = [$className, substr($name, 0, $at)];
 		$reasons = [];
 		foreach ($instanceClasses as $instanceClass) {
-			foreach ($this->answer($instanceClass, substr($name, $at + 1), $instance)[0] as $reason) {
+			foreach ($this->answer($instanceClass, substr($name, $at + 1), $instance, $created)[0] as $reason) {
 				if (!in_array($reason, $reasons, true)) {
 					$reasons[] = $reason;
 				}
@@ -1114,9 +1116,10 @@ final class ComponentAdds implements ChildAdds
 	 * @param array{string, string}|null $instance
 	 * @return array{list<string>, string}
 	 */
-	private function answer(string $className, string $name, ?array $instance): array
+	private function answer(string $className, string $name, ?array $instance, bool $created = false): array
 	{
-		$key = self::key($className, $name) . ($instance === null ? '' : "\0" . $instance[0] . "\0" . $instance[1]);
+		$key = self::key($className, $name) . ($instance === null ? '' : "\0" . $instance[0] . "\0" . $instance[1])
+			. ($created ? "\0created" : '');
 		if (isset($this->answers[$key])) {
 			return $this->answers[$key];
 		}
@@ -1128,7 +1131,13 @@ final class ComponentAdds implements ChildAdds
 			}
 		} else {
 			// Every reason of the class once, then those of the facts that may act on the instance.
-			$all = $this->every[self::key($className, $name)] ??= $this->collect($className, $name, null, null);
+			$all = $this->every[self::key($className, $name) . ($created ? "\0created" : '')] ??= $this->collect(
+				$className,
+				$name,
+				null,
+				null,
+				$created,
+			);
 			foreach ($all as [$reason, $add]) {
 				if (
 					!in_array($reason, $reasons, true)
@@ -1210,11 +1219,17 @@ final class ComponentAdds implements ChildAdds
 	 * @param array{string, string}|null $instance
 	 * @return list<array{string, ComponentAdd|null}>
 	 */
-	private function collect(string $className, string $name, ?int $limit, ?array $instance): array
+	private function collect(
+		string $className,
+		string $name,
+		?int $limit,
+		?array $instance,
+		bool $created = false
+	): array
 	{
 		$pending = $this->local ? null : $this->source->pendingProfile($className);
 		if ($pending !== null) {
-			return $this->collectResolved($className, $pending, $name, $limit, $instance);
+			return $this->collectResolved($className, $pending, $name, $limit, $instance, $created);
 		}
 
 		$this->reflecting();
@@ -1238,7 +1253,7 @@ final class ComponentAdds implements ChildAdds
 			}
 		}
 
-		foreach ($this->subclassReasons($class, $name) as $reason) {
+		foreach ($created ? [] : $this->subclassReasons($class, $name) as $reason) {
 			$reasons[] = $reason;
 			$found[] = [$reason, null];
 		}
@@ -1310,7 +1325,8 @@ final class ComponentAdds implements ChildAdds
 		array $pending,
 		string $name,
 		?int $limit,
-		?array $instance
+		?array $instance,
+		bool $created
 	): array
 	{
 		[$profile, $known, $ancestors] = $pending;
@@ -1328,7 +1344,7 @@ final class ComponentAdds implements ChildAdds
 		$factory = ContainerLazyRead::factoryMethodFor($name);
 		$this->candidates ??= $this->source->subclassCandidates();
 		$class = null;
-		foreach ($this->candidates as [$subclassName, $subclass]) {
+		foreach ($created ? [] : $this->candidates as [$subclassName, $subclass]) {
 			if ($subclass === null) {
 				$this->reflecting();
 				$class ??= $this->reflected($className);
@@ -1590,6 +1606,11 @@ final class ComponentAdds implements ChildAdds
 		$owner = $add->getClass();
 		if (
 			($added !== null && $added !== $name)
+			|| (
+				self::addsToForm($add)
+				&& $profile[0] !== self::FORMS_CONTAINER
+				&& !in_array(strtolower(self::FORMS_CONTAINER), $profile[2], true)
+			)
 			|| (
 				$resolved[4]
 				&& $owner !== null
@@ -2195,6 +2216,7 @@ final class ComponentAdds implements ChildAdds
 		$added = $this->nameOf($add->getName(), $add->getClass());
 		if (
 			($added !== null && $added !== $name)
+			|| (self::addsToForm($add) && !$class->is(self::FORMS_CONTAINER))
 			|| $this->constructs($add, $class)
 			|| !$this->mayBe($this->valueOf($index, $at, $add, $value, $any), $object)
 		) {
@@ -2214,6 +2236,12 @@ final class ComponentAdds implements ChildAdds
 		return $added === null
 			? sprintf('%s adds a child under a name that is not a literal', $this->who($add))
 			: sprintf('%s adds it', $this->who($add));
+	}
+
+	// An `add*()` call adds only where its receiver is a form container.
+	private static function addsToForm(ComponentAdd $add): bool
+	{
+		return ($add->getCallee()[0] ?? null) === ComponentAdd::FORMS_ADD;
 	}
 
 	// An add writing what a `new` creates writes a component only where one of the classes is one; a class the analysis

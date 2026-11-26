@@ -240,8 +240,14 @@ final class LayeringTest
 			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
 			->shouldNotDependOn()
 			->classes(...self::areas('Component\Tree'))
+			->excluding(
+				Selector::classname(self::ROOT . '\Component\Tree\ChildExistence'),
+				Selector::classname(self::ROOT . '\Component\Tree\ChildAdds'),
+				Selector::classname(self::ROOT . '\Component\Tree\PendingJudgement'),
+			)
 			->because(
-				'a read of a child is typed by the component area; forms narrow their own carrier through Component\Type',
+				'a read of a child is typed by the component area; forms narrow their own carrier through Component\Type'
+				. ' and judge a read of a form instance only through the existence judgement',
 			);
 	}
 

@@ -31,4 +31,12 @@ final class IndexedShapesOnly implements FormShapes
 		return new ShapeAnswer(null, [], []);
 	}
 
+	/**
+	 * @return non-empty-list<string>|null
+	 */
+	public function handlerFactories(string $class, string $method): ?array
+	{
+		return null;
+	}
+
 }
