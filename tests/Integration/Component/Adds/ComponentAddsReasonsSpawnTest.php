@@ -401,6 +401,67 @@ PHP;
 		}
 	}
 
+	// A call of a value hands only its arguments, each judged by its own type whatever the callable's declared signature:
+	// a form container and a form control are classes no presenter can be, while the parent of a form control is the
+	// `IContainer` `getParent()` declares, which a presenter can be. Both tiers.
+	public function testACallOfACallableHandsItsArgumentsByTheirTypes(): void
+	{
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/CallbackPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class CallbackPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['outside']->getName();
+	}
+
+}
+
+PHP);
+		$holder = static fn (string $arguments): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class CallbackHolder
+{
+
+	/**
+	 * @param callable(Nette\\Forms\\Container, Nette\\ComponentModel\\IContainer): void \$callback
+	 */
+	public function hand(callable \$callback, Nette\\Forms\\Controls\\SubmitButton \$button, Nette\\Forms\\Container \$container): void
+	{
+		\$parent = \$button->getParent();
+		assert(\$parent !== null);
+		\$callback({$arguments});
+	}
+
+}
+
+PHP;
+		$certain = "CallbackPresenter.php:8 Component 'outside' does not exist on CallbackPresenter. | No path holds it"
+			. ' here, and CallbackPresenter declares no createComponentOutside().';
+		$possibly = "CallbackPresenter.php:8 Component 'outside' may not exist on CallbackPresenter. | The container may"
+			. ' hold children the analysis does not name: CallbackHolder::hand() hands it to a call the analysis cannot'
+			. " resolve, which the analysis does not read. Check isset(\$container['outside']) before reading it.";
+		foreach ([['$container, $button', $certain], ['$container, $parent', $possibly]] as [$arguments, $expected]) {
+			$this->project->write('src/CallbackHolder.php', $holder($arguments));
+			foreach ([[], [$this->project->path('src/CallbackPresenter.php')]] as $only) {
+				self::assertSame([$expected], $this->findings($only), $arguments);
+			}
+		}
+	}
+
 	// A child of a form container is a form part, never an application component that is no form part (ruling
 	// 2026-11-26): handing one to unread code is no reason for a control, while a child of a control is. Both tiers.
 	public function testAChildOfAFormIsAFormPart(): void

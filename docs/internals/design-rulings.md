@@ -580,6 +580,15 @@ The owner's answers of 2026-11-26 on what the previous round built.
 - **A closure's by-value captured variable takes the creating body's origins** (owner: "Keep it"), as built.
 - **Typing compiled-template facts that read no extracted variable waits for the call index** (owner: "As you say, with
   index").
+- **A call of a typed callable hands its arguments by their own types** (owner, on the reason `$callback($replicator,
+  $parent)`: "Is it not strictly typed? Aka Closure(Replicator, FormContainer). That would rule out Presenter for most
+  callbacks"). What follows from the rulings is built: a call of a value hands only its arguments, and an argument
+  typed as a form container, a replicator or a form control relates to no presenter or application control by its
+  class, in both tiers. The callable's declared signature does not narrow what the callee takes. On the consumer
+  application the signature is `callable(Kdyby\Replicator\Container, Nette\ComponentModel\IContainer): void|null`, the
+  replicator is excluded by its type, and the reason left is `$parent`, the `?IContainer` `getParent()` of a
+  `SubmitButton` declares; whether the parent of a form control is a form part is open for the owner
+  ([follow-ups](follow-ups.md#component-tree)).
 
 ## Compatibility
 
