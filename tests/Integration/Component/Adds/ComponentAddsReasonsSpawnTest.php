@@ -311,6 +311,96 @@ PHP;
 		}
 	}
 
+	// A known subclass overriding the fluent method not to return `$this` breaks the mark for a call on the base type
+	// (ruling 2026-11-26), one returning `$this` keeps it; without the subclass the assumption stands (the test above).
+	// Both tiers.
+	public function testAKnownOverrideNotReturningThisBreaksTheFluentMark(): void
+	{
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/FluentPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FluentPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['outside']->getName();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/FluentWidget.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+class FluentWidget extends Nette\Application\UI\Control
+{
+
+	public function tagged(): Nette\Application\UI\Control
+	{
+		return $this;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/FluentHolder.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FluentHolder extends Nette\Application\UI\Control
+{
+
+	protected function createComponentWidget(): FluentWidget
+	{
+		return new FluentWidget();
+	}
+
+	public function hand(): void
+	{
+		(new Tests\OriPhpstan\Nette\Doubles\Component\Adds\VendorSheet())->setValue($this['widget']->tagged());
+	}
+
+}
+
+PHP);
+		$override = static fn (string $returned): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class CopyingWidget extends FluentWidget
+{
+
+	public function tagged(): Nette\\Application\\UI\\Control
+	{
+		return {$returned};
+	}
+
+}
+
+PHP;
+		$certain = "FluentPresenter.php:8 Component 'outside' does not exist on FluentPresenter. | No path holds it here,"
+			. ' and FluentPresenter declares no createComponentOutside().';
+		$possibly = "FluentPresenter.php:8 Component 'outside' may not exist on FluentPresenter. | The container may"
+			. ' hold children the analysis does not name: FluentHolder::hand() hands it to'
+			. ' Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet::setValue(), which the analysis does not read.'
+			. " Check isset(\$container['outside']) before reading it.";
+		foreach ([['clone $this', $possibly], ['$this', $certain]] as [$returned, $expected]) {
+			$this->project->write('src/CopyingWidget.php', $override($returned));
+			foreach ([[], [$this->project->path('src/FluentPresenter.php')]] as $only) {
+				self::assertSame([$expected], $this->findings($only), $returned);
+			}
+		}
+	}
+
 	// A child of a form container is a form part, never an application component that is no form part (ruling
 	// 2026-11-26): handing one to unread code is no reason for a control, while a child of a control is. Both tiers.
 	public function testAChildOfAFormIsAFormPart(): void

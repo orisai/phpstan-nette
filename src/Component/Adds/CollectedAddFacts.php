@@ -9,12 +9,15 @@ use function strtolower;
 
 /**
  * @phpstan-type TraitResolutions array<string, array<string, Resolved>>
+ * @phpstan-type Subclasses array<string, SubclassProfile>
+ * @phpstan-type Fluent array<string, FluentOverrides>
  * @phpstan-import-type Declaration from DeclaredHierarchy
  * @phpstan-import-type Profile from ClassProfiles
  * @phpstan-import-type Resolved from ComponentAdds
  * @phpstan-import-type MethodSummary from ComponentAdds
  * @phpstan-import-type PendingProfile from ComponentAdds
  * @phpstan-import-type SubclassProfile from ComponentAdds
+ * @phpstan-import-type FluentOverrides from ComponentAdds
  */
 // The facts of the files the run analysed as their workers collected them, typed, and those of every other first-party
 // file from the syntactic index, read on demand.
@@ -31,6 +34,9 @@ final class CollectedAddFacts implements AddFacts
 
 	/** @var array<string, array<string, SubclassProfile>> */
 	private array $subclasses = [];
+
+	/** @var array<string, array<string, FluentOverrides>> */
+	private array $fluent = [];
 
 	/** @var array<string, array<string, list<Resolved>>> */
 	private array $traitResolutions = [];
@@ -64,7 +70,7 @@ final class CollectedAddFacts implements AddFacts
 			}
 
 			[$facts, $declarations, $sites, $packed] = $data[0];
-			/** @var array{list<Resolved|null>, array<string, Profile>, array<string, SubclassProfile>, 3?: TraitResolutions} $unpacked */
+			/** @var array{list<Resolved|null>, array<string, Profile>, Subclasses, 3?: TraitResolutions, 4?: Fluent} $unpacked */
 			$unpacked = Packed::unpack($packed);
 			[$resolved, $profiles, $subclasses] = $unpacked;
 			foreach ($unpacked[3] ?? [] as $traitFile => $traitFacts) {
@@ -76,6 +82,7 @@ final class CollectedAddFacts implements AddFacts
 			$this->collected[$file] = [$facts, TypedAddsCollector::decodeDeclarations($declarations), $sites];
 			$this->resolved[$file] = $resolved;
 			$this->subclasses[$file] = $subclasses;
+			$this->fluent[$file] = $unpacked[4] ?? [];
 			foreach ($profiles as $class => $profile) {
 				$this->profiles[$class] ??= $profile;
 			}
@@ -154,6 +161,27 @@ final class CollectedAddFacts implements AddFacts
 		}
 
 		return $candidates;
+	}
+
+	public function fluentOverrides(): array
+	{
+		$overrides = [];
+		foreach ($this->entries() as $file => [, $declarations]) {
+			$collected = isset($this->collected[$file]);
+			foreach ($declarations as [$kind, $name]) {
+				if ($kind !== DeclaredHierarchy::CLASS_) {
+					continue;
+				}
+
+				if (!$collected) {
+					$overrides[] = [$name, null];
+				} elseif (isset($this->fluent[$file][$name])) {
+					$overrides[] = [$name, $this->fluent[$file][$name]];
+				}
+			}
+		}
+
+		return $overrides;
 	}
 
 	public function declarations(): array
