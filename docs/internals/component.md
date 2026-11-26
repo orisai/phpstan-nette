@@ -619,6 +619,16 @@ run of the reading file alone stays possible (`ComponentAddsInstancesSpawnTest`)
 another file changes that file's collected data, which the end of the run judges anew without analysing the reading
 file again (`ComponentAddsInvalidationTest::testACallOfAMethodNothingCalledOpensTheReadAndItsRemovalClosesIt`).
 
+**Cost** (2026-11-26, a generated application of N presenters each reading five names of three children — a
+generated factory's, a factory's `new`, one a service fills through a chain of five helper methods — with a signal
+adding to one child and a private helper filling another, 16 workers, interleaved, load 1.3–2.2). The nested reads,
+which were certain from the tree before, are now pending: N = 60, 900 reads, cold 2.36–2.40 s before and 2.40–2.55 s
+after, warm 1.02–1.04 s and 1.19–1.21 s, result cache 2.9 MB and 3.1 MB; N = 150, 2,250 reads, cold 2.40–2.42 s and
+2.62–2.71 s, warm 1.08–1.10 s and 1.31–1.35 s, main process 184 MB and 216 MB warm. The 120 and 300 reads that became
+possible are exactly the children the signal and the helper add to. A judgement of an instance filters the reasons of
+its class, computed once per class and name, and the instances a method's calls hand are joined once per method and
+position: judging each instance from the facts again took 10.2 s cold at N = 60.
+
 **Not built.** A read through a variable holding the child (`$grid = $this['grid']; $grid['x']`) is judged per class,
 every instance's adds counting. The trace does not enumerate an interface's first-party implementations: a child handed
 to `$this->decorator->decorate($grid)` is open for that child ("the container is handed to code the trace does not

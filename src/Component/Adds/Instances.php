@@ -3,9 +3,11 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
+use function array_keys;
 use function count;
 use function explode;
 use function in_array;
+use function spl_object_id;
 use function strncmp;
 use function strpos;
 use function strtolower;
@@ -49,6 +51,18 @@ final class Instances
 
 	/** @var array<string, bool> */
 	private array $called = [];
+
+	/** @var array<string, bool> */
+	private array $tokensElsewhere = [];
+
+	/** @var array<int, list<string>> */
+	private array $tokens = [];
+
+	/** @var array<string, list<string>> */
+	private array $handed = [];
+
+	/** @var array<int, bool> */
+	private array $happening = [];
 
 	/**
 	 * @param array<string, true> $named
@@ -134,14 +148,19 @@ final class Instances
 			return true;
 		}
 
+		$id = spl_object_id($add);
+		if (isset($this->happening[$id])) {
+			return $this->happening[$id];
+		}
+
 		$key = ComponentAddExtractor::key($add->getClass(), $add->getMember());
 		if ($key === '') {
-			return true;
+			return $this->happening[$id] = true;
 		}
 
 		[$class, $method] = explode('::', $key, 2);
 
-		return !$this->eligible($class, $method) || $this->isCalled($class, $method, true);
+		return $this->happening[$id] = !$this->eligible($class, $method) || $this->isCalled($class, $method, true);
 	}
 
 	// Whether every object the fact may act on is another than the child at the path of an object of the root class:
@@ -157,7 +176,7 @@ final class Instances
 			return false;
 		}
 
-		$tokens = self::tokensOf($add);
+		$tokens = $this->tokens[spl_object_id($add)] ??= self::tokensOf($add);
 		if ($tokens === []) {
 			return false;
 		}
@@ -175,6 +194,16 @@ final class Instances
 	 * @param list<string> $rootAncestors
 	 */
 	private function tokenElsewhere(string $token, string $prefix, array $rootAncestors, int $depth): bool
+	{
+		$key = $token . "\0" . $prefix . "\0" . $rootAncestors[0] . "\0" . $depth;
+
+		return $this->tokensElsewhere[$key] ??= $this->computeTokenElsewhere($token, $prefix, $rootAncestors, $depth);
+	}
+
+	/**
+	 * @param list<string> $rootAncestors
+	 */
+	private function computeTokenElsewhere(string $token, string $prefix, array $rootAncestors, int $depth): bool
 	{
 		$parts = explode(' ', $token);
 		switch ($parts[0]) {
@@ -202,16 +231,9 @@ final class Instances
 					return false;
 				}
 
-				$position = (int) $parts[2];
-				foreach ($this->hands[$method] ?? [] as [$caller, $at, $handed, $onThis]) {
-					if (($at !== $position && $at !== -1) || ($onThis && !$this->classesRelated($caller, $class))) {
-						continue;
-					}
-
-					foreach ($handed as $inner) {
-						if (!$this->tokenElsewhere($inner, $prefix, $rootAncestors, $depth + 1)) {
-							return false;
-						}
+				foreach ($this->handedTo($class, $method, (int) $parts[2]) as $inner) {
+					if (!$this->tokenElsewhere($inner, $prefix, $rootAncestors, $depth + 1)) {
+						return false;
 					}
 				}
 
@@ -219,6 +241,33 @@ final class Instances
 			default:
 				return false;
 		}
+	}
+
+	// The instances the calls of a method hand it at a position, every call on another receiver and those on `$this` of
+	// a related class.
+
+	/**
+	 * @return list<string>
+	 */
+	private function handedTo(string $class, string $method, int $position): array
+	{
+		$key = $class . '::' . $method . "\0" . $position;
+		if (isset($this->handed[$key])) {
+			return $this->handed[$key];
+		}
+
+		$tokens = [];
+		foreach ($this->hands[$method] ?? [] as [$caller, $at, $handed, $onThis]) {
+			if (($at !== $position && $at !== -1) || ($onThis && !$this->classesRelated($caller, $class))) {
+				continue;
+			}
+
+			foreach ($handed as $token) {
+				$tokens[$token] = true;
+			}
+		}
+
+		return $this->handed[$key] = array_keys($tokens);
 	}
 
 	private function eligible(string $class, string $method): bool
