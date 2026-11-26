@@ -4,8 +4,10 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\Adds;
 
 use OriPhpstan\Nette\Component\Adds\ComponentAdd;
 use OriPhpstan\Nette\Component\Adds\ComponentAddIndex;
+use OriPhpstan\Nette\Component\Adds\Packed;
 use PHPUnit\Framework\TestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function preg_match;
 
 final class ComponentAddIndexTest extends TestCase
 {
@@ -41,6 +43,10 @@ final class ComponentAddIndexTest extends TestCase
 		$adds = [[ComponentAdd::ADD, 'A', 'm', [['this']], ['lit', "\xff\xfe"], [], -1, [], null, []]];
 
 		self::assertSame($adds, ComponentAddIndex::decode(ComponentAddIndex::encode($adds)));
+		// A worker's facts reach the end of the run through PHPStan's transport, which keeps valid UTF-8 only.
+		self::assertSame(1, preg_match('//u', ComponentAddIndex::encode($adds)));
+		self::assertSame(1, preg_match('//u', Packed::pack($adds)));
+		self::assertSame($adds, Packed::unpack(Packed::pack($adds)));
 	}
 
 }

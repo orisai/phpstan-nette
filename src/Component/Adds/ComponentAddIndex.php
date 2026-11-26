@@ -10,6 +10,8 @@ use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Php\PhpVersion;
 use function array_diff_key;
+use function base64_decode;
+use function base64_encode;
 use function count;
 use function get_loaded_extensions;
 use function implode;
@@ -21,6 +23,7 @@ use function serialize;
 use function sha1;
 use function sha1_file;
 use function sort;
+use function substr;
 use function unserialize;
 use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
@@ -368,7 +371,8 @@ final class ComponentAddIndex implements AddFacts
 		try {
 			return json_encode($runs, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 		} catch (JsonException $e) {
-			return serialize($adds);
+			// A name that is not valid UTF-8: transported from a worker, the facts have to be ASCII (Packed).
+			return 'b' . base64_encode(serialize($adds));
 		}
 	}
 
@@ -379,7 +383,7 @@ final class ComponentAddIndex implements AddFacts
 	{
 		if ($facts[0] !== '[') {
 			/** @var list<AddData> $adds */
-			$adds = unserialize($facts);
+			$adds = unserialize((string) base64_decode(substr($facts, 1), true));
 
 			return $adds;
 		}
