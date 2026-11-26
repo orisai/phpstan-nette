@@ -151,6 +151,9 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 ## DI
 
+- The DI usage provider does not mark a service's method a compiled container calls to create another service
+  (`factory: @maker::make()`): `Maker::make()` is reported unused by the dead-code detector
+  (`InjectNotConfiguredSpawnTest` pins it).
 - Rename `MultiContainerRegistry::resolveProfiles()` to `resolveReceiver()`.
 - A site whose expression PHPStan types as an error (`$button->parent->parent` on nette/component-model 3, where
   `IContainer` declares no `$parent`) is no object to the typed tier of outside adds and drops the syntax's reason; on

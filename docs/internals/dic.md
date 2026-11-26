@@ -378,8 +378,7 @@ same shared API (floor 0.15.0):
   `TemplateFactoryInjectionParityTest`); on PHP 7.4 an attribute is a comment, for the analysis as for the framework;
 - an inject property (`InjectMembers::isProperty()` below) is written, and an inject method of the class called, where
   `ContainerInjections` says so ([below](#inject-members-the-container-does-not-set)): a property wherever the answer
-  does not prove it unset (no loader, a class no container creates, a presenter, a reaching `callInjects()`, a creation
-  in doubt), a method only where a container sets it or a `callInjects()` may (without a loader and for a class no
+  does not prove it unset (no loader, a class no container creates, a presenter, a reaching `callInjects()`), a method only where a container sets it or a `callInjects()` may (without a loader and for a class no
   container creates the detector keeps its own answer, `DicUsageProvider`'s calls). The class's file depends on the
   answer (`InjectionValueExtension`).
 
@@ -415,9 +414,11 @@ What the compiled container shows (`Inject\InjectionSites`, read from the genera
 reads appends, so no syntax tree of a container is built): per `createService<Name>()` and per `create()` of a generated
 factory's class, the class created — a `new`, a lazy ghost's `ReflectionClass(X::class)`, else the declared return type,
 the signature wrapped onto the next lines included — and the methods called and properties assigned on `$service`, the
-setups InjectExtension compiles (`$service->injectFoo(…)`, `$service->foo = …`). An object the definition does not create
-with `new` (`$service = $this->getService('maker')->make()`, `return $this->getService('maker')->make()`) is in doubt;
-an accessor's or an alias's `getService()` and `return $this` create nothing; a `callInjects()` on `$service` sets
+setups InjectExtension compiles (`$service->injectFoo(…)`, `$service->foo = …`). An object another service's method makes
+(`$service = $this->getService('maker')->make()`, `return $this->getService('maker')->make()`) is the service's declared
+type (the method's return type), what Nette decides injection from, and gets the setups compiled for it like any other
+(ruling 2026-11-26): without `inject: true` none; a subclass the method may return at runtime keeps its own answer. An
+accessor's or an alias's `getService()` and `return $this` create nothing; a `callInjects()` on `$service` sets
 everything.
 
 `Inject\ContainerInjections::answerFor(C)` (`InjectAnswer`) joins the creations of every profile whose class is C or a
@@ -431,7 +432,7 @@ tag nette/application adds is seen, `InjectPresenterSpawnTest`), for a class a f
 (`Inject\CallInjectsIndex`: every `%paths%` file spelling `callInjects`, per content hash in PHPStan's cache directory;
 the object's classes as the syntax tells — a `new`, a variable every assignment of which in the function is a `new` or
 a `createInstance(X::class)`, a class-typed parameter — else any class; related to C either way, an interface always),
-for a creation in doubt or with `callInjects()`, and where no container creates an object of C (`UNSEEN`). The answer
+for a creation with `callInjects()`, and where no container creates an object of C (`UNSEEN`). The answer
 is the value of `InjectionValueExtension`, keyed by the class: the creations with their members, or the reason; so the
 file of a class whose answer a container edit, a subclass's `extends` or a new `callInjects()` moves is analysed again,
 as `InjectNotConfiguredSpawnTest` pins on a warm run against a cold one (`inject: true` added to a service).
@@ -462,7 +463,6 @@ whose subclasses nothing creates, a trait, vendor code and a run without a loade
 In doubt, the member counts as injected (soundness: a usage is removed only where the containers prove there is none):
 
 - a class no container creates — `new Foo()` in a test, a class only reflection instantiates;
-- a service another service's method creates — `factory: @maker::create()`, whose method may inject anything;
 - a `callInjects($x)` with `$x` of no class the syntax can tell — `callInjects($this->componentFor($name))` reaches every
   class;
 - a presenter no container creates — the presenter factory injects it on nette/application 3.1 and 3.2, 3.3 cannot

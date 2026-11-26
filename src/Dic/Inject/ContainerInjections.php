@@ -20,7 +20,7 @@ use function substr;
 use function version_compare;
 
 /**
- * @phpstan-type Product array{string, string, string, array<string, true>, bool}
+ * @phpstan-type Product array{string, string, string, array<string, true>}
  * @phpstan-type Index array{array<string, array<string, true>>, array<string, Site>, array<string, Site>, list<Product>}
  * @phpstan-import-type Site from InjectionSites
  */
@@ -114,19 +114,19 @@ final class ContainerInjections
 			}
 
 			foreach ($candidates as $name => $site) {
-				if ($site[3] || isset($site[2][InjectionSites::ALL])) {
+				if (isset($site[2][InjectionSites::ALL])) {
 					return InjectAnswer::assumed('service ' . $name . ' (' . $profile . ')');
 				}
 
 				$sites[] = [$profile, "service '" . $name . "'", array_keys($site[2])];
 			}
 
-			foreach ($products as [$factory, $created, $productClass, $members, $doubt]) {
+			foreach ($products as [$factory, $created, $productClass, $members]) {
 				if (!$this->isA($productClass, $className)) {
 					continue;
 				}
 
-				if ($doubt || isset($members[InjectionSites::ALL])) {
+				if (isset($members[InjectionSites::ALL])) {
 					return InjectAnswer::assumed('factory ' . $factory . ' (' . $profile . ')');
 				}
 
@@ -218,7 +218,7 @@ final class ContainerInjections
 		}
 
 		$made = [];
-		foreach ($products as [$label, $productClass, $members, $doubt]) {
+		foreach ($products as [$label, $productClass, $members]) {
 			if ($productClass === null) {
 				continue;
 			}
@@ -228,7 +228,7 @@ final class ContainerInjections
 			$made[] = [$names[strtolower($method)] ?? $method, substr(
 				$label,
 				$at + 2,
-			), $productClass, $members, $doubt];
+			), $productClass, $members];
 		}
 
 		return $this->index[$file] = [$wired, $sites, $others, $made];

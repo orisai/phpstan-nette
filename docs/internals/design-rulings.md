@@ -633,8 +633,21 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   may inject it"; in a library it does. A `callInjects()` in test code still reaches the class in both. The limitation,
   in his words: tests creating an object and assigning its dependencies by hand, or calling `callInjects()` on it, are
   not told apart from tests that leave it uninjected.
-- **A service made by another service's method** (`factory: @maker::create()`) stays in doubt, assumed injected: on
-  hold, the owner asked for an explanation first.
+- **A service made by another service's method is judged by its compiled setups** (owner: "I agree with your
+  proposal"). For
+
+  ```neon
+  services:
+  	maker: Maker
+  	made:
+  		factory: @maker::make()
+  ```
+
+  the compiled container holds `createServiceMade(): Made { return $this->getService('maker')->make(); }`, with
+  `inject: true` `$service = $this->getService('maker')->make(); $service->injectMade(…); return $service;`. Such a
+  service is no longer in doubt: the class judged is its declared type (what Nette decides injection from), a member the
+  container sets there is injected and one it does not set is not, so without `inject: true` no inject member of the
+  declared class is. A subclass the method returns at runtime is judged by its own creations.
 
 ## Compatibility
 

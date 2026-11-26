@@ -10,6 +10,7 @@ use function dirname;
 use function file_exists;
 use function filemtime;
 use function implode;
+use function sort;
 use function str_replace;
 use function touch;
 
@@ -22,12 +23,23 @@ use function touch;
 final class InjectNotConfiguredSpawnTest extends BaseTestCase
 {
 
+	// The container calls Maker::make() for the makerMade service; the DI usage provider does not mark a service method
+	// a factory calls yet (follow-ups.md, DI).
 	private const DEAD = [
 		'Abstracted.php:11 :: shipmonk.deadMethod :: Unused Abstracted::injectAbstracted',
 		'Consumer.php:6 :: shipmonk.deadMethod :: Unused Consumer::consume',
+		'Maker.php:6 :: shipmonk.deadMethod :: Unused Maker::make',
 	];
 
 	private const FOUND = [
+		'MakerMade.php:11 :: orisai.nette.dic.injectNotConfigured :: Method MakerMade::injectMakerMade() is marked to be'
+			. ' injected, but no service of MakerMade is configured to inject.',
+		'MakerMade.php:11 :: shipmonk.deadMethod :: Unused MakerMade::injectMakerMade',
+		'MakerMade.php:6 :: property.uninitialized :: Class MakerMade has an uninitialized property $fromMethod. Give'
+			. ' it default value or assign it in the constructor.',
+		'MakerMade.php:9 :: orisai.nette.dic.injectNotConfigured :: Property MakerMade::$dep is marked to be injected,'
+			. ' but no service of MakerMade is configured to inject.',
+		'MakerMade.php:9 :: shipmonk.deadProperty.neverWritten :: Property MakerMade::$dep is never written',
 		'FactoryMade.php:11 :: orisai.nette.dic.injectNotConfigured :: Method FactoryMade::injectFactoryMade() is marked'
 			. ' to be injected, but no service of FactoryMade is configured to inject.',
 		'FactoryMade.php:11 :: shipmonk.deadMethod :: Unused FactoryMade::injectFactoryMade',
@@ -69,6 +81,8 @@ final class InjectNotConfiguredSpawnTest extends BaseTestCase
 		'FactoryMade.php:11 :: shipmonk.deadMethod :: Unused FactoryMade::injectFactoryMade',
 		'InjectBase.php:11 :: shipmonk.deadMethod :: Unused InjectBase::injectInjectBase',
 		'Injected.php:11 :: shipmonk.deadMethod :: Unused Injected::injectInjected',
+		'Maker.php:6 :: shipmonk.deadMethod :: Unused Maker::make',
+		'MakerMade.php:11 :: shipmonk.deadMethod :: Unused MakerMade::injectMakerMade',
 		'Partial.php:11 :: shipmonk.deadMethod :: Unused Partial::injectPartial',
 		'Plain.php:11 :: shipmonk.deadMethod :: Unused Plain::injectPlain',
 		'Reached.php:11 :: shipmonk.deadMethod :: Unused Reached::injectReached',
@@ -255,6 +269,21 @@ PHP);
 			),
 		);
 		$scenario->write('FactoryMade.php', self::target('FactoryMade'));
+		$scenario->write('MakerMade.php', self::target('MakerMade'));
+		$scenario->write('Maker.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Maker
+{
+
+	public function make(): MakerMade
+	{
+		return new MakerMade();
+	}
+
+}
+
+PHP);
 		$scenario->write('FactoryMadeFactory.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -286,6 +315,7 @@ final class Consumer
 		Abstracted $abstracted,
 		InjectChild $child,
 		FactoryMadeFactory $factory,
+		MakerMade $makerMade,
 		TargetPresenter $presenter,
 		Nette\DI\Container $container
 	): string
@@ -303,6 +333,7 @@ final class Consumer
 			$abstracted->read(),
 			$child->read(),
 			$factory->create()->read(),
+			$makerMade->read(),
 			$presenter->read(),
 			$created->read(),
 			$manual->read(),
@@ -378,6 +409,9 @@ services:
 		inject: true
 	factoryMade:
 		implement: FactoryMadeFactory
+	maker: Maker
+	makerMade:
+		factory: @maker::make()
 
 NEON);
 		touch($path, $previous + 1);
@@ -431,6 +465,8 @@ PHP;
 	 */
 	private static function errorText(array $errors): string
 	{
+		sort($errors);
+
 		return implode("\n", $errors);
 	}
 

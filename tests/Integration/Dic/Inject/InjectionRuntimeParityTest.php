@@ -49,6 +49,7 @@ final class InjectionRuntimeParityTest extends BaseTestCase
 			'plainFactory' => ['implement' => InjectionTargetFactory::class, 'autowired' => false],
 			'maker' => InjectionTargetMaker::class,
 			'made' => ['factory' => '@maker::make', 'inject' => true, 'autowired' => false],
+			'madePlain' => ['factory' => '@maker::make', 'autowired' => false],
 		],
 	];
 
@@ -70,6 +71,7 @@ final class InjectionRuntimeParityTest extends BaseTestCase
 		assert($plainFactory instanceof InjectionTargetFactory);
 		self::assertTrue($plainFactory->create()->isUntouched());
 		self::assertTrue(self::target($container->getService('made'))->isInjected());
+		self::assertTrue(self::target($container->getService('madePlain'))->isUntouched());
 
 		$created = $container->createInstance(InjectionTarget::class);
 		self::assertTrue(self::target($created)->isUntouched());
@@ -84,24 +86,25 @@ final class InjectionRuntimeParityTest extends BaseTestCase
 		[$services, $products] = InjectionSites::extract(FileSystem::read($file));
 		$members = ['injecttarget' => true, '$annotated' => true];
 		self::assertSame(
-			['createServiceInjected', InjectionTarget::class, $members, false],
+			['createServiceInjected', InjectionTarget::class, $members],
 			$services['createserviceinjected'],
 		);
-		self::assertSame(['createServicePlain', InjectionTarget::class, [], false], $services['createserviceplain']);
+		self::assertSame(['createServicePlain', InjectionTarget::class, []], $services['createserviceplain']);
 		self::assertSame(
-			['createServiceDecorated', InjectionTargetChild::class, $members, false],
+			['createServiceDecorated', InjectionTargetChild::class, $members],
 			$services['createservicedecorated'],
 		);
-		self::assertSame(['createServiceMade', InjectionTarget::class, $members, true], $services['createservicemade']);
+		self::assertSame(['createServiceMade', InjectionTarget::class, $members], $services['createservicemade']);
+		self::assertSame(['createServiceMadePlain', InjectionTarget::class, []], $services['createservicemadeplain']);
 		self::assertSame(
-			['createServiceFactory', InjectionTargetFactory::class, [], false],
+			['createServiceFactory', InjectionTargetFactory::class, []],
 			$services['createservicefactory'],
 		);
 		self::assertArrayNotHasKey('createservicecontainer', $services);
 		self::assertSame(
 			[
-				['createServiceFactory::create()', InjectionTarget::class, $members, false],
-				['createServicePlainFactory::create()', InjectionTarget::class, [], false],
+				['createServiceFactory::create()', InjectionTarget::class, $members],
+				['createServicePlainFactory::create()', InjectionTarget::class, []],
 			],
 			$products,
 		);
