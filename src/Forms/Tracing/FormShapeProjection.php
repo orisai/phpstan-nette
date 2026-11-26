@@ -28,7 +28,10 @@ use function count;
 final class FormShapeProjection
 {
 
+	public const STORED_CALLBACK = 'a handler stored on an event the trace does not run may add a child later';
+
 	private const OPEN_REASONS = [
+		self::STORED_CALLBACK => UnknownReason::CALLBACK_TIMING,
 		ComponentTreeState::DYNAMIC_NAME => UnknownReason::DYNAMIC_NAME,
 		ComponentTreeState::ESCAPED => UnknownReason::UNFOLLOWED_CALL,
 		ComponentTreeState::OVERRIDE => UnknownReason::UNFOLLOWED_CALL,

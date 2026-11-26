@@ -33,10 +33,15 @@ return array (
     0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
     1 => 'new-none',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MCallbackDeferredStoredStaysUnknown.php:32:builder:createComponentForm' => 
+  'Unit/Forms/Component/Fixtures/DumpType/MButtonGetFormInClickHandler.php:13:builder:createComponentClickForm' => 
   array (
-    0 => 'traced does not know: a callback stored for later (an event handler) may add a child; the builder\'s shape leaves it out (8g)',
-    1 => 'open-old:callback_timing',
+    0 => 'traced less precise: a handler stored on a control is not run by the trace: one that may add a component (a method named by a callable array) opens the form, where the old engine reads its body',
+    1 => 'open-new:callback_timing ; box/open-new:callback_timing',
+  ),
+  'Unit/Forms/Component/Fixtures/DumpType/MButtonOnSubmitArgument33.php:16:builder:createComponentClickForm' => 
+  array (
+    0 => 'traced less precise: a handler stored on a control is not run by the trace: one the vendor stores from a parameter may add a component and opens the form, where the old engine reads the closure',
+    1 => 'open-new:callback_timing',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:32:builder:createComponentImmediate' => 
   array (
@@ -47,11 +52,6 @@ return array (
   array (
     0 => 'traced less precise: a callback proven to run later is a maybe arm of the trace, the builder\'s shape leaves it out (8g)',
     1 => 'name-new-only:viaLater',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:54:builder:createComponentUnknown' => 
-  array (
-    0 => 'traced does not know: a callback whose call may come later: the old engine opens for it (callback_timing, 8g)',
-    1 => 'open-old:callback_timing ; name-new-only:viaUnknown',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MCallbackTimingKeepsFormsSeparate.php:22:builder:createComponentA' => 
   array (
@@ -83,40 +83,10 @@ return array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:125:handler#0:registersOnForm' => 
+  'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:116:builder:createComponentFromProperty' => 
   array (
-    0 => 'traced does not know: a callback stored for later (an event handler) may add a child; the builder\'s shape leaves it out (8g)',
-    1 => 'open-old:callback_timing',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:42:builder:createComponentLiteralParam' => 
-  array (
-    0 => 'traced does not know: a callback stored for later (an event handler) may add a child; the builder\'s shape leaves it out (8g)',
-    1 => 'open-old:callback_timing',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:53:builder:createComponentCaptured' => 
-  array (
-    0 => 'traced does not know: a callback stored for later (an event handler) may add a child; the builder\'s shape leaves it out (8g)',
-    1 => 'open-old:callback_timing',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:64:builder:createComponentArrayCallable' => 
-  array (
-    0 => 'traced does not know: a callback stored for later (an event handler) may add a child; the builder\'s shape leaves it out (8g)',
-    1 => 'open-old:callback_timing',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:73:builder:createComponentFromCallable' => 
-  array (
-    0 => 'traced does not know: a callback stored for later (an event handler) may add a child; the builder\'s shape leaves it out (8g)',
-    1 => 'open-old:callback_timing',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:82:builder:createComponentWholeList' => 
-  array (
-    0 => 'traced does not know: a callback stored for later (an event handler) may add a child; the builder\'s shape leaves it out (8g)',
-    1 => 'open-old:callback_timing',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:95:builder:createComponentOnControl' => 
-  array (
-    0 => 'traced does not know: a callback stored for later (an event handler) may add a child; the builder\'s shape leaves it out (8g)',
-    1 => 'open-old:callback_timing',
+    0 => 'old wrong: a handler read off a property may add a component later: the trace opens the form, the old engine closes it and claims the name absent',
+    1 => 'open-new:callback_timing',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:44:builder:createComponentExtCtrl' => 
   array (

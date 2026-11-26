@@ -23,6 +23,16 @@ return array (
     0 => 'narrower: a closure capturing the form by reference',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash{direct: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{direct: string, viaEscape: string|null}',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MCallbackDeferredStoredStaysUnknown.php:52' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:102' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => '- Dumped type: array{base: string, ...<string, mixed>} ; + Dumped type: array{base: string, viaUnknown?: string}',
+  ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MChainedAssignAliasStaysOpen.php:23' => 
   array (
     0 => 'narrower: an alias of the form',
@@ -62,6 +72,26 @@ return array (
   array (
     0 => 'narrower: a shape of the values where there was none',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash ; + Dumped type: Nette\\Utils\\ArrayHash{...<mixed>}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:137' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:139' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:140' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{base: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{base: string, viaCapture: string|null}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:141' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
   ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:53' => 
   array (
@@ -142,6 +172,11 @@ return array (
   array (
     0 => 'narrower: the trace follows a first-class callable add',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash{plain: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{plain: string}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpTypePhp84/EventStoredFirstClassCallable.php:34' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
   ),
   'dump Unit/Forms/Component/Fixtures/DumpTypePhp84/MRowFactoryFirstClassCallable.php:28' => 
   array (
@@ -358,6 +393,16 @@ return array (
     0 => 'narrower: a closure capturing the form by reference',
     1 => 'Nette\\Utils\\ArrayHash{direct: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{direct: string, viaEscape: string|null}',
   ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MCallbackDeferredStoredStaysUnknown.php:52:offset:2166-2190' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:102:getvalues:3126-3158' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => 'array{base: string, ...<string, mixed>} -> array{base: string, viaUnknown?: string}',
+  ),
   'read Unit/Forms/Component/Fixtures/DumpType/MChainedAssignAliasStaysOpen.php:23:getvalues:524-549' => 
   array (
     0 => 'narrower: an alias of the form',
@@ -397,6 +442,26 @@ return array (
   array (
     0 => 'narrower: a shape of the values where there was none',
     1 => 'Nette\\Utils\\ArrayHash -> Nette\\Utils\\ArrayHash{...<mixed>}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:137:offset:3788-3820' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:139:offset:3952-3982' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:140:getvalues:4034-4063' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => 'Nette\\Utils\\ArrayHash{base: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{base: string, viaCapture: string|null}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:141:offset:4145-4180' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:53:getvalues:1189-1214' => 
   array (
@@ -547,6 +612,11 @@ return array (
   array (
     0 => 'narrower: a child the trace proves absent',
     1 => 'Nette\\ComponentModel\\IComponent -> *ERROR*',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpTypePhp84/EventStoredFirstClassCallable.php:34:offset:956-982' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
   ),
   'read Unit/Forms/Component/Fixtures/DumpTypePhp84/MRowFactoryFirstClassCallable.php:28:getvalues:696-721' => 
   array (

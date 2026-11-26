@@ -156,7 +156,22 @@ The allowed directions and the rules pinning them are in the [architecture overv
     engine adds its name as `mixed` and opens for extension methods, the trace opens for an unfollowed call and has no
     name); the two removal sites of `MUnfollowableCalleeKeepsShapeOpen` were re-classified as traced more precise (the
     trace proves the control removed, a name the indexed shape may hold is never given up);
-    (2) callbacks adding later (9); (3) row factories — built 2026-11-26 (G3, 5 → 0): a row is traced with the traced
+    (2) callbacks adding later — built 2026-11-26 (G2, 9 → 0): after the builder, the trace fires the events of the
+    forms and their containers once more (`TracedFormShapes::fired()`): each callable the code the trace read stored on
+    an `on*` property (a closure with its captures, a method named by a callable array or a first-class callable) runs
+    as an arm the path may skip (Composer's appended handlers), handed the container, so what it adds is possibly there
+    from its registration on; while they run nothing is handed to code the trace does not read and the containers keep
+    the openness they had (as the old engine's fold, which reads only whether the body registers). A handler stored on
+    a control (a button's `onClick`) is not run: its capture of the form is lost when the core runs it (a known gap of
+    the core, not established), so where it may add a component (a closure calling an `add*()` method or writing an
+    offset, any handler whose body is not at hand) it opens the containers holding the control for `CALLBACK_TIMING`,
+    and so does a handler stored where the trace cannot run it (`Closure::fromCallable()`, a whole-list assignment, a
+    callable read off a property — the last one the old engine closes, now "old wrong"). `ShapePrecision` no longer
+    refuses the trace for `CALLBACK_TIMING`. Two button sites (`MButtonGetFormInClickHandler`,
+    `MButtonOnSubmitArgument33`) are now "traced less precise": the trace opens where the old engine reads the body and
+    finds no add; running a control's handlers needs the capture fixed in the core. `MCallbackInvocationTiming`'s
+    `viaLater` stays the old engine's certain "does not exist" although the public `runDeferred()` runs the callback
+    (the trace says possibly; a certain absence of the indexed shape is never given up for a possible presence); (3) row factories — built 2026-11-26 (G3, 5 → 0): a row is traced with the traced
     object as `$this`, on a new container of the class the factory declares for its parameter (the configured default
     container class otherwise): a closure, a method of the traced object named by a callable array, a first-class
     callable or `Closure::fromCallable()`, the `__invoke()` of an object created there, the factory of a `new` replicator

@@ -31,7 +31,7 @@ final class EventStoredFirstClassCallable extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']['viaHandler']); // => Nette\ComponentModel\IComponent
+		dumpType($this['form']['viaHandler']); // => Nette\Forms\Controls\TextInput
 		dumpType($this['form']['base']); // => Nette\Forms\Controls\TextInput
 	}
 

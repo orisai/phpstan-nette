@@ -39,9 +39,18 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Doubles/Component/Existence/ExistencePresenter.php:29:Grid' => 'Nette\\Application\\UI\\Control ->  maybe',
 		// A child the reading method assigns itself: the class-level answer sees no add before the read.
 		'Doubles/Component/Tracing/NamedChildrenFixture.php:28:held' => 'Nette\\Application\\UI\\Control ->  maybe',
+		// A field a callback stored on an event adds: the Forms trace runs the callback and types the field, the tree knows
+		// it only as possibly there (also below).
+		'Unit/Forms/Component/Fixtures/DumpType/MCallbackDeferredStoredStaysUnknown.php:52:form-deferred' => 'TextInput ->  maybe',
 		// A Forms shape proving a name absent at the read (a field a callback adds later) keeps its answer: presence is not
 		// the tree's yet.
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:104:later-viaLater' => 'mixed -> TextInput maybe',
+		// A field a callback stored on an event adds: the Forms trace runs the callback and types the field, the tree knows
+		// it only as possibly there.
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:137:literalParam-viaParam' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:139:captured-viaCapture' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:141:arrayCallable-viaHandler' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpTypePhp84/EventStoredFirstClassCallable.php:34:form-viaHandler' => 'TextInput ->  maybe',
 		// A row of a multiplier read by a literal name: phpstan-nette's mixed stays where the tree knows only IComponent.
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:411:items-5' => 'mixed -> Nette\\ComponentModel\\IComponent maybe',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong

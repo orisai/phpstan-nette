@@ -56,9 +56,14 @@ final class ShapePrecisionTest extends PHPStanTestCase
 			'a name the indexed shape may hold is not given up',
 		);
 		self::assertSame(
-			ShapePrecision::INDEXED,
+			ShapePrecision::TRACED,
 			$precision->compare($closed, $closed->withUnknownReason(UnknownReason::CALLBACK_TIMING)),
-			'the indexed shape opens for a callback the trace does not read',
+			'the trace runs the stored callbacks the indexed shape opens for',
+		);
+		self::assertSame(
+			ShapePrecision::INDEXED,
+			$precision->compare($closed, $closed->withUnknownReason(UnknownReason::PROPERTY_WRITE_UNMODELLED)),
+			'the indexed shape opens for a property write the trace does not read',
 		);
 		self::assertSame(
 			ShapePrecision::TRACED,
