@@ -20,9 +20,9 @@ exits non-zero if any failed. `make gates-check` prints per gate `ok`, `FAILED (
 `STALE (inputs changed: <what>)` or `DIRTY`, and exits 0 only if every gate is `ok` and, for HEAD, the working tree is
 clean.
 
-A full run takes about 18 minutes: the tests about 2.5 minutes on each PHP 8.4 profile and 4 minutes on each PHP 7.4
-profile. One call stops starting gates when the next one, by its last recorded duration, would end past 540 s
-(`GATES_BUDGET`) and exits 2; `make gates` again continues where it stopped, so a full run is three calls.
+A full run takes about 30 minutes: the tests about 3.5 minutes on each PHP 8.4 and 8.5 profile and 5.5–6.5 minutes on
+each PHP 7.4 profile. One call stops starting gates when the next one, by its last recorded duration, would end past 540 s
+(`GATES_BUDGET`) and exits 2; `make gates` again continues where it stopped, so a full run is four calls.
 
 A reviewer: `make gates-check`. Exit 0 – nothing to run. Otherwise `make gates-missing` runs what the check named and
 records it next to the rest; `make gates-check` again. To distrust a record and run everything: `make gates REUSE=0`.
@@ -33,9 +33,15 @@ In order (`tools/gates/config.sh`), each a `make` target with `LOGICAL_CORES=16`
 (`CLAUDECODE`, `AI_AGENT` unset):
 
 - `tooling` (`make tests-tooling`, the shell tests of this tooling) and `shellcheck`
-- `cs` and `phpstan` on PHP 8.4, `lint` (`php7.4 -l` over `src/`)
+- `cs` and `phpstan` on PHP 8.4, `lint` (`php7.4 -l` over `src/`) and `lint-8.5`
 - `phpstan-<profile>` for `latte2`, `latte2-nette32`, `latte30` on PHP 8.4
-- `tests` and `tests-<profile>` for `latte2`, `latte2-nette32`, `latte30` on PHP 8.4, `php74` and `lowest` on PHP 7.4
+- `tests` and `tests-<profile>` for `latte2`, `latte2-nette32`, `latte30` on PHP 8.4, `php74` and `lowest` on PHP 7.4,
+  `php-next` on PHP 8.5
+
+CI runs more: lint and `php-next` on PHP 8.6 too (not installed here), the primary tests on PHP 8.3 and with coverage
+(`make coverage-clover`), the Latte 2 profiles' static analysis on PHP 8.3, and the corpus jobs, which install the
+versions the corpus manifests record (`make corpus-install`); locally the corpus test runs inside `tests` over the
+harvested corpus in `var/corpus` (an input of the tests gates).
 
 The profiles must be installed (`make profile`, [README](README.md#running-the-gates)).
 
