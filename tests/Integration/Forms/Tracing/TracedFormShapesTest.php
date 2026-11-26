@@ -149,6 +149,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 			$container->getService('formControlValueTypeReader'),
 			$container->getService('formShapeCache'),
 			$parser,
+			$container->getService('registrationIndex'),
 			[__DIR__ . '/Fixtures', dirname(__DIR__, 3) . '/Doubles'],
 		);
 	}

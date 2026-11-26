@@ -61,6 +61,16 @@ final class ShapePrecisionTest extends PHPStanTestCase
 			'the indexed shape opens for a callback the trace does not read',
 		);
 		self::assertSame(
+			ShapePrecision::TRACED,
+			$precision->compare(
+				self::shape(Form::class, ['a' => Certainty::HAPPENS, 'b' => Certainty::MAYBE])
+					->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED),
+				$closed->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED)
+					->withUnknownReason(UnknownReason::DYNAMIC_NAME),
+			),
+			'the trace folds the adds from outside the builder and opens for those it does not',
+		);
+		self::assertSame(
 			ShapePrecision::INDEXED,
 			$precision->compare(self::shape(Form::class, ['a' => Certainty::HAPPENS], null, true), $open),
 			'a flag differs',

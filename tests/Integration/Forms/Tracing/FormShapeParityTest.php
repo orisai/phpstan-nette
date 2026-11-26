@@ -62,9 +62,9 @@ final class FormShapeParityTest extends BaseTestCase
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 4,
-		ShapePrecision::EQUAL => 215,
-		ShapePrecision::INDEXED => 72,
-		ShapePrecision::TRACED => 127,
+		ShapePrecision::EQUAL => 223,
+		ShapePrecision::INDEXED => 66,
+		ShapePrecision::TRACED => 128,
 	];
 
 	private const CAUSES = [
@@ -84,8 +84,6 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Integration.php:31:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an owner that is no container: its factory is called, not read lazily, and the trace answers containers only'],
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:43:builder:createComponentLater' => [self::TRACED_LESS_PRECISE, 'a callback proven to run later is a maybe arm of the trace, the builder\'s shape leaves it out (8g)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:54:builder:createComponentUnknown' => [self::TRACED_UNKNOWN, 'a callback whose call may come later: the old engine opens for it (callback_timing, 8g)'],
-		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationUnreadableOpens.php:13:builder:createComponentAliasedForm' => [self::TRACED_UNKNOWN, 'adds from outside the builder the old engine opens for (external_mutation_unmodelled)'],
-		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationUnreadableOpens.php:22:handler#0:succeeded' => [self::TRACED_UNKNOWN, 'adds from outside the builder the old engine opens for (external_mutation_unmodelled)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MInheritedHelperReplicatorResolves.php:18:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'the replicator\'s own children are open where the trace hands the container to code it does not read'],
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:35:builder:createComponentMutated' => [self::BOTH_OPEN, 'a child the trace holds where the old engine closes the container: their join, opened'],
 		'Unit/Forms/Component/Fixtures/DumpType/MAbstractClassFormShapeResolves.php:13:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
@@ -97,11 +95,9 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:47:handler#0:exposed' => [self::OLD_WRONG, 'a method that is not private may be called by other classes with forms the trace does not read; the old engine closes the form its class\'s calls hand it'],
 		'Unit/Forms/Inference/Fixtures/Rule/HelperParamDefaults.php:16:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'a written value that is no literal is typed as anything a text control accepts (no scope)'],
 		'Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:23:builder:createComponentB' => [self::OLD_WRONG, 'the builder hands its container `y` to fill(), which reads `p`, a name `y` never holds: the read throws on every path, so creating the component always fails and the trace has no form, where the old engine gives the shape as if the builder returned'],
-		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:14:builder:createComponentExtForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
-		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:26:handler#0:succeeded' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
-		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:248:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
-		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:259:handler#0:processForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
 		'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => [self::BOTH_OPEN, 'a replicator\'s own children, open on both for different reasons (the row, traced with its owner, is equal)'],
+		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:52:builder:createComponentRemovingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee removing the control: certainly absent, where the old engine keeps it possibly present; a name the indexed shape may hold is never given up'],
+		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:61:builder:createComponentUnsettingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee unsetting the control: certainly absent, where the old engine keeps it possibly present; a name the indexed shape may hold is never given up'],
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

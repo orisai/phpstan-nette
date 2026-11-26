@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Tracing;
 
+use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container;
 use Nette\Forms\Form;
@@ -12,6 +13,9 @@ use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use OriPhpstan\Nette\Forms\Catalog\NetteEffectiveControlValueTypeResolver;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
+use OriPhpstan\Nette\Forms\Component\InterproceduralShapeKey;
+use OriPhpstan\Nette\Forms\Index\RegistrationFact;
+use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
@@ -31,7 +35,9 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
@@ -51,6 +57,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use ReflectionNamedType;
+use function array_intersect_key;
 use function array_merge;
 use function array_pop;
 use function array_values;
@@ -64,6 +71,7 @@ use function sort;
 use function strncmp;
 use function strtolower;
 use function substr;
+use function ucfirst;
 
 /**
  * The form shapes traced per class, as the component tree is (TracedComponentChildren): an object of the owner class
@@ -76,7 +84,7 @@ use function substr;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 3;
+	private const FORMAT_VERSION = 4;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -118,6 +126,8 @@ final class TracedFormShapes implements FormShapes
 	/** @var list<string> */
 	private array $rowFiles = [];
 
+	private RegistrationIndex $index;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -128,6 +138,7 @@ final class TracedFormShapes implements FormShapes
 		ControlAnnotationValueTypeReader $catalog,
 		FormShapeCache $cache,
 		Parser $parser,
+		RegistrationIndex $index,
 		array $firstPartyPaths,
 		array $earlyTerminatingMethodCalls = []
 	)
@@ -137,6 +148,7 @@ final class TracedFormShapes implements FormShapes
 		$this->catalog = $catalog;
 		$this->cache = $cache;
 		$this->parser = $parser;
+		$this->index = $index;
 		$this->calls = new CallResolver();
 		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->nette = new NetteModel($earlyTerminatingMethodCalls);
@@ -384,6 +396,9 @@ final class TracedFormShapes implements FormShapes
 
 			if ($factory === null) {
 				$form = $form->withNameReason(UnknownReason::REGISTERED_OUTSIDE_FACTORY);
+			} else {
+				[$form, $outside] = $this->withOutsideAdds($reflection, $factory, $form);
+				$files = array_merge($files, $outside);
 			}
 
 			$shape = $shape === null ? $form : $shape->merge($form);
@@ -480,6 +495,16 @@ final class TracedFormShapes implements FormShapes
 							$form = $form->withLaterAdds(
 								$this->projection($hooks)->project($end, $forms, $class->getName()),
 							);
+						}
+					}
+
+					foreach ($state->getComponentTree()->children(ValueId::ENTRY) as $name => [$_, $held]) {
+						if (
+							array_intersect_key($held, $forms) !== []
+							&& ComponentPath::isValidSegment((string) $name)
+						) {
+							[$form, $outside] = $this->withOutsideAdds($class, (string) $name, $form);
+							$files = array_merge($files, $outside);
 						}
 					}
 				}
@@ -656,9 +681,9 @@ final class TracedFormShapes implements FormShapes
 	/**
 	 * @return array{FormsTraceState, FormsTraceHooks, list<string>}|null
 	 */
-	private function traceMethod(ClassReflection $class, ReflectionMethod $method): ?array
+	private function traceMethod(ClassReflection $class, ReflectionMethod $method, bool $leaving = false): ?array
 	{
-		$key = $class->getName() . "\0::" . $method->getName();
+		$key = $class->getName() . "\0::" . $method->getName() . ($leaving ? "\0throwing" : '');
 		if (isset($this->traces[$key])) {
 			return $this->traces[$key] === false ? null : $this->traces[$key];
 		}
@@ -676,12 +701,188 @@ final class TracedFormShapes implements FormShapes
 			$method,
 			[new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY)))],
 		);
-		$joined = self::joined(array_merge($flow->states(Flow::NEXT), $flow->states(Flow::RETURN)));
+		$left = [];
+		foreach ($leaving ? $flow->buckets() : [Flow::NEXT, Flow::RETURN] as $bucket) {
+			$left = array_merge($left, $flow->states($bucket));
+		}
+
+		$joined = self::joined($left);
 		$this->traces[$key] = $joined === null
 			? false
 			: [$joined, $hooks, [...$composer->getReadFiles(), ...$hooks->getReadFiles()]];
 
 		return $this->traces[$key] === false ? null : $this->traces[$key];
+	}
+
+	// What the sites outside the builder add to the component of that name of an instance of the class, each name
+	// possibly there and each site an arm of its own, joined (FormShape::withLaterAdds()). A site the registration index
+	// records as an add spelled on the component itself (`$this['form']->addText()`, `$control['form']->addText()`) is
+	// traced on its own - a method of the class (a signal handler, a render method) on the traced object, a method of
+	// another class on its object - and the instances of the class holding the component on every path leaving it taken
+	// (returning, throwing, aborting the request). A method with no such path adds nothing, one adding only to instances
+	// of unrelated classes is about another component. Any other site of an owner that may be the class (a hand-over to
+	// a helper, an add through a value the index cannot follow, an add to no instance the trace can tell) opens the shape
+	// for EXTERNAL_MUTATION_UNMODELLED, whose reads the instance judgement decides (FormExistencePendingJudgement), as
+	// the old engine's fold does.
+
+	/**
+	 * @return array{FormShape, list<string>}
+	 */
+	private function withOutsideAdds(ClassReflection $class, string $name, FormShape $shape): array
+	{
+		$key = InterproceduralShapeKey::forComponentMutation($name);
+		$recorder = $this->cache->recorder();
+		if ($recorder->hasActiveFrame()) {
+			$recorder->recordFingerprint($key, $this->index->fingerprint($key));
+		}
+
+		$files = [];
+		$open = false;
+		$seen = [];
+		$laters = null;
+		foreach ($this->index->componentMutationSites($name) as $entry) {
+			$fact = $entry['fact'];
+			$files[] = $entry['file'];
+			$mutating = $fact->getMutatingClass();
+			$methodName = $fact->getMutatingMethod();
+			if (!$this->reflectionProvider->hasClass($mutating)) {
+				$open = true;
+
+				continue;
+			}
+
+			$mutatingClass = $this->reflectionProvider->getClass($mutating);
+			$on = $class->is($mutatingClass->getName()) ? $class : $mutatingClass;
+			$owner = $this->ownerOf($fact, $mutatingClass);
+			if ($owner !== null && !$this->isA($owner, $class->getName()) && !$class->is($owner)) {
+				continue;
+			}
+
+			if (!$fact->isDirectMutation() || $fact->getMutatedComponent() !== $name) {
+				$open = true;
+
+				continue;
+			}
+
+			$native = $on->getNativeReflection();
+			if (
+				!$native->hasMethod($methodName)
+				|| ($on === $class && strtolower($methodName) === strtolower('createComponent' . $name))
+			) {
+				continue;
+			}
+
+			$method = $native->getMethod($methodName);
+			$methodKey = $on->getName() . '::' . strtolower($method->getName());
+			if (isset($seen[$methodKey])) {
+				continue;
+			}
+
+			$seen[$methodKey] = true;
+			if ($method->isAbstract() || $method->isStatic() || $this->writesChildOf($method, $name)) {
+				$open = true;
+
+				continue;
+			}
+
+			$trace = $this->traceMethod($on, $method, true);
+			if ($trace === null) {
+				continue;
+			}
+
+			[$state, $hooks, $read] = $trace;
+			$files = array_merge($files, $read);
+			$tree = $state->getComponentTree();
+			$holders = false;
+			foreach ($tree->parents() as $parent) {
+				$held = $tree->held($parent, $name);
+				if ($held === []) {
+					continue;
+				}
+
+				$holders = true;
+				$holderClass = $parent === ValueId::ENTRY
+					? $on->getName()
+					: (ValueId::isAllocation($parent) ? ValueId::allocatedClass($parent) : null);
+				if ($holderClass === null || !$this->isA($holderClass, $class->getName())) {
+					continue;
+				}
+
+				$forms = [];
+				foreach ($held as $id => $_) {
+					if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
+						$forms[$id] = true;
+					} else {
+						$open = true;
+					}
+				}
+
+				if ($forms !== []) {
+					$later = $this->projection($hooks)->project($state, $forms, $on->getName());
+					$laters = $laters === null ? $later : $laters->joinBranch($later);
+					$files = array_merge($files, $this->takeRowFiles());
+				}
+			}
+
+			if (!$holders) {
+				$open = true;
+			}
+		}
+
+		$shape = $laters === null ? $shape : $shape->withLaterAdds($laters);
+
+		return [$open ? $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED) : $shape, $files];
+	}
+
+	// Whether the method writes a child of the component by an offset (`$this['form']['x'] = new TextInput()`), which the
+	// old engine's fold leaves to the instance judgement; the trace keeps that boundary until the old engine is gone.
+	private function writesChildOf(ReflectionMethod $method, string $name): bool
+	{
+		$file = $method->getFileName();
+		$line = $method->getStartLine();
+		$node = $file === false || $line === false
+			? null
+			: $this->summaries->methodNode(
+				$file,
+				$line,
+				$method->getName(),
+			);
+		if ($node === null) {
+			return false;
+		}
+
+		return (new NodeFinder())->findFirst($node->stmts ?? [], static function (Node $inner) use ($name): bool {
+			if (!$inner instanceof Assign || !$inner->var instanceof ArrayDimFetch) {
+				return false;
+			}
+
+			$receiver = $inner->var->var;
+
+			return ($receiver instanceof ArrayDimFetch && $receiver->dim instanceof String_
+					&& $receiver->dim->value === $name)
+				|| ($receiver instanceof MethodCall && $receiver->name instanceof Identifier
+					&& $receiver->name->toLowerString() === 'getcomponent'
+					&& ($receiver->getArgs()[0]->value ?? null) instanceof String_
+					&& $receiver->getArgs()[0]->value->value === $name);
+		}) !== null;
+	}
+
+	// The class owning the mutated component as the syntax names it: the mutating class, the class its factory of the
+	// owning component declares it returns, null where neither tells.
+	private function ownerOf(RegistrationFact $fact, ClassReflection $mutating): ?string
+	{
+		if ($fact->getOwnerScope() === RegistrationFact::OWNER_SELF) {
+			return $mutating->getName();
+		}
+
+		$factory = 'createComponent' . ucfirst($fact->getOwnerComponent());
+		if ($fact->getOwnerScope() !== RegistrationFact::OWNER_COMPONENT || !$mutating->hasNativeMethod($factory)) {
+			return null;
+		}
+
+		$classes = $mutating->getNativeMethod($factory)->getVariants()[0]->getReturnType()->getObjectClassNames();
+
+		return count($classes) === 1 && $this->isA($classes[0], IComponent::class) ? $classes[0] : null;
 	}
 
 	/**
@@ -759,6 +960,10 @@ final class TracedFormShapes implements FormShapes
 
 		$shape = $this->projection($hooks)->project($state, $forms, $class->getName());
 		$read = array_merge($read, $this->takeRowFiles());
+		if (count($segments) === 1) {
+			[$shape, $outside] = $this->withOutsideAdds($class, $segments[0], $shape);
+			$read = array_merge($read, $outside);
+		}
 
 		return [
 			$unknown

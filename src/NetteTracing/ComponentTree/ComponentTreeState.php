@@ -102,6 +102,14 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return isset($this->open[$parent]);
 	}
 
+	/**
+	 * @return list<string>
+	 */
+	public function parents(): array
+	{
+		return array_keys($this->open);
+	}
+
 	// A container followed from here on, holding no child, or open for the reason.
 	public function withParent(string $parent, ?string $openReason = null): self
 	{

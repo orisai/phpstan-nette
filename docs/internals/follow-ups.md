@@ -139,8 +139,23 @@ The allowed directions and the rules pinning them are in the [architecture overv
   - 8g: handlers and submission order on the trace, a tested model of `Form::fireEvents()` (callbacks stored on an
     event adding a child later, methods handed the form by a call; until then the old engine's `CALLBACK_TIMING` keeps
     its answer). The groups of the parity's 37 unknown sites, unchanged by the round of 2026-11-26 (still 37 of 416):
-    (1) adds from outside the builder (9) — their existence findings are now judged by instance where the shape is open
-    only for outside mutations (8f), but the trace's shape still does not hold what a signal or another method adds;
+    (1) adds from outside the builder — built 2026-11-26 (G1, 9 → 1): the traced shape of a component folds the sites
+    the registration index records for its name (`TracedFormShapes::withOutsideAdds()`): an add spelled on the
+    component itself is traced on its own — a method of the class (a signal handler, a render or action method) on the
+    traced object, a method of another class on its object — every path leaving it taken (a redirect included), and the
+    names the instances of a related class hold there join as possibly present, each site an arm (two signals adding
+    `either` as a text and a checkbox give `bool|string`, `MOutsideAddsArms`); a hand-over to a helper, an offset write
+    of a child, an add through a local alias and an add the trace finds on no instance open the shape for
+    `EXTERNAL_MUTATION_UNMODELLED`, whose reads the instance judgement decides (8f), and `ShapePrecision` no longer
+    refuses the trace for that reason (it carries it itself). The boundary is the old engine's fold on purpose:
+    `FormInstanceExistenceSpawnTest` pins the instance judgement's tips ("ReaderPresenter::fill() adds it") for exactly
+    the sites the old fold leaves open; a fold of the hand-overs and offset writes the trace reads (it does, `fill()`
+    and `handleWrite()`) would turn those tips into "holds it on some paths only" and needs the owner's decision
+    (below). The handler parameter of a method handed the form by a call (`render() { $this->tweak($this['form']) }`)
+    gets the same fold. Left: `MFormUnknownInputTrackedAsMixed` (an undeclared `add*()` extension method: the old
+    engine adds its name as `mixed` and opens for extension methods, the trace opens for an unfollowed call and has no
+    name); the two removal sites of `MUnfollowableCalleeKeepsShapeOpen` were re-classified as traced more precise (the
+    trace proves the control removed, a name the indexed shape may hold is never given up);
     (2) callbacks adding later (9); (3) row factories — built 2026-11-26 (G3, 5 → 0): a row is traced with the traced
     object as `$this`, on a new container of the class the factory declares for its parameter (the configured default
     container class otherwise): a closure, a method of the traced object named by a callable array, a first-class
