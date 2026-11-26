@@ -161,7 +161,7 @@ final class UnattachedParentAccessRuleFixture extends Control
 	private function aLoopEntryIsWidenedToPossible(): void
 	{
 		$input = new TextInput();
-		foreach ([1, 2] as $_index) {
+		foreach ($this->indexes() as $_index) {
 			$input->getForm();
 			$this->addComponent($input, 'inner');
 		}
@@ -256,6 +256,14 @@ final class UnattachedParentAccessRuleFixture extends Control
 		$this->addComponent($input, 'inner');
 
 		return $input->isRequired();
+	}
+
+	/**
+	 * @return list<int>
+	 */
+	private function indexes(): array
+	{
+		return [1, 2];
 	}
 
 }

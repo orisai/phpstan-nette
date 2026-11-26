@@ -52,6 +52,7 @@ use stdClass;
 use function array_key_exists;
 use function array_pop;
 use function array_slice;
+use function assert;
 use function count;
 use function in_array;
 use function is_string;
@@ -2742,6 +2743,10 @@ final class Composer
 	 */
 	private function loop(Loop $node, Frame $frame, array $states): Flow
 	{
+		if ($node->getUnrolled() !== null) {
+			return $this->unrolled($node, $frame, $states);
+		}
+
 		$reason = self::reasonFor($frame);
 		$entry = $states;
 		$grew = false;
@@ -2761,6 +2766,45 @@ final class Composer
 				: self::outerJump($bucket);
 			$out->addAll($leaving, $body->states($bucket), $reason);
 		}
+
+		return $out;
+	}
+
+	// A foreach over a few literal items whose body leaves early nowhere runs the body once per item in their order, each
+	// run with the loop's variables bound to the item's key and value, so what the body adds under them is added for
+	// certain.
+
+	/**
+	 * @param list<PathState> $states
+	 */
+	private function unrolled(Loop $node, Frame $frame, array $states): Flow
+	{
+		$unrolled = $node->getUnrolled();
+		assert($unrolled !== null);
+		[$valueName, $keyName, $items] = $unrolled;
+		$out = new Flow();
+		foreach ($items as [$key, $value]) {
+			$bound = $frame->withBoundLocals($keyName === null ? [$valueName => $value] : [
+				$valueName => $value,
+				$keyName => $key,
+			]);
+			$entering = [];
+			foreach ($states as $state) {
+				$state = $state->withLocal($frame->activation(), $valueName, $this->held($value, $frame, $state));
+				$entering[] = $keyName === null ? $state : $state->withLocal($frame->activation(), $keyName, []);
+			}
+
+			$body = $this->program($node->getBody(), $bound, $entering);
+			foreach ($body->buckets() as $bucket) {
+				if ($bucket !== Flow::NEXT) {
+					$out->addAll(self::outerJump($bucket), $body->states($bucket), self::reasonFor($frame));
+				}
+			}
+
+			$states = $body->states(Flow::NEXT);
+		}
+
+		$out->addAll(Flow::NEXT, $states, self::reasonFor($frame));
 
 		return $out;
 	}

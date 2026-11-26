@@ -934,6 +934,11 @@ final class ComponentTreeModel
 			return null;
 		}
 
+		$bound = $frame->boundLocal($expr->name);
+		if ($bound !== null) {
+			return $this->literalsOf($bound, $frame, $integer, $depth + 1);
+		}
+
 		$node = $frame->getNode();
 		foreach ($node->getParams() as $param) {
 			if ($param->var instanceof Variable && $param->var->name === $expr->name) {

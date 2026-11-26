@@ -66,7 +66,7 @@ return array (
   'dump Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:53' => 
   array (
     0 => 'narrower: names held in locals - a concatenated class constant, a local written on some paths, an iterated array literal - which the indexed shape opens for',
-    1 => '- Dumped type: Nette\\Utils\\ArrayHash{single: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{single: string, meta_joined: string, first: string|null, second: string|null, looped: string|null, twice: string|null}',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{single: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{single: string, meta_joined: string, first: string|null, second: string|null, looped: string, twice: string}',
   ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:50' => 
   array (
@@ -366,7 +366,7 @@ return array (
   'read Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:53:getvalues:1189-1214' => 
   array (
     0 => 'narrower: names held in locals - a concatenated class constant, a local written on some paths, an iterated array literal - which the indexed shape opens for',
-    1 => 'Nette\\Utils\\ArrayHash{single: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{single: string, meta_joined: string, first: string|null, second: string|null, looped: string|null, twice: string|null}',
+    1 => 'Nette\\Utils\\ArrayHash{single: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{single: string, meta_joined: string, first: string|null, second: string|null, looped: string, twice: string}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:50:offset:1111-1124' => 
   array (
