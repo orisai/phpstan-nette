@@ -12,6 +12,7 @@ make gates          # run the gates on HEAD and record them (refuses a dirty wor
 make gates-check    # is the record of HEAD complete and green? exit 0 only then
 make gates-check REV=<rev>
 make gates-missing  # run only the gates the record of HEAD lacks, failed or that are stale
+make gates SET=local          # the same for the gates of one set only; also gates-missing and gates-check
 ```
 
 `make gates` prints one line per gate, `name exit=N duration`, with `(recorded)` for a result the record of the tree
@@ -23,6 +24,20 @@ clean.
 A full run takes about 30 minutes: the tests about 3.5 minutes on each PHP 8.4 and 8.5 profile and 5.5–6.5 minutes on
 each PHP 7.4 profile. One call stops starting gates when the next one, by its last recorded duration, would end past 540 s
 (`GATES_BUDGET`) and exits 2; `make gates` again continues where it stopped, so a full run is four calls.
+
+## Sets
+
+A gate can be in named sets: `sets <name>...` after its `gate` line in `tools/gates/config.sh`. `SET=<name>` (the
+environment variable `GATES_SET` of `gates.sh`) restricts `make gates`, `make gates-missing` and `make gates-check` to
+the gates of that set; an unknown set exits 64. The first line then says `set <name> only (N of M gates)`, so a green
+check of a set is never read as a full one; a full `make gates-check` still reports the other gates `MISSING`. The
+records are the same: a set run adds its gates to the record of the tree, and a later full run reuses them.
+
+This library has one set, `local`: `tooling`, `shellcheck`, `cs`, `lint`, `lint-8.5`, `phpstan`, `tests` and
+`tests-lowest` — the highest and the lowest dependency sets, about 9 minutes. Locally `make gates SET=local` is the
+routine; the other profiles are verified on CI after a push and run locally only to investigate a failure or when a
+change is specific to them (the Latte 2 or 3.0 directories, nette/application 3.1/3.2 behaviour, PHP 7.4 syntax beyond
+what `lint` covers).
 
 A reviewer: `make gates-check`. Exit 0 – nothing to run. Otherwise `make gates-missing` runs what the check named and
 records it next to the rest; `make gates-check` again. To distrust a record and run everything: `make gates REUSE=0`.

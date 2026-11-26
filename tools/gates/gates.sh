@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: tools/gates/gates.sh run | check [<rev>]
-# Environment: ALLOW_DIRTY=1, REUSE=0, ONLY_MISSING=1, GATES_CONFIG, GATES_DIR, GATES_KEEP, GATES_BUDGET, GATES_SIBLINGS
+# Environment: ALLOW_DIRTY=1, REUSE=0, ONLY_MISSING=1, GATES_SET, GATES_CONFIG, GATES_DIR, GATES_KEEP, GATES_BUDGET, GATES_SIBLINGS
 set -u
 
 root=$(git rev-parse --show-toplevel) || exit 1
@@ -12,7 +12,7 @@ clean=()
 siblings=()
 
 gate_names=()
-declare -A gate_command=() gate_inputs=() gate_untracked=() gate_tools=() gate_sibling=()
+declare -A gate_command=() gate_inputs=() gate_untracked=() gate_tools=() gate_sibling=() gate_sets=()
 current=
 
 gate() {
@@ -23,6 +23,7 @@ gate() {
 	gate_untracked[$1]=
 	gate_tools[$1]=
 	gate_sibling[$1]=0
+	gate_sets[$1]=' '
 }
 
 inputs() {
@@ -41,8 +42,31 @@ sibling() {
 	gate_sibling[$current]=1
 }
 
+sets() {
+	gate_sets[$current]+="$* "
+}
+
 # shellcheck source=config.sh
 . "${GATES_CONFIG:-tools/gates/config.sh}" || exit 1
+
+all_gates=${#gate_names[@]}
+selected=${GATES_SET:-}
+if [ -n "$selected" ]; then
+	in_set=()
+	for name in "${gate_names[@]}"; do
+		[[ ${gate_sets[$name]} == *" $selected "* ]] && in_set+=("$name")
+	done
+	if [ "${#in_set[@]}" = 0 ]; then
+		echo "No gate is in the set \"$selected\"." >&2
+		exit 64
+	fi
+	gate_names=("${in_set[@]}")
+fi
+
+# The part of the first line that says the run or check covers a set only.
+scope() {
+	[ -z "$selected" ] || printf ', set %s only (%d of %d gates)' "$selected" "${#gate_names[@]}" "$all_gates"
+}
 
 dir=${GATES_DIR:-var/gates}
 keep=${GATES_KEEP:-$keep}
@@ -275,8 +299,8 @@ cmd_run() {
 	load=$(cut -d ' ' -f 1-3 /proc/loadavg 2> /dev/null || echo unknown)
 	[ -f "$record/summary" ] || printf 'tree=%s\n' "$tree" > "$record/summary"
 	grep -qx "commit=$commit" "$record/summary" || echo "commit=$commit" >> "$record/summary"
-	echo "run=$(iso_now) commit=$commit mode=$mode dirty=$dirty load=$load cpus=$(nproc)" >> "$record/summary"
-	echo "Gates of tree $tree (commit $commit), $mode run, load $load"
+	echo "run=$(iso_now) commit=$commit mode=$mode${selected:+ set=$selected} dirty=$dirty load=$load cpus=$(nproc)" >> "$record/summary"
+	echo "Gates of tree $tree (commit $commit)$(scope), $mode run, load $load"
 
 	local started failed=0 incomplete=() executed=0 source exit_code
 	started=$(date +%s)
@@ -343,7 +367,7 @@ cmd_check() {
 	commit=$(git rev-parse --verify --quiet "$rev^{commit}") || { echo "Unknown revision \"$rev\"."; return 1; }
 	tree=$(git rev-parse "$commit^{tree}")
 	record="$dir/$tree"
-	echo "Gates of tree $tree (commit $commit)"
+	echo "Gates of tree $tree (commit $commit)$(scope)"
 	local width=10
 	for name in "${gate_names[@]}"; do
 		[ "${#name}" -le "$width" ] || width=${#name}

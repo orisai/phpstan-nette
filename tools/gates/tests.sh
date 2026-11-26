@@ -9,7 +9,7 @@ trap 'rm -rf -- "${work:?}"' EXIT
 
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.com GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.com
-unset ALLOW_DIRTY REUSE ONLY_MISSING GATES_CONFIG GATES_DIR GATES_KEEP GATES_BUDGET MAKEFLAGS MAKELEVEL MFLAGS
+unset ALLOW_DIRTY REUSE ONLY_MISSING GATES_SET GATES_CONFIG GATES_DIR GATES_KEEP GATES_BUDGET MAKEFLAGS MAKELEVEL MFLAGS
 
 failures=0
 count=0
@@ -68,10 +68,12 @@ project() {
 		gate code 'echo code; test ! -e var/cache/seen && test ! -e src/fail && test -z "${FAIL_CODE:-}"; r=$?; mkdir -p var/cache; touch var/cache/seen; exit $r'
 		inputs src
 		sibling
+		sets quick
 		gate style 'echo style; test "$TMPDIR" = "$PWD/var/tmp/gates" && test -z "$(ls -A "$TMPDIR")"'
 		inputs style.cfg
 		gate lock 'echo lock'
 		untracked lock.txt
+		sets other quick
 		tool 'echo tool-1.0'
 	EOF
 	if [ "${2:-}" = slow ]; then
@@ -225,6 +227,28 @@ for n in 1 2 3; do
 done
 kept=$(find var/gates -mindepth 1 -maxdepth 1 -type d | wc -l)
 if [ "$kept" = 2 ] && [ -d "var/gates/$(tree)" ]; then pass 'old records are pruned'; else fail "old records are pruned ($kept kept)"; fi
+
+echo set > src/c.php
+commit 'set'
+GATES_SET=quick g run
+expect_code 0 'a set runs'
+expect_line '^Gates of tree [0-9a-f]+ \(commit [0-9a-f]+\), set quick only \(2 of 3 gates\), ' 'the run says it covers a set only'
+expect_line '^code exit=0 [0-9]+s$' 'a gate of the set runs'
+expect_line '^lock exit=0' 'a gate in several sets is in each'
+expect_no_line '^style' 'a gate outside the set does not run'
+GATES_SET=quick g check
+expect_code 0 'the check of a set accepts the set green'
+expect_line '^Gates of tree [0-9a-f]+ \(commit [0-9a-f]+\), set quick only \(2 of 3 gates\)$' 'the check says it covers a set only'
+expect_no_line '^style' 'the check of a set leaves the other gates out'
+g check
+expect_code 1 'the full check still wants every gate'
+expect_line '^style +MISSING$' 'the full check names the gate outside the set'
+GATES_SET=other ONLY_MISSING=1 g run
+expect_line '^lock exit=0 .*\(recorded\)$' 'ONLY_MISSING=1 within a set keeps its recorded gates'
+expect_no_line '^code' 'ONLY_MISSING=1 within a set runs no other gate'
+GATES_SET=none g check
+expect_code 64 'an unknown set is refused'
+expect_line 'No gate is in the set "none"' 'the refusal names the set'
 
 project budget slow
 GATES_BUDGET=1 g run
