@@ -364,8 +364,12 @@ Next, in order:
 - A presenter's constructor calling `getTemplate()` fails at runtime for want of the template factory
   (`LifecycleStepsParityTest`); the trace takes the paths through it as rendering. Ending them as failed would be
   exact.
-- A `LatteUsageProvider` modelled on shipmonk's `TwigUsageProvider` (extension point `MemberUsageProvider`) could report
-  the members templates use to the dead-code detector, next to the DI provider in `src/Dic/DeadCode/`.
+- **Dead-code usages of templates** (`TemplateUsageProvider`, [latte.md](latte.md#dead-code-usages)): a read is not
+  related to the include that passes the variable, so a variable an include passes explicitly, or the template assigns
+  before reading it, still reads the includer's template class property; a renderer's `$template->x = …` on a
+  `DefaultTemplate` writes no property and needs none. A template a renderer renders through an engine of its own reads
+  no template class (it has none). Methods and properties a template calls (`{$control->foo()}`) are ordinary usages of
+  the compiled template already.
 - **A renderer's file is parsed twice by a cold discovery build of a project larger than the kept files.** The pass
   ahead of the walks ([parses](tracing.md#parses)) reads it, and its walk reads it again once the kept files no longer
   hold it (670 of 1746 files on `tests/Unit`), which makes a build without a fold slower than before the pass (about

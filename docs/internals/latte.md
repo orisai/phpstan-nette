@@ -2692,6 +2692,43 @@ vacuous: its value is prospective, like `orisai.nette.latte.templateTypeRequired
 application can pin its own domain (the templates proven `CONTROL_NONE` everywhere) in its own tests,
 so that a change to the walk that silently shrinks or grows it is noticed.
 
+## Dead-code usages
+
+`config/dead-code.neon` (opt-in, like `dic-dead-code.neon`: it names shipmonk/dead-code-detector's classes) registers
+`Latte\DeadCode\TemplateUsageProvider` as a `shipmonk.deadCode.memberUsageProvider`. It uses only API every supported
+detector line shares (0.15 and 1.x: `MemberUsageProvider::getUsages()`, the positional `ClassPropertyUsage` and
+`ClassPropertyRef` constructors, `AccessType::READ`/`WRITE` — interface constants on 0.15, enum cases on 1.x, spelled
+the same —, `UsageOrigin::createVirtual()`/`createRegular()`, `VirtualUsageData::withNote()`), so the floor is 0.15.0
+and nothing is gated.
+
+- **Template reads.** On the `InClassNode` of a compiled template (the `.latte` file's own analysis), the variables the
+  compiled class reads by name (`TemplateVariableReads`: a write target, a parameter, `$this` and `$ʟ_*` excluded; a
+  variable variable's expression, `get_defined_vars()` and `extract()` read no name) are reads of the public non-static
+  property of that name on every template class the template may be rendered with: the `{templateType}` of the template
+  and of every template above it (`TemplateNeighbourhood::ancestors()`: includers, the views of a layout), and the
+  template classes of their renderers (`FactoryProvidedVars::templateClassesFor()`, the pairing verdict per renderer);
+  an interface (the `Template` floor) and a class without the property give none. One usage per declaring class and
+  name, with a virtual origin noting the template ("Read by template x.latte"): a regular origin would name the
+  compiled class's method, which the detector would need to see as alive. The read is attributed to the template's
+  file, so PHPStan's result cache invalidates it with the template; the template classes come from the files its
+  analysis already depends on (its neighbourhood, its renderers' facts, its ancestors' files), and the provider
+  declares the files of every first-party class it read properties from and their parents
+  (`trackFileDependency()`), so a property added to an includer's template class re-analyses the template.
+  `TemplateUsageProviderSpawnTest` pins both channels, an include, an orphan, a dynamic read, and a warm run after a
+  template edit against a cold one.
+- **Template writes.** On the `InClassNode` of a first-party subclass of `Nette\Bridges\ApplicationLatte\Template`, the
+  properties of `FactoryProvidedVars::VARIABLES` it declares are written ("Set by the Nette template factory";
+  `TemplateFactoryInjectionParityTest` runs the real factory per line with a user, an HTTP request and a presenter and
+  compares what it writes). A call of `setParameters()` (DefaultTemplate, nette/application 3.2+; final on 3.1),
+  `render()` or `renderToString()` on a receiver typed as `Nette\Application\UI\Template` writes each literal key of
+  its parameter array on the receiver's classes, as `$template->x = …` is recorded by the detector (a possible
+  descendant unless final). `add()` throws for a declared property and writes none.
+
+The soundness direction: a usage emitted wrongly only hides a dead property; a missing one is a false "dead". Where
+the template's class is unknown (a renderer with the floor or a dynamic pairing, discovery off), nothing is emitted. A
+read of a variable the template itself assigned first (`{var $title = …}{$title}`) still counts, and so does a variable
+an include passes explicitly while the includer's template class also declares it.
+
 ## Known limitations
 
 - **A view built from parts (`setView($view . '-' . $lang)`) opens the view set; it does not become a pattern.**

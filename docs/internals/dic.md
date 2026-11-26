@@ -358,6 +358,27 @@ both cases the closure's own parameter names are then unset from the copy so a s
 parameter shadows rather than inherits the outer binding. Each is popped, restoring the exact
 prior scope, on leaving the node.
 
+### Framework accesses (`config/dead-code.neon`)
+
+`DeadCode\FrameworkUsageProvider`, registered by `config/dead-code.neon` with the Latte area's `TemplateUsageProvider`
+([latte.md](latte.md#dead-code-usages)), passes the property accesses the framework makes to the detector, on the
+same shared API (floor 0.15.0):
+
+- a call `$x->onFoo(…)` whose name is no method of a receiver class but an event property
+  (`NetteTracing\SmartObjectEvents::isEventOf()`, the event model's own test: public, non-static, `on` and an
+  uppercase letter, a class using `Nette\SmartObject`) reads it, with the call as a regular origin, so a fire in dead
+  code is dead too. `$x->onFoo[] = …` is the detector's own write. A first-party redeclaration of a vendor event (a
+  form's `$onSuccess`) is used by the detector's vendor provider already;
+- a persistent parameter of a `Nette\Application\UI\Component` — public, non-static, `#[Persistent]` or the `@persistent`
+  annotation as `ComponentReflection::parseAnnotation()` reads it (`PersistentParametersParityTest` compares with
+  `getPersistentParams()` per line) — is read and written; a `#[Parameter]` property written; a presenter's
+  `#[TemplateVariable]` property read (`Presenter::sendTemplate()` copies it, pinned by
+  `TemplateFactoryInjectionParityTest`); on PHP 7.4 an attribute is a comment, for the analysis as for the framework;
+- an inject property (`InjectMembers::isProperty()` below) is written.
+
+Each is a virtual usage with a note ("Persistent parameter loaded by Nette", "Injected by Nette DI"), the event read a
+regular one. `FrameworkUsageProviderSpawnTest` pins every kind and a property with none.
+
 ## Inject members
 
 `Dic\Inject\InjectMembers` mirrors nette/di's `InjectExtension::getInjectMethods()` and `getInjectProperties()`
