@@ -66,7 +66,8 @@ stale-cache incident (a freshly registered service reported as `orisai.nette.dic
   *removed* from NEON re-flags exactly its call sites; a rebuild that answers every recorded question
   alike - a comment-only edit, nette/di 3.2's random class suffix (`Container_3c4ef1ebb9_80c80a31`) -
   re-analyses nothing. `DicUsageProvider` declares `DicUsageValueExtension` per analysed class, valued by
-  the method names the compiled containers call on it. With no loader configured
+  the method names the compiled containers call on it; `InjectionValueExtension` per class with inject members, by what
+  the containers inject into its objects ([below](#inject-members-the-container-does-not-set)). With no loader configured
   (`orisai.nette.dic.containerLoader: null`) no question is asked and nothing is recorded; a value the
   registry cannot answer any more (a loader that throws, a profile that is gone) is `unavailable:<class>`,
   which differs from every answer.
@@ -284,7 +285,8 @@ Covers `findByTag`.
 | `orisai.nette.dic.tagNotFound` | literal tag present in no analysed container | `Tag 'foo' is not present in any analysed container (alpha, beta).` |
 | `orisai.nette.dic.tagNotInAllContainers` | literal tag present in some but not all containers | `Tag 'foo' is not present in container(s): beta.` |
 
-That's 14 identifiers in total.
+With the two of [inject members the container does not set](#inject-members-the-container-does-not-set) that's 16
+identifiers in total.
 
 ## Type inference
 
@@ -374,10 +376,16 @@ same shared API (floor 0.15.0):
   `getPersistentParams()` per line) — is read and written; a `#[Parameter]` property written; a presenter's
   `#[TemplateVariable]` property read (`Presenter::sendTemplate()` copies it, pinned by
   `TemplateFactoryInjectionParityTest`); on PHP 7.4 an attribute is a comment, for the analysis as for the framework;
-- an inject property (`InjectMembers::isProperty()` below) is written.
+- an inject property (`InjectMembers::isProperty()` below) is written, and an inject method of the class called, where
+  `ContainerInjections` says so ([below](#inject-members-the-container-does-not-set)): a property wherever the answer
+  does not prove it unset (no loader, a class no container creates, a presenter, a reaching `callInjects()`, a creation
+  in doubt), a method only where a container sets it or a `callInjects()` may (without a loader and for a class no
+  container creates the detector keeps its own answer, `DicUsageProvider`'s calls). The class's file depends on the
+  answer (`InjectionValueExtension`).
 
 Each is a virtual usage with a note ("Persistent parameter loaded by Nette", "Injected by Nette DI"), the event read a
-regular one. `FrameworkUsageProviderSpawnTest` pins every kind and a property with none.
+regular one. `FrameworkUsageProviderSpawnTest` pins every kind and a property with none, `InjectNotConfiguredSpawnTest`
+the inject members with and without a loader.
 
 ## Inject members
 
@@ -389,10 +397,82 @@ public non-static, non-read-only properties with `#[Inject]` or a `@inject` tag 
 properties, which no method of the class assigns — an additional constructor cannot express that, and PHPStan's
 uninitialised- and never-written-property rules both ask this extension. phpstan/phpstan-nette registers the same
 property answer for `@inject` (`PresenterInjectedPropertiesExtension`) and no additional constructors; the
-extensions are or-ed, so both installed give the same result (`InjectMembersWithPhpstanNetteRuleTest`).
+extensions are or-ed, so both installed give the same result (`InjectMembersWithPhpstanNetteRuleTest`). With a
+container loader both answer by what the containers inject (below); phpstan/phpstan-nette's property answer stays
+unconditional, so with it installed an uninjected `@inject` property stays initialised for PHPStan.
+
+### Inject members the container does not set
+
+When nette/di injects, pinned on every supported line by `InjectionRuntimeParityTest` (nette/di 3.1, 3.2, nette/application
+3.1 – 3.3): `InjectExtension` sets the members of a definition tagged `nette.inject` — `inject: true` on a service, the
+`decorator` section's `inject: true` for a type, `inject: true` on a generated factory (`implement:`), which injects the
+object its `create()` makes (the tag moves to the result definition). nette/application's extension tags every presenter
+definition; its presenter factory creates a presenter without a service with `createInstance()` and `callInjects()` on
+3.1 and 3.2 and throws on 3.3. `Container::createInstance()` injects nothing; `Container::callInjects()` and
+`InjectExtension::callInjects()` set every member. The members are `InjectMembers`'.
+
+What the compiled container shows (`Inject\InjectionSites`, read from the generated code alone, as `ContainerEventHandlers`
+reads appends, so no syntax tree of a container is built): per `createService<Name>()` and per `create()` of a generated
+factory's class, the class created — a `new`, a lazy ghost's `ReflectionClass(X::class)`, else the declared return type,
+the signature wrapped onto the next lines included — and the methods called and properties assigned on `$service`, the
+setups InjectExtension compiles (`$service->injectFoo(…)`, `$service->foo = …`). An object the definition does not create
+with `new` (`$service = $this->getService('maker')->make()`, `return $this->getService('maker')->make()`) is in doubt;
+an accessor's or an alias's `getService()` and `return $this` create nothing; a `callInjects()` on `$service` sets
+everything.
+
+`Inject\ContainerInjections::answerFor(C)` (`InjectAnswer`) joins the creations of every profile whose class is C or a
+subclass: a service's class is related to C by the container's `$wiring` where it lists every service under its own type
+(the default `di › export › types: true`; a restricted export may omit any type, so it is not trusted), by
+`ReflectionProvider` otherwise and for what a factory creates. A member is injected unless such creations exist and none
+sets it; the answer is assumed injected, with a reason in its value, without a loader, for a class reflection does not
+know, for a presenter, for a class a first-party `callInjects()` may be given an object of
+(`Inject\CallInjectsIndex`: every `%paths%` file spelling `callInjects`, per content hash in PHPStan's cache directory;
+the object's classes as the syntax tells — a `new`, a variable every assignment of which in the function is a `new` or
+a `createInstance(X::class)`, a class-typed parameter — else any class; related to C either way, an interface always),
+for a creation in doubt or with `callInjects()`, and where no container creates an object of C (`UNSEEN`). The answer
+is the value of `InjectionValueExtension`, keyed by the class: the creations with their members, or the reason; so the
+file of a class whose answer a container edit, a subclass's `extends` or a new `callInjects()` moves is analysed again,
+as `InjectNotConfiguredSpawnTest` pins on a warm run against a cold one (`inject: true` added to a service).
+
+Uses:
+
+- PHPStan's own property rules (`InjectConstructorsExtension`, `InjectPropertiesExtension`): only an injected member is
+  an additional constructor or initialised, so `checkUninitializedProperties` reports what an uninjected `inject*()`
+  method assigns. The file depends on the answer through `InjectDeclarationCollector`, which records it for every class
+  with an inject member, its own or inherited.
+- The dead-code usages above.
+- `InjectNotConfiguredRule`, a `CollectedDataNode` rule: `InjectDeclarationCollector` sends, for a class that is no
+  trait or interface, each inject member it declares itself (not one of a trait) with its status — `none` (creations
+  exist, none sets it), `some` (the ones that do not, named), `unseen` — and nothing for a member assumed injected for
+  another reason; `InjectInstantiationCollector` sends every first-party `new C` and `createInstance(C::class)` of a
+  concrete class with inject members, with its ancestors.
+
+| Identifier | When | Example message |
+|---|---|---|
+| `orisai.nette.dic.injectNotConfigured` | containers create objects of the class or a subclass, none sets the member | `Property App\Mailer::$logger is marked to be injected, but no service of App\Mailer is configured to inject.` |
+| `orisai.nette.dic.possiblyInjectNotConfigured` | some creations do not set it, or no container creates the class and first-party code does | `… but some services of App\Mailer may not be configured to inject.` / `… but App\Mailer is created where nothing may inject it.` |
+
+The tip names the creations missing the member (service or factory and profile) or where the code creates the object,
+and the fix (`inject: true` on the service or its factory, or the class in the `decorator` section). An abstract class
+whose subclasses nothing creates, a trait, vendor code and a run without a loader report nothing.
+
+In doubt, the member counts as injected (soundness: a usage is removed only where the containers prove there is none):
+
+- a class no container creates — `new Foo()` in a test, a class only reflection instantiates;
+- a service another service's method creates — `factory: @maker::create()`, whose method may inject anything;
+- a `callInjects($x)` with `$x` of no class the syntax can tell — `callInjects($this->componentFor($name))` reaches every
+  class;
+- a presenter — nette/application injects every presenter it creates;
+- a class reflection cannot find — a class the container names that PHPStan does not know.
 
 ## Known limitations
 
+- **Inject members (`ContainerInjections`).** A `callInjects()` in vendor code other than nette/application's presenter
+  factory is not seen: a class a vendor library injects by hand gets a false `injectNotConfigured` where a container
+  creates it without injecting. Test code is first-party code: a class only tests create with `new` is
+  `possiblyInjectNotConfigured` in a project too (the component adds' test-code convention, `component.adds.fromTests`,
+  is not applied; the DI analysis does not depend on the component area). PHPStan may ask the extensions about a class
+  while analysing another file (a read-only property written from outside); that file does not depend on the answer.
 - **Container-derived state outside the registry is invisible to the result cache.** Only the
   registry's queries are tracked (see *Cache freshness*); anything else derived from the containers
   (e.g. a Symfony console application loader) keeps its own invalidation caveats.
