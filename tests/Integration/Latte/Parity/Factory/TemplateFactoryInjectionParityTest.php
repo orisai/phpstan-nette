@@ -13,6 +13,7 @@ use Nette\Http\UrlScript;
 use Nette\Security\User;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Includes\FactoryProvidedVars;
+use ReflectionClass;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Factory\Fixtures\ParityEveryKeyTemplate;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Factory\Fixtures\ParityFlashlessTemplate;
@@ -240,13 +241,7 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 
 	private function user(): User
 	{
-		return new class extends User {
-
-			public function __construct()
-			{
-			}
-
-		};
+		return (new ReflectionClass(User::class))->newInstanceWithoutConstructor();
 	}
 
 	private function factory(): TemplateFactory
