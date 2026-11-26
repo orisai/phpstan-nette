@@ -7,6 +7,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use Tests\OriPhpstan\Nette\Toolkit\TemplateDocTypesRule;
+use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_keys;
 use function array_replace_recursive;
 use function dirname;
@@ -1084,7 +1085,7 @@ PHP);
 			['src'],
 			[],
 			[],
-			[$root . '/vendor/phpstan/phpstan/conf/bleedingEdge.neon', $this->project->extensionConfig()],
+			[$root . '/' . VendorDirectory::name() . '/phpstan/phpstan/conf/bleedingEdge.neon', $this->project->extensionConfig()],
 		);
 		self::assertSame([], $result['errors'], $result['stderr']);
 		$findings = [];

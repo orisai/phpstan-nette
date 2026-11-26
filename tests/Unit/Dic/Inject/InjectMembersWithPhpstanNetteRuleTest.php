@@ -6,7 +6,9 @@ use PHPStan\Reflection\ConstructorsHelper;
 use PHPStan\Rules\Properties\UninitializedPropertyRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function dirname;
 
 /**
  * @extends RuleTestCase<UninitializedPropertyRule>
@@ -27,7 +29,10 @@ final class InjectMembersWithPhpstanNetteRuleTest extends RuleTestCase
 	 */
 	public static function getAdditionalConfigFiles(): array
 	{
-		return [__DIR__ . '/uninitialized-with-phpstan-nette.neon'];
+		return [
+			__DIR__ . '/uninitialized-with-phpstan-nette.neon',
+			dirname(__DIR__, 4) . '/' . VendorDirectory::name() . '/phpstan/phpstan-nette/extension.neon',
+		];
 	}
 
 	// With phpstan/phpstan-nette declaring the @inject properties too, the result is the same: no duplicate, no contradiction.
