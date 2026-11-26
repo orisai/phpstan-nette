@@ -25,6 +25,9 @@ A full run takes about 30 minutes: the tests about 3.5 minutes on each PHP 8.4 a
 each PHP 7.4 profile. One call stops starting gates when the next one, by its last recorded duration, would end past 540 s
 (`GATES_BUDGET`) and exits 2; `make gates` again continues where it stopped, so a full run is four calls.
 
+A reviewer: `make gates-check`. Exit 0 – nothing to run. Otherwise `make gates-missing` runs what the check named and
+records it next to the rest; `make gates-check` again. To distrust a record and run everything: `make gates REUSE=0`.
+
 ## Sets
 
 A gate can be in named sets: `sets <name>...` after its `gate` line in `tools/gates/config.sh`. `SET=<name>` (the
@@ -38,9 +41,6 @@ This library has one set, `local`: `tooling`, `shellcheck`, `cs`, `lint`, `lint-
 routine; the other profiles are verified on CI after a push and run locally only to investigate a failure or when a
 change is specific to them (the Latte 2 or 3.0 directories, nette/application 3.1/3.2 behaviour, PHP 7.4 syntax beyond
 what `lint` covers).
-
-A reviewer: `make gates-check`. Exit 0 – nothing to run. Otherwise `make gates-missing` runs what the check named and
-records it next to the rest; `make gates-check` again. To distrust a record and run everything: `make gates REUSE=0`.
 
 ## The gates
 
