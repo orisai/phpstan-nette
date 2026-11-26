@@ -615,6 +615,38 @@ The owner's answers of 2026-11-26 on what the previous round built.
   renders counts with its `{templateType}`, as it has its own orphan finding; where a template's class is unknown no
   read is emitted for any class.
 
+## Outside adds by instance
+
+The owner's answers of 2026-11-26 ("Why is it per class? I thought we are tracking specific instances through paths?
+Not just forms, other components might be used at multiple places with different configurations too."), as the
+coordinator's three-part rule he approved ("I agree with your decisions"). Built in `Component\Adds\Instances`
+([component.md](component.md#outside-adds-by-instance)).
+
+- **R1. An add belongs to the instance it acts on.** A read of a child of a child — `$this['grid']['x']`, a factory's
+  object holding the last name — is judged by what may be added to that object after the read created it: an add or a
+  hand-over through `$this['grid']` in a method of a related class, through `$this` in a method of the child's class,
+  through an object the same factory creates, through what a method's calls hand it where one of them hands that
+  child, and anything whose object the analysis cannot tell. An add the analysis sees made to another instance of the
+  class — another presenter's factory creating its own, a helper handed another child — is no reason for it. A read on
+  `$this` of a class may run on any of its instances and keeps every add.
+- **R2. A method nothing calls adds nothing** ("If it can't be seen, it might be dead … we can treat it as something
+  that is not called for that form"). In a project a method only a call the analysis sees can enter — not a
+  constructor or magic method, not one an ancestor or interface outside first-party code declares, not one the
+  framework calls by its name (action, render, signal, factory, inject), not one with an attribute, not one of test
+  code — that no first-party code names (a call on any receiver, a first-class callable, a string, a property a magic
+  accessor reads or writes, a call or a callable array whose method an expression names on a receiver that may be of
+  its class) does not run; in a library only a private one. The assumptions: a method called only from a DI
+  configuration (`setup:`, a factory `@x::make()`) or by a name built at runtime the analysis cannot see in a string or
+  a marker is taken as not called.
+- **R3. A hand-over the analysis cannot follow keeps only that instance open.** A child handed to code the analysis
+  does not read (a callable held in a property and invoked, a callback registered on a vendor object, an interface's
+  method, a cut) keeps its reads possible; another instance of the class is not affected. The trace's own openness of
+  the child says so in the tip ("the container is handed to code the trace does not read").
+- **Both tiers.** These decisions need the facts of every first-party file: a run that read any file from the
+  syntactic index judges every fact as it did per class, so a run of some files is never more certain than a run of
+  all. The facts are per-file collected data, so a call appearing in another file changes the judgement on a warm run
+  as on a cold one without the reading file analysed again.
+
 ## Inject members, settled
 
 The owner's answers of 2026-11-26 on the inject members following the compiled containers.

@@ -87,6 +87,9 @@ interface AddFacts
 	 */
 	public function traitResolutionsOf(string $file, string $key): array;
 
+	// Which objects the facts may act on, over the facts of every first-party file (Instances).
+	public function instances(): Instances;
+
 	public function release(): void;
 
 }

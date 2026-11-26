@@ -35,6 +35,10 @@ final class ComponentAddsUntypedSpawnTest extends BaseTestCase
 
 	public function testUntypedParameters(): void
 	{
+		$this->project->writeCalls(
+			'src/calls.php',
+			['Attacher' => ['attachImplicit', 'attachSelf', 'attachDocumented', 'attachFluent', 'attachFound', 'attachNone', 'handleRemove', 'attachNative']],
+		);
 		$native = PHP_VERSION_ID >= 80_000;
 		$this->project->write('src/autoload.php', <<<'PHP'
 <?php declare(strict_types = 1);
@@ -201,6 +205,7 @@ PHP);
 	// a run of the reading file alone judging the other from its syntax.
 	public function testADynamicCallIsNoEvidence(): void
 	{
+		$this->project->writeCalls('src/calls.php', ['Filters' => ['filter']]);
 		$this->project->write('src/autoload.php', <<<'PHP'
 <?php declare(strict_types = 1);
 

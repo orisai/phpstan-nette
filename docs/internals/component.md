@@ -577,6 +577,55 @@ changes PHPStan's configuration hash. The limitation, in the owner's words: a te
 like a probe. `ComponentAddsTestCodeSpawnTest` pins both defaults and both overrides, warm and on a run of the reading
 file alone; `TestCodeTest` the paths and the value.
 
+#### Outside adds by instance
+
+The rulings R1–R3 of 2026-11-26 ([design rulings](design-rulings.md#outside-adds-by-instance)), in
+`Component\Adds\Instances`, applied by `ComponentAdds::actsElsewhere()` to every fact before its reason is judged.
+
+**The instance of a nested read.** A read of a path of several names — `$this['grid']['x']`, `{control grid-x}` —
+whose child before the last name the tree holds as an object the trace created or an unreadable call returned, closed
+after the read (`TracedComponentChildren`), was certain where that object lacked the name, whatever later code added
+to it (`handleFoo() { $this['grid']['x'] = …; }` read in an action gave a false "does not exist"). Its answer is now
+`maybe` for "a method running after the constructor may add a child" with the closed presence and the instance's
+classes (`ChildAnswer::getInstanceClasses()`), so it is pending like a read on `$this` (partial element 6) and judged
+at the end of the run by `ComponentAdds::reasons($root, 'grid-x', $classes)`: the facts of each instance class for
+`x`, less those acting elsewhere. A body's own trace answering `never` for such a read defers to the pending
+judgement (`ComponentExistenceRule::judged()`): the child may have got the name in an earlier step.
+
+**What a fact acts on** (`Instances::tokensOf()`, from the fact's origins, class and member): `t` `$this` of its
+class (any object of it), `c` a child of `$this` by its path, `f` an object a `createComponent<Name>()` factory
+creates (a closure in the factory capturing it included), `a` what the method's calls hand it at a position (a
+parameter of a method other than a constructor, tagged `#position` in the origin by the extractor), anything else any
+object. A fact acts elsewhere for the child at path P of an object of root class R where each of its origins is a
+child under another path or of a class unrelated to R, an object another factory creates (a factory no first-party
+code calls directly, other than `createComponent()`), or a parameter every call of which hands such an object.
+
+**Which methods run** (`Instances::happens()`). The worker of each class's file sends the methods only a call the
+analysis sees can enter (`ComponentAdds::methodEntries()`: no constructor or magic method, none an ancestor or
+interface outside first-party code declares, no `action*`/`render*`/`handle*`/`createComponent*` of a component, no
+`inject*`, none with an attribute, none of test code, in a library only private ones), with the class and its
+ancestors; the extractor records per file every method name a call names (on `$this` by the class making it,
+elsewhere by the name), every other naming (a first-class callable, a string literal that is an identifier — also the
+part after `::` —, a property, as its `get`/`is`/`set` accessors) and every marker (a call, a property or a two-element
+array whose method an expression names), and the worker resolves each marker's receiver to the classes it may be
+(`ComponentAdds::markerClasses()`, null for any). A method that nothing names and no marker may reach does not run:
+none of its facts — and none of the constructor calls it makes (`passedValues()`, `passedTo()`) — is a reason. The
+calls each fact hands (`Instances::handOf()`) give the `a` instances. Compiled templates are analysed as files, so a
+method a template calls is named. Packed element 5 of `TypedAddsCollector` (format 11).
+
+**Completeness.** `CollectedAddFacts::instances()` judges instances only where the run analysed every first-party file
+(`ComponentAddIndex::covers()`); otherwise `Instances::incomplete()` keeps every fact a reason, as it was per class, so a
+run of the reading file alone stays possible (`ComponentAddsInstancesSpawnTest`). A call appearing or going away in
+another file changes that file's collected data, which the end of the run judges anew without analysing the reading
+file again (`ComponentAddsInvalidationTest::testACallOfAMethodNothingCalledOpensTheReadAndItsRemovalClosesIt`).
+
+**Not built.** A read through a variable holding the child (`$grid = $this['grid']; $grid['x']`) is judged per class,
+every instance's adds counting. The trace does not enumerate an interface's first-party implementations: a child handed
+to `$this->decorator->decorate($grid)` is open for that child ("the container is handed to code the trace does not
+read", R3), and the tip names no site. A handler the DI container registers is not followed, and a method called only
+from a DI configuration counts as not called (no loader is asked). Forms keep their shapes (8f,
+[follow-ups](follow-ups.md#forms)).
+
 #### Soundness
 
 A finding is certain only where no fact of either tier gives a reason and the tree's presence, were the map closed

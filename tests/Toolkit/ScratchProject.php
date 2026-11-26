@@ -15,14 +15,18 @@ use function array_replace;
 use function bin2hex;
 use function dirname;
 use function file_put_contents;
+use function implode;
 use function is_array;
 use function is_dir;
 use function is_string;
 use function json_decode;
+use function lcfirst;
+use function md5;
 use function mkdir;
 use function random_bytes;
 use function rmdir;
 use function sprintf;
+use function str_replace;
 use function sys_get_temp_dir;
 use function trim;
 use function unlink;
@@ -68,6 +72,32 @@ final class ScratchProject
 		if (file_put_contents($path, $content) === false) {
 			throw new RuntimeException(sprintf('Cannot write "%s".', $path));
 		}
+	}
+
+	// A script calling the methods of the classes, so that a project's analysis sees each called (a method nothing
+	// calls adds nothing, Instances).
+
+	/**
+	 * @param array<string, list<string>> $calls
+	 */
+	public function writeCalls(string $relative, array $calls): void
+	{
+		$parameters = [];
+		$lines = [];
+		foreach ($calls as $class => $methods) {
+			$variable = '$' . lcfirst(str_replace('\\', '', $class));
+			$parameters[] = '\\' . $class . ' ' . $variable;
+			foreach ($methods as $method) {
+				$lines[] = "\t" . $variable . '->' . $method . '(...$arguments);';
+			}
+		}
+
+		$this->write(
+			$relative,
+			"<?php declare(strict_types = 1);\n\n/**\n * @param list<mixed> \$arguments\n */\nfunction "
+				. 'calls' . md5($relative) . '(' . implode(', ', $parameters) . ', array $arguments): void' . "\n{\n"
+				. implode("\n", $lines) . "\n}\n",
+		);
 	}
 
 	/**

@@ -23,8 +23,6 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 	private const NOT_ACCEPTED = 'ScratchAddWiring.php:8 :: offsetAssign.valueType :: '
 		. 'ScratchAddPresenter does not accept ScratchAddValue.';
 
-	private const DEAD_BUILD = 'ScratchAddGridUser.php:8 :: shipmonk.deadMethod :: Unused ScratchAddGridUser::build';
-
 	public function testAnAddInAnUnrelatedFileOpensTheReadAndItsRemovalClosesIt(): void
 	{
 		$this->assertScenario(
@@ -171,7 +169,7 @@ PHP);
 						'ScratchAddGridUser.php',
 						self::gridUserSource('$presenter'),
 					),
-					'expect' => [self::DEAD_BUILD, self::POSSIBLY],
+					'expect' => [self::POSSIBLY],
 					'reanalysed' => ['ScratchAddGridUser.php'],
 				],
 				[
@@ -179,7 +177,7 @@ PHP);
 						'ScratchAddGridUser.php',
 						self::gridUserSource('null'),
 					),
-					'expect' => [self::DEAD_BUILD, self::CERTAIN],
+					'expect' => [self::CERTAIN],
 					'reanalysed' => ['ScratchAddGridUser.php'],
 				],
 			],
@@ -189,8 +187,53 @@ PHP);
 				$scenario->write('ScratchAddGrid.php', self::gridSource());
 				$scenario->write('ScratchAddGridUser.php', self::gridUserSource('null'));
 			},
-			[self::DEAD_BUILD, self::CERTAIN],
+			[self::CERTAIN],
 		);
+	}
+
+	// In a project a method nothing calls adds nothing (ruling R2 of 2026-11-26): a call of it appearing in another file
+	// makes the read possible on a warm run as on a cold one, without the reading file or the method's file analysed
+	// again, and its removal makes the read certain again.
+	public function testACallOfAMethodNothingCalledOpensTheReadAndItsRemovalClosesIt(): void
+	{
+		$this->setParameter('orisai.nette.packageType', 'project');
+		$this->assertScenario(
+			'component-adds-called',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchAddCaller.php',
+						self::callerSource(),
+					),
+					'expect' => [self::POSSIBLY],
+					'reanalysed' => ['ScratchAddCaller.php'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete('ScratchAddCaller.php'),
+					'expect' => [self::CERTAIN, self::DEAD_WIRE],
+					'reanalysed' => [],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				$scenario->write('ScratchAddPresenter.php', self::presenterSource('final '));
+				$scenario->write('ScratchAddChild.php', self::childSource());
+				$scenario->write('ScratchAddWiring.php', self::wiringSource());
+			},
+			[self::CERTAIN, self::DEAD_WIRE],
+		);
+	}
+
+	private static function callerSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+function scratchAddCall(ScratchAddWiring $wiring, ScratchAddPresenter $presenter): void
+{
+	$wiring->wire($presenter);
+}
+
+PHP;
 	}
 
 	private static function gridSource(): string
@@ -221,7 +264,12 @@ use Tests\OriPhpstan\Nette\Doubles\Component\Adds\VendorSheet;
 final class ScratchAddGridUser extends Nette\Application\UI\Control
 {
 
-	public function build(ScratchAddPresenter \$presenter, ScratchAddChild \$child): void
+	public function render(ScratchAddPresenter \$presenter, ScratchAddChild \$child): void
+	{
+		\$this->build(\$presenter, \$child);
+	}
+
+	private function build(ScratchAddPresenter \$presenter, ScratchAddChild \$child): void
 	{
 		\$grid = new ScratchAddGrid();
 		\$grid->setRemember(false)->setRemember(true)->setRemember(false)->setRemember(true)->onRender[] = static function (): void {

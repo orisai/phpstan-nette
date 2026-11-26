@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 use PHPStan\Node\CollectedDataNode;
+use function array_fill_keys;
 use function in_array;
 use function is_array;
 use function strtolower;
@@ -18,6 +19,7 @@ use function strtolower;
  * @phpstan-import-type PendingProfile from ComponentAdds
  * @phpstan-import-type SubclassProfile from ComponentAdds
  * @phpstan-import-type FluentOverrides from ComponentAdds
+ * @phpstan-import-type InstanceFacts from TypedAddsCollector
  */
 // The facts of the files the run analysed as their workers collected them, typed, and those of every other first-party
 // file from the syntactic index, read on demand.
@@ -58,9 +60,18 @@ final class CollectedAddFacts implements AddFacts
 	/** @var array<string, array{string, list<Declaration>, string}>|null */
 	private ?array $entries = null;
 
-	public function __construct(ComponentAddIndex $index, CollectedDataNode $node)
+	/** @var list<InstanceFacts> */
+	private array $instanceFacts = [];
+
+	private ?Instances $instances = null;
+
+	private bool $judgesInstances;
+
+	// Without $judgesInstances every fact may act on any object (Instances::incomplete()), as the syntactic index judges.
+	public function __construct(ComponentAddIndex $index, CollectedDataNode $node, bool $judgesInstances = true)
 	{
 		$this->index = $index;
+		$this->judgesInstances = $judgesInstances;
 		foreach ($node->get(TypedAddsCollector::class) as $file => $data) {
 			if ($data[0] === []) {
 				$this->collected[$file] = ['', [], []];
@@ -70,8 +81,12 @@ final class CollectedAddFacts implements AddFacts
 			}
 
 			[$facts, $declarations, $sites, $packed] = $data[0];
-			/** @var array{list<Resolved|null>, array<string, Profile>, Subclasses, 3?: TraitResolutions, 4?: Fluent} $unpacked */
+			/** @var array{list<Resolved|null>, array<string, Profile>, Subclasses, 3?: TraitResolutions, 4?: Fluent, 5?: InstanceFacts} $unpacked */
 			$unpacked = Packed::unpack($packed);
+			if (isset($unpacked[5])) {
+				$this->instanceFacts[] = $unpacked[5];
+			}
+
 			[$resolved, $profiles, $subclasses] = $unpacked;
 			foreach ($unpacked[3] ?? [] as $traitFile => $traitFacts) {
 				foreach ($traitFacts as $key => $factResolved) {
@@ -221,6 +236,53 @@ final class CollectedAddFacts implements AddFacts
 	public function typeAt(string $file, string $key): ?array
 	{
 		return $this->types[$file][$key] ?? null;
+	}
+
+	public function instances(): Instances
+	{
+		if ($this->instances !== null) {
+			return $this->instances;
+		}
+
+		if (!$this->judgesInstances || !$this->index->covers($this->collected)) {
+			return $this->instances = Instances::incomplete();
+		}
+
+		$named = [];
+		$onThis = [];
+		$markers = [];
+		$methods = [];
+		$hands = [];
+		$visible = [];
+		foreach ($this->instanceFacts as [$fileNamed, $fileOnThis, $fileMarkers, $fileMethods, $fileHands, $fileVisible]) {
+			foreach ($fileVisible as $name) {
+				$visible[$name] = true;
+			}
+
+			foreach ($fileNamed as $name) {
+				$named[$name] = true;
+			}
+
+			foreach ($fileOnThis as $class => $names) {
+				foreach ($names as $name) {
+					$onThis[$class][$name] = true;
+				}
+			}
+
+			foreach ($fileMarkers as $marker) {
+				$markers[] = $marker;
+			}
+
+			foreach ($fileMethods as $class => [$eligible, $ancestors]) {
+				$methods[$class] = [array_fill_keys($eligible, true), $ancestors];
+			}
+
+			foreach ($fileHands as [$caller, $method, $position, $tokens, $onThisCall]) {
+				$hands[$method][] = [$caller, $position, $tokens, $onThisCall];
+			}
+		}
+
+		return $this->instances = new Instances(true, $named, $onThis, $markers, $methods, $hands, $visible);
 	}
 
 	public function release(): void

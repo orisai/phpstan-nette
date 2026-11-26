@@ -52,7 +52,7 @@ final class TypedAddsVolumeTest extends RuleTestCase
 			['TypedAddsPresenter.php: 0 facts, 0 types, TypedAddsPresenter()', -1],
 			['TypedAddsService.php: 0 facts, 0 types, TypedAddsService()', -1],
 			['typed-included.php: nothing', -1],
-			['typed-script.php: nothing', -1],
+			['typed-script.php: 0 facts, 0 types, ', -1],
 		]);
 	}
 

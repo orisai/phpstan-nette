@@ -75,9 +75,13 @@ use function preg_match_all;
 use function preg_quote;
 use function serialize;
 use function spl_object_id;
+use function strpos;
+use function strrpos;
 use function strtolower;
+use function substr;
 
 /**
+ * @phpstan-type References array{array<string, true>, array<string, array<string, true>>, list<array{string, string, list<list<string>>, string|null}>, array<string, true>}
  * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type Declaration from DeclaredHierarchy
  */
@@ -135,16 +139,20 @@ final class ComponentAddExtractor
 
 	private bool $evidencing = false;
 
+	/** @var References */
+	private array $references = [[], [], [], []];
+
 	// With sites, also the positions of the expressions each fact was read from, where PHPStan's types of them may
 	// refine it (TypedAddSites), and the facts a site of which calls a method on what a call, a property or an element
 	// gives, which PHPStan may type as `mixed` of a component (TypedAddSites::COMPONENT_MIXED).
 
 	/**
 	 * @param array<Node> $ast
-	 * @return array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>}
+	 * @return array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>, References}
 	 */
 	public function extract(array $ast, bool $sites = false): array
 	{
+		$this->references = [[], [], [], []];
 		$this->adds = [];
 		$this->seen = [];
 		$this->declarations = [];
@@ -169,7 +177,7 @@ final class ComponentAddExtractor
 			),
 		);
 
-		return [$this->adds, $this->declarations, $this->sites, $this->widening];
+		return [$this->adds, $this->declarations, $this->sites, $this->widening, $this->references];
 	}
 
 	/**
@@ -222,6 +230,7 @@ final class ComponentAddExtractor
 		}
 
 		$this->sites($node, $context);
+		$this->reference($node, $context);
 
 		foreach ($node->getSubNodeNames() as $subName) {
 			// @phpstan-ignore property.dynamicName
@@ -232,6 +241,131 @@ final class ComponentAddExtractor
 				$this->walk($sub, $context);
 			}
 		}
+	}
+
+	// What may call a method by its name: a call whose arguments the facts hand, on `$this`, `self`, `static` or
+	// `parent` by the class making it and on anything else by its name alone, and anything else naming it — a
+	// first-class callable, a string, a property a magic accessor reads or writes; a call, a property or a callable
+	// array whose method is named by an expression is a marker of the receiver's origins (Instances).
+	private function reference(Node $node, AddContext $context): void
+	{
+		if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
+			if (!$node->name instanceof Identifier) {
+				$this->marker($context, 'm', $this->origins($node->var, $context, 0));
+			} elseif ($node->isFirstClassCallable()) {
+				$this->references[0][$node->name->toLowerString()] = true;
+			} elseif (
+				$node->var instanceof Variable
+				&& $node->var->name === 'this'
+				&& $context->thisOrigin() === ['this']
+			) {
+				$this->references[1][strtolower((string) $context->getClass())][$node->name->toLowerString()] = true;
+			} else {
+				$this->references[3][$node->name->toLowerString()] = true;
+			}
+		} elseif ($node instanceof StaticCall) {
+			if (!$node->name instanceof Identifier) {
+				$this->marker(
+					$context,
+					'm',
+					$node->class instanceof Name ? $this->classOrigins($node->class, $context) : [['unknown']],
+				);
+			} elseif ($node->isFirstClassCallable()) {
+				$this->references[0][$node->name->toLowerString()] = true;
+			} elseif (
+				$node->class instanceof Name
+				&& in_array($node->class->toLowerString(), ['self', 'static', 'parent'], true)
+				&& $context->getClass() !== null
+			) {
+				$this->references[1][strtolower($context->getClass())][$node->name->toLowerString()] = true;
+			} else {
+				$this->references[3][$node->name->toLowerString()] = true;
+			}
+		} elseif ($node instanceof String_) {
+			$value = $node->value;
+			$at = strrpos($value, '::');
+			if ($at !== false) {
+				$value = substr($value, $at + 2);
+			}
+
+			// A name that is not valid UTF-8 cannot travel in the collected data; no method is called so in practice.
+			if (preg_match('~^[a-z_\x80-\xff][a-z0-9_\x80-\xff]*$~i', $value) === 1 && preg_match('~~u', $value) === 1) {
+				$this->references[0][strtolower($value)] = true;
+			}
+		} elseif (
+			$node instanceof PropertyFetch
+			|| $node instanceof NullsafePropertyFetch
+			|| $node instanceof StaticPropertyFetch
+		) {
+			if ($node->name instanceof Identifier) {
+				$property = $node->name->toLowerString();
+				foreach (['get', 'is', 'set'] as $accessor) {
+					$this->references[0][$accessor . $property] = true;
+				}
+			} elseif (!$node instanceof StaticPropertyFetch) {
+				$this->marker($context, 'p', $this->origins($node->var, $context, 0));
+			}
+		} elseif (
+			$node instanceof Array_
+			&& !isset($this->targets[spl_object_id($node)])
+			&& count($node->items) === 2
+			&& $node->items[0]->key === null
+			&& $node->items[1]->key === null
+			&& !$node->items[1]->value instanceof String_
+			&& !self::cannotBeString($node->items[1]->value)
+		) {
+			$receiver = $node->items[0]->value;
+			$this->marker(
+				$context,
+				'm',
+				$receiver instanceof String_ || $receiver instanceof ClassConstFetch
+					? [['unknown']]
+					: $this->origins($receiver, $context, 0),
+			);
+		}
+	}
+
+	/**
+	 * @param list<list<string>> $origins
+	 */
+	private function marker(AddContext $context, string $kind, array $origins): void
+	{
+		if ($origins === [['none']]) {
+			return;
+		}
+
+		$this->references[2][] = [self::memberKey($context), $kind, $origins, $context->getClass()];
+	}
+
+	/**
+	 * @return list<list<string>>
+	 */
+	private function classOrigins(Name $class, AddContext $context): array
+	{
+		$name = $class->toLowerString();
+		if ($name === 'self' || $name === 'static' || $name === 'parent') {
+			return [$context->thisOrigin()];
+		}
+
+		return [['type', $class->toString()]];
+	}
+
+	// The method a context belongs to, `class::method` in lower case, a closure's that of the body creating it; an empty
+	// string for code no method holds (a function, a script, a class's own declarations), which always runs.
+	public static function memberKey(AddContext $context): string
+	{
+		return self::key($context->getClass(), $context->getMember());
+	}
+
+	public static function key(?string $class, string $member): string
+	{
+		$at = strpos($member, ComponentAdd::CLOSURE);
+		$base = $at === false ? $member : substr($member, 0, $at);
+		if ($class === null || $base === '{class}' || $base === '{main}' || $base === '') {
+			return '';
+		}
+
+		return strtolower($class) . '::' . strtolower($base);
 	}
 
 	private function declare(ClassLike $node, string $name): void
@@ -1128,6 +1262,21 @@ final class ComponentAddExtractor
 			foreach ($function->getParams() as $position => $param) {
 				if ($param->var instanceof Variable && $param->var->name === $name) {
 					$typeOrigins = $context->typeOrigins($param->type);
+					if (
+						$function instanceof ClassMethod
+						&& !$constructor
+						&& !$param->variadic
+						&& !$param->byRef
+						&& $context->thisOrigin() === ['this']
+					) {
+						// A parameter of a method is what its calls hand it at its position (ComponentAdds::instancesOf()).
+						foreach ($typeOrigins as $index => $typeOrigin) {
+							if ($typeOrigin[0] === 'type') {
+								$typeOrigins[$index] = [...$typeOrigin, '#' . $position];
+							}
+						}
+					}
+
 					if (self::declaresData($function, $param, $name)) {
 						// Declared `mixed` explicitly: data, never a container (ruling of 2026-11-25).
 						$typeOrigins = [['none']];

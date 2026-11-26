@@ -52,7 +52,7 @@ final class TypedAddsParityRule implements Rule
 	public function processNode(Node $node, Scope $scope): array
 	{
 		$syntactic = $this->adds->withFacts($this->index);
-		$typed = $this->adds->withFacts(new CollectedAddFacts($this->index, $node));
+		$typed = $this->adds->withFacts(new CollectedAddFacts($this->index, $node, false));
 		$errors = [];
 		foreach ($this->pairs as [$class, $name]) {
 			$syntacticSites = self::sites($syntactic->allReasons($class, $name));

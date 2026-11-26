@@ -27,8 +27,10 @@ use function substr;
 
 /**
  * @phpstan-type FileAdds array{string, string, list<list<list<string>>>, string}|array{}
- * @phpstan-type Extracted array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>}
+ * @phpstan-type Extracted array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>, References}
+ * @phpstan-type InstanceFacts array{list<string>, array<string, list<string>>, list<array{string, string, list<string>|null, list<string>}>, array<string, array{list<string>, list<string>}>, list<array{string, string, int, list<string>, bool}>, list<string>}
  * @phpstan-import-type AddData from ComponentAdd
+ * @phpstan-import-type References from ComponentAddExtractor
  * @phpstan-import-type Declaration from DeclaredHierarchy
  * @phpstan-import-type Profile from ClassProfiles
  * @phpstan-import-type Resolved from ComponentAdds
@@ -44,7 +46,7 @@ use function substr;
 final class TypedAddsCollector implements Collector
 {
 
-	public const FORMAT_VERSION = 9;
+	public const FORMAT_VERSION = 11;
 
 	private const CACHE_KEY = 'orisai-nette-component-typed-facts-';
 
@@ -117,7 +119,7 @@ final class TypedAddsCollector implements Collector
 		}
 
 		$scope->trackValueDependency(ComponentAddsValueExtension::class, ComponentAddsValueExtension::PACKAGES);
-		[$adds, $declarations, $sites, $widening] = $this->extracted($file, $node);
+		[$adds, $declarations, $sites, $widening, $references] = $this->extracted($file, $node);
 		$local = $this->local ??= $this->adds->local();
 		$kept = [];
 		$keptSites = [];
@@ -176,7 +178,8 @@ final class TypedAddsCollector implements Collector
 		}
 
 		$this->sites->expect($file, $keptSites, $methods, array_keys($profiles));
-		if ($kept === [] && $declarations === []) {
+		$instances = $this->instanceFacts($adds, $declarations, $references, $local);
+		if ($kept === [] && $declarations === [] && $instances === null) {
 			return [];
 		}
 
@@ -228,12 +231,77 @@ final class TypedAddsCollector implements Collector
 			$packed[4] = $fluent;
 		}
 
+		if ($instances !== null) {
+			$packed[5] = $instances;
+		}
+
 		return [
 			$facts,
 			self::encodeDeclarations($declarations),
 			$keptSites,
 			Packed::pack($packed),
 		];
+	}
+
+	// What Instances needs of the file: the methods it names otherwise than by a call, those it calls on `$this` by the
+	// class calling them, the markers with the classes their receivers may be, the methods of its classes only a call
+	// the analysis sees can enter, the instances its calls of methods hand, and the methods it calls on other
+	// receivers; null where it has none of them.
+
+	/**
+	 * @param list<AddData> $adds
+	 * @param list<Declaration> $declarations
+	 * @param References $references
+	 * @return InstanceFacts|null
+	 */
+	private function instanceFacts(array $adds, array $declarations, array $references, ComponentAdds $local): ?array
+	{
+		[$named, $onThis, $markers, $visible] = $references;
+		$resolvedMarkers = [];
+		foreach ($markers as [$key, $kind, $origins, $class]) {
+			$classes = $local->markerClasses($origins, $class);
+			if ($classes !== null && $classes[0] === []) {
+				continue;
+			}
+
+			$resolvedMarkers[] = [$key, $kind, $classes === null ? null : $classes[0], $classes === null ? [] : $classes[1]];
+		}
+
+		$methods = [];
+		foreach ($declarations as [$kind, $name]) {
+			if ($kind === DeclaredHierarchy::CLASS_) {
+				$entries = $local->methodEntries($name);
+				if ($entries !== null) {
+					$methods[strtolower($name)] = $entries;
+				}
+			}
+		}
+
+		$hands = [];
+		foreach ($adds as $data) {
+			$hand = Instances::handOf(ComponentAdd::fromArray('', $data));
+			if ($hand !== null && !in_array($hand, $hands, true)) {
+				$hands[] = $hand;
+			}
+		}
+
+		$calls = [];
+		foreach ($onThis as $class => $names) {
+			$calls[$class] = array_keys($names);
+		}
+
+		if (
+			$named === []
+			&& $calls === []
+			&& $resolvedMarkers === []
+			&& $methods === []
+			&& $hands === []
+			&& $visible === []
+		) {
+			return null;
+		}
+
+		return [array_keys($named), $calls, $resolvedMarkers, $methods, $hands, array_keys($visible)];
 	}
 
 	/**
@@ -320,10 +388,16 @@ final class TypedAddsCollector implements Collector
 
 		$key = self::CACHE_KEY . $file;
 		$variable = $this->identity . '|' . $hash;
-		/** @var array{string, list<Declaration>, list<list<list<string>>>, array<int, true>}|null $cached */
+		/** @var array{string, list<Declaration>, list<list<list<string>>>, array<int, true>, References}|null $cached */
 		$cached = $this->cache->load($key, $variable);
 		if (is_array($cached)) {
-			return [$cached[0] === '' ? [] : ComponentAddIndex::decode($cached[0]), $cached[1], $cached[2], $cached[3]];
+			return [
+				$cached[0] === '' ? [] : ComponentAddIndex::decode($cached[0]),
+				$cached[1],
+				$cached[2],
+				$cached[3],
+				$cached[4],
+			];
 		}
 
 		$extracted = (new ComponentAddExtractor())->extract(
@@ -335,6 +409,7 @@ final class TypedAddsCollector implements Collector
 			$extracted[1],
 			$extracted[2],
 			$extracted[3],
+			$extracted[4],
 		]);
 
 		return $extracted;

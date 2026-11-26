@@ -22,19 +22,24 @@ final class ChildAnswer
 	/** @var Certainty::*|null */
 	private ?string $presenceIfClosed;
 
+	/** @var list<string> */
+	private array $instanceClasses;
+
 	/**
 	 * @param list<string> $classes
 	 * @param Certainty::* $presence
 	 * @param list<string> $openReasons
 	 * @param list<string> $readFiles
 	 * @param Certainty::*|null $presenceIfClosed
+	 * @param list<string> $instanceClasses
 	 */
 	public function __construct(
 		array $classes,
 		string $presence,
 		array $openReasons,
 		array $readFiles = [],
-		?string $presenceIfClosed = null
+		?string $presenceIfClosed = null,
+		array $instanceClasses = []
 	)
 	{
 		$this->classes = $classes;
@@ -42,6 +47,7 @@ final class ChildAnswer
 		$this->openReasons = $openReasons;
 		$this->readFiles = $readFiles;
 		$this->presenceIfClosed = $presenceIfClosed;
+		$this->instanceClasses = $instanceClasses;
 	}
 
 	// The classes the child may be; empty when the trace knows none.
@@ -81,8 +87,9 @@ final class ChildAnswer
 	}
 
 	// The presence were the only children the trace does not name those the class's own map may get after its
-	// constructor (a later method, a subclass, outside code), which ComponentAdds answers; null where the map is open
-	// for another reason too, or the path has more than one name.
+	// constructor (a later method, a subclass, outside code), which ComponentAdds answers; for a path of several names,
+	// those the child holding the last name may get after the read created it (getInstanceClasses()); null where the
+	// map is open for another reason too.
 
 	/**
 	 * @return Certainty::*|null
@@ -90,6 +97,17 @@ final class ChildAnswer
 	public function getPresenceIfClosed(): ?string
 	{
 		return $this->presenceIfClosed;
+	}
+
+	// For a path of several names whose presence is pending, the classes of the child at the path before the last name:
+	// an object the trace created or an unreadable call returned, whose later adds decide (rulings of 2026-11-26).
+
+	/**
+	 * @return list<string>
+	 */
+	public function getInstanceClasses(): array
+	{
+		return $this->instanceClasses;
 	}
 
 }

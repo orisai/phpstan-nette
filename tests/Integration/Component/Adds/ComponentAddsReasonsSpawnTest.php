@@ -35,6 +35,10 @@ final class ComponentAddsReasonsSpawnTest extends BaseTestCase
 
 	public function testOnlyCodeThatMayReachTheClassIsAReason(): void
 	{
+		$this->project->writeCalls(
+			'src/calls.php',
+			['ReasonUser' => ['chained', 'assigned', 'flashed', 'child', 'handed', 'passed', 'untyped']],
+		);
 		$this->project->write('src/autoload.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -210,6 +214,7 @@ PHP);
 	// a run of the reading file alone judging the holder from its syntax.
 	public function testAFluentCallOnAChildKeepsTheMarkOnlyWhereItReturnsThis(): void
 	{
+		$this->project->writeCalls('src/calls.php', ['FluentHolder' => ['hand']]);
 		$this->project->write('src/autoload.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -316,6 +321,7 @@ PHP;
 	// Both tiers.
 	public function testAKnownOverrideNotReturningThisBreaksTheFluentMark(): void
 	{
+		$this->project->writeCalls('src/calls.php', ['FluentHolder' => ['hand']]);
 		$this->project->write('src/autoload.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -407,6 +413,7 @@ PHP;
 	// presenter can be. Both tiers.
 	public function testACallOfACallableHandsItsArgumentsByTheirTypes(): void
 	{
+		$this->project->writeCalls('src/calls.php', ['CallbackHolder' => ['hand']]);
 		$this->project->write('src/autoload.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -473,6 +480,7 @@ PHP;
 	// a container that may be a form and of a value only typed as the Control interface may be a presenter. Both tiers.
 	public function testTheParentOfAFormPartIsAFormPart(): void
 	{
+		$this->project->writeCalls('src/calls.php', ['ParentHolder' => ['hand']]);
 		$this->project->write('src/autoload.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -577,6 +585,7 @@ PHP;
 	// 2026-11-26): handing one to unread code is no reason for a control, while a child of a control is. Both tiers.
 	public function testAChildOfAFormIsAFormPart(): void
 	{
+		$this->project->writeCalls('src/calls.php', ['PartHolder' => ['hand']]);
 		$this->project->write('src/autoload.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -644,6 +653,7 @@ PHP;
 	// handed gives no reason; any other string may name any class. The syntax keeps the call as one it cannot type.
 	public function testAStaticCallOnAVariableClassRunsThatClassesMethod(): void
 	{
+		$this->project->writeCalls('src/calls.php', ['StaticHolder' => ['hand']]);
 		$this->project->write('src/autoload.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -723,6 +733,7 @@ PHP;
 	// depending on itself through a call (`$x = $x->getParent()`) stays unknown, a reason in a component class. Both tiers.
 	public function testASelfDependentValueTakesItsOtherOrigins(): void
 	{
+		$this->project->writeCalls('src/calls.php', ['LoopHolder' => ['hand']]);
 		$this->project->write('src/autoload.php', <<<'PHP'
 <?php declare(strict_types = 1);
 

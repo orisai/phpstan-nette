@@ -123,7 +123,7 @@ PHP;
 				['A', '__construct', [['param', '0', 'type', 'Nette\\ComponentModel\\IContainer']], 0],
 				['A', '__construct', [['unknown']], 2],
 				['A', 'm', [['iter', 'dim', 'call', 'rows', 'new', 'E']], 0],
-				['A', 'm', [['type', 'Nette\\ComponentModel\\IContainer']], 1],
+				['A', 'm', [['type', 'Nette\\ComponentModel\\IContainer', '#0']], 1],
 			],
 			self::hands($code),
 		);
@@ -149,7 +149,7 @@ class A
 
 }
 PHP;
-		$button = ['type', 'Nette\\Forms\\Controls\\SubmitButton'];
+		$button = ['type', 'Nette\\Forms\\Controls\\SubmitButton', '#0'];
 		self::assertSame(
 			[
 				['A', 'm', [['call', 'lookup:Nette\\Forms\\Container', ...$button]], 0],

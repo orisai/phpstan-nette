@@ -151,6 +151,8 @@ final class TracedComponentChildren implements ComponentChildren
 		$presence = Certainty::HAPPENS;
 		$reasons = [];
 		$classes = [];
+		$instance = [];
+		$instanceClosed = true;
 		foreach ($segments as $index => $segment) {
 			$last = $index === count($segments) - 1;
 			$next = [];
@@ -160,6 +162,11 @@ final class TracedComponentChildren implements ComponentChildren
 			}
 
 			foreach ($parents as $parent => $parentClass) {
+				if ($last) {
+					$instance[$parentClass] = true;
+					$instanceClosed = $instanceClosed && $tree->tracks($parent) && $tree->openReasons($parent) === [];
+				}
+
 				if (!$tree->tracks($parent)) {
 					$inner = $this->childOf($parentClass, implode('-', array_slice($segments, $index)));
 					if ($inner === null) {
@@ -229,6 +236,18 @@ final class TracedComponentChildren implements ComponentChildren
 		$closed = count($segments) === 1 && $tree->openReasons(ValueId::ENTRY) === [ComponentTreeState::LATER]
 			? $tree->presenceUnless(ValueId::ENTRY, $segments[0], ComponentTreeState::LATER)
 			: null;
+		if (count($segments) > 1 && $instance !== [] && $instanceClosed && $presence === Certainty::NEVER) {
+			// The child holding the last name may get it after the read created it: from its class's own later methods,
+			// through a read of the path elsewhere, from code it is handed to (rulings of 2026-11-26).
+			return new ChildAnswer(
+				self::sorted($classes),
+				Certainty::MAYBE,
+				[ComponentTreeState::LATER],
+				$this->firstParty($files),
+				Certainty::NEVER,
+				self::sorted($instance),
+			);
+		}
 
 		return new ChildAnswer(self::sorted($classes), $presence, $reasons, $this->firstParty($files), $closed);
 	}
