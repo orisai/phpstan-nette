@@ -701,9 +701,15 @@ an add through `$this['grid']` in another method, through `$this` in the grid's 
 handed, a hand-over to code the analysis does not read. Another presenter's grid built with an `x` is no reason. In a
 project a method nothing calls adds nothing: a name a call, a string, a first-class callable or a property spells
 counts as a call, a method the framework calls by its name (actions, renders, signals, factories, inject methods) or
-one overriding a vendor method always runs. A method called only from your DI configuration, or by a name your code
-builds at runtime, is not seen: call it from PHP or keep it reachable another way. A run of some files only judges per
-class and reports such reads as possible.
+one overriding a vendor method always runs. A method your DI configuration may call runs too: with
+`dic.containerLoader` every method your compiled containers call, without it every name a `.neon` file under the
+analysed paths spells. A method called only by a name your code builds at runtime is not seen: call it from PHP or keep
+it reachable another way. A run of some files only judges per class and reports such reads as possible.
+
+Forms read through `$this['form']`, a handler a `createComponent*()` factory registers or `{input x}` in `{form form}`
+are judged the same way where their shape is open only because code outside the builder adds to them in a way the
+shape cannot read: a name nothing may add to that form is certain, otherwise possible with the code that may add it
+named in the tip.
 
 ## Custom code support
 
@@ -1420,7 +1426,9 @@ $values[$name];                    // mixed, also on an ArrayHash
 This is a deliberate trade-off: Nette's component model has no visibility scope (like friends in C++) that would let
 the analysis know which code may add a component. A shape the analysis cannot close — names from data, a dynamic
 method name — makes an unguarded literal read possibly missing (`possiblyNoSuchComponent`); check it with `isset()` or
-`getComponent('x', false)` first.
+`getComponent('x', false)` first. A `foreach` over an array literal of up to eight items whose body neither leaves the
+loop early nor writes the loop variables adds each name for certain (`foreach (['street', 'city'] as $n) {
+$form->addText($n); }`); any other loop adds each name it may add on some paths only.
 
 Writing a child (`$form['phone'] = $control`) and `unset($form['x'])` read nothing and are never reported. An add that
 certainly ran before a read in the read's own code proves the name whatever the shape held before it, on an open shape

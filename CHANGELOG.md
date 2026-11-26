@@ -45,7 +45,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: rules for missing and possibly missing components (possibly wherever a literal name is read on a shape the
   analysis cannot close — names from data, a dynamic method name, lost fields — in the builder, handlers and other
   methods, guarded by `isset()`, a checked `getComponent('x', false)`, an early return and `??`; certain in a handler
-  only of a `createComponent*()` factory returning the form), unknown value types, invalid component names, constant
+  only of a `createComponent*()` factory returning the form; a form read through `$this['form']`, a handler such a
+  factory registers or `{input x}` in `{form form}` whose shape is open only because code outside its builder mutates
+  it is judged by what first-party code may add to that instance, `add*()` calls included, certain where nothing can
+  and possible with the adders named otherwise), unknown value types, invalid component names, constant
   existence checks, incompatible writes (choice keys the control has no item of included), values a text control
   reads back wider than its read type, values of unknown structure written into a form (the values take a closed shape of the fields), keys naming no control, unmappable values (outside a validated context against the unconverted values,
   PHPDoc types apart), reads of form fields missing from the values (omitted, disabled, conditional, out of a
@@ -56,7 +59,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   where they are more precise than the indexed ones: a form built by a trait method, a helper, a static factory or a
   generated factory's product has its full shape, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
   removal under a dynamic name, custom button classes and names held in locals (a literal, a class constant or a
-  concatenation of them in every write of the local, an iterated array literal; several names each possibly added), and a
+  concatenation of them in every write of the local, an iterated array literal; several names each possibly added, while
+  a `foreach` over an array literal of up to eight items whose body leaves early nowhere and writes neither loop
+  variable adds each for certain, also through a helper it calls), and a
   method handed the form by calls on `$this` gets what the calls hand it, with what may be added until the calling
   method ends (one that is not private open for names they do not hold); the trace is asked only where the indexed shape is open, and
   its answers are kept in the shape store, so a warm run traces nothing; a name a form holds on some paths only is
@@ -119,6 +124,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   instance on a run of every file: a read of a child of a factory's child (`$this['grid']['x']`) counts what may be
   added to that child later (through `$this['grid']` in another method, the child's own methods, a helper it is
   handed), not what is added to another instance of its class, and in a project a method nothing calls adds nothing
+  (a method a DI configuration may call counts as called: what the compiled containers call with `dic.containerLoader`,
+  every identifier of a `.neon` file under the analysed and first-party paths without it); in the component tree too a
+  `foreach` over a few literal items adds each for certain
 - Components: a direct call of a `createComponent<Name>()` factory, which creates a component its container does not
   hold while a read of the component creates another one, is reported (`orisai.nette.component.directFactoryCall`);
   the attachment trace keeps the object such a call returns apart from the one a later read creates
@@ -192,7 +200,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Internal
 
 - Components: the workers send which methods of their classes only a visible call can enter, the method names each
-  file calls or names and the instances its calls hand, for the end-of-run judgement of outside adds by instance
+  file calls or names and the instances its calls hand, for the end-of-run judgement of outside adds by instance;
+  an `add*()` call is a fact of its own (`ComponentAdd::FORMS_ADD`, counted only for a form container), and an
+  instance the trace created with `new` is judged without the reasons of subclasses (`ChildAnswer::isCreated()`); the
+  facts and the packed worker data of a name that is not valid UTF-8 travel base64-encoded
+- Forms: the reads of a form instance open only for outside mutations are pending entries judged at the end of the
+  run (`Forms\Rule\FormExistencePendingJudgement`), the Latte forms bridge asks the same adds
+  (`Component\Tree\CollectedChildAdds`); the forms stores are salted by the component adds and tree areas
+- Tracing: a `foreach` over a few literal items is unrolled (`Ir\Loop::getUnrolled()`, the items bound to the loop's
+  variables in the body's frame, `Frame::withBoundLocals()`)
 - Tests: the render context tracer's work is pinned by the paths entering a body instead of CPU seconds
 
 - Components: what the workers resolve of outside adds depends on which installed packages relate to the component
