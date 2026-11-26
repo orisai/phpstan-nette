@@ -512,7 +512,16 @@ both tiers). The trade-off: an untyped parameter of a
    limitation, as for the presenter root: Nette does not forbid adding an arbitrary `IComponent` (an application
    control) to a form container; the analysis does not support it, and an add through such a child is not seen. A
    class that is an application component and implements `Nette\Forms\Control` without being a form container is
-   taken as an application component.
+   taken as an application component. A value typed as a form part needs no mark: a form container (a replicator
+   included) and a form control are classes, and no class is both one of them and an application component, so a
+   handed value or receiver PHPStan or the syntax types as one relates to no presenter or control in either tier
+   (`ComponentAddsReasonsSpawnTest::testACallOfACallableHandsItsArgumentsByTheirTypes`); a value typed as the
+   interface `Nette\Forms\Control` does relate, since such an application component may implement it.
+9. A call of a value (`$callback($replicator, $parent)`, a `callable` or `Closure` parameter, a captured variable)
+   contributes one hand fact per argument that may be an object and nothing else: the callable itself is not handed.
+   Each argument is judged by its own type, as for any call the analysis cannot resolve; a declared signature
+   (`callable(A, B): void`, `Closure(A, B): void`) does not narrow it, since a callee compatible with it accepts at
+   least the declared parameter types, so a parameter declared `IContainer` still takes a presenter.
 
 A variable whose assignments read the variable itself (`$values = $values['filter']`, a loop reassigning it) is no
 longer followed around its cycle until the six assignments run out (ruling 2026-11-26,
