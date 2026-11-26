@@ -79,7 +79,7 @@ The allowed directions and the rules pinning them are in the [architecture overv
     reasons, the same boundary the shape store has elsewhere;
   - a closed indexed shape keeps its answer without a trace, so where the old engine closes a shape wrongly the trace no
     longer corrects it (no parity site does today);
-  - the sites the trace does not know (parity, 38 of 416 after 8g's first groups and the regression fixes of the
+  - the sites the trace does not know (parity, 37 of 416 after 8g's first groups and the regression fixes of the
     helper-method round, 47 before): event handlers adding a
     child later (9: `MCallbackInvocationTiming` unknown timing, `MEventStoredCallbackSpellings`, a deferred stored
     callback), adds from outside the builder (9: another method of the owner adding to the form —
@@ -88,7 +88,9 @@ The allowed directions and the rules pinning them are in the [architecture overv
     closure (4: `new` of a replicator with its factory, a third-party multiplier method), forms held in a property of the
     traced object (3), a local a function writes by reference (1, deliberate), an owner that is no container (1), a row
     factory handing the row to a method of the owner (1: the row is traced without the owner,
-    `$this->addLanguageInputs($row)` is an unfollowed call there), one cause not established (1). Names held in locals
+    `$this->addLanguageInputs($row)` is an unfollowed call there). The cause left unestablished is known: in
+    `DivergentCallsitesStayIComponent` the builder of `b` hands its container `y` to a helper reading `p`, which `y`
+    never holds, so the read throws on every path and the trace rightly has no form (now "old wrong"). Names held in locals
     (8) and methods handed the form by calls on `$this` (3) are known now;
   - **decision for the owner: the form of a method that is not private.** The helper-method round first joined such a
     method's form with an open one, since code the trace does not read may call it; on a consumer application that made
