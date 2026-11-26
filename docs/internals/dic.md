@@ -425,7 +425,9 @@ subclass: a service's class is related to C by the container's `$wiring` where i
 (the default `di › export › types: true`; a restricted export may omit any type, so it is not trusted), by
 `ReflectionProvider` otherwise and for what a factory creates. A member is injected unless such creations exist and none
 sets it; the answer is assumed injected, with a reason in its value, without a loader, for a class reflection does not
-know, for a presenter, for a class a first-party `callInjects()` may be given an object of
+know, for a presenter no container creates (the presenter factory injects it on nette/application 3.1 and 3.2, and 3.3
+cannot create it; a registered presenter is judged by its service like any class, so an extension overriding the inject
+tag nette/application adds is seen, `InjectPresenterSpawnTest`), for a class a first-party `callInjects()` may be given an object of
 (`Inject\CallInjectsIndex`: every `%paths%` file spelling `callInjects`, per content hash in PHPStan's cache directory;
 the object's classes as the syntax tells — a `new`, a variable every assignment of which in the function is a `new` or
 a `createInstance(X::class)`, a class-typed parameter — else any class; related to C either way, an interface always),
@@ -462,7 +464,8 @@ In doubt, the member counts as injected (soundness: a usage is removed only wher
 - a service another service's method creates — `factory: @maker::create()`, whose method may inject anything;
 - a `callInjects($x)` with `$x` of no class the syntax can tell — `callInjects($this->componentFor($name))` reaches every
   class;
-- a presenter — nette/application injects every presenter it creates;
+- a presenter no container creates — the presenter factory injects it on nette/application 3.1 and 3.2, 3.3 cannot
+  create it;
 - a class reflection cannot find — a class the container names that PHPStan does not know.
 
 The cost (2026-11-26), measured on a generated application of 1,832 PHP files and 451 templates (150 controls, 100
