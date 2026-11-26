@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
+use OriPhpstan\Nette\Support\TestCode;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Cache\Cache;

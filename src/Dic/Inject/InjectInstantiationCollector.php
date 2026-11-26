@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Dic\Inject;
 
 use Nette\DI\Container;
+use OriPhpstan\Nette\Support\TestCode;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
@@ -21,15 +22,19 @@ use function strtolower;
  */
 // Where first-party code creates an object of a class that has inject members, which no container injects:
 // `new C(…)` and `$container->createInstance(C::class)`, which does not inject either (InjectionRuntimeParityTest). The
-// class with its ancestors, as the end of the run matches them with the classes declaring the members.
+// class with its ancestors, as the end of the run matches them with the classes declaring the members. In a project an
+// object created in test code is not counted (ruling of 2026-11-26): its tests are probes.
 final class InjectInstantiationCollector implements Collector
 {
 
 	private ContainerInjections $injections;
 
-	public function __construct(ContainerInjections $injections)
+	private TestCode $testCode;
+
+	public function __construct(ContainerInjections $injections, TestCode $testCode)
 	{
 		$this->injections = $injections;
+		$this->testCode = $testCode;
 	}
 
 	public function getNodeType(): string
@@ -46,7 +51,7 @@ final class InjectInstantiationCollector implements Collector
 			return null;
 		}
 
-		if (!$this->injections->isActive()) {
+		if (!$this->injections->isActive() || $this->testCode->isExcluded($scope->getFile())) {
 			return null;
 		}
 

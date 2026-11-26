@@ -1,19 +1,19 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Component\Adds;
+namespace Tests\OriPhpstan\Nette\Unit\Support;
 
 use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
 use OriPhpstan\Nette\Component\Adds\ComponentAddsValueExtension;
-use OriPhpstan\Nette\Component\Adds\TestCode;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
 use OriPhpstan\Nette\Support\PackageType;
 use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\TestCode;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function sys_get_temp_dir;
 use function uniqid;
 
-// Test code is the root package's autoload-dev paths unless component.adds.testPaths names others, and its adds count
+// Test code is the root package's autoload-dev paths unless testPaths names others, and its adds count
 // in a library and not in a project unless component.adds.fromTests says (ruling of 2026-11-25); the per-file value a
 // worker's facts depend on follows composer.json.
 final class TestCodeTest extends BaseTestCase

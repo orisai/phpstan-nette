@@ -111,7 +111,8 @@ PHP);
 				'excludePaths' => [$this->project->path('src/autoload.php')],
 				'orisai' => ['nette' => [
 					'packageType' => $type,
-					'component' => ['adds' => ['fromTests' => $fromTests, 'testPaths' => ['tests']]],
+					'component' => ['adds' => ['fromTests' => $fromTests]],
+					'testPaths' => ['tests'],
 				]],
 			],
 			['src', 'tests'],

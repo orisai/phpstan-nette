@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   compiled containers inject them; a member no service of its class is configured to inject is reported
   (`orisai.nette.dic.injectNotConfigured`, possibly where only some services or first-party `new` miss it:
   `orisai.nette.dic.possiblyInjectNotConfigured`); a presenter is judged by its service like any class, one no
-  container creates counts as injected
+  container creates counts as injected; in a project an object created in test code (`testPaths`) is no sign of a
+  creation nothing injects
 - DI: usage provider for shipmonk/dead-code-detector 0.15 and 1.x (`config/dic-dead-code.neon`) marking constructors
   and methods the containers call
 - Dead code: usage providers for shipmonk/dead-code-detector 0.15 and 1.x (`config/dead-code.neon`) marking template
@@ -68,7 +69,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
 - Components: what test code adds counts as `component.adds.fromTests` says, by default in a library and not in a
-  project, test code being `component.adds.testPaths` or the root package's `autoload-dev` paths
+  project, test code being `testPaths` or the root package's `autoload-dev` paths
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
   default `$throw`, access to a parent that is not attached yet (`link()`, `redirect()`, `flashMessage()` and the
   other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,
