@@ -71,14 +71,24 @@ final class SmartObjectEvents
 
 	public function isEvent(ClassReflection $class, string $name): bool
 	{
-		$native = $class->getNativeReflection();
-		if ($name < 'onA' || $name >= 'on_' || $native->hasMethod($name) || !$native->hasProperty($name)) {
+		return self::isEventOf($class->getNativeReflection(), $name);
+	}
+
+	// A public non-static property named `on` and an uppercase letter, of a class using the trait and declaring no method
+	// of the name (ObjectHelpers::hasProperty()).
+
+	/**
+	 * @param ReflectionClass<covariant object> $class
+	 */
+	public static function isEventOf(ReflectionClass $class, string $name): bool
+	{
+		if ($name < 'onA' || $name >= 'on_' || $class->hasMethod($name) || !$class->hasProperty($name)) {
 			return false;
 		}
 
-		$property = $native->getProperty($name);
+		$property = $class->getProperty($name);
 
-		return $property->isPublic() && !$property->isStatic() && self::usesSmartObject($native);
+		return $property->isPublic() && !$property->isStatic() && self::usesSmartObject($class);
 	}
 
 	public function declaresFirstPartyEvents(ClassReflection $class): bool

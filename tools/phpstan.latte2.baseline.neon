@@ -1,6 +1,12 @@
 parameters:
 	ignoreErrors:
 		-
+			rawMessage: Class Nette\Application\Attributes\TemplateVariable not found.
+			identifier: class.notFound
+			count: 1
+			path: ../src/DeadCode/FrameworkUsageProvider.php
+
+		-
 			rawMessage: 'Offset string might not exist on array{getService: true, getByName: true, createService: false}.'
 			identifier: offsetAccess.notFound
 			count: 1
