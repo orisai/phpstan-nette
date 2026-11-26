@@ -38,7 +38,9 @@ In order (`tools/gates/config.sh`), each a `make` target with `LOGICAL_CORES=16`
 - `tests` and `tests-<profile>` for `latte2`, `latte2-nette32`, `latte30` on PHP 8.4, `php74` and `lowest` on PHP 7.4,
   `php-next` on PHP 8.5
 
-CI runs more: lint and `php-next` on PHP 8.6 too (not installed here), the primary tests on PHP 8.3 and with coverage
+CI runs more: lint and `php-next` on PHP 8.6 too (not installed here), the primary tests on PHP 8.3 (installed here,
+but the primary `vendor/` is resolved for PHP 8.4: run on 8.3 the tests end in 487 errors and 94 failures, mostly
+spawned analyses that cannot run, so a local 8.3 gate needs a profile of its own) and with coverage
 (`make coverage-clover`), the Latte 2 profiles' static analysis on PHP 8.3, and the corpus jobs, which install the
 versions the corpus manifests record (`make corpus-install`); locally the corpus test runs inside `tests` over the
 harvested corpus in `var/corpus` (an input of the tests gates).
