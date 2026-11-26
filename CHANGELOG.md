@@ -115,7 +115,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   counts only where the class has the method, a call runs what the class PHPStan types its receiver as declares (a static call on a class an expression names,
   an object or a `class-string`, included),
   reading a property or describing an object through reflection adds nothing, and nor do nette/* magic methods,
-  the library's own runtime models and code of a package that does not depend on nette/component-model
+  the library's own runtime models and code of a package that does not depend on nette/component-model; judged by
+  instance on a run of every file: a read of a child of a factory's child (`$this['grid']['x']`) counts what may be
+  added to that child later (through `$this['grid']` in another method, the child's own methods, a helper it is
+  handed), not what is added to another instance of its class, and in a project a method nothing calls adds nothing
 - Components: a direct call of a `createComponent<Name>()` factory, which creates a component its container does not
   hold while a read of the component creates another one, is reported (`orisai.nette.component.directFactoryCall`);
   the attachment trace keeps the object such a call returns apart from the one a later read creates
@@ -187,6 +190,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   reported
 
 ### Internal
+
+- Components: the workers send which methods of their classes only a visible call can enter, the method names each
+  file calls or names and the instances its calls hand, for the end-of-run judgement of outside adds by instance
+- Tests: the render context tracer's work is pinned by the paths entering a body instead of CPU seconds
 
 - Components: what the workers resolve of outside adds depends on which installed packages relate to the component
   model and on whether the file is test code, both tracked as values of each file, so a `composer update` or a

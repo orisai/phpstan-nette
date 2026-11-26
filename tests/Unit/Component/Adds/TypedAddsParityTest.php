@@ -90,7 +90,7 @@ final class TypedAddsParityTest extends RuleTestCase
 			[$dataGetters, -1],
 			["removed: $handler::narrowedReceiver() hands it to $component::setOption()$unread at TypedAddsHandler.php "
 				. '["hand","' . self::json($handler) . '","narrowedReceiver",[["type","' . self::json($presenter)
-				. '"]],[],["method","setOption","type","' . self::json($component) . '"],1,[],null,[]]', -1],
+				. '","#0"]],[],["method","setOption","type","' . self::json($component) . '","#1"],1,[],null,[]]', -1],
 			["syntactic: $control::addThroughUntyped() adds it", -1],
 			["syntactic: $control::attachChild() adds it", -1],
 			["syntactic: $control::attachTo() adds it", -1],
@@ -103,7 +103,7 @@ final class TypedAddsParityTest extends RuleTestCase
 			["typed as: $handler::serviceChain() hands it to $sheet$unread at TypedAddsHandler.php "
 				. '["hand","' . self::json(
 					$handler,
-				) . '","serviceChain",[["type","Tests\\\\OriPhpstan\\\\Nette\\\\Doubles\\\\Component\\\\TypedAdds\\\\TypedAddsPresenter"]],[],'
+				) . '","serviceChain",[["type","Tests\\\\OriPhpstan\\\\Nette\\\\Doubles\\\\Component\\\\TypedAdds\\\\TypedAddsPresenter","#0"]],[],'
 				. '["method","setValue","call","getByType","property","container"],0,[],null,[]]', -1],
 		]);
 	}

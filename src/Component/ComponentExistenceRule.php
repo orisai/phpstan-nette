@@ -251,11 +251,35 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		$observed = $this->observed($receiver, $name, $scope) ?? $class;
+		if (
+			$observed !== null
+			&& $observed[0] === Certainty::NEVER
+			&& $partials !== null
+			&& self::instance($partials)
+		) {
+			// A child the body's read created may have got the name earlier, where its path was read before the body.
+			$observed = null;
+		}
+
 		if ($observed !== null || $partials === null) {
 			return $observed;
 		}
 
 		return ['pending' => $partials];
+	}
+
+	/**
+	 * @param list<Partial> $partials
+	 */
+	private static function instance(array $partials): bool
+	{
+		foreach ($partials as $partial) {
+			if (isset($partial[6])) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

@@ -49,7 +49,7 @@ final class ComponentAddsDumpRuleTest extends RuleTestCase
 					"What may add 'outside' to $presenter: \n$adder::wire() adds it: "
 					. '["add","' . self::json($adder) . '","wire",[["type","' . self::json(
 						$presenter,
-					) . '"]],["lit","outside"],[],-1,[],null,["Nette\\\\Application\\\\UI\\\\Control"]]',
+					) . '","#0"]],["lit","outside"],[],-1,[],null,["Nette\\\\Application\\\\UI\\\\Control"]]',
 					12,
 				],
 				["What may add 'closure' to $presenter: nothing", 13],
@@ -58,14 +58,14 @@ final class ComponentAddsDumpRuleTest extends RuleTestCase
 					"What may add 'control' to $presenter: \n$adder::write() adds it: "
 					. '["add","' . self::json($adder) . '","write",[["type","' . self::json(
 						$presenter,
-					) . '"]],["lit","control"],[],-1,[],null,["Nette\\\\Application\\\\UI\\\\Control"]]',
+					) . '","#0"]],["lit","control"],[],-1,[],null,["Nette\\\\Application\\\\UI\\\\Control"]]',
 					15,
 				],
 				[
 					"What may add 'either' to $presenter: \n$adder::write() adds it: "
 					. '["add","' . self::json($adder) . '","write",[["type","' . self::json(
 						$presenter,
-					) . '"]],["lit","either"],[],-1,[],null,["stdClass","Nette\\\\Application\\\\UI\\\\Control"]]',
+					) . '","#0"]],["lit","either"],[],-1,[],null,["stdClass","Nette\\\\Application\\\\UI\\\\Control"]]',
 					16,
 				],
 				["What may add 'data' to $presenter: nothing", 17],

@@ -166,9 +166,12 @@ class ComponentExistenceRuleTest extends RuleTestCase
 					"No path holds it here, and $control declares no createComponentHeld().",
 				],
 				[
-					"Component 'inner' does not exist on $control.",
+					// Later adds decide the child a factory created; a run of some files judges them per class.
+					"Component 'inner' may not exist on $control.",
 					91,
-					"No path holds it here, and $control declares no createComponentInner().",
+					$open . "the subclass {$namespace}OverridingControl overrides createComponent(); {$dynamic}::add()"
+						. " adds a child under a name that is not a literal; {$namespace}LocalNamePresenter::__construct() adds a"
+						. ' child under a name that is not a literal; others' . self::check('inner'),
 				],
 				["Component 'grid' in isset() always exists on $presenter.", 102, self::RUNS_FACTORY],
 				["Component 'none' in isset() never exists on $control.", 107, $never],

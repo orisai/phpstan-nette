@@ -695,6 +695,16 @@ that is no container it says so, as nothing can add a child to it. A
 `possiblyNoSuchComponent` tip names at most three; the dump names all of them, so you can see which code keeps a read
 from being certain.
 
+Adds are judged by the object they act on, on a run of every file of the project. A read of a child of a factory's
+child (`$this['grid']['x']`, `{control grid-x}`) counts only what may reach that child after the factory created it:
+an add through `$this['grid']` in another method, through `$this` in the grid's own methods, a helper method it is
+handed, a hand-over to code the analysis does not read. Another presenter's grid built with an `x` is no reason. In a
+project a method nothing calls adds nothing: a name a call, a string, a first-class callable or a property spells
+counts as a call, a method the framework calls by its name (actions, renders, signals, factories, inject methods) or
+one overriding a vendor method always runs. A method called only from your DI configuration, or by a name your code
+builds at runtime, is not seen: call it from PHP or keep it reachable another way. A run of some files only judges per
+class and reports such reads as possible.
+
 ## Custom code support
 
 ### DI loader contract

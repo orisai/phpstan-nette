@@ -41,10 +41,6 @@ final class TestCode
 	)
 	{
 		$this->excluded = !($counted ?? $packageType->get() !== PackageType::PROJECT);
-		if (!$this->excluded) {
-			return;
-		}
-
 		if ($testPaths !== null) {
 			foreach ($testPaths as $path) {
 				$this->add($path, $currentWorkingDirectory);
@@ -80,7 +76,13 @@ final class TestCode
 
 	public function isExcluded(string $file): bool
 	{
-		if (!$this->excluded || $this->paths === []) {
+		return $this->excluded && $this->isTest($file);
+	}
+
+	// Whether the file is test code, whether its facts count or not.
+	public function isTest(string $file): bool
+	{
+		if ($this->paths === []) {
 			return false;
 		}
 

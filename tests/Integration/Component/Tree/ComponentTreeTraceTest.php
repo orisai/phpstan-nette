@@ -58,11 +58,11 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 		yield 'the other end of the cycle' => [TreeOwner::class, 'cycleB', 'TreeOtherChild happens'];
 		yield 'a child the factory adds' => [TreeOwner::class, 'nested-inner', 'TreeLeaf happens'];
 		yield 'a factory of the child' => [TreeOwner::class, 'nested-deep', 'TreeLeaf happens'];
-		yield 'removed where the container is in sight' => [TreeOwner::class, 'pruned-removed', ' never'];
-		yield 'unset where the container is in sight' => [TreeOwner::class, 'pruned-unset', ' never'];
+		yield 'removed where the container is in sight' => [TreeOwner::class, 'pruned-removed', ' maybe, never unless added later'];
+		yield 'unset where the container is in sight' => [TreeOwner::class, 'pruned-unset', ' maybe, never unless added later'];
 		yield 'kept where the container is in sight' => [TreeOwner::class, 'pruned-kept', 'TreeLeaf happens'];
 		yield 'added to each iterated child, maybe none' => [TreeOwner::class, 'swept-inner-mark', 'TreeLeaf maybe'];
-		yield 'no factory on a container in sight' => [TreeOwner::class, 'pruned-nope', ' never'];
+		yield 'no factory on a container in sight' => [TreeOwner::class, 'pruned-nope', ' maybe, never unless added later'];
 		yield 'a factory adding the child itself' => [TreeOwner::class, 'selfAdding', 'TreeLeaf happens'];
 		yield 'a child added under a dynamic name' => [TreeOwner::class, 'dynamic-x', ' maybe'];
 		yield 'no factory, not added' => [TreeOwner::class, 'nope', ' maybe'];
@@ -107,7 +107,10 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 			$classes[] = substr($class, (int) strrpos($class, '\\') + 1);
 		}
 
-		self::assertSame($expected, implode(',', $classes) . ' ' . $answer->getPresence());
+		$later = $answer->getInstanceClasses() === []
+			? ''
+			: ', ' . $answer->getPresenceIfClosed() . ' unless added later';
+		self::assertSame($expected, implode(',', $classes) . ' ' . $answer->getPresence() . $later);
 	}
 
 	public function testAFieldStoredIntoAChildTheTraceDoesNotKnowIsKeptOnIt(): void

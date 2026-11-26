@@ -234,6 +234,27 @@ final class ComponentAddIndex implements AddFacts
 		return [];
 	}
 
+	public function instances(): Instances
+	{
+		return Instances::incomplete();
+	}
+
+	// Whether the given files are every first-party file.
+
+	/**
+	 * @param array<string, mixed> $given
+	 */
+	public function covers(array $given): bool
+	{
+		foreach ($this->files() as $file) {
+			if (!isset($given[$file])) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	// Forgets the facts read in this process.
 	public function release(): void
 	{

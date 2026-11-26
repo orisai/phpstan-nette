@@ -56,6 +56,7 @@ use function is_int;
 use function is_string;
 use function method_exists;
 use function pack;
+use function preg_match;
 use function realpath;
 use function rtrim;
 use function serialize;
@@ -70,6 +71,7 @@ use function strtolower;
 use function substr;
 use function usort;
 use const DIRECTORY_SEPARATOR;
+use const PHP_VERSION_ID;
 
 /**
  * @phpstan-type Accepts true|array{bool, list<string>|bool|null}|null
@@ -206,6 +208,11 @@ final class ComponentAdds implements ChildAdds
 	/** @var array<string, array{Resolved, array<string, Profile>}> */
 	private array $userResolutions = [];
 
+	private ?Instances $instances = null;
+
+	/** @var array<string, list<string>> */
+	private array $rootAncestors = [];
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param list<string> $analysedPaths
@@ -281,6 +288,8 @@ final class ComponentAdds implements ChildAdds
 		$adds->atomIndex = null;
 		$adds->brokenHops = [];
 		$adds->overrides = null;
+		$adds->instances = null;
+		$adds->rootAncestors = [];
 
 		return $adds;
 	}
@@ -845,6 +854,123 @@ final class ComponentAdds implements ChildAdds
 		return [$profile, true, $ancestors, $methods];
 	}
 
+	// The methods of a first-party class only a call the analysis sees can enter (Instances): no constructor or magic
+	// method, none declared by an ancestor or interface outside first-party code (which that code may call), none the
+	// framework calls by its name (an action, a render, a signal, a factory, an inject method), none with an attribute,
+	// none of test code, and in a library none another package may call (public, protected). With the class and its
+	// ancestors, lowercase.
+
+	/**
+	 * @return array{list<string>, list<string>}|null
+	 */
+	public function methodEntries(string $className): ?array
+	{
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return null;
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		$file = $class->getFileName();
+		// A test's methods are called by its runner.
+		if (
+			$class->isAnonymous()
+			|| $class->isInterface()
+			|| $class->isTrait()
+			|| $file === null
+			|| $this->testCode->isTest($file)
+		) {
+			return null;
+		}
+
+		$outside = [];
+		foreach ([...$class->getParents(), ...array_values($class->getInterfaces())] as $ancestor) {
+			$file = $ancestor->getFileName();
+			if ($file === null || !$this->isFirstParty($file)) {
+				$outside[] = $ancestor->getNativeReflection();
+			}
+		}
+
+		$component = $class->is(IComponent::class);
+		$eligible = [];
+		foreach ($class->getNativeReflection()->getMethods() as $method) {
+			$name = strtolower($method->getName());
+			if (
+				strtolower($method->getDeclaringClass()->getName()) !== strtolower($class->getName())
+				|| strncmp($name, '__', 2) === 0
+				|| (!$method->isPrivate() && !$this->project)
+				|| strncmp($name, 'inject', 6) === 0
+				|| ($component && preg_match('~^(action|render|handle|createcomponent)~', $name) === 1)
+				|| (PHP_VERSION_ID >= 80000 && $method->getAttributes() !== [])
+			) {
+				continue;
+			}
+
+			foreach ($outside as $ancestor) {
+				if ($ancestor->hasMethod($name)) {
+					continue 2;
+				}
+			}
+
+			$eligible[] = $name;
+		}
+
+		$ancestors = [strtolower($class->getName())];
+		foreach ([...$class->getParentClassesNames(), ...array_keys($class->getInterfaces())] as $ancestor) {
+			$ancestors[] = strtolower($ancestor);
+		}
+
+		return [$eligible, $ancestors];
+	}
+
+	// The classes a marker's receiver may be an object of and those with their ancestors, lowercase; null where it may
+	// be any object.
+
+	/**
+	 * @param list<list<string>> $origins
+	 * @return array{list<string>, list<string>}|null
+	 */
+	public function markerClasses(array $origins, ?string $owner): ?array
+	{
+		$classes = [];
+		$ancestors = [];
+		foreach ($origins as $origin) {
+			try {
+				$type = $this->typeOfOrigin($origin, $owner, 0);
+			} catch (Throwable $e) {
+				return null;
+			}
+
+			if ($type === null || self::isData($type) || $type->isObject()->no()) {
+				continue;
+			}
+
+			$names = $type->getObjectClassNames();
+			$named = [];
+			foreach ($names as $name) {
+				$named[] = new ObjectType($name);
+			}
+
+			if ($names === [] || !TypeCombinator::remove($type, TypeCombinator::union(...$named))->isObject()->no()) {
+				return null;
+			}
+
+			foreach ($names as $name) {
+				$classes[strtolower($name)] = true;
+				$ancestors[strtolower($name)] = true;
+				if ($this->reflectionProvider->hasClass($name)) {
+					$reflection = $this->reflectionProvider->getClass($name);
+					foreach ([...$reflection->getParentClassesNames(), ...array_keys(
+						$reflection->getInterfaces(),
+					)] as $ancestor) {
+						$ancestors[strtolower($ancestor)] = true;
+					}
+				}
+			}
+		}
+
+		return [array_keys($classes), array_keys($ancestors)];
+	}
+
 	// What a subclass reason needs of a first-party class that may be a subclass of a container (subclassReasons()):
 	// its ancestors, the factories it has, and whether it overrides createComponent().
 
@@ -944,11 +1070,27 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
+	 * @param list<string> $instanceClasses
 	 * @return list<string>
 	 */
-	public function reasons(string $className, string $name): array
+	public function reasons(string $className, string $name, array $instanceClasses = []): array
 	{
-		return $this->answer($className, $name)[0];
+		if ($instanceClasses === []) {
+			return $this->answer($className, $name, null)[0];
+		}
+
+		$at = (int) strrpos($name, '-');
+		$instance = [$className, substr($name, 0, $at)];
+		$reasons = [];
+		foreach ($instanceClasses as $instanceClass) {
+			foreach ($this->answer($instanceClass, substr($name, $at + 1), $instance)[0] as $reason) {
+				if (!in_array($reason, $reasons, true)) {
+					$reasons[] = $reason;
+				}
+			}
+		}
+
+		return $reasons;
 	}
 
 	public static function key(string $className, string $name): string
@@ -961,21 +1103,22 @@ final class ComponentAdds implements ChildAdds
 	 */
 	public function allReasons(string $className, string $name): array
 	{
-		return $this->collect($className, $name, null);
+		return $this->collect($className, $name, null, null);
 	}
 
 	/**
+	 * @param array{string, string}|null $instance
 	 * @return array{list<string>, string}
 	 */
-	private function answer(string $className, string $name): array
+	private function answer(string $className, string $name, ?array $instance): array
 	{
-		$key = self::key($className, $name);
+		$key = self::key($className, $name) . ($instance === null ? '' : "\0" . $instance[0] . "\0" . $instance[1]);
 		if (isset($this->answers[$key])) {
 			return $this->answers[$key];
 		}
 
 		$reasons = [];
-		foreach ($this->collect($className, $name, self::MAX_REASONS + 1) as [$reason]) {
+		foreach ($this->collect($className, $name, self::MAX_REASONS + 1, $instance) as [$reason]) {
 			$reasons[] = $reason;
 		}
 
@@ -990,17 +1133,68 @@ final class ComponentAdds implements ChildAdds
 		return $this->answers[$key] = [$shown, sha1(serialize($shown))];
 	}
 
+	// Whether the method holding a fact may run (Instances::happens()).
+	private function runs(ComponentAdd $add): bool
+	{
+		return $this->instances()->happens($add);
+	}
+
+	private function instances(): Instances
+	{
+		return $this->instances ??= $this->source->instances();
+	}
+
+	// Whether a fact gives no reason for the object asked about: its method never runs (Instances::happens()), or, for
+	// the child at a path of an object of a root class, every object it may act on is another one.
+
+	/**
+	 * @param array{string, string}|null $instance
+	 */
+	private function actsElsewhere(ComponentAdd $add, ?array $instance): bool
+	{
+		if (!$this->runs($add)) {
+			return true;
+		}
+
+		if (!$this->instances()->isComplete()) {
+			return false;
+		}
+
+		if ($instance === null) {
+			return false;
+		}
+
+		if (!isset($this->rootAncestors[$instance[0]])) {
+			$pending = $this->source->pendingProfile($instance[0]);
+			if ($pending === null) {
+				$this->reflecting();
+			}
+
+			$profile = $pending === null
+				? ClassProfiles::of(
+					$this->reflectionProvider,
+					$instance[0],
+					true,
+				)
+				: $pending[0];
+			$this->rootAncestors[$instance[0]] = [strtolower($instance[0]), ...$profile[2]];
+		}
+
+		return $this->instances()->elsewhere($add, $instance[1], $this->rootAncestors[$instance[0]]);
+	}
+
 	// Every reason with the site it was found at, a reason text once unless a limit is given; the facts are read until
 	// the limit of distinct reasons is reached.
 
 	/**
+	 * @param array{string, string}|null $instance
 	 * @return list<array{string, ComponentAdd|null}>
 	 */
-	private function collect(string $className, string $name, ?int $limit): array
+	private function collect(string $className, string $name, ?int $limit, ?array $instance): array
 	{
 		$pending = $this->local ? null : $this->source->pendingProfile($className);
 		if ($pending !== null) {
-			return $this->collectResolved($className, $pending, $name, $limit);
+			return $this->collectResolved($className, $pending, $name, $limit, $instance);
 		}
 
 		$this->reflecting();
@@ -1057,6 +1251,10 @@ final class ComponentAdds implements ChildAdds
 				}
 
 				[$add, $value] = $record;
+				if ($this->actsElsewhere($add, $instance)) {
+					continue;
+				}
+
 				$reason = $add->getKind() === ComponentAdd::ADD
 					? $this->addReason($index, $at, $add, $value, $class, $object, $name, $any)
 					: $this->handReason($index, $at, $add, $value, $object, $name, $any);
@@ -1084,9 +1282,16 @@ final class ComponentAdds implements ChildAdds
 
 	/**
 	 * @param PendingProfile $pending
+	 * @param array{string, string}|null $instance
 	 * @return list<array{string, ComponentAdd|null}>
 	 */
-	private function collectResolved(string $className, array $pending, string $name, ?int $limit): array
+	private function collectResolved(
+		string $className,
+		array $pending,
+		string $name,
+		?int $limit,
+		?array $instance
+	): array
 	{
 		[$profile, $known, $ancestors] = $pending;
 		if (!$known || $profile[0] === null) {
@@ -1156,6 +1361,10 @@ final class ComponentAdds implements ChildAdds
 			}
 
 			$add = $record[0];
+			if ($this->actsElsewhere($add, $instance)) {
+				continue;
+			}
+
 			$reason = $this->resolvedReason($index, $at, $record, $className, $pending, $name);
 			if ($reason === false) {
 				$this->reflecting();
@@ -1532,6 +1741,7 @@ final class ComponentAdds implements ChildAdds
 					!is_array($record)
 					|| $record[0]->getKind() !== ComponentAdd::HAND
 					|| !self::callsConstructor($record[0])
+					|| !$this->runs($record[0])
 				) {
 					continue;
 				}
@@ -3338,6 +3548,7 @@ final class ComponentAdds implements ChildAdds
 				if (
 					!$this->passes($add, $position, $parameter->getName())
 					|| !$this->constructsClass($add, $className)
+					|| !$this->runs($add)
 				) {
 					continue;
 				}

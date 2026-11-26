@@ -14,7 +14,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use function in_array;
 
 /**
- * @phpstan-type Partial array{Certainty::*, list<string>, Certainty::*|null, bool, string, string}
+ * @phpstan-type Partial array{0: Certainty::*, 1: list<string>, 2: Certainty::*|null, 3: bool, 4: string, 5: string, 6?: list<string>}
  * @phpstan-import-type PendingProfile from ComponentAdds
  */
 // Whether a read of a child path finds it on an object of a class after its constructor, as the component tree and the
@@ -98,12 +98,25 @@ final class ChildExistence
 
 		$answered = $answer->getPresence();
 		$closed = $answer->getPresenceIfClosed();
+		$instance = $answer->getInstanceClasses();
 		$pending = $closed !== null && $answered !== Certainty::HAPPENS && !$this->isAnonymous($className);
-		if ($pending) {
-			$this->profile($className, $scope);
+		foreach ($pending ? $instance : [] as $instanceClass) {
+			$pending = $pending && !$this->isAnonymous($instanceClass);
 		}
 
-		return [$answered, $answer->getOpenReasons(), $pending ? $closed : null, $open, $className, $path];
+		if ($pending) {
+			$this->profile($className, $scope);
+			foreach ($instance as $instanceClass) {
+				$this->profile($instanceClass, $scope);
+			}
+		}
+
+		$partial = [$answered, $answer->getOpenReasons(), $pending ? $closed : null, $open, $className, $path];
+		if ($pending && $instance !== []) {
+			$partial[6] = $instance;
+		}
+
+		return $partial;
 	}
 
 	/**
@@ -124,7 +137,7 @@ final class ChildExistence
 	{
 		[$answered, $reasons, $closed, $open, $className, $path] = $partial;
 		if ($closed !== null && $adds !== null) {
-			$reasons = $adds->reasons($className, $path);
+			$reasons = $adds->reasons($className, $path, $partial[6] ?? []);
 			if ($reasons === []) {
 				$answered = $closed;
 				$open = $open && !$this->project;
