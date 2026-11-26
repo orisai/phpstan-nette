@@ -27,6 +27,7 @@ Architecture, invariants, cache design, test layout and known limitations, for s
 - [testing.md](testing.md) – fixtures, shape snapshots, traps of PHPStan's test harnesses, coverage of the spawned
   analyses, the coding standard
 - [performance.md](performance.md) – measuring and profiling without fooling yourself, debugging a segfault
+- [gates.md](gates.md) – `make gates`: every CI check run on the committed code and recorded per tree, for a reviewer
 - [follow-ups.md](follow-ups.md) – known open work and accepted residuals
 
 The [library-wide notes](#library-wide-notes) below cover the architecture, the configuration guard, result-cache
@@ -329,6 +330,9 @@ PHP 7.4). Test code runs on PHP 7.4 in the `lowest` suite, which is what catches
 there.
 
 ### Running the gates
+
+`make gates` runs all of them on the committed code and records the results; a reviewer reads `make gates-check`
+([gates.md](gates.md)). Single gates by hand:
 
 The primary set and `latte30` develop on PHP 8.4; the `lowest` and `php74` profiles on PHP 7.4; the Latte 2 profiles on
 PHP 8.3, or on PHP 8.4, above their ceiling, with the php platform requirement ignored. Coverage runs with pcov on the

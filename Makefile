@@ -93,6 +93,23 @@ coverage-html: ## Render the coverage of the last coverage-clover in HTML format
 	$(PRE_PHP) tools/coverage/html.php "$(VENDOR_DIR)" $(COVERAGE_DIR)/merged.cov $(COVERAGE_DIR)/html
 
 
+tests-tooling: ## Run the shell tests of the tooling in tools/ (make gates)
+	tools/gates/tests.sh
+
+shellcheck: ## Check the shell scripts in tools/
+	shellcheck --severity=warning tools/gates/*.sh
+
+## Gates
+
+gates: ## Run every gate on the committed HEAD and record the results in var/gates/<tree>: make gates [ALLOW_DIRTY=1] [REUSE=0] [ONLY_MISSING=1]
+	ALLOW_DIRTY=$(ALLOW_DIRTY) REUSE=$(REUSE) ONLY_MISSING=$(ONLY_MISSING) tools/gates/gates.sh run
+
+gates-missing: ## Run only the gates the record of HEAD lacks, failed or stale and record them
+	ALLOW_DIRTY=$(ALLOW_DIRTY) REUSE=$(REUSE) ONLY_MISSING=1 tools/gates/gates.sh run
+
+gates-check: ## Check the record of HEAD (or REV=<rev>) is complete and green: make gates-check [REV=<rev>]
+	tools/gates/gates.sh check $(REV)
+
 ## Benchmarks
 
 bench: ## Count the benchmarks' instructions with Tally on the primary vendor, PHP 8.4: make bench [BENCH_OUT=var/tally/<name>] [ARGS="--filter=AnalysisBench"]
