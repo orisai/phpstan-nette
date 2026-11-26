@@ -41,12 +41,12 @@ use const SORT_STRING;
 // Template properties for shipmonk/dead-code-detector: a variable a compiled template reads is a read of the public
 // property of that name on every template class the template may be rendered with (its own and every template's above
 // it, by `{templateType}` and by the renderers' template classes); the properties Nette's TemplateFactory sets are
-// written; and the literal keys of setParameters(), add(), render() and renderToString() on a template are written as
-// `$template->x = …` would be.
+// written; and the literal keys of setParameters(), render() and renderToString() on a template are written as
+// `$template->x = …` would be. DefaultTemplate::add() throws for a declared property, so it writes none.
 final class TemplateUsageProvider implements MemberUsageProvider
 {
 
-	private const WRITING_METHODS = ['setparameters' => 0, 'add' => 0, 'render' => 1, 'rendertostring' => 1];
+	private const WRITING_METHODS = ['setparameters' => 0, 'render' => 1, 'rendertostring' => 1];
 
 	private ConfigurationGuard $guard;
 
@@ -228,8 +228,8 @@ final class TemplateUsageProvider implements MemberUsageProvider
 		return $usages;
 	}
 
-	// Template::setParameters() and add() write each key as a property, render() and renderToString() pass their
-	// parameters to setParameters(): a literal key is the write `$template->key = …` of the receiver's classes.
+	// DefaultTemplate::setParameters(), Template::render() and renderToString() write each key of their parameters as a
+	// property (Arrays::toObject()): a literal key is the write `$template->key = …` of the receiver's classes.
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall $call
@@ -281,15 +281,6 @@ final class TemplateUsageProvider implements MemberUsageProvider
 		$arg = $args[self::WRITING_METHODS[$method] ?? 0] ?? null;
 		if ($arg === null || $arg->unpack) {
 			return [];
-		}
-
-		if ($method === 'add') {
-			$names = [];
-			foreach ($scope->getType($arg->value)->getConstantStrings() as $name) {
-				$names[] = $name->getValue();
-			}
-
-			return $names;
 		}
 
 		$names = [];
