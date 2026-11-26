@@ -222,9 +222,6 @@ class ComponentExistenceRuleTest extends RuleTestCase
 			["Component 'second' may not exist on $presenter.", 40, 'It is added on some paths only' . self::check(
 				'second',
 			)],
-			["Component 'looped' may not exist on $presenter.", 41, 'It is added on some paths only' . self::check(
-				'looped',
-			)],
 			["Component 'typed' may not exist on $written.", 63, $open . self::check('typed')],
 			["Component 'nope' may not exist on $written.", 64, $open . self::check('nope')],
 		]);

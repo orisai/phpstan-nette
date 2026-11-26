@@ -50,6 +50,9 @@ final class Frame
 
 	private ?string $context = null;
 
+	/** @var array<string, Expr> */
+	private array $boundLocals = [];
+
 	/**
 	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
 	 */
@@ -188,6 +191,25 @@ final class Frame
 		}
 
 		return null;
+	}
+
+	// The same body with locals bound to the expressions an unrolled run of a loop gives them (Loop::getUnrolled()).
+
+	/**
+	 * @param array<string, Expr> $locals
+	 */
+	public function withBoundLocals(array $locals): self
+	{
+		$frame = clone $this;
+		$frame->boundLocals = $locals + $this->boundLocals;
+
+		return $frame;
+	}
+
+	// The expression an unrolled run of a loop binds the local to, null where none does.
+	public function boundLocal(string $name): ?Expr
+	{
+		return $this->boundLocals[$name] ?? null;
 	}
 
 	// The calls entering the body, up to the depth out, by where each is written (ValueId::allocation()).

@@ -20,6 +20,7 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignOp\Coalesce as AssignCoalesce;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
@@ -38,6 +39,10 @@ use PhpParser\Node\Expr\Match_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
@@ -48,6 +53,7 @@ use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Block;
 use PhpParser\Node\Stmt\Break_;
@@ -61,6 +67,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Goto_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\InlineHTML;
@@ -85,6 +92,9 @@ final class SummaryBuilder
 {
 
 	private const PIPED_CALL = 'orisaiPipedCall';
+
+	// The most items of an array literal a foreach is unrolled over.
+	private const UNROLLED_ITEMS = 8;
 
 	/**
 	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
@@ -222,6 +232,7 @@ final class SummaryBuilder
 					? [$stmt->valueVar->name, $stmt->expr]
 					: null,
 				$stmt->expr instanceof Array_ ? $stmt->expr : null,
+				self::unrolled($stmt),
 			);
 
 			return $program;
@@ -782,6 +793,128 @@ final class SummaryBuilder
 	private static function maybe(array $taken, array $skipped): Branch
 	{
 		return new Branch(Branch::KIND_EXPRESSION, [new Arm(null, $taken), new Arm(null, $skipped)]);
+	}
+
+
+	// The items a foreach over an array literal runs its body for, one after another (Loop::getUnrolled()): only where
+	// the literal has a few plain items, the body leaves early nowhere (no break, continue, return, throw, goto or yield
+	// of its own) and writes neither loop variable; null otherwise.
+
+	/**
+	 * @return array{string, string|null, list<array{Expr, Expr}>}|null
+	 */
+	private static function unrolled(Foreach_ $stmt): ?array
+	{
+		$literal = $stmt->expr;
+		$value = $stmt->valueVar;
+		$key = $stmt->keyVar;
+		if (
+			!$literal instanceof Array_
+			|| count($literal->items) > self::UNROLLED_ITEMS
+			|| $stmt->byRef
+			|| !$value instanceof Variable
+			|| !is_string($value->name)
+			|| ($key !== null && (!$key instanceof Variable || !is_string($key->name)))
+		) {
+			return null;
+		}
+
+		$items = [];
+		$next = 0;
+		foreach ($literal->items as $item) {
+			if ($item->unpack || $item->byRef) {
+				return null;
+			}
+
+			if ($item->key === null) {
+				$itemKey = new Int_($next);
+				$next++;
+			} elseif ($item->key instanceof Int_) {
+				$itemKey = $item->key;
+				$next = $item->key->value + 1;
+			} elseif ($item->key instanceof String_) {
+				$itemKey = $item->key;
+			} else {
+				return null;
+			}
+
+			$items[] = [$itemKey, $item->value];
+		}
+
+		$keyName = $key === null ? null : $key->name;
+		$names = $keyName === null ? [$value->name] : [$value->name, $keyName];
+
+		$leaves = BodyNodes::find(
+			$stmt->stmts,
+			static fn (AstNode $inner): bool => $inner instanceof Break_
+				|| $inner instanceof Continue_
+				|| $inner instanceof Return_
+				|| $inner instanceof Throw_
+				|| $inner instanceof Goto_
+				|| $inner instanceof Yield_
+				|| $inner instanceof YieldFrom
+				|| self::writesAny($inner, $names),
+			true,
+		);
+
+		return $leaves === [] ? [$value->name, $keyName, $items] : null;
+	}
+
+	/**
+	 * @param list<string> $names
+	 */
+	private static function writesAny(AstNode $inner, array $names): bool
+	{
+		$target = null;
+		if ($inner instanceof Assign || $inner instanceof AssignOp || $inner instanceof AssignRef) {
+			$target = $inner->var;
+		} elseif (
+			$inner instanceof PreInc
+			|| $inner instanceof PreDec
+			|| $inner instanceof PostInc
+			|| $inner instanceof PostDec
+		) {
+			$target = $inner->var;
+		} elseif ($inner instanceof Foreach_) {
+			return self::namesAny($inner->valueVar, $names) || ($inner->keyVar !== null && self::namesAny(
+				$inner->keyVar,
+				$names,
+			));
+		} elseif ($inner instanceof Unset_ || $inner instanceof Global_ || $inner instanceof Static_) {
+			return true;
+		} elseif ($inner instanceof Arg) {
+			return $inner->byRef;
+		} elseif ($inner instanceof FuncCall) {
+			// A function may take the variable by reference.
+			foreach ($inner->getRawArgs() as $arg) {
+				if ($arg instanceof Arg && $arg->value instanceof Variable && self::namesAny($arg->value, $names)) {
+					return true;
+				}
+			}
+		}
+
+		return $target !== null && self::namesAny($target, $names);
+	}
+
+	/**
+	 * @param list<string> $names
+	 */
+	private static function namesAny(Expr $target, array $names): bool
+	{
+		foreach (BodyNodes::find(
+			[$target],
+			static fn (AstNode $inner): bool => $inner instanceof Variable,
+		) as $variable) {
+			if (
+				!$variable instanceof Variable
+				|| !is_string($variable->name)
+				|| in_array($variable->name, $names, true)
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 }

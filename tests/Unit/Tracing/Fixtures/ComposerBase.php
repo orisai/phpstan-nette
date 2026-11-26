@@ -168,7 +168,10 @@ abstract class ComposerBase
 		mark('byReferenceEntered');
 	}
 
-	public function values(): void
+	/**
+	 * @param list<int> $items
+	 */
+	public function values(array $items): void
 	{
 		$made = new stdClass();
 		$alias = $made;
@@ -178,7 +181,7 @@ abstract class ComposerBase
 		$replaced = 1;
 		mark('replaced', $replaced);
 		$carried = null;
-		foreach ([1, 2] as $item) {
+		foreach ($items as $item) {
 			mark('carried', $carried);
 			$carried = $made;
 		}
