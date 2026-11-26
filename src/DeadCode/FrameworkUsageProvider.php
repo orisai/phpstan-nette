@@ -63,6 +63,10 @@ final class FrameworkUsageProvider implements MemberUsageProvider
 		}
 
 		$name = $call->name->toString();
+		if ($name < 'onA' || $name >= 'on_') {
+			return [];
+		}
+
 		$usages = [];
 		foreach (TypeCombinator::removeNull($scope->getType($call->var))->getObjectClassReflections() as $class) {
 			if (SmartObjectEvents::isEventOf($class->getNativeReflection(), $name)) {
