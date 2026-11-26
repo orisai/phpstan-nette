@@ -20,7 +20,7 @@ return array (
   ),
   'Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:23:builder:createComponentB' => 
   array (
-    0 => 'traced does not know: no path of the lazy read returns a form the trace holds; the cause is not established',
+    0 => 'old wrong: the builder hands its container `y` to fill(), which reads `p`, a name `y` never holds: the read throws on every path, so creating the component always fails and the trace has no form, where the old engine gives the shape as if the builder returned',
     1 => 'new-none',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MAbstractClassFormShapeResolves.php:13:builder:createComponentForm' => 

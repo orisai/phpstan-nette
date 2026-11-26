@@ -2289,11 +2289,11 @@ take the opened join of two contradicting answers. Only the sites staying on the
 
 | class | sites | examples |
 |---|---:|---|
-| traced does not know | 38 | event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 9), adds from outside the builder (a signal handler adding to the form, unreadable or unfollowed code, 9), validation scopes not projected (5), abstract owners (4), row factories that are no closure (4), forms in properties of the traced object (3), a local written by reference (1), an owner that is no container (1), a row factory handing the row to a method of the owner (1), a cause not established (1) |
+| traced does not know | 37 | event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 9), adds from outside the builder (a signal handler adding to the form, unreadable or unfollowed code, 9), validation scopes not projected (5), abstract owners (4), row factories that are no closure (4), forms in properties of the traced object (3), a local written by reference (1), an owner that is no container (1), a row factory handing the row to a method of the owner (1) |
 | both open, another reason | 30 | a replicator's own children, a child that is no form, a row factory neither resolves |
 | traced less precise | 8 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal (2), a replicator's own children handed to unread code |
 | traced more precise, kept | 3 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them |
-| old wrong | 3 | `setRequired()` inside a condition taken as required; a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it |
+| old wrong | 4 | `setRequired()` inside a condition taken as required; a builder whose helper reads a name its container never holds, so the component can never be created (the old engine gives its shape); a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it |
 
 The user-visible changes are pinned by `FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`): every form read of
 the Forms fixtures (`$form['x']`, `getComponent()`, `offsetGet()`, `getValues()` and its siblings, a method's form
