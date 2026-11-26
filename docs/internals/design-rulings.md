@@ -566,6 +566,21 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   matters for a parameter with no type at all. The trade-off: a fluent setter receiving a container untyped and adding
   to it gets a false "does not exist" — type the parameter.
 
+## Outside adds, answers on the settled round
+
+The owner's answers of 2026-11-26 on what the previous round built.
+
+- **A known override of a fluent method is checked** (owner: "If we see the override, I'd check it, but otherwise keep
+  the assumption"; it refines the fluent-call ruling above). Where the classes first-party code declares — the universe
+  the subclass reasons use — hold a subclass of the receiver's class overriding the method, every such override must
+  return `$this` on every return too; one that does not (`clone $this`, an abstract redeclaration) loses the mark for
+  calls on the base type. An override the analysis does not know (a package's subclass) keeps the assumption. Both
+  tiers. The trade-off: a vendor subclass overriding a fluent method to return another object is not supported.
+- **A certain `noSuchComponent` inside a guarding `try` stays reported** (owner: "Yup"), as built.
+- **A closure's by-value captured variable takes the creating body's origins** (owner: "Keep it"), as built.
+- **Typing compiled-template facts that read no extracted variable waits for the call index** (owner: "As you say, with
+  index").
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

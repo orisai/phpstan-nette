@@ -70,14 +70,15 @@ use const DIRECTORY_SEPARATOR;
  * @phpstan-type Accepts true|array{bool, list<string>|bool|null}|null
  * @phpstan-type Parameters list<array{string, bool, bool, list<string>|bool|null}>
  * @phpstan-type MethodSummary list<array{string, Parameters|null}>
- * @phpstan-type Value array{0: bool, 1: list<string>, 2: list<string>, 3?: true, 4?: true}
+ * @phpstan-type Value array{0: bool, 1: list<string>, 2: list<string>, 3?: true, 4?: true, 5?: list<string>}
  * @phpstan-type Passed array{string, list<string>}
  * @phpstan-type Passes array{'=', string, array<int, array<string, Value|null>>}|array{'static', string}|array{'any'}
  * @phpstan-type Ref array{string, int, string, string, list<string>}
- * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true, 12?: true}
+ * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true, 12?: true, 13?: list<string>}
  * @phpstan-type PendingProfile array{Profile, bool, list<string>, array<string, MethodSummary>}
  * @phpstan-type SubclassProfile array{list<string>, list<string>, bool}
- * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null, 2?: Resolved}|string>, list<list<list<string>>>|null, list<Resolved|null>|null}
+ * @phpstan-type FluentOverrides array{list<string>, list<string>}
+ * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null, 2?: Resolved}|string>, list<list<list<string>>>|null, list<Resolved|null>|null}
  * @phpstan-import-type Profile from ClassProfiles
  * @phpstan-import-type AddData from ComponentAdd
  */
@@ -140,6 +141,15 @@ final class ComponentAdds implements ChildAdds
 	/** @var array<string, true> the first-party files whose bodies decided a fluent call */
 	private array $bodiesRead = [];
 
+	/** @var array<string, true>|null */
+	private ?array $fluentHops = null;
+
+	/** @var array<string, bool> */
+	private array $brokenHops = [];
+
+	/** @var list<array{string, FluentOverrides|null}>|null */
+	private ?array $overrides = null;
+
 	private TestCode $testCode;
 
 	private ?DeclaredHierarchy $hierarchy = null;
@@ -158,7 +168,7 @@ final class ComponentAdds implements ChildAdds
 	/** @var array<string, array{list<string>, string}> */
 	private array $answers = [];
 
-	/** @var array<string, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|false> */
+	/** @var array<string, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|false> */
 	private array $passed = [];
 
 	private bool $local = false;
@@ -264,6 +274,8 @@ final class ComponentAdds implements ChildAdds
 		$adds->local = false;
 		$adds->candidates = null;
 		$adds->atomIndex = null;
+		$adds->brokenHops = [];
+		$adds->overrides = null;
 
 		return $adds;
 	}
@@ -386,6 +398,10 @@ final class ComponentAdds implements ChildAdds
 			$resolved[12] = true;
 		}
 
+		if (isset($described[5])) {
+			$resolved[13] = $described[5];
+		}
+
 		if ($add->getKind() === ComponentAdd::ADD) {
 			$resolved[3] = $this->nameOf($add->getName(), $add->getClass());
 			$resolved[4] = $add->getMember() === '__construct'
@@ -433,7 +449,7 @@ final class ComponentAdds implements ChildAdds
 	// A value as the end of the run reads it, the classes named profiled; null where ClassProfiles cannot describe it.
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true} $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>} $value
 	 * @param array<string, Profile> $profiles
 	 * @return Value|null
 	 */
@@ -472,6 +488,10 @@ final class ComponentAdds implements ChildAdds
 			$described[4] = true;
 		}
 
+		if (isset($value[4])) {
+			$described[5] = $value[4];
+		}
+
 		return $described;
 	}
 
@@ -481,7 +501,7 @@ final class ComponentAdds implements ChildAdds
 	// only that. Null where it runs no constructor of a first-party class, whose parameters alone the facts read.
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null $value
 	 * @param array<string, Profile> $profiles
 	 * @return Passes|null
 	 */
@@ -1159,7 +1179,7 @@ final class ComponentAdds implements ChildAdds
 	// The reason a fact its worker resolved gives, false where it is judged by reflection.
 
 	/**
-	 * @param array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null, 2?: Resolved} $record
+	 * @param array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null, 2?: Resolved} $record
 	 * @param PendingProfile $pending
 	 * @return string|false|null
 	 */
@@ -1440,6 +1460,10 @@ final class ComponentAdds implements ChildAdds
 			$value[4] = true;
 		}
 
+		if (isset($resolved[13])) {
+			$value[5] = $resolved[13];
+		}
+
 		return $value;
 	}
 
@@ -1452,6 +1476,7 @@ final class ComponentAdds implements ChildAdds
 		if (
 			isset($value[3])
 			&& (self::isPresenter($profile) || (isset($value[4]) && self::isApplicationComponent($profile)))
+			&& !$this->hopsBroken($value[5] ?? [])
 		) {
 			return false;
 		}
@@ -1822,7 +1847,7 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * @return array<int, array{0: ComponentAdd, 1: array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null, 2?: Resolved}|string>
+	 * @return array<int, array{0: ComponentAdd, 1: array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null, 2?: Resolved}|string>
 	 */
 	private function records(int $index): array
 	{
@@ -1919,7 +1944,7 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null $value
 	 */
 	private function addReason(
 		int $index,
@@ -1984,7 +2009,7 @@ final class ComponentAdds implements ChildAdds
 	// value typed to know, a first-party class's own method no reflection.
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null $value
 	 */
 	private function handReason(
 		int $index,
@@ -2417,8 +2442,8 @@ final class ComponentAdds implements ChildAdds
 	// What the value of a fact may be, kept with the fact; a fact whose value cannot be an object is dropped.
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null $value
-	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null $value
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}
 	 */
 	private function valueOf(int $index, int $at, ComponentAdd $add, ?array $value, Type $any): array
 	{
@@ -2639,7 +2664,7 @@ final class ComponentAdds implements ChildAdds
 	// What the value of a site may be: the declared types it may have, and the classes a `new` creates exactly.
 
 	/**
-	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}
 	 */
 	private function typeOf(ComponentAdd $add): array
 	{
@@ -2651,20 +2676,37 @@ final class ComponentAdds implements ChildAdds
 		$exact = [];
 		$children = null;
 		$formParts = null;
-		foreach ($add->getOrigins() as $origin) {
-			$before = count($types) + count($exact);
-			$this->typeOfOne($add, $origin, $types, $exact);
-			if (count($types) + count($exact) > $before) {
-				$children = ($children ?? true) && $this->readsChild($origin, $add->getClass());
-				$formParts = $children && ($formParts ?? true) && $this->readsChild($origin, $add->getClass(), true);
+		$saved = $this->fluentHops;
+		$this->fluentHops = [];
+		try {
+			foreach ($add->getOrigins() as $origin) {
+				$before = count($types) + count($exact);
+				$this->typeOfOne($add, $origin, $types, $exact);
+				if (count($types) + count($exact) > $before) {
+					$children = ($children ?? true) && $this->readsChild($origin, $add->getClass());
+					$formParts = $children && ($formParts ?? true) && $this->readsChild(
+						$origin,
+						$add->getClass(),
+						true,
+					);
+				}
 			}
+
+			$hops = array_keys($this->fluentHops ?? []);
+		} finally {
+			$this->fluentHops = $saved;
 		}
 
-		if ($children !== true) {
+		if ($children !== true || (!$this->local && $this->hopsBroken($hops))) {
 			return [$types, $exact];
 		}
 
-		return $formParts === true ? [$types, $exact, true, true] : [$types, $exact, true];
+		$value = $formParts === true ? [$types, $exact, true, true] : [$types, $exact, true];
+		if ($this->local && $hops !== []) {
+			$value[4] = $hops;
+		}
+
+		return $value;
 	}
 
 	/**
@@ -2791,8 +2833,9 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	// Whether the method each class the receiver may be resolves to returns `$this` on every return, read from its body.
-	// An override in a subclass is taken to return `$this` too: a fluent method overridden to return another object is
-	// not supported.
+	// Each class and method it relied on is a hop (fluentHops), which a known subclass overriding the method not to
+	// return `$this` breaks (hopsBroken(), ruling 2026-11-26); an override the analysis does not know is taken to return
+	// `$this` too.
 
 	/**
 	 * @param list<string> $receiver
@@ -2846,9 +2889,126 @@ final class ComponentAdds implements ChildAdds
 			if (!$this->returningThis[$key]) {
 				return false;
 			}
+
+			if ($this->fluentHops !== null) {
+				$this->fluentHops[strtolower($class) . "\t" . strtolower($method)] = true;
+			}
 		}
 
 		return true;
+	}
+
+	// Whether a known subclass of a hop's class overrides its method not to return `$this` on every return (ruling
+	// 2026-11-26): the worker of each first-party class's file says what the class overrides so (fluentOverridesOf()), a
+	// class no worker read is reflected.
+
+	/**
+	 * @param list<string> $hops
+	 */
+	private function hopsBroken(array $hops): bool
+	{
+		foreach ($hops as $hop) {
+			if (!isset($this->brokenHops[$hop])) {
+				$this->brokenHops[$hop] = $this->breaks($hop);
+			}
+
+			if ($this->brokenHops[$hop]) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function breaks(string $hop): bool
+	{
+		[$class, $method] = explode("\t", $hop);
+		$this->overrides ??= $this->source->fluentOverrides();
+		foreach ($this->overrides as [$name, $overrides]) {
+			if ($overrides === null) {
+				$this->reflecting();
+				$this->statistics->reflected++;
+				$overrides = $this->fluentOverridesOf($name);
+			}
+
+			if (
+				$overrides !== null
+				&& in_array($method, $overrides[1], true)
+				&& in_array($class, $overrides[0], true)
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// The methods a component class declares that override a method of its parent returning `$this` on every return and
+	// do not themselves (an abstract one included), with the class's ancestors; null where it has none.
+
+	/**
+	 * @return FluentOverrides|null
+	 */
+	public function fluentOverridesOf(string $className): ?array
+	{
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return null;
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		$native = $class->getNativeReflection();
+		$parent = $native->getParentClass();
+		if ($parent === false || !$class->is(IComponent::class)) {
+			return null;
+		}
+
+		$methods = [];
+		foreach ($native->getMethods() as $method) {
+			$name = $method->getName();
+			if (
+				$method->getDeclaringClass()->getName() !== $native->getName()
+				|| $method->isStatic()
+				|| $method->isPrivate()
+				|| !$parent->hasMethod($name)
+			) {
+				continue;
+			}
+
+			$overridden = $parent->getMethod($name);
+			if (
+				!$overridden->isPrivate()
+				&& $this->methodReturnsThis($overridden->getFileName(), $overridden->getStartLine(), $name)
+				&& !$this->methodReturnsThis($method->getFileName(), $method->getStartLine(), $name)
+			) {
+				$methods[] = strtolower($name);
+			}
+		}
+
+		if ($methods === []) {
+			return null;
+		}
+
+		$ancestors = [];
+		foreach ($class->getParentClassesNames() as $ancestor) {
+			$ancestors[] = strtolower($ancestor);
+		}
+
+		return [$ancestors, $methods];
+	}
+
+	/**
+	 * @param string|false $file
+	 * @param int|false $line
+	 */
+	private function methodReturnsThis($file, $line, string $method): bool
+	{
+		if ($file === false || $line === false) {
+			return false;
+		}
+
+		$key = $file . "\0" . $line . "\0" . strtolower($method);
+
+		return $this->returningThis[$key] ??= $this->bodyReturnsThis($file, $line, $method);
 	}
 
 	private function bodyReturnsThis(string $file, int $line, string $method): bool
@@ -3079,7 +3239,7 @@ final class ComponentAdds implements ChildAdds
 	// declared type the key of the narrowing.
 
 	/**
-	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}|null
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null
 	 */
 	private function passedTo(string $className, int $position, Type $declared, ?string $declaredKey = null): ?array
 	{
@@ -3151,8 +3311,8 @@ final class ComponentAdds implements ChildAdds
 	// What a call may pass that the parameter's declared type admits: anything else throws a TypeError.
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true} $values
-	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true}
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>} $values
+	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}
 	 */
 	private function narrowedTo(array $values, Type $declared): array
 	{
@@ -3419,12 +3579,14 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true} $value
+	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>} $value
 	 */
 	private function mayBe(array $value, Type $object): bool
 	{
 		if (
 			isset($value[2])
+			&& !($this->local && isset($value[4]))
+			&& !$this->hopsBroken($value[4] ?? [])
 			&& (
 				(new ObjectType(IPresenter::class))->isSuperTypeOf($object)->yes()
 				|| (

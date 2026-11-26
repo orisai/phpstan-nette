@@ -9,6 +9,7 @@ namespace OriPhpstan\Nette\Component\Adds;
  * @phpstan-import-type MethodSummary from ComponentAdds
  * @phpstan-import-type PendingProfile from ComponentAdds
  * @phpstan-import-type SubclassProfile from ComponentAdds
+ * @phpstan-import-type FluentOverrides from ComponentAdds
  */
 // The facts ComponentAdds judges, per first-party file in the order of their paths: syntactic, and for a file a worker
 // analysed, refined by the types the analysis gave the expressions they were read from.
@@ -69,6 +70,15 @@ interface AddFacts
 	 * @return list<array{string, SubclassProfile|null}>
 	 */
 	public function subclassCandidates(): array;
+
+	// The classes the files declare, each with what a worker read of the methods it overrides not to return `$this`
+	// (ComponentAdds::fluentOverridesOf()), null where no worker read its file; a class a worker read without such a
+	// method is left out.
+
+	/**
+	 * @return list<array{string, FluentOverrides|null}>
+	 */
+	public function fluentOverrides(): array;
 
 	// What the classes using a trait declared in the file resolved of one of its facts (ComponentAdds::traitResolutions()).
 

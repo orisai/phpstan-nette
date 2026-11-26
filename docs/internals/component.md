@@ -487,10 +487,20 @@ both tiers). The trade-off: an untyped parameter of a
    setOption('a', 1)` (nette's `BaseControl::setOption()`) and a chain of such calls stay a child, `clone $this`
    returned under the same declared type does not. A nullsafe call (`getComponent('x', false)?->setOption(…)`) and
    `?? null` keep it too: the other outcome is `null`, no component. A receiver whose class is unknown (an element read
-   typed `IComponent`), a method without a body and an internal one do not qualify. An override of the method in a
-   subclass is taken to return `$this` too — a fluent method overridden to return another object is not supported, the
-   same kind of assumption as the presenter root. A first-party body read is a value dependency of the worker's file
-   (`ComponentTreeValueExtension`), so an edit making it return something else re-analyses the file.
+   typed `IComponent`), a method without a body and an internal one do not qualify. An override the analysis knows is
+   checked (ruling 2026-11-26): each class and method the mark relied on is a hop (`Value`'s sixth element,
+   `Resolved`'s index 13), and a first-party class deriving from the hop's class that overrides the method without
+   returning `$this` on every return — `clone $this`, an abstract redeclaration — breaks it, the mark is lost and the
+   value is a reason again (`ComponentAdds::hopsBroken()`). The worker of each first-party component class's file sends
+   the methods it overrides so, those whose parent's method returns `$this`, with the class's ancestors
+   (`fluentOverridesOf()`, the packed element 4 of `TypedAddsCollector`), so the end of the run checks the hops by set
+   membership; a class no worker read is reflected, as the other facts of such a file are. Both tiers check the same
+   universe: the classes first-party code declares, the one the subclass reasons use. An override the analysis does
+   not know — a subclass in a package, or outside `%paths%` — is taken to return `$this` too, the same kind of assumption
+   as the presenter root: the trade-off is that a fluent method overridden in vendor code to return another object is
+   not supported. A first-party body read is a value dependency of the worker's file (`ComponentTreeValueExtension`), so
+   an edit making it return something else re-analyses the file; an edit of an override changes its own file's
+   collected data, which the end of the run judges anew.
 8. A value every origin of which is a child read from a `Nette\Forms\Container` — `$form['x']`, `getComponent()`,
    `offsetGet()`, `getComponents()`/`getControls()` iterated, a `$this['form']['x']` path whose container the tree knows
    as a form container, a fluent call on such a child as in rule 7 — is a form part, a form control or a form

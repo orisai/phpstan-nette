@@ -181,6 +181,7 @@ final class TypedAddsCollector implements Collector
 
 		$subclasses = [];
 		$traits = [];
+		$fluent = [];
 		foreach ($declarations as [$kind, $name]) {
 			if ($kind !== DeclaredHierarchy::CLASS_) {
 				continue;
@@ -189,6 +190,11 @@ final class TypedAddsCollector implements Collector
 			$subclass = $local->subclassProfile($name);
 			if ($subclass !== null) {
 				$subclasses[$name] = $subclass;
+			}
+
+			$overrides = $local->fluentOverridesOf($name);
+			if ($overrides !== null) {
+				$fluent[$name] = $overrides;
 			}
 
 			$factsOf = fn (string $traitFile): array => $this->traitFacts($traitFile);
@@ -212,14 +218,20 @@ final class TypedAddsCollector implements Collector
 		}
 
 		$facts = $kept === [] ? '' : ComponentAddIndex::encode($kept);
+		$packed = [$resolved, $profiles, $subclasses];
+		if ($traits !== []) {
+			$packed[3] = $traits;
+		}
+
+		if ($fluent !== []) {
+			$packed[4] = $fluent;
+		}
 
 		return [
 			$facts,
 			self::encodeDeclarations($declarations),
 			$keptSites,
-			Packed::pack(
-				$traits === [] ? [$resolved, $profiles, $subclasses] : [$resolved, $profiles, $subclasses, $traits],
-			),
+			Packed::pack($packed),
 		];
 	}
 

@@ -169,6 +169,18 @@ final class ComponentAddIndex implements AddFacts
 		return $candidates;
 	}
 
+	public function fluentOverrides(): array
+	{
+		$overrides = [];
+		foreach ($this->declarations() as [$kind, $name]) {
+			if ($kind === DeclaredHierarchy::CLASS_) {
+				$overrides[] = [$name, null];
+			}
+		}
+
+		return $overrides;
+	}
+
 	// The entry of every first-party file in the order of their paths, null for a file given, read on demand otherwise
 	// and kept for later runs.
 
