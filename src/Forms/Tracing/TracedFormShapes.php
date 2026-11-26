@@ -59,9 +59,11 @@ use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use ReflectionNamedType;
 use function array_intersect_key;
+use function array_key_exists;
 use function array_key_first;
 use function array_merge;
 use function array_pop;
+use function array_slice;
 use function array_values;
 use function assert;
 use function count;
@@ -128,6 +130,9 @@ final class TracedFormShapes implements FormShapes
 
 	/** @var list<string> */
 	private array $rowFiles = [];
+
+	/** @var array<string, array{FormShape|null, list<string>}> */
+	private array $rows = [];
 
 	private RegistrationIndex $index;
 
@@ -1269,6 +1274,25 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		[$expr, $lexical, $file, $entry] = $factory;
+		$memo = $file . ':' . $expr->getStartFilePos() . ':' . $lexical->getName() . ':' . $entry->getName();
+		if (array_key_exists($memo, $this->rows)) {
+			[$memoised, $files] = $this->rows[$memo];
+			foreach ($files as $read) {
+				$this->rowFiles[] = $read;
+			}
+
+			return $memoised;
+		}
+
+		$before = count($this->rowFiles);
+		$row = $this->tracedRow($expr, $lexical, $file, $entry);
+		$this->rows[$memo] = [$row, array_slice($this->rowFiles, $before)];
+
+		return $row;
+	}
+
+	private function tracedRow(Expr $expr, ClassReflection $lexical, string $file, ClassReflection $entry): ?FormShape
+	{
 		if ($expr instanceof StaticCall) {
 			$expr = $expr->getArgs()[0]->value ?? null;
 		}
