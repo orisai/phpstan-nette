@@ -9,12 +9,16 @@ use function basename;
 use function json_encode;
 use function pathinfo;
 use function preg_match;
+use function preg_match_all;
 use function sort;
+use function version_compare;
 use const JSON_PRETTY_PRINT;
 use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
 use const PATHINFO_EXTENSION;
+use const PHP_VERSION;
+use const PREG_SET_ORDER;
 
 final class Harvester
 {
@@ -23,9 +27,12 @@ final class Harvester
 
 	private PhptTemplateExtractor $extractor;
 
-	public function __construct(PhptTemplateExtractor $extractor)
+	private string $phpVersion;
+
+	public function __construct(PhptTemplateExtractor $extractor, string $phpVersion = PHP_VERSION)
 	{
 		$this->extractor = $extractor;
+		$this->phpVersion = $phpVersion;
 	}
 
 	/**
@@ -64,7 +71,12 @@ final class Harvester
 					continue;
 				}
 
-				foreach ($this->extractor->extract(FileSystem::read($path)) as $n => $template) {
+				$code = FileSystem::read($path);
+				if (!self::runsOn($code, $this->phpVersion)) {
+					continue;
+				}
+
+				foreach ($this->extractor->extract($code) as $n => $template) {
 					$output = $prefix . '/' . $relativePath . '#' . ($n + 1) . '.latte';
 					FileSystem::write($outputDirectory . '/' . $output, $template->content);
 					$templates[$output] = [
@@ -135,6 +147,28 @@ final class Harvester
 				$files[] = $relativePath;
 			}
 		}
+	}
+
+	// Nette Tester skips a test whose `@phpversion` (`8.5` meaning `>= 8.5`, or with an operator) the PHP running it does
+	// not satisfy; its templates are not written for that PHP (Latte prints a PHP 8.5 pipe as written).
+	private static function runsOn(string $code, string $phpVersion): bool
+	{
+		if (preg_match_all(
+			'~^\s*\*\s*@phpversion\s+(<=|>=|<>|!=|==|=|<|>)?\s*([0-9][0-9.]*)~m',
+			$code,
+			$matches,
+			PREG_SET_ORDER,
+		) === 0) {
+			return true;
+		}
+
+		foreach ($matches as $match) {
+			if (!version_compare($phpVersion, $match[2], $match[1] === '' ? '>=' : $match[1])) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private function isHarvested(string $relativePath): bool
