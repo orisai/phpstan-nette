@@ -553,8 +553,8 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   gives an X (`Component::lookup()` is final), so a lookup of a form container class is a form part by its class and
   `lookup(Presenter::class)` a presenter. Both tiers, where the receiver's type is known from declarations; a receiver
   whose type the tier cannot tell gets no mark. The trade-off: a form control attached to something that is no form
-  container is not supported; an add through its parent is not seen. The choice beyond the owner's words, flagged: a
-  form container that cannot be a form is taken like a control.
+  container is not supported; an add through its parent is not seen. A form container that cannot be a form is taken
+  like a control (confirmed 2026-11-26, owner: "That is correct").
 - **A correlated condition is no guard; guard the read with `isset()`** (owner: "PHPStan has some logic that
   determines whether repeated method calls give the same result and which calls on the same object might cause the
   call result to change. But I don't expect it to work across method calls and it will never be completely reliable.
