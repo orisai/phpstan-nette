@@ -28,6 +28,10 @@ gate lint "$make lint"
 inputs src Makefile
 tool 'php7.4 -v'
 
+gate lint-8.5 "$make lint LINT_PHP=php8.5"
+inputs src Makefile
+tool 'php8.5 -v'
+
 for profile in default latte2 latte2-nette32 latte30; do
 	if [ "$profile" = default ]; then
 		name=phpstan
@@ -52,12 +56,15 @@ for profile in default latte2 latte2-nette32 latte30; do
 	tool "cd $vendor && php8.4 phpstan/phpstan/phpstan.phar --version"
 done
 
-for profile in default latte2 latte2-nette32 latte30 php74 lowest; do
+for profile in default latte2 latte2-nette32 latte30 php74 lowest php-next; do
 	php=php8.4
 	pre=$php84
 	if [ "$profile" = php74 ] || [ "$profile" = lowest ]; then
 		php=php7.4
 		pre=$php74
+	elif [ "$profile" = php-next ]; then
+		php=php8.5
+		pre="'PRE_PHP=XDEBUG_MODE=off php8.5'"
 	fi
 	if [ "$profile" = default ]; then
 		vendor=vendor
