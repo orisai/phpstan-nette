@@ -53,7 +53,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: forms read in another method, a handler or a template are answered from shapes traced on the tracing core
   where they are more precise than the indexed ones: a form built by a trait method, a helper, a static factory or a
   generated factory's product has its full shape, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
-  removal under a dynamic name and custom button classes; the trace is asked only where the indexed shape is open, and
+  removal under a dynamic name, custom button classes and names held in locals (a literal, a class constant or a
+  concatenation of them in every write of the local, an iterated array literal; several names each possibly added); the trace is asked only where the indexed shape is open, and
   its answers are kept in the shape store, so a warm run traces nothing; a name a form holds on some paths only is
   possibly missing where it is read, unless an add that certainly ran before the read, `isset()` or
   `getComponent($name, false) !== null` of the same read or of the read a variable is an alias of proves it there, and
@@ -83,7 +84,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: a read of a child no path holds (`$this['x']`, `getComponent('x')`) on a presenter or control is
   reported from the component tree — certain where the method creates the container, possible where the child is
   held on some paths only or the container may hold children the analysis does not name (a later method, a subclass,
-  a dynamic name), certain on a class no first-party code can add the child to (every add, handing and subclass
+  a dynamic name; a name held in a local every write of which is a literal is known), certain on a class no first-party code can add the child to (every add, handing and subclass
   factory of the project indexed, counted only where its receiver or the value handed may be of the class by its
   type and a written value may be a component, a constructor's parameter being what the calls of the constructor pass, named in the tip where one may),
   guarded by `isset()`, `offsetExists()`, a

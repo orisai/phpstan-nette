@@ -70,7 +70,7 @@ use function substr;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 1;
+	private const FORMAT_VERSION = 2;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 

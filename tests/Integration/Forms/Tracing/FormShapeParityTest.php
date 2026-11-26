@@ -62,9 +62,9 @@ final class FormShapeParityTest extends BaseTestCase
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 3,
-		ShapePrecision::EQUAL => 200,
-		ShapePrecision::INDEXED => 85,
-		ShapePrecision::TRACED => 75,
+		ShapePrecision::EQUAL => 208,
+		ShapePrecision::INDEXED => 78,
+		ShapePrecision::TRACED => 76,
 	];
 
 	private const CAUSES = [
@@ -98,6 +98,7 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MAbstractHookBaseStaysOpen.php:12:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
 		'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:12:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
 		'Unit/Forms/Component/Fixtures/DumpType/Support/AbstractHookBaseControl.php:11:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
+		'Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:40:builder:createComponentWritten' => [self::TRACED_UNKNOWN, 'a local a function writes through a by-reference argument (settype()) has no literal name for the trace; the old engine reads the scope'],
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 
