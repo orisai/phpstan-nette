@@ -2269,6 +2269,14 @@ two.
   reference and a by-reference argument of a function (by its reflection; `extract()`, `parse_str()`) leave the name
   unknown. The assumption: a method or constructor taking the local by reference does not change it (as
   `DeclaredClasses` takes a local assigned once).
+- **A loop over a few literal items runs once per item** (owner-approved 2026-11-26). A `foreach` over an array literal
+  of up to eight plain items (no unpacking, no reference, keys literal or implicit) whose body has no `break`,
+  `continue`, `return`, `throw`, `goto` or `yield` of its own and writes neither loop variable (no assignment, increment,
+  `unset()`, `global`, `static`, inner `foreach` target or function argument) is unrolled by the core
+  (`SummaryBuilder::unrolled()`, `Composer::unrolled()`): the body runs for each item in order with the value and key
+  variables bound in the body's frame (`Frame::withBoundLocals()`), which `ComponentTreeModel::literalsOf()` reads
+  first, also through a parameter a called helper is handed. Each name is then added for certain, in the component
+  tree and in the traced shapes; any other loop adds each name on some paths only (`LiteralLoopAddsSpawnTest`).
 - **Container factories.** `NetteTracing\ComponentTree\ContainerFactories` is the tree's extension point for methods
   outside the component model that add a child of a known class: `Forms\Tracing\CatalogContainerFactories` answers a
   vendor method whose only `@form-adds` names a class, a catalog replicator factory (Kdyby's `addDynamic()`, also as an
@@ -2419,6 +2427,30 @@ The in-file walk keeps what was added through a variable holding a container whe
 parent, so the rebind lets go of it, and an add through the variable after a rebind, on some paths or on all, opens the
 container instead (`WalkContext::isHolder()`, `HolderRebindKeepsAdds`). It used to reset the container to an open, empty
 one, which made everything added before possibly missing.
+
+### A read of a form instance
+
+Slice 8f. A read whose form instance the analysis knows — a path of literal names from `$this` in a class
+(`$this['form']['x']`), the first parameter of a handler the class's `createComponent<Name>()` factories register
+(`FormShapes::handlerFactories()`, unwritten before the read), `{input x}` in `{form form}` per renderer — is judged by
+the shape as before, except where the shape lacks the name and is open only for `EXTERNAL_MUTATION_UNMODELLED` (code
+outside the builder mutates the form in a way the shape's fold cannot read): there `FormShapeUnknownAccessRule` emits a
+pending entry (`FormPendingExistenceCollector`) instead of `possiblyNoSuchComponent`, and the end of the run judges it
+through `ChildExistence` with the instance rules R1–R3 ([component.md](component.md#outside-adds-by-instance),
+`FormExistencePendingJudgement`): no fact reaching the instance — `Form component 'x' does not exist.`, certain; one —
+`may not exist`, the tip naming what may add it. `LatteFormsRule` asks the same adds for a renderer's form
+(`ResolvedForm::unresolvedOnlyOutside()`, `Component\Tree\CollectedChildAdds`), reporting `unknownControl` where
+nothing reaches it and staying silent otherwise. One read gives one finding: the component rule still skips form
+containers; the identifiers and messages are the forms ones.
+
+The presence stays the shape's (the selected one, traced or indexed): the component tree alone is less precise on
+forms (a callback stored on an event and run later adds nothing in it, `MEventStoredCallbackSpellings` would turn
+certain), and a closed shape keeps its answer, because on the library's fixtures the instance judgement makes every
+certain read on a form possible — a closure of a test double's submit button hands `$button->getParent()` (a form part,
+which may be any form) to a callable, the Kdyby `addRemoveOnClick()` pattern. Owner decision in
+[follow-ups](follow-ups.md#forms). Pinned by `FormInstanceExistenceSpawnTest` (a project: a signal's and a helper's
+`add*()`, an element write, another presenter's form, a method nothing calls, a delegating `add*()` method, a handler,
+a template; per class on a run of the reading file alone).
 
 # Maintainer traps
 

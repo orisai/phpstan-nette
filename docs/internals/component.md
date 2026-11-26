@@ -629,12 +629,29 @@ possible are exactly the children the signal and the helper add to. A judgement 
 its class, computed once per class and name, and the instances a method's calls hand are joined once per method and
 position: judging each instance from the facts again took 10.2 s cold at N = 60.
 
+**A method a DI configuration may call** runs (refinement (c) of R2, 2026-11-26): `CollectedAddFacts::instances()` adds
+to the named methods every name `Support\ConfiguredCalls` answers — with `dic.containerLoader` the methods the compiled
+containers call on the objects they create, without it every identifier of a `.neon` file under the analysed and the
+first-party paths (`Dic\Metadata\ConfiguredMethodNames`). The judgement declares the value
+`ComponentAddsValueExtension::CONFIGURED`, the hashes of the compiled containers or of those `.neon` files, so an edit
+of a configuration judges again on a warm run (`FormInstanceExistenceSpawnTest` pins both sides).
+
+**`add*()` calls and created instances.** A call of a method named `add<Something>()` other than `addComponent()` is an
+add fact of its first argument's name (`ComponentAdd::FORMS_ADD` as its callee), counted only for a class that is a
+`Nette\Forms\Container`; a call on a `new` of the same body is the builder's own form, whose adds the trace reads, and a
+first-party `add*()` method adding through `$this` under its own parameter is no fact (its calls name the child). An
+instance whose classes are those of objects the trace created with `new` (`ChildAnswer::isCreated()`,
+`ChildExistence::createdClasses()`) is judged without the reasons of subclasses (`ComponentAdds::reasons($root, $path,
+$classes, true)`).
+
+**Forms** ([forms.md](forms.md#a-read-of-a-form-instance)): a read of a form instance whose shape is open only for
+outside mutations is judged by these adds.
+
 **Not built.** A read through a variable holding the child (`$grid = $this['grid']; $grid['x']`) is judged per class,
 every instance's adds counting. The trace does not enumerate an interface's first-party implementations: a child handed
 to `$this->decorator->decorate($grid)` is open for that child ("the container is handed to code the trace does not
-read", R3), and the tip names no site. A handler the DI container registers is not followed, and a method called only
-from a DI configuration counts as not called (no loader is asked). Forms keep their shapes (8f,
-[follow-ups](follow-ups.md#forms)).
+read", R3), and the tip names no site. A handler the DI container registers is not followed; the instance a DI
+configuration hands a method is not typed (its parameters may be handed any object).
 
 #### Soundness
 

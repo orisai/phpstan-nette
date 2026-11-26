@@ -106,11 +106,10 @@ The allowed directions and the rules pinning them are in the [architecture overv
     calls handing an object with the callee's name, but they are judged at the end of the run, not available to a
     worker typing a read, and an answer depending on every file is not covered by the shape store's per-file
     dependencies;
-  - foreach over a literal array adding each element (`foreach (['a', 'b'] as $n) { $form->addText($n); }`) holds each
-    name on some paths only, as the old engine's open shape did not claim either; unrolling a loop over an array literal
-    of a few elements without `break`/`continue` would make each certain (owner-approved 2026-11-26, not built: the tree
-    resolves the name syntactically from the local's writes, `ComponentTreeModel::literalOf()`, which has no state, so
-    the unrolled iteration's item has to reach it through the path state);
+  - a `foreach` over a literal array adding each element is unrolled (built 2026-11-26, [forms.md](forms.md#the-forms-domain-on-the-tracing-core));
+    left: a loop over more than eight items, or one whose body may leave early, adds each name on some paths only, and
+    the old engine still answers such a loop maybe, so a closed indexed shape lacking an unknown reason keeps maybe
+    (the trace is asked only where the indexed shape is open);
   - the old engine resolves the external mutation of a helper by its method name across classes: a private `fill()` of
     one fixture class opened the handler shape of another class's `fill()` (`UndecidableStaysIComponent`); left to the
     deletion of the old engine (8i);
@@ -123,18 +122,31 @@ The allowed directions and the rules pinning them are in the [architecture overv
     concrete subclasses);
   - the in-file walk (reads inside the method building a local form, `ExistenceCheck` EC-21–24, `AliasedFormOpen`) and
     bare receivers (`$owner['form']` of a parameter) are not answered by the trace yet;
-  - 8f: presence and existence inside forms on the tree (a name held on some paths only is already
-    `possiblyNoSuchComponent` on a shape, ruling 2026-11-22). Unblocked, not built: outside adds are judged by instance
-    since the rulings R1–R3 of 2026-11-26 ([component.md](component.md#outside-adds-by-instance)), so a builder's
-    `$form->addText('submit')` on its own `new Form` is no reason for another owner's form; what is left is routing a
-    form read whose form the trace knows (`$this['form']['x']`, a handler's form parameter by its registration, `{input
-    x}`) through `ChildExistence` instead of the shape's existence answer, with `ComponentExistenceRule` no longer
-    skipping a form container reached by a path from `$this` and `FormShapeUnknownAccessRule` standing down there, and a
-    handler's form parameter needing the instances of the forms registering it (per class it would count every
-    builder's adds);
+  - 8f (built 2026-11-26 as below, [forms.md](forms.md#a-read-of-a-form-instance)): a read of a form instance the
+    analysis knows (`$this['form']['x']`, a handler a factory registers, `{input x}`) whose shape lacks the name and is
+    open only for `EXTERNAL_MUTATION_UNMODELLED` is judged at the end of the run by the instance rules; the presence is
+    still the selected shape's, and a closed shape keeps its certain answer. Left:
+    - **decision for the owner: judge closed shapes by instance too.** Built (B): only a shape open for outside
+      mutations asks the instance rules, so no certain finding weakens. The alternative (A), every certain form read
+      pending, is sounder (an outside add the old engine's fold does not see would count) but on the library's fixtures
+      it turns every certain read of a form into a possible one: a closure of a test double's submit button
+      (`CustomSubmitButton::addRemoveOnClick()`, the Kdyby pattern the consumer application has too) hands
+      `$button->getParent()` — a form part, which may be any form — to a callable, a reason for every form. (A) needs
+      an instance for "the parent of an object of class B" (acts only on a form that may hold a B) before it is usable;
+    - a path of several names below the form (`$this['form']['box']['x']`) and a read through a local holding the form
+      keep the shape's answer; the tree's presence on forms is not used (stored callbacks, unfollowed builder
+      chains);
   - 8g: handlers and submission order on the trace, a tested model of `Form::fireEvents()` (callbacks stored on an
     event adding a child later, methods handed the form by a call; until then the old engine's `CALLBACK_TIMING` keeps
-    its answer);
+    its answer). The groups of the parity's 37 unknown sites, unchanged by the round of 2026-11-26 (still 37 of 416):
+    (1) adds from outside the builder (9) — their existence findings are now judged by instance where the shape is open
+    only for outside mutations (8f), but the trace's shape still does not hold what a signal or another method adds;
+    (2) callbacks adding later (9); (3) row factories that are no closure (4) and the row closure calling an owner
+    method (1, `$this->addLanguageInputs($row)`: the row is traced without its owner); (4) validation scopes projected per
+    submitting button (5; needs the buttons' `onClick` expressions and whether they end the request, `HandlerEnds`
+    answers class members only); (5) abstract owners / hook methods (4); (6) forms held in properties (3); (7) an owner
+    that is no container (1). None of them blocks 8i: they are the sites the old engine answers and the trace does not,
+    so deleting the old engine needs each group built or its sites accepted as open;
   - 8h: per-field presence as a neutral core facility (below, under Tracing);
   - 8i: delete the old engine. Measured 2026-11-26 for the decision: tracing every form read against today's "only where
     the indexed shape is open or missing", on a generated application of 200 controls (each a builder with a
@@ -246,14 +258,16 @@ from T2:
   object the trace does not know keeps the open answer for a nested path; the trace does not enumerate a first-party
   interface's implementations (the child handed to one is open, R3, and the tip says "handed to code the trace does not
   read" without the site); the tree's open reasons name no site at all; a handler the DI container registers is not
-  followed and a method called only from a DI configuration counts as not called (no container loader is asked, owner:
-  "These should still be discoverable through DI"); a method called only by dead methods still counts as called (the
+  followed (a method a DI configuration may call counts as called since 2026-11-26, but the instance it is handed is not
+  typed); a method called only by dead methods still counts as called (the
   names are per file, not per caller); an event fired with a component whose handlers only the container registers
   hands it to nothing; a partial run judges everything per class.
-- **`Packed` serialises a worker's data where a string is not valid UTF-8, which does not survive PHPStan's transport
-  of collected data** (seen when the instance facts first carried string literals of the library's own tests: an
-  `unserialize()` error in the coordinator); the instance facts keep valid UTF-8 names only, the other users of
-  `Packed` are not audited.
+- **Strings that are not valid UTF-8 in collected data.** PHPStan's transport of a worker's collected data keeps
+  valid UTF-8 only; `Packed` and `ComponentAddIndex::encode()` base64-encode their serialised fallback since
+  2026-11-26. Not audited further, and plain strings in collected data: the declarations `TypedAddsCollector` sends one
+  per line (a class or method name with bytes above 0x7f is a valid PHP identifier that need not be UTF-8) and the
+  names of pending entries (`PendingExistenceCollector`, `FormPendingExistenceCollector`, the template ones), a child
+  name spelled with such bytes.
 
 - **The tree only narrows, so a Forms answer narrower than the truth would stay.** A factory's returns are joined
   (2026-11-24): `ContainerModel`'s vendor shaping reads every return outside a closure as an arm, `ComponentClassResolver`

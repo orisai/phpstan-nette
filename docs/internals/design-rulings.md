@@ -180,6 +180,14 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
   fault. Fixture suites are single-file scale and miss cross-file cache divergences.
 - **Tests never use application code.** The library's tests use minimal fixture replicas. An application's own
   PHPStan tooling may use its classes directly.
+- **Unit tests assert deterministic counts, never wall-clock or CPU time** (2026-11-26, owner: "Fixed times just don't
+  work when running under different loads and machines"). A test pinning that work stays bounded counts what the code
+  does (paths entering a body, traces, store reads); time and CPU belong in the Tally benchmarks. The one resource
+  bound left, `Latte3AdapterTest::testParsesDoNotPileUpWithTheCycleCollectorDisabled()` (memory growth of 400 Latte 3
+  parses with the cycle collector off under 96 MB), stays: what it pins is the adapter's own memory-triggered
+  collection (`Latte3Adapter::collectParserCycles()` collects once usage grew by 64 MB), and memory does not depend on
+  load or CPU speed; a count of cycles would pin something else, since each parse leaves about 1,160 collectable
+  cycles by design and the bound is on the memory they hold.
 - **Shape tests assert the whole shape.** A test asserting anything about a form or component shape compares the
   full rendered output (`assertComponent()`, `ShapeSnapshotAssertions`), never a few `assertContains()` or
   `assertArrayHasKey()` probes, which pass while the rest of the shape is wrong. See
@@ -646,6 +654,20 @@ coordinator's three-part rule he approved ("I agree with your decisions"). Built
   syntactic index judges every fact as it did per class, so a run of some files is never more certain than a run of
   all. The facts are per-file collected data, so a call appearing in another file changes the judgement on a warm run
   as on a cold one without the reading file analysed again.
+
+The owner's answers of 2026-11-26 on what the instance round built.
+
+- **(a) A partial run judges nested reads per class** (accepted, "it follows the rule"): a run of some files may report
+  "possibly" where a run of one file used to be certain on a nested read.
+- **(b) Names built at runtime are a stated assumption** (accepted): a method named only by an expression the
+  analysis sees as a two-element array literal marker (`[$o, 'handle' . $x]`) counts as named only where the marker's
+  receiver may be of its class; a name assembled anywhere else is not seen, and such a method counts as not called.
+- **(c) A method a DI configuration may call counts as called** (owner: "These should still be discoverable through
+  DI"; refines R2). With a container loader, every method name a compiled container calls on an object it creates
+  (`setup:`, a factory `@x::make()`, `ContainerUsageExtractor`) is named; without one, every identifier a `.neon` file
+  under the analysed and the first-party paths spells (`Dic\Metadata\ConfiguredMethodNames`, conservative). A method
+  so named runs, and its parameters may be handed any object. The assumption: a configuration outside those paths,
+  and with a loader one the loader does not compile, is not read.
 
 ## Inject members, settled
 
