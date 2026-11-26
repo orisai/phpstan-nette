@@ -151,7 +151,14 @@ final class InjectionRuntimeParityTest extends BaseTestCase
 			return null;
 		}, $key);
 
-		return new $class();
+		return self::container(new $class());
+	}
+
+	private static function container(object $container): Container
+	{
+		assert($container instanceof Container);
+
+		return $container;
 	}
 
 	private static function target(object $object): InjectionTarget

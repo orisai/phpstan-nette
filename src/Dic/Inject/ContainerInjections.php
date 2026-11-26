@@ -18,9 +18,9 @@ use function strtolower;
 use function substr;
 
 /**
- * @phpstan-import-type Site from InjectionSites
  * @phpstan-type Product array{string, string, string, array<string, true>, bool}
  * @phpstan-type Index array{array<string, array<string, true>>, array<string, Site>, array<string, Site>, list<Product>}
+ * @phpstan-import-type Site from InjectionSites
  */
 // Which inject members the compiled containers set on objects of a class (docs/internals/dic.md#inject-members): the
 // objects they create of the class or of a subclass — a service, an object a generated factory creates — and the

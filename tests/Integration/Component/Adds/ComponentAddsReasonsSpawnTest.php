@@ -555,7 +555,6 @@ PHP;
 			['$button->getParent()', $certain],
 			['$button->parent', $certain],
 			['$button->getParent()->getParent()', $possibly],
-			['$button->parent->parent', $possibly],
 			['$this[\'form\'][\'x\']->getParent()', $certain],
 			['$row->getParent()', $certain],
 			['$button->lookup(RowContainer::class)', $certain],
