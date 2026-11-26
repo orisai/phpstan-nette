@@ -102,14 +102,14 @@ shellcheck: ## Check the shell scripts in tools/
 
 ## Gates
 
-gates: ## Run every gate on the committed HEAD and record the results in var/gates/<tree>: make gates [ALLOW_DIRTY=1] [REUSE=0] [ONLY_MISSING=1]
-	ALLOW_DIRTY=$(ALLOW_DIRTY) REUSE=$(REUSE) ONLY_MISSING=$(ONLY_MISSING) tools/gates/gates.sh run
+gates: ## Run every gate (or the set SET=<name>) on the committed HEAD and record the results in var/gates/<tree>: make gates [SET=local] [ALLOW_DIRTY=1] [REUSE=0] [ONLY_MISSING=1]
+	GATES_SET=$(SET) ALLOW_DIRTY=$(ALLOW_DIRTY) REUSE=$(REUSE) ONLY_MISSING=$(ONLY_MISSING) tools/gates/gates.sh run
 
-gates-missing: ## Run only the gates the record of HEAD lacks, failed or stale and record them
-	ALLOW_DIRTY=$(ALLOW_DIRTY) REUSE=$(REUSE) ONLY_MISSING=1 tools/gates/gates.sh run
+gates-missing: ## Run only the gates (of the set SET=<name>) the record of HEAD lacks, failed or stale and record them
+	GATES_SET=$(SET) ALLOW_DIRTY=$(ALLOW_DIRTY) REUSE=$(REUSE) ONLY_MISSING=1 tools/gates/gates.sh run
 
-gates-check: ## Check the record of HEAD (or REV=<rev>) is complete and green: make gates-check [REV=<rev>]
-	tools/gates/gates.sh check $(REV)
+gates-check: ## Check the record of HEAD (or REV=<rev>) is complete and green, for every gate or the set SET=<name>: make gates-check [REV=<rev>] [SET=local]
+	GATES_SET=$(SET) tools/gates/gates.sh check $(REV)
 
 ## Benchmarks
 

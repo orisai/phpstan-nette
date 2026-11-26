@@ -13,22 +13,27 @@ code='src extension.neon config stubs patches composer.json Makefile'
 analysed='tests tools/corpus tools/tally/tally.php tools/tally/compare.php tools/smoke/dmonitor.php tools/smoke/dmonitor-bootstrap.php'
 
 gate tooling 'make tests-tooling'
+sets local
 inputs tools/gates Makefile
 
 gate shellcheck 'make shellcheck'
+sets local
 inputs tools/gates Makefile
 tool 'shellcheck --version | sed -n 2p'
 
 gate cs "$make $php84 cs"
+sets local
 inputs src $analysed tools/phpcs.xml composer.json Makefile
 untracked composer.lock
 tool 'php8.4 -v'
 
 gate lint "$make lint"
+sets local
 inputs src Makefile
 tool 'php7.4 -v'
 
 gate lint-8.5 "$make lint LINT_PHP=php8.5"
+sets local
 inputs src Makefile
 tool 'php8.5 -v'
 
@@ -37,6 +42,7 @@ for profile in default latte2 latte2-nette32 latte30; do
 		name=phpstan
 		vendor=vendor
 		gate "$name" "$make $php84 phpstan"
+		sets local
 		untracked composer.lock
 	else
 		name="phpstan-$profile"
@@ -69,10 +75,12 @@ for profile in default latte2 latte2-nette32 latte30 php74 lowest php-next; do
 	if [ "$profile" = default ]; then
 		vendor=vendor
 		gate tests "$make $pre tests"
+		sets local
 		untracked composer.lock
 	else
 		vendor="vendor-$profile"
 		gate "tests-$profile" "$make $pre PROFILE=$profile tests"
+		[ "$profile" != lowest ] || sets local
 		inputs "tools/profiles/$profile.json"
 		untracked "composer.$profile.json" "composer.$profile.lock"
 	fi
