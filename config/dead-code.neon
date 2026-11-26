@@ -1,0 +1,15 @@
+# Requires shipmonk/dead-code-detector: include this file next to extension.neon so properties Nette reads or writes
+# where the detector does not look - a template, a SmartObject event, the framework itself - are not reported as dead.
+services:
+	-
+		class: OriPhpstan\Nette\Latte\DeadCode\TemplateUsageProvider
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			universe: @latteUniverse
+			edgeIndex: @latteTemplateEdgeIndex
+			neighbourhood: @latteTemplateNeighbourhood
+			factoryProvidedVars: @latteFactoryProvidedVars
+			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+		tags:
+			- shipmonk.deadCode.memberUsageProvider
+

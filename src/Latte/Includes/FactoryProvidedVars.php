@@ -133,7 +133,7 @@ final class FactoryProvidedVars
 
 	private const VAR_PRESENTER = 'presenter';
 
-	private const VARIABLES = ['user', 'baseUrl', 'basePath', 'flashes', self::VAR_CONTROL, self::VAR_PRESENTER];
+	public const VARIABLES = ['user', 'baseUrl', 'basePath', 'flashes', self::VAR_CONTROL, self::VAR_PRESENTER];
 
 	// The keys the createTemplate() control argument decides, as opposed to the wired-dependency
 	// keys below - the two axes never overlap, and every key belongs to exactly one of them.
