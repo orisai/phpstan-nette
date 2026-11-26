@@ -2,12 +2,11 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Dic\Inject;
 
+use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Dic\Inject\InjectDeclarationCollector;
 use OriPhpstan\Nette\Dic\Inject\InjectInstantiationCollector;
 use OriPhpstan\Nette\Dic\Inject\InjectNotConfiguredRule;
-use Nette\Utils\FileSystem;
 use PHPStan\Node\CollectedDataNode;
-use PHPUnit\Framework\MockObject\Stub;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 use function sprintf;
@@ -62,7 +61,6 @@ final class InjectNotConfiguredRuleTest extends BaseTestCase
 				],
 			],
 		];
-		/** @var TrackingScope&Stub $scope */
 		$scope = $this->createStub(TrackingScope::class);
 		$errors = (new InjectNotConfiguredRule())->processNode(new CollectedDataNode($data, false), $scope);
 
@@ -79,7 +77,10 @@ final class InjectNotConfiguredRuleTest extends BaseTestCase
 					'orisai.nette.dic.possiblyInjectNotConfigured',
 					'Method Partial::injectPartial() is marked to be injected, but some services of Partial may not be'
 						. ' configured to inject.',
-					"• Not injected by: service 'again' (cli), service 'again' (web).\n• " . sprintf(self::FIX, 'Partial'),
+					"• Not injected by: service 'again' (cli), service 'again' (web).\n• " . sprintf(
+						self::FIX,
+						'Partial',
+					),
 				],
 				[
 					$p . '/Plain.php',

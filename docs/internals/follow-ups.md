@@ -152,6 +152,10 @@ The allowed directions and the rules pinning them are in the [architecture overv
 ## DI
 
 - Rename `MultiContainerRegistry::resolveProfiles()` to `resolveReceiver()`.
+- A site whose expression PHPStan types as an error (`$button->parent->parent` on nette/component-model 3, where
+  `IContainer` declares no `$parent`) is no object to the typed tier of outside adds and drops the syntax's reason; on
+  component-model 4 the same site keeps it. Found by the parent-of-a-form-part fixture, whose case was removed; an
+  error type should leave the syntax's answer, as `mixed` held by a variable does.
 - **Inject members** ([dic.md](dic.md#inject-members-the-container-does-not-set)): a creation in doubt (a service a
   factory method of another service creates) assumes every member injected, where its compiled setups name the
   members the container does set; keeping them would mark those inject methods called for the dead-code detector too,
