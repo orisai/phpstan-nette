@@ -98,6 +98,10 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:42:handler#0:joined' => [self::OLD_WRONG, 'a method handed different forms by its calls on $this may miss a name one of them lacks; the old engine claims every name of every call'],
 		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:47:handler#0:exposed' => [self::OLD_WRONG, 'a method that is not private may be called by code the analysis does not read, with any form'],
 		'Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:23:builder:createComponentB' => [self::TRACED_UNKNOWN, 'no path of the lazy read returns a form the trace holds; the cause is not established'],
+		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:14:builder:createComponentExtForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
+		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:26:handler#0:succeeded' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:248:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:259:handler#0:processForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

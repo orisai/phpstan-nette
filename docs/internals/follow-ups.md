@@ -79,7 +79,16 @@ The allowed directions and the rules pinning them are in the [architecture overv
     reasons, the same boundary the shape store has elsewhere;
   - a closed indexed shape keeps its answer without a trace, so where the old engine closes a shape wrongly the trace no
     longer corrects it (no parity site does today);
-  - still open from 8d: names held in locals (`literalOf()` follows parameters only), validation scopes projected into
+  - the sites the trace does not know (parity, 37 of 398 after 8g's first groups, 47 before): event handlers adding a
+    child later (9: `MCallbackInvocationTiming` unknown timing, `MEventStoredCallbackSpellings`, a deferred stored
+    callback), adds from outside the builder (9: another method of the owner adding to the form —
+    `MExternalMutationInHandlerValues`, `HandlerContextExistence` —, unreadable or unfollowed callees), validation
+    scopes recorded but not projected into `ScopedSubmitter`s (5), abstract owners (4), row factories that are no
+    closure (4: `new` of a replicator with its factory, a third-party multiplier method), forms held in a property of the
+    traced object (3), a local a function writes by reference (1, deliberate), an owner that is no container (1), one
+    cause not established (1). Names held in locals (8) and methods handed the form by calls on `$this` (3) are known
+    now;
+  - still open from 8d: validation scopes projected into
     `ScopedSubmitter`s (until then a slot's scope flags keep the old engine's answer), typing written values and items
     through declarations or a scope, the items a custom choice control's constructor is handed, a row factory that is
     no closure (a `new` replicator's constructor argument included), finer unknown reasons than `UNFOLLOWED_CALL` for an

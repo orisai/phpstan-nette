@@ -2276,17 +2276,17 @@ two.
   unread code or a child whose object the trace does not know).
 
 The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
-`DumpType` and inference fixtures, 360 sites) classifies each site by the answer a read takes: 75 take the traced shape,
-197 are equal (the indexed shape stays), 85 stay on the indexed shape because the trace is not more precise, 3 take the
-opened join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause:
+`DumpType` and inference fixtures, 398 sites) classifies each site by the answer a read takes: 105 take the traced
+shape, 213 are equal (the indexed shape stays), 77 stay on the indexed shape because the trace is not more precise, 3
+take the opened join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause:
 
 | class | sites | examples |
 |---|---:|---|
-| traced does not know | 47 | names held in locals (12), event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 9), validation scopes not projected (5), abstract owners (4), row factories that are no closure, adds from outside the builder, forms in properties of the traced object, methods handed the form by a call (8g), an owner that is no container |
+| traced does not know | 37 | event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 9), adds from outside the builder (a signal handler adding to the form, unreadable or unfollowed code, 9), validation scopes not projected (5), abstract owners (4), row factories that are no closure (4), forms in properties of the traced object (3), a local written by reference (1), an owner that is no container (1), a cause not established (1) |
 | both open, another reason | 30 | a replicator's own children, a child that is no form, a row factory neither resolves |
 | traced less precise | 7 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal, a replicator's own children handed to unread code |
 | traced more precise, kept | 3 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them |
-| old wrong | 1 | `setRequired()` inside a condition taken as required |
+| old wrong | 3 | `setRequired()` inside a condition taken as required; a method handed different forms by its calls claims every name of every call; a method that is not private claims the forms of its calls only |
 
 The user-visible changes are pinned by `FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`): every form read of
 the Forms fixtures (`$form['x']`, `getComponent()`, `offsetGet()`, `getValues()` and its siblings, a method's form
