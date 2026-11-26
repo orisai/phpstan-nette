@@ -327,6 +327,4 @@ PHP, $className));
 		);
 	}
 
-	// CPU time of this process, user and system: a loaded machine stretches the wall clock, not this.
-
 }
