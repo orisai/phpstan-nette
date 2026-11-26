@@ -288,11 +288,21 @@ final class SummaryBuilder
 
 		$program = [];
 		foreach (self::expressionsOf($stmt) as $expr) {
+			// unset() of an element calls offsetUnset() alone, it does not read the element.
+			if ($stmt instanceof Unset_ && $expr instanceof Expr\ArrayDimFetch) {
+				$program = array_merge(
+					$program,
+					self::calls($expr->var, $closures),
+					self::calls($expr->dim, $closures),
+				);
+				$program[] = self::magic($expr->var, 'offsetUnset', [$expr->dim]);
+
+				continue;
+			}
+
 			$program = array_merge($program, self::calls($expr, $closures));
 			if ($stmt instanceof Echo_) {
 				$program[] = self::magic($expr, '__toString');
-			} elseif ($stmt instanceof Unset_ && $expr instanceof Expr\ArrayDimFetch) {
-				$program[] = self::magic($expr->var, 'offsetUnset', [$expr->dim]);
 			}
 		}
 
