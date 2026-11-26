@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Inference;
 
+use Nette\Neon\Entity;
+use Nette\Neon\Neon;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
@@ -202,7 +204,10 @@ PHP);
 	// identifier a first-party `.neon` file spells counts.
 	public function testAMethodANeonFileNamesIsCalled(): void
 	{
-		$this->project->write('src/services.neon', "services:\n\treader:\n\t\tsetup:\n\t\t\t- unused(@form)\n");
+		$this->project->write(
+			'src/services.neon',
+			Neon::encode(['services' => ['reader' => ['setup' => [new Entity('unused', ['@form'])]]]], true),
+		);
 		$dead = [];
 		foreach ($this->findings([]) as $finding) {
 			if (strpos($finding, "'dead'") !== false) {
@@ -280,10 +285,12 @@ PHP);
 		);
 
 		$root = dirname(__DIR__, 4);
-		$this->project->write(
-			'dic/config.neon',
-			"services:\n\twired: WiredPresenter\n\tfiller:\n\t\tfactory: LateFiller\n\t\tsetup:\n\t\t\t- fill(@wired)\n",
-		);
+		$this->project->write('dic/config.neon', Neon::encode([
+			'services' => [
+				'wired' => 'WiredPresenter',
+				'filler' => ['factory' => 'LateFiller', 'setup' => [new Entity('fill', ['@wired'])]],
+			],
+		], true));
 		$this->project->write(
 			'dic/loader.php',
 			"<?php declare(strict_types = 1);\n\nrequire_once '" . $root . "/tests/autoload.php';\n"
