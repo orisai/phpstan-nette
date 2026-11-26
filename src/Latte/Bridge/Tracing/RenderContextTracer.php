@@ -85,6 +85,8 @@ final class RenderContextTracer
 
 	private ReflectionProvider $reflectionProvider;
 
+	private int $bodiesEntered = 0;
+
 	private MethodSummaries $summaries;
 
 	private CallResolver $calls;
@@ -247,6 +249,7 @@ final class RenderContextTracer
 			}
 		}
 
+		$this->bodiesEntered += $composer->getBodiesEntered();
 		$entered = $composer->getEntered();
 		foreach ($functions as [$name, $node]) {
 			if (isset($entered[Composer::functionKey($name)])) {
@@ -440,6 +443,7 @@ final class RenderContextTracer
 		}
 
 		$external = TemplateRegistry::empty();
+		$this->bodiesEntered += $composer->getBodiesEntered();
 		$entered = $composer->getEntered();
 		$runs = [];
 		foreach ($this->unreachedMethods($methods, $entered, $createTemplate) as $method) {
@@ -602,6 +606,12 @@ final class RenderContextTracer
 	public function getLifecycleStates(): array
 	{
 		return $this->lifecycleStates;
+	}
+
+	// How many times the traces of this tracer entered a body (Composer::getBodiesEntered()).
+	public function getBodiesEntered(): int
+	{
+		return $this->bodiesEntered;
 	}
 
 	/**

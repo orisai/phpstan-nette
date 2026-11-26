@@ -123,6 +123,8 @@ final class Composer
 
 	private int $vendorEntries = 0;
 
+	private int $bodiesEntered = 0;
+
 	/** @var array<string, true> */
 	private array $entered = [];
 
@@ -188,6 +190,13 @@ final class Composer
 	public function getEntryClass(): ClassReflection
 	{
 		return $this->entryClass;
+	}
+
+	// How many paths entered a body, each call and each path counted: a measure of the trace's work that does not depend
+	// on the machine.
+	public function getBodiesEntered(): int
+	{
+		return $this->bodiesEntered;
 	}
 
 	// The bodies of the traced object entered so far, by declaring class and lower-cased method name.
@@ -2293,6 +2302,7 @@ final class Composer
 	{
 		$this->stack[] = $key;
 		$this->vendorStack[] = $vendor;
+		$this->bodiesEntered += count($states);
 		$activation = $frame->activation();
 		$this->live[$activation] = ($this->live[$activation] ?? 0) + 1;
 		if ($vendor) {
