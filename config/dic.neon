@@ -11,14 +11,19 @@ services:
 		autowired: false
 
 	# Inject methods and properties are additional constructors (docs/internals/dic.md#inject-members), also where
-	# phpstan/phpstan-nette declares the properties too.
+	# phpstan/phpstan-nette declares the properties too, unless the compiled containers create objects of the class and
+	# none of them gets the member.
 	-
 		class: OriPhpstan\Nette\Dic\Inject\InjectConstructorsExtension
+		arguments:
+			injections: @orisai.nette.dic.injections
 		tags:
 			- phpstan.additionalConstructorsExtension
 
 	-
 		class: OriPhpstan\Nette\Dic\Inject\InjectPropertiesExtension
+		arguments:
+			injections: @orisai.nette.dic.injections
 		tags:
 			- phpstan.properties.readWriteExtension
 
@@ -63,7 +68,6 @@ services:
 		class: OriPhpstan\Nette\Dic\Inject\InjectNotConfiguredRule
 		tags:
 			- phpstan.rules.rule
-
 
 	dicContainerRegistry:
 		class: OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry
