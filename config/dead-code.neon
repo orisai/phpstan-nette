@@ -13,3 +13,7 @@ services:
 		tags:
 			- shipmonk.deadCode.memberUsageProvider
 
+	-
+		class: OriPhpstan\Nette\DeadCode\FrameworkUsageProvider
+		tags:
+			- shipmonk.deadCode.memberUsageProvider
