@@ -100,18 +100,18 @@ final class FrameworkUsageProvider implements MemberUsageProvider
 
 			$name = $property->getName();
 			if ($component && self::isPersistent($property)) {
-				$usages[] = $this->usage($class, $name, AccessType::READ, 'Persistent parameter saved by Nette');
-				$usages[] = $this->usage($class, $name, AccessType::WRITE, 'Persistent parameter loaded by Nette');
+				$usages[] = $this->usage($class, $name, false, 'Persistent parameter saved by Nette');
+				$usages[] = $this->usage($class, $name, true, 'Persistent parameter loaded by Nette');
 			} elseif ($component && self::hasAttribute($property, Parameter::class)) {
-				$usages[] = $this->usage($class, $name, AccessType::WRITE, 'Parameter loaded by Nette');
+				$usages[] = $this->usage($class, $name, true, 'Parameter loaded by Nette');
 			}
 
 			if ($presenter && self::hasAttribute($property, TemplateVariable::class)) {
-				$usages[] = $this->usage($class, $name, AccessType::READ, 'Template variable copied by Nette');
+				$usages[] = $this->usage($class, $name, false, 'Template variable copied by Nette');
 			}
 
 			if (InjectMembers::isProperty($class->getNativeProperty($name), $name)) {
-				$usages[] = $this->usage($class, $name, AccessType::WRITE, 'Injected by Nette DI');
+				$usages[] = $this->usage($class, $name, true, 'Injected by Nette DI');
 			}
 		}
 
@@ -135,12 +135,12 @@ final class FrameworkUsageProvider implements MemberUsageProvider
 		return false;
 	}
 
-	private function usage(ClassReflection $class, string $name, AccessType $access, string $note): ClassPropertyUsage
+	private function usage(ClassReflection $class, string $name, bool $write, string $note): ClassPropertyUsage
 	{
 		return new ClassPropertyUsage(
 			UsageOrigin::createVirtual($this, VirtualUsageData::withNote($note)),
 			new ClassPropertyRef($class->getName(), $name, false),
-			$access,
+			$write ? AccessType::WRITE : AccessType::READ,
 		);
 	}
 

@@ -5,6 +5,7 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: ../src/DeadCode/FrameworkUsageProvider.php
+			reportUnmatched: false
 
 		-
 			rawMessage: 'Offset string might not exist on array{getService: true, getByName: true, createService: false}.'
