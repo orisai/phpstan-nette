@@ -2291,17 +2291,26 @@ two.
   unread code or a child whose object the trace does not know).
 
 The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
-`DumpType` and inference fixtures, 416 sites) classifies each site by the answer a read takes: 119 take the traced
-shape, 215 are equal (the indexed shape stays), 78 stay on the indexed shape because the trace is not more precise, 4
+`DumpType` and inference fixtures, 421 sites) classifies each site by the answer a read takes: 134 take the traced
+shape, 223 are equal (the indexed shape stays), 60 stay on the indexed shape because the trace is not more precise, 4
 take the opened join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause:
 
 | class | sites | examples |
 |---|---:|---|
-| traced does not know | 37 | event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 9), adds from outside the builder (a signal handler adding to the form, unreadable or unfollowed code, 9), validation scopes not projected (5), abstract owners (4), row factories that are no closure (4), forms in properties of the traced object (3), a local written by reference (1), an owner that is no container (1), a row factory handing the row to a method of the owner (1) |
-| both open, another reason | 30 | a replicator's own children, a child that is no form, a row factory neither resolves |
-| traced less precise | 8 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal (2), a replicator's own children handed to unread code |
-| traced more precise, kept | 3 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them |
-| old wrong | 4 | `setRequired()` inside a condition taken as required; a builder whose helper reads a name its container never holds, so the component can never be created (the old engine gives its shape); a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it |
+| traced does not know | 15 | validation scopes not projected (5), abstract owners (4), forms in properties of the traced object (3), an undeclared `add*()` extension method (1), a local written by reference (1), an owner that is no container (1) |
+| both open, another reason | 28 | a replicator's own children, a child that is no form |
+| traced less precise | 10 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal (2), a replicator's own children handed to unread code, a handler stored on a button the trace does not run (2) |
+| traced more precise, kept | 6 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them, a callee removing a control (2) |
+| old wrong | 5 | `setRequired()` inside a condition taken as required; a builder whose helper reads a name its container never holds, so the component can never be created (the old engine gives its shape); a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it; a handler read off a property closes the form |
+
+The trace's answer of a component (`TracedFormShapes`) holds, beyond the builder: the rows of its replicators traced
+with the owner as `$this` (`row()`, every spelling of the row factory); the adds the registration index records outside
+the builder spelled on the component itself, each site traced on its own and joined as possibly present, the other
+sites opening it for `EXTERNAL_MUTATION_UNMODELLED`, whose reads the instance judgement decides
+(`withOutsideAdds()`, the old engine's fold boundary); and the callbacks stored on the events of its forms and
+containers, fired once after the builder as arms the path may skip, a handler stored on a control or one the trace
+cannot run that may add a component opening it for `CALLBACK_TIMING` (`fired()`). See follow-ups.md, 8g, for what each
+leaves.
 
 The user-visible changes are pinned by `FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`): every form read of
 the Forms fixtures (`$form['x']`, `getComponent()`, `offsetGet()`, `getValues()` and its siblings, a method's form
@@ -2378,7 +2387,8 @@ never given up), every value-less child's class the same or a subclass, each slo
 its control class the same or a subclass and its required, nullable, omission and validation-scope flags the same (an
 omission the indexed shape cannot read excepted), every nested container and replicator likewise, the mapped type
 kept, its unknown reasons none, among the indexed ones, or (both open) no more of them, and the indexed shape open for
-nothing the trace does not read (`CALLBACK_TIMING`, `PROPERTY_WRITE_UNMODELLED`, `EXTERNAL_MUTATION_UNMODELLED`). A
+nothing the trace does not read (`PROPERTY_WRITE_UNMODELLED`; the trace carries `CALLBACK_TIMING` and
+`EXTERNAL_MUTATION_UNMODELLED` itself where it cannot run a stored callback or fold an outside add). A
 name a closed shape lacks counts as certainly absent. Where the two contradict each other — a name one certainly holds
 the other certainly does not, or two closed shapes of classes neither of which extends the other (the class of an open
 shape may be a guess, such as the declared class of a row factory neither reads) — neither is taken: their join

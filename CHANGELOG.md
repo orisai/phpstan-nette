@@ -69,7 +69,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `if`/`else` or in a private method called with the container, on any shape), `isset()` or
   `getComponent($name, false) !== null` of the same read or of the read a variable is an alias of proves it there; writing
   a child and `unset()` read nothing; and
-  a variable holding a container keeps what was added through it when it is rebound (`forms.internals.tracedShapes`,
+  a variable holding a container keeps what was added through it when it is rebound; a replicator's row is traced
+  with its owner, so a row factory calling a method of the owner (`$this->addLanguageInputs($row)`), a callable array,
+  a first-class callable, `Closure::fromCallable()`, an invokable, the factory of a `new` replicator and of a
+  third-party add method fill it; what the owner's other methods (a signal handler, a render method) and other classes
+  add to the component directly is possibly there, each site an arm of its own; and a callback stored on an event of a
+  form or its container runs, so what it adds is possibly there from its registration on (`forms.internals.tracedShapes`,
   on)
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
@@ -248,7 +253,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   declarations (`Tracing\Dispatch\DeclaredClasses`); the component tree's hooks moved to `NetteTracing\ComponentTree`
   and follow static calls, receivers in locals and parameters and generated factories, let a container stored in an
   array or an unkept property out of sight, keep an unknown child apart through a join and read `offsetGet()` as a
-  child read; the Forms salt covers the tracing
+  child read; the Forms salt covers the tracing; the trace answers a component with the adds the registration index
+  records outside its builder (`TracedFormShapes::withOutsideAdds()`) and fires the events of the traced forms
+  (`TracedFormShapes::fired()`), so `ShapePrecision` no longer refuses it for `EXTERNAL_MUTATION_UNMODELLED` or
+  `CALLBACK_TIMING`; `Composer::invokeBound()` enters a method with parameters bound by position
 - Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through PHPStan internals
   guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
   values extensions declare in the facts' read set and envelope; `AssignedValueTyper` types only what the trace needs a

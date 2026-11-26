@@ -79,16 +79,10 @@ The allowed directions and the rules pinning them are in the [architecture overv
     reasons, the same boundary the shape store has elsewhere;
   - a closed indexed shape keeps its answer without a trace, so where the old engine closes a shape wrongly the trace no
     longer corrects it (no parity site does today);
-  - the sites the trace does not know (parity, 37 of 416 after 8g's first groups and the regression fixes of the
-    helper-method round, 47 before): event handlers adding a
-    child later (9: `MCallbackInvocationTiming` unknown timing, `MEventStoredCallbackSpellings`, a deferred stored
-    callback), adds from outside the builder (9: another method of the owner adding to the form —
-    `MExternalMutationInHandlerValues`, `HandlerContextExistence` —, unreadable or unfollowed callees), validation
-    scopes recorded but not projected into `ScopedSubmitter`s (5), abstract owners (4), row factories that are no
-    closure (4: `new` of a replicator with its factory, a third-party multiplier method), forms held in a property of the
-    traced object (3), a local a function writes by reference (1, deliberate), an owner that is no container (1), a row
-    factory handing the row to a method of the owner (1: the row is traced without the owner,
-    `$this->addLanguageInputs($row)` is an unfollowed call there). The cause left unestablished is known: in
+  - the sites the trace does not know (parity, 15 of 421 after 8g's groups G3, G1 and G2 of 2026-11-26, 37 of 416
+    before): validation scopes recorded but not projected into `ScopedSubmitter`s (5), abstract owners (4), forms held
+    in a property of the traced object (3), an undeclared `add*()` extension method (1, `MFormUnknownInputTrackedAsMixed`),
+    a local a function writes by reference (1, deliberate), an owner that is no container (1). The cause left unestablished is known: in
     `DivergentCallsitesStayIComponent` the builder of `b` hands its container `y` to a helper reading `p`, which `y`
     never holds, so the read throws on every path and the trace rightly has no form (now "old wrong"). Names held in locals
     (8) and methods handed the form by calls on `$this` (3) are known now;
@@ -138,7 +132,8 @@ The allowed directions and the rules pinning them are in the [architecture overv
       chains);
   - 8g: handlers and submission order on the trace, a tested model of `Form::fireEvents()` (callbacks stored on an
     event adding a child later, methods handed the form by a call; until then the old engine's `CALLBACK_TIMING` keeps
-    its answer). The groups of the parity's 37 unknown sites, unchanged by the round of 2026-11-26 (still 37 of 416):
+    its answer). The groups of the parity's unknown sites (37 of 416 at the start of the round of 2026-11-26, 15 of 421
+    after it; G4–G7 were not reached):
     (1) adds from outside the builder — built 2026-11-26 (G1, 9 → 1): the traced shape of a component folds the sites
     the registration index records for its name (`TracedFormShapes::withOutsideAdds()`): an add spelled on the
     component itself is traced on its own — a method of the class (a signal handler, a render or action method) on the
@@ -183,6 +178,38 @@ The allowed directions and the rules pinning them are in the [architecture overv
     answers class members only); (5) abstract owners / hook methods (4); (6) forms held in properties (3); (7) an owner
     that is no container (1). None of them blocks 8i: they are the sites the old engine answers and the trace does not,
     so deleting the old engine needs each group built or its sites accepted as open;
+  - 8g, left after the round of 2026-11-26 (G4–G7 not started; what blocks 8i, by site):
+    - G4, validation scopes per submitting button (5): `MFormValidationScope:15`, `MFormValidationScopeReach:18` and
+      `:64` (handler), `MFormValidationScopeReplicator:17`, `ValueReads:15` — the trace records the scope
+      (`FieldRecord`), the projection builds no `ScopedSubmitter`; it needs each button's scope fields, its click
+      handler expressions and `HandlerEnds` adapted from a class-member answerer to the trace;
+    - G5, abstract owners (4): `MAbstractClassFormShapeResolves:13`, `MAbstractHookBaseStaysOpen:12`,
+      `MHookEarlyReturnKeepsOptional:12`, `Support/AbstractHookBaseControl:11` — `compute()` returns no answer for an
+      abstract class; a join over the concrete subclasses needs the subclass universe (the instance rules have one);
+    - G6, forms held in properties (3): `MParentRebindOffsetReadStaysOpen:41` and `:51`,
+      `MTwoFactoryRebindsStayOpen:72` — the projection does not keep a form stored in a field of the traced object;
+    - G7, owner that is no container (1): `Integration:31` — its factory is called, not read lazily, and `compute()`
+      answers `IContainer` owners only;
+    - G1 residue (1): `MFormUnknownInputTrackedAsMixed:12` — an undeclared `add*('rating')` (an extension method): the
+      old engine adds `rating: mixed` and opens for `EXTENSION_METHOD`, the trace opens for an unfollowed call; the tree
+      would need an undeclared `add*()` with a literal name modelled as an add of an unknown component;
+    - deliberate (1): `MLocalNameSets:40` (a local written by `settype()`);
+    - traced less precise, also blocking 8i: the two button handlers the trace does not run
+      (`MButtonGetFormInClickHandler:13`, `MButtonOnSubmitArgument33:16`: a closure stored on a control loses its
+      capture of the form when the core runs it as an appended handler — reproduced in G2, cause not established in the
+      core), `MCallbackInvocationTiming:43` (`viaLater`), the array-literal form, the two non-literal written values and
+      the replicator's own children handed to unread code;
+    - the fold of outside adds keeps the old engine's boundary on purpose (direct adds folded, a hand-over, an offset
+      write or a local alias opening for the instance judgement), since `FormInstanceExistenceSpawnTest` pins the
+      instance judgement's tips for those sites; folding them (the trace reads `fill($this['form'])` and
+      `$this['form']['written'] = …`) turns the tip "Code outside the method building the form may add it:
+      ReaderPresenter::fill() adds it" into "The form holds it on some paths only" — **decision for the owner**;
+    - cost: on a generated application of 150 controls (a row closure calling an owner method, a `new Replicator` with a
+      callable array, a stored `onSuccess` closure adding, a signal adding, a handler and a render method reading; 16
+      processes, load 1.8–4.5, interleaved ×3) an empty-store cold run went from 12.2–12.5 s to 14.6–15.1 s wall
+      (user 50 → 64 s, peak 309 → 325 MB) and a warm run from 2.47 s to 2.53 s (peak 240 → 252 MB), the same findings;
+      the cold cost is not profiled yet (the stored callbacks fired per trace, the outside sites traced per answer and
+      the rows now entering the owner's methods are the candidates; the row is memoised per factory);
   - 8h: per-field presence as a neutral core facility (below, under Tracing);
   - 8i: delete the old engine. Measured 2026-11-26 for the decision: tracing every form read against today's "only where
     the indexed shape is open or missing", on a generated application of 200 controls (each a builder with a
