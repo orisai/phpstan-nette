@@ -98,7 +98,12 @@ The allowed directions and the rules pinning them are in the [architecture overv
   - the in-file walk (reads inside the method building a local form, `ExistenceCheck` EC-21–24, `AliasedFormOpen`) and
     bare receivers (`$owner['form']` of a parameter) are not answered by the trace yet;
   - 8f: presence and existence inside forms on the tree (a name held on some paths only is already
-    `possiblyNoSuchComponent` on a shape, ruling 2026-11-22);
+    `possiblyNoSuchComponent` on a shape, ruling 2026-11-22). Not built: the components' outside adds are facts per
+    class (an add of `x` on any value typed as the class), so taken as they are for a form class every
+    `$form->addText('submit')` of every builder would be an outside add of `submit` to `Nette\Application\UI\Form`
+    and make a closed shape's certain `noSuchComponent` on any `Form` pending; which adds count for a form whose shape
+    the trace knows (adds on objects the trace already followed excluded? only adds on the same component path?) is a
+    decision for the owner;
   - 8g: handlers and submission order on the trace, a tested model of `Form::fireEvents()` (callbacks stored on an
     event adding a child later, methods handed the form by a call; until then the old engine's `CALLBACK_TIMING` keeps
     its answer);
@@ -380,6 +385,13 @@ Next, in order:
 
 ## Latte
 
+- **One unparsable compiled template hides the compile errors of the others.** In a corpus run with Latte 3.1.10's
+  sandbox pipe test (`{="abc" |> "strtoupper"}`, PHP 8.5 syntax Latte prints as written) analysed for PHP 8.4, the
+  compiled code fails PHPStan's parser (`phpstan.parse`) and every other template's `orisai.nette.latte.parseError`
+  was missing from the run (30 templates read as analysed instead of compile errors). The harvest now skips such tests
+  (`@phpversion`); an application template using `|>` below PHP 8.5 would hit the same loss. Not investigated further:
+  whether PHPStan skips the collected-data rules after a parse error, and whether the template should get a compile
+  error ("PHP 8.5 syntax") instead.
 - A response the trace cannot tell apart from one rendering the template (`sendResponse()`, `sendJson()`,
   `sendPayload()`, `sendTemplate($other)`) keeps a `setFile()` another path of the same action runs from being
   certain when both end at the same call and step (`NetteModel::VAR_RESPONDED_AT`); telling the responses rendering
