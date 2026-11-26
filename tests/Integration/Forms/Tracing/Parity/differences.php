@@ -125,12 +125,12 @@ return array (
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:14:builder:createComponentExtForm' => 
   array (
-    0 => 'traced does not know: a name held in a local',
+    0 => 'traced does not know: a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present',
     1 => 'name-old-only:extra ; name-old-only:flag',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:26:handler#0:succeeded' => 
   array (
-    0 => 'traced does not know: a name held in a local',
+    0 => 'traced does not know: a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present',
     1 => 'name-old-only:extra ; name-old-only:flag',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:44:builder:createComponentExtCtrl' => 
@@ -385,12 +385,12 @@ return array (
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:248:builder:createComponentForm' => 
   array (
-    0 => 'traced does not know: a name held in a local',
+    0 => 'traced does not know: a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present',
     1 => 'name-old-only:late',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:259:handler#0:processForm' => 
   array (
-    0 => 'traced does not know: a name held in a local',
+    0 => 'traced does not know: a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present',
     1 => 'name-old-only:late',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/OpaqueChainShape.php:28:builder:createComponentForm' => 
