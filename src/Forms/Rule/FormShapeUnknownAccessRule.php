@@ -241,9 +241,15 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	/** @return list<IdentifierRuleError> */
 	private function processArrayDimFetch(ArrayDimFetch $node, Scope $scope): array
 	{
-		// isset() of the same access around it, or before it with an early return, proved it there, also of the read a
-		// variable is an alias of.
-		if ($node->dim === null || $this->guarded($node->var, $node->dim, $node, $scope)) {
+		// A write (`$form['x'] = $control`, `unset($form['x'])`) adds or removes the child, it reads nothing. isset() of
+		// the same access around it, or before it with an early return, proved it there, also of the read a variable is
+		// an alias of.
+		if (
+			$node->dim === null
+			|| $scope->isInExpressionAssign($node)
+			|| $scope->isUndefinedExpressionAllowed($node)
+			|| $this->guarded($node->var, $node->dim, $node, $scope)
+		) {
 			return [];
 		}
 
@@ -329,7 +335,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		if (
 			!$isValues
 			&& self::presence($shape, $name) === Certainty::MAYBE
-			&& !($displayName === $name && $this->addedBefore($node, $name, $scope))
+			&& !$this->addedBefore($node, $name, $displayName, $scope)
 		) {
 			return $caught ? [] : [
 				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
@@ -381,6 +387,12 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 
 		// A shape open because components are added dynamically, or because fields were lost, may hold the name: an
 		// explicit read of it is possibly missing (design ruling of 2026-11-23).
+		// An add that certainly ran before the read in the read's own code proves the name whatever the shape held before
+		// it, a shape the form had when the method was called, say.
+		if ($this->addedBefore($node, $name, $displayName, $scope)) {
+			return [];
+		}
+
 		if ($shape->getUnknown()->hasUnknown() || $shape->getUnknown()->hasNameUnknown()) {
 			return $caught ? [] : [
 				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
@@ -507,9 +519,10 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	}
 
 	// A name the form holds on some paths only is there where a statement that certainly ran before the read added it.
-	private function addedBefore(Expr $read, string $name, Scope $scope): bool
+	private function addedBefore(Expr $read, string $name, string $displayName, Scope $scope): bool
 	{
-		return ($read instanceof ArrayDimFetch || $read instanceof MethodCall)
+		return $displayName === $name
+			&& ($read instanceof ArrayDimFetch || $read instanceof MethodCall)
 			&& self::isPhpFile($scope)
 			&& ReadPoint::addedBefore($this->model->fileStatements($scope), $read, $read->var, $name);
 	}

@@ -36,7 +36,8 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 	private const FACTORY_HANDLER = 'handler of a factory';
 
 	// A read the traced shape answers (`forms.internals.tracedShapes`): a handler given the form a factory appends it
-	// to and hands to nothing else, a component a generated factory creates as its declared class built by its constructor.
+	// to and hands to nothing else, a component a generated factory creates as its declared class built by its constructor,
+	// a private method given the closed forms its calls on `$this` hand it, from the call to the end of the calling method.
 	private const TRACED = 'traced';
 
 	// A read on a presenter or control of a name nothing can add to an object of its class (Component\Adds), a child
@@ -97,12 +98,12 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:67' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:75' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:264' => self::FACTORY_HANDLER,
+		'Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:53' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:59' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:67' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Type/ComponentTypesOnlyOffset.php:71' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Type/ComponentTypesOnlyOffset.php:72' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Type/Offset.php:156' => self::BUILDER,
-		'Unit/Forms/Inference/Fixtures/Type/Offset.php:197' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Type/Offset.php:198' => self::BUILDER,
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];

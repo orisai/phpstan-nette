@@ -243,6 +243,46 @@ return array (
     0 => 'possible where the trace does not know: a handler appended to a form handed to another component: open, registered outside a factory',
     1 => '+ Form component \'nope\' may not exist.',
   ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:113' => 
+  array (
+    0 => 'proven by the trace: a private method handed the form by a call on $this reads a name it may have unset',
+    1 => '+ Form component \'gone\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:121' => 
+  array (
+    0 => 'proven by the trace: a private method handed the form by a call on $this reads a name the method it calls adds on some paths only',
+    1 => '+ Form component \'early\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:82' => 
+  array (
+    0 => 'proven by the trace: a private method handed the open form by a call on $this reads a name before it adds it',
+    1 => '+ Form component \'late\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:92' => 
+  array (
+    0 => 'proven by the trace: a private method handed the form by a call on $this reads a name it adds on some paths only',
+    1 => '+ Form component \'half\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:42' => 
+  array (
+    0 => 'correct code no longer reported: a private method is handed the forms its calls on $this hand it',
+    1 => '- Call to an undefined method Nette\\ComponentModel\\IComponent::getValue().',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:44' => 
+  array (
+    0 => 'proven by the trace: a private method handed two forms by its calls on $this reads a name only one of them holds',
+    1 => '- Call to an undefined method ~Doubles\\Forms\\Form\\ApplicationForm::getValue(). ; + Form component \'first\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:52' => 
+  array (
+    0 => 'proven by the trace: a private method reads a name the calling builder adds once it returned (possible: the answer is the form at the call with what may be added until the builder ends)',
+    1 => '- Call to an undefined method Nette\\ComponentModel\\IComponent::getValue(). ; + Form component \'later\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:53' => 
+  array (
+    0 => 'proven by the trace: a private method handed two closed forms by its calls on $this reads a name neither holds nor anything adds',
+    1 => '+ Form component \'nope\' does not exist.',
+  ),
   'read Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:86:getvalues:2875-2900' => 
   array (
     0 => 'narrower: the trace reads the body of an untyped add helper',
@@ -447,5 +487,35 @@ return array (
   array (
     0 => 'narrower: the handler\'s form built by a static factory has its full shape',
     1 => 'Nette\\ComponentModel\\IComponent -> SubmitButton',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:145:offset:3743-3759' => 
+  array (
+    0 => 'narrower: the container holds the child a private method writes into it',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{citizenship: string} -> ~Doubles\\Forms\\Form\\FormContainer{citizenship: string, nickname?: string+validated(string)}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:56:offset:1944-1960' => 
+  array (
+    0 => 'narrower: the container holds the child a private method writes into it',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{citizenship: string} -> ~Doubles\\Forms\\Form\\FormContainer{citizenship: string, nickname?: string+validated(string)}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:56:offset:1944-1972' => 
+  array (
+    0 => 'narrower: the child a private method writes',
+    1 => '*ERROR* -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:42:offset:1336-1350' => 
+  array (
+    0 => 'narrower: a private method is handed the forms its calls on $this hand it',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:44:offset:1389-1402' => 
+  array (
+    0 => 'narrower: a private method is handed the forms its calls on $this hand it',
+    1 => '~Doubles\\Forms\\Form\\ApplicationForm -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:52:offset:1550-1563' => 
+  array (
+    0 => 'narrower: a private method is handed the forms its calls on $this hand it',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
   ),
 );

@@ -2234,12 +2234,17 @@ two.
   form open with `UNRESOLVED_ORIGIN`). The answer (`ShapeAnswer`) is a `FormShape` with the first-party files
   it was read from. `Forms\Tracing\TracedFormShapes` traces per class as `TracedComponentChildren` does, keeps answers
   per process, guards re-entry, and is the DI service `orisai.nette.forms.tracedShapes` (not autowired, built only
-  when asked). An owner that is no component container has no answer. A method no event registers but calls on `$this`
-  hand the form to (`$this->render($this['form'])`, a helper a builder calls with the form it builds) is given what
-  each call hands it at the call (`TracedFormShapes::handedByCall()`: the class's own call graph, traced from each
+  when asked). An owner that is no component container has no answer. A private method no event registers but calls on
+  `$this` hand the form to (`$this->render($this['form'])`, a helper a builder calls with the form it builds) is given
+  what each call hands it at the call (`TracedFormShapes::handedByCall()`: the class's own call graph, traced from each
   method that is not private reaching the call through private callers, after the constructor, `FormsTraceHooks`
-  probing the call), joined over the calls; a method that is not private, or one named as a callable, may also be
-  called by code the trace does not read, so its form is joined with an open one (`UNRESOLVED_ORIGIN`).
+  probing the call) with what may be added to it until that method ends, each possibly there
+  (`FormShape::withLaterAdds()`: what the form held at the call keeps its presence, so a removal after the call does not
+  weaken it), joined over the calls. A method that is not private, or one named as a callable or reached only through
+  one, may also be called by code the trace does not read: it has no traced answer and keeps the old engine's (the join
+  with an open form the first version gave it made every name of a public helper possible, a regression on a consumer
+  application; whether its known callers' join or an open form is right is the owner's decision, follow-ups.md). The
+  method's own adds are not in the answer at the read; the read's code proves them (`ReadPoint`, below).
 - **The domain.** `FormsTraceHooks` runs over the component tree's hooks (`NetteTracing\ComponentTree\
   ComponentTreeTraceHooks`): the tree adds, removes and reads the children; the domain state (`FormsTraceState`) carries
   the tree and, by the tree's identities, a `FieldRecord` per control and container. Before a call, a method call on a
@@ -2276,17 +2281,17 @@ two.
   unread code or a child whose object the trace does not know).
 
 The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
-`DumpType` and inference fixtures, 398 sites) classifies each site by the answer a read takes: 105 take the traced
-shape, 213 are equal (the indexed shape stays), 77 stay on the indexed shape because the trace is not more precise, 3
+`DumpType` and inference fixtures, 406 sites) classifies each site by the answer a read takes: 110 take the traced
+shape, 215 are equal (the indexed shape stays), 77 stay on the indexed shape because the trace is not more precise, 4
 take the opened join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause:
 
 | class | sites | examples |
 |---|---:|---|
-| traced does not know | 37 | event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 9), adds from outside the builder (a signal handler adding to the form, unreadable or unfollowed code, 9), validation scopes not projected (5), abstract owners (4), row factories that are no closure (4), forms in properties of the traced object (3), a local written by reference (1), an owner that is no container (1), a cause not established (1) |
+| traced does not know | 39 | event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 9), adds from outside the builder (a signal handler adding to the form, unreadable or unfollowed code, 9), validation scopes not projected (5), abstract owners (4), row factories that are no closure (4), forms in properties of the traced object (3), a local written by reference (1), an owner that is no container (1), a method that is not private keeping the old engine's answer (1), a row factory handing the row to a method of the owner (1), a cause not established (1) |
 | both open, another reason | 30 | a replicator's own children, a child that is no form, a row factory neither resolves |
 | traced less precise | 7 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal, a replicator's own children handed to unread code |
 | traced more precise, kept | 3 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them |
-| old wrong | 3 | `setRequired()` inside a condition taken as required; a method handed different forms by its calls claims every name of every call; a method that is not private claims the forms of its calls only |
+| old wrong | 2 | `setRequired()` inside a condition taken as required; a method handed different forms by its calls claims every name of every call |
 
 The user-visible changes are pinned by `FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`): every form read of
 the Forms fixtures (`$form['x']`, `getComponent()`, `offsetGet()`, `getValues()` and its siblings, a method's form
@@ -2383,7 +2388,13 @@ shape is the form's on every path, not at the read, so the rule also asks the re
 the statement lists enclosing it (function body, branch arm, loop or closure body) and in each the statements before
 the one holding it, nothing inside an earlier branch:
 
-- an add of the name on the read's receiver among them proves it (`if ($c) { $form->addText('x'); $form['x']; }`), also
+- an add of the name on the read's receiver among them proves it (`if ($c) { $form->addText('x'); $form['x']; }`) on
+  every shape, a closed one lacking the name and an open one included, since the add certainly made the name exist
+  whatever the form held before (a method handed the form at a call sees the shape of the call): an `add…('x')` call,
+  `addComponent($c, 'x')`, a write `$form['x'] = …`, an `if` with an `else` every arm of which adds it or leaves the
+  function, and a call `$this->m($form)` of a method of the class that cannot be overridden (private, final, of a final
+  class) whose own statements certainly add it to that parameter, write neither the parameter nor remove a child (at
+  most three calls deep; there, an arm returning does not count as leaving). Also
   through the variable holding the container (`$box = $form->addContainer('box'); … $box->addText('x'); …
   $form['box']['x']`), unless a variable of the receiver is written or a child unset or removed in between; a closure
   runs after it was created, so an add before its creation proves a read inside it of a by-value capture the closure

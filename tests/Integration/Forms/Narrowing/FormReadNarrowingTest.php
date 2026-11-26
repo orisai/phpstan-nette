@@ -4,6 +4,12 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Narrowing;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
+use PhpParser\Node;
+use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\NodeFinder;
+use PhpParser\ParserFactory;
+use PhpParser\PrettyPrinter\Standard;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
@@ -13,6 +19,7 @@ use function array_diff;
 use function array_keys;
 use function array_merge;
 use function array_unique;
+use function count;
 use function dirname;
 use function explode;
 use function getenv;
@@ -25,6 +32,7 @@ use function preg_match_all;
 use function preg_quote;
 use function sort;
 use function str_replace;
+use function stripos;
 use function strlen;
 use function strpos;
 use function substr;
@@ -121,6 +129,24 @@ final class FormReadNarrowingTest extends BaseTestCase
 			);
 		}
 
+		foreach ($withFindings as $line => $messages) {
+			foreach (array_diff($messages, $withoutFindings[$line] ?? []) as $message) {
+				if (preg_match(
+					"~^Form component '(?<name>[^']+)' (?:may not|does not) exist\\.~",
+					$message,
+					$name,
+				) !== 1) {
+					continue;
+				}
+
+				[$file, $number] = explode(':', $line);
+				self::assertFalse(
+					self::addedEarlierInTheFunction($root . '/' . $file, (int) $number, $name['name']),
+					$line . ': ' . $message . ' - the function holding the read adds the name in a statement that certainly ran before it',
+				);
+			}
+		}
+
 		foreach ($classified as $key => [$class, $difference]) {
 			$kind = explode(' ', $key, 2)[0];
 			$allowed = $kind === 'finding'
@@ -144,6 +170,64 @@ final class FormReadNarrowingTest extends BaseTestCase
 		}
 
 		self::assertSame($expected, $classified);
+	}
+
+	// An independent guard against a traced answer that downgrades what the read's own code proves: an add of the name
+	// (an `add*('name'` call or a write `['name'] =`) on the variable the read is on, in a statement of the body of the
+	// function holding the read, before the statement holding it, with no unset() or removeComponent() in between.
+	private static function addedEarlierInTheFunction(string $file, int $line, string $name): bool
+	{
+		$source = FileSystem::read($file);
+		$quoted = preg_quote($name, '~');
+		if (
+			preg_match(
+				'~(?<receiver>\$\w+)(?:\[\'' . $quoted . '\'\]|->getComponent\(\'' . $quoted . '\')~',
+				explode("\n", $source)[$line - 1] ?? '',
+				$read,
+			) !== 1
+		) {
+			return false;
+		}
+
+		$stmts = (new ParserFactory())->createForNewestSupportedVersion()->parse($source) ?? [];
+		$functions = (new NodeFinder())->find(
+			$stmts,
+			static fn (Node $node): bool => $node instanceof FunctionLike
+				&& $node->getStmts() !== null
+				&& $node->getStartLine() <= $line
+				&& $line <= $node->getEndLine(),
+		);
+		$function = $functions === [] ? null : $functions[count($functions) - 1];
+		if (!$function instanceof FunctionLike) {
+			return false;
+		}
+
+		$added = false;
+		foreach ($function->getStmts() ?? [] as $stmt) {
+			if ($stmt->getStartLine() >= $line) {
+				break;
+			}
+
+			$printed = (new Standard())->prettyPrint([$stmt]);
+			if (strpos($printed, 'unset(') !== false || stripos($printed, 'removeComponent(') !== false) {
+				$added = false;
+			}
+
+			if (
+				$stmt instanceof Expression
+				&& preg_match(
+					'~^' . preg_quote(
+						$read['receiver'],
+						'~',
+					) . '(?:->add\w*\(\'' . $quoted . '\'|\[\'' . $quoted . '\'\] = )~',
+					$printed,
+				) === 1
+			) {
+				$added = true;
+			}
+		}
+
+		return $added;
 	}
 
 	// The template form reads through the Latte bridge (FormPairing), each form built outside its factory, with the

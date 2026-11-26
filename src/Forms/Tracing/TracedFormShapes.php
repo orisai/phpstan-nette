@@ -353,10 +353,12 @@ final class TracedFormShapes implements FormShapes
 		return [$shape, $files, []];
 	}
 
-	// The form a method is handed by the calls on `$this` of its class (`$this->render($this['form'])`): what each call
-	// hands it, traced from each method a call is reached from - a method that is not private calling it, or calling
-	// a private method that does, up the private callers. A method that is not private or is named as a callable may be
-	// called by code the trace does not read, so its form may be any (UNRESOLVED_ORIGIN).
+	// The form a private method is handed by the calls on `$this` of its class (`$this->render($this['form'])`): what
+	// each call hands it, traced from each method a call is reached from - a method that is not private calling it, or
+	// calling a private method that does, up the private callers -, from the call to the end of that method, so what the
+	// method itself and the code after it add is possibly there. A method that is not private, or one named as a
+	// callable or reached only through one, may be called by code the trace does not read: it keeps the old engine's
+	// answer until the owner decides between the join of its known callers and an open form (follow-ups.md).
 
 	/**
 	 * @return array{FormShape|null, list<string>}
@@ -369,7 +371,10 @@ final class TracedFormShapes implements FormShapes
 			return [null, []];
 		}
 
-		$open = !$private[$target] || isset($named[$target]);
+		if (!$private[$target] || isset($named[$target])) {
+			return [null, []];
+		}
+
 		$roots = [];
 		$seen = [$target => true];
 		$queue = [$target];
@@ -387,7 +392,10 @@ final class TracedFormShapes implements FormShapes
 					continue;
 				}
 
-				$open = $open || isset($named[$caller]);
+				if (isset($named[$caller])) {
+					return [null, []];
+				}
+
 				$queue[] = $caller;
 			}
 		}
@@ -395,7 +403,7 @@ final class TracedFormShapes implements FormShapes
 		$shape = null;
 		$files = [];
 		foreach ($roots as $root) {
-			[$probed, $hooks, $read] = $this->probe(
+			[$probed, $ends, $hooks, $read] = $this->probe(
 				$class,
 				$class->getNativeReflection()->getMethod($root),
 				$method,
@@ -415,9 +423,19 @@ final class TracedFormShapes implements FormShapes
 					}
 				}
 
-				$form = $forms === []
-					? FormShape::empty(null)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN)
-					: $this->projection($hooks)->project($state, $forms, $class->getName());
+				if ($forms === []) {
+					$form = FormShape::empty(null)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
+				} else {
+					$form = $this->projection($hooks)->project($state, $forms, $class->getName());
+					foreach ($ends as $end) {
+						if ($this->tracksAll($end, $forms)) {
+							$form = $form->withLaterAdds(
+								$this->projection($hooks)->project($end, $forms, $class->getName()),
+							);
+						}
+					}
+				}
+
 				if ($unknown && $forms !== []) {
 					$form = $form->joinBranch(
 						FormShape::empty($form->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
@@ -428,13 +446,21 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		if ($shape !== null && $open) {
-			$shape = $shape->joinBranch(
-				FormShape::empty($shape->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
-			);
+		return [$shape, $files];
+	}
+
+	/**
+	 * @param non-empty-array<string, true> $ids
+	 */
+	private function tracksAll(FormsTraceState $state, array $ids): bool
+	{
+		foreach ($ids as $id => $_) {
+			if ($id !== ValueId::ENTRY && !$state->getComponentTree()->tracks($id)) {
+				return false;
+			}
 		}
 
-		return [$shape, $files];
+		return true;
 	}
 
 	// Per method of the class read from first-party code (lowercased): the methods calling it on `$this`, the methods
@@ -487,7 +513,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{list<array{FormsTraceState, array<string, true>}>, FormsTraceHooks, list<string>}
+	 * @return array{list<array{FormsTraceState, array<string, true>}>, list<FormsTraceState>, FormsTraceHooks, list<string>}
 	 */
 	private function probe(ClassReflection $class, ReflectionMethod $root, string $method, int $index): array
 	{
@@ -517,10 +543,20 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		$composer->invoke($root, $later);
+		$flow = $composer->invoke($root, $later);
+		$ends = [];
+		foreach ($flow->buckets() as $bucket) {
+			foreach ($flow->states($bucket) as $end) {
+				$domain = $end->getDomain();
+				if ($domain instanceof FormsTraceState) {
+					$ends[] = $domain;
+				}
+			}
+		}
 
 		return [
 			$hooks->getProbed(),
+			$ends,
 			$hooks,
 			[...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry($class)],
 		];

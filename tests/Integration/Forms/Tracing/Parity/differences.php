@@ -190,8 +190,8 @@ return array (
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:47:handler#0:exposed' => 
   array (
-    0 => 'old wrong: a method that is not private may be called by code the analysis does not read, with any form',
-    1 => 'open-new:unresolved_origin ; shared:presence:happens->maybe ; x:presence:happens->maybe',
+    0 => 'traced does not know: a method that is not private may be called by code the analysis does not read; it keeps the old engine\'s answer until the owner decides between the join of its known callers and an open form',
+    1 => 'new-none',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:12:builder:createComponentForm' => 
   array (
@@ -392,6 +392,11 @@ return array (
   array (
     0 => 'traced does not know: a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present',
     1 => 'name-old-only:late',
+  ),
+  'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => 
+  array (
+    0 => 'traced does not know: a row factory handing the row to a method of the owner (`$this->addLanguageInputs($row)`): the row is traced without the owner, so the call is unfollowed and the row open where the old engine reads the method',
+    1 => 'open-old:dynamic_method ; name-new-only:gone ; name-new-only:mobile ; items[row]/open-new:unfollowed_call ; items[row]/name-old-only:text_cz ; items[row]/name-old-only:text_en ; items[own]/class:->CustomReplicatorContainer ; items[own]/open-old:container_reference ; items[own]/open-new:unfollowed_call ; personal/name-new-only:nickname ; texts/open-old:container_reference ; texts/name-new-only:text_cz ; texts/name-new-only:text_en',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/OpaqueChainShape.php:28:builder:createComponentForm' => 
   array (
