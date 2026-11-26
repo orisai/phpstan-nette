@@ -614,6 +614,19 @@ The owner's answers of 2026-11-26 on what the previous round built.
   renders counts with its `{templateType}`, as it has its own orphan finding; where a template's class is unknown no
   read is emitted for any class.
 
+## Inject members, settled
+
+The owner's answers of 2026-11-26 on the inject members following the compiled containers.
+
+- **A presenter is judged by what the container does** (owner, on "presenters always count as injected": "No. It is a
+  default that ApplicationExtension sets for presenters, but it can be overriden and also requires DI. Let's do it this
+  way - they always count if user does not provide DI container for analysis. If they do, then we check whether
+  injects are really called"). Without a container loader every member counts as injected, a presenter's included.
+  With one, a presenter's service is judged like any other from its compiled inject setups; a presenter no container
+  creates is injected by the presenter factory on nette/application 3.1 and 3.2 (`createInstance()` and
+  `callInjects()`) and cannot be created on 3.3, so it is not judged on any line. The dead-code usages and the
+  initialised answers follow the same answer.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

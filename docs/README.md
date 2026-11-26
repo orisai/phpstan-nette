@@ -1323,7 +1323,8 @@ installed or not.
 
 That holds where the containers really inject them. nette/di injects an object it creates only with `inject: true`
 on the service (or on its generated factory, for what the factory creates) or in the `decorator` section for its type;
-nette/application turns it on for every presenter. `createInstance()` and `new` inject nothing, `callInjects()` does.
+nette/application turns it on for every presenter it registers (an extension may turn it off again, which the compiled
+container shows). `createInstance()` and `new` inject nothing, `callInjects()` does.
 With `orisai.nette.dic.containerLoader` set, the compiled containers decide: where they create objects of a class (a
 service, or what a generated factory creates, the class or a subclass) and none of them gets a member, the member is
 no longer initialising — PHPStan reports what an uninjected `inject*()` method leaves uninitialised — and it is
@@ -1337,7 +1338,7 @@ The tip names the services creating the object without it and the fix: `inject: 
 or the class in the `decorator` section. Where only some services miss it (the class registered twice), or no container
 creates the class but your code does with `new` or `createInstance()`, the report is
 `orisai.nette.dic.possiblyInjectNotConfigured`. Nothing is reported, and every member counts as injected, for a
-presenter, for a class a `callInjects()` in your code may be given an object of (an untyped argument may be any class),
+presenter no container creates (nette/application 3.1 and 3.2 inject it in the presenter factory, 3.3 cannot create it), for a class a `callInjects()` in your code may be given an object of (an untyped argument may be any class),
 for a class no container creates and nothing creates with `new`, for an abstract class whose subclasses nothing creates,
 for a trait's members, for vendor code and without a container loader. phpstan/phpstan-nette declares `@inject`
 properties initialised on its own, so with it installed an uninjected property is reported by this rule and by the
