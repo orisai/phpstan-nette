@@ -66,6 +66,17 @@ final class HarvesterTest extends BaseTestCase
 		);
 	}
 
+	// A test Nette Tester skips on the harvesting PHP (`@phpversion`) has no templates for it.
+	public function testATestSkippedOnThePhpVersionIsNotHarvested(): void
+	{
+		$source = new HarvestSource('latte/latte', 'v3.1.10', __DIR__ . '/Fixtures/versioned', ['tests']);
+		(new Harvester(new PhptTemplateExtractor(), '8.4.1'))->harvest($this->outputDirectory, [$source]);
+		self::assertSame(['latte/tests/plain.phpt#1.latte' => '{=1}'], $this->readOutput());
+
+		(new Harvester(new PhptTemplateExtractor(), '8.5.0'))->harvest($this->outputDirectory, [$source]);
+		self::assertSame(['latte/tests/pipe.phpt#1.latte' => '{="abc" |> "strtoupper"}'], $this->readOutput());
+	}
+
 	/**
 	 * @return array<string, string>
 	 */
