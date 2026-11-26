@@ -15,5 +15,7 @@ services:
 
 	-
 		class: OriPhpstan\Nette\DeadCode\FrameworkUsageProvider
+		arguments:
+			injections: @orisai.nette.dic.injections
 		tags:
 			- shipmonk.deadCode.memberUsageProvider

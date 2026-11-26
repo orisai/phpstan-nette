@@ -7,24 +7,32 @@ use Nette\Application\Attributes\Persistent;
 use Nette\Application\Attributes\TemplateVariable;
 use Nette\Application\UI\Component;
 use Nette\Application\UI\Presenter;
+use OriPhpstan\Nette\Dic\Inject\ContainerInjections;
+use OriPhpstan\Nette\Dic\Inject\InjectAnswer;
+use OriPhpstan\Nette\Dic\Inject\InjectionValueExtension;
 use OriPhpstan\Nette\Dic\Inject\InjectMembers;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Identifier;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\BetterReflection\Reflection\Adapter\ReflectionProperty;
 use PHPStan\Node\InClassNode;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\TypeCombinator;
 use ShipMonk\PHPStan\DeadCode\Enum\AccessType;
+use ShipMonk\PHPStan\DeadCode\Graph\ClassMethodRef;
+use ShipMonk\PHPStan\DeadCode\Graph\ClassMethodUsage;
 use ShipMonk\PHPStan\DeadCode\Graph\ClassPropertyRef;
 use ShipMonk\PHPStan\DeadCode\Graph\ClassPropertyUsage;
 use ShipMonk\PHPStan\DeadCode\Graph\UsageOrigin;
 use ShipMonk\PHPStan\DeadCode\Provider\MemberUsageProvider;
 use ShipMonk\PHPStan\DeadCode\Provider\VirtualUsageData;
+use function assert;
 use function preg_match;
+use function strtolower;
 
 // Properties Nette reads or writes where shipmonk/dead-code-detector does not look: an event `$x->onClick(…)` reads the
 // `$onClick` property through SmartObject::__call(); nette/application loads and saves persistent parameters
@@ -36,8 +44,15 @@ final class FrameworkUsageProvider implements MemberUsageProvider
 	// ComponentReflection::parseAnnotation() of nette/application 3.1 – 3.3.
 	private const PERSISTENT_ANNOTATION = '#[\s*]@persistent(?:\(\s*([^)]*)\s*\)|\s|$)#';
 
+	private ContainerInjections $injections;
+
+	public function __construct(ContainerInjections $injections)
+	{
+		$this->injections = $injections;
+	}
+
 	/**
-	 * @return list<ClassPropertyUsage>
+	 * @return list<ClassPropertyUsage|ClassMethodUsage>
 	 */
 	public function getUsages(Node $node, Scope $scope): array
 	{
@@ -46,7 +61,7 @@ final class FrameworkUsageProvider implements MemberUsageProvider
 		}
 
 		if ($node instanceof InClassNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
-			return $this->frameworkAccesses($node->getClassReflection());
+			return $this->frameworkAccesses($node->getClassReflection(), $scope);
 		}
 
 		return [];
@@ -82,12 +97,13 @@ final class FrameworkUsageProvider implements MemberUsageProvider
 	}
 
 	/**
-	 * @return list<ClassPropertyUsage>
+	 * @return list<ClassPropertyUsage|ClassMethodUsage>
 	 */
-	private function frameworkAccesses(ClassReflection $class): array
+	private function frameworkAccesses(ClassReflection $class, Scope $scope): array
 	{
 		$component = $class->is(Component::class);
 		$presenter = $class->is(Presenter::class);
+		$injections = $this->injectionsOf($class, $scope);
 		$usages = [];
 		foreach ($class->getNativeReflection()->getProperties() as $property) {
 			if (
@@ -110,12 +126,46 @@ final class FrameworkUsageProvider implements MemberUsageProvider
 				$usages[] = $this->usage($class, $name, false, 'Template variable copied by Nette');
 			}
 
-			if (InjectMembers::isProperty($class->getNativeProperty($name), $name)) {
+			if (
+				InjectMembers::isProperty($class->getNativeProperty($name), $name)
+				&& ($injections === null || $injections->isInjected('$' . $name))
+			) {
 				$usages[] = $this->usage($class, $name, true, 'Injected by Nette DI');
 			}
 		}
 
+		if ($injections !== null) {
+			foreach ($class->getNativeReflection()->getMethods() as $method) {
+				if (
+					$method->getDeclaringClass()->getName() === $class->getName()
+					&& InjectMembers::isMethod($method)
+					&& ($injections->isJudged() || $injections->isReachedByCallInjects())
+					&& $injections->isInjected(strtolower($method->getName()))
+				) {
+					$usages[] = new ClassMethodUsage(
+						UsageOrigin::createVirtual($this, VirtualUsageData::withNote('Injected by Nette DI')),
+						new ClassMethodRef($class->getName(), $method->getName(), false),
+					);
+				}
+			}
+		}
+
 		return $usages;
+	}
+
+	// What the compiled containers inject into objects of the class, where a container loader is configured and the class
+	// has inject members; the file depends on the answer.
+	private function injectionsOf(ClassReflection $class, Scope $scope): ?InjectAnswer
+	{
+		if (!$this->injections->isActive() || !InjectMembers::has($class)) {
+			return null;
+		}
+
+		// shipmonk's collector passes its own analysis scope through under the plain Scope type.
+		assert($scope instanceof DependencyTracker);
+		$scope->trackValueDependency(InjectionValueExtension::class, $class->getName());
+
+		return $this->injections->answerFor($class->getName());
 	}
 
 	public static function isPersistent(ReflectionProperty $property): bool
