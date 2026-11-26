@@ -20,7 +20,7 @@ use function sort;
  * has, with a presence at least as certain, each value type a subtype, the same required, nullable, omission and
  * validation-scope flags (an omission the indexed shape cannot read excepted), its unknown reasons no more and among the
  * indexed ones (or, both open, no more of them), the mapped type kept and the indexed shape open for nothing the trace
- * does not read (a callback called later, a property write, an add from outside the builder) - the indexed one when it
+ * does not read (a callback called later, a property write) - the indexed one when it
  * is not or when the two are equal, and where the two contradict each other (a name one certainly holds the other
  * certainly does not, classes neither of which extends the other) neither: their join, opened, so every name either
  * may hold is possibly there.
@@ -36,12 +36,11 @@ final class ShapePrecision
 
 	public const CONTRADICTS = 'contradicts';
 
-	// What the indexed shape opens for that the trace does not read: a callback whose call may come later, a write to a
-	// property holding the form and adds from outside the builder.
+	// What the indexed shape opens for that the trace does not read: a callback whose call may come later and a write to a
+	// property holding the form.
 	private const UNTRACED_REASONS = [
 		UnknownReason::CALLBACK_TIMING,
 		UnknownReason::PROPERTY_WRITE_UNMODELLED,
-		UnknownReason::EXTERNAL_MUTATION_UNMODELLED,
 	];
 
 	private ReflectionProvider $reflectionProvider;

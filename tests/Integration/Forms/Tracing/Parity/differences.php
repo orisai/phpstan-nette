@@ -118,30 +118,10 @@ return array (
     0 => 'traced does not know: a callback stored for later (an event handler) may add a child; the builder\'s shape leaves it out (8g)',
     1 => 'open-old:callback_timing',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:14:builder:createComponentExtForm' => 
-  array (
-    0 => 'traced does not know: a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present',
-    1 => 'name-old-only:extra ; name-old-only:flag',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:26:handler#0:succeeded' => 
-  array (
-    0 => 'traced does not know: a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present',
-    1 => 'name-old-only:extra ; name-old-only:flag',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:44:builder:createComponentExtCtrl' => 
   array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationUnreadableOpens.php:13:builder:createComponentAliasedForm' => 
-  array (
-    0 => 'traced does not know: adds from outside the builder the old engine opens for (external_mutation_unmodelled)',
-    1 => 'open-old:external_mutation_unmodelled',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationUnreadableOpens.php:22:handler#0:succeeded' => 
-  array (
-    0 => 'traced does not know: adds from outside the builder the old engine opens for (external_mutation_unmodelled)',
-    1 => 'open-old:external_mutation_unmodelled',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationUnreadableOpens.php:33:builder:createComponentAliasingCtrl' => 
   array (
@@ -250,12 +230,12 @@ return array (
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:52:builder:createComponentRemovingCallee' => 
   array (
-    0 => 'traced does not know: a child added from outside the builder or through code the trace does not read',
+    0 => 'traced more precise: the trace follows the callee removing the control: certainly absent, where the old engine keeps it possibly present; a name the indexed shape may hold is never given up',
     1 => 'open-old:unfollowed_call ; name-old-only:known',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:61:builder:createComponentUnsettingCallee' => 
   array (
-    0 => 'traced does not know: a child added from outside the builder or through code the trace does not read',
+    0 => 'traced more precise: the trace follows the callee unsetting the control: certainly absent, where the old engine keeps it possibly present; a name the indexed shape may hold is never given up',
     1 => 'open-old:unfollowed_call ; name-old-only:known',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:70:builder:createComponentDisablingCallee' => 
@@ -352,16 +332,6 @@ return array (
   array (
     0 => 'both open, for another reason',
     1 => 'open-new:unfollowed_call',
-  ),
-  'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:248:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present',
-    1 => 'name-old-only:late',
-  ),
-  'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:259:handler#0:processForm' => 
-  array (
-    0 => 'traced does not know: a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present',
-    1 => 'name-old-only:late',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HelperParamDefaults.php:16:builder:createComponentForm' => 
   array (
