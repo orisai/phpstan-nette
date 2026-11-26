@@ -222,7 +222,7 @@ final class ExistenceCheck
 		$form['rows']['addNode'];
 	}
 
-	// EC-22: possiblyNoSuchComponent (the lost add opens the shape) — the replicator added as its own bare (uncaptured) statement, then a control
+	// EC-22: not reported (the add on the receiver before the read) — the replicator added as its own bare (uncaptured) statement, then a control
 	// added via the offset-access chain form rather than a captured variable
 	public function ec22(): void
 	{

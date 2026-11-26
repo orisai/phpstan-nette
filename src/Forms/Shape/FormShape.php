@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Shape;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
+use function array_diff_key;
 use function array_keys;
 use function array_unique;
 use function array_values;
@@ -418,6 +419,49 @@ final class FormShape
 			$componentTypes,
 			$componentTypePresence,
 			$this->mappedType ?? $other->mappedType,
+		);
+	}
+
+	/**
+	 * This shape with what $later holds and it does not, each possibly there: the form a method is handed, with what
+	 * may be added to it before the method returns. What this shape holds keeps its presence, flags and types, a
+	 * container both hold is widened likewise, and the reasons $later is open for are added.
+	 */
+	public function withLaterAdds(self $later): self
+	{
+		$held = $this->slots + $this->containers + $this->replicators + $this->componentTypes;
+		$added = new self(
+			$this->className,
+			array_diff_key($later->slots, $held),
+			array_diff_key($later->containers, $held),
+			array_diff_key($later->replicators, $held),
+			new UnknownInfo(),
+			[],
+			array_diff_key($later->containerPresence, $held),
+			array_diff_key($later->replicatorPresence, $held),
+			array_diff_key($later->componentTypes, $held),
+			array_diff_key($later->componentTypePresence, $held),
+		);
+		$added = $added->joinBranch(self::empty($this->className));
+		$containers = $this->containers;
+		foreach ($containers as $name => $container) {
+			if (isset($later->containers[$name])) {
+				$containers[$name] = $container->withLaterAdds($later->containers[$name]);
+			}
+		}
+
+		return new self(
+			$this->className,
+			$this->slots + $added->slots,
+			$containers + $added->containers,
+			$this->replicators + $added->replicators,
+			$this->unknown->merge($later->unknown),
+			$this->originNodeIds,
+			$this->containerPresence + $added->containerPresence,
+			$this->replicatorPresence + $added->replicatorPresence,
+			$this->componentTypes + $added->componentTypes,
+			$this->componentTypePresence + $added->componentTypePresence,
+			$this->mappedType,
 		);
 	}
 

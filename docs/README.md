@@ -1412,11 +1412,17 @@ the analysis know which code may add a component. A shape the analysis cannot cl
 method name — makes an unguarded literal read possibly missing (`possiblyNoSuchComponent`); check it with `isset()` or
 `getComponent('x', false)` first.
 
+Writing a child (`$form['phone'] = $control`) and `unset($form['x'])` read nothing and are never reported. An add that
+certainly ran before a read in the read's own code proves the name whatever the shape held before it, on an open shape
+too and in a method handed the form by a call: a statement of its own (`add…('x')`, `addComponent($c, 'x')`,
+`$form['x'] = …`), every arm of an `if` with an `else` (an arm leaving the function counts), and a call of a private or
+final method of the class whose own statements certainly add the name to the parameter it is handed.
+
 | What is checked or typed                                                      | Error identifier                                  | Notes                                                   |
 |-------------------------------------------------------------------------------|---------------------------------------------------|---------------------------------------------------------|
 | Component which does not exist                                                | `orisai.nette.component.noSuchComponent`           | only on a fully known shape; a value read is a missing value |
 | Component which may not exist, on an open shape                               | `orisai.nette.component.possiblyNoSuchComponent`   | in the builder, handlers and other methods; the tip says why the shape is open; guarded by `isset()`, a checked `getComponent('x', false)`, an early return, `??`, a `try` catching `Nette\InvalidArgumentException` or a supertype |
-| Component added on some paths only                                            | `orisai.nette.component.possiblyNoSuchComponent`   | not where an add certainly ran before the read (the same branch, through the variable holding its container, before a closure reading it is created, the replicator's own row factory); guarded as above, also through a variable holding the guarded container (`$edit = $form['edit']` inside `isset($form['edit']['save'])`); a condition repeating the one the add ran under is no guard |
+| Component added on some paths only                                            | `orisai.nette.component.possiblyNoSuchComponent`   | not where an add certainly ran before the read (the same branch, every arm of an `if`/`else`, a private method called with the container, through the variable holding its container, before a closure reading it is created, the replicator's own row factory); guarded as above, also through a variable holding the guarded container (`$edit = $form['edit']` inside `isset($form['edit']['save'])`); a condition repeating the one the add ran under is no guard |
 | Value of an unknown type                                                      | `orisai.nette.forms.partiallyUnknown`              | the tip says why                                        |
 | Component path with an empty segment (`$form['a--b']`)                        | `orisai.nette.component.shapeInvalidComponentName` | Nette throws                                            |
 | Component registered under an invalid name (`addText('first-name')`)          | `orisai.nette.forms.invalidComponentName`          | Nette throws                                            |

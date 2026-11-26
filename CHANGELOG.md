@@ -57,10 +57,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   generated factory's product has its full shape, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
   removal under a dynamic name, custom button classes and names held in locals (a literal, a class constant or a
   concatenation of them in every write of the local, an iterated array literal; several names each possibly added), and a
-  method handed the form by calls on `$this` gets what the calls hand it; the trace is asked only where the indexed shape is open, and
+  private method handed the form by calls on `$this` gets what the calls hand it, with what may be added until the
+  calling method ends; the trace is asked only where the indexed shape is open, and
   its answers are kept in the shape store, so a warm run traces nothing; a name a form holds on some paths only is
-  possibly missing where it is read, unless an add that certainly ran before the read, `isset()` or
-  `getComponent($name, false) !== null` of the same read or of the read a variable is an alias of proves it there, and
+  possibly missing where it is read, unless an add that certainly ran before the read (also in every arm of an
+  `if`/`else` or in a private method called with the container, on any shape), `isset()` or
+  `getComponent($name, false) !== null` of the same read or of the read a variable is an alias of proves it there; writing
+  a child and `unset()` read nothing; and
   a variable holding a container keeps what was added through it when it is rebound (`forms.internals.tracedShapes`,
   on)
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of

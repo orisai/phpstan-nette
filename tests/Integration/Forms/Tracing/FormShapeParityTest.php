@@ -61,10 +61,10 @@ final class FormShapeParityTest extends BaseTestCase
 	// How many sites take which answer (ShapePrecision): the traced one where it is more precise, the indexed one where
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
-		ShapePrecision::CONTRADICTS => 3,
-		ShapePrecision::EQUAL => 213,
+		ShapePrecision::CONTRADICTS => 4,
+		ShapePrecision::EQUAL => 215,
 		ShapePrecision::INDEXED => 77,
-		ShapePrecision::TRACED => 105,
+		ShapePrecision::TRACED => 110,
 	];
 
 	private const CAUSES = [
@@ -96,12 +96,13 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/Support/AbstractHookBaseControl.php:11:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
 		'Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:40:builder:createComponentWritten' => [self::TRACED_UNKNOWN, 'a local a function writes through a by-reference argument (settype()) has no literal name for the trace; the old engine reads the scope'],
 		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:42:handler#0:joined' => [self::OLD_WRONG, 'a method handed different forms by its calls on $this may miss a name one of them lacks; the old engine claims every name of every call'],
-		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:47:handler#0:exposed' => [self::OLD_WRONG, 'a method that is not private may be called by code the analysis does not read, with any form'],
+		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:47:handler#0:exposed' => [self::TRACED_UNKNOWN, 'a method that is not private may be called by code the analysis does not read; it keeps the old engine\'s answer until the owner decides between the join of its known callers and an open form'],
 		'Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:23:builder:createComponentB' => [self::TRACED_UNKNOWN, 'no path of the lazy read returns a form the trace holds; the cause is not established'],
 		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:14:builder:createComponentExtForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
 		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:26:handler#0:succeeded' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
 		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:248:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
 		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:259:handler#0:processForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
+		'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a row factory handing the row to a method of the owner (`$this->addLanguageInputs($row)`): the row is traced without the owner, so the call is unfollowed and the row open where the old engine reads the method'],
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

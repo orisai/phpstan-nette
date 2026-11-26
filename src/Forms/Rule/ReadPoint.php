@@ -51,9 +51,10 @@ final class ReadPoint
 
 	/**
 	 * Whether a statement that certainly ran before the read added the name on the read's receiver
-	 * (`$form->addText('x'); … $form['x']`), also through a variable holding a container of it (`$c =
-	 * $form->addContainer('c'); $c->addText('x'); … $form['c']['x']`), with neither the receiver's variables written nor
-	 * a child removed in between.
+	 * (`$form->addText('x'); … $form['x']`, also in every arm of an `if` with an `else`), also through a variable holding
+	 * a container of it (`$c = $form->addContainer('c'); $c->addText('x'); … $form['c']['x']`), with neither the
+	 * receiver's variables written nor a child removed in between. Whatever the shape the receiver had before, the name is
+	 * there after such an add.
 	 *
 	 * @param array<Stmt> $fileStmts
 	 */
@@ -64,7 +65,7 @@ final class ReadPoint
 			return false;
 		}
 
-		[$chain, $scopeStmts, $closures, $handedTo] = $point;
+		[$chain, $scopeStmts, $closures, $handedTo, $class] = $point;
 		if (!self::seenThrough($closures, $receiver)) {
 			return false;
 		}
@@ -88,31 +89,181 @@ final class ReadPoint
 
 		foreach ($chain as [$list, $index]) {
 			for ($i = $index - 1; $i >= 0; $i--) {
-				$stmt = $list[$i];
-				if (!$stmt instanceof Expression) {
+				$adds = self::certainAdds($list[$i], $name, $class, 0);
+				if ($adds === null) {
 					continue;
 				}
 
-				$add = self::addCall($stmt->expr, $name);
-				if ($add === null) {
-					continue;
-				}
-
-				if (!isset(self::holders($add->var, $scopeStmts, $chain, $add->getStartFilePos())[$readReceiver])) {
-					continue;
+				foreach ($adds as $add) {
+					if (!isset(self::holders($add, $scopeStmts, $chain, $add->getStartFilePos())[$readReceiver])) {
+						continue 2;
+					}
 				}
 
 				return !self::changedBetween(
 					$scopeStmts,
-					$add->getEndFilePos(),
+					$list[$i] instanceof Expression ? $list[$i]->getEndFilePos() : $list[$i]->getStartFilePos(),
 					$read->getStartFilePos(),
 					$receiver,
-					$add->var,
+					...$adds,
 				);
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * The receivers a statement certainly adds the name to once it completes: an add call (`$r->add…('name', …)…;`,
+	 * `$x = $r->add…('name', …)…;`, `$r->addComponent($c, 'name')`), a write of the child (`$r['name'] = $c;`), a call
+	 * `$this->m($r)` of a method of the class that cannot be overridden (private, final or of a final class) whose own
+	 * statements certainly add it to that parameter and write neither the parameter nor remove a child, and an `if`
+	 * with an `else` every arm of which adds it in a statement of its own or leaves the function.
+	 *
+	 * @return non-empty-list<Expr>|null
+	 */
+	private static function certainAdds(Stmt $stmt, string $name, ?ClassLike $class, int $depth): ?array
+	{
+		if ($stmt instanceof Expression) {
+			$receiver = self::addedOn($stmt->expr, $name) ?? self::addedByCallee($stmt->expr, $name, $class, $depth);
+
+			return $receiver === null ? null : [$receiver];
+		}
+
+		if (!$stmt instanceof If_ || $stmt->else === null) {
+			return null;
+		}
+
+		$arms = [$stmt->stmts];
+		foreach ($stmt->elseifs as $elseif) {
+			$arms[] = $elseif->stmts;
+		}
+
+		$arms[] = $stmt->else->stmts;
+		$receivers = [];
+		foreach ($arms as $arm) {
+			// An arm leaving the function does not reach the read, unless it returns from a method the read's code called.
+			$last = $arm === [] ? null : $arm[count($arm) - 1];
+			if (self::leaves($arm) && ($depth === 0 || !$last instanceof Stmt\Return_)) {
+				continue;
+			}
+
+			$found = null;
+			foreach ($arm as $inner) {
+				$found = self::certainAdds($inner, $name, $class, $depth) ?? $found;
+			}
+
+			if ($found === null) {
+				return null;
+			}
+
+			foreach ($found as $receiver) {
+				$receivers[] = $receiver;
+			}
+		}
+
+		$printed = [];
+		foreach ($receivers as $receiver) {
+			$printed[self::printed($receiver)] = $receiver;
+		}
+
+		return count($printed) === 1 ? array_values($printed) : null;
+	}
+
+	private static function addedByCallee(Expr $expr, string $name, ?ClassLike $class, int $depth): ?Expr
+	{
+		if (
+			$depth >= 3
+			|| $class === null
+			|| !$expr instanceof MethodCall
+			|| !$expr->var instanceof Variable
+			|| $expr->var->name !== 'this'
+			|| !$expr->name instanceof Identifier
+			|| $expr->isFirstClassCallable()
+		) {
+			return null;
+		}
+
+		$method = $class->getMethod($expr->name->toString());
+		if (
+			$method === null
+			|| $method->stmts === null
+			|| !($method->isPrivate() || $method->isFinal() || ($class instanceof Stmt\Class_ && $class->isFinal()))
+		) {
+			return null;
+		}
+
+		foreach ($expr->getArgs() as $position => $arg) {
+			$param = $method->params[$position] ?? null;
+			if (
+				$arg->unpack
+				|| $arg->name !== null
+				|| $param === null
+				|| $param->byRef
+				|| $param->variadic
+				|| !$param->var instanceof Variable
+				|| !is_string($param->var->name)
+				|| self::writesOf($method->stmts, $param->var->name) !== []
+				|| self::removes($method->stmts)
+			) {
+				continue;
+			}
+
+			foreach ($method->stmts as $inner) {
+				$adds = self::certainAdds($inner, $name, $class, $depth + 1);
+				if ($adds !== null && self::printed($adds[0]) === self::printed($param->var)) {
+					return $arg->value;
+				}
+
+				if ((new NodeFinder())->findFirstInstanceOf($inner, Stmt\Return_::class) !== null) {
+					break;
+				}
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param array<Stmt> $stmts
+	 */
+	private static function removes(array $stmts): bool
+	{
+		return (new NodeFinder())->findFirst(
+			$stmts,
+			static fn (Node $node): bool => $node instanceof Unset_ || (
+				$node instanceof MethodCall
+				&& $node->name instanceof Identifier
+				&& strtolower($node->name->toString()) === 'removecomponent'
+			),
+		) !== null;
+	}
+
+	private static function addedOn(Expr $expr, string $name): ?Expr
+	{
+		if ($expr instanceof Assign && $expr->var instanceof ArrayDimFetch) {
+			return $expr->var->dim instanceof String_ && $expr->var->dim->value === $name ? $expr->var->var : null;
+		}
+
+		$add = self::addCall($expr, $name);
+		if ($add !== null) {
+			return $add->var;
+		}
+
+		while ($expr instanceof Assign) {
+			$expr = $expr->expr;
+		}
+
+		$second = $expr instanceof MethodCall ? $expr->getArgs()[1] ?? null : null;
+
+		return $expr instanceof MethodCall
+			&& $expr->name instanceof Identifier
+			&& strtolower($expr->name->toString()) === 'addcomponent'
+			&& $second instanceof Arg
+			&& $second->value instanceof String_
+			&& $second->value->value === $name
+			? $expr->var
+			: null;
 	}
 
 	/**
@@ -238,9 +389,10 @@ final class ReadPoint
 
 	/**
 	 * @param array<Stmt> $stmts
-	 * @return array{list<array{array<Stmt>, int}>, array<Stmt>, list<Closure|ArrowFunction>, list<array{MethodCall, Closure|ArrowFunction}>}|null
+	 * @return array{list<array{array<Stmt>, int}>, array<Stmt>, list<Closure|ArrowFunction>, list<array{MethodCall, Closure|ArrowFunction}>, ClassLike|null}|null
 	 * the enclosing statement lists innermost first, the statements of the function-like (or the file) holding the
-	 * read, the closures between them and the read, and the calls each of those closures is an argument of
+	 * read, the closures between them and the read, the calls each of those closures is an argument of, and the class
+	 * declaring the function
 	 */
 	private static function point(array $stmts, Expr $read): ?array
 	{
@@ -250,6 +402,7 @@ final class ReadPoint
 		$handedTo = [];
 		$scopeStmts = $stmts;
 		$list = $stmts;
+		$class = null;
 		while (true) {
 			// The last statement spanning the read: one an extension inserted takes the position of the one it precedes.
 			$list = array_values($list);
@@ -266,6 +419,7 @@ final class ReadPoint
 
 			$stmt = $list[$found];
 			if ($stmt instanceof FunctionLike || $stmt instanceof ClassLike) {
+				$class = $stmt instanceof ClassLike ? $stmt : $class;
 				$chain = [];
 				$closures = [];
 				$handedTo = [];
@@ -296,7 +450,7 @@ final class ReadPoint
 
 			$closure = self::closureAt($stmt, $position);
 			if ($closure === null) {
-				return [array_reverse($chain), $scopeStmts, $closures, $handedTo];
+				return [array_reverse($chain), $scopeStmts, $closures, $handedTo, $class];
 			}
 
 			$closures[] = $closure;
@@ -306,7 +460,7 @@ final class ReadPoint
 			}
 
 			if (!$closure instanceof Closure) {
-				return [array_reverse($chain), $scopeStmts, $closures, $handedTo];
+				return [array_reverse($chain), $scopeStmts, $closures, $handedTo, $class];
 			}
 
 			$list = $closure->stmts;

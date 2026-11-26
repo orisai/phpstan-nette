@@ -51,7 +51,6 @@ final class InferenceExistenceCheckRuleTest extends InferenceRuleTest
 					197,
 				],
 				["Form component 'addNode' may not exist.", 222, 'The form shape is open. Form shape opened by: container_reference. Check it with isset() or getComponent($name, false) first.'],
-				["Form component 'addNode' may not exist.", 234, 'The form shape is open. Form shape opened by: container_reference. Check it with isset() or getComponent($name, false) first.'],
 				["Form component 'rep-addNode' may not exist.", 246, 'The form shape is open. Form shape opened by: container_reference. Check it with isset() or getComponent($name, false) first.'],
 				["Form component 'addNode' may not exist.", 256, 'The form shape is open. Form shape opened by: container_reference. Check it with isset() or getComponent($name, false) first.'],
 				[

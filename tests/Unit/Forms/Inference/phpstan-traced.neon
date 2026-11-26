@@ -1,0 +1,12 @@
+includes:
+	- phpstan-test.neon
+
+expandRelativePaths:
+	- '[parameters][orisai][nette][latte][firstPartyPaths][]'
+
+parameters:
+	orisai:
+		nette:
+			latte:
+				firstPartyPaths:
+					- ../../../../tests
