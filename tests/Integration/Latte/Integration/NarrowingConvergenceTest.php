@@ -99,11 +99,6 @@ final class NarrowingConvergenceTest extends BaseTestCase
 				. 'runs) within the depth+1 bound of ' . self::MAX_RUNS . ' runs; reanalysis counts '
 				. 'observed: ' . implode(', ', $warmReanalysisCounts),
 			);
-			self::assertLessThanOrEqual(
-				self::MAX_RUNS,
-				$convergedAtRun,
-				'a depth-3 chain must converge in at most depth+1 = ' . self::MAX_RUNS . ' plain warm runs',
-			);
 
 			self::assertSame(
 				"(no errors)\n",

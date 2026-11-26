@@ -98,12 +98,6 @@ parameters:
 			path: ../src/Latte/Version/LatteVersionAdapterFactory.php
 
 		-
-			message: '#^AnonymousClass[0-9a-f]+\:\:__construct\(\) does not call parent constructor from Nette\\Security\\User\.$#'
-			identifier: constructor.missingParentCall
-			count: 1
-			path: ../tests/Integration/Latte/Parity/Factory/TemplateFactoryInjectionParityTest.php
-
-		-
 			rawMessage: Use of constant E_STRICT is deprecated.
 			identifier: constant.deprecated
 			count: 1

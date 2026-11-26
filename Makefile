@@ -32,7 +32,8 @@ else
 PHPSTAN_CONFIG=tools/phpstan.neon
 PHPSTAN_BASELINE_CONFIG=tools/phpstan.baseline.neon
 endif
-PHPSTAN_PATHS=src tests tools/corpus tools/tally/tally.php tools/tally/compare.php $(SMOKE_PATHS)
+# tools/tally/compare.php runs on the primary vendor only (make bench-compare), which a profile does not install.
+PHPSTAN_PATHS=src tests tools/corpus tools/tally/tally.php $(if $(PROFILE),,tools/tally/compare.php) $(SMOKE_PATHS)
 
 ## Install
 
