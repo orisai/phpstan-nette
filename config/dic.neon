@@ -45,6 +45,25 @@ services:
 		tags:
 			- phpstan.resultCacheValueExtension
 
+	-
+		class: OriPhpstan\Nette\Dic\Inject\InjectDeclarationCollector
+		arguments:
+			injections: @orisai.nette.dic.injections
+		tags:
+			- phpstan.collector
+
+	-
+		class: OriPhpstan\Nette\Dic\Inject\InjectInstantiationCollector
+		arguments:
+			injections: @orisai.nette.dic.injections
+		tags:
+			- phpstan.collector
+
+	-
+		class: OriPhpstan\Nette\Dic\Inject\InjectNotConfiguredRule
+		tags:
+			- phpstan.rules.rule
+
 
 	dicContainerRegistry:
 		class: OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry
