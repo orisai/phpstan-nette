@@ -961,7 +961,11 @@ final class ComponentAddExtractor
 				return [['child', $path]];
 			}
 
-			return self::wrapped('call', [$expr->name->toString()], $this->origins($expr->var, $context, $depth));
+			return self::wrapped(
+				'call',
+				[$expr->name->toString() . self::lookedUpClass($expr)],
+				$this->origins($expr->var, $context, $depth),
+			);
 		}
 
 		if ($expr instanceof StaticCall && $expr->class instanceof Name && $expr->name instanceof Identifier) {
@@ -1696,6 +1700,32 @@ final class ComponentAddExtractor
 		}
 
 		return count($left) > self::MAX_ORIGINS ? [['unknown']] : $left;
+	}
+
+	// `lookup(X::class)` gives an X where it is Component::lookup(), which is final: the call's name keeps the class.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private static function lookedUpClass(Expr $call): string
+	{
+		$argument = $call->getRawArgs()[0] ?? null;
+		if (
+			!$call->name instanceof Identifier
+			|| $call->name->toLowerString() !== 'lookup'
+			|| !$argument instanceof Arg
+			|| $argument->unpack
+			|| ($argument->name !== null && $argument->name->toString() !== 'type')
+			|| !$argument->value instanceof ClassConstFetch
+			|| !$argument->value->class instanceof Name
+			|| $argument->value->class->isSpecialClassName()
+			|| !$argument->value->name instanceof Identifier
+			|| $argument->value->name->toLowerString() !== 'class'
+		) {
+			return '';
+		}
+
+		return ComponentAdd::LOOKUP_SEPARATOR . $argument->value->class->toString();
 	}
 
 	// `$this['a']['b']` and `$this->getComponent('a')` of literal names.

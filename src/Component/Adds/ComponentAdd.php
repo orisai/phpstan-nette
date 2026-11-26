@@ -22,6 +22,8 @@ final class ComponentAdd
 
 	public const CLOSURE = '{closure}';
 
+	public const LOOKUP_SEPARATOR = ':';
+
 	private string $file;
 
 	/** @var self::ADD|self::HAND */

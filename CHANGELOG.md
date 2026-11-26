@@ -98,8 +98,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   reading itself through element reads (`$values = $values['filter']`) keeps its other origins, a value
   or a vendor parameter declared `mixed` is data and takes or holds none, and so are nette's data getters (`getValue()`,
   `getValues()`, `getHttpData()`, `Html` and HTTP request getters, `getParameter()`), a child read is never a presenter (nor a call on it returning `$this`, nullsafe included, unless a first-party
-  subclass overrides the method to return something else) and a child of a form never
-  an application control, a
+  subclass overrides the method to return something else), a child of a form, the parent of a form control and
+  what `lookup()` of a form container class finds never an application control, a
   call on an untyped receiver
   counts only where the class has the method, a call runs what the class PHPStan types its receiver as declares (a static call on a class an expression names,
   an object or a `class-string`, included),

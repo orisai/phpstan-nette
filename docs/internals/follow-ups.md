@@ -227,18 +227,13 @@ Next, in order:
     facts then give only `setConfirm($confirm)` of a parameter PHPStan types `null`, no object), and the values of a
     nested `foreach` over `$values = $values['filter']` handed to the grid's `saveSessionData()` (now element reads of
     `getValues()`, data). What stays, each right under the rulings, with the rule that could remove it (proposals):
-    - `$callback($replicator, $parent)` of a `callable` parameter in a submit button helper — its PHPDoc signature is
-      `callable(Kdyby\Replicator\Container, Nette\ComponentModel\IContainer): void|null`; the replicator (an inline
-      `@var`) is excluded by its type, `$parent` is `$button->getParent()` of the `SubmitButton` the click handler gets,
-      `?IContainer` narrowed by `assert()`, which a presenter can be (re-checked 2026-11-26 after the owner's question,
-      [design rulings](design-rulings.md#outside-adds-answers-on-the-settled-round)). Decision for the owner: "the
-      parent of a form control is a form container" — Nette does not forbid attaching a control to a presenter (no
-      `validateParent()` in nette/forms) — would drop it, as would a call index naming the closures the callers pass;
+    - `$callback($replicator, $parent)` of a `callable` parameter in a submit button helper (`$parent` is
+      `$button->getParent()` of the `SubmitButton` the click handler gets) and `Kdyby\Replicator\Container::remove()`,
+      the same `$parent` handed to the replicator's vendor method — dropped by the ruling that the parent of a form
+      control is a form container (2026-11-26, [design rulings](design-rulings.md#guards-and-outside-adds-settled));
+      `$replicator->remove($submitButton->parent, true)` of a filter form control is the magic `->parent` and goes too;
     - a grid callback forwarding unpacked unknown arguments to a dynamic call — genuinely dynamic; none without the
       grid's callback types;
-    - `Kdyby\Replicator\Container::remove()` — vendor code of a package relating to the component model; a tested
-      model of the replicator saying `remove()` adds nothing (it removes) would drop it, backed by a runtime test where
-      the package is installed;
     - `IComponent::setItems($tmpArr)` on `$this['form'][$key]`, `$tmpArr` a `Closure` call's result — the receiver's
       class is unknown; the receiver is a form part (ruling of 2026-11-26), so a model of the form parts' methods, or
       `$tmpArr` read as an array because the body passes it to `array_keys()` before (flow-sensitive), would drop it;
@@ -262,7 +257,11 @@ Next, in order:
     types) removes none of the five and adds none: the application declares no first-party override of a fluent
     nette method (no `clone $this` return in a component class; its `setRequired()`, `setItems()` and `setDisabled()`
     declare no fluent parent method), so the same five per presenter pair, and on `ProjectTestControl::projectFilterForm`
-    the `setOption()` hand and the four above, are expected.
+    the `setOption()` hand and the four above, are expected. With the parent of a form control a form container
+    (2026-11-26) two of the five go, the callable's `$parent` and the replicator's `remove()` it is handed to, so three
+    are expected per presenter pair: the grid callback forwarding unpacked unknown arguments, `IComponent::setItems()`
+    on a form child and the template's `setOption()` hand; the reads stay `possiblyNoSuchComponent`. Not replayed
+    here; to be confirmed by the coordinator's run.
   - *outside adds, the zero-reflection judgement on that application*: seven facts of one constructor calling methods
     on another constructor parameter (`$param->select()->from()->where($value)`) have no callees in the worker (the
     parameter's classes are what the constructor's calls pass), so the judgement reflects one class per pair there and

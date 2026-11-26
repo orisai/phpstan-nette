@@ -539,6 +539,22 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   part: it is no receiver and no handed object for a read pending on such a class (a control, a presenter); a read
   pending on a `Nette\Forms\Container` subclass is not excluded. Both tiers. The trade-off: Nette does not forbid
   adding an arbitrary `IComponent` to a form container; the analysis does not support it.
+- **The parent of a form control is a form container** (owner, asked whether `$button->getParent()`, declared
+  `?IContainer`, is always one: "Nette does not enforce it, but I doubt it would work outside form container in practice.
+  Or that anyone has a good reason to do that. Therefore, yes."). A value obtained as the parent of a form part is a form
+  part (the mark of the ruling above), never an application component or a presenter: `getParent()` (and the magic
+  `->parent`) on a receiver
+  typed as a form control — a `Nette\Forms\Control` that can be neither an application component nor a form container,
+  so every `BaseControl` subclass —, on a child read from a form container (its parent is that container), and on a form
+  container that cannot be a form (a `Nette\Forms\Container` subclass `Nette\Forms\Form` does not extend; a receiver
+  typed `Nette\Forms\Container` itself may be a form). The parent of a form (`$form->getParent()`,
+  `$button->getForm()->getParent()`) is an application component or a presenter and gets no mark, and so does the parent
+  of a parent (`$button->getParent()->getParent()`): the first parent may be the form. `lookup(X::class)`
+  gives an X (`Component::lookup()` is final), so a lookup of a form container class is a form part by its class and
+  `lookup(Presenter::class)` a presenter. Both tiers, where the receiver's type is known from declarations; a receiver
+  whose type the tier cannot tell gets no mark. The trade-off: a form control attached to something that is no form
+  container is not supported; an add through its parent is not seen. The choice beyond the owner's words, flagged: a
+  form container that cannot be a form is taken like a control.
 - **A correlated condition is no guard; guard the read with `isset()`** (owner: "PHPStan has some logic that
   determines whether repeated method calls give the same result and which calls on the same object might cause the
   call result to change. But I don't expect it to work across method calls and it will never be completely reliable.
@@ -588,8 +604,8 @@ The owner's answers of 2026-11-26 on what the previous round built.
   class, in both tiers. The callable's declared signature does not narrow what the callee takes. On the consumer
   application the signature is `callable(Kdyby\Replicator\Container, Nette\ComponentModel\IContainer): void|null`, the
   replicator is excluded by its type, and the reason left is `$parent`, the `?IContainer` `getParent()` of a
-  `SubmitButton` declares; whether the parent of a form control is a form part is open for the owner
-  ([follow-ups](follow-ups.md#component-tree)).
+  `SubmitButton` declares, settled by the ruling that the parent of a form control is a form container
+  ([above](#guards-and-outside-adds-settled)).
 - **Dead-code usages of template property reads and Nette events** (owner: "Do so"). A variable a template reads is a
   read of the property of that name on every template class the template may be rendered with, an event call reads the
   event property, and the properties the framework writes (the template factory's, persistent and inject ones) are

@@ -5,7 +5,9 @@ namespace Tests\OriPhpstan\Nette\Integration\Component\Adds;
 use Error;
 use FilesystemIterator;
 use Nette\Application\UI\Form;
+use Nette\Application\UI\Presenter;
 use Nette\ComponentModel\Container;
+use Nette\Forms\Container as FormsContainer;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -149,6 +151,20 @@ final class ComponentAddsRuntimeParityTest extends TestCase
 		$form = new Form($container, 'formed');
 
 		self::assertSame($form, $container->getComponent('formed', false));
+	}
+
+	// What the analysis takes of a form part's ancestors (ruling 2026-11-26): the parent of a control is the container
+	// it was added to, and lookup() of a class gives an object of it.
+	public function testTheParentOfAFormControlIsItsContainerAndALookupGivesTheClassLookedUp(): void
+	{
+		$form = new Form();
+		$row = $form->addContainer('row');
+		$button = $row->addSubmit('remove');
+
+		self::assertSame($row, $button->getParent());
+		self::assertSame($row, $button->lookup(FormsContainer::class));
+		self::assertSame($form, $button->lookup(Form::class));
+		self::assertNull($button->lookup(Presenter::class, false));
 	}
 
 	public function testSetParentAloneAddsNothing(): void
