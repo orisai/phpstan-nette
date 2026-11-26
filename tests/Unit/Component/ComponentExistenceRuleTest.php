@@ -206,6 +206,27 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		);
 	}
 
+	public function testNamesHeldInLocals(): void
+	{
+		$presenter = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\LocalNamePresenter';
+		$written = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\LocalNameWrittenPresenter';
+		$open = 'The container may hold children the analysis does not name: a child is added under a name that is not a '
+			. 'literal; a method running after the constructor may add a child';
+		$this->analyse([self::Fixtures . '/LocalNamePresenter.php'], [
+			["Component 'first' may not exist on $presenter.", 39, 'It is added on some paths only' . self::check(
+				'first',
+			)],
+			["Component 'second' may not exist on $presenter.", 40, 'It is added on some paths only' . self::check(
+				'second',
+			)],
+			["Component 'looped' may not exist on $presenter.", 41, 'It is added on some paths only' . self::check(
+				'looped',
+			)],
+			["Component 'typed' may not exist on $written.", 63, $open . self::check('typed')],
+			["Component 'nope' may not exist on $written.", 64, $open . self::check('nope')],
+		]);
+	}
+
 	private static function check(string $name): string
 	{
 		return ". Check isset(\$container['$name']) before reading it.";

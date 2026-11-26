@@ -2249,6 +2249,14 @@ two.
   join facet by facet: a call on some paths only is maybe, an argument the trace cannot read unknown. Reading the
   values (`getValues()` and its siblings) is taken as changing no child. The modelled methods are pinned on the real
   forms by `FormValuesParityTest::testTheModifiersTheFormsDomainModels()` beside the existing value pins.
+- **Names held in locals.** The tree's adds and reads take a name from the argument scope-free
+  (`ComponentTreeModel::literalsOf()`): a literal, a class constant, a concatenation of them, a parameter bound to one
+  through the bodies entered, and a local every write of which in the body gives one — a plain assignment, a foreach over
+  an array literal —, in any order, so an add of a local written with several names adds each on some paths only (at
+  most 8). A compound or by-reference assignment, a destructuring, a variable variable, a closure capturing it by
+  reference and a by-reference argument of a function (by its reflection; `extract()`, `parse_str()`) leave the name
+  unknown. The assumption: a method or constructor taking the local by reference does not change it (as
+  `DeclaredClasses` takes a local assigned once).
 - **Container factories.** `NetteTracing\ComponentTree\ContainerFactories` is the tree's extension point for methods
   outside the component model that add a child of a known class: `Forms\Tracing\CatalogContainerFactories` answers a
   vendor method whose only `@form-adds` names a class, a catalog replicator factory (Kdyby's `addDynamic()`, also as an

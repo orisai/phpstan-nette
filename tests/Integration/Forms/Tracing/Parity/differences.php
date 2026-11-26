@@ -73,16 +73,6 @@ return array (
     0 => 'traced does not know: a row factory that is no closure handed to the replicator factory',
     1 => 'rep[row]/class:FormContainer->Container ; rep[row]/open-new:non_enumerable_closure ; rep[own]/class:->CustomReplicatorContainer ; rep[own]/open-old:container_reference ; rep[own]/open-new:unfollowed_call',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MConstructorVarConstConcatNames.php:35:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a name held in a local',
-    1 => 'open-new:dynamic_name ; name-old-only:meta_id ; name-old-only:note',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MConstructorVarConstConcatNames.php:43:handler#0:process' => 
-  array (
-    0 => 'traced does not know: a name held in a local',
-    1 => 'open-new:dynamic_name ; name-old-only:meta_id ; name-old-only:note',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MDestructureListReadOnlyStaysClosed.php:12:builder:createComponentForm' => 
   array (
     0 => 'traced less precise: a form stored in an array literal is out of sight, also where it is only read',
@@ -208,20 +198,10 @@ return array (
     0 => 'traced less precise: the replicator\'s own children are open where the trace hands the container to code it does not read',
     1 => 'question_filter:type:Container/happens->CustomReplicatorContainer/happens ; question_filter[own]/class:Container->CustomReplicatorContainer ; question_filter[own]/open-new:unfollowed_call ; question_filter[own]/addNode:type:SubmitButton/happens->CustomSubmitButton/happens',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MInlineScopeVarNames.php:13:builder:createComponentForm' => 
+  'Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:40:builder:createComponentWritten' => 
   array (
-    0 => 'traced does not know: a name held in a local',
-    1 => 'open-new:dynamic_name ; name-old-only:email',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MInlineScopeVarNames.php:33:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a name held in a local',
-    1 => 'open-new:dynamic_name ; name-old-only:one ; name-old-only:two',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MInlineScopeVarNames.php:54:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a name held in a local',
-    1 => 'open-new:dynamic_name ; name-old-only:foo',
+    0 => 'traced does not know: a local a function writes through a by-reference argument (settype()) has no literal name for the trace; the old engine reads the scope',
+    1 => 'open-new:dynamic_name ; name-old-only:typed',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MNestedCreateComponentResolves.php:28:builder:createComponentChild' => 
   array (
@@ -262,21 +242,6 @@ return array (
   array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MScopeVarSoundnessChecks.php:13:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a name held in a local',
-    1 => 'open-new:dynamic_name ; name-old-only:realname',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MScopeVarSoundnessChecks.php:36:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a name held in a local',
-    1 => 'name-old-only:first',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MScopeVarSoundnessChecks.php:58:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a name held in a local',
-    1 => 'open-new:dynamic_name ; name-old-only:custom',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MTraitFactoryAsAlias.php:35:handler#0:process' => 
   array (

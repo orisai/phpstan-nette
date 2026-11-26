@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use OriPhpstan\Nette\Tracing\Compose\Values;
+use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ClosureUse;
@@ -22,7 +23,9 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\List_;
@@ -36,6 +39,8 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\StaticVar;
+use PhpParser\Node\Stmt\Catch_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Static_;
@@ -47,7 +52,10 @@ use ReflectionClass;
 use ReflectionMethod;
 use function array_key_first;
 use function array_keys;
+use function array_map;
 use function array_pop;
+use function array_unique;
+use function array_values;
 use function assert;
 use function count;
 use function explode;
@@ -66,10 +74,15 @@ use function strtolower;
 final class ComponentTreeModel
 {
 
+	private const MAX_NAMES = 8;
+
 	private ReflectionProvider $reflectionProvider;
 
 	/** @var array<string, array{FunctionLike, bool}> */
 	private array $writes = [];
+
+	/** @var array<string, array{FunctionLike, list<Expr>|null}> */
+	private array $definitions = [];
 
 	public function __construct(ReflectionProvider $reflectionProvider)
 	{
@@ -139,13 +152,14 @@ final class ComponentTreeModel
 		}
 
 		$args = $call->getArgs();
-		$name = $nameAt === null || !isset($args[$nameAt])
+		$names = $nameAt === null || !isset($args[$nameAt])
 			? null
-			: $this->literalOf(
+			: $this->literalsOf(
 				$args[$nameAt]->value,
 				$frame,
 				self::takesInteger($target),
 			);
+		$name = $names !== null && count($names) === 1 ? $names[0] : null;
 		$component = $componentAt !== null && isset($args[$componentAt])
 			? Values::of($args[$componentAt]->value, $frame, $state, $hooks)
 			: [];
@@ -153,14 +167,16 @@ final class ComponentTreeModel
 
 		if ($kind === ComponentTree::ADD) {
 			foreach ($parents as $parent => $_) {
-				$held = $component === [] ? self::unknownChild($parent, $name ?? '') : $component;
-				$tree = $name === null
-					? $tree->withOpened($parent, ComponentTreeState::DYNAMIC_NAME)
-					: ($exact ? $tree->withPresent($parent, $name, $held) : $tree->withMaybePresent(
-						$parent,
-						$name,
-						$held,
-					));
+				foreach ($names ?? [] as $one) {
+					$held = $component === [] ? self::unknownChild($parent, $one) : $component;
+					$tree = $exact && $name !== null
+						? $tree->withPresent($parent, $one, $held)
+						: $tree->withMaybePresent($parent, $one, $held);
+				}
+
+				if ($names === null) {
+					$tree = $tree->withOpened($parent, ComponentTreeState::DYNAMIC_NAME);
+				}
 			}
 
 			return [Flow::NEXT, self::withTree($state, $tree)];
@@ -295,22 +311,27 @@ final class ComponentTreeModel
 			return [Flow::NEXT, $state];
 		}
 
-		if (is_int($name)) {
-			$args = $call->getArgs();
-			$name = isset($args[$name]) ? $this->literalOf($args[$name]->value, $frame) : null;
-		}
+		$args = $call->getArgs();
+		$names = is_int($name)
+			? (isset($args[$name]) ? $this->literalsOf($args[$name]->value, $frame) : null)
+			: [$name];
 
 		$position = $call->name instanceof Identifier ? $call->name->getStartFilePos() : $call->getStartFilePos();
 		$created = ValueId::allocation($class, $frame->getFile(), $position, false, $frame);
 		$tree = self::tree($state);
 		$parents = $this->parents($call, $frame, $state, $tree, $hooks);
 		$exact = count($parents) === 1 && count(self::receiverIds($call, $frame, $state, $hooks)) === 1;
+		$single = $exact && $names !== null && count($names) === 1;
 		foreach ($parents as $parent => $_) {
-			$tree = $name === null
-				? $tree->withOpened($parent, ComponentTreeState::DYNAMIC_NAME)
-				: ($exact
-					? $tree->withPresent($parent, $name, [$created => true])
-					: $tree->withMaybePresent($parent, $name, [$created => true]));
+			foreach ($names ?? [] as $one) {
+				$tree = $single
+					? $tree->withPresent($parent, $one, [$created => true])
+					: $tree->withMaybePresent($parent, $one, [$created => true]);
+			}
+
+			if ($names === null) {
+				$tree = $tree->withOpened($parent, ComponentTreeState::DYNAMIC_NAME);
+			}
 		}
 
 		if (is_a($class, IContainer::class, true)) {
@@ -842,16 +863,49 @@ final class ComponentTreeModel
 		return self::withTree($state, $tree);
 	}
 
-	// A literal name, also one handed down unchanged through the parameters of the bodies the trace entered
-	// (`addText($name)` passing it on to `addComponent()`).
-	private function literalOf(Expr $expr, Frame $frame, bool $integer = false, int $depth = 0): ?string
+	// A literal name: a string, a class constant or a concatenation of them, a parameter handed one down unchanged
+	// through the bodies the trace entered (`addText($name)` passing it on to `addComponent()`), or a local every write
+	// of which gives one; null for several.
+	private function literalOf(Expr $expr, Frame $frame, bool $integer = false): ?string
+	{
+		$names = $this->literalsOf($expr, $frame, $integer);
+
+		return $names !== null && count($names) === 1 ? $names[0] : null;
+	}
+
+	// The literal names an expression may be. A local not handed in is any of what its writes in the body give - each a
+	// plain assignment of such a name, or a foreach over an array literal of them -, in whatever order they run; null
+	// where a write is anything else (a compound or by-reference assignment, a by-reference argument of a function, a
+	// destructuring, a variable variable), the body never writes it, or the names are more than MAX_NAMES.
+
+	/**
+	 * @return non-empty-list<string>|null
+	 */
+	private function literalsOf(Expr $expr, Frame $frame, bool $integer = false, int $depth = 0): ?array
 	{
 		if ($expr instanceof String_) {
-			return $expr->value;
+			return [$expr->value];
 		}
 
 		if ($integer && $expr instanceof Int_) {
-			return (string) $expr->value;
+			return [(string) $expr->value];
+		}
+
+		if ($expr instanceof Concat) {
+			$left = $this->literalsOf($expr->left, $frame, true, $depth + 1);
+			$right = $left === null ? null : $this->literalsOf($expr->right, $frame, true, $depth + 1);
+			if ($left === null || $right === null || count($left) * count($right) > self::MAX_NAMES) {
+				return null;
+			}
+
+			$names = [];
+			foreach ($left as $one) {
+				foreach ($right as $other) {
+					$names[] = $one . $other;
+				}
+			}
+
+			return array_values(array_unique($names));
 		}
 
 		if ($expr instanceof ClassConstFetch && $expr->class instanceof Name && $expr->name instanceof Identifier) {
@@ -868,21 +922,202 @@ final class ComponentTreeModel
 				? $native->getConstant($expr->name->toString())
 				: null;
 
-			return is_string($value) ? $value : null;
+			return is_string($value) ? [$value] : ($integer && is_int($value) ? [(string) $value] : null);
 		}
 
 		if (
 			!$expr instanceof Variable
 			|| !is_string($expr->name)
+			|| $expr->name === 'this'
 			|| $depth >= ComponentTree::MAX_DEPTH
-			|| $this->writes($frame->getNode(), $expr->name)
 		) {
 			return null;
 		}
 
-		$bound = $frame->boundParameter($expr->name);
+		$node = $frame->getNode();
+		foreach ($node->getParams() as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $expr->name) {
+				$bound = $this->writes($node, $expr->name) ? null : $frame->boundParameter($expr->name);
 
-		return $bound === null ? null : $this->literalOf($bound[0], $bound[1], $integer, $depth + 1);
+				return $bound === null ? null : $this->literalsOf($bound[0], $bound[1], $integer, $depth + 1);
+			}
+		}
+
+		$written = $this->definitions($node, $expr->name);
+		if ($written === null) {
+			return null;
+		}
+
+		$names = [];
+		foreach ($written as $value) {
+			$some = $this->literalsOf($value, $frame, $integer, $depth + 1);
+			if ($some === null) {
+				return null;
+			}
+
+			foreach ($some as $name) {
+				$names[$name] = true;
+			}
+		}
+
+		$names = array_keys($names);
+
+		return $names === [] || count($names) > self::MAX_NAMES ? null : array_map('strval', $names);
+	}
+
+	// The values a body's writes give a local, a closure, an arrow function or a class declared in it apart (a closure
+	// using it by reference is a write); null where a write gives no plain value.
+
+	/**
+	 * @return list<Expr>|null
+	 */
+	private function definitions(FunctionLike $node, string $name): ?array
+	{
+		$key = spl_object_id($node) . "\0" . $name;
+		$known = $this->definitions[$key] ?? null;
+		if ($known !== null && $known[0] === $node) {
+			return $known[1];
+		}
+
+		$stmts = $node->getStmts() ?? [];
+		$values = [];
+		$plain = true;
+		foreach (BodyNodes::find($stmts, static fn (Node $inner): bool => $inner instanceof Closure) as $closure) {
+			foreach ($closure instanceof Closure ? $closure->uses : [] as $use) {
+				$plain = $plain && !($use->byRef && $use->var->name === $name);
+			}
+		}
+
+		foreach ($plain ? BodyNodes::find($stmts, static fn (Node $inner): bool => true, true) : [] as $inner) {
+			if (!$this->defines($inner, $name, $values)) {
+				$plain = false;
+
+				break;
+			}
+		}
+
+		$this->definitions[$key] = [$node, $plain ? $values : null];
+
+		return $plain ? $values : null;
+	}
+
+	// Whether a node of the body leaves the local a plain value, the values it assigns added.
+
+	/**
+	 * @param list<Expr> $values
+	 */
+	private function defines(Node $inner, string $name, array &$values): bool
+	{
+		if ($inner instanceof Variable) {
+			return is_string($inner->name);
+		}
+
+		if ($inner instanceof Assign && $inner->var instanceof Variable && $inner->var->name === $name) {
+			$values[] = $inner->expr;
+
+			return true;
+		}
+
+		if ($inner instanceof Assign || $inner instanceof AssignOp) {
+			return !self::names($inner->var, $name);
+		}
+
+		if ($inner instanceof AssignRef) {
+			return !self::names($inner->var, $name) && !self::names($inner->expr, $name);
+		}
+
+		if ($inner instanceof Foreach_) {
+			if ($inner->keyVar !== null && self::names($inner->keyVar, $name)) {
+				return false;
+			}
+
+			if (!self::names($inner->valueVar, $name)) {
+				return true;
+			}
+
+			if (!$inner->valueVar instanceof Variable || $inner->byRef || !$inner->expr instanceof Array_) {
+				return false;
+			}
+
+			foreach ($inner->expr->items as $item) {
+				if ($item->unpack || $item->byRef) {
+					return false;
+				}
+
+				$values[] = $item->value;
+			}
+
+			return true;
+		}
+
+		if ($inner instanceof Unset_ || $inner instanceof Global_) {
+			foreach ($inner->vars as $var) {
+				if (self::names($var, $name)) {
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		if ($inner instanceof StaticVar || $inner instanceof Catch_) {
+			return $inner->var === null || $inner->var->name !== $name;
+		}
+
+		return !$inner instanceof FuncCall || $this->keepsArguments($inner, $name);
+	}
+
+	// Whether a function call leaves the local as it was: it is no argument the function takes by reference, and the
+	// function writes no local of the caller (`extract()`, `parse_str()`).
+	private function keepsArguments(FuncCall $call, string $name): bool
+	{
+		if (!$call->name instanceof Name) {
+			foreach ($call->getRawArgs() as $arg) {
+				if ($arg instanceof Arg && self::names($arg->value, $name)) {
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		if (in_array(strtolower($call->name->toString()), ['extract', 'parse_str'], true)) {
+			return false;
+		}
+
+		$parameters = null;
+		foreach ($call->getRawArgs() as $position => $arg) {
+			if (!$arg instanceof Arg || !self::names($arg->value, $name)) {
+				continue;
+			}
+
+			if ($parameters === null) {
+				if (!$this->reflectionProvider->hasFunction($call->name, null)) {
+					return false;
+				}
+
+				$parameters = $this->reflectionProvider->getFunction(
+					$call->name,
+					null,
+				)->getVariants()[0]->getParameters();
+			}
+
+			$parameter = $arg->name === null ? ($parameters[$position] ?? null) : null;
+			$argName = $arg->name === null ? null : $arg->name->toString();
+			foreach ($parameters as $named) {
+				if ($named->getName() === $argName) {
+					$parameter = $named;
+				}
+			}
+
+			$last = $parameters === [] ? null : $parameters[count($parameters) - 1];
+			$parameter ??= $last !== null && $last->isVariadic() ? $last : null;
+			if ($parameter === null || !$parameter->passedByReference()->no()) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	// Whether a parameter the body leaves unchanged is bound to null, through the bodies entered, as far as the bound
