@@ -23,8 +23,10 @@ final class FormsCodeVersion
 	 * a single full invalidation.
 	 */
 	public const SALTED_PACKAGES = [
+		'Component/Adds',
 		'Component/Model',
 		'Component/Shape',
+		'Component/Tree',
 		'Component/Type',
 		'Configuration',
 		'Forms',
