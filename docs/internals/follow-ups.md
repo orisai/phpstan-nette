@@ -132,7 +132,14 @@ The allowed directions and the rules pinning them are in the [architecture overv
     event adding a child later, methods handed the form by a call; until then the old engine's `CALLBACK_TIMING` keeps
     its answer);
   - 8h: per-field presence as a neutral core facility (below, under Tracing);
-  - 8i: delete the old engine.
+  - 8i: delete the old engine. Measured 2026-11-26 for the decision: tracing every form read against today's "only where
+    the indexed shape is open or missing", on a generated application of 200 controls (each a builder with a
+    conditional field, a container and a private helper adding in both branches, a generated factory's form, a static
+    factory's form, a form with a dynamic method name, a trait builder; handlers reading them; 16 processes, 32 CPUs,
+    load 2.0–2.6, interleaved ×3): with an empty store 5.00–5.07 s today against 5.08–5.09 s tracing everything, warm
+    1.08 s against 1.07–1.18 s, peak 264–279 MB both, 1802 traced answers stored against 2002 (four of the five forms
+    per control are open on the old engine already), the same findings. Tracing every form costs no measurable time
+    there; the generator is kept in the scratchpad (`g10/gen.py`, `g10/bench.sh`).
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
