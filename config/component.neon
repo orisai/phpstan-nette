@@ -5,7 +5,6 @@ parameters:
 				enabled: true
 				adds:
 					fromTests: null
-					testPaths: null
 	scanFiles:
 		- ../src/Component/Testing/dumpComponentAdds.php
 
@@ -153,10 +152,10 @@ services:
 
 	# Whether the adds of test code count (component.adds.fromTests) and which files are test code.
 	orisai.nette.component.testCode:
-		class: OriPhpstan\Nette\Component\Adds\TestCode
+		class: OriPhpstan\Nette\Support\TestCode
 		arguments:
-			fromTests: @orisai.nette.configuration::get(component.adds.fromTests)
-			testPaths: @orisai.nette.configuration::get(component.adds.testPaths)
+			counted: @orisai.nette.configuration::get(component.adds.fromTests)
+			testPaths: @orisai.nette.configuration::get(testPaths)
 			packageType: @orisai.nette.packageType
 			installed: @orisai.nette.installedVersions
 			currentWorkingDirectory: %currentWorkingDirectory%

@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 use OriPhpstan\Nette\Support\ComponentModelPackages;
+use OriPhpstan\Nette\Support\TestCode;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function rtrim;
 use function strlen;

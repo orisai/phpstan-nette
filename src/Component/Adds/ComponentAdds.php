@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
 use OriPhpstan\Nette\Support\PackageType;
+use OriPhpstan\Nette\Support\TestCode;
 use PhpParser\Node;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\ClassMethod;

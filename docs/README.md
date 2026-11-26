@@ -270,12 +270,17 @@ parameters:
 	orisai:
 		nette:
 			packageType: null
+			testPaths: null
 ```
 
 - `packageType` – whether the analysed code is a `project` or a `library`; `null` reads the `type` of your root
   `composer.json` (`project` is a project, any other type or none a library). A public method of a library may be
   called by a package depending on it, so it counts as a way to render even when nothing calls it; a project gets the
   same treatment for now
+- `testPaths` – the files and directories of your test code; `null` reads the `autoload-dev` paths (`psr-4`, `psr-0`,
+  `classmap`, `files`) of your root `composer.json`. In a project test code is a probe: what it adds to a component
+  counts only with `component.adds.fromTests`, and an object it creates is no sign that something creates the object
+  without injecting it (`possiblyInjectNotConfigured`); a `callInjects()` in it still counts
 
 ### DI options
 
@@ -308,7 +313,6 @@ parameters:
 				enabled: true
 				adds:
 					fromTests: null
-					testPaths: null
 ```
 
 - `forms.enabled` – form and component shape inference, typing and every Forms rule; `false` switches all of them off
@@ -329,8 +333,6 @@ parameters:
   way its users do) and not in a project (whose tests are probes: `packageType`, by default the `type` of your root
   `composer.json`); `true` or `false` decides. A test modelling regular usage is treated like a probe — the
   analysis cannot tell them apart
-- `component.adds.testPaths` – the files and directories of your test code; `null` reads the `autoload-dev` paths
-  (`psr-4`, `psr-0`, `classmap`, `files`) of your root `composer.json`
 
 ### Latte options
 

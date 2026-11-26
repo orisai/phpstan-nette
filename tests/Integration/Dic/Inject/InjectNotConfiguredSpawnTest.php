@@ -125,12 +125,62 @@ final class InjectNotConfiguredSpawnTest extends BaseTestCase
 		}
 	}
 
-	private function newScenario(string $name, bool $loader): InvalidationScenario
+	// An object created in test code is no sign that something creates it without injecting in a project, whose tests are
+	// probes; in a library it is (ruling of 2026-11-26).
+	public function testTestCodeCreatingAnObjectCountsInALibraryOnly(): void
+	{
+		$probed = [
+			'Probed.php:11 :: orisai.nette.dic.possiblyInjectNotConfigured :: Method Probed::injectProbed() is marked to be'
+				. ' injected, but Probed is created where nothing may inject it.',
+			'Probed.php:11 :: shipmonk.deadMethod :: Unused Probed::injectProbed',
+			'Probed.php:9 :: orisai.nette.dic.possiblyInjectNotConfigured :: Property Probed::$dep is marked to be'
+				. ' injected, but Probed is created where nothing may inject it.',
+		];
+		$unused = ['Probed.php:11 :: shipmonk.deadMethod :: Unused Probed::injectProbed'];
+		foreach (['project' => $unused, 'library' => $probed] as $type => $expected) {
+			$scenario = $this->newScenario('inject-test-code-' . $type, true, $type);
+			try {
+				$this->seed($scenario);
+				$scenario->write('Probed.php', self::target('Probed'));
+				$scenario->write('tests/ProbeTest.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ProbeTest
+{
+
+	public function testProbed(): string
+	{
+		return (new Probed())->read();
+	}
+
+}
+
+PHP);
+				$errors = $scenario->settle()->getErrorText();
+				self::assertSame(
+					self::errorText([
+						...self::DEAD,
+						...self::FOUND,
+						...self::PLAIN,
+						...$expected,
+						...self::UNSEEN,
+						'tests/ProbeTest.php:6 :: shipmonk.deadMethod :: Unused ProbeTest::testProbed',
+					]),
+					$errors,
+					$type,
+				);
+			} finally {
+				$scenario->cleanup();
+			}
+		}
+	}
+
+	private function newScenario(string $name, bool $loader, ?string $packageType = null): InvalidationScenario
 	{
 		return InvalidationScenario::create(
 			dirname(__DIR__, 4),
 			$name,
-			static function (array $paths, string $tmpDir) use ($loader): string {
+			static function (array $paths, string $tmpDir) use ($loader, $packageType): string {
 				$scratchDir = dirname($tmpDir);
 				FileSystem::createDir($tmpDir);
 				$sourceDir = $paths[0];
@@ -156,6 +206,11 @@ PHP);
 				];
 				if ($loader) {
 					$parameters['orisai']['nette'] = ['dic' => ['containerLoader' => $scratchDir . '/dic/loader.php']];
+				}
+
+				if ($packageType !== null) {
+					$parameters['orisai']['nette']['packageType'] = $packageType;
+					$parameters['orisai']['nette']['testPaths'] = [$paths[0] . '/tests'];
 				}
 
 				$configPath = $tmpDir . '/wrapper.neon';

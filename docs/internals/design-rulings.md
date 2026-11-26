@@ -480,7 +480,7 @@ finding relies on, a deliberate trade-off.
   modeling regular usage, which I'd document as limitation for now. Can we make default based on composer project type
   and allow to change it." `component.adds.fromTests` (`null` automatic: a project's tests do not count, a library's
   do, by `packageType`) decides whether add and hand-over facts of test code are reasons; test code is
-  `component.adds.testPaths`, by default the root package's `autoload-dev` paths. The limitation: a test modelling
+  `testPaths` (originally `component.adds.testPaths`, shared since 2026-11-26), by default the root package's `autoload-dev` paths. The limitation: a test modelling
   regular usage is treated like a probe.
 - **A presenter is the root of the component tree.** In the owner's words: "That makes sense, just document that we
   don't support it, although it is technically possible." A value read as a child of a container — `$c['x']`,
@@ -626,6 +626,15 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   creates is injected by the presenter factory on nette/application 3.1 and 3.2 (`createInstance()` and
   `callInjects()`) and cannot be created on 3.3, so it is not judged on any line. The dead-code usages and the
   initialised answers follow the same answer.
+- **Test code is no creation evidence in a project** (owner: "That could still lead to bugs. Tests can get services
+  from DI, create via new and either assign manually or call callInjects() on DIC … If it is hard to enforce, just go
+  with your src/tests distinction."). In a project a `new C()` or `createInstance(C::class)` in test code (`testPaths`,
+  by default the `autoload-dev` paths) does not make `possiblyInjectNotConfigured` say that C "is created where nothing
+  may inject it"; in a library it does. A `callInjects()` in test code still reaches the class in both. The limitation,
+  in his words: tests creating an object and assigning its dependencies by hand, or calling `callInjects()` on it, are
+  not told apart from tests that leave it uninjected.
+- **A service made by another service's method** (`factory: @maker::create()`) stays in doubt, assumed injected: on
+  hold, the owner asked for an explanation first.
 
 ## Compatibility
 
