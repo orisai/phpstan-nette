@@ -6,6 +6,7 @@ use Nette\Application\UI\ComponentReflection;
 use OriPhpstan\Nette\DeadCode\FrameworkUsageProvider;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Integration\DeadCode\Fixtures\ParityStatePresenter;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_keys;
 use function sort;
 use const PHP_VERSION_ID;
@@ -14,6 +15,8 @@ use const PHP_VERSION_ID;
 // (ComponentReflection::getPersistentParams()), on every supported line.
 final class PersistentParametersParityTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testPersistentParametersAreThoseTheFrameworkLoads(): void
 	{

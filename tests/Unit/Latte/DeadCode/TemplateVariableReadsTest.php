@@ -5,10 +5,13 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\DeadCode;
 use OriPhpstan\Nette\Latte\DeadCode\TemplateVariableReads;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function sort;
 
 final class TemplateVariableReadsTest extends TestCase
 {
+
+	use VersionGroupGate;
 
 	// Only a variable spelled by name and read counts: a write target is no read, and a variable named by an expression,
 	// get_defined_vars() and extract() read no name, so the compiled template's own plumbing reading the whole scope does
