@@ -1,6 +1,5 @@
 includes:
 	- ../../../../extension.neon
-	- ../../../../vendor/phpstan/phpstan-nette/extension.neon
 
 parameters:
 	checkUninitializedProperties: true
