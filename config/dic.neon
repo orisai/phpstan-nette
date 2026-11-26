@@ -22,6 +22,30 @@ services:
 		tags:
 			- phpstan.properties.readWriteExtension
 
+	# First-party callInjects() calls, read per file and kept per content hash.
+	orisai.nette.dic.callInjects:
+		class: OriPhpstan\Nette\Dic\Inject\CallInjectsIndex
+		arguments:
+			paths: %paths%
+			fileFinder: @fileFinderAnalyse
+			parser: @orisai.nette.tracing.sharedRichParser
+		autowired: false
+
+	orisai.nette.dic.injections:
+		class: OriPhpstan\Nette\Dic\Inject\ContainerInjections
+		arguments:
+			registry: @dicContainerRegistry
+			calls: @orisai.nette.dic.callInjects
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Dic\Inject\InjectionValueExtension
+		arguments:
+			injections: @orisai.nette.dic.injections
+		tags:
+			- phpstan.resultCacheValueExtension
+
+
 	dicContainerRegistry:
 		class: OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry
 		arguments:
