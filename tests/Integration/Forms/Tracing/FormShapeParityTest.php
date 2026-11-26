@@ -62,9 +62,9 @@ final class FormShapeParityTest extends BaseTestCase
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 3,
-		ShapePrecision::EQUAL => 208,
-		ShapePrecision::INDEXED => 78,
-		ShapePrecision::TRACED => 76,
+		ShapePrecision::EQUAL => 213,
+		ShapePrecision::INDEXED => 77,
+		ShapePrecision::TRACED => 105,
 	];
 
 	private const CAUSES = [
@@ -74,10 +74,6 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:114:builder:createComponentForm' => [self::BOTH_OPEN, 'the form may be an object the trace does not know (a foreach value): its fields are possibly present and a call on it opens the form'],
 		'Unit/Forms/Component/Fixtures/DumpType/MDestructureListReadOnlyStaysClosed.php:12:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'a form stored in an array literal is out of sight, also where it is only read'],
 		'Unit/Forms/Component/Fixtures/DumpType/MFormSetDefaultsReadBackAsWritten.php:18:builder:createComponentDefaults' => [self::TRACED_LESS_PRECISE, 'a written value that is no literal is typed as anything a text control accepts (no scope)'],
-		'Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:23:builder:createComponentB' => [self::TRACED_UNKNOWN, 'no path of the lazy read returns a form the trace holds; the cause is not established'],
-		'Unit/Forms/Component/Fixtures/DumpType/HelperFormParamResolves.php:25:handler#0:renderForm' => [self::TRACED_UNKNOWN, 'a method handed the form by a call, not appended to an event (8g)'],
-		'Unit/Forms/Component/Fixtures/DumpType/MParamPassThroughHelperResolves.php:25:handler#0:outerHelper' => [self::TRACED_UNKNOWN, 'a method handed the form by a call, not appended to an event (8g)'],
-		'Unit/Forms/Component/Fixtures/DumpType/MParamPassThroughHelperResolves.php:30:handler#0:innerHelper' => [self::TRACED_UNKNOWN, 'a method handed the form by a call, not appended to an event (8g)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:41:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
 		'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:51:handler#0:process' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
 		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:72:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
@@ -99,6 +95,9 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:12:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
 		'Unit/Forms/Component/Fixtures/DumpType/Support/AbstractHookBaseControl.php:11:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
 		'Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:40:builder:createComponentWritten' => [self::TRACED_UNKNOWN, 'a local a function writes through a by-reference argument (settype()) has no literal name for the trace; the old engine reads the scope'],
+		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:42:handler#0:joined' => [self::OLD_WRONG, 'a method handed different forms by its calls on $this may miss a name one of them lacks; the old engine claims every name of every call'],
+		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:47:handler#0:exposed' => [self::OLD_WRONG, 'a method that is not private may be called by code the analysis does not read, with any form'],
+		'Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:23:builder:createComponentB' => [self::TRACED_UNKNOWN, 'no path of the lazy read returns a form the trace holds; the cause is not established'],
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

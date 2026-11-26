@@ -32,7 +32,7 @@ final class DivergentCallsitesStayIComponent extends Control
 
 	private function fill(Container $c): void
 	{
-		dumpType($c['p']); // => Nette\ComponentModel\IComponent
+		dumpType($c['p']); // => Nette\Forms\Controls\TextInput
 	}
 
 }

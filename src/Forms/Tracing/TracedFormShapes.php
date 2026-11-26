@@ -48,6 +48,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use function array_merge;
+use function array_pop;
 use function array_values;
 use function assert;
 use function count;
@@ -57,6 +58,7 @@ use function ksort;
 use function lcfirst;
 use function sort;
 use function strncmp;
+use function strtolower;
 use function substr;
 
 /**
@@ -292,12 +294,12 @@ final class TracedFormShapes implements FormShapes
 
 		$reflection = $this->reflectionProvider->getClass($class);
 		$files = self::ancestry($reflection);
-		if ($index !== 0 || $reflection->isAbstract()) {
+		if ($reflection->isAbstract()) {
 			return [null, $files, []];
 		}
 
 		$shape = null;
-		foreach ($this->registering($reflection, $method) as $registering) {
+		foreach ($index === 0 ? $this->registering($reflection, $method) : [] as $registering) {
 			$factory = strncmp($registering->getName(), 'createComponent', 15) === 0 && $reflection->is(
 				IContainer::class,
 			)
@@ -343,7 +345,185 @@ final class TracedFormShapes implements FormShapes
 			$files = array_merge($files, $read);
 		}
 
+		if ($shape === null) {
+			[$shape, $read] = $this->handedByCall($reflection, $method, $index);
+			$files = array_merge($files, $read);
+		}
+
 		return [$shape, $files, []];
+	}
+
+	// The form a method is handed by the calls on `$this` of its class (`$this->render($this['form'])`): what each call
+	// hands it, traced from each method a call is reached from - a method that is not private calling it, or calling
+	// a private method that does, up the private callers. A method that is not private or is named as a callable may be
+	// called by code the trace does not read, so its form may be any (UNRESOLVED_ORIGIN).
+
+	/**
+	 * @return array{FormShape|null, list<string>}
+	 */
+	private function handedByCall(ClassReflection $class, string $method, int $index): array
+	{
+		[$callers, $named, $private] = $this->callGraph($class);
+		$target = strtolower($method);
+		if (!isset($private[$target])) {
+			return [null, []];
+		}
+
+		$open = !$private[$target] || isset($named[$target]);
+		$roots = [];
+		$seen = [$target => true];
+		$queue = [$target];
+		while ($queue !== []) {
+			$callee = array_pop($queue);
+			foreach ($callers[$callee] ?? [] as $caller => $_) {
+				if (isset($seen[$caller])) {
+					continue;
+				}
+
+				$seen[$caller] = true;
+				if (!$private[$caller]) {
+					$roots[] = $caller;
+
+					continue;
+				}
+
+				$open = $open || isset($named[$caller]);
+				$queue[] = $caller;
+			}
+		}
+
+		$shape = null;
+		$files = [];
+		foreach ($roots as $root) {
+			[$probed, $hooks, $read] = $this->probe(
+				$class,
+				$class->getNativeReflection()->getMethod($root),
+				$method,
+				$index,
+			);
+			$files = array_merge($files, $read);
+			foreach ($probed as [$state, $ids]) {
+				$forms = [];
+				$unknown = false;
+				foreach ($ids as $id => $_) {
+					if ($id === ValueId::ENTRY ? $class->is(Container::class) : (
+						ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)
+					)) {
+						$forms[$id] = true;
+					} else {
+						$unknown = true;
+					}
+				}
+
+				$form = $forms === []
+					? FormShape::empty(null)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN)
+					: $this->projection($hooks)->project($state, $forms, $class->getName());
+				if ($unknown && $forms !== []) {
+					$form = $form->joinBranch(
+						FormShape::empty($form->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
+					);
+				}
+
+				$shape = $shape === null ? $form : $shape->joinBranch($form);
+			}
+		}
+
+		if ($shape !== null && $open) {
+			$shape = $shape->joinBranch(
+				FormShape::empty($shape->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
+			);
+		}
+
+		return [$shape, $files];
+	}
+
+	// Per method of the class read from first-party code (lowercased): the methods calling it on `$this`, the methods
+	// named as a callable (`[$this, 'm']`, `$this->m(...)`), and whether each is private.
+
+	/**
+	 * @return array{array<string, array<string, true>>, array<string, true>, array<string, bool>}
+	 */
+	private function callGraph(ClassReflection $class): array
+	{
+		$callers = [];
+		$named = [];
+		$private = [];
+		foreach ($class->getNativeReflection()->getMethods() as $method) {
+			$file = $method->getFileName();
+			$line = $method->getStartLine();
+			$name = strtolower($method->getName());
+			$private[$name] = $method->isPrivate();
+			if ($method->isAbstract() || $file === false || $line === false || !$this->boundary->isFirstParty($file)) {
+				continue;
+			}
+
+			$node = $this->summaries->methodNode($file, $line, $method->getName());
+			foreach ((new NodeFinder())->find(
+				$node === null ? [] : $node->stmts ?? [],
+				static fn (Node $inner): bool => $inner instanceof MethodCall || $inner instanceof Array_,
+			) as $inner) {
+				if (
+					$inner instanceof Array_
+					&& count($inner->items) === 2
+					&& $inner->items[1]->value instanceof String_
+				) {
+					$named[strtolower($inner->items[1]->value->value)] = true;
+				} elseif (
+					$inner instanceof MethodCall
+					&& $inner->var instanceof Variable
+					&& $inner->var->name === 'this'
+					&& $inner->name instanceof Identifier
+				) {
+					if ($inner->isFirstClassCallable()) {
+						$named[$inner->name->toLowerString()] = true;
+					} else {
+						$callers[$inner->name->toLowerString()][$name] = true;
+					}
+				}
+			}
+		}
+
+		return [$callers, $named, $private];
+	}
+
+	/**
+	 * @return array{list<array{FormsTraceState, array<string, true>}>, FormsTraceHooks, list<string>}
+	 */
+	private function probe(ClassReflection $class, ReflectionMethod $root, string $method, int $index): array
+	{
+		$hooks = new FormsTraceHooks($this->reflectionProvider, $this->nette, $this->catalog, $method, $index);
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			$class,
+		);
+		$states = [new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY)))];
+		$constructor = $class->getNativeReflection()->getConstructor();
+		if ($constructor !== null && $constructor->getName() !== $root->getName()) {
+			$flow = $composer->invoke($constructor, $states);
+			$states = array_merge($flow->states(Flow::NEXT), $flow->states(Flow::RETURN));
+		}
+
+		$later = [];
+		foreach ($states as $state) {
+			$domain = $state->getDomain();
+			if ($domain instanceof FormsTraceState) {
+				$later[] = $state->withDomain($domain->withComponentTree(
+					$domain->getComponentTree()->withOpened(ValueId::ENTRY, ComponentTreeState::LATER),
+				));
+			}
+		}
+
+		$composer->invoke($root, $later);
+
+		return [
+			$hooks->getProbed(),
+			$hooks,
+			[...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry($class)],
+		];
 	}
 
 	/**

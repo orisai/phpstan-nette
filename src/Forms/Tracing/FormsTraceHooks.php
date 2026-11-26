@@ -105,14 +105,23 @@ final class FormsTraceHooks implements TraceHooks
 	/** @var array<string, array{Closure|ArrowFunction, ClassReflection, string}> */
 	private array $rowFactories = [];
 
+	/** @var array{string, int}|null */
+	private ?array $probe;
+
+	/** @var list<array{FormsTraceState, array<string, true>}> */
+	private array $probed = [];
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		NetteModel $nette,
-		ControlAnnotationValueTypeReader $catalog
+		ControlAnnotationValueTypeReader $catalog,
+		?string $probedMethod = null,
+		int $probedIndex = 0
 	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->catalog = $catalog;
+		$this->probe = $probedMethod === null ? null : [strtolower($probedMethod), $probedIndex];
 		$this->tree = new ComponentTreeTraceHooks(
 			$reflectionProvider,
 			$nette,
@@ -127,6 +136,16 @@ final class FormsTraceHooks implements TraceHooks
 	public function rowFactory(string $parent, string $name): ?array
 	{
 		return $this->rowFactories[$parent . "\0" . $name] ?? null;
+	}
+
+	// What each call of the probed method on the traced object is handed as the probed argument, with the state there.
+
+	/**
+	 * @return list<array{FormsTraceState, array<string, true>}>
+	 */
+	public function getProbed(): array
+	{
+		return $this->probed;
 	}
 
 	/**
@@ -299,6 +318,7 @@ final class FormsTraceHooks implements TraceHooks
 		$name = $call->name->toString();
 		$method = strtolower($name);
 		$this->keepRowFactory($name, $call, $frame, $state);
+		$this->probed($method, $call, $frame, $state);
 		$domain = $state->getDomain();
 		if (!$domain instanceof FormsTraceState) {
 			return $state;
@@ -665,6 +685,31 @@ final class FormsTraceHooks implements TraceHooks
 		}
 
 		return $domain;
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private function probed(string $method, $call, Frame $frame, PathState $state): void
+	{
+		$domain = $state->getDomain();
+		if ($this->probe === null || $this->probe[0] !== $method || !$domain instanceof FormsTraceState) {
+			return;
+		}
+
+		$args = $call->getArgs();
+		$arg = $args[$this->probe[1]] ?? null;
+		foreach ($args as $position => $one) {
+			if ($one->unpack || ($one->name !== null && $position <= $this->probe[1])) {
+				$arg = null;
+			}
+		}
+
+		if ($arg === null || !isset(Values::of($call->var, $frame, $state, $this)[ValueId::ENTRY])) {
+			return;
+		}
+
+		$this->probed[] = [$domain, Values::of($arg->value, $frame, $state, $this)];
 	}
 
 	private static function recordOf(FormsTraceState $domain, string $id): FieldRecord

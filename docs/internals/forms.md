@@ -2234,7 +2234,12 @@ two.
   form open with `UNRESOLVED_ORIGIN`). The answer (`ShapeAnswer`) is a `FormShape` with the first-party files
   it was read from. `Forms\Tracing\TracedFormShapes` traces per class as `TracedComponentChildren` does, keeps answers
   per process, guards re-entry, and is the DI service `orisai.nette.forms.tracedShapes` (not autowired, built only
-  when asked). An owner that is no component container has no answer.
+  when asked). An owner that is no component container has no answer. A method no event registers but calls on `$this`
+  hand the form to (`$this->render($this['form'])`, a helper a builder calls with the form it builds) is given what
+  each call hands it at the call (`TracedFormShapes::handedByCall()`: the class's own call graph, traced from each
+  method that is not private reaching the call through private callers, after the constructor, `FormsTraceHooks`
+  probing the call), joined over the calls; a method that is not private, or one named as a callable, may also be
+  called by code the trace does not read, so its form is joined with an open one (`UNRESOLVED_ORIGIN`).
 - **The domain.** `FormsTraceHooks` runs over the component tree's hooks (`NetteTracing\ComponentTree\
   ComponentTreeTraceHooks`): the tree adds, removes and reads the children; the domain state (`FormsTraceState`) carries
   the tree and, by the tree's identities, a `FieldRecord` per control and container. Before a call, a method call on a
