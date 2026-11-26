@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\DeadCode;
 
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function dirname;
 use function sort;
@@ -13,7 +14,8 @@ use function strpos;
 // What TemplateUsageProvider tells shipmonk/dead-code-detector of template classes: a variable a template reads is a
 // read of the property on every template class the template may be rendered with — its `{templateType}`, its
 // renderer's template class, those of a template including it — and nothing else; the properties the template factory
-// sets are written, as are the literal keys of setParameters() and add().
+// sets are written, as are the literal keys of setParameters(), render() and renderToString(), but not of add(), which
+// throws for a declared property.
 final class TemplateUsageProviderSpawnTest extends BaseTestCase
 {
 
@@ -45,9 +47,15 @@ PHP);
 	{
 		$this->writeProject();
 
+		$listed = self::listed() ? [
+			'ListedTemplate.php:6 shipmonk.deadProperty.neverRead Property ListedTemplate::$listed is never read',
+			'ListedTemplate.php:8 shipmonk.deadProperty.neverRead Property ListedTemplate::$addedTwice is never read',
+			'ListedTemplate.php:8 shipmonk.deadProperty.neverWritten Property ListedTemplate::$addedTwice is never written',
+		] : [];
 		self::assertSame(
 			[
 				'DeclaredTemplate.php:10 shipmonk.deadProperty.neverRead Property DeclaredTemplate::$unread is never read',
+				...$listed,
 				'OrphanTemplate.php:8 shipmonk.deadProperty.neverRead Property OrphanTemplate::$unread is never read',
 				'PairedTemplate.php:14 shipmonk.deadProperty.neverRead Property PairedTemplate::$unread is never read',
 				'PairedTemplate.php:18 shipmonk.deadProperty.neverRead Property PairedTemplate::$dynamic is never read',
@@ -112,10 +120,9 @@ final class PairedControl extends Nette\Application\UI\Control
 	{
 		$this->template->title = 'a';
 		$this->template->unread = 'b';
-		$this->template->setParameters(['partial' => 'c']);
-		$this->template->add('added', 'd');
 		$this->template->dynamic = 'e';
-		$this->template->render(__DIR__ . '/paired.latte');
+		$this->template->renderToString(__DIR__ . '/paired.latte', ['added' => 'd']);
+		$this->template->render(__DIR__ . '/paired.latte', ['partial' => 'c']);
 	}
 
 }
@@ -126,6 +133,11 @@ PHP);
 			'src/partial.latte',
 			"{\$partial} {\$added}\n{var \$name = 'dynamic'}\n{=get_defined_vars()[\$name]}\n",
 		);
+		// DefaultTemplate, which declares setParameters(), is final in nette/application 3.1.
+		if (self::listed()) {
+			$this->writeListed();
+		}
+
 		$this->project->write('src/DeclaredTemplate.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -189,6 +201,46 @@ final class OrphanTemplate extends Nette\Bridges\ApplicationLatte\Template
 
 PHP);
 		$this->project->write('src/orphan.latte', "{templateType OrphanTemplate}\n{\$seen}\n");
+	}
+
+	private static function listed(): bool
+	{
+		return InstalledVersionsGuard::satisfies('nette/application', '>=3.2');
+	}
+
+	private function writeListed(): void
+	{
+		$this->project->write('src/ListedTemplate.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ListedTemplate extends Nette\Bridges\ApplicationLatte\DefaultTemplate
+{
+
+	public string $listed;
+
+	public string $addedTwice;
+
+}
+
+PHP);
+		$this->project->write('src/ListedControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read ListedTemplate $template
+ */
+final class ListedControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->template->setParameters(['listed' => 'a']);
+		$this->template->add('addedTwice', 'b');
+	}
+
+}
+
+PHP);
 	}
 
 	/**
