@@ -356,9 +356,10 @@ final class TracedFormShapes implements FormShapes
 	// The form a private method is handed by the calls on `$this` of its class (`$this->render($this['form'])`): what
 	// each call hands it, traced from each method a call is reached from - a method that is not private calling it, or
 	// calling a private method that does, up the private callers -, from the call to the end of that method, so what the
-	// method itself and the code after it add is possibly there. A method that is not private, or one named as a
-	// callable or reached only through one, may be called by code the trace does not read: it keeps the old engine's
-	// answer until the owner decides between the join of its known callers and an open form (follow-ups.md).
+	// method itself and the code after it add is possibly there. A method that is not private may also be called by
+	// other classes, whose forms the trace does not read: the join of its own class's calls is opened for names it does
+	// not know, keeping what every known call hands it (follow-ups.md, the owner's decision). One named as a callable or
+	// reached only through one keeps the old engine's answer.
 
 	/**
 	 * @return array{FormShape|null, list<string>}
@@ -371,9 +372,11 @@ final class TracedFormShapes implements FormShapes
 			return [null, []];
 		}
 
-		if (!$private[$target] || isset($named[$target])) {
+		if (isset($named[$target])) {
 			return [null, []];
 		}
+
+		$exposed = !$private[$target];
 
 		$roots = [];
 		$seen = [$target => true];
@@ -446,7 +449,9 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		return [$shape, $files];
+		return [$exposed && $shape !== null ? $shape->withUnknownReason(
+			UnknownReason::UNRESOLVED_ORIGIN,
+		) : $shape, $files];
 	}
 
 	/**

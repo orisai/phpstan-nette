@@ -17,6 +17,8 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 final class InferenceHandedFormRuleTest extends InferenceRuleTest
 {
 
+	private const OPEN = 'The form shape is open. Form shape opened by: unfollowed_call,unresolved_origin. Check it with isset() or getComponent($name, false) first.';
+
 	private const SOME_PATHS = 'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.';
 
 	/** @return list<string> */
@@ -41,10 +43,12 @@ final class InferenceHandedFormRuleTest extends InferenceRuleTest
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/HelperParamOwnAdds.php'],
 			[
+				["Form component 'unknown' may not exist.", 49, self::OPEN],
 				["Form component 'late' may not exist.", 82, self::SOME_PATHS],
 				["Form component 'half' may not exist.", 92, self::SOME_PATHS],
 				["Form component 'gone' may not exist.", 113, self::SOME_PATHS],
 				["Form component 'early' may not exist.", 121, self::SOME_PATHS],
+				["Form component 'unknown' may not exist.", 148, self::OPEN],
 			],
 		);
 	}
