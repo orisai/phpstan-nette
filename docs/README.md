@@ -473,7 +473,8 @@ usages carry the note "Called by compiled Nette DI container", which the detecto
 
 It does not mark:
 
-- properties the container sets (`setup: - $property = …`, `inject` properties) — only methods
+- properties the container sets with `setup: - $property = …` — only methods; `inject` properties are marked by
+  `dead-code.neon` below
 - instance factory methods (`factory: @other::create()`) — only static factory methods are marked
 - methods called on a service the container did not create with `new` itself, e.g. one returned by
   `factory: @other::create()` or by a static factory method
@@ -486,6 +487,44 @@ It does not mark:
 The analysis sees the containers your loader builds on the current machine, so a service registered only in a local
 config file counts as used only where that file exists. A class is analysed again when the methods the compiled
 containers call on it change, so the next run evaluates its usages again.
+
+#### Properties Nette reads and writes
+
+The detector reports a property no code reads (`shipmonk.deadProperty.neverRead`) or writes
+(`shipmonk.deadProperty.neverWritten`). Nette reads and writes many properties where the detector does not look: a
+template reads its template class's properties as variables, SmartObject calls an event's handlers through `__call()`,
+the framework loads persistent parameters. A second opt-in config passes those accesses to the detector:
+
+```neon
+includes:
+	- vendor/orisai/phpstan-nette/config/dead-code.neon
+```
+
+It needs no other setup and works with every supported detector version. It marks as read:
+
+- a public property of a template class that a template reads as a variable (`{$title}` reads `$title`), on every
+  template class the template may be rendered with: the class its `{templateType}` declares, the template class of each
+  presenter or control rendering it ([Latte discovery](#latte-options)), and those of every template including it or
+  using it as a layout; needs [Latte analysis](#set-up-latte), as the reads come from the analysed templates. A variable a
+  template names dynamically (`get_defined_vars()`, a variable variable) reads nothing. A template nothing renders
+  still counts with its `{templateType}` (the template has its own orphan finding)
+- an event property a call reads through SmartObject: `$this->onChange($value)` reads `$onChange` of a class using
+  `Nette\SmartObject`
+- a persistent parameter (`@persistent`, `#[Persistent]`), which links save, and a presenter's `#[TemplateVariable]`
+  property, which the presenter copies into its template
+
+and as written:
+
+- the template class properties Nette's template factory sets: `$user`, `$baseUrl`, `$basePath`, `$flashes`,
+  `$control`, `$presenter`
+- a template class property set through `setParameters(['x' => …])`, `render($file, ['x' => …])` or
+  `renderToString($file, ['x' => …])` with a literal key (`add()` throws for a declared property, so it writes none)
+- a persistent parameter and a `#[Parameter]` property, which the request loads
+- an inject property (`#[Inject]`, `@inject`), which nette/di sets
+
+Each usage carries a note the detector's `debug.usagesOf` output shows, e.g. "Read by template app/Ui/Foo.latte" or
+"Persistent parameter loaded by Nette". A template edit adding or removing a read changes the result on the next run,
+also from the result cache.
 
 ### Validation
 
@@ -1269,6 +1308,7 @@ Service lookups on `Nette\DI\Container` are typed from your compiled containers:
 | Tag missing in some profiles                                    | `orisai.nette.dic.tagNotInAllContainers`       |                                         |
 | Tag is not a literal                                            | `orisai.nette.dic.dynamicTag`                  |                                         |
 | Constructors and setup methods called by the container are used | –                                             | [dead code detection](#dead-code-detection) |
+| Inject properties are written                                   | –                                             | [dead code detection](#properties-nette-reads-and-writes) |
 | Properties an inject method assigns, and inject properties, are initialised | –                                 | `checkUninitializedProperties`          |
 
 Inject methods (public methods named `inject*()`) are additional constructors, and inject properties (public, not read-only,

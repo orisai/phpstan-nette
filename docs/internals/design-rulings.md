@@ -282,7 +282,8 @@ all of 2026-11-19.
   3.3).
 - **A default reads back as written, and a replicator's last `setFactory()` is its row factory.**
 - **PHPStan 2.3.6 is the floor.** Its APIs are used where they simplify, and the 2.3.5-only branches go.
-- **shipmonk/dead-code-detector 0.15 stays.** The provider is activated by including `dic-dead-code.neon`.
+- **shipmonk/dead-code-detector 0.15 stays.** The provider is activated by including `dic-dead-code.neon`; the
+  property usages of templates, events and the framework (2026-11-26) by including `dead-code.neon`.
 - **Option descriptions only through a compatibility wrapper.** nette/schema 1.4's descriptions are added when it is
   installed and only if no floor rises.
 - **PHP 8.5 and 8.6 are supported versions.** CI runs them, and PHP's minor versions are rows of the supported-versions
@@ -589,6 +590,13 @@ The owner's answers of 2026-11-26 on what the previous round built.
   replicator is excluded by its type, and the reason left is `$parent`, the `?IContainer` `getParent()` of a
   `SubmitButton` declares; whether the parent of a form control is a form part is open for the owner
   ([follow-ups](follow-ups.md#component-tree)).
+- **Dead-code usages of template property reads and Nette events** (owner: "Do so"). A variable a template reads is a
+  read of the property of that name on every template class the template may be rendered with, an event call reads the
+  event property, and the properties the framework writes (the template factory's, persistent and inject ones) are
+  written, for shipmonk/dead-code-detector, through the opt-in `config/dead-code.neon`. A dynamic read
+  (`get_defined_vars()`, the compiled `extract()`) reads no property, so the feature is not vacuous; a template nothing
+  renders counts with its `{templateType}`, as it has its own orphan finding; where a template's class is unknown no
+  read is emitted for any class.
 
 ## Compatibility
 

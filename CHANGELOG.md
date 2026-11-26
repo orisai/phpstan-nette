@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - DI: inject methods and inject properties initialise what they set, for `checkUninitializedProperties`
 - DI: usage provider for shipmonk/dead-code-detector 0.15 and 1.x (`config/dic-dead-code.neon`) marking constructors
   and methods the containers call
+- Dead code: usage providers for shipmonk/dead-code-detector 0.15 and 1.x (`config/dead-code.neon`) marking template
+  class properties a template reads as read, those the template factory, `setParameters()` and `render()` set as
+  written, SmartObject event properties a call fires as read, persistent parameters as read and written, and
+  `#[Parameter]` and inject properties as written
 - Forms: shape inference for every form and component wherever it is reachable (builders, `createComponent*()`,
   handlers, helpers, subclasses and base-class hooks, fields other classes add, forms held in properties): typed
   component access and paths, `getComponents()`/`getControls()`, values (`getValues()`, `$form->values`,
