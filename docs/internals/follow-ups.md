@@ -376,7 +376,36 @@ Next, in order:
   before reading it, still reads the includer's template class property; a renderer's `$template->x = …` on a
   `DefaultTemplate` writes no property and needs none. A template a renderer renders through an engine of its own reads
   no template class (it has none). Methods and properties a template calls (`{$control->foo()}`) are ordinary usages of
-  the compiled template already.
+  the compiled template already. The owner ("Kinda weird, not really an issue. What would it cost to fix it if we don't
+  leave it?") asked for the cost; estimated 2026-11-26, not built:
+  - *(i) explicit include arguments shadowing an includer's property.* The data is there: every edge of
+    `TemplateEdgeIndex` keeps its site's `argsSource` (stored in `TemplateFacts` already), the version adapters'
+    `parseTagArguments()` give its names, and `EdgeScope::inheritsScope()` tells a sandbox or an isolated include,
+    whose target sees none of the includer's variables (also not modelled by the provider today: a sandboxed partial's
+    reads count on the includer). The fix is in `TemplateUsageProvider::templateClassesOf()`: per read name instead of
+    per template, an upward walk over `incomingEdges()` that does not pass an edge whose explicit arguments name the
+    variable (include and embed; `{extends file, args}` on Latte 3.1) or that does not inherit the scope, the
+    template's own `{templateType}` and renderers counting as now. About 100 lines in one file and a helper, no new
+    stored fact, no format change; the arguments are parsed once per site (memoised), the walk is over the few edges
+    above a template, so the cost is noise beside the compile. The invalidation to check: `EdgeFingerprint` hashes
+    `argsSource`, so an includer edit changing the arguments moves the fingerprint; whether the partial's provider run
+    depends on its incoming edges' fingerprints (and not only on its ancestor set) has to be pinned by a warm/cold
+    test. Risk low: the semantics are `EdgeScope`'s, which `IncludeSemanticsParityTest` pins per line.
+  - *(ii) variables a template defines itself* (`{var}`, `{foreach … as $x}`, `{capture $x}`, `{define}` parameters).
+    PHPStan's scope cannot answer it: the compiled `main()` and each block method start from `extract()` of the
+    parameters, after which a local assignment and the extracted parameter are both a certainly defined variable of
+    the same certainty — `hasVariableType()` tells definedness, not origin — and the provider runs on the class node,
+    with no scope per read. What would work is a must-assignment pass over the compiled AST the provider already walks
+    (`TemplateVariableReads`): a read counts as a read of the property unless every path from the method's start to it
+    passes a local assignment of the variable (branches joined by intersection, a loop body's assignments not
+    reaching past the loop, a foreach target assigned inside its body, a closure's own scope, a `{define}` block's
+    destructuring of `$ʟ_args` as an assignment), while an assignment reading the parameters — `{parameters}`
+    compiles to `$x = $this->params['x'] ?? …`, `{default}` to `extract([…], EXTR_SKIP)` — is no shadowing. About 250
+    lines (a new walker replacing `TemplateVariableReads`) and a parity test per Latte line (2.11, 3.0, 3.1 compile
+    these tags differently), no stored fact, no format change, one more walk of an AST already in memory. Risk medium:
+    a wrong "certainly local" drops a real read and the detector reports a used property as never read, so the pass
+    must stay a must-analysis and fall back to "read" on anything it does not model (`goto`, `extract()` after the
+    start, references).
 - **A renderer's file is parsed twice by a cold discovery build of a project larger than the kept files.** The pass
   ahead of the walks ([parses](tracing.md#parses)) reads it, and its walk reads it again once the kept files no longer
   hold it (670 of 1746 files on `tests/Unit`), which makes a build without a fold slower than before the pass (about
