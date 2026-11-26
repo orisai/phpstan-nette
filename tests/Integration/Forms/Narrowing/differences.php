@@ -168,6 +168,11 @@ return array (
     0 => 'correct code no longer reported: the trace reads the body of an untyped add helper',
     1 => '- Form value \'opaque\' has an unknown type.',
   ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:35' => 
+  array (
+    0 => 'proven by the trace: the helper is handed one of two containers by its calls on $this, only one of which holds the name',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput ; + Form component \'p\' may not exist.',
+  ),
   'finding Unit/Forms/Component/Fixtures/DumpType/MultiplierUntaggedLookalikeNotReplicator.php:25' => 
   array (
     0 => 'correct code no longer reported: a container class the catalog does not tag is a container whose children the trace reads',
@@ -203,6 +208,16 @@ return array (
     0 => 'correct code no longer reported: the trace follows an immediately invoked first-class callable',
     1 => '- Form component \'firstClass\' may not exist.',
   ),
+  'finding Unit/Forms/Inference/Fixtures/DynamicForm.php:187' => 
+  array (
+    0 => 'proven by the trace: a helper handed the open dynamic form by a call on $this reads a name it may not hold',
+    1 => '+ Form component \'code\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/DynamicForm.php:188' => 
+  array (
+    0 => 'proven by the trace: a helper handed the open dynamic form by a call on $this reads a name it may not hold',
+    1 => '+ Form component \'code\' may not exist.',
+  ),
   'finding Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:177' => 
   array (
     0 => 'correct code no longer reported: the handler\'s form built by a trait method has its full shape',
@@ -237,6 +252,11 @@ return array (
   array (
     0 => 'narrower: the trace reads the add the indexed shape opens for',
     1 => 'array{a: string, ...<string, mixed>} -> array{a: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:35:offset:699-705' => 
+  array (
+    0 => 'narrower: the helper is handed what its calls on $this hand it',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MAliasedFormStaysOpen.php:24:getvalues:513-538' => 
   array (

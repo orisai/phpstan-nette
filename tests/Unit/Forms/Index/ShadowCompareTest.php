@@ -70,6 +70,8 @@ final class ShadowCompareTest extends BaseTestCase
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MFormOnSuccessHandlerStyles::handleSuccess#0',
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MFormOnSuccessHandlerStylesShuffled::handleSuccess#0',
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MFormValidationScopeReach::processForm#0',
+		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MHelperFormParamCallers::exposed#0',
+		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MHelperFormParamCallers::joined#0',
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MParamPassThroughHelperResolves::innerHelper#0',
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MParamPassThroughHelperResolves::outerHelper#0',
 		'mp:Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MParentThenPropertyRebindStaysOpen::process#0',

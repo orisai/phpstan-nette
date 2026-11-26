@@ -23,11 +23,6 @@ return array (
     0 => 'traced does not know: no path of the lazy read returns a form the trace holds; the cause is not established',
     1 => 'new-none',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/HelperFormParamResolves.php:25:handler#0:renderForm' => 
-  array (
-    0 => 'traced does not know: a method handed the form by a call, not appended to an event (8g)',
-    1 => 'new-none',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MAbstractClassFormShapeResolves.php:13:builder:createComponentForm' => 
   array (
     0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
@@ -188,6 +183,16 @@ return array (
     0 => 'traced does not know: a validation scope is recorded, not projected',
     1 => 'name:flags:onevers2->onever ; rows[own]/open-new:unfollowed_call',
   ),
+  'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:42:handler#0:joined' => 
+  array (
+    0 => 'old wrong: a method handed different forms by its calls on $this may miss a name one of them lacks; the old engine claims every name of every call',
+    1 => 'x:presence:happens->maybe ; y:presence:happens->maybe',
+  ),
+  'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:47:handler#0:exposed' => 
+  array (
+    0 => 'old wrong: a method that is not private may be called by code the analysis does not read, with any form',
+    1 => 'open-new:unresolved_origin ; shared:presence:happens->maybe ; x:presence:happens->maybe',
+  ),
   'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:12:builder:createComponentForm' => 
   array (
     0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
@@ -207,16 +212,6 @@ return array (
   array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MParamPassThroughHelperResolves.php:25:handler#0:outerHelper' => 
-  array (
-    0 => 'traced does not know: a method handed the form by a call, not appended to an event (8g)',
-    1 => 'new-none',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MParamPassThroughHelperResolves.php:30:handler#0:innerHelper' => 
-  array (
-    0 => 'traced does not know: a method handed the form by a call, not appended to an event (8g)',
-    1 => 'new-none',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:41:builder:createComponentForm' => 
   array (
@@ -325,8 +320,8 @@ return array (
   ),
   'Unit/Forms/Component/Fixtures/DumpType/UndecidableStaysIComponent.php:34:handler#0:fill' => 
   array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
+    0 => 'traced more precise: the trace follows what the old engine opens for',
+    1 => 'class:Form->',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/VNestedCreateComponentResolves.php:14:builder:createComponentChild' => 
   array (
