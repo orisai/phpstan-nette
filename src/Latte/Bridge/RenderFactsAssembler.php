@@ -159,6 +159,13 @@ final class RenderFactsAssembler
 	}
 
 	// The renderer name of a script: its path as the discovery store names files.
+
+	// How many times the traces entered a body (RenderContextTracer::getBodiesEntered()).
+	public function getBodiesEntered(): int
+	{
+		return $this->tracer->getBodiesEntered();
+	}
+
 	public function scriptName(string $file): string
 	{
 		return $this->discoveryResolver->relativize($file);
