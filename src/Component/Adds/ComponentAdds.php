@@ -900,7 +900,7 @@ final class ComponentAdds implements ChildAdds
 				|| (!$method->isPrivate() && !$this->project)
 				|| strncmp($name, 'inject', 6) === 0
 				|| ($component && preg_match('~^(action|render|handle|createcomponent)~', $name) === 1)
-				|| (PHP_VERSION_ID >= 80000 && $method->getAttributes() !== [])
+				|| (PHP_VERSION_ID >= 80_000 && $method->getAttributes() !== [])
 			) {
 				continue;
 			}
