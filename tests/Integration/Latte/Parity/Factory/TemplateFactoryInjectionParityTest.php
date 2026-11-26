@@ -4,13 +4,17 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Parity\Factory;
 
 use Latte\Engine;
 use Nette\Application\UI\Control;
+use Nette\Application\UI\Presenter;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
 use Nette\Http\Request;
+use Nette\Http\Response;
 use Nette\Http\UrlScript;
 use Nette\Security\User;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Latte\Includes\FactoryProvidedVars;
 use ReflectionProperty;
+use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Factory\Fixtures\ParityEveryKeyTemplate;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Factory\Fixtures\ParityFlashlessTemplate;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Factory\Fixtures\ParityTemplateVariablePresenter;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Factory\Fixtures\ParityTypedFlashesTemplate;
@@ -20,6 +24,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureBridgeLatteFactory;
 use TypeError;
 use function array_key_exists;
 use function array_keys;
+use function call_user_func_array;
 use function property_exists;
 use function sort;
 
@@ -161,6 +166,35 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 		self::assertSame(['initialized', 'nullable'], $names);
 	}
 
+	// The keys the factory writes when it has everything — a user, an HTTP request and a presenter as the control — are the
+	// properties TemplateUsageProvider marks as written for shipmonk/dead-code-detector (FactoryProvidedVars::VARIABLES).
+	public function testTheFactoryWritesExactlyTheVariablesMarkedAsWritten(): void
+	{
+		$request = new Request(new UrlScript('http://x/'));
+		$factory = new TemplateFactory(new FixtureBridgeLatteFactory(), $request, $this->user());
+		$presenter = new class extends Presenter {
+
+		};
+		// nette/application 3.2 dropped the first three parameters of injectPrimary().
+		$primary = self::typedDefaultTemplate()
+			? [$request, new Response()]
+			: [null, null, null, $request, new Response()];
+		call_user_func_array([$presenter, 'injectPrimary'], $primary);
+
+		$template = $factory->createTemplate($presenter, ParityEveryKeyTemplate::class);
+		$written = [];
+		foreach ($template->getParameters() as $name => $value) {
+			if ($value !== null) {
+				$written[] = $name;
+			}
+		}
+
+		$expected = FactoryProvidedVars::VARIABLES;
+		sort($expected);
+		sort($written);
+		self::assertSame($expected, $written);
+	}
+
 	// THE WIRING READ's own vendor dependency: whether $user/$baseUrl/$basePath are definitely
 	// present is decided by reading TemplateFactory's PRIVATE $user and $httpRequest out of the
 	// compiled container's instance. A vendor rename would degrade that read to "not wired" - the
@@ -182,13 +216,7 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 	// installed vendor's own constructor rather than a stand-in.
 	public function testSuppliedDependenciesAreReadableBackOffTheFactoryInstance(): void
 	{
-		$user = new class extends User {
-
-			public function __construct()
-			{
-			}
-
-		};
+		$user = $this->user();
 		$factory = new TemplateFactory(new FixtureBridgeLatteFactory(), new Request(new UrlScript('http://x/')), $user);
 
 		self::assertSame($user, $this->readPrivate($factory, TemplateFactoryDefaultResolver::KEY_USER));
@@ -208,6 +236,17 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 		$property->setAccessible(true);
 
 		return $property->getValue($factory);
+	}
+
+	private function user(): User
+	{
+		return new class extends User {
+
+			public function __construct()
+			{
+			}
+
+		};
 	}
 
 	private function factory(): TemplateFactory
