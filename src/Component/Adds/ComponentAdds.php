@@ -4,9 +4,12 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use Nette\Application\IPresenter;
 use Nette\Application\UI\Component as ApplicationComponent;
+use Nette\ComponentModel\Component as ModelComponent;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container as FormsContainer;
+use Nette\Forms\Control as FormsControl;
+use Nette\Forms\Form as FormsForm;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
@@ -29,6 +32,7 @@ use PHPStan\Type\ObjectWithoutClassType;
 use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeUtils;
 use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionType;
@@ -2759,9 +2763,13 @@ final class ComponentAdds implements ChildAdds
 	/**
 	 * @param list<string> $origin
 	 */
-	private function readsChild(array $origin, ?string $owner, bool $ofForm = false): bool
+	private function readsChild(array $origin, ?string $owner, bool $ofForm = false, bool $parents = true): bool
 	{
 		$kind = $origin[0] ?? '';
+		if (($kind === 'prop' || $kind === 'property') && strtolower($origin[1] ?? '') === 'parent') {
+			return $parents && $this->parentIsFormPart($kind === 'prop' ? array_slice($origin, 2) : ['this'], $owner);
+		}
+
 		if ($kind === 'child') {
 			return !$ofForm || $this->childOfForm($origin[1] ?? '', $owner);
 		}
@@ -2792,13 +2800,49 @@ final class ComponentAdds implements ChildAdds
 			return $this->isContainer(array_slice($origin, 2), $owner, $ofForm);
 		}
 
+		if ($method === 'getparent') {
+			return $parents && $this->parentIsFormPart(array_slice($origin, 2), $owner);
+		}
+
 		// A fluent call keeps the child it is called on only where the method returns `$this` on every return (ruling
 		// 2026-11-26); a nullsafe call gives that child or null, which is no component.
 		$receiver = array_slice($origin, 2);
 
 		return $receiver !== []
-			&& $this->readsChild($receiver, $owner, $ofForm)
+			&& $this->readsChild($receiver, $owner, $ofForm, $parents)
 			&& $this->returnsThis($receiver, $origin[1] ?? '', $owner);
+	}
+
+	// The parent of a form part is a form container, never an application component (ruling 2026-11-26): of a form
+	// control, of a child read from a form container, and of a form container that cannot be a form. A form part that is
+	// itself a parent may be the form, whose parent is an application component.
+
+	/**
+	 * @param list<string> $receiver
+	 */
+	private function parentIsFormPart(array $receiver, ?string $owner): bool
+	{
+		if ($receiver === []) {
+			return false;
+		}
+
+		if ($this->readsChild($receiver, $owner, true, false)) {
+			return true;
+		}
+
+		$type = $this->typeOfOrigin($receiver, $owner, 0);
+		if ($type === null || $type instanceof MixedType) {
+			return false;
+		}
+
+		$type = TypeCombinator::removeNull($type);
+		if ((new ObjectType(FormsControl::class))->isSuperTypeOf($type)->yes()) {
+			return (new ObjectType(ApplicationComponent::class))->isSuperTypeOf($type)->no()
+				&& (new ObjectType(FormsContainer::class))->isSuperTypeOf($type)->no();
+		}
+
+		return (new ObjectType(FormsContainer::class))->isSuperTypeOf($type)->yes()
+			&& (new ObjectType(FormsForm::class))->isSuperTypeOf($type)->no();
 	}
 
 	// Whether the container a child path of `$this` reads its last name from is a form container: `$this` for one name,
@@ -3422,7 +3466,7 @@ final class ComponentAdds implements ChildAdds
 			return null;
 		}
 
-		$classes = $receiver->getObjectClassNames();
+		$classes = TypeCombinator::removeNull($receiver)->getObjectClassNames();
 		if ($classes === []) {
 			return new MixedType(self::isData($receiver));
 		}
@@ -3450,6 +3494,16 @@ final class ComponentAdds implements ChildAdds
 
 	private function returnType(ClassReflection $class, string $method): Type
 	{
+		$at = strpos($method, ComponentAdd::LOOKUP_SEPARATOR);
+		if ($at !== false) {
+			$looked = substr($method, $at + 1);
+			if ($class->is(ModelComponent::class) && $this->reflectionProvider->hasClass($looked)) {
+				return new ObjectType($looked);
+			}
+
+			$method = substr($method, 0, $at);
+		}
+
 		if (NetteDataGetters::returnsData($class, $method)) {
 			return new MixedType(true);
 		}
@@ -3458,7 +3512,9 @@ final class ComponentAdds implements ChildAdds
 			return new MixedType();
 		}
 
-		$type = $class->getMethod($method, new OutOfClassScope())->getVariants()[0]->getReturnType();
+		$type = TypeUtils::resolveLateResolvableTypes(
+			$class->getMethod($method, new OutOfClassScope())->getVariants()[0]->getReturnType(),
+		);
 
 		return $type instanceof StaticType ? new ObjectType($class->getName()) : $type;
 	}

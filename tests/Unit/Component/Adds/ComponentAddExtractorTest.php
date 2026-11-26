@@ -129,6 +129,37 @@ PHP;
 		);
 	}
 
+	// `lookup(X::class)` keeps the class it looks up in the call's name, a lookup of anything else does not.
+	public function testALookupOfALiteralClassKeepsTheClass(): void
+	{
+		$code = <<<'PHP'
+<?php
+
+class A
+{
+
+	public function m(Nette\Forms\Controls\SubmitButton $button, string $type): void
+	{
+		v($button->lookup(Nette\Forms\Container::class));
+		v($button->lookup(type: Nette\Forms\Container::class, throw: false));
+		v($button->lookup($type));
+		v($button->lookup(static::class));
+		v($button?->lookup(Nette\Forms\Form::class));
+	}
+
+}
+PHP;
+		$button = ['type', 'Nette\\Forms\\Controls\\SubmitButton'];
+		self::assertSame(
+			[
+				['A', 'm', [['call', 'lookup:Nette\\Forms\\Container', ...$button]], 0],
+				['A', 'm', [['call', 'lookup', ...$button]], 0],
+				['A', 'm', [['call', 'lookup:Nette\\Forms\\Form', ...$button]], 0],
+			],
+			self::hands($code),
+		);
+	}
+
 	// A written value that cannot be a component adds nothing (ComponentAddsRuntimeParityTest): a closure, an array, a
 	// literal, an operator's result, a variable only ever assigned one, a scalar parameter; a `new` keeps its classes for
 	// the judgement, anything else stays. A destructuring target and a list whose second value is no string are no

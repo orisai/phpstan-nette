@@ -402,8 +402,9 @@ PHP;
 	}
 
 	// A call of a value hands only its arguments, each judged by its own type whatever the callable's declared signature:
-	// a form container and a form control are classes no presenter can be, while the parent of a form control is the
-	// `IContainer` `getParent()` declares, which a presenter can be. Both tiers.
+	// a form container and a form control are classes no presenter can be, and the parent of a form control is a form
+	// container (ruling 2026-11-26), while the parent of a form is the `IContainer` `getParent()` declares, which a
+	// presenter can be. Both tiers.
 	public function testACallOfACallableHandsItsArgumentsByTheirTypes(): void
 	{
 		$this->project->write('src/autoload.php', <<<'PHP'
@@ -454,10 +455,121 @@ PHP;
 		$possibly = "CallbackPresenter.php:8 Component 'outside' may not exist on CallbackPresenter. | The container may"
 			. ' hold children the analysis does not name: CallbackHolder::hand() hands it to a call the analysis cannot'
 			. " resolve, which the analysis does not read. Check isset(\$container['outside']) before reading it.";
-		foreach ([['$container, $button', $certain], ['$container, $parent', $possibly]] as [$arguments, $expected]) {
+		$cases = [
+			['$container, $button', $certain],
+			['$container, $parent', $certain],
+			['$container, $button->getForm()->getParent()', $possibly],
+		];
+		foreach ($cases as [$arguments, $expected]) {
 			$this->project->write('src/CallbackHolder.php', $holder($arguments));
 			foreach ([[], [$this->project->path('src/CallbackPresenter.php')]] as $only) {
 				self::assertSame([$expected], $this->findings($only), $arguments);
+			}
+		}
+	}
+
+	// The parent of a form control, of a child of a form container and of a form container that cannot be a form is a
+	// form container (ruling 2026-11-26), as is what lookup() of a form container class finds; the parent of a form, of
+	// a container that may be a form and of a value only typed as the Control interface may be a presenter. Both tiers.
+	public function testTheParentOfAFormPartIsAFormPart(): void
+	{
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/ParentPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ParentPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['outside']->getName();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/RowContainer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+class RowContainer extends Nette\Forms\Container
+{
+
+}
+
+PHP);
+		$this->project->write('src/ControlPart.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+interface ControlPart extends Nette\Forms\Control, Nette\ComponentModel\IComponent
+{
+
+}
+
+PHP);
+		$holder = static fn (string $hand): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class ParentHolder extends Nette\\Application\\UI\\Control
+{
+
+	protected function createComponentForm(): Nette\\Application\\UI\\Form
+	{
+		\$form = new Nette\\Application\\UI\\Form();
+		\$form->addText('x');
+
+		return \$form;
+	}
+
+	public function hand(
+		Nette\\Forms\\Controls\\SubmitButton \$button,
+		ControlPart \$control,
+		Nette\\Application\\UI\\Form \$form,
+		Nette\\Forms\\Container \$container,
+		RowContainer \$row
+	): void
+	{
+		\$parent = $hand;
+		assert(\$parent !== null);
+		(new Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet())->setValue(\$parent);
+	}
+
+}
+
+PHP;
+		$certain = "ParentPresenter.php:8 Component 'outside' does not exist on ParentPresenter. | No path holds it here,"
+			. ' and ParentPresenter declares no createComponentOutside().';
+		$possibly = "ParentPresenter.php:8 Component 'outside' may not exist on ParentPresenter. | The container may hold"
+			. ' children the analysis does not name: ParentHolder::hand() hands it to'
+			. ' Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet::setValue(), which the analysis does not read.'
+			. " Check isset(\$container['outside']) before reading it.";
+		$hands = [
+			['$button->getParent()', $certain],
+			['$button->parent', $certain],
+			['$button->getParent()->getParent()', $possibly],
+			['$button->parent->parent', $possibly],
+			['$this[\'form\'][\'x\']->getParent()', $certain],
+			['$row->getParent()', $certain],
+			['$button->lookup(RowContainer::class)', $certain],
+			['$button->lookup(Nette\\Forms\\Container::class)', $certain],
+			['$control->getParent()', $possibly],
+			['$form->getParent()', $possibly],
+			['$container->getParent()', $possibly],
+			['$button->getForm()->getParent()', $possibly],
+			['$button->lookup(Nette\\Application\\UI\\Presenter::class)', $possibly],
+		];
+		foreach ($hands as [$hand, $expected]) {
+			$this->project->write('src/ParentHolder.php', $holder($hand));
+			foreach ([[], [$this->project->path('src/ParentPresenter.php')]] as $only) {
+				self::assertSame([$expected], $this->findings($only), $hand . ' ' . ($only === [] ? 'all' : 'one'));
 			}
 		}
 	}

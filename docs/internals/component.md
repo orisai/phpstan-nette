@@ -516,7 +516,19 @@ both tiers). The trade-off: an untyped parameter of a
    included) and a form control are classes, and no class is both one of them and an application component, so a
    handed value or receiver PHPStan or the syntax types as one relates to no presenter or control in either tier
    (`ComponentAddsReasonsSpawnTest::testACallOfACallableHandsItsArgumentsByTheirTypes`); a value typed as the
-   interface `Nette\Forms\Control` does relate, since such an application component may implement it.
+   interface `Nette\Forms\Control` does relate, since such an application component may implement it. The parent of a
+   form part is marked the same way (ruling 2026-11-26, `ComponentAdds::parentIsFormPart()`): `getParent()` or the
+   magic `->parent` on a
+   receiver whose declared type is a form control that can be neither an application component nor a form container
+   (every `BaseControl` subclass; the `Control` interface alone does not qualify), on a child read from a form container,
+   and on a form container that cannot be a form (`Nette\Forms\Form` is no supertype of it; `Nette\Forms\Container`
+   itself, `Form` and `UI\Form` do not qualify); the parent of a parent is not marked, as the first may be the form.
+   `lookup(X::class)` with a literal class keeps the class in the call's
+   origin (`lookup:X`, `ComponentAdd::LOOKUP_SEPARATOR`) and is typed as X where the receiver is a
+   `Nette\ComponentModel\Component`, whose `lookup()` is final and gives an instance of its argument; any other argument
+   keeps the declared type. A chained call on a nullable declared return (`$button->getForm()->getParent()`, a
+   conditional return type included) is typed by the classes of the non-null part
+   (`ComponentAddsReasonsSpawnTest::testTheParentOfAFormPartIsAFormPart`, both tiers).
 9. A call of a value (`$callback($replicator, $parent)`, a `callable` or `Closure` parameter, a captured variable)
    contributes one hand fact per argument that may be an object and nothing else: the callable itself is not handed.
    Each argument is judged by its own type, as for any call the analysis cannot resolve; a declared signature
