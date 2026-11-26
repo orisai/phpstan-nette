@@ -44,6 +44,7 @@ services:
 			pairing: @latteFormsPairing
 			suitability: @latteFormsMacroSuitability
 			universe: @latteUniverse
+			adds: @orisai.nette.component.collectedAdds
 		tags: [phpstan.rules.rule]
 
 	# Analysis-time typing over the same join: {form x} becomes the paired FormShapeType, control

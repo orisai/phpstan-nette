@@ -136,6 +136,13 @@ services:
 		tags:
 			- phpstan.collector
 
+	orisai.nette.component.collectedAdds:
+		class: OriPhpstan\Nette\Component\Adds\CollectedComponentAdds
+		arguments:
+			adds: @orisai.nette.component.adds
+			index: @orisai.nette.component.addIndex
+		autowired: false
+
 	orisai.nette.component.adds:
 		class: OriPhpstan\Nette\Component\Adds\ComponentAdds
 		arguments:

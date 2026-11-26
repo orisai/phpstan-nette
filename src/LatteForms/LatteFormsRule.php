@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use OriPhpstan\Nette\Component\Tree\CollectedChildAdds;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -75,12 +76,15 @@ final class LatteFormsRule implements Rule
 
 	private bool $enabled;
 
+	private CollectedChildAdds $adds;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		FormMacroCollector $collector,
 		FormPairing $pairing,
 		MacroSuitability $suitability,
-		LatteUniverse $universe
+		LatteUniverse $universe,
+		CollectedChildAdds $adds
 	)
 	{
 		$guard->validate();
@@ -88,6 +92,7 @@ final class LatteFormsRule implements Rule
 		$this->pairing = $pairing;
 		$this->suitability = $suitability;
 		$this->universe = $universe;
+		$this->adds = $adds;
 		$this->enabled = $guard->isBridgeEnabled() && $guard->isLatteDiscoveryEnabled();
 	}
 
@@ -111,6 +116,18 @@ final class LatteFormsRule implements Rule
 		$scope->trackValueDependency(RerunValueExtension::class, self::class);
 
 		$this->pairing->bindScope($scope);
+
+		$adds = null;
+		$outside = function (ResolvedForm $form, string $name) use (&$adds, $node): bool {
+			$adds ??= $this->adds->of($node);
+			$class = $form->getShape()->getClassName();
+
+			return $class === null || $adds->reasons(
+				$form->getRendererClass(),
+				$form->getFormName() . '-' . $name,
+				[$class],
+			) !== [];
+		};
 
 		$errors = [];
 		foreach ($this->analysedTemplates($node) as $relPath) {
@@ -160,7 +177,7 @@ final class LatteFormsRule implements Rule
 
 					$containerPath = $reference->getContainerPath();
 
-					$absentFrom = $this->absentFrom($forms, $containerPath, $name);
+					$absentFrom = $this->absentFrom($forms, $containerPath, $name, $outside);
 					if ($absentFrom !== []) {
 						$errors[] = RuleErrorBuilder::message(sprintf(
 							"Control '%s' does not exist on form '%s' (%s).",
@@ -209,9 +226,10 @@ final class LatteFormsRule implements Rule
 	/**
 	 * @param list<ResolvedForm> $forms
 	 * @param list<string> $containerPath
+	 * @param callable(ResolvedForm, string): bool $outside whether first-party code may add the name to the form
 	 * @return list<string>
 	 */
-	private function absentFrom(array $forms, array $containerPath, string $name): array
+	private function absentFrom(array $forms, array $containerPath, string $name, callable $outside): array
 	{
 		$renderers = [];
 		foreach ($forms as $form) {
@@ -221,7 +239,10 @@ final class LatteFormsRule implements Rule
 				return [];
 			}
 
-			if ($verdict === ResolvedForm::LOOKUP_UNRESOLVED) {
+			if (
+				$verdict === ResolvedForm::LOOKUP_UNRESOLVED
+				&& ($containerPath !== [] || !$form->unresolvedOnlyOutside($name) || $outside($form, $name))
+			) {
 				return [];
 			}
 

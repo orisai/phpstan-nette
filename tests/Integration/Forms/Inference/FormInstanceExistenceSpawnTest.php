@@ -64,6 +64,11 @@ final class ReaderPresenter extends Nette\Application\UI\Presenter
 		$this['form']['written']->getName();
 	}
 
+	public function renderDefault(): void
+	{
+		$this->getTemplate()->setFile(__DIR__ . '/reader.latte');
+	}
+
 	public function handleLate(): void
 	{
 		$this['form']->addText('late');
@@ -167,8 +172,8 @@ PHP);
 				$certain('ReaderPresenter.php', 25, 'other'),
 				$certain('ReaderPresenter.php', 26, 'street'),
 				$possibly(27, 'written', 'ReaderPresenter::handleWrite() adds it'),
-				$certain('ReaderPresenter.php', 48, 'nope'),
-				$possibly(49, 'filled', 'ReaderPresenter::fill() adds it'),
+				$certain('ReaderPresenter.php', 53, 'nope'),
+				$possibly(54, 'filled', 'ReaderPresenter::fill() adds it'),
 			],
 			$this->findings([]),
 		);
@@ -184,10 +189,33 @@ PHP);
 				$possibly(25, 'other', 'OtherPresenter::handleOther() adds it'),
 				$certain('ReaderPresenter.php', 26, 'street'),
 				$possibly(27, 'written', 'ReaderPresenter::handleWrite() adds it'),
-				$certain('ReaderPresenter.php', 48, 'nope'),
-				$possibly(49, 'filled', 'ReaderPresenter::fill() adds it'),
+				$certain('ReaderPresenter.php', 53, 'nope'),
+				$possibly(54, 'filled', 'ReaderPresenter::fill() adds it'),
 			],
 			$this->findings([$this->project->path('src/ReaderPresenter.php')]),
+		);
+	}
+
+	// `{input x}` in `{form form}` of a renderer is judged by what may be added to that renderer's form.
+	public function testATemplateReadIsJudgedByWhatMayReachTheRenderersForm(): void
+	{
+		$this->project->write(
+			'src/reader.latte',
+			"{form form}\n{input a}\n{input nope}\n{input filled}\n{input written}\n{input other}\n{/form}\n",
+		);
+		$findings = [];
+		foreach ($this->findings([], true) as $finding) {
+			if (strpos($finding, 'reader.latte') === 0) {
+				$findings[] = $finding;
+			}
+		}
+
+		self::assertSame(
+			[
+				"reader.latte:3 Control 'nope' does not exist on form 'form' (ReaderPresenter).",
+				"reader.latte:6 Control 'other' does not exist on form 'form' (ReaderPresenter).",
+			],
+			$findings,
 		);
 	}
 
@@ -195,16 +223,24 @@ PHP);
 	 * @param list<string> $only
 	 * @return list<string>
 	 */
-	private function findings(array $only): array
+	private function findings(array $only, bool $latte = false): array
 	{
+		$latteParameters = $latte
+			? [
+				'enabled' => true,
+				'discovery' => ['enabled' => true, 'storePath' => $this->project->path('discovery')],
+				'firstPartyPaths' => [$this->project->path('src')],
+			]
+			: [];
 		$result = $this->project->analyse(
 			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'fileExtensions' => $latte ? ['php', 'latte'] : ['php'],
 				'bootstrapFiles' => [
 					dirname(__DIR__, 4) . '/tests/autoload.php',
 					$this->project->path('src/autoload.php'),
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
-				'orisai' => ['nette' => ['packageType' => 'project']],
+				'orisai' => ['nette' => ['packageType' => 'project'] + ($latte ? ['latte' => $latteParameters] : [])],
 			],
 			['src'],
 			[],
@@ -213,7 +249,10 @@ PHP);
 		self::assertSame([], $result['errors'], $result['stderr']);
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			if (strpos((string) $message['identifier'], 'orisai.nette.component.') === 0) {
+			if (strpos((string) $message['identifier'], 'orisai.nette.latteForms.') === 0) {
+				$findings[] = str_replace($this->project->path('src') . '/', '', $message['file']) . ':'
+					. $message['line'] . ' ' . $message['message'];
+			} elseif (strpos((string) $message['identifier'], 'orisai.nette.component.') === 0) {
 				$findings[] = str_replace($this->project->path('src') . '/', '', $message['file']) . ':'
 					. $message['line'] . ' ' . $message['message'] . ' | '
 					. $this->project->tipOf($message['file'], $message['line'], $message['message']);

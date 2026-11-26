@@ -190,6 +190,28 @@ final class ResolvedForm
 			: self::LOOKUP_UNRESOLVED;
 	}
 
+	// Whether a name the form itself lacks (no container path) is unresolved only because code outside the form's
+	// builder may mutate it: the adds of first-party code to the renderer's form decide.
+	public function unresolvedOnlyOutside(string $name): bool
+	{
+		return ComponentPath::split($name) === [$name]
+			&& !self::has($this->shape, $name)
+			&& $this->openOnlyOutside($this->shape, $this->rendererClass, $this->formName);
+	}
+
+	private function openOnlyOutside(FormShape $shape, ?string $ownerClass, string $componentName): bool
+	{
+		$reasons = [...$shape->getUnknown()->getReasons(), ...$shape->getUnknown()->getNameReasons()];
+		foreach ($reasons as $reason) {
+			if ($reason !== UnknownReason::EXTERNAL_MUTATION_UNMODELLED) {
+				return false;
+			}
+		}
+
+		return ($reasons !== [] || ($this->externallyMutated)($ownerClass, $componentName))
+			&& ($shape->getSlots() !== [] || $shape->getContainers() !== [] || $shape->getReplicators() !== []);
+	}
+
 	// WHAT the reference names, for the consumer that asks whether the macro fits the component
 	// rather than whether the component exists. Null whenever that question has no definite answer:
 	// an unresolvable hop, a name the shape does not list (which is lookup()'s question, not this
