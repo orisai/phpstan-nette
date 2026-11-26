@@ -316,7 +316,8 @@ The owner's answers to the forms decisions of the version review round, all of 2
 The owner's answers of 2026-11-22:
 
 - **A write that widens a read is reported where it is written**, even when harmless at the time: the inconsistency
-  is a case and the finding points at what widens the type. `writeWiderThanRead` stays on by default, and a value of
+  is a case and the finding points at what widens the type. Confirmed on an `int` written by `setDefaults()` into a text control
+  (2026-11-26, owner: "It likely works, but I'd still report it because it indicates field lacks validation."). `writeWiderThanRead` stays on by default, and a value of
   unknown type a tracked `setDefaults()` writes is the possible variant.
 - **`getValues()` in `onValidate` stays a possible warning** even with no rule that can fail: an early warning.
 - **A handler registered for both `onSuccess` and `onError` stays "possibly"**, and the tip names where the

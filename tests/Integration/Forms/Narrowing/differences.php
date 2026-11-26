@@ -243,6 +243,11 @@ return array (
     0 => 'possible where the trace does not know: a handler appended to a form handed to another component: open, registered outside a factory',
     1 => '+ Form component \'nope\' may not exist.',
   ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamDefaults.php:29' => 
+  array (
+    0 => 'proven by the trace: a public method given the form its class\'s calls hand it writes an int into a text control',
+    1 => '+ Form field \'house_number\' (TextInput) reads int back as written, which its read type does not allow.',
+  ),
   'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:113' => 
   array (
     0 => 'proven by the trace: a private method handed the form by a call on $this reads a name it may have unset',
@@ -252,6 +257,16 @@ return array (
   array (
     0 => 'proven by the trace: a private method handed the form by a call on $this reads a name the method it calls adds on some paths only',
     1 => '+ Form component \'early\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:148' => 
+  array (
+    0 => 'proven by the trace: a public method given the form its class\'s calls hand it, open for other classes\' calls, reads a name it does not hold',
+    1 => '+ Form component \'unknown\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:49' => 
+  array (
+    0 => 'proven by the trace: a protected method given the form its class\'s calls hand it, open for other classes\' calls, reads a name it does not hold',
+    1 => '+ Form component \'unknown\' may not exist.',
   ),
   'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:82' => 
   array (
@@ -488,17 +503,17 @@ return array (
     0 => 'narrower: the handler\'s form built by a static factory has its full shape',
     1 => 'Nette\\ComponentModel\\IComponent -> SubmitButton',
   ),
-  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:145:offset:3743-3759' => 
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:145:offset:3786-3802' => 
   array (
     0 => 'narrower: the container holds the child a private method writes into it',
     1 => '~Doubles\\Forms\\Form\\FormContainer{citizenship: string} -> ~Doubles\\Forms\\Form\\FormContainer{citizenship: string, nickname?: string+validated(string)}',
   ),
-  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:56:offset:1944-1960' => 
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:56:offset:1987-2003' => 
   array (
     0 => 'narrower: the container holds the child a private method writes into it',
     1 => '~Doubles\\Forms\\Form\\FormContainer{citizenship: string} -> ~Doubles\\Forms\\Form\\FormContainer{citizenship: string, nickname?: string+validated(string)}',
   ),
-  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:56:offset:1944-1972' => 
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:56:offset:1987-2015' => 
   array (
     0 => 'narrower: the child a private method writes',
     1 => '*ERROR* -> TextInput',

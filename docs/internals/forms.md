@@ -2240,11 +2240,13 @@ two.
   method that is not private reaching the call through private callers, after the constructor, `FormsTraceHooks`
   probing the call) with what may be added to it until that method ends, each possibly there
   (`FormShape::withLaterAdds()`: what the form held at the call keeps its presence, so a removal after the call does not
-  weaken it), joined over the calls. A method that is not private, or one named as a callable or reached only through
-  one, may also be called by code the trace does not read: it has no traced answer and keeps the old engine's (the join
-  with an open form the first version gave it made every name of a public helper possible, a regression on a consumer
-  application; whether its known callers' join or an open form is right is the owner's decision, follow-ups.md). The
-  method's own adds are not in the answer at the read; the read's code proves them (`ReadPoint`, below).
+  weaken it), joined over the calls. A method that is not private may also be called by other classes, whose forms the
+  trace does not read: it is given the same join over its own class's calls, opened (`UNRESOLVED_ORIGIN`) for names it
+  does not hold while what every known call hands it stays as certain as it is (the first version joined it with an
+  open form, which made every name of a public helper possible, a regression on a consumer application; follow-ups.md
+  names the alternative for the owner). One named as a callable, or reached only through one, has no traced answer and
+  keeps the old engine's. The method's own adds are not in the answer at the read; the read's code proves them
+  (`ReadPoint`, below).
 - **The domain.** `FormsTraceHooks` runs over the component tree's hooks (`NetteTracing\ComponentTree\
   ComponentTreeTraceHooks`): the tree adds, removes and reads the children; the domain state (`FormsTraceState`) carries
   the tree and, by the tree's identities, a `FieldRecord` per control and container. Before a call, a method call on a
@@ -2281,17 +2283,17 @@ two.
   unread code or a child whose object the trace does not know).
 
 The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
-`DumpType` and inference fixtures, 406 sites) classifies each site by the answer a read takes: 110 take the traced
-shape, 215 are equal (the indexed shape stays), 77 stay on the indexed shape because the trace is not more precise, 4
+`DumpType` and inference fixtures, 416 sites) classifies each site by the answer a read takes: 119 take the traced
+shape, 215 are equal (the indexed shape stays), 78 stay on the indexed shape because the trace is not more precise, 4
 take the opened join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause:
 
 | class | sites | examples |
 |---|---:|---|
-| traced does not know | 39 | event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 9), adds from outside the builder (a signal handler adding to the form, unreadable or unfollowed code, 9), validation scopes not projected (5), abstract owners (4), row factories that are no closure (4), forms in properties of the traced object (3), a local written by reference (1), an owner that is no container (1), a method that is not private keeping the old engine's answer (1), a row factory handing the row to a method of the owner (1), a cause not established (1) |
+| traced does not know | 38 | event handlers adding later (`MCallbackInvocationTiming`, `MEventStoredCallbackSpellings`, 9), adds from outside the builder (a signal handler adding to the form, unreadable or unfollowed code, 9), validation scopes not projected (5), abstract owners (4), row factories that are no closure (4), forms in properties of the traced object (3), a local written by reference (1), an owner that is no container (1), a row factory handing the row to a method of the owner (1), a cause not established (1) |
 | both open, another reason | 30 | a replicator's own children, a child that is no form, a row factory neither resolves |
-| traced less precise | 7 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal, a replicator's own children handed to unread code |
+| traced less precise | 8 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal (2), a replicator's own children handed to unread code |
 | traced more precise, kept | 3 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them |
-| old wrong | 2 | `setRequired()` inside a condition taken as required; a method handed different forms by its calls claims every name of every call |
+| old wrong | 3 | `setRequired()` inside a condition taken as required; a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it |
 
 The user-visible changes are pinned by `FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`): every form read of
 the Forms fixtures (`$form['x']`, `getComponent()`, `offsetGet()`, `getValues()` and its siblings, a method's form

@@ -12,7 +12,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 // and reads nothing, and an add the method itself certainly made before a read - in a statement of its own, in every
 // arm of an if/else or in a private method it calls - proves the name whatever the form held at the call. A read before
 // the add, after an add in one branch only and after an unset of the name stays possible. A method that is not private
-// keeps the old engine's answer.
+// is given what its class's calls hand it, open for names they do not hold.
 final class HelperParamOwnAdds extends Control
 {
 

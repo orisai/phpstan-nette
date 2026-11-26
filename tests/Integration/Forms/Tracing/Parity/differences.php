@@ -190,8 +190,8 @@ return array (
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:47:handler#0:exposed' => 
   array (
-    0 => 'traced does not know: a method that is not private may be called by code the analysis does not read; it keeps the old engine\'s answer until the owner decides between the join of its known callers and an open form',
-    1 => 'new-none',
+    0 => 'old wrong: a method that is not private may be called by other classes with forms the trace does not read; the old engine closes the form its class\'s calls hand it',
+    1 => 'open-new:unresolved_origin',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:12:builder:createComponentForm' => 
   array (
@@ -392,6 +392,11 @@ return array (
   array (
     0 => 'traced does not know: a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present',
     1 => 'name-old-only:late',
+  ),
+  'Unit/Forms/Inference/Fixtures/Rule/HelperParamDefaults.php:16:builder:createComponentForm' => 
+  array (
+    0 => 'traced less precise: a written value that is no literal is typed as anything a text control accepts (no scope)',
+    1 => 'address/house_number:value:string->bool|float|int|string|Stringable',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => 
   array (

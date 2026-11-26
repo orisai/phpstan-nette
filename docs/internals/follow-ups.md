@@ -79,34 +79,31 @@ The allowed directions and the rules pinning them are in the [architecture overv
     reasons, the same boundary the shape store has elsewhere;
   - a closed indexed shape keeps its answer without a trace, so where the old engine closes a shape wrongly the trace no
     longer corrects it (no parity site does today);
-  - the sites the trace does not know (parity, 39 of 406 after 8g's first groups and the regression fixes of the
+  - the sites the trace does not know (parity, 38 of 416 after 8g's first groups and the regression fixes of the
     helper-method round, 47 before): event handlers adding a
     child later (9: `MCallbackInvocationTiming` unknown timing, `MEventStoredCallbackSpellings`, a deferred stored
     callback), adds from outside the builder (9: another method of the owner adding to the form —
     `MExternalMutationInHandlerValues`, `HandlerContextExistence` —, unreadable or unfollowed callees), validation
     scopes recorded but not projected into `ScopedSubmitter`s (5), abstract owners (4), row factories that are no
     closure (4: `new` of a replicator with its factory, a third-party multiplier method), forms held in a property of the
-    traced object (3), a local a function writes by reference (1, deliberate), an owner that is no container (1), a
-    method that is not private (1, kept on the old engine until the owner decides, below), a row factory handing the row
-    to a method of the owner (1: the row is traced without the owner, `$this->addLanguageInputs($row)` is an unfollowed
-    call there), one cause not established (1). Names held in locals (8) and private methods handed the form by calls on
-    `$this` (3) are known now;
-  - **decision for the owner: the form of a method that is not private.** The helper-method round joined such a method's
-    form with an open one, since code the trace does not read may call it; on a consumer application that made
+    traced object (3), a local a function writes by reference (1, deliberate), an owner that is no container (1), a row
+    factory handing the row to a method of the owner (1: the row is traced without the owner,
+    `$this->addLanguageInputs($row)` is an unfollowed call there), one cause not established (1). Names held in locals
+    (8) and methods handed the form by calls on `$this` (3) are known now;
+  - **decision for the owner: the form of a method that is not private.** The helper-method round first joined such a
+    method's form with an open one, since code the trace does not read may call it; on a consumer application that made
     `public function disableInputs(ApplicationForm $form) { if (…) { $form['personal']['citizenship']->setDisabled(true); } }`,
     called only by the same class's builder after `$form->addContainer('personal')`, report "Form component 'personal'
-    may not exist." It keeps the old engine's answer now (none there, so nothing is reported; nor is a write of an
-    `int` the builder's form widens to through `setDefaults()` in the public `loadDefaultValues($form)` of the same
-    class). The options: (A) the join of the forms its known first-party callers hand it, open only where a caller may
-    be unknown — in a library (`PackageType`) any public or protected method, in a project only a method some code the
-    trace does not read may reach (named as a callable, called dynamically); the callers in other classes need a
-    project-wide call index (the components' outside-add facts record calls handing an object with the callee's name,
-    but they are judged at the end of the run, not available to a worker typing a read, and an answer depending on every
-    file is not covered by the shape store's per-file dependencies), so a cheap version takes the same class's calls
-    only and is unsound where another class calls the method; (B) an open form, the round's first version: every
-    unguarded read in a public helper is possible. With (A) restricted to the class, the example reports nothing and
-    `loadDefaultValues()` reports the `int` written to `house_number` (`writeWiderThanRead`); with (B) the example
-    reports `personal` as possibly missing;
+    may not exist." Built now (A): the join of what its own class's calls hand it, opened for names they do not hold,
+    keeping what every known call hands it certain — the example reports nothing, a read of a name no known call holds
+    is possible, and the public `loadDefaultValues($form)` of the same class reports the `int` it writes into the text
+    control `house_number` (`writeWiderThanRead`, kept by the owner). The trade-off: another class calling the method
+    with a form lacking a name the known calls hold gets no finding there. The alternative (B): the round's first
+    version, an open join, every unguarded read in a public helper possible (the example reports `personal`). A third,
+    (A) with the callers in other classes, needs a project-wide call index: the components' outside-add facts record
+    calls handing an object with the callee's name, but they are judged at the end of the run, not available to a
+    worker typing a read, and an answer depending on every file is not covered by the shape store's per-file
+    dependencies;
   - foreach over a literal array adding each element (`foreach (['a', 'b'] as $n) { $form->addText($n); }`) holds each
     name on some paths only, as the old engine's open shape did not claim either; unrolling a loop over an array literal
     of a few elements without `break`/`continue` would make each certain;
@@ -165,8 +162,8 @@ The allowed directions and the rules pinning them are in the [architecture overv
 - **Dynamic forms: specific names and processors** (owner's direction 2026-11-22, refined 2026-11-23; pinned by
   `InferenceDynamicFormSnapshotTest`):
   - An unguarded literal name on an open shape is `possiblyNoSuchComponent` in the builder, its handlers and other
-    methods, a private helper handed the form by a call on `$this` included (`$this->process($form)` in
-    `DynamicForm::processBuilt()`); a helper that is not private keeps the old engine's answer (above).
+    methods, a helper handed the form by a call on `$this` included (`$this->process($form)` in
+    `DynamicForm::processBuilt()`).
   - Certain findings on a component read the guard pins as complete although code may have run in between:
     `MCallbackInvocationTiming` (`viaLater`, a callback proven to run later is left out of the shape) and
     `MEventStoredCallbackSpellings` (`viaHandler`, added by an event handler) are certain in another method of the
