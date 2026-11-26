@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Support\PackageType;
 use OriPhpstan\Nette\Support\ProjectInstalledVersions;
 use OriPhpstan\Nette\Support\TestCode;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\NoConfiguredCalls;
 use function sys_get_temp_dir;
 use function uniqid;
 
@@ -80,7 +81,12 @@ final class TestCodeTest extends BaseTestCase
 	{
 		$file = $this->dir . '/tests/Unit/A.php';
 		$packages = ComponentModelPackages::fromInstalledJson($this->dir . '/none.json');
-		$value = fn (TestCode $code): string => (new ComponentAddsValueExtension($packages, $code, $this->dir))
+		$value = fn (TestCode $code): string => (new ComponentAddsValueExtension(
+			$packages,
+			$code,
+			$this->dir,
+			new NoConfiguredCalls(),
+		))
 			->getValue($file);
 
 		$autoload = ['psr-4' => ['Tests\\' => 'tests/']];
@@ -89,7 +95,12 @@ final class TestCodeTest extends BaseTestCase
 		self::assertSame('', $value($this->testCode('project', null, null, ['psr-4' => ['Tests\\' => 'probes/']])));
 		self::assertSame(
 			'tests/Unit/A.php',
-			(new ComponentAddsValueExtension($packages, $this->testCode('project', null, null, []), $this->dir))
+			(new ComponentAddsValueExtension(
+				$packages,
+				$this->testCode('project', null, null, []),
+				$this->dir,
+				new NoConfiguredCalls(),
+			))
 				->keyToResultCache($file),
 		);
 	}

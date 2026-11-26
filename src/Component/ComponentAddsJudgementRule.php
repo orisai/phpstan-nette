@@ -5,7 +5,9 @@ namespace OriPhpstan\Nette\Component;
 use OriPhpstan\Nette\Component\Adds\CollectedAddFacts;
 use OriPhpstan\Nette\Component\Adds\ComponentAddIndex;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
+use OriPhpstan\Nette\Component\Adds\ComponentAddsValueExtension;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
+use OriPhpstan\Nette\Support\ConfiguredCalls;
 use OriPhpstan\Nette\Support\RerunValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -27,17 +29,25 @@ final class ComponentAddsJudgementRule implements Rule
 
 	private ComponentAddIndex $index;
 
+	private ConfiguredCalls $configured;
+
 	/** @var list<PendingJudgement> */
 	private array $judgements;
 
 	/**
 	 * @param list<PendingJudgement> $judgements
 	 */
-	public function __construct(ComponentAdds $adds, ComponentAddIndex $index, array $judgements)
+	public function __construct(
+		ComponentAdds $adds,
+		ComponentAddIndex $index,
+		array $judgements,
+		ConfiguredCalls $configured
+	)
 	{
 		$this->adds = $adds;
 		$this->index = $index;
 		$this->judgements = $judgements;
+		$this->configured = $configured;
 	}
 
 	public function getNodeType(): string
@@ -61,7 +71,9 @@ final class ComponentAddsJudgementRule implements Rule
 			return [];
 		}
 
-		$facts = new CollectedAddFacts($this->index, $node);
+		// The methods a DI configuration calls decide which methods run (Instances::happens()).
+		$scope->trackValueDependency(ComponentAddsValueExtension::class, ComponentAddsValueExtension::CONFIGURED);
+		$facts = new CollectedAddFacts($this->index, $node, true, $this->configured);
 		// What the workers resolved is all in the collected data. A judgement that reflects a class, which PHPStan records
 		// as a dependency of the rule, or reads a file from the index declares first a value no two runs share, so that
 		// PHPStan neither reuses its errors nor evaluates the classes' dependencies to find out.

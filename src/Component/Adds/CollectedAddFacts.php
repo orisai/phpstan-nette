@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use OriPhpstan\Nette\Support\ConfiguredCalls;
 use PHPStan\Node\CollectedDataNode;
 use function array_fill_keys;
 use function in_array;
@@ -67,11 +68,20 @@ final class CollectedAddFacts implements AddFacts
 
 	private bool $judgesInstances;
 
+	private ?ConfiguredCalls $configured;
+
 	// Without $judgesInstances every fact may act on any object (Instances::incomplete()), as the syntactic index judges.
-	public function __construct(ComponentAddIndex $index, CollectedDataNode $node, bool $judgesInstances = true)
+	// A method a DI configuration may call counts as called (ruling of 2026-11-26).
+	public function __construct(
+		ComponentAddIndex $index,
+		CollectedDataNode $node,
+		bool $judgesInstances = true,
+		?ConfiguredCalls $configured = null
+	)
 	{
 		$this->index = $index;
 		$this->judgesInstances = $judgesInstances;
+		$this->configured = $configured;
 		foreach ($node->get(TypedAddsCollector::class) as $file => $data) {
 			if ($data[0] === []) {
 				$this->collected[$file] = ['', [], []];
@@ -280,6 +290,10 @@ final class CollectedAddFacts implements AddFacts
 			foreach ($fileHands as [$caller, $method, $position, $tokens, $onThisCall]) {
 				$hands[$method][] = [$caller, $position, $tokens, $onThisCall];
 			}
+		}
+
+		foreach ($this->configured === null ? [] : $this->configured->methodNames() as $name => $_) {
+			$named[$name] = true;
 		}
 
 		return $this->instances = new Instances(true, $named, $onThis, $markers, $methods, $hands, $visible);
