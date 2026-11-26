@@ -210,6 +210,9 @@ final class ComponentAdds implements ChildAdds
 
 	private ?Instances $instances = null;
 
+	/** @var array<string, list<array{string, ComponentAdd|null}>> */
+	private array $every = [];
+
 	/** @var array<string, list<string>> */
 	private array $rootAncestors = [];
 
@@ -290,6 +293,7 @@ final class ComponentAdds implements ChildAdds
 		$adds->overrides = null;
 		$adds->instances = null;
 		$adds->rootAncestors = [];
+		$adds->every = [];
 
 		return $adds;
 	}
@@ -1118,8 +1122,24 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		$reasons = [];
-		foreach ($this->collect($className, $name, self::MAX_REASONS + 1, $instance) as [$reason]) {
-			$reasons[] = $reason;
+		if ($instance === null) {
+			foreach ($this->collect($className, $name, self::MAX_REASONS + 1, null) as [$reason]) {
+				$reasons[] = $reason;
+			}
+		} else {
+			// Every reason of the class once, then those of the facts that may act on the instance.
+			$all = $this->every[self::key($className, $name)] ??= $this->collect($className, $name, null, null);
+			foreach ($all as [$reason, $add]) {
+				if (
+					!in_array($reason, $reasons, true)
+					&& ($add === null || !$this->actsElsewhere($add, $instance))
+				) {
+					$reasons[] = $reason;
+					if (count($reasons) > self::MAX_REASONS) {
+						break;
+					}
+				}
+			}
 		}
 
 		if ($reasons === ['the class is not known']) {

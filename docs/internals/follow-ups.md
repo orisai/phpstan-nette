@@ -108,7 +108,9 @@ The allowed directions and the rules pinning them are in the [architecture overv
     dependencies;
   - foreach over a literal array adding each element (`foreach (['a', 'b'] as $n) { $form->addText($n); }`) holds each
     name on some paths only, as the old engine's open shape did not claim either; unrolling a loop over an array literal
-    of a few elements without `break`/`continue` would make each certain;
+    of a few elements without `break`/`continue` would make each certain (owner-approved 2026-11-26, not built: the tree
+    resolves the name syntactically from the local's writes, `ComponentTreeModel::literalOf()`, which has no state, so
+    the unrolled iteration's item has to reach it through the path state);
   - the old engine resolves the external mutation of a helper by its method name across classes: a private `fill()` of
     one fixture class opened the handler shape of another class's `fill()` (`UndecidableStaysIComponent`); left to the
     deletion of the old engine (8i);
@@ -122,12 +124,14 @@ The allowed directions and the rules pinning them are in the [architecture overv
   - the in-file walk (reads inside the method building a local form, `ExistenceCheck` EC-21–24, `AliasedFormOpen`) and
     bare receivers (`$owner['form']` of a parameter) are not answered by the trace yet;
   - 8f: presence and existence inside forms on the tree (a name held on some paths only is already
-    `possiblyNoSuchComponent` on a shape, ruling 2026-11-22). Not built: the components' outside adds are facts per
-    class (an add of `x` on any value typed as the class), so taken as they are for a form class every
-    `$form->addText('submit')` of every builder would be an outside add of `submit` to `Nette\Application\UI\Form`
-    and make a closed shape's certain `noSuchComponent` on any `Form` pending; which adds count for a form whose shape
-    the trace knows (adds on objects the trace already followed excluded? only adds on the same component path?) is a
-    decision for the owner;
+    `possiblyNoSuchComponent` on a shape, ruling 2026-11-22). Unblocked, not built: outside adds are judged by instance
+    since the rulings R1–R3 of 2026-11-26 ([component.md](component.md#outside-adds-by-instance)), so a builder's
+    `$form->addText('submit')` on its own `new Form` is no reason for another owner's form; what is left is routing a
+    form read whose form the trace knows (`$this['form']['x']`, a handler's form parameter by its registration, `{input
+    x}`) through `ChildExistence` instead of the shape's existence answer, with `ComponentExistenceRule` no longer
+    skipping a form container reached by a path from `$this` and `FormShapeUnknownAccessRule` standing down there, and a
+    handler's form parameter needing the instances of the forms registering it (per class it would count every
+    builder's adds);
   - 8g: handlers and submission order on the trace, a tested model of `Form::fireEvents()` (callbacks stored on an
     event adding a child later, methods handed the form by a call; until then the old engine's `CALLBACK_TIMING` keeps
     its answer);
@@ -236,6 +240,20 @@ The allowed directions and the rules pinning them are in the [architecture overv
 
 Component types come from the tree (slices T1, T2; [component.md](component.md#component-types-from-the-tree)). Open
 from T2:
+
+- **Outside adds by instance, what is left** (R1–R3 of 2026-11-26, [component.md](component.md#outside-adds-by-instance)):
+  a read through a local holding the child (`$grid = $this['grid']; $grid['x']`) is judged per class; a child whose
+  object the trace does not know keeps the open answer for a nested path; the trace does not enumerate a first-party
+  interface's implementations (the child handed to one is open, R3, and the tip says "handed to code the trace does not
+  read" without the site); the tree's open reasons name no site at all; a handler the DI container registers is not
+  followed and a method called only from a DI configuration counts as not called (no container loader is asked, owner:
+  "These should still be discoverable through DI"); a method called only by dead methods still counts as called (the
+  names are per file, not per caller); an event fired with a component whose handlers only the container registers
+  hands it to nothing; a partial run judges everything per class.
+- **`Packed` serialises a worker's data where a string is not valid UTF-8, which does not survive PHPStan's transport
+  of collected data** (seen when the instance facts first carried string literals of the library's own tests: an
+  `unserialize()` error in the coordinator); the instance facts keep valid UTF-8 names only, the other users of
+  `Packed` are not audited.
 
 - **The tree only narrows, so a Forms answer narrower than the truth would stay.** A factory's returns are joined
   (2026-11-24): `ContainerModel`'s vendor shaping reads every return outside a closure as an arm, `ComponentClassResolver`
