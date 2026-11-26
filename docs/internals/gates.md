@@ -1,0 +1,76 @@
+Maintainer documentation; the user-facing guide is ../README.md.
+
+# Gates
+
+`make gates` runs every check CI would run on the committed state of the code and records the results; `make gates-check`
+says whether a commit has a complete green record. A reviewer checks the record instead of running everything again.
+
+## Use
+
+```sh
+make gates          # run the gates on HEAD and record them (refuses a dirty working tree)
+make gates-check    # is the record of HEAD complete and green? exit 0 only then
+make gates-check REV=<rev>
+make gates-missing  # run only the gates the record of HEAD lacks, failed or that are stale
+```
+
+`make gates` prints one line per gate, `name exit=N duration`, with `(recorded)` for a result the record of the tree
+already has and `(reused from <tree>)` for a result taken from another tree. It runs every gate even after one fails and
+exits non-zero if any failed. `make gates-check` prints per gate `ok`, `FAILED (exit N, <log>)`, `MISSING`,
+`STALE (inputs changed: <what>)` or `DIRTY`, and exits 0 only if every gate is `ok` and, for HEAD, the working tree is
+clean.
+
+A full run takes about 18 minutes: the tests about 2.5 minutes on each PHP 8.4 profile and 4 minutes on each PHP 7.4
+profile. One call stops starting gates when the next one, by its last recorded duration, would end past 540 s
+(`GATES_BUDGET`) and exits 2; `make gates` again continues where it stopped, so a full run is three calls.
+
+A reviewer: `make gates-check`. Exit 0 – nothing to run. Otherwise `make gates-missing` runs what the check named and
+records it next to the rest; `make gates-check` again. To distrust a record and run everything: `make gates REUSE=0`.
+
+## The gates
+
+In order (`tools/gates/config.sh`), each a `make` target with `LOGICAL_CORES=16`, outside a coding agent's environment
+(`CLAUDECODE`, `AI_AGENT` unset):
+
+- `tooling` (`make tests-tooling`, the shell tests of this tooling) and `shellcheck`
+- `cs` and `phpstan` on PHP 8.4, `lint` (`php7.4 -l` over `src/`)
+- `phpstan-<profile>` for `latte2`, `latte2-nette32`, `latte30` on PHP 8.4
+- `tests` and `tests-<profile>` for `latte2`, `latte2-nette32`, `latte30` on PHP 8.4, `php74` and `lowest` on PHP 7.4
+
+The profiles must be installed (`make profile`, [README](README.md#running-the-gates)).
+
+## The record
+
+`var/gates/<tree>/`, keyed by `git rev-parse HEAD^{tree}`: a record is valid for exactly that content, whatever commit
+carries it. `summary` lists the commits and runs (mode, load, CPUs); `<gate>.rec` holds the command, exit code, start,
+end, duration, the inputs hash and the `in=` lines it is computed from; `<gate>.log` the full output. The records of the
+last 20 trees are kept.
+
+## Inputs and reuse
+
+Each gate declares what its result depends on: tracked paths, files Git does not track (the composer files and locks of
+the profile, `tools/tally/composer.lock` for PHPStan, the harvested corpus's `manifest-source.json` for the tests), and
+tool versions (`php -v`, the profile's PHPStan). The hash is content-addressed, so it does not depend on mtimes. The
+tests read `docs/README.md` (the configuration reference is checked against it), so it is an input of the tests; the
+rest of `docs/` and `CHANGELOG.md` are inputs of no gate.
+
+On a tree without a result for a gate, `make gates` reuses a green, clean result of the same gate with the same inputs
+hash from any kept record, so a docs-only commit costs seconds. `REUSE=0` turns reuse off. `STALE` in
+`make gates-check` means an untracked input or a tool version changed since the run.
+
+## Cold results
+
+Before each gate it runs, `make gates` deletes `var/tools` (the PHPStan, PHPUnit and PHP_CodeSniffer caches, the test
+containers' fixtures) and `var/tmp`, and runs the gate with `TMPDIR` set to the emptied `var/tmp/gates`, so the test
+containers under `sys_get_temp_dir()` (PHPStan's `phpstan-tests`, the scratch projects) start cold. The shared
+`/tmp/phpstan-tests` is neither used nor cleared: other checkouts' tests may be using it.
+
+## Dirty trees
+
+`make gates` refuses a working tree with changes or untracked files that are not ignored. With `ALLOW_DIRTY=1` it runs
+everything without reuse and marks the results dirty; they are never reused or accepted.
+
+## Porting
+
+`tools/gates/gates.sh` and `tools/gates/tests.sh` are generic and identical to those of
+`orisai/phpstan-spaghetti`; only `tools/gates/config.sh` is this library's.
