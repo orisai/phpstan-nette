@@ -49,7 +49,7 @@ final class MCallbackDeferredStoredStaysUnknown extends Control
 
 	public function goDeferred(): void
 	{
-		dumpType($this['form']['deferred']); // => Nette\ComponentModel\IComponent
+		dumpType($this['form']['deferred']); // => Nette\Forms\Controls\TextInput
 	}
 
 }

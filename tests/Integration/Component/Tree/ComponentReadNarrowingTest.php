@@ -59,7 +59,6 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:52:1210-1245' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:53:1341-1379' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf|null',
-		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:105:3358-3387' => 'Nette\\ComponentModel\\IComponent -> TextInput',
 		'Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:22:709-742' => 'Nette\\ComponentModel\\IComponent|null -> TextInput|null',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeMagicFactoryProperty.php:118:5076-5090' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\MagicFactoryWidget',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeMagicFactoryProperty.php:118:5076-5098' => 'mixed~null -> ~Doubles\\Forms\\Form\\ApplicationForm',

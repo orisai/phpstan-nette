@@ -99,7 +99,7 @@ final class MCallbackInvocationTiming extends Control
 	{
 		dumpType($this['immediate']->getValues(true)); // => array{base: string, viaImmediate: string}
 		dumpType($this['later']->getValues(true)); // => array{base: string}
-		dumpType($this['unknown']->getValues(true)); // => array{base: string, ...<string, mixed>}
+		dumpType($this['unknown']->getValues(true)); // => array{base: string, viaUnknown?: string}
 		dumpType($this['immediate']['viaImmediate']); // => Nette\Forms\Controls\TextInput
 		dumpType($this['later']['viaLater']); // => *ERROR*
 		dumpType($this['unknown']['viaUnknown']); // => Nette\Forms\Controls\TextInput

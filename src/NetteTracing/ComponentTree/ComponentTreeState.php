@@ -110,6 +110,19 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return array_keys($this->open);
 	}
 
+	// This tree with each container the other one follows open for what it is open for there.
+	public function withOpennessOf(self $other): self
+	{
+		$open = $this->open;
+		foreach ($other->open as $parent => $reasons) {
+			if (isset($open[$parent])) {
+				$open[$parent] = $reasons;
+			}
+		}
+
+		return new self($this->children, $open);
+	}
+
 	// A container followed from here on, holding no child, or open for the reason.
 	public function withParent(string $parent, ?string $openReason = null): self
 	{

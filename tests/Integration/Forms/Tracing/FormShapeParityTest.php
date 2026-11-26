@@ -63,8 +63,8 @@ final class FormShapeParityTest extends BaseTestCase
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 4,
 		ShapePrecision::EQUAL => 223,
-		ShapePrecision::INDEXED => 66,
-		ShapePrecision::TRACED => 128,
+		ShapePrecision::INDEXED => 60,
+		ShapePrecision::TRACED => 134,
 	];
 
 	private const CAUSES = [
@@ -83,7 +83,6 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:34:builder:createComponentForm' => [self::BOTH_OPEN, 'a dynamic form; the scope of its button is recorded, not projected'],
 		'Unit/Forms/Inference/Fixtures/Integration.php:31:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an owner that is no container: its factory is called, not read lazily, and the trace answers containers only'],
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:43:builder:createComponentLater' => [self::TRACED_LESS_PRECISE, 'a callback proven to run later is a maybe arm of the trace, the builder\'s shape leaves it out (8g)'],
-		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:54:builder:createComponentUnknown' => [self::TRACED_UNKNOWN, 'a callback whose call may come later: the old engine opens for it (callback_timing, 8g)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MInheritedHelperReplicatorResolves.php:18:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'the replicator\'s own children are open where the trace hands the container to code it does not read'],
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:35:builder:createComponentMutated' => [self::BOTH_OPEN, 'a child the trace holds where the old engine closes the container: their join, opened'],
 		'Unit/Forms/Component/Fixtures/DumpType/MAbstractClassFormShapeResolves.php:13:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
@@ -98,6 +97,9 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => [self::BOTH_OPEN, 'a replicator\'s own children, open on both for different reasons (the row, traced with its owner, is equal)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:52:builder:createComponentRemovingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee removing the control: certainly absent, where the old engine keeps it possibly present; a name the indexed shape may hold is never given up'],
 		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:61:builder:createComponentUnsettingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee unsetting the control: certainly absent, where the old engine keeps it possibly present; a name the indexed shape may hold is never given up'],
+		'Unit/Forms/Component/Fixtures/DumpType/MButtonGetFormInClickHandler.php:13:builder:createComponentClickForm' => [self::TRACED_LESS_PRECISE, 'a handler stored on a control is not run by the trace: one that may add a component (a method named by a callable array) opens the form, where the old engine reads its body'],
+		'Unit/Forms/Component/Fixtures/DumpType/MButtonOnSubmitArgument33.php:16:builder:createComponentClickForm' => [self::TRACED_LESS_PRECISE, 'a handler stored on a control is not run by the trace: one the vendor stores from a parameter may add a component and opens the form, where the old engine reads the closure'],
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:116:builder:createComponentFromProperty' => [self::OLD_WRONG, 'a handler read off a property may add a component later: the trace opens the form, the old engine closes it and claims the name absent'],
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

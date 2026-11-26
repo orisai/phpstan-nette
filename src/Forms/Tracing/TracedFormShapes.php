@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Tracing;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container;
+use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Analyzer\AnalyzerStackFactory;
@@ -58,6 +59,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use ReflectionNamedType;
 use function array_intersect_key;
+use function array_key_first;
 use function array_merge;
 use function array_pop;
 use function array_values;
@@ -67,6 +69,7 @@ use function implode;
 use function in_array;
 use function ksort;
 use function lcfirst;
+use function preg_match;
 use function sort;
 use function strncmp;
 use function strtolower;
@@ -84,7 +87,7 @@ use function ucfirst;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 4;
+	private const FORMAT_VERSION = 5;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -1026,7 +1029,13 @@ final class TracedFormShapes implements FormShapes
 
 		$frame = new Frame($class, $class, 'entry', '', 'entry', new ClassMethod('entry'));
 		$joined = null;
-		foreach ($composer->program($program, $frame, $later)->states(Flow::NEXT) as $state) {
+		$built = $this->fired(
+			$composer,
+			$hooks,
+			$class,
+			$composer->program($program, $frame, $later)->states(Flow::NEXT),
+		);
+		foreach ($built as $state) {
 			$domain = $state->getDomain();
 			if ($domain instanceof FormsTraceState) {
 				$next = $joined === null ? $domain : $joined->joinedWith($domain, '');
@@ -1039,6 +1048,164 @@ final class TracedFormShapes implements FormShapes
 		$this->traces[$key] = $joined === null ? false : [$joined, $hooks, $files];
 
 		return $this->traces[$key] === false ? null : $this->traces[$key];
+	}
+
+	// The paths with the events of the forms and their containers fired once more, each handler the code the trace read
+	// stored on an `on*` property (a closure, a method of the class) an arm the path may skip (Composer's appended
+	// handlers), handed the container it is stored on: what a stored callback adds is possibly there from its
+	// registration on, whenever Nette fires it. A handler stored on a control (a button's `onClick`) is not run; where it
+	// may add a component (FormsTraceHooks::mayAddOnEvent()) it opens the containers holding the control, as does a
+	// handler the trace cannot run that may add one (openedForUnfired()).
+
+	/**
+	 * @param list<PathState> $states
+	 * @return list<PathState>
+	 */
+	private function fired(Composer $composer, FormsTraceHooks $hooks, ClassReflection $class, array $states): array
+	{
+		$events = [];
+		$unfired = [];
+		foreach ($states as $state) {
+			foreach ($state->getHeap() as $object => $fields) {
+				if (!ValueId::isAllocation($object) || !$this->isFormPart(ValueId::allocatedClass($object))) {
+					continue;
+				}
+
+				foreach ($fields as $field => $held) {
+					if (preg_match('~^on[A-Z]~', $field) !== 1) {
+						continue;
+					}
+
+					foreach ($held as $id => $_) {
+						if (
+							ValueId::isCallable($id)
+							&& $this->isA(ValueId::allocatedClass($object), Container::class)
+						) {
+							$events[$object][$field] = true;
+						} elseif ($hooks->mayAddOnEvent($object)) {
+							$unfired[$object] = true;
+						}
+					}
+				}
+			}
+
+			$domain = $state->getDomain();
+			foreach ($domain instanceof FormsTraceState ? $domain->getRecords() : [] as $object => $record) {
+				foreach ($record->getHandlers() as $event => $_) {
+					if (!isset($events[$object][$event]) && $hooks->mayAddOnEvent($object)) {
+						$unfired[$object] = true;
+					}
+				}
+			}
+		}
+
+		$states = $this->openedForUnfired($states, $unfired);
+		if ($events === []) {
+			return $states;
+		}
+
+		ksort($events);
+		$frame = new Frame($class, $class, 'events', '', 'events', new ClassMethod('events'));
+		$program = [];
+		$locals = [];
+		foreach ($events as $object => $names) {
+			ksort($names);
+			$local = 'fired' . count($locals);
+			$locals[$local] = [$object => true];
+			foreach ($names as $event => $_) {
+				$program[] = new CallSite(
+					new MethodCall(new Variable($local), new Identifier($event), [new Arg(new Variable($local))]),
+				);
+			}
+		}
+
+		foreach ($states as $index => $state) {
+			foreach ($locals as $local => $ids) {
+				$state = $state->withLocal($frame->activation(), $local, $ids);
+			}
+
+			$states[$index] = $state;
+		}
+
+		$hooks->fireIn($frame);
+		try {
+			$fired = $composer->program($program, $frame, $states)->states(Flow::NEXT);
+		} finally {
+			$hooks->fireIn(null);
+		}
+
+		// What a handler hands on is not followed, as the old engine's fold does not follow it: the containers keep the
+		// openness they had before the events ran, holding what the handlers add.
+		$before = self::joined($states);
+		foreach ($fired as $index => $state) {
+			$state = $state->withoutActivation($frame->activation());
+			$domain = $state->getDomain();
+			if ($before !== null && $domain instanceof FormsTraceState) {
+				$state = $state->withDomain($domain->withComponentTree(
+					$domain->getComponentTree()->withOpennessOf($before->getComponentTree()),
+				));
+			}
+
+			$fired[$index] = $state;
+		}
+
+		return $fired;
+	}
+
+	// A handler stored where the trace does not run it (a callable it does not know, `Closure::fromCallable()`, a control,
+	// an object whose fields it does not keep) and that may add a component may add a child later: the containers it is stored on, or the containers holding
+	// the control it is stored on, are open for it (CALLBACK_TIMING, as the old engine opens for it).
+
+	/**
+	 * @param list<PathState> $states
+	 * @param array<string, true> $unfired
+	 * @return list<PathState>
+	 */
+	private function openedForUnfired(array $states, array $unfired): array
+	{
+		if ($unfired === []) {
+			return $states;
+		}
+
+		foreach ($states as $index => $state) {
+			$domain = $state->getDomain();
+			if (!$domain instanceof FormsTraceState) {
+				continue;
+			}
+
+			$tree = $domain->getComponentTree();
+			$queue = $unfired;
+			$seen = [];
+			while ($queue !== []) {
+				$object = array_key_first($queue);
+				unset($queue[$object]);
+				if (isset($seen[$object])) {
+					continue;
+				}
+
+				$seen[$object] = true;
+				if ($tree->tracks($object)) {
+					$tree = $tree->withOpened($object, FormShapeProjection::STORED_CALLBACK);
+				}
+
+				foreach ($tree->parents() as $parent) {
+					foreach ($tree->children($parent) as [$_, $held]) {
+						if (isset($held[$object])) {
+							$queue[$parent] = true;
+						}
+					}
+				}
+			}
+
+			$states[$index] = $state->withDomain($domain->withComponentTree($tree));
+		}
+
+		return $states;
+	}
+
+	private function isFormPart(string $class): bool
+	{
+		return $this->isA($class, Container::class) || $this->isA($class, BaseControl::class);
 	}
 
 	// The files declaring the class, its parents, interfaces and traits: whether it is a container, abstract, and which

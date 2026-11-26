@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use OriPhpstan\Nette\Tracing\Compose\Values;
+use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -34,6 +35,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
@@ -111,6 +113,11 @@ final class FormsTraceHooks implements TraceHooks
 	/** @var array{string, int}|null */
 	private ?array $probe;
 
+	private ?Frame $firing = null;
+
+	/** @var array<string, true> */
+	private array $registering = [];
+
 	/** @var list<array{FormsTraceState, array<string, true>}> */
 	private array $probed = [];
 
@@ -165,28 +172,51 @@ final class FormsTraceHooks implements TraceHooks
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
 		$state = $this->tree->leaf($stmt, $frame, $state);
+		if (!$stmt instanceof Expression || !$stmt->expr instanceof Assign) {
+			return $state;
+		}
+
+		$target = $stmt->expr->var;
+		$handlers = [$stmt->expr->expr];
+		if ($target instanceof PropertyFetch && $stmt->expr->expr instanceof Array_) {
+			$handlers = [];
+			foreach ($stmt->expr->expr->items as $item) {
+				$handlers[] = $item->value;
+			}
+		} elseif ($target instanceof ArrayDimFetch && $target->dim === null) {
+			$target = $target->var;
+		} else {
+			return $state;
+		}
+
+		$domain = $state->getDomain();
 		if (
-			!$stmt instanceof Expression
-			|| !$stmt->expr instanceof Assign
-			|| !$stmt->expr->var instanceof ArrayDimFetch
-			|| $stmt->expr->var->dim !== null
-			|| !$stmt->expr->var->var instanceof PropertyFetch
-			|| !$stmt->expr->var->var->name instanceof Identifier
-			|| strncmp($stmt->expr->var->var->name->toString(), 'on', 2) !== 0
+			!$target instanceof PropertyFetch
+			|| !$target->name instanceof Identifier
+			|| strncmp($target->name->toString(), 'on', 2) !== 0
+			|| !$domain instanceof FormsTraceState
 		) {
 			return $state;
 		}
 
-		$handler = self::handlerName($stmt->expr->expr);
-		$event = $stmt->expr->var->var->name->toString();
-		$domain = $state->getDomain();
-		if (!$domain instanceof FormsTraceState) {
-			return $state;
+		$event = $target->name->toString();
+		$registers = false;
+		foreach ($handlers as $handler) {
+			$registers = $registers || self::mayRegister($handler);
 		}
 
-		foreach (Values::of($stmt->expr->var->var->var, $frame, $state, $this) as $id => $_) {
+		foreach (Values::of($target->var, $frame, $state, $this) as $id => $_) {
+			if ($registers) {
+				$this->registering[$id] = true;
+			}
+
 			if ($id === ValueId::ENTRY || $id === ValueId::UNKNOWN || ValueId::isAllocation($id)) {
-				$domain = $domain->withRecord($id, self::recordOf($domain, $id)->withHandler($event, $handler));
+				foreach ($handlers as $handler) {
+					$domain = $domain->withRecord(
+						$id,
+						self::recordOf($domain, $id)->withHandler($event, self::handlerName($handler)),
+					);
+				}
 			}
 		}
 
@@ -251,22 +281,22 @@ final class FormsTraceHooks implements TraceHooks
 
 	public function handsOver(CallLike $call, Frame $frame, PathState $state): bool
 	{
-		return $this->tree->handsOver($call, $frame, $state);
+		return $this->firing === null && $this->tree->handsOver($call, $frame, $state);
 	}
 
 	public function escaped(array $ids, Frame $frame, PathState $state): PathState
 	{
-		return $this->tree->escaped($ids, $frame, $state);
+		return $this->firing !== null ? $state : $this->tree->escaped($ids, $frame, $state);
 	}
 
 	public function exposed(array $ids, Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
-		return $this->tree->exposed($ids, $stmt, $frame, $state);
+		return $this->firing !== null ? $state : $this->tree->exposed($ids, $stmt, $frame, $state);
 	}
 
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
 	{
-		return $this->tree->opaqueCall($call, $frame, $state);
+		return $this->firing !== null ? $state : $this->tree->opaqueCall($call, $frame, $state);
 	}
 
 	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection
@@ -276,7 +306,39 @@ final class FormsTraceHooks implements TraceHooks
 
 	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array
 	{
-		return $this->tree->eventHandlers($call, $receiver, $frame);
+		return $frame === $this->firing ? [] : $this->tree->eventHandlers($call, $receiver, $frame);
+	}
+
+	// Whether a handler stored on the object may add a component: a closure whose body calls an `add*()` method or
+	// writes an offset, or a handler whose body is not at hand.
+	public function mayAddOnEvent(string $id): bool
+	{
+		return isset($this->registering[$id]);
+	}
+
+	private static function mayRegister(Expr $handler): bool
+	{
+		if (!$handler instanceof Closure && !$handler instanceof ArrowFunction) {
+			return true;
+		}
+
+		return (new NodeFinder())->findFirst(
+			$handler instanceof Closure ? $handler->stmts : [$handler->expr],
+			static fn (Node $node): bool => ($node instanceof Assign && $node->var instanceof ArrayDimFetch)
+				|| (
+					($node instanceof MethodCall || $node instanceof NullsafeMethodCall)
+					&& $node->name instanceof Identifier
+					&& strncmp($node->name->toLowerString(), 'add', 3) === 0
+				),
+		) !== null;
+	}
+
+	// The frame TracedFormShapes fires the events of the traced forms in: each fired event runs the callables the code
+	// the trace read stored on it, and while they run nothing is handed to code the trace does not read - what a
+	// handler hands on is not followed, as the old engine's fold does not follow it.
+	public function fireIn(?Frame $frame): void
+	{
+		$this->firing = $frame;
 	}
 
 	public function terminates(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
