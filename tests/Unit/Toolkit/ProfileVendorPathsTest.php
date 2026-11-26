@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Toolkit;
 
 use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
-use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function dirname;
 use function in_array;
 use function is_array;
@@ -19,7 +19,7 @@ use const T_ENCAPSED_AND_WHITESPACE;
 // A test or tool reaching into the primary vendor directory by a literal path passes locally, where ./vendor exists
 // beside the profiles' vendor directories, and fails on CI in a profile, which installs only vendor-<profile>
 // (VendorDirectory names the directory of the profile under test).
-final class ProfileVendorPathsTest extends TestCase
+final class ProfileVendorPathsTest extends BaseTestCase
 {
 
 	// Tools that run on the primary vendor only, or that read another project's vendor.
