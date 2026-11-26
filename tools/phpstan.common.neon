@@ -325,6 +325,9 @@ parameters:
 		-
 			identifiers: [phpstanApi.constructor, phpstanApi.classConstant]
 			path: ../tests/Unit/LatteForms/LatteFormsRuleTest.php
+		-
+			identifier: phpstanApi.constructor
+			path: ../tests/Unit/Dic/Inject/InjectNotConfiguredRuleTest.php
 
 		# Latte: runtime helpers are called only from generated template code.
 		-

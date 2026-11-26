@@ -5,9 +5,12 @@ namespace OriPhpstan\Nette\Dic\Inject;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
+use PHPStan\Rules\FileRuleError;
 use PHPStan\Rules\IdentifierRuleError;
+use PHPStan\Rules\LineRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\Rules\TipRuleError;
 use function array_slice;
 use function count;
 use function implode;
@@ -34,7 +37,7 @@ final class InjectNotConfiguredRule implements Rule
 
 	/**
 	 * @param CollectedDataNode $node
-	 * @return list<IdentifierRuleError>
+	 * @return list<IdentifierRuleError&FileRuleError&LineRuleError&TipRuleError>
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
