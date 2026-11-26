@@ -29,8 +29,11 @@ use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\MethodCall;
@@ -47,6 +50,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
+use ReflectionNamedType;
 use function array_merge;
 use function array_pop;
 use function array_values;
@@ -72,7 +76,7 @@ use function substr;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 2;
+	private const FORMAT_VERSION = 3;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -110,6 +114,9 @@ final class TracedFormShapes implements FormShapes
 
 	/** @var array<string, list<string>> */
 	private array $absentNamed = [];
+
+	/** @var list<string> */
+	private array $rowFiles = [];
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -380,7 +387,7 @@ final class TracedFormShapes implements FormShapes
 			}
 
 			$shape = $shape === null ? $form : $shape->merge($form);
-			$files = array_merge($files, $read);
+			$files = array_merge($files, $read, $this->takeRowFiles());
 		}
 
 		if ($shape === null) {
@@ -486,6 +493,8 @@ final class TracedFormShapes implements FormShapes
 				$shape = $shape === null ? $form : $shape->joinBranch($form);
 			}
 		}
+
+		$files = array_merge($files, $this->takeRowFiles());
 
 		return [$exposed && $shape !== null ? $shape->withUnknownReason(
 			UnknownReason::UNRESOLVED_ORIGIN,
@@ -749,6 +758,7 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$shape = $this->projection($hooks)->project($state, $forms, $class->getName());
+		$read = array_merge($read, $this->takeRowFiles());
 
 		return [
 			$unknown
@@ -862,42 +872,61 @@ final class TracedFormShapes implements FormShapes
 			$this->catalog,
 			$this->values(),
 			function (string $replicator, string $name, string $parent) use ($hooks, &$projection): ?FormShape {
-				return $this->row($hooks, $name, $parent, $projection);
+				return $this->row($hooks, $replicator, $name, $parent, $projection);
 			},
 		);
 
 		return $projection;
 	}
 
-	// A replicator's row: its row factory run on a container of the class it declares for its parameter (a form
-	// container otherwise) that holds no child before.
+	// A replicator's row: its row factory run on a new container of the class it declares for its parameter (the
+	// configured default container class otherwise) that holds no child before, with the traced object as its `$this`: a closure, a method of the
+	// traced object named by a callable array, a first-class callable or `Closure::fromCallable()`, or the `__invoke()`
+	// of an object created there (its own `$this`).
 	private function row(
 		FormsTraceHooks $hooks,
+		string $replicator,
 		string $name,
 		string $parent,
 		?FormShapeProjection $projection
 	): ?FormShape
 	{
-		$factory = $hooks->rowFactory($parent, $name);
+		$factory = $hooks->rowFactory($replicator, $parent, $name);
 		if ($factory === null || $projection === null) {
 			return null;
 		}
 
-		[$closure, $lexical, $file] = $factory;
-		$rowClass = Container::class;
-		$param = $closure->params[0] ?? null;
-		if (
-			$param !== null
-			&& $param->type instanceof Name
-			&& $this->reflectionProvider->hasClass($param->type->toString())
-		) {
-			$declared = $this->reflectionProvider->getClass($param->type->toString());
-			if ($declared->is(Container::class) && !$declared->is(Form::class) && !$declared->isInterface()) {
-				$rowClass = $declared->getName();
+		[$expr, $lexical, $file, $entry] = $factory;
+		if ($expr instanceof StaticCall) {
+			$expr = $expr->getArgs()[0]->value ?? null;
+		}
+
+		$closure = $expr instanceof Closure || $expr instanceof ArrowFunction ? $expr : null;
+		$method = null;
+		if ($closure === null) {
+			[$entry, $method] = $this->rowMethod($expr, $entry) ?? [$entry, null];
+			if ($method === null) {
+				return null;
 			}
 		}
 
-		$row = $this->reflectionProvider->getClass($rowClass);
+		if ($closure !== null) {
+			$type = ($closure->params[0] ?? null) === null ? null : $closure->params[0]->type;
+			$declared = $type instanceof Name ? $type->toString() : null;
+		} else {
+			$type = ($method->getParameters()[0] ?? null) === null ? null : $method->getParameters()[0]->getType();
+			$declared = $type instanceof ReflectionNamedType ? $type->getName() : null;
+		}
+
+		$rowClass = $this->cache->defaultContainerClass();
+		if ($declared !== null && $this->reflectionProvider->hasClass($declared)) {
+			$class = $this->reflectionProvider->getClass($declared);
+			if ($class->is(Container::class) && !$class->is(Form::class) && !$class->isInterface()) {
+				$rowClass = $class->getName();
+			}
+		}
+
+		$rowId = ValueId::allocation($rowClass, $file, $expr === null ? 0 : $expr->getStartFilePos());
 		$rowHooks = new FormsTraceHooks($this->reflectionProvider, $this->nette, $this->catalog);
 		$composer = new Composer(
 			$this->reflectionProvider,
@@ -905,16 +934,16 @@ final class TracedFormShapes implements FormShapes
 			$this->calls,
 			$this->boundary,
 			$rowHooks,
-			$row,
+			$entry,
 		);
-		$flow = $composer->invokeClosure(
-			$closure,
-			$lexical,
-			$file,
-			[new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY)))],
-			null,
-			[0 => [ValueId::ENTRY => true]],
-		);
+		$states = [new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent($rowId)))];
+		$flow = $closure !== null
+			? $composer->invokeClosure($closure, $lexical, $file, $states, null, [0 => [$rowId => true]])
+			: $composer->invokeBound($method, [0 => [$rowId => true]], $states);
+		if ($flow === null) {
+			return null;
+		}
+
 		$joined = null;
 		foreach (array_merge($flow->states(Flow::NEXT), $flow->states(Flow::RETURN)) as $state) {
 			$domain = $state->getDomain();
@@ -924,11 +953,73 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
+		foreach ([...$composer->getReadFiles(), ...$rowHooks->getReadFiles()] as $read) {
+			$this->rowFiles[] = $read;
+		}
+
+		// A factory throwing on every path creates no row: any shape holds for it.
+		if ($joined === null && $flow->buckets() === [Flow::THROW]) {
+			return FormShape::empty($rowClass);
+		}
+
 		return $joined === null ? null : $this->projection($rowHooks)->project(
 			$joined,
-			[ValueId::ENTRY => true],
-			$row->getName(),
+			[$rowId => true],
+			$rowClass,
 		);
+	}
+
+	/**
+	 * @return array{ClassReflection, ReflectionMethod}|null
+	 */
+	private function rowMethod(?Expr $expr, ClassReflection $entry): ?array
+	{
+		$name = null;
+		if (
+			$expr instanceof Array_
+			&& count($expr->items) === 2
+			&& $expr->items[0]->value instanceof Variable
+			&& $expr->items[0]->value->name === 'this'
+			&& $expr->items[1]->value instanceof String_
+		) {
+			$name = $expr->items[1]->value->value;
+		} elseif (
+			$expr instanceof MethodCall
+			&& $expr->isFirstClassCallable()
+			&& $expr->var instanceof Variable
+			&& $expr->var->name === 'this'
+			&& $expr->name instanceof Identifier
+		) {
+			$name = $expr->name->toString();
+		} elseif ($expr instanceof New_ && $expr->class instanceof Name) {
+			$class = $expr->class->toString();
+			if (!$this->reflectionProvider->hasClass($class)) {
+				return null;
+			}
+
+			$entry = $this->reflectionProvider->getClass($class);
+			$name = '__invoke';
+		}
+
+		$native = $entry->getNativeReflection();
+		if ($name === null || !$native->hasMethod($name)) {
+			return null;
+		}
+
+		$method = $native->getMethod($name);
+
+		return $method->isAbstract() ? null : [$entry, $method];
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function takeRowFiles(): array
+	{
+		$files = $this->rowFiles;
+		$this->rowFiles = [];
+
+		return $files;
 	}
 
 	private function values(): FieldValues

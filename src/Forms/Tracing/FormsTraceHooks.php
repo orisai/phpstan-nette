@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Tracing;
 use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\MultiChoiceControl;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
@@ -29,11 +30,13 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\ObjectType;
 use ReflectionMethod;
 use function count;
 use function explode;
@@ -102,7 +105,7 @@ final class FormsTraceHooks implements TraceHooks
 
 	private LiteralTypes $literals;
 
-	/** @var array<string, array{Closure|ArrowFunction, ClassReflection, string}> */
+	/** @var array<string, array{Expr, ClassReflection, string, ClassReflection}> */
 	private array $rowFactories = [];
 
 	/** @var array{string, int}|null */
@@ -130,12 +133,15 @@ final class FormsTraceHooks implements TraceHooks
 		$this->literals = new LiteralTypes($reflectionProvider);
 	}
 
+	// The row factory of a replicator added under the name to the parent, or of the replicator object created with it,
+	// with the class it is written in, its file and the traced object's class.
+
 	/**
-	 * @return array{Closure|ArrowFunction, ClassReflection, string}|null
+	 * @return array{Expr, ClassReflection, string, ClassReflection}|null
 	 */
-	public function rowFactory(string $parent, string $name): ?array
+	public function rowFactory(string $replicator, string $parent, string $name): ?array
 	{
-		return $this->rowFactories[$parent . "\0" . $name] ?? null;
+		return $this->rowFactories[$parent . "\0" . $name] ?? $this->rowFactories[$replicator] ?? null;
 	}
 
 	// What each call of the probed method on the traced object is handed as the probed argument, with the state there.
@@ -296,6 +302,21 @@ final class FormsTraceHooks implements TraceHooks
 		PathState $state
 	): ?PathState
 	{
+		if ($this->catalog->replicatorMetaForContainerType(new ObjectType($class->getName())) !== null) {
+			foreach ($call->getArgs() as $arg) {
+				if (self::isRowFactory($arg->value)) {
+					$this->rowFactories[$id] = [
+						$arg->value,
+						$frame->getLexicalClass(),
+						$frame->getFile(),
+						$frame->getEntryClass(),
+					];
+
+					break;
+				}
+			}
+		}
+
 		return $this->tree->allocation($call, $class, $id, $frame, $state);
 	}
 
@@ -607,19 +628,70 @@ final class FormsTraceHooks implements TraceHooks
 	 */
 	private function keepRowFactory(string $method, $call, Frame $frame, PathState $state): void
 	{
-		$meta = $this->catalog->replicatorMetaForAddMethod(
-			strtolower($method) === 'adddynamic' ? 'addDynamic' : $method,
-		);
 		$args = $call->getArgs();
-		$name = $meta === null || !isset($args[0]) ? null : $this->literals->stringOf($args[0]->value, $frame);
-		$factory = $meta === null ? null : ($args[$meta->getFactoryArgPosition()]->value ?? null);
-		if ($name === null || !($factory instanceof Closure || $factory instanceof ArrowFunction)) {
+		$name = isset($args[0]) ? $this->literals->stringOf($args[0]->value, $frame) : null;
+		if ($name === null) {
 			return;
 		}
 
+		$meta = $this->catalog->replicatorMetaForAddMethod(
+			strtolower($method) === 'adddynamic' ? 'addDynamic' : $method,
+		);
 		foreach (Values::of($call->var, $frame, $state, $this) as $parent => $_) {
-			$this->rowFactories[$parent . "\0" . $name] = [$factory, $frame->getLexicalClass(), $frame->getFile()];
+			$receiver = $meta === null ? $this->classOf($parent, $frame) : null;
+			$returned = $receiver !== null && $receiver->hasNativeMethod($method)
+				? ComponentClassName::of(
+					$receiver->getNativeMethod($method)->getVariants()[0]->getReturnType(),
+				)
+				: null;
+			$position = $meta !== null
+				? $meta->getFactoryArgPosition()
+				: ($returned === null ? null : $this->replicatorPosition($returned));
+			$factory = $position === null ? null : ($args[$position]->value ?? null);
+			if ($factory !== null && self::isRowFactory($factory)) {
+				$this->rowFactories[$parent . "\0" . $name] = [
+					$factory,
+					$frame->getLexicalClass(),
+					$frame->getFile(),
+					$frame->getEntryClass(),
+				];
+			}
 		}
+	}
+
+	private function replicatorPosition(string $class): ?int
+	{
+		$meta = $this->catalog->replicatorMetaForClass($class);
+
+		return $meta === null ? null : $meta->getFactoryArgPosition();
+	}
+
+	private function classOf(string $id, Frame $frame): ?ClassReflection
+	{
+		$class = $id === ValueId::ENTRY
+			? $frame->getEntryClass()->getName()
+			: (ValueId::isAllocation($id) ? ValueId::allocatedClass($id) : null);
+
+		return $class !== null && $this->reflectionProvider->hasClass($class)
+			? $this->reflectionProvider->getClass($class)
+			: null;
+	}
+
+	// A closure, an arrow function, a first-class callable, a callable array or an invokable object created there.
+	private static function isRowFactory(Expr $factory): bool
+	{
+		return $factory instanceof Closure
+			|| $factory instanceof ArrowFunction
+			|| ($factory instanceof CallLike && $factory->isFirstClassCallable())
+			|| ($factory instanceof Array_ && count($factory->items) === 2)
+			|| ($factory instanceof New_ && $factory->class instanceof Name)
+			|| (
+				$factory instanceof StaticCall
+				&& $factory->class instanceof Name
+				&& $factory->class->toLowerString() === 'closure'
+				&& $factory->name instanceof Identifier
+				&& $factory->name->toLowerString() === 'fromcallable'
+			);
 	}
 
 	/**

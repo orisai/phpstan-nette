@@ -986,8 +986,8 @@ final class ContainerModel
 		//    same two carriers for the same shape one hop earlier. It used to be private here and absent
 		//    there, so an unresolvable multiplier/replicator was `IComponent` through this arm and
 		//    `FormContainer{}`/`array<int, FormContainer{}>` through the projector for one expression;
-		//    MultiplierUnresolvableFactoryOpens.php, ReplicatorNonEnumerableStaysIComponent.php and
-		//    ReplicatorUntypedParamStaysIComponent.php now hold that answer on whichever channel replies.
+		//    ReplicatorNonEnumerableStaysIComponent.php and ReplicatorUntypedParamStaysIComponent.php now hold that
+		//    answer on whichever channel replies.
 		$leaf = $chain[$count - 1];
 		// A computed name is not narrowed to the children the shape knows: another package may have added the one read.
 		if ($leaf === self::REPLICATOR_OFFSET_SENTINEL) {

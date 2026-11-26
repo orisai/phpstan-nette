@@ -141,8 +141,14 @@ The allowed directions and the rules pinning them are in the [architecture overv
     its answer). The groups of the parity's 37 unknown sites, unchanged by the round of 2026-11-26 (still 37 of 416):
     (1) adds from outside the builder (9) — their existence findings are now judged by instance where the shape is open
     only for outside mutations (8f), but the trace's shape still does not hold what a signal or another method adds;
-    (2) callbacks adding later (9); (3) row factories that are no closure (4) and the row closure calling an owner
-    method (1, `$this->addLanguageInputs($row)`: the row is traced without its owner); (4) validation scopes projected per
+    (2) callbacks adding later (9); (3) row factories — built 2026-11-26 (G3, 5 → 0): a row is traced with the traced
+    object as `$this`, on a new container of the class the factory declares for its parameter (the configured default
+    container class otherwise): a closure, a method of the traced object named by a callable array, a first-class
+    callable or `Closure::fromCallable()`, the `__invoke()` of an object created there, the factory of a `new` replicator
+    (its first such constructor argument) and of a vendor or third-party add method whose returned class carries
+    `@form-replicator` (`MultiplierForm::addMultiplier()`); a factory throwing on every path creates no row (an empty
+    closed row, as the old engine answers); the files a row's trace reads are the answer's dependencies
+    (`MRowFactoryOwnerMethods`, `MRowFactoryFirstClassCallable`); (4) validation scopes projected per
     submitting button (5; needs the buttons' `onClick` expressions and whether they end the request, `HandlerEnds`
     answers class members only); (5) abstract owners / hook methods (4); (6) forms held in properties (3); (7) an owner
     that is no container (1). None of them blocks 8i: they are the sites the old engine answers and the trace does not,

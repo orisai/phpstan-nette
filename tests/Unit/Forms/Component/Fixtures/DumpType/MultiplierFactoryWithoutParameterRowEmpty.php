@@ -6,7 +6,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Control\BasicFormControl;
 use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\Support\MultiplierForm;
 use function PHPStan\dumpType;
 
-final class MultiplierUnresolvableFactoryOpens extends BasicFormControl
+final class MultiplierFactoryWithoutParameterRowEmpty extends BasicFormControl
 {
 
 	protected function createComponentForm(): MultiplierForm
@@ -23,7 +23,7 @@ final class MultiplierUnresolvableFactoryOpens extends BasicFormControl
 
 	public function offset(int $i): void
 	{
-		dumpType($this['form']['rep'][$i]); // => Nette\ComponentModel\IComponent
+		dumpType($this['form']['rep'][$i]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{}
 	}
 
 }
