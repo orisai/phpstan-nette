@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Dic\Inject;
 
 use Nette\DI\Attributes\Inject;
+use PHPStan\BetterReflection\Reflection\Adapter\ReflectionMethod;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ExtendedPropertyReflection;
 use function preg_match;
@@ -26,17 +27,36 @@ final class InjectMembers
 	{
 		$methods = [];
 		foreach ($class->getNativeReflection()->getMethods() as $method) {
-			if (
-				$method->isPublic()
-				&& !$method->isStatic()
-				&& !$method->isAbstract()
-				&& strncmp($method->getName(), 'inject', 6) === 0
-			) {
+			if (self::isMethod($method)) {
 				$methods[] = $method->getName();
 			}
 		}
 
 		return $methods;
+	}
+
+	public static function isMethod(ReflectionMethod $method): bool
+	{
+		return $method->isPublic()
+			&& !$method->isStatic()
+			&& !$method->isAbstract()
+			&& strncmp($method->getName(), 'inject', 6) === 0;
+	}
+
+	public static function has(ClassReflection $class): bool
+	{
+		if (self::methods($class) !== []) {
+			return true;
+		}
+
+		foreach ($class->getNativeReflection()->getProperties() as $property) {
+			$name = $property->getName();
+			if ($class->hasNativeProperty($name) && self::isProperty($class->getNativeProperty($name), $name)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public static function isProperty(ExtendedPropertyReflection $property, string $name): bool

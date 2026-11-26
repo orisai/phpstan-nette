@@ -76,6 +76,14 @@ final class MultiContainerRegistry
 	}
 
 	/**
+	 * @return array<string, ContainerMetadata>
+	 */
+	public function getMetadataByProfile(): array
+	{
+		return $this->load();
+	}
+
+	/**
 	 * @return array<string, string>
 	 */
 	public function getContainerFilesByProfile(): array
