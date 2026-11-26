@@ -30,8 +30,8 @@ profile installs and nobody reviewed: installing it fails the guard.
 | `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.15 | 2026-11-18 |
 | `nikic/php-parser` | 5.9 | 5.9.0 | 5.9.0 | 2026-11-18 |
 | `latte/latte` | 2.11 | 2.11.7 | 2.11.7 | 2026-11-17 |
-| `latte/latte` | 3.0 | 3.0.26 | 3.0.27 | 2026-11-17 |
-| `latte/latte` | 3.1 | 3.1.4 | 3.1.9 | 2026-11-19 |
+| `latte/latte` | 3.0 | 3.0.26 | 3.0.28 | 2026-11-26 |
+| `latte/latte` | 3.1 | 3.1.4 | 3.1.10 | 2026-11-26 |
 | `nette/application` | 3.1 | 3.1.15 | 3.1.15 | 2026-11-18 |
 | `nette/application` | 3.2 | 3.2.0 | 3.2.13 | 2026-11-18 |
 | `nette/application` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
@@ -305,6 +305,7 @@ their release notes. The newer upstream releases found since were reviewed on 20
 | Package | Release | Result |
 |---|---|---|
 | `latte/latte` | 3.1.9 | installed in the primary set; `n:attr` names its element (`tag: 'div'`), which the eliminator drops (a named argument, not analysable below PHP 8.0); `{include …\|noescape}` in attribute and RCDATA context, URL attributes of `n:attr` and the new `HtmlHelpers` compile without findings; partial function application is refused by Latte below PHP 8.6 (corpus `expectedFail`); default corpus refreshed (45d7ec0) |
+| `latte/latte` | 3.1.10, 3.0.28 | reviewed 2026-11-26 (installed in the primary set and `latte30`): the generated code of a template outside sandbox mode is unchanged; the configuration signature (the compiled class name) gains the version, which the analysis salts anyway; a positional argument after an unpacked one no longer warns; sandbox mode forbids the superglobals as variables and compiles the PHP 8.5 pipe `|>` to `$this->global->sandbox->pipe()`, a call the eliminator does not know (sandboxed templates are not analysed specially; recorded, no support needed); `convertHtmlToRcData()` escapes a trailing `</t…` prefix (runtime only); default and `latte30` corpora refreshed, the harvest now skips a test Nette Tester skips on the harvesting PHP (`@phpversion`: the new sandbox pipe test needs 8.5) |
 | `phpstan/phpstan` | 2.3.7 | installed by `php-next`; type-inference fixes only (merged-call resolution and the generalization of constant arrays in `MutatingScope`, ternary arm narrowing after an assign, the left side of `??` in a condition, conditional types kept apart in `TypeCombinator::union()`, a `range()` throw type); no class or service the library reaches changed, the phar bundles the same nikic/php-parser 5.9.0; the render-facts snapshot now relativizes the vendor directory, which differs per profile |
 | `nette/caching` | 4.0.0 | allowed in `require-dev` and installed in the primary set; `DeterministicCacheNode::of()` copies every property of the bridge's node, so 4.0's `$tagRanges` reaches the print as 3.x's `$endLine` did (3525475) |
 
