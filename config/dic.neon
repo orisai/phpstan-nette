@@ -81,6 +81,16 @@ services:
 		tags:
 			- phpstan.rules.rule
 
+	# The methods a DI configuration may call, for the outside adds (rule R2 of 2026-11-26 and its refinement).
+	orisai.nette.configuredCalls:
+		class: OriPhpstan\Nette\Dic\Metadata\ConfiguredMethodNames
+		arguments:
+			registry: @dicContainerRegistry
+			extractor: OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor()
+			analysedPaths: %paths%
+			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+		autowired: false
+
 	dicContainerRegistry:
 		class: OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry
 		arguments:

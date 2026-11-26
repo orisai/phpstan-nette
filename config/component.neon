@@ -141,6 +141,7 @@ services:
 		arguments:
 			adds: @orisai.nette.component.adds
 			index: @orisai.nette.component.addIndex
+			configured: @orisai.nette.configuredCalls
 		autowired: false
 
 	orisai.nette.component.adds:
@@ -174,6 +175,7 @@ services:
 			packages: @orisai.nette.componentModelPackages
 			testCode: @orisai.nette.component.testCode
 			projectRoot: %currentWorkingDirectory%
+			configured: @orisai.nette.configuredCalls
 		tags:
 			- phpstan.resultCacheValueExtension
 
@@ -185,6 +187,7 @@ services:
 			adds: @orisai.nette.component.adds
 			index: @orisai.nette.component.addIndex
 			judgements: tagged(orisai.nette.component.pendingJudgement)
+			configured: @orisai.nette.configuredCalls
 		tags:
 			- phpstan.rules.rule
 

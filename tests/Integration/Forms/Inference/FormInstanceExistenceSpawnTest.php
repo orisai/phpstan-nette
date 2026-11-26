@@ -5,6 +5,8 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Inference;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_filter;
+use function array_values;
 use function dirname;
 use function str_replace;
 use function strpos;
@@ -196,6 +198,111 @@ PHP);
 		);
 	}
 
+	// A method a DI configuration may call is called (refinement of R2, 2026-11-26): without a container loader every
+	// identifier a first-party `.neon` file spells counts.
+	public function testAMethodANeonFileNamesIsCalled(): void
+	{
+		$this->project->write('src/services.neon', "services:\n\treader:\n\t\tsetup:\n\t\t\t- unused(@form)\n");
+		$dead = [];
+		foreach ($this->findings([]) as $finding) {
+			if (strpos($finding, "'dead'") !== false) {
+				$dead[] = $finding;
+			}
+		}
+
+		self::assertSame(
+			[
+				"ReaderPresenter.php:24 Form component 'dead' may not exist. | Code outside the method building the form may"
+					. ' add it: ReaderPresenter::unused() adds it. Check it with isset() or getComponent($name, false) first.',
+			],
+			$dead,
+		);
+	}
+
+	// With a container loader, the methods the compiled containers call are called: a service's method only its setup
+	// calls adds to the form it reaches.
+	public function testAMethodTheCompiledContainerCallsIsCalled(): void
+	{
+		$this->project->write('src/WiredPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class WiredPresenter extends Nette\Application\UI\Presenter
+{
+
+	protected function createComponentForm(): Nette\Application\UI\Form
+	{
+		$form = new Nette\Application\UI\Form();
+		$form->addText('a');
+
+		return $form;
+	}
+
+	public function actionDefault(): void
+	{
+		$this['form']['wired']->getName();
+	}
+
+	public function handleFill(): void
+	{
+		$this->fill($this['form']);
+	}
+
+	private function fill(Nette\Application\UI\Form $form): void
+	{
+		$form->addText('filled');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/LateFiller.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class LateFiller
+{
+
+	public function fill(WiredPresenter $presenter): void
+	{
+		$form = $presenter['form'];
+		$form->addText('wired');
+	}
+
+}
+
+PHP);
+		$wired = static fn (array $findings): array => array_values(array_filter(
+			$findings,
+			static fn (string $finding): bool => strpos($finding, "'wired'") !== false,
+		));
+		self::assertSame(
+			["WiredPresenter.php:16 Form component 'wired' does not exist. | "],
+			$wired($this->findings([])),
+		);
+
+		$root = dirname(__DIR__, 4);
+		$this->project->write(
+			'dic/config.neon',
+			"services:\n\twired: WiredPresenter\n\tfiller:\n\t\tfactory: LateFiller\n\t\tsetup:\n\t\t\t- fill(@wired)\n",
+		);
+		$this->project->write(
+			'dic/loader.php',
+			"<?php declare(strict_types = 1);\n\nrequire_once '" . $root . "/tests/autoload.php';\n"
+				. "require_once dirname(__DIR__) . '/src/autoload.php';\n"
+				. "\$loader = new Nette\\DI\\ContainerLoader(__DIR__ . '/cache', true);\n"
+				. "\$className = \$loader->load(static function (Nette\\DI\\Compiler \$compiler): void {\n"
+				. "\t\$compiler->loadConfig(__DIR__ . '/config.neon');\n"
+				. "}, ['form-instance-existence']);\n\n"
+				. "return ['default' => new \$className([])];\n",
+		);
+		self::assertSame(
+			[
+				"WiredPresenter.php:16 Form component 'wired' may not exist. | Code outside the method building the form may"
+					. ' add it: LateFiller::fill() adds it. Check it with isset() or getComponent($name, false) first.',
+			],
+			$wired($this->findings([], false, $this->project->path('dic/loader.php'))),
+		);
+	}
+
 	// `{input x}` in `{form form}` of a renderer is judged by what may be added to that renderer's form.
 	public function testATemplateReadIsJudgedByWhatMayReachTheRenderersForm(): void
 	{
@@ -223,7 +330,7 @@ PHP);
 	 * @param list<string> $only
 	 * @return list<string>
 	 */
-	private function findings(array $only, bool $latte = false): array
+	private function findings(array $only, bool $latte = false, ?string $loader = null): array
 	{
 		$latteParameters = $latte
 			? [
@@ -240,7 +347,11 @@ PHP);
 					$this->project->path('src/autoload.php'),
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
-				'orisai' => ['nette' => ['packageType' => 'project'] + ($latte ? ['latte' => $latteParameters] : [])],
+				'orisai' => [
+					'nette' => ['packageType' => 'project']
+						+ ($latte ? ['latte' => $latteParameters] : [])
+						+ ($loader === null ? [] : ['dic' => ['containerLoader' => $loader]]),
+				],
 			],
 			['src'],
 			[],

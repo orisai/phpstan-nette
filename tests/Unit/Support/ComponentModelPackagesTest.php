@@ -15,6 +15,7 @@ use Tests\OriPhpstan\Nette\Doubles\Component\Adds\Packages\FixturePackages;
 use Tests\OriPhpstan\Nette\Doubles\Component\Adds\Packages\Related\RelatedStore;
 use Tests\OriPhpstan\Nette\Doubles\Component\Adds\Packages\Unrelated\UnrelatedStore;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\NoConfiguredCalls;
 use function array_map;
 use function sys_get_temp_dir;
 use function uniqid;
@@ -156,6 +157,7 @@ final class ComponentModelPackagesTest extends BaseTestCase
 			$packages,
 			new TestCode(true, null, new PackageType(null, $installed), $installed, '/'),
 			'/',
+			new NoConfiguredCalls(),
 		);
 	}
 
