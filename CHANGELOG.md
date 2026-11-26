@@ -21,13 +21,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - DI: `Nette\DI\Container` lookups (`getService()`, `getByType()`, `createInstance()`, `findByType()`, `findByTag()`,
   `getParameters()`, …) typed from your compiled containers (`dic.containerLoader`), across every profile; missing,
   partial, ambiguous and dynamic services, types and tags reported; `hasService()` narrows
-- DI: inject methods and inject properties initialise what they set, for `checkUninitializedProperties`
+- DI: inject methods and inject properties initialise what they set, for `checkUninitializedProperties`, where the
+  compiled containers inject them; a member no service of its class is configured to inject is reported
+  (`orisai.nette.dic.injectNotConfigured`, possibly where only some services or first-party `new` miss it:
+  `orisai.nette.dic.possiblyInjectNotConfigured`)
 - DI: usage provider for shipmonk/dead-code-detector 0.15 and 1.x (`config/dic-dead-code.neon`) marking constructors
   and methods the containers call
 - Dead code: usage providers for shipmonk/dead-code-detector 0.15 and 1.x (`config/dead-code.neon`) marking template
   class properties a template reads as read, those the template factory, `setParameters()` and `render()` set as
   written, SmartObject event properties a call fires as read, persistent parameters as read and written, and
-  `#[Parameter]` and inject properties as written
+  `#[Parameter]` and inject properties as written (an inject property and an inject method only where the containers
+  inject them)
 - Forms: shape inference for every form and component wherever it is reachable (builders, `createComponent*()`,
   handlers, helpers, subclasses and base-class hooks, fields other classes add, forms held in properties): typed
   component access and paths, `getComponents()`/`getControls()`, values (`getValues()`, `$form->values`,

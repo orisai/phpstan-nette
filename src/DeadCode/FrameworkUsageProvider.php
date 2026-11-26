@@ -37,7 +37,8 @@ use function strtolower;
 // Properties Nette reads or writes where shipmonk/dead-code-detector does not look: an event `$x->onClick(…)` reads the
 // `$onClick` property through SmartObject::__call(); nette/application loads and saves persistent parameters
 // (`@persistent`, #[Persistent]), loads #[Parameter] properties and copies a presenter's #[TemplateVariable] properties
-// into its template; nette/di writes inject properties (#[Inject], `@inject`).
+// into its template; nette/di writes inject properties (#[Inject], `@inject`) and calls inject methods where the compiled
+// containers do (ContainerInjections).
 final class FrameworkUsageProvider implements MemberUsageProvider
 {
 

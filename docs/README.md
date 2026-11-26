@@ -464,7 +464,8 @@ The provider marks as used:
 - the constructor of every class a container creates with `new` — services, and the classes created by generated
   factories (`implement:`)
 - methods the container calls on a service right after creating it with `new` — `setup:` calls, decorator setups and
-  `inject*()` methods
+  `inject*()` methods (`dead-code.neon` below also marks an `inject*()` method the containers call on what they create
+  otherwise, or that a `callInjects()` in your code may call)
 - static methods the container calls, e.g. `factory: App\FooFactory::create()`
 
 A member counts as used when any of your containers calls it. An inherited constructor or setup method is covered too:
@@ -520,7 +521,9 @@ and as written:
 - a template class property set through `setParameters(['x' => …])`, `render($file, ['x' => …])` or
   `renderToString($file, ['x' => …])` with a literal key (`add()` throws for a declared property, so it writes none)
 - a persistent parameter and a `#[Parameter]` property, which the request loads
-- an inject property (`#[Inject]`, `@inject`), which nette/di sets
+- an inject property (`#[Inject]`, `@inject`), which nette/di sets — with a container loader only where a container
+  sets it on an object of the class or a `callInjects()` may, and also where no container creates the class (nothing
+  proves it is not injected)
 
 Each usage carries a note the detector's `debug.usagesOf` output shows, e.g. "Read by template app/Ui/Foo.latte" or
 "Persistent parameter loaded by Nette". A template edit adding or removing a read changes the result on the next run,
@@ -1307,6 +1310,8 @@ Service lookups on `Nette\DI\Container` are typed from your compiled containers:
 | Tag not present in any container                                | `orisai.nette.dic.tagNotFound`                 | `findByTag()`                           |
 | Tag missing in some profiles                                    | `orisai.nette.dic.tagNotInAllContainers`       |                                         |
 | Tag is not a literal                                            | `orisai.nette.dic.dynamicTag`                  |                                         |
+| Inject member no service of its class is configured to inject   | `orisai.nette.dic.injectNotConfigured`         | on the member's declaration             |
+| Inject member some services, or first-party `new`, may miss     | `orisai.nette.dic.possiblyInjectNotConfigured` | the tip names them                      |
 | Constructors and setup methods called by the container are used | –                                             | [dead code detection](#dead-code-detection) |
 | Inject properties are written                                   | –                                             | [dead code detection](#properties-nette-reads-and-writes) |
 | Properties an inject method assigns, and inject properties, are initialised | –                                 | `checkUninitializedProperties`          |
@@ -1316,12 +1321,38 @@ non-static, marked `#[Inject]` or `@inject`) are initialised and written, as net
 after the constructor: PHPStan's `checkUninitializedProperties` does not report them, with phpstan/phpstan-nette
 installed or not.
 
+That holds where the containers really inject them. nette/di injects an object it creates only with `inject: true`
+on the service (or on its generated factory, for what the factory creates) or in the `decorator` section for its type;
+nette/application turns it on for every presenter. `createInstance()` and `new` inject nothing, `callInjects()` does.
+With `orisai.nette.dic.containerLoader` set, the compiled containers decide: where they create objects of a class (a
+service, or what a generated factory creates, the class or a subclass) and none of them gets a member, the member is
+no longer initialising — PHPStan reports what an uninjected `inject*()` method leaves uninitialised — and it is
+reported on its declaration:
+
+```
+Property App\Model\Mailer::$logger is marked to be injected, but no service of App\Model\Mailer is configured to inject.
+```
+
+The tip names the services creating the object without it and the fix: `inject: true` on the service or its factory,
+or the class in the `decorator` section. Where only some services miss it (the class registered twice), or no container
+creates the class but your code does with `new` or `createInstance()`, the report is
+`orisai.nette.dic.possiblyInjectNotConfigured`. Nothing is reported, and every member counts as injected, for a
+presenter, for a class a `callInjects()` in your code may be given an object of (an untyped argument may be any class),
+for a class no container creates and nothing creates with `new`, for an abstract class whose subclasses nothing creates,
+for a trait's members, for vendor code and without a container loader. phpstan/phpstan-nette declares `@inject`
+properties initialised on its own, so with it installed an uninjected property is reported by this rule and by the
+dead-code detector only, not by `checkUninitializedProperties`.
+
 #### DI limitations
 
 - Only direct calls on `Nette\DI\Container` are analysed — generated accessors and parametric service managers are not.
 - Services added or removed at runtime (`addService()`, `removeService()`) are not tracked.
 - On nette/di 3.1, an imported service whose type the container does not export (`di › export › types`) is known by
   name only: `getService()` types it as `object`.
+- Inject members: a service created by another service's method (`factory: @maker::create()`) and a `callInjects()`
+  in vendor code (other than nette/application's presenter factory) are not seen through; the first counts as
+  injecting everything. Test code counts as creating an object with `new` like any other code, so a class only your
+  tests create may get the possible report.
 - The analysis sees the containers your loader builds — local config files included, so results may differ between
   machines.
 - Guard-based reports (`serviceMissingInBranch`) may be lost in complex flows; they are never made up.

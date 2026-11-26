@@ -152,6 +152,14 @@ The allowed directions and the rules pinning them are in the [architecture overv
 ## DI
 
 - Rename `MultiContainerRegistry::resolveProfiles()` to `resolveReceiver()`.
+- **Inject members** ([dic.md](dic.md#inject-members-the-container-does-not-set)): a creation in doubt (a service a
+  factory method of another service creates) assumes every member injected, where its compiled setups name the
+  members the container does set; keeping them would mark those inject methods called for the dead-code detector too,
+  which `DicUsageProvider` misses for an object it did not see `new`-ed. Test code counts as creating objects (the
+  component adds' `fromTests` convention would need the test paths outside the component area, in `Support`). A
+  `callInjects()` is typed by the syntax, not by PHPStan's scope, because PHPStan's property extensions answer in the
+  worker of the class's file, before any collected data exists; typed facts would make `callInjects($this->get())` reach
+  only the classes it returns. phpstan/phpstan-nette's own `@inject` property answer is unconditional.
 - `DicUsageProvider` could emit `ClassMethodRef`s so that shipmonk's `DeadCodeRule::findDefinerKeys()` resolves the
   ancestors, instead of the memoised `is_a()` walk.
 
