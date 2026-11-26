@@ -93,6 +93,11 @@ return array (
     0 => 'narrower: a reference to the form',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash{r1: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{r1: string, r2: string}',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:62' => 
+  array (
+    0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{box: Nette\\Utils\\ArrayHash{items: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, text_cz: string, text_en: string}>}, byArray: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, byFromCallable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, byInvokable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{box: Nette\\Utils\\ArrayHash{items: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, text_cz: string, text_en: string}>}, byArray: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>, byFromCallable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>, byInvokable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{invoked: string}>}',
+  ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:158' => 
   array (
     0 => 'narrower: a rebind the trace follows',
@@ -138,6 +143,11 @@ return array (
     0 => 'narrower: the trace follows a first-class callable add',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash{plain: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{plain: string}',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpTypePhp84/MRowFactoryFirstClassCallable.php:28' => 
+  array (
+    0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{rows: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{rows: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>}',
+  ),
   'dump Unit/Forms/Inference/Fixtures/Rule/SpecificFormSubclass.php:103' => 
   array (
     0 => 'narrower: the trace reads the build method a constructor calls',
@@ -173,6 +183,26 @@ return array (
     0 => 'proven by the trace: the helper is handed one of two containers by its calls on $this, only one of which holds the name',
     1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput ; + Form component \'p\' may not exist.',
   ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:54' => 
+  array (
+    0 => 'correct code no longer reported: a row read by an index is the container the row factory the trace runs with its owner fills',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset int does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{x: string}',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:55' => 
+  array (
+    0 => 'correct code no longer reported: a row read by an index is the container the row factory the trace runs with its owner fills',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset int does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{x: string}',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:56' => 
+  array (
+    0 => 'correct code no longer reported: a row read by an index is the container the row factory the trace runs with its owner fills',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset int does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{invoked: string}',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/MultiplierFactoryWithoutParameterRowEmpty.php:26' => 
+  array (
+    0 => 'correct code no longer reported: a row read by an index is the container the row factory the trace runs with its owner fills',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset int does not exist on ~Unit\\Forms\\Component\\Fixtures\\DumpType\\Support\\Multiplier. ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{}',
+  ),
   'finding Unit/Forms/Component/Fixtures/DumpType/MultiplierUntaggedLookalikeNotReplicator.php:25' => 
   array (
     0 => 'correct code no longer reported: a container class the catalog does not tag is a container whose children the trace reads',
@@ -188,10 +218,15 @@ return array (
     0 => 'proven by the trace: the trace reads the add the indexed shape opens for, so the shape is closed',
     1 => '- Form field \'whoKnows\' may be missing from the values: reading it warns and gives null. ; + Form field \'whoKnows\' is missing from the values: reading it warns and gives null.',
   ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/ReplicatorNonEnumerableStaysIComponent.php:28' => 
+  array (
+    0 => 'correct code no longer reported: a row read by an index is the container the row factory the trace runs with its owner fills',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset 0 does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{x: string}',
+  ),
   'finding Unit/Forms/Component/Fixtures/DumpType/ReplicatorUntypedParamStaysIComponent.php:24' => 
   array (
     0 => 'correct code no longer reported: a row read by a computed index is the container the row factory fills',
-    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset int does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: Nette\\Forms\\Container{x: string}',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset int does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{x: string}',
   ),
   'finding Unit/Forms/Component/Fixtures/DumpType/TwoFormsOneFactory.php:31' => 
   array (
@@ -398,6 +433,31 @@ return array (
     0 => 'narrower: a reference to the form',
     1 => 'Nette\\Utils\\ArrayHash{r1: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{r1: string, r2: string}',
   ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:54:offset:1543-1566' => 
+  array (
+    0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:55:offset:1623-1653' => 
+  array (
+    0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:56:offset:1710-1737' => 
+  array (
+    0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{invoked: string}>',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:57:offset:1794-1813' => 
+  array (
+    0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{items: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, text_cz: string, text_en: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{items: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, text_cz: string, text_en: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:62:getvalues:1993-2018' => 
+  array (
+    0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
+    1 => 'Nette\\Utils\\ArrayHash{box: Nette\\Utils\\ArrayHash{items: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, text_cz: string, text_en: string}>}, byArray: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, byFromCallable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, byInvokable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>} -> Nette\\Utils\\ArrayHash{box: Nette\\Utils\\ArrayHash{items: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, text_cz: string, text_en: string}>}, byArray: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>, byFromCallable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>, byInvokable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{invoked: string}>}',
+  ),
   'read Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:158:getvalues:3231-3256' => 
   array (
     0 => 'narrower: a rebind the trace follows',
@@ -417,6 +477,11 @@ return array (
   array (
     0 => 'opened where the two answers contradict: the callee unsets the child the indexed shape keeps',
     1 => 'array{known: string, ...<string, mixed>} -> array{known?: string, ...<string, mixed>}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MultiplierFactoryWithoutParameterRowEmpty.php:26:offset:634-653' => 
+  array (
+    0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
+    1 => '~Unit\\Forms\\Component\\Fixtures\\DumpType\\Support\\Multiplier -> array<int, ~Doubles\\Forms\\Form\\FormContainer{}>',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MultiplierUntaggedLookalikeNotReplicator.php:25:offset:682-701' => 
   array (
@@ -448,10 +513,15 @@ return array (
     0 => 'narrower: the trace reads the add the indexed shape opens for',
     1 => 'Nette\\Utils\\ArrayHash{known: string, opaque: mixed, ...<mixed>} -> Nette\\Utils\\ArrayHash{known: string, opaque: mixed}',
   ),
+  'read Unit/Forms/Component/Fixtures/DumpType/ReplicatorNonEnumerableStaysIComponent.php:28:offset:650-669' => 
+  array (
+    0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>',
+  ),
   'read Unit/Forms/Component/Fixtures/DumpType/ReplicatorUntypedParamStaysIComponent.php:24:offset:555-574' => 
   array (
     0 => 'narrower: a row read by a computed index is the container the row factory fills',
-    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, Nette\\Forms\\Container{x: string}>',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:90:offset:2416-2435' => 
   array (
@@ -477,6 +547,11 @@ return array (
   array (
     0 => 'narrower: a child the trace proves absent',
     1 => 'Nette\\ComponentModel\\IComponent -> *ERROR*',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpTypePhp84/MRowFactoryFirstClassCallable.php:28:getvalues:696-721' => 
+  array (
+    0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
+    1 => 'Nette\\Utils\\ArrayHash{rows: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>} -> Nette\\Utils\\ArrayHash{rows: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>}',
   ),
   'read Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby2/ReplicatorNestedInPlainContainerResolves.php:26:offset:680-701' => 
   array (

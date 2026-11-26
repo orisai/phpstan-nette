@@ -325,6 +325,36 @@ final class Composer
 			?? $this->invoke($target, $states);
 	}
 
+	// A first-party method run by the driver of the trace with its parameters bound to objects, by position, as a
+	// closure's are (invokeClosure()); null where its body is not read.
+
+	/**
+	 * @param array<int, array<string, true>> $parameters
+	 * @param list<PathState> $states
+	 */
+	public function invokeBound(ReflectionMethod $target, array $parameters, array $states): ?Flow
+	{
+		$file = $target->getFileName();
+		if ($file === false || !$this->boundary->isFirstParty($file)) {
+			return null;
+		}
+
+		$refusal = null;
+
+		return $this->enter(
+			$target,
+			$file,
+			$states,
+			null,
+			null,
+			$this->entryClass,
+			false,
+			null,
+			$refusal,
+			$parameters,
+		);
+	}
+
 	// A method of the traced object run by the driver of the trace: entered when first-party, answered by a model, followed
 	// outside the first-party paths, and opaque - handed the traced object - when it cannot be read.
 
@@ -1935,6 +1965,7 @@ final class Composer
 	/**
 	 * @param list<PathState> $states
 	 * @param OpaqueCall::*|null $refusal
+	 * @param array<int, array<string, true>> $parameters
 	 */
 	private function enter(
 		ReflectionMethod $target,
@@ -1945,7 +1976,8 @@ final class Composer
 		ClassReflection $entryClass,
 		bool $foreign,
 		?Expr $receiver,
-		?string &$refusal
+		?string &$refusal,
+		array $parameters = []
 	): ?Flow
 	{
 		$startLine = $target->getStartLine();
@@ -2009,8 +2041,20 @@ final class Composer
 			null,
 			$foreign,
 		);
+		$entering = $this->bound($frame, $caller, $receiver, $states);
+		foreach ($parameters as $position => $ids) {
+			$param = $node->params[$position] ?? null;
+			if ($param === null || !$param->var instanceof Variable || !is_string($param->var->name)) {
+				continue;
+			}
+
+			foreach ($entering as $index => $state) {
+				$entering[$index] = $state->withLocal($frame->activation(), $param->var->name, $ids);
+			}
+		}
+
 		$flow = $this->leaving(
-			$this->body($frame, $key, $vendor, $this->bound($frame, $caller, $receiver, $states)),
+			$this->body($frame, $key, $vendor, $entering),
 			$frame,
 			$caller,
 			$call,

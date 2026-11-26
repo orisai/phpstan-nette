@@ -8,6 +8,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
+use function str_replace;
 use const PHP_BINARY;
 
 /**
@@ -213,7 +214,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 		);
 	}
 
-	public function testAddMethodOffsetAndAddComponentProduceEqualShapes(): void
+	public function testAddMethodOffsetAndAddComponentProduceEqualRows(): void
 	{
 		$expected = <<<'OUTPUT'
 		Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
@@ -230,8 +231,13 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 		OUTPUT;
 
 		self::assertSame($expected, self::dumpAtLine(171), 'add* methods');
-		self::assertSame($expected, self::dumpAtLine(195), 'offset assignment');
-		self::assertSame($expected, self::dumpAtLine(219), 'addComponent');
+		$constructed = str_replace(
+			'+own*mixed*{',
+			'+ownTests\\OriPhpstan\\Nette\\Doubles\\Forms\\Form\\CustomReplicatorContainer{',
+			$expected,
+		);
+		self::assertSame($constructed, self::dumpAtLine(195), 'offset assignment');
+		self::assertSame($constructed, self::dumpAtLine(219), 'addComponent');
 	}
 
 	private static function dumpAtLine(int $line): string

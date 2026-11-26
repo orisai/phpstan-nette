@@ -63,11 +63,6 @@ return array (
     0 => 'traced less precise: a callback runs as an arm the path may skip',
     1 => 'bViaCallback:presence:happens->maybe',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MClosureUseUntrackedVariableStaysIComponent.php:13:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a row factory that is no closure handed to the replicator factory',
-    1 => 'rep[row]/class:FormContainer->Container ; rep[row]/open-new:non_enumerable_closure ; rep[own]/class:->CustomReplicatorContainer ; rep[own]/open-old:container_reference ; rep[own]/open-new:unfollowed_call',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MDestructureListReadOnlyStaysClosed.php:12:builder:createComponentForm' => 
   array (
     0 => 'traced less precise: a form stored in an array literal is out of sight, also where it is only read',
@@ -268,16 +263,6 @@ return array (
     0 => 'traced more precise: the trace follows the callee disabling the control, but an omission is taken from the trace only where both agree',
     1 => 'open-old:unfollowed_call ; known:flags:onever->ohappens',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MultiplierThirdPartyResolves.php:13:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a row factory that is no closure handed to the replicator factory',
-    1 => 'rep[row]/class:Container->Multiplier ; rep[row]/open-new:non_enumerable_closure ; rep[row]/name-old-only:x ; rep[own]/class:->Multiplier ; rep[own]/open-old:container_reference',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MultiplierUnresolvableFactoryOpens.php:12:builder:createComponentForm' => 
-  array (
-    0 => 'both open, for another reason: a row factory neither resolves',
-    1 => 'open-old:non_enumerable_closure ; rep[row]/class:FormContainer->Multiplier ; rep[row]/open-old:container_reference ; rep[row]/open-new:non_enumerable_closure ; rep[own]/class:->Multiplier ; rep[own]/open-old:container_reference',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:15:builder:createComponentForm' => 
   array (
     0 => 'traced more precise: a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims',
@@ -287,11 +272,6 @@ return array (
   array (
     0 => 'traced more precise: a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims',
     1 => 'open-old:unknown_removal ; present:presence:happens->maybe',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/ReplicatorNonEnumerableStaysIComponent.php:13:builder:createComponentForm' => 
-  array (
-    0 => 'both open, for another reason: a row factory neither resolves',
-    1 => 'open-old:non_enumerable_closure ; rep[row]/class:FormContainer->Container ; rep[row]/open-old:container_reference ; rep[row]/open-new:non_enumerable_closure ; rep[own]/class:->CustomReplicatorContainer ; rep[own]/open-old:container_reference ; rep[own]/open-new:unfollowed_call',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/ReplicatorOwnChildResolvesToItsType.php:13:builder:createComponentForm' => 
   array (
@@ -346,7 +326,7 @@ return array (
   'Unit/Forms/Inference/Fixtures/DynamicForm.php:34:builder:createComponentForm' => 
   array (
     0 => 'both open, for another reason: a dynamic form; the scope of its button is recorded, not projected',
-    1 => 'open-old:container_reference ; open-new:unfollowed_call ; lines[row]/open-new:unfollowed_call ; lines[own]/class:->CustomReplicatorContainer ; lines[own]/open-old:container_reference ; lines[own]/open-new:unfollowed_call ; title:flags:onevers1->onever',
+    1 => 'open-old:container_reference ; open-new:unfollowed_call ; lines[own]/class:->CustomReplicatorContainer ; lines[own]/open-old:container_reference ; lines[own]/open-new:unfollowed_call ; title:flags:onevers1->onever',
   ),
   'Unit/Forms/Inference/Fixtures/Integration.php:31:builder:createComponentForm' => 
   array (
@@ -357,16 +337,6 @@ return array (
   array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
-  ),
-  'Unit/Forms/Inference/Fixtures/Rule/ComponentShape.php:179:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a row factory that is no closure handed to the replicator factory',
-    1 => 'items[row]/class:FormContainer->Container ; items[row]/open-new:non_enumerable_closure ; items[row]/name-old-only:label ; items[own]/class:->CustomReplicatorContainer ; items[own]/open-old:container_reference ; items[own]/open-new:unfollowed_call',
-  ),
-  'Unit/Forms/Inference/Fixtures/Rule/ComponentShape.php:203:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a row factory that is no closure handed to the replicator factory',
-    1 => 'items[row]/class:FormContainer->Container ; items[row]/open-new:non_enumerable_closure ; items[row]/name-old-only:label ; items[own]/class:->CustomReplicatorContainer ; items[own]/open-old:container_reference ; items[own]/open-new:unfollowed_call',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:127:handler#0:process' => 
   array (
@@ -400,8 +370,8 @@ return array (
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => 
   array (
-    0 => 'traced does not know: a row factory handing the row to a method of the owner (`$this->addLanguageInputs($row)`): the row is traced without the owner, so the call is unfollowed and the row open where the old engine reads the method',
-    1 => 'open-old:dynamic_method ; name-new-only:gone ; name-new-only:mobile ; items[row]/open-new:unfollowed_call ; items[row]/name-old-only:text_cz ; items[row]/name-old-only:text_en ; items[own]/class:->CustomReplicatorContainer ; items[own]/open-old:container_reference ; items[own]/open-new:unfollowed_call ; personal/name-new-only:nickname ; texts/open-old:container_reference ; texts/name-new-only:text_cz ; texts/name-new-only:text_en',
+    0 => 'both open, for another reason: a replicator\'s own children, open on both for different reasons (the row, traced with its owner, is equal)',
+    1 => 'open-old:dynamic_method ; name-new-only:gone ; name-new-only:mobile ; items[own]/class:->CustomReplicatorContainer ; items[own]/open-old:container_reference ; items[own]/open-new:unfollowed_call ; personal/name-new-only:nickname ; texts/open-old:container_reference ; texts/name-new-only:text_cz ; texts/name-new-only:text_en',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/OpaqueChainShape.php:28:builder:createComponentForm' => 
   array (

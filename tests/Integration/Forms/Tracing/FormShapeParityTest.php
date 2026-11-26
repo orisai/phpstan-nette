@@ -63,8 +63,8 @@ final class FormShapeParityTest extends BaseTestCase
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 4,
 		ShapePrecision::EQUAL => 215,
-		ShapePrecision::INDEXED => 78,
-		ShapePrecision::TRACED => 119,
+		ShapePrecision::INDEXED => 72,
+		ShapePrecision::TRACED => 127,
 	];
 
 	private const CAUSES = [
@@ -78,8 +78,6 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:51:handler#0:process' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
 		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:72:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a form held in a property of the traced object, whose fields the trace does not keep'],
 		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:70:builder:createComponentDisablingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee disabling the control, but an omission is taken from the trace only where both agree'],
-		'Unit/Forms/Component/Fixtures/DumpType/MultiplierUnresolvableFactoryOpens.php:12:builder:createComponentForm' => [self::BOTH_OPEN, 'a row factory neither resolves'],
-		'Unit/Forms/Component/Fixtures/DumpType/ReplicatorNonEnumerableStaysIComponent.php:13:builder:createComponentForm' => [self::BOTH_OPEN, 'a row factory neither resolves'],
 		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:15:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims'],
 		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:34:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims'],
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:34:builder:createComponentForm' => [self::BOTH_OPEN, 'a dynamic form; the scope of its button is recorded, not projected'],
@@ -103,7 +101,7 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:26:handler#0:succeeded' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
 		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:248:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
 		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:259:handler#0:processForm' => [self::TRACED_UNKNOWN, 'a field another method of the owner adds to the form later (a signal handler), which the old engine folds in as possibly present'],
-		'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'a row factory handing the row to a method of the owner (`$this->addLanguageInputs($row)`): the row is traced without the owner, so the call is unfollowed and the row open where the old engine reads the method'],
+		'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => [self::BOTH_OPEN, 'a replicator\'s own children, open on both for different reasons (the row, traced with its owner, is equal)'],
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 
