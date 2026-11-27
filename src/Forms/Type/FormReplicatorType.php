@@ -171,7 +171,7 @@ final class FormReplicatorType extends ObjectType
 	 */
 	public function pathType(array $segments): ?Type
 	{
-		if (ShapePath::isRowKey($segments[0])) {
+		if (ShapePath::isCertainRowSegment($this->own, $segments[0])) {
 			$belowRow = array_slice($segments, 1);
 			if ($belowRow === []) {
 				return $this->innerRow;

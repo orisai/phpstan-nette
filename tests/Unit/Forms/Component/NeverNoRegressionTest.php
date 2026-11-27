@@ -43,11 +43,14 @@ final class NeverNoRegressionTest extends BaseTestCase
 		);
 	}
 
-	public function testUnknownNameOnClosedReplicatorOwnShapeIsReportedOnlyOnce(): void
+	// Owner's ruling 2026-11-27: a replicator's createComponent() creates a row for a name its own children lack.
+	public function testUnknownNameOnClosedReplicatorOwnShapeIsARow(): void
 	{
 		$this->assertOnlyOurMessage(
 			'UnknownNameOnClosedReplicatorOwnShape.php',
-			"Form component 'nope' does not exist.",
+			'Dumped type: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}',
+			["Form component 'nope'"],
+			1,
 		);
 	}
 

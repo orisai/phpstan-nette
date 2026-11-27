@@ -48,9 +48,7 @@ final class Nested
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
 			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  }>>+own*mixed*{
-			    ...<IComponent>,
-			  },
+			  }>>,
 			}
 			OUTPUT);
 	}

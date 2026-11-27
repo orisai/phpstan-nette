@@ -65,9 +65,6 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:92:2681-2699' => 'Nette\\Forms\\Form{application?: string, raw?: string} -> ~Doubles\\Forms\\Form\\AppForm{application?: string, raw?: string}|~Doubles\\Forms\\Form\\RawForm{application?: string, raw?: string}',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:93:2758-2772' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedLeaf|~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedOtherLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:83:1564-1598' => 'Nette\\ComponentModel\\IComponent -> HiddenField',
-		'Unit/Forms/Component/Fixtures/TypeInference/G11ComponentPathEquivalenceType.php:67:3271-3288' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:154:4426-4446' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:197:6047-6061' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

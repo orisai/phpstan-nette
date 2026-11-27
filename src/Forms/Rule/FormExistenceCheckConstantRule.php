@@ -231,6 +231,10 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 			return null;
 		}
 
+		if ($receiverType instanceof FormReplicatorType && ShapePath::isRowSegment($shape, $name)) {
+			return null;
+		}
+
 		$declaresFactory = $this->declaresComponentFactory($receiverType, $name, $scope);
 		if ($declaresFactory === null) {
 			return null;

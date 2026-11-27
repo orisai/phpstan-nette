@@ -790,6 +790,27 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   "allow it, a safety-net fixture may change only in the direction more precise and provably right"; not landed on
   2026-11-27, see follow-ups.md 8l: besides `MRowFactoryOwnerMethods` it adds a certain finding the safety net
   `CertainMissingComponentGuardTest` has no entry for (`ReplicatorOffsetAccess.php:34`), which waits for the owner.
+  Landed with the replicator row rule below (2026-11-27): the finding it would have added is false at runtime and
+  does not arise any more.
+
+## Owner's rulings of 2026-11-27, fourth round
+
+- **A name a replicator's own children lack is a row** (owner, on the false certain "does not exist" of
+  `$form['rows']['addNode']` on a replicator with no own children: "Change the rule"). On a replicator (Kdyby's and
+  anything modelled or tagged `@form-replicator`), a valid name the own children lack is a row: the read yields the
+  row factory's shape where the own children are closed (`IComponent` where they are open: the name may be an own
+  child the analysis does not know), and reports nothing, neither "does not exist" nor "may not exist", and an
+  `isset()` of it is not judged constant. Pinned against kdyby/forms-replicator 2.0 and 3.0
+  (`KdybyReplicatorUnknownNameTest`): `createComponent()` creates a row for every name Nette's name pattern accepts,
+  attached or not, decimal or not, before or after `createDefault()` (the factory is a constructor argument, there
+  is no replicator without one); a name the pattern rejects throws. `ShapePath::isRowSegment()`,
+  `isCertainRowSegment()`. The pin `UnknownNameOnClosedReplicatorOwnShape` is flipped on purpose: it pinned a false
+  certain finding.
+- **Models are PHP code like a test stub** (owner: "it is certainly great way to do it, like a test stub. Better than
+  API (and we can always add special functions that create uncertainty etc.)"). A model stands in for the body it
+  replaces and carries that body's standing: a model of a first-party method is judged as first-party code, a model
+  of a vendor method as vendor code; uncertainty is what the model states, through a small vocabulary of functions the
+  trace recognises by name, not something attached to being a model.
 
 ## Compatibility
 
