@@ -674,6 +674,11 @@ first, a cold and a warm run on a generated application. Its items and their sta
       no finding), three reads of `ComponentReadNarrowingTest` the shape now types itself. B1's ten fixtures checked
       again: as 8l lists them, plus the `MatrixAssert` entries `BranchContainerChildren:108`, `ClosureBodyNames:88`,
       `:172`, `Nested:47`.
+    - R2 (B2), the Latte pairing of open traced forms — done: `IndexShapeResolver::pairedComponentShape()` takes the
+      trace's persisted answer whatever its openness (`ShapeSelection::tracedComponent()`), `classComponentShape()` and
+      the index's mutation answer only where the trace has no form of the component. Every suite green, the Latte
+      ones on the primary, latte2 and latte30 profiles (`FormReadNarrowingTest`'s template reads keep `nope` on
+      `dynamicForm`).
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and

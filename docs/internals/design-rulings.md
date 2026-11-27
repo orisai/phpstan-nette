@@ -736,6 +736,8 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   `FormPairing` takes the trace's persisted answer of a component where it is closed and skips the indexed walk and the
   index's mutation question; an open or missing traced form keeps the selection's answer. It differs from the
   selection only where the old engine and the trace contradict or the old engine is more precise on a value.
+  Extended to open traced forms (2026-11-27, fourth round, with the replicator row rule and B1 in): a template pairs
+  with the trace's persisted answer whatever its openness; the selection's answer only where the trace has no form.
 
 - **Folding the owner's other methods' hand-overs and element writes, the marking proposal** (D1, coordinator's
   default, owner to confirm; 2026-11-27): the fold marks each name added only from outside the builder (one flag per

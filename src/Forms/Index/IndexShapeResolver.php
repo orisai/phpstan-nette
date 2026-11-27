@@ -934,17 +934,16 @@ final class IndexShapeResolver
 			: null;
 	}
 
-	// The form a template pairs with a component: the trace's persisted answer where it is closed, which needs no indexed
-	// walk, otherwise classComponentShape() (coordinator's default of 2026-11-27, design-rulings.md). The two differ only
-	// where the selection would not take the trace: the old engine and the trace contradict, or the old engine is more
-	// precise on a value; the parity pins those sites.
+	// The form a template pairs with a component: the trace's persisted answer, open or closed, which needs no indexed
+	// walk (the trace folded the outside adds or is open for EXTERNAL_MUTATION_UNMODELLED), classComponentShape() only
+	// where the trace has no form of the component (design-rulings.md 2026-11-27).
 
 	/**
 	 * @return array{FormShape|null, bool}
 	 */
 	public function pairedComponentShape(string $ownerFqcn, string $componentName): array
 	{
-		$traced = $this->selection->closedTracedComponent($ownerFqcn, $componentName);
+		$traced = $this->selection->tracedComponent($ownerFqcn, $componentName);
 
 		return $traced !== null
 			? [$traced, true]
