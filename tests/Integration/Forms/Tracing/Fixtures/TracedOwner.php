@@ -7,6 +7,7 @@ use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
+use function assert;
 
 final class TracedOwner extends Control
 {
@@ -105,6 +106,14 @@ final class TracedOwner extends Control
 		}
 
 		return new Form();
+	}
+
+	protected function createComponentOpaque(): ApplicationForm
+	{
+		$form = $this->source->opaque();
+		assert($form instanceof ApplicationForm);
+
+		return $form;
 	}
 
 	public function maybeKnownSucceeded(Form $form): void

@@ -135,6 +135,18 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		);
 	}
 
+	// A form whose origin the trace cannot establish (a value code outside the trace returns) is open, never closed empty.
+	public function testAFormOfUnknownOriginIsOpen(): void
+	{
+		$answer = self::shapes()->shapeOf(TracedOwner::class, 'opaque');
+		self::assertNotNull($answer->getShape());
+		self::assertSame(
+			'{"class":"Tests\\\\OriPhpstan\\\\Nette\\\\Doubles\\\\Forms\\\\Form\\\\ApplicationForm","open":["unresolved_origin"],'
+			. '"openNames":[],"mapped":null,"slots":[],"types":[],"containers":[],"replicators":[]}',
+			ParityShapes::describe($answer->getShape()),
+		);
+	}
+
 	private static function shapes(): FormShapes
 	{
 		$container = self::getContainer();

@@ -263,11 +263,6 @@ return array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/UndecidableStaysIComponent.php:27:builder:createComponentEdit' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/UndecidableStaysIComponent.php:34:handler#0:fill' => 
   array (
     0 => 'traced more precise: the trace follows what the old engine opens for',
@@ -402,11 +397,6 @@ return array (
   array (
     0 => 'unclassified: name-new,open-old,row',
     1 => 'open-old:dynamic_method ; name-new-only:always ; name-new-only:early ; name-new-only:gone ; name-new-only:half ; name-new-only:late ; name-new-only:leaving ; name-new-only:mobile ; name-new-only:phone ; items[row]/open-old:unfollowed_call ; items[row]/name-new-only:text_cz ; items[row]/name-new-only:text_en ; items[own]/class:->CustomReplicatorContainer ; items[own]/open-old:container_reference ; personal/name-new-only:nickname ; texts/open-old:container_reference ; texts/name-new-only:text_cz ; texts/name-new-only:text_en',
-  ),
-  'Unit/Forms/Inference/Fixtures/Rule/OpaqueChainShape.php:28:builder:createComponentForm' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/OpenShapeNoFalsePositive.php:33:local$form:removeVariableComponentOpensShape' => 
   array (
