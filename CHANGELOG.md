@@ -63,8 +63,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a `foreach` over an array literal of up to eight items whose body leaves early nowhere and writes neither loop
   variable adds each for certain, also through a helper it calls), and a
   method handed the form by calls on `$this` gets what the calls hand it, with what may be added until the calling
-  method ends (one that is not private open for names they do not hold); the trace is asked only where the indexed shape is open, and
-  its answers are kept in the shape store, so a warm run traces nothing; a name a form holds on some paths only is
+  method ends (one that is not private open for names they do not hold); every read asks the trace, a closed indexed
+  shape taking from it only the names it says may be there (a callback a public method may run makes its add possibly
+  there instead of certainly missing), and its answers are kept in the shape store, so a warm run traces nothing; a name a form holds on some paths only is
   possibly missing where it is read, unless an add that certainly ran before the read (also in every arm of an
   `if`/`else` or in a private method called with the container, on any shape), `isset()` or
   `getComponent($name, false) !== null` of the same read or of the read a variable is an alias of proves it there; writing
@@ -74,8 +75,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a first-class callable, `Closure::fromCallable()`, an invokable, the factory of a `new` replicator and of a
   third-party add method fill it; what the owner's other methods (a signal handler, a render method) and other classes
   add to the component directly is possibly there, each site an arm of its own; and a callback stored on an event of a
-  form or its container runs, so what it adds is possibly there from its registration on (`forms.internals.tracedShapes`,
-  on)
+  form, its container or its controls (a button's `onClick`) runs, so what it adds is possibly there from its
+  registration on; a button's validation scope leaves the controls outside it possibly missing where it may have
+  submitted the form, judged by its click handlers as before; an abstract owner's form joins what its concrete subclasses
+  build (open where it calls an abstract hook), a container read from a property the code never writes is one object per
+  property holding what the traced code adds, and an `add*()` extension method a container does not declare adds a
+  child of unknown class (`forms.internals.tracedShapes`, on)
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
@@ -256,7 +261,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   child read; the Forms salt covers the tracing; the trace answers a component with the adds the registration index
   records outside its builder (`TracedFormShapes::withOutsideAdds()`) and fires the events of the traced forms
   (`TracedFormShapes::fired()`), so `ShapePrecision` no longer refuses it for `EXTERNAL_MUTATION_UNMODELLED` or
-  `CALLBACK_TIMING`; `Composer::invokeBound()` enters a method with parameters bound by position
+  `CALLBACK_TIMING`; `Composer::invokeBound()` enters a method with parameters bound by position; the projection builds
+  a `ScopedSubmitter` per traced scoped button (`HandlerEnds::ofHandlerOf()` judging a handler without a scope), an
+  abstract owner's answer records the fingerprint of its subclass set (`Forms\Index\SubclassUniverse`, validated by
+  `RegistrationIndex::currentFingerprint()`), a callable parameter the body never writes runs certainly where it is
+  invoked, and a method adding to the component from outside the builder is traced on the instance the builder's trace
+  built
 - Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through PHPStan internals
   guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
   values extensions declare in the facts' read set and envelope; `AssignedValueTyper` types only what the trace needs a

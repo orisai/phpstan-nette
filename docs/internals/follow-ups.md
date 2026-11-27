@@ -77,12 +77,11 @@ The allowed directions and the rules pinning them are in the [architecture overv
     files name and the reflection lacks; a class reflected but not named in a read file (the declared type of a
     property or a return a call resolved through) is covered only through the files the trace records for other
     reasons, the same boundary the shape store has elsewhere;
-  - a closed indexed shape keeps its answer without a trace, so where the old engine closes a shape wrongly the trace no
-    longer corrects it (no parity site does today);
-  - the sites the trace does not know (parity, 15 of 421 after 8g's groups G3, G1 and G2 of 2026-11-26, 37 of 416
-    before): validation scopes recorded but not projected into `ScopedSubmitter`s (5), abstract owners (4), forms held
-    in a property of the traced object (3), an undeclared `add*()` extension method (1, `MFormUnknownInputTrackedAsMixed`),
-    a local a function writes by reference (1, deliberate), an owner that is no container (1). The cause left unestablished is known: in
+  - every form read asks the trace since G-1 (2026-11-27); a closed indexed shape takes from it only the names it says
+    may be there, so where the old engine closes a shape wrongly in another way the trace does not correct it;
+  - the sites the trace does not know (parity, 2 of 421 after 8g's rounds of 2026-11-26 and 2026-11-27, 15 before the
+    second, 37 of 416 before the first): an owner that is no container (1, `Integration:31`, blocks 8i) and a local a
+    function writes by reference (1, deliberate). The cause left unestablished is known: in
     `DivergentCallsitesStayIComponent` the builder of `b` hands its container `y` to a helper reading `p`, which `y`
     never holds, so the read throws on every path and the trace rightly has no form (now "old wrong"). Names held in locals
     (8) and methods handed the form by calls on `$this` (3) are known now;
@@ -133,7 +132,7 @@ The allowed directions and the rules pinning them are in the [architecture overv
   - 8g: handlers and submission order on the trace, a tested model of `Form::fireEvents()` (callbacks stored on an
     event adding a child later, methods handed the form by a call; until then the old engine's `CALLBACK_TIMING` keeps
     its answer). The groups of the parity's unknown sites (37 of 416 at the start of the round of 2026-11-26, 15 of 421
-    after it; G4–G7 were not reached):
+    after it, 2 of 421 after the round of 2026-11-27, which built G4–G6 and the G1 residue):
     (1) adds from outside the builder — built 2026-11-26 (G1, 9 → 1): the traced shape of a component folds the sites
     the registration index records for its name (`TracedFormShapes::withOutsideAdds()`): an add spelled on the
     component itself is traced on its own — a method of the class (a signal handler, a render or action method) on the
@@ -178,7 +177,7 @@ The allowed directions and the rules pinning them are in the [architecture overv
     answers class members only); (5) abstract owners / hook methods (4); (6) forms held in properties (3); (7) an owner
     that is no container (1). None of them blocks 8i: they are the sites the old engine answers and the trace does not,
     so deleting the old engine needs each group built or its sites accepted as open;
-  - 8g, left after the round of 2026-11-26 (G4–G7 not started; what blocks 8i, by site):
+  - 8g, the rounds of 2026-11-26 and 2026-11-27 (unknown parity sites 15 → 2, traced less precise 10 → 6, of 421):
     - G4, validation scopes per submitting button — built 2026-11-27 (5 → 0): the projection builds a
       `ScopedSubmitter` per button below the projected container whose record holds a scope (`setValidationScope()`,
       a literal `null` clearing it, `addRemoveOnClick()` scoping to nothing): its name in the tree, the locals it was
@@ -221,19 +220,42 @@ The allowed directions and the rules pinning them are in the [architecture overv
       container for `EXTENSION_METHOD` (`FormsTraceHooks::extensionAdd()`), as the old engine does
       (`MFormUnknownInputTrackedAsMixed:12` equal);
     - deliberate (1): `MLocalNameSets:40` (a local written by `settype()`);
-    - traced less precise, also blocking 8i: `MCallbackInvocationTiming:43` (`viaLater`), the array-literal form, the two non-literal written values and
-      the replicator's own children handed to unread code;
-    - the fold of outside adds keeps the old engine's boundary on purpose (direct adds folded, a hand-over, an offset
-      write or a local alias opening for the instance judgement), since `FormInstanceExistenceSpawnTest` pins the
-      instance judgement's tips for those sites; folding them (the trace reads `fill($this['form'])` and
-      `$this['form']['written'] = …`) turns the tip "Code outside the method building the form may add it:
-      ReaderPresenter::fill() adds it" into "The form holds it on some paths only" — **decision for the owner**;
-    - cost: on a generated application of 150 controls (a row closure calling an owner method, a `new Replicator` with a
-      callable array, a stored `onSuccess` closure adding, a signal adding, a handler and a render method reading; 16
-      processes, load 1.8–4.5, interleaved ×3) an empty-store cold run went from 12.2–12.5 s to 14.6–15.1 s wall
-      (user 50 → 64 s, peak 309 → 325 MB) and a warm run from 2.47 s to 2.53 s (peak 240 → 252 MB), the same findings;
-      the cold cost is not profiled yet (the stored callbacks fired per trace, the outside sites traced per answer and
-      the rows now entering the owner's methods are the candidates; the row is memoised per factory);
+    - traced less precise — the round of 2026-11-27: the two button sites run (A above); the three callbacks invoked by
+      a runner (`MCallbackInvocationTiming:32`, `MCallbackTimingKeepsFormsSeparate:22`, `:32`) are equal since a
+      callable parameter the body never writes runs certainly where the body invokes it
+      (`CallableComposition::isAssignedOnce()`, core, `ComposerTest`); `MCallbackInvocationTiming:43` (`viaLater`) is
+      decided by G-1 (below). Left, each blocking 8i:
+      - the array-literal form (`MDestructureListReadOnlyStaysClosed:12`): a form stored in an array literal is out of
+        sight for the tree (`ComponentTreeTraceHooks::leaf()` opens what an array holds), also where the array is only
+        destructured and read; the trace would need array values as fields of a core-held array object;
+      - the two non-literal written values (`MFormSetDefaultsReadBackAsWritten:18`, `HelperParamDefaults:16`): a value
+        `setDefaults()`/`setValue()` writes that is no literal is typed as anything a text control accepts, since the
+        trace has no PHPStan scope; it needs the written expression's type from the scope of the writing statement (a
+        typed-fact the Latte side already collects per statement, `ScopeValueTyper`, could be reused) — 8i would lose
+        the narrower value type the old engine reads off the scope there;
+      - the replicator's own children handed to code the trace does not read (`MInheritedHelperReplicatorResolves:18`,
+        and `MFormValidationScopeReplicator:17`, whose scopes are now equal): `addDynamic()`'s replicator is handed to
+        the double's first-party `addCreateOnClick()` closure (fired) and the helper, whose bodies hand it on; the trace
+        opens the own children for `UNFOLLOWED_CALL` where the old engine closes them;
+    - G-1 (coordinator's default, design-rulings.md 2026-11-27): a name the trace says may be there is possibly there
+      where the closed indexed shape claims it absent (`ShapePrecision::withPossiblyAdded()`); every form read now asks
+      the trace. Moved: `MCallbackInvocationTiming:101` (`viaLater?: string`) and `:104` (certain → possibly); no
+      safety-net fixture;
+    - G-2, folding the hand-overs and offset writes of the owner's other methods — not done (design-rulings.md
+      2026-11-27): folded, `FormInstanceExistenceSpawnTest` changes in two ways — the tips of `filled` and `written`
+      become "The form holds it on some paths only" (the shape keeps no adder per name), and `dead`, added by the private
+      `unused()` that only a DI `setup` calls, becomes a certain "does not exist": the trace of the class sees no caller
+      of `unused()`, the instance judgement does (the DI-configured callers). Folding needs both: the adder site carried
+      per maybe-name through the shape (a new shape field threaded everywhere, forms.md) and the DI-configured callers
+      in the trace;
+    - cost — profiled 2026-11-27 (single process, per-method wall clock in `TracedFormShapes`, the generator of the
+      last round, 150 controls): of 50 s, the outside sites took 8.3 s, each signal method (`handleAdd()`) traced from
+      scratch and so building the form a second time through its lazy `$this['form']`; the stored callbacks fired 0.3
+      s, the rows 0.2 s, the handler forms handed by calls 6.3 s. Fixed: a method of the class adding to the component
+      from outside is traced on the instance the builder's trace built (`traceMethod()`'s `$built`), so its read does
+      not run the factory again. Empty-store cold run, 16 processes, interleaved ×3, load 5.3–8.3: 14.8–15.1 s → 12.9–
+      13.0 s wall, user 64.5–66.0 → 52.9–53.5 s, peak 323 MB both; warm 2.56 → 2.55 s; the same findings. Against the
+      round before 8g (12.2–12.5 s, user 50 s) the rest is G-1's tracing of every read and the handler forms;
   - 8h: per-field presence as a neutral core facility (below, under Tracing);
   - 8i: delete the old engine. Measured 2026-11-26 for the decision: tracing every form read against today's "only where
     the indexed shape is open or missing", on a generated application of 200 controls (each a builder with a
