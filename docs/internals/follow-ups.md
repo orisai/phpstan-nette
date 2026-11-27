@@ -247,10 +247,19 @@ The allowed directions and the rules pinning them are in the [architecture overv
         declares through `DependencyTracker` are not recorded into the shape store's answer (the Latte envelopes record
         them), a whole array handed to `setDefaults($values)` is still typed per control as anything it accepts, and a
         first run with an empty store runs one scope pass per body writing such a value;
-      - the replicator's own children handed to code the trace does not read (`MInheritedHelperReplicatorResolves:18`,
-        and `MFormValidationScopeReplicator:17`, whose scopes are now equal): `addDynamic()`'s replicator is handed to
-        the double's first-party `addCreateOnClick()` closure (fired) and the helper, whose bodies hand it on; the trace
-        opens the own children for `UNFOLLOWED_CALL` where the old engine closes them;
+      - the replicator's own children — built 2026-11-27 as a tested model of Kdyby's replicator
+        (`MInheritedHelperReplicatorResolves:18` traced, `MFormValidationScopeReplicator:17`,
+        `ReplicatorOwnChildResolvesToItsType:13`, `ContainerRefDynamicReassignMirror:13` equal, `HelperParamOwnAdds`'s
+        own children no longer opened by the trace): the openings were no hand-over to first-party code but Kdyby's own
+        code the trace follows - `getContainers()` handing an arrow function capturing `$this` to `array_filter()`, the
+        magic read `$this->form` in `attached()` - and the hand-over of the replicator holding fields to the component
+        model's attach (`$this[$name] = $control` in `addDynamic()`). Kdyby's code adds and removes rows only (pinned
+        against the real package, v2.0 and v3.0, by `KdybyReplicatorModelTest`), so what it and the vendor code it calls
+        hand to code the trace does not read opens nothing, and attaching a replicator whose `attached()` is Kdyby's lets
+        what it holds out of sight but keeps its own children (`FormsTraceHooks::inKdybyReplicator()`,
+        `isKdybyReplicator()`; a first-party override of `attached()` keeps the opening). Not the old engine's ruling of
+        a closed answer: a replicator handed to first-party code the trace cannot follow still opens its own children
+        (R3);
     - G-1 (coordinator's default, design-rulings.md 2026-11-27): a name the trace says may be there is possibly there
       where the closed indexed shape claims it absent (`ShapePrecision::withPossiblyAdded()`); every form read now asks
       the trace. Moved: `MCallbackInvocationTiming:101` (`viaLater?: string`) and `:104` (certain → possibly); no

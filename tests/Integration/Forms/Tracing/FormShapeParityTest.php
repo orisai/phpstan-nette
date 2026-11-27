@@ -62,9 +62,9 @@ final class FormShapeParityTest extends BaseTestCase
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 4,
-		ShapePrecision::EQUAL => 241,
-		ShapePrecision::INDEXED => 40,
-		ShapePrecision::TRACED => 140,
+		ShapePrecision::EQUAL => 242,
+		ShapePrecision::INDEXED => 37,
+		ShapePrecision::TRACED => 142,
 	];
 
 	private const CAUSES = [
@@ -75,9 +75,8 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:70:builder:createComponentDisablingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee disabling the control, but an omission is taken from the trace only where both agree'],
 		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:15:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims'],
 		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:34:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims'],
-		'Unit/Forms/Inference/Fixtures/Integration.php:31:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'an owner that is no container, its factory called directly (`$form = $this->createComponentForm()`), answered from what the factory returns: the trace knows the helpers\' names and both buttons of each replicator scoping, but opens the replicators\' own children it hands to code it does not read'],
+		'Unit/Forms/Inference/Fixtures/Integration.php:31:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'an owner that is no container, its factory called directly (`$form = $this->createComponentForm()`), answered from what the factory returns: the trace knows the helpers\' names and both scoping buttons of each of the 13 replicators (26, the old engine counts 13), but a slot\'s scope flags keep the old engine\'s answer'],
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:43:builder:createComponentLater' => [self::BOTH_OPEN, 'a callback proven to run later is a maybe arm of the trace, which the builder\'s closed shape leaves out: the read takes the indexed shape with the name possibly there (ShapePrecision::withPossiblyAdded(), G-1)'],
-		'Unit/Forms/Component/Fixtures/DumpType/MInheritedHelperReplicatorResolves.php:18:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'the replicator\'s own children are open where the trace hands the container to code it does not read'],
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:35:builder:createComponentMutated' => [self::BOTH_OPEN, 'a child the trace holds where the old engine closes the container: their join, opened'],
 		'Unit/Forms/Component/Fixtures/DumpType/Support/AbstractHookBaseControl.php:11:builder:createComponentForm' => [self::OLD_WRONG, 'a subclass overrides a hook the abstract builder calls and adds no `footer` there (MAbstractHookOverrideFollowedDeeper::buildFooter()): the trace joins the concrete subclasses, the old engine claims the base\'s add certain'],
 		'Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:40:builder:createComponentWritten' => [self::TRACED_UNKNOWN, 'a local a function writes through a by-reference argument (settype()) has no literal name for the trace; the old engine reads the scope'],

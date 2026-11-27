@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Tracing;
 
+use Kdyby\Replicator\Container as KdybyReplicatorContainer;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\MultiChoiceControl;
@@ -142,6 +143,9 @@ final class FormsTraceHooks implements TraceHooks
 
 	/** @var list<string> */
 	private array $typedFiles = [];
+
+	/** @var array<string, bool> */
+	private array $attaching = [];
 
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -470,6 +474,39 @@ final class FormsTraceHooks implements TraceHooks
 		return $this->tree->callsBack($target, $call, $frame, $state);
 	}
 
+	// An allocation of a Kdyby replicator whose own code - its constructor, attached() and the methods they reach - first-party
+	// code does not override.
+	private function isKdybyReplicator(string $id): bool
+	{
+		if (!ValueId::isAllocation($id) || !$this->reflectionProvider->hasClass(ValueId::allocatedClass($id))) {
+			return false;
+		}
+
+		$class = $this->reflectionProvider->getClass(ValueId::allocatedClass($id));
+
+		return $class->is(KdybyReplicatorContainer::class)
+			&& $class->getNativeReflection()->getMethod('attached')->getDeclaringClass()->getName()
+				=== KdybyReplicatorContainer::class;
+	}
+
+	// Kdyby's replicator code, and the vendor code it calls, adds and removes rows only (KdybyReplicatorModelTest): what it
+	// hands to code the trace does not read (getContainers() filtering getComponents(), a magic read of `$this->form`)
+	// opens nothing. A first-party body it calls back (the row factory) is judged on its own.
+	private function inKdybyReplicator(Frame $frame): bool
+	{
+		for ($at = $frame; $at !== null; $at = $at->getCaller()) {
+			if ($at->getLexicalClass()->getName() === KdybyReplicatorContainer::class) {
+				return true;
+			}
+
+			if ($this->boundary === null || $this->boundary->isFirstParty($at->getFile())) {
+				return false;
+			}
+		}
+
+		return false;
+	}
+
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
 	{
 		return $this->rulesValue($expr, $frame, $state) ?? $this->tree->value($expr, $frame, $state, $assignedTo);
@@ -492,7 +529,37 @@ final class FormsTraceHooks implements TraceHooks
 
 	public function escaped(array $ids, Frame $frame, PathState $state): PathState
 	{
-		return $this->firing !== null ? $state : $this->tree->escaped($ids, $frame, $state);
+		if ($this->firing !== null) {
+			return $state;
+		}
+
+		if ($this->inKdybyReplicator($frame)) {
+			return $state;
+		}
+
+		$attaching = $this->attaching[$frame->activation()] ?? false;
+		unset($this->attaching[$frame->activation()]);
+		$rest = [];
+		foreach ($ids as $id => $_) {
+			if (!$attaching || !$this->isKdybyReplicator($id)) {
+				$rest[$id] = true;
+			}
+		}
+
+		if ($rest === $ids) {
+			return $this->tree->escaped($ids, $frame, $state);
+		}
+
+		// Attaching a Kdyby replicator runs Kdyby's attached(), which the component model runs as the monitor its
+		// constructor registers: what the replicator holds is out of sight, its own children are not.
+		$reached = Values::reachable($ids, $state);
+		foreach ($reached as $id => $_) {
+			if ($this->isKdybyReplicator($id)) {
+				unset($reached[$id]);
+			}
+		}
+
+		return $this->tree->escaped($reached, $frame, $state);
 	}
 
 	public function exposed(array $ids, Stmt $stmt, Frame $frame, PathState $state): PathState
@@ -502,7 +569,11 @@ final class FormsTraceHooks implements TraceHooks
 
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
 	{
-		return $this->firing !== null ? $state : $this->tree->opaqueCall($call, $frame, $state);
+		if ($this->firing !== null) {
+			return $state;
+		}
+
+		return $this->inKdybyReplicator($frame) ? $state : $this->tree->opaqueCall($call, $frame, $state);
 	}
 
 	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection
@@ -597,6 +668,9 @@ final class FormsTraceHooks implements TraceHooks
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
 	{
 		$state = $this->tree->beforeCall($call, $frame, $this->heldInProperties($call, $frame, $state));
+		$this->attaching[$frame->activation()] = $call instanceof MethodCall
+			&& $call->name instanceof Identifier
+			&& in_array($call->name->toLowerString(), ['addcomponent', 'offsetset'], true);
 		if (
 			!($call instanceof MethodCall || $call instanceof NullsafeMethodCall)
 			|| !$call->name instanceof Identifier

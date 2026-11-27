@@ -191,7 +191,7 @@ return array (
   'dump Unit/Forms/Component/Fixtures/DumpType/ScopeFreeConcreteLabelsResolve.php:79' => 
   array (
     0 => 'narrower: the class of a replicator\'s own children',
-    1 => '- Dumped type: ~Doubles\\Forms\\Form\\ApplicationForm{filter: ~Doubles\\Forms\\Form\\FormContainer{note: string}, rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} ; + Dumped type: ~Doubles\\Forms\\Form\\ApplicationForm{filter: ~Doubles\\Forms\\Form\\FormContainer{note: string}, rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+    1 => '- Dumped type: ~Doubles\\Forms\\Form\\ApplicationForm{filter: ~Doubles\\Forms\\Form\\FormContainer{note: string}, rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} ; + Dumped type: ~Doubles\\Forms\\Form\\ApplicationForm{filter: ~Doubles\\Forms\\Form\\FormContainer{note: string}, rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>}',
   ),
   'dump Unit/Forms/Component/Fixtures/DumpType/TwoFormsOneFactory.php:32' => 
   array (
@@ -586,7 +586,7 @@ return array (
   'read Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:57:offset:1794-1813' => 
   array (
     0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
-    1 => '~Doubles\\Forms\\Form\\FormContainer{items: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, text_cz: string, text_en: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{items: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, text_cz: string, text_en: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{items: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, text_cz: string, text_en: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{items: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, text_cz: string, text_en: string}>}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:62:getvalues:1993-2018' => 
   array (
@@ -631,12 +631,12 @@ return array (
   'read Unit/Forms/Component/Fixtures/DumpType/NestedAfterChainResolves.php:27:offset:704-723' => 
   array (
     0 => 'narrower: the class of a replicator\'s own children',
-    1 => 'array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>+own{…+unknown(container_reference)}}> -> array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}>',
+    1 => 'array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>+own{…+unknown(container_reference)}}> -> array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>}>',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/NestedReplicatorResolves.php:27:offset:704-723' => 
   array (
     0 => 'narrower: the class of a replicator\'s own children',
-    1 => 'array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>+own{…+unknown(container_reference)}}> -> array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}>',
+    1 => 'array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>+own{…+unknown(container_reference)}}> -> array<int, ~Doubles\\Forms\\Form\\FormContainer{subRep: array<int, ~Doubles\\Forms\\Form\\FormContainer{y: string}>}>',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/OpenCratePropertyAccess.php:23:getvalues:592-617' => 
   array (
@@ -661,12 +661,12 @@ return array (
   'read Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:90:offset:2416-2435' => 
   array (
     0 => 'narrower: the class of a replicator\'s own children',
-    1 => '~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:94:offset:2994-3013' => 
   array (
     0 => 'narrower: the class of a replicator\'s own children',
-    1 => '~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rows: array<int, ~Doubles\\Forms\\Form\\FormContainer{name: string}>}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/TwoFormsOneFactory.php:32:offset:973-989' => 
   array (
@@ -696,22 +696,22 @@ return array (
   'read Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby2/ReplicatorNestedInPlainContainerResolves.php:26:offset:680-701' => 
   array (
     0 => 'narrower: the class of a replicator\'s own children',
-    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>}',
   ),
   'read Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby2/ReplicatorNestedInPlainContainerResolves.php:27:offset:808-829' => 
   array (
     0 => 'narrower: the class of a replicator\'s own children',
-    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>}',
   ),
   'read Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby3/ReplicatorNestedInPlainContainerResolves.php:26:offset:680-701' => 
   array (
     0 => 'narrower: the class of a replicator\'s own children',
-    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>}',
   ),
   'read Unit/Forms/Component/Fixtures/ReplicatorRows/Kdyby3/ReplicatorNestedInPlainContainerResolves.php:27:offset:808-829' => 
   array (
     0 => 'narrower: the class of a replicator\'s own children',
-    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{…+unknown(unfollowed_call)}}',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>}',
   ),
   'read Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:205:offset:3731-3749' => 
   array (
