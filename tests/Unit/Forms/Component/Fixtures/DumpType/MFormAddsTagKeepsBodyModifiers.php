@@ -86,7 +86,7 @@ final class MFormAddsTagKeepsBodyModifiersControl extends MFormAddsTagKeepsBodyM
 
 	public function render(): void
 	{
-		dumpType($this['form']->getValues('array')); // => array{nick: string, note: string, one: string, two: int|string|null}
+		dumpType($this['form']->getValues('array')); // => array{nick: non-empty-string|null, note: non-empty-string|null, one: non-empty-string|null, two: int|string|null}
 		dumpType($this['form']['note']); // => Nette\Forms\Controls\TextArea
 		dumpType($this['form']['two']); // => Nette\Forms\Controls\SelectBox
 	}
@@ -106,7 +106,7 @@ final class MFormAddsTagKeepsBodyModifiersPresenter extends Presenter
 
 	public function actionDefault(): void
 	{
-		dumpType($this['control']['form']['nick']->getValue()); // => string
+		dumpType($this['control']['form']['nick']->getValue()); // => non-empty-string|null
 	}
 
 	protected function createComponentControl(): MFormAddsTagKeepsBodyModifiersControl

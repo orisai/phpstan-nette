@@ -7,7 +7,7 @@ use Nette\Forms\Form;
 use function OriPhpstan\Nette\Forms\Testing\assertComponent;
 
 // A variable holding a container is rebound: what was added through it before stays certain, and an add through the
-// variable after a rebind, on some paths or on all, opens the container.
+// variable after a rebind goes to the object it holds then, the container on the paths not rebinding it.
 final class HolderRebindKeepsAdds extends Control
 {
 
@@ -41,11 +41,10 @@ Nette\Forms\Form{
   },
   last: Nette\Forms\Container{
     first: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-    ...<IComponent>,
   },
   other: Nette\Forms\Container{
+    after?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
     before: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-    ...<IComponent>,
   },
 }
 OUTPUT);

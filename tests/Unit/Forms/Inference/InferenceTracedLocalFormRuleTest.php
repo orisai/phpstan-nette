@@ -14,14 +14,6 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 {
 
-	/**
-	 * @return list<string>
-	 */
-	public static function getAdditionalConfigFiles(): array
-	{
-		return [__DIR__ . '/phpstan-traced.neon'];
-	}
-
 	/** @return FormShapeUnknownAccessRule */
 	protected function getRule(): Rule
 	{
@@ -37,10 +29,10 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 
 	public function testExistenceChecks(): void
 	{
-		// EC-21, EC-23 and EC-24 report nothing: the trace follows the button chained onto the replicator the old engine's
-		// in-file walk loses (InferenceExistenceCheckRuleTest pins the old engine's possiblyNoSuchComponent there). EC-33
-		// is certain: the trace reads setDefaults() on the container pulled into a local, which adds no component. EC-16,
-		// EC-19 and EC-25 report nothing: a name the replicator's own children lack is a row (owner's ruling 2026-11-27).
+		// EC-21, EC-23 and EC-24 report nothing: the trace follows the button chained onto the replicator. EC-32 and EC-33
+		// are certain: the leaf handed to a helper is only disabled, the container pulled into a local is only written
+		// defaults. EC-16, EC-19 and EC-25 report nothing: a name the replicator's own children lack is a row (owner's
+		// ruling 2026-11-27).
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/ExistenceCheck.php'],
 			[
@@ -49,8 +41,8 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 				["Form component 'nope' does not exist.", 75],
 				["Form component 'nope' does not exist.", 305],
 				["Form component 'nope' does not exist.", 337],
-				["Form component 'nope' may not exist.", 349, 'The form shape is open. Form shape opened by: container_reference. Check it with isset() or getComponent($name, false) first.'],
-				["Form component 'nope' does not exist.", 360],
+				["Form component 'nope' does not exist.", 347],
+				["Form component 'nope' does not exist.", 357],
 			],
 		);
 	}
@@ -69,21 +61,20 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 
 	public function testAliasedForms(): void
 	{
-		// AO-01, AO-02, AO-05 and AO-06 report nothing: the trace follows the alias adding `b`, which the old engine opens
-		// the shape for (InferenceAliasedFormRuleTest); the closure stored by AO-08 may run, so its add is possibly there.
+		// AO-01, AO-02, AO-05 and AO-06 report nothing: the trace follows the alias adding `b`; the closure stored by AO-08
+		// may run, so its add is possibly there.
+		$expected = [
+			["Form component 'nope' does not exist.", 37],
+			["Form component 'nope' does not exist.", 76],
+			["Form component 'fromClosure' may not exist.", 88, 'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.'],
+			["Form component 'nope' does not exist.", 100],
+		];
 		$traced = self::getContainer()->getService('orisai.nette.forms.tracedShapes');
+		$this->analyse([__DIR__ . '/Fixtures/Rule/AliasedFormOpen.php'], $expected);
+		// Every read of a local form asks the trace; each body is traced once, so analysing the file again traces none.
 		$before = $traced->tracedBodies();
-		$this->analyse(
-			[__DIR__ . '/Fixtures/Rule/AliasedFormOpen.php'],
-			[
-				["Form component 'nope' does not exist.", 37],
-				["Form component 'nope' does not exist.", 76],
-				["Form component 'fromClosure' may not exist.", 88, 'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.'],
-				["Form component 'nope' does not exist.", 100],
-			],
-		);
-		// Every read of a local form asks the trace; each body is traced once.
-		self::assertSame(10, $traced->tracedBodies() - $before);
+		$this->analyse([__DIR__ . '/Fixtures/Rule/AliasedFormOpen.php'], $expected);
+		self::assertSame(0, $traced->tracedBodies() - $before);
 	}
 
 }

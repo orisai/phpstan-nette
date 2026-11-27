@@ -61,18 +61,19 @@ final class InferenceValueReadRuleTest extends InferenceRuleTest
 			[__DIR__ . '/Fixtures/Rule/UnknownValueReads.php'],
 			[
 				["Form field 'nope' may be missing from the values: reading it warns and gives null.", 17, $open('dynamic_name')],
-				["Form field 'nope' may be missing from the values: reading it warns and gives null.", 26, $open('extension_method')],
+				["Form field 'nope' may be missing from the values: reading it warns and gives null.", 26, $open('unfollowed_call')],
 				[
 					"Form field 'nope' may be missing from the values: reading it warns and gives null.",
 					36,
-					$open('dynamic_name,extension_method'),
+					$open('dynamic_name,unfollowed_call'),
 				],
+				["Form field 'whatever' is missing from the values: reading it warns and gives null.", 51, "The form has no field 'whatever'."],
 				["Form field 'nope' is missing from the values: reading it warns and gives null.", 60, "The form has no field 'nope'."],
 				["Form field 'nope' is missing from the values: reading it warns and gives null.", 61, "The form has no field 'nope'."],
 				["Form field 'save' is missing from the values: reading it warns and gives null.", 62, "The form has no field 'save'."],
 				["Form field 'nope' may be missing from the values: reading it warns and gives null.", 78, $open('dynamic_name')],
 				["Form field 'nope' may be missing from the values array.", 79, $open('dynamic_name')],
-				["Form field 'nope' may be missing from the values: reading it warns and gives null.", 91, $open('callback_timing')],
+				["Form field 'nope' is missing from the values: reading it warns and gives null.", 91, "The form has no field 'nope'."],
 				["Form field 'outer-a' is missing from the values: reading it warns and gives null.", 101, "The form has no field 'outer-a'."],
 			],
 		);

@@ -46,6 +46,7 @@ use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
+use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionClass;
@@ -923,6 +924,21 @@ final class ComponentTreeModel
 				: null;
 
 			return is_string($value) ? [$value] : ($integer && is_int($value) ? [(string) $value] : null);
+		}
+
+		if ($expr instanceof StaticCall && $expr->class instanceof Name && $expr->name instanceof Identifier) {
+			$class = strtolower($expr->class->toString());
+			$reflection = in_array($class, ['self', 'static'], true)
+				? $frame->getLexicalClass()
+				: ($this->reflectionProvider->hasClass($expr->class->toString())
+					? $this->reflectionProvider->getClass($expr->class->toString())
+					: null);
+			$variants = $reflection !== null && $reflection->hasMethod($expr->name->toString())
+				? $reflection->getMethod($expr->name->toString(), new OutOfClassScope())->getVariants()
+				: [];
+			$strings = count($variants) === 1 ? $variants[0]->getReturnType()->getConstantStrings() : [];
+
+			return count($strings) === 1 ? [$strings[0]->getValue()] : null;
 		}
 
 		if (

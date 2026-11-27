@@ -38,6 +38,7 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 				["Form component 'top' may not exist.", 35, self::SOME_PATHS],
 				["Form component 'rows' may not exist.", 56, self::SOME_PATHS],
 				["Form component 'submit' may not exist.", 93, self::SOME_PATHS],
+				["Form component 'inline' may not exist.", 97, self::SOME_PATHS],
 				["Form component 'submit' may not exist.", 97, self::SOME_PATHS],
 			],
 		);

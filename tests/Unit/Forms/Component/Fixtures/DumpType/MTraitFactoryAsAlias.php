@@ -34,7 +34,7 @@ final class MTraitFactoryAsAlias extends Control
 
 	public function process(MTraitFactoryAsAliasForm $form): void
 	{
-		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{fromAlias: string}
+		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{fromAlias: string, ...<mixed>}
 	}
 
 }

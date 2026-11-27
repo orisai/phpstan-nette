@@ -40,12 +40,16 @@ final class InferenceUnknownRuleTest extends InferenceRuleTest
 				[
 					"Form component 'nope' may not exist.",
 					26,
-					'The form shape is open. Form shape opened by: extension_method,dynamic_name. Check it with isset() or getComponent($name, false) first.',
+					'The form shape is open. Form shape opened by: unfollowed_call. Check it with isset() or getComponent($name, false) first.',
 				],
 				[
 					"Form component 'nope' may not exist.",
 					36,
-					'The form shape is open. Form shape opened by: dynamic_name,extension_method. Check it with isset() or getComponent($name, false) first.',
+					'The form shape is open. Form shape opened by: dynamic_name,unfollowed_call. Check it with isset() or getComponent($name, false) first.',
+				],
+				[
+					"Form component 'whatever' does not exist.",
+					51,
 				],
 				[
 					"Form component 'nope' does not exist.",
@@ -55,7 +59,7 @@ final class InferenceUnknownRuleTest extends InferenceRuleTest
 					"Form component 'nope' does not exist.",
 					67,
 				],
-				["Form component 'nope' may not exist.", 81, 'The form shape is open. Form shape opened by: callback_timing. Check it with isset() or getComponent($name, false) first.'],
+				["Form component 'nope' does not exist.", 79],
 			],
 		);
 	}
@@ -68,36 +72,16 @@ final class InferenceUnknownRuleTest extends InferenceRuleTest
 				[
 					"Form value 'raw' has an unknown type.",
 					15,
-					'Form shape opened by: unresolved_origin',
+					'The component written under this name is of a class the analysis does not know.',
 				],
 			],
 		);
 	}
 
-	/**
-	 * An opaque slot lost its VALUE type, not its component. FormShapeProjector::offset() now reads
-	 * the control class back out of componentTypes for these names instead of answering mixed, and
-	 * this report is what still says the value side is unreadable — the two axes are independent and
-	 * the type resolution must not silence the report. Both spellings keep it: the component access
-	 * (whose type does now resolve) and the value read (which is what the message is about).
-	 */
-	public function testOpaqueSlotStillReportsAnUnknownValue(): void
+	// A control handed to another control's setHtmlAttribute() keeps its value type: the trace reads the call.
+	public function testAControlHandedToAnAttributeKeepsItsValue(): void
 	{
-		$this->analyse(
-			[__DIR__ . '/Fixtures/Rule/OpaqueSlotAccess.php'],
-			[
-				[
-					"Form value 'a' has an unknown type.",
-					17,
-					'Form shape opened by: form_aliased',
-				],
-				[
-					"Form value 'a' has an unknown type.",
-					27,
-					'Form shape opened by: form_aliased',
-				],
-			],
-		);
+		$this->analyse([__DIR__ . '/Fixtures/Rule/OpaqueSlotAccess.php'], []);
 	}
 
 	/**

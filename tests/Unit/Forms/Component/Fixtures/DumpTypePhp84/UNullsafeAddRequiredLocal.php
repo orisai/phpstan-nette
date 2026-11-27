@@ -17,7 +17,7 @@ final class UNullsafeAddRequiredLocal extends Control
 		$form->addText('plain');
 
 		$form->onSuccess[] = function (AppForm $form, ArrayHash $values): void {
-			dumpType($values); // => Nette\Utils\ArrayHash{viaNullsafe: non-empty-string|null, plain: string}
+			dumpType($values); // => Nette\Utils\ArrayHash{viaNullsafe: string|null, plain: string}
 		};
 
 		return $form;

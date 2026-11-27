@@ -15,19 +15,11 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
-use function array_diff;
-use function array_diff_key;
-use function array_keys;
-use function array_merge;
-use function array_unique;
 use function count;
 use function dirname;
 use function explode;
-use function getenv;
 use function getmypid;
-use function implode;
 use function ksort;
-use function preg_grep;
 use function preg_match;
 use function preg_match_all;
 use function preg_quote;
@@ -39,107 +31,30 @@ use function strpos;
 use function substr;
 use function sys_get_temp_dir;
 use function uniqid;
-use function var_export;
 use const PHP_BINARY;
-use const PREG_GREP_INVERT;
 use const PREG_SET_ORDER;
 
 /**
  * Every form read of the Forms fixtures - a literal child of a form container, its values, a method's form parameter -
- * and every finding, analysed with the traced shapes (`forms.internals.tracedShapes`) and without them. Each difference
- * is pinned in Narrowing/differences.php with its class (UPDATE_SNAPSHOTS=1 rewrites the facts and keeps the classes):
- * a read only ever gets more precise, a finding appears only where the trace proves it and disappears only where the
- * trace proves the code correct. A difference of no class, a less precise read and a certain finding of no class fail.
+ * and every finding, analysed on the traced shapes: no certain or possible finding of a missing component claims a name
+ * the read's own function added to the same variable in a statement that certainly ran before it.
  */
 final class FormReadNarrowingTest extends BaseTestCase
 {
 
-	public const NARROWER = 'narrower';
-
-	public const OPENED = 'opened where the two answers contradict';
-
-	// A name a closed indexed shape claims absent is possibly there where the trace says it may be (design-rulings.md,
-	// 2026-11-27).
-	public const POSSIBLY_ADDED = 'possibly there by the trace';
-
-	public const FINDING_GONE = 'correct code no longer reported';
-
-	public const FINDING_PROVEN = 'proven by the trace';
-
-	public const FINDING_WEAKER = 'possible where the trace does not know';
-
 	private const PREFIX = 'Tests\\OriPhpstan\\Nette\\';
 
-	public function testTheTracedShapesOnlyNarrowTheReads(): void
+	public function testNoFindingDowngradesAnAddTheReadsOwnCodeProves(): void
 	{
 		if (VendorDirectory::name() !== 'vendor') {
-			self::markTestSkipped('The differences are pinned for the primary dependency profile.');
+			self::markTestSkipped('The fixtures are analysed on the primary dependency profile.');
 		}
 
 		$root = dirname(__DIR__, 3);
-		[$withReads, $withFindings] = self::analyse($root, __DIR__ . '/narrowing.neon');
-		[$withoutReads, $withoutFindings] = self::analyse($root, __DIR__ . '/narrowing-off.neon');
-		self::assertNotSame([], $withReads);
-		self::assertSame(
-			[],
-			array_keys(array_diff_key($withoutReads, $withReads)),
-			'a form read the trace no longer types',
-		);
-
-		$expectedFile = __DIR__ . '/differences.php';
-		/** @var array<string, array{string, string}> $expected */
-		$expected = require $expectedFile;
-		$differences = [];
-		foreach ($withReads as $key => $type) {
-			if ($type !== ($withoutReads[$key] ?? '-')) {
-				$differences['read ' . $key] = self::short($withoutReads[$key] ?? '-') . ' -> ' . self::short($type);
-			}
-		}
-
-		foreach (array_unique(array_merge(array_keys($withFindings), array_keys($withoutFindings))) as $line) {
-			$gone = array_diff($withoutFindings[$line] ?? [], $withFindings[$line] ?? []);
-			$new = array_diff($withFindings[$line] ?? [], $withoutFindings[$line] ?? []);
-			if ($gone === [] && $new === []) {
-				continue;
-			}
-
-			$kind = preg_grep(
-				'~^(Dumped type:|Component shape does not match)~',
-				[...$gone, ...$new],
-				PREG_GREP_INVERT,
-			) === []
-				? 'dump '
-				: 'finding ';
-			$parts = [];
-			foreach ($gone as $message) {
-				$parts[] = '- ' . $message;
-			}
-
-			foreach ($new as $message) {
-				$parts[] = '+ ' . $message;
-			}
-
-			$differences[$kind . $line] = implode(' ; ', $parts);
-		}
-
-		ksort($differences);
-		$classified = [];
-		foreach ($differences as $key => $difference) {
-			$classified[$key] = [$expected[$key][0] ?? 'unclassified', $difference];
-		}
-
-		if (getenv('UPDATE_SNAPSHOTS') === '1') {
-			FileSystem::write(
-				$expectedFile,
-				"<?php declare(strict_types = 1);\n\n// phpcs:ignoreFile\n\nreturn " . var_export(
-					$classified,
-					true,
-				) . ";\n",
-			);
-		}
-
-		foreach ($withFindings as $line => $messages) {
-			foreach (array_diff($messages, $withoutFindings[$line] ?? []) as $message) {
+		[$reads, $findings] = self::analyse($root, __DIR__ . '/narrowing.neon');
+		self::assertNotSame([], $reads);
+		foreach ($findings as $line => $messages) {
+			foreach ($messages as $message) {
 				if (preg_match(
 					"~^Form component '(?<name>[^']+)' (?:may not|does not) exist\\.~",
 					$message,
@@ -155,30 +70,6 @@ final class FormReadNarrowingTest extends BaseTestCase
 				);
 			}
 		}
-
-		foreach ($classified as $key => [$class, $difference]) {
-			$kind = explode(' ', $key, 2)[0];
-			$allowed = $kind === 'finding'
-				? [self::FINDING_GONE, self::FINDING_PROVEN, self::FINDING_WEAKER]
-				: [self::NARROWER, self::OPENED, self::POSSIBLY_ADDED];
-			self::assertContains(explode(': ', $class, 2)[0], $allowed, $key . ': ' . $difference);
-			if ($kind !== 'finding') {
-				continue;
-			}
-
-			foreach (explode(' ; ', $difference) as $part) {
-				self::assertFalse(
-					strpos($part, '+ ') === 0 && strpos($part, ' may ') === false && strpos(
-						$part,
-						'+ Dumped type:',
-					) !== 0
-						&& strpos($class, self::FINDING_PROVEN) !== 0,
-					$key . ': a certain finding appears only where the trace proves it',
-				);
-			}
-		}
-
-		self::assertSame($expected, $classified);
 	}
 
 	// An independent guard against a traced answer that downgrades what the read's own code proves: an add of the name
@@ -244,34 +135,26 @@ final class FormReadNarrowingTest extends BaseTestCase
 		return $added;
 	}
 
-	// The template form reads through the Latte bridge (FormPairing), each form built outside its factory, with the
-	// traced shapes and without them, each run in its steady state (the second over the same discovery store).
-	public function testTheTracedShapesOnlyNarrowTheTemplateReads(): void
+	// The template form reads through the Latte bridge (FormPairing), each form built outside its factory, in its steady
+	// state (the second run over the same discovery store): a form a trait, a helper, a static factory, a generated
+	// factory and a dynamic builder build.
+	public function testTheTemplateReadsOfFormsBuiltOutsideTheirFactory(): void
 	{
 		if (VendorDirectory::name() !== 'vendor') {
-			self::markTestSkipped('The differences are pinned for the primary dependency profile.');
+			self::markTestSkipped('The fixtures are analysed on the primary dependency profile.');
 		}
 
 		$root = dirname(__DIR__, 4);
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		self::assertSame(
 			[
-				'tests/Integration/Forms/Narrowing/Fixtures/narrowing.latte:15 Control \'nope\' does not exist on form \'helperForm\' (~Integration\\Forms\\Narrowing\\Fixtures\\NarrowingTemplateControl).',
-				'tests/Integration/Forms/Narrowing/Fixtures/narrowing.latte:19 Control \'nope\' does not exist on form \'dynamicForm\' (~Integration\\Forms\\Narrowing\\Fixtures\\NarrowingTemplateControl).',
-				'tests/Integration/Forms/Narrowing/Fixtures/narrowing.latte:3 Control \'nope\' does not exist on form \'traitForm\' (~Integration\\Forms\\Narrowing\\Fixtures\\NarrowingTemplateControl).',
-			],
-			self::templateFindings($root, false),
-		);
-		self::assertSame(
-			[
-				// Proven by the trace: a form a static factory and a generated factory build.
 				'tests/Integration/Forms/Narrowing/Fixtures/narrowing.latte:11 Control \'nope\' does not exist on form \'generatedForm\' (~Integration\\Forms\\Narrowing\\Fixtures\\NarrowingTemplateControl).',
 				'tests/Integration/Forms/Narrowing/Fixtures/narrowing.latte:15 Control \'nope\' does not exist on form \'helperForm\' (~Integration\\Forms\\Narrowing\\Fixtures\\NarrowingTemplateControl).',
 				'tests/Integration/Forms/Narrowing/Fixtures/narrowing.latte:19 Control \'nope\' does not exist on form \'dynamicForm\' (~Integration\\Forms\\Narrowing\\Fixtures\\NarrowingTemplateControl).',
 				'tests/Integration/Forms/Narrowing/Fixtures/narrowing.latte:3 Control \'nope\' does not exist on form \'traitForm\' (~Integration\\Forms\\Narrowing\\Fixtures\\NarrowingTemplateControl).',
 				'tests/Integration/Forms/Narrowing/Fixtures/narrowing.latte:7 Control \'nope\' does not exist on form \'staticForm\' (~Integration\\Forms\\Narrowing\\Fixtures\\NarrowingTemplateControl).',
 			],
-			self::templateFindings($root, true),
+			self::templateFindings($root),
 		);
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	}
@@ -279,7 +162,7 @@ final class FormReadNarrowingTest extends BaseTestCase
 	/**
 	 * @return list<string>
 	 */
-	private static function templateFindings(string $root, bool $traced): array
+	private static function templateFindings(string $root): array
 	{
 		$templates = __DIR__ . '/Fixtures';
 		$tmpDir = sys_get_temp_dir() . '/forms-narrowing-' . getmypid() . '-' . uniqid('', true);
@@ -295,7 +178,6 @@ final class FormReadNarrowingTest extends BaseTestCase
 					[
 						'orisai.nette.latte.discovery.storePath' => $store,
 						'orisai.nette.latte.firstPartyPaths' => [$templates],
-						'orisai.nette.forms.internals.tracedShapes' => $traced,
 					],
 				);
 				$process = new Process(

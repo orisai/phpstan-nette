@@ -7,7 +7,7 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:116:Dumped type: Nette\Utils
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:117:getValues() always warns here: the form is not valid.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:120:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:122:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:124:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:124:Dumped type: Nette\Utils\ArrayHash{title: string|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:129:Dumped type: Nette\Utils\ArrayHash{title: string|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:130:Form field 'title' may be missing from the values: reading it warns and gives null.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:131:Parameter #1 (mixed) of echo cannot be converted to string.
@@ -35,7 +35,9 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:170:Dumped type: array<strin
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:173:Only booleans are allowed in a negated boolean, bool|Nette\Forms\SubmitterControl given.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:174:Dumped type: Nette\Utils\ArrayHash
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:187:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:187:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:188:Dumped type: mixed~null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:188:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:190:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:194:Dumped type: mixed~null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:198:Dumped type: Nette\ComponentModel\IComponent
@@ -61,6 +63,7 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:279:Dumped type: Nette\Compo
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:279:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:282:Dumped type: bool|float|int|string|Stringable|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:284:Dumped type: bool|float|int|string|Stringable|null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:309:setDefaults() writes key 'titel', which names no control of the form.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:311:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:312:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:313:Dumped type: Nette\ComponentModel\IComponent|null
@@ -88,6 +91,7 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:368:Dumped type: Nette\Compo
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:369:Dumped type: mixed~null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:376:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:385:Dumped type: Nette\ComponentModel\IComponent
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:385:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:386:Dumped type: Nette\Forms\Controls\TextInput
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:391:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:391:Form component 'code' may not exist.
@@ -116,8 +120,8 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:63:Dumped type: Nette\Utils\
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:63:getValues() always throws Nette\InvalidStateException here.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:84:Parameter #1 $scope of method Nette\Forms\Controls\SubmitButton::setValidationScope() expects iterable<Nette\Forms\Container|Nette\Forms\Control|string>|null, array<int, Nette\ComponentModel\IComponent> given.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:86:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:91:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:92:Dumped type: array{title?: bool|float|int|string|Stringable, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:91:Dumped type: Nette\Utils\ArrayHash{title: string|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:92:Dumped type: array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:93:Dumped type: Nette\Forms\Controls\TextInput
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:94:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:95:Dumped type: Nette\ComponentModel\IComponent

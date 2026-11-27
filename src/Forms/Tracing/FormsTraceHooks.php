@@ -9,6 +9,7 @@ use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\CsrfProtection;
 use Nette\Forms\Controls\MultiChoiceControl;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
@@ -128,7 +129,7 @@ final class FormsTraceHooks implements TraceHooks
 
 	private LiteralTypes $literals;
 
-	/** @var array<string, array{Expr, ClassReflection, string, ClassReflection}> */
+	/** @var array<string, non-empty-list<array{Expr, ClassReflection, string, ClassReflection}>> */
 	private array $rowFactories = [];
 
 	/** @var array{string, int}|null */
@@ -162,7 +163,8 @@ final class FormsTraceHooks implements TraceHooks
 		?string $probedMethod = null,
 		int $probedIndex = 0,
 		?ExpressionTypes $types = null,
-		?VendorBoundary $boundary = null
+		?VendorBoundary $boundary = null,
+		?ExpressionDependencies $dependencies = null
 	)
 	{
 		$this->types = $boundary === null ? null : $types;
@@ -172,7 +174,7 @@ final class FormsTraceHooks implements TraceHooks
 		$this->probe = $probedMethod === null ? null : [strtolower($probedMethod), $probedIndex];
 		$this->factories = new CatalogContainerFactories($catalog);
 		$this->tree = new ComponentTreeTraceHooks($reflectionProvider, $nette, [$this->factories]);
-		$this->literals = new LiteralTypes($reflectionProvider);
+		$this->literals = new LiteralTypes($reflectionProvider, $dependencies);
 	}
 
 	public function keepProperty(string $name): void
@@ -180,17 +182,28 @@ final class FormsTraceHooks implements TraceHooks
 		$this->tree->keepProperty($name);
 	}
 
-	// The row factory of a replicator added under the name to the parent, or of the replicator object created with it,
-	// with the class it is written in, its file and the traced object's class.
+	// The row factories of a replicator added under the name to the parent (one per add the paths may run), or of the
+	// replicator object created with it, each with the class it is written in, its file and the traced object's class.
 
 	/**
-	 * @return array{Expr, ClassReflection, string, ClassReflection}|null
+	 * @return list<array{Expr, ClassReflection, string, ClassReflection}>
 	 */
-	public function rowFactory(string $replicator, string $parent, string $name, ?string $replaced = null): ?array
+	public function rowFactory(string $replicator, string $parent, string $name, ?string $replaced = null): array
 	{
 		return $replaced !== null
-			? $this->rowFactories["\0setFactory\0" . $replaced] ?? null
-			: $this->rowFactories[$parent . "\0" . $name] ?? $this->rowFactories[$replicator] ?? null;
+			? $this->rowFactories["\0setFactory\0" . $replaced] ?? []
+			: $this->rowFactories[$parent . "\0" . $name] ?? $this->rowFactories[$replicator] ?? [];
+	}
+
+	private function keepFactory(string $key, Expr $factory, Frame $frame): void
+	{
+		foreach ($this->rowFactories[$key] ?? [] as [$kept, , $file]) {
+			if ($kept === $factory && $file === $frame->getFile()) {
+				return;
+			}
+		}
+
+		$this->rowFactories[$key][] = [$factory, $frame->getLexicalClass(), $frame->getFile(), $frame->getEntryClass()];
 	}
 
 	// What each call of the probed method on the traced object is handed as the probed argument, with the state there.
@@ -795,12 +808,7 @@ final class FormsTraceHooks implements TraceHooks
 		if ($replicator) {
 			foreach ($call->getArgs() as $arg) {
 				if (self::isRowFactory($arg->value)) {
-					$this->rowFactories[$id] = [
-						$arg->value,
-						$frame->getLexicalClass(),
-						$frame->getFile(),
-						$frame->getEntryClass(),
-					];
+					$this->keepFactory($id, $arg->value, $frame);
 
 					break;
 				}
@@ -1284,12 +1292,7 @@ final class FormsTraceHooks implements TraceHooks
 			if ($tagged !== null) {
 				$factory = $args[$tagged->getFactoryArgPosition()]->value ?? null;
 				if ($factory !== null && self::isRowFactory($factory)) {
-					$this->rowFactories[$parent . "\0" . $name] = [
-						$factory,
-						$frame->getLexicalClass(),
-						$frame->getFile(),
-						$frame->getEntryClass(),
-					];
+					$this->keepFactory($parent . "\0" . $name, $factory, $frame);
 				}
 
 				continue;
@@ -1305,12 +1308,7 @@ final class FormsTraceHooks implements TraceHooks
 				: ($returned === null ? null : $this->replicatorPosition($returned));
 			$factory = $position === null ? null : ($args[$position]->value ?? null);
 			if ($factory !== null && self::isRowFactory($factory)) {
-				$this->rowFactories[$parent . "\0" . $name] = [
-					$factory,
-					$frame->getLexicalClass(),
-					$frame->getFile(),
-					$frame->getEntryClass(),
-				];
+				$this->keepFactory($parent . "\0" . $name, $factory, $frame);
 			}
 		}
 	}
@@ -1324,12 +1322,7 @@ final class FormsTraceHooks implements TraceHooks
 		}
 
 		$key = $frame->getFile() . ':' . $factory->getStartFilePos() . ':' . $frame->getEntryClass()->getName();
-		$this->rowFactories["\0setFactory\0" . $key] = [
-			$factory,
-			$frame->getLexicalClass(),
-			$frame->getFile(),
-			$frame->getEntryClass(),
-		];
+		$this->keepFactory("\0setFactory\0" . $key, $factory, $frame);
 
 		return $key;
 	}

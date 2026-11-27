@@ -145,7 +145,7 @@ final class MEventStoredCallbackSpellings extends Control
 		dumpType($this['onControl']->getValues()); // => Nette\Utils\ArrayHash{base: string, viaButton: string|null}
 		dumpType($this['processOnly']['viaHandler']); // => *ERROR*
 		dumpType($this['processOnly']->getValues()); // => Nette\Utils\ArrayHash{base: string}
-		dumpType($this['fromProperty']['viaHandler']); // => *ERROR*
+		dumpType($this['fromProperty']['viaHandler']); // => Nette\ComponentModel\IComponent
 	}
 
 }

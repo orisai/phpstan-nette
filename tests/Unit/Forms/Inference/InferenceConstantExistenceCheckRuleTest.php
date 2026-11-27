@@ -47,12 +47,14 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 				["Form component 'a' in offsetExists() always exists.", 92],
 				// CE-14 a nested container's own closed shape
 				["Form component 'nope' in isset() never exists.", 133, $noFactoryTip],
+				// CE-15 the add chained onto the container is read too
+				["Form component 'nope' in isset() never exists.", 141, $noFactoryTip],
 				// CE-16 every hop of the chain is definite
-				["Form component 'inner' in isset() always exists.", 151],
+				["Form component 'inner' in isset() always exists.", 150],
 				// CE-18 the innermost provably absent hop settles the chain and is what is named
 				[
 					"Form component 'nosuch' in isset() never exists.",
-					174,
+					173,
 					'The form declares no createComponentNosuch(), so the check cannot build one either.',
 				],
 			],

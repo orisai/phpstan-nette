@@ -100,16 +100,7 @@ services:
 		arguments:
 			guard: @orisai.nette.configurationGuard
 			enabled: @orisai.nette.configuration::get(forms.enabled)
-			# The config's declared paths, shared by every consumer of the one FormShapeCache: the
-			# analysed/vendor line the registrar detector draws must be the same in all of them (see
-			# AnalyzerStackFactory), and a property of the project rather than of the invocation.
-			analysedPaths: %paths%
 			parser: @formShapeRecordingParser
-			# The rich parser, for the analyzer's callee following only: a helper the builder hands the
-			# form to may live outside PHPStan's CLI-narrowed analysedFiles, where the default analysis
-			# parser strips method bodies (see fileFactIndex below). Every FormShapeAnalyzer must hold
-			# the same parser — they share one FormShapeCache.
-			richParser: @formShapeRecordingRichParser
 			cache: @formShapeCache
 			catalogReader: @formControlValueTypeReader
 			model: @containerModel

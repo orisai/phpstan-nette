@@ -2353,6 +2353,25 @@ final class ContainerModel
 	 */
 	private function eventAssignBuiltShape(array $assign, ClassMethod $enclosing, Scope $scope): ?FormShape
 	{
+		$class = $scope->getClassReflection();
+		$function = $scope->getFunction();
+		if (
+			$assign[0] instanceof Variable
+			&& is_string($assign[0]->name)
+			&& $class !== null
+			&& $function instanceof MethodReflection
+		) {
+			$traced = $this->selection->tracedLocal(
+				$class->getName(),
+				$function->getName(),
+				$assign[0]->name,
+				$assign[0]->getStartFilePos(),
+			);
+			if ($traced !== null) {
+				return $traced;
+			}
+		}
+
 		$receiverType = $scope->getType($assign[0]);
 		if ($receiverType instanceof FormShapeType) {
 			return $receiverType->getFormShape();

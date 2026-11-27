@@ -179,7 +179,7 @@ final class ScopeTypedFactInvalidationTest extends FormsInvalidationMatrixCase
 	{
 		return [
 			$this->seedDump(),
-			$this->lateDump(''),
+			$this->lateDump('...<mixed>'),
 			'LateFactory.php:10 :: class.notFound :: Instantiated class LateForm not found.',
 			'LateFactory.php:12 :: return.type :: Method LateFactory::create() should return Nette\Application\UI\Form but returns LateForm.',
 		];

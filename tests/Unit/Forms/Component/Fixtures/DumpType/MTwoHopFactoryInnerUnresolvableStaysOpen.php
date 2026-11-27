@@ -53,7 +53,7 @@ final class MTwoHopFactoryInnerUnresolvableStaysOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{local: string, inner: string, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{inner: string, local: string, ...<mixed>}
 	}
 
 }

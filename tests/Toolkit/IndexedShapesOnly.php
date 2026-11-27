@@ -19,7 +19,7 @@ final class IndexedShapesOnly implements FormShapes
 		DependencyRecorder $recorder
 	): ShapeSelection
 	{
-		return new ShapeSelection(false, new self(), $reflectionProvider, $recorder);
+		return new ShapeSelection(false, new self(), $recorder);
 	}
 
 	public function shapeOf(string $ownerClass, string $path): ShapeAnswer
@@ -49,12 +49,17 @@ final class IndexedShapesOnly implements FormShapes
 
 	public function script(string $file, string $variable, int $at): LocalAnswer
 	{
-		return new LocalAnswer(null, null, []);
+		return new LocalAnswer(null, []);
+	}
+
+	public function functionLocal(string $file, string $function, string $variable, int $at): LocalAnswer
+	{
+		return new LocalAnswer(null, []);
 	}
 
 	public function local(string $class, string $method, string $variable, int $at): LocalAnswer
 	{
-		return new LocalAnswer(null, null, []);
+		return new LocalAnswer(null, []);
 	}
 
 	/**

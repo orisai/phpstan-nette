@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Analyzer\AnalyzerStackFactory;
 use OriPhpstan\Nette\Forms\Analyzer\HandlerEnds;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
+use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use OriPhpstan\Nette\Forms\Catalog\NetteEffectiveControlValueTypeResolver;
@@ -106,7 +107,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 20;
+	private const FORMAT_VERSION = 22;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -164,7 +165,7 @@ final class TracedFormShapes implements FormShapes
 
 	private ?ExpressionTypes $types;
 
-	/** @var array<string, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}> */
+	/** @var array<string, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}> */
 	private array $bodies = [];
 
 	private int $bodiesTraced = 0;
@@ -209,6 +210,7 @@ final class TracedFormShapes implements FormShapes
 			$probedIndex,
 			$this->types,
 			$this->boundary,
+			new ExpressionDependencies($this->reflectionProvider, $this->cache->recorder()),
 		);
 	}
 
@@ -274,14 +276,11 @@ final class TracedFormShapes implements FormShapes
 	{
 		$body = $this->bodyAnswer($class, $method);
 		$read = $body['reads'][$variable][$at] ?? null;
-		$left = $body['left'][$variable] ?? null;
 
 		return new LocalAnswer(
 			$read === null ? null : $body['shapes'][$read],
-			$left === null ? null : $body['shapes'][$left],
 			$body['dependencies'],
 			isset($body['created'][$variable][$at]),
-			isset($body['thrown']),
 		);
 	}
 
@@ -290,17 +289,28 @@ final class TracedFormShapes implements FormShapes
 	{
 		$body = $this->bodyAnswer("\0script", $file);
 		$read = $body['reads'][$variable][$at] ?? null;
-		$left = $body['left'][$variable] ?? null;
 
 		return new LocalAnswer(
 			$read === null ? null : $body['shapes'][$read],
-			$left === null ? null : $body['shapes'][$left],
 			$body['dependencies'],
+			isset($body['created'][$variable][$at]),
+		);
+	}
+
+	public function functionLocal(string $file, string $function, string $variable, int $at): LocalAnswer
+	{
+		$body = $this->bodyAnswer("\0function\0" . $file, $function);
+		$read = $body['reads'][$variable][$at] ?? null;
+
+		return new LocalAnswer(
+			$read === null ? null : $body['shapes'][$read],
+			$body['dependencies'],
+			isset($body['created'][$variable][$at]),
 		);
 	}
 
 	/**
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function bodyAnswer(string $class, string $method): array
 	{
@@ -324,21 +334,26 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function rememberedBody(string $class, string $method): array
 	{
-		/** @var array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
+		/** @var array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
 		$value = $this->cache->rememberValidated(
 			self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
 			function () use ($class, $method): array {
 				$this->computed++;
 				$cuts = $this->cuts;
 				[[$value, $files, $absent], $recorded] = $this->cache->recorder()->capture(
-					fn (): array => $class === "\0script" ? $this->computeScript($method) : $this->computeBody(
-						$class,
-						$method,
-					),
+					function () use ($class, $method): array {
+						if ($class === "\0script") {
+							return $this->computeScript($method);
+						}
+
+						return strncmp($class, "\0function\0", 10) === 0
+							? $this->computeFunction(substr($class, 10), $method)
+							: $this->computeBody($class, $method);
+					},
 				);
 				[$answer, $validation] = $this->kept(null, $files, $absent, $recorded);
 				$value['dependencies'] = $answer->getDependencies();
@@ -351,7 +366,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
 	 */
 	private function computeBody(string $className, string $methodName): array
 	{
@@ -399,8 +414,15 @@ final class TracedFormShapes implements FormShapes
 		);
 		$composer->observe(null);
 
+		$answers = $this->positionAnswers($node, $positions, $hooks);
+		if (self::callsAbstract($node, $class)) {
+			foreach ($answers['shapes'] as $index => $shape) {
+				$answers['shapes'][$index] = $shape->withUnknownReason(UnknownReason::UNFOLLOWED_CALL);
+			}
+		}
+
 		return [
-			$this->positionAnswers($node, $positions, $hooks),
+			$answers,
 			[...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry(
 				$class,
 			), ...$this->takeRowFiles()],
@@ -408,8 +430,31 @@ final class TracedFormShapes implements FormShapes
 		];
 	}
 
+	// A body run on its own runs no abstract method of its class, which a subclass implements and may add to what it is
+	// handed (as computeAbstract() opens the class's own answer).
+	private static function callsAbstract(ClassMethod $node, ClassReflection $class): bool
+	{
+		$native = $class->getNativeReflection();
+
+		return (new NodeFinder())->findFirst($node->stmts ?? [], static function (Node $inner) use ($native): bool {
+			if ($inner instanceof MethodCall) {
+				$own = $inner->var instanceof Variable && $inner->var->name === 'this';
+			} elseif ($inner instanceof StaticCall) {
+				$own = $inner->class instanceof Name
+					&& in_array($inner->class->toLowerString(), ['self', 'static'], true);
+			} else {
+				return false;
+			}
+
+			return $own
+				&& $inner->name instanceof Identifier
+				&& $native->hasMethod($inner->name->toString())
+				&& $native->getMethod($inner->name->toString())->isAbstract();
+		}) !== null;
+	}
+
 	/**
-	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
 	 */
 	private function computeScript(string $file): array
 	{
@@ -446,18 +491,58 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 */
+	private function computeFunction(string $file, string $name): array
+	{
+		$node = $this->boundary->isFirstParty($file) ? $this->summaries->functionNode($file, $name) : null;
+		if ($node === null) {
+			return [['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []], [$file], []];
+		}
+
+		$this->bodiesTraced++;
+		$positions = new BodyPositions(
+			$file,
+			$node->getStartFilePos(),
+			$node->getStartFilePos(),
+			$node->getEndFilePos(),
+		);
+		$hooks = $this->hooks();
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			Composer::freeClass($this->reflectionProvider),
+		);
+		$composer->observe($positions);
+		$composer->invokeFunction(
+			$name,
+			$file,
+			$node,
+			[new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY)))],
+		);
+		$composer->observe(null);
+
+		return [
+			$this->positionAnswers($node, $positions, $hooks),
+			[$file, ...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...$this->takeRowFiles()],
+			[],
+		];
+	}
+
+	/**
 	 * @param ClassMethod|Function_ $node
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function positionAnswers($node, BodyPositions $positions, FormsTraceHooks $hooks): array
 	{
 		$value = ['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []];
-		if ($positions->onlyThrows()) {
-			$value['thrown'] = true;
-		}
 
 		$indexes = [];
 		$projected = [];
+		$leftCreated = [];
 		$keep = static function (?FormShape $shape) use (&$value, &$indexes): ?int {
 			if ($shape === null) {
 				return null;
@@ -489,6 +574,10 @@ final class TracedFormShapes implements FormShapes
 			if ($inClosure || ($reached !== null && self::writtenAt($reached, $at))) {
 				if (isset($value['left'][$variable])) {
 					$value['reads'][$variable][$at] = $value['left'][$variable];
+					$leftCreated[$variable] ??= self::createdHere($positions->getLeft(), $variable);
+					if ($leftCreated[$variable]) {
+						$value['created'][$variable][$at] = true;
+					}
 				}
 
 				continue;
@@ -2347,12 +2436,29 @@ final class TracedFormShapes implements FormShapes
 		?string $replaced = null
 	): ?array
 	{
-		$factory = $hooks->rowFactory($replicator, $parent, $name, $replaced);
-		if ($factory === null || $projection === null) {
+		$factories = $hooks->rowFactory($replicator, $parent, $name, $replaced);
+		if ($factories === [] || $projection === null) {
 			return null;
 		}
 
-		[$expr, $lexical, $file, $entry] = $factory;
+		$joined = null;
+		foreach ($factories as [$expr, $lexical, $file, $entry]) {
+			$row = $this->oneRow($expr, $lexical, $file, $entry);
+			if ($row === null) {
+				return null;
+			}
+
+			$joined = $joined === null ? $row : [$joined[0]->joinBranch($row[0]), [...$joined[1], ...$row[1]]];
+		}
+
+		return $joined;
+	}
+
+	/**
+	 * @return array{FormShape, list<ScopedSubmitter>}|null
+	 */
+	private function oneRow(Expr $expr, ClassReflection $lexical, string $file, ClassReflection $entry): ?array
+	{
 		$memo = $file . ':' . $expr->getStartFilePos() . ':' . $lexical->getName() . ':' . $entry->getName();
 		if (array_key_exists($memo, $this->rows)) {
 			[$memoised, $files] = $this->rows[$memo];

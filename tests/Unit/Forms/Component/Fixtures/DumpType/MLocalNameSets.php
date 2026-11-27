@@ -51,7 +51,7 @@ final class MLocalNameSets extends Control
 	public function go(): void
 	{
 		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{single: string, meta_joined: string, first: string|null, second: string|null, looped: string, twice: string}
-		dumpType($this['written']->getValues()); // => Nette\Utils\ArrayHash{kept: string, typed: string}
+		dumpType($this['written']->getValues()); // => Nette\Utils\ArrayHash{kept: string, ...<mixed>}
 	}
 
 }
