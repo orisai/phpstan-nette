@@ -660,8 +660,14 @@ final class FormsTraceHooks implements TraceHooks
 		return $this->tree->allocation($call, $class, $id, $frame, $state);
 	}
 
+	// SmartObject's `$container->values` is getValues(), and writing it setValues() (`@property ArrayHash $values` of
+	// Nette\Forms\Container, ValuesPropertyModelTest).
 	public function magicAccessor(ClassReflection $class, string $property, bool $write): ?string
 	{
+		if ($property === 'values' && $class->is(Container::class)) {
+			return $write ? 'setValues' : 'getValues';
+		}
+
 		return $this->tree->magicAccessor($class, $property, $write);
 	}
 
