@@ -223,7 +223,8 @@ final class ShapePrecision
 	}
 
 	// The flags the trace does not model all of (a disabler the old engine reads, the validation scopes of buttons the
-	// old engine reads differently) are taken from the trace only where they agree; an omission the old engine cannot read is no claim.
+	// old engine reads differently) are taken from the trace only where they agree; an omission the old engine cannot
+	// read is no claim.
 	private static function typesWithin(ComponentSlot $a, ComponentSlot $b): bool
 	{
 		$scopesA = array_keys($a->getScopedOutBy());
