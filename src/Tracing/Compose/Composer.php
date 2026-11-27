@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Tracing\Ir\MagicCall;
 use OriPhpstan\Nette\Tracing\Ir\Node;
 use OriPhpstan\Nette\Tracing\Ir\PropertyAccess;
 use OriPhpstan\Nette\Tracing\Ir\TryNode;
+use OriPhpstan\Nette\Tracing\Model\ModelVocabulary;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
@@ -2500,6 +2501,18 @@ final class Composer
 
 		if ($call->name->toLowerString() === 'clone' && !$call->isPartialFunctionApplication()) {
 			return $this->cloneWith($call, $frame, $states);
+		}
+
+		$word = ModelVocabulary::of($call);
+		if ($word !== null) {
+			return $this->opaque(
+				$call,
+				OpaqueCall::UNREADABLE,
+				null,
+				$word === ModelVocabulary::UNREAD ? self::handedBy($call, $frame) : [],
+				$frame,
+				$states,
+			);
 		}
 
 		$function = $this->resolveFunction($call);

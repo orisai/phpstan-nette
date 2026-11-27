@@ -1,0 +1,15 @@
+includes:
+	- ../../../../Unit/Forms/Component/component-real.neon
+
+parameters:
+	paths!:
+		- Vocabulary
+
+services:
+	-
+		class: OriPhpstan\Nette\Tracing\Model\FileBodyModels
+		arguments:
+			files:
+				Tests\OriPhpstan\Nette\Integration\Forms\Vocabulary\Fixtures\Vocabulary\VocabularyFields: %currentWorkingDirectory%/tests/Integration/Forms/Vocabulary/Fixtures/VocabularyModels/VocabularyFieldsModel.php
+		tags:
+			- orisai.nette.tracing.bodyModels

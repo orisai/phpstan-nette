@@ -42,6 +42,7 @@ parameters:
 			- ../tests/Integration/Component/Tree/Fixtures
 			- ../tests/Integration/Forms/Parity/Fixtures
 			- ../tests/Integration/Forms/Tracing/Fixtures
+			- ../tests/Integration/Forms/Vocabulary/Fixtures
 			- ../tests/Integration/Latte/Locator
 			- ../tests/Integration/Latte/Closures/Fixtures
 			- ../tests/Integration/Latte/Fixtures

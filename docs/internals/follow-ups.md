@@ -708,6 +708,14 @@ first, a cold and a warm run on a generated application. Its items and their sta
       Checked by hand: a reader of the class no trace reaches (`function read(ModelBox $box)`) gets `modelled` possibly
       ("ModelMaker::create() adds it"), `real` and `other` certainly missing. `BodyModelSpawnTest`'s first expectation
       is the certain `noSuchComponent` now; the vendor models are unchanged (every suite green).
+    - R3 (b), the vocabulary — done: `maybe()`, `anyName()`, `unread(...$values)` in `OriPhpstan\Nette\Tracing\Model`
+      (`ModelVocabulary`, declarations in `functions.php` scanned by `config/component.neon`), recognised by name in
+      `Composer::functionCall()`; "zero or more times" is the loop idiom `while (maybe())` rather than a `times()`
+      function (a closure handed to a function would be a stored callable, not a body run in place). The Kdyby model
+      uses `anyName()` and `while (maybe())` where it used `(string) mt_rand()` and `mt_rand() === 0`; the nette/forms
+      constructor model has no such idiom (its `new Rules($this)` is what the body does). Differential: every suite
+      green with the models on (the fixtures pin the full trace); the benchmark repository's `make findings` writes its
+      `var/`, so it was not run (read-only); the generated application of the profile checked instead (below).
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and

@@ -484,6 +484,14 @@ model replaces are not read (`ComponentAddExtractor`'s replaced methods), and th
 read as that class's code (its class named as the modelled one), so an object of the class read where no trace reaches
 it may hold what the model adds (`ModelMaker::create() adds it`) and not what the replaced body adds.
 
+A model states what is uncertain with a small vocabulary (`Tracing\Model\ModelVocabulary`, declared in
+`src/Tracing/Model/functions.php`, a `scanFiles` entry so PHPStan reading a model file knows them): `maybe()` (a
+condition both arms of which run; `while (maybe())` is the loop of zero or more runs), `anyName()` (a value of no known
+name, so a child added under it opens its container for a dynamic name), `unread(...$values)` (the values handed to
+code the analysis does not read). `Composer::functionCall()` recognises them by name before resolving the function and
+answers each as an opaque call: no body is entered, `unread()` hands its arguments, the others hand nothing. Pinned by
+`ModelVocabularyTest` on a first-party model.
+
 Trusted input: `orisai.nette.tracing.traceModelledBodies` turns every model off (the registry is empty), which is also
 the differential check — the fixture suites pin what the full trace gives, and with the models on they must stay
 green. The model set salts every store: `PhpstanConfigSalt` hashes the model files (`saltFiles`), `FormShapeCache`'s
@@ -491,8 +499,8 @@ code version takes `BodyModelRegistry::digest()`, and `BodyModelsMetaExtension` 
 meta, so a changed, added or removed model re-analyses the project (`BodyModelSpawnTest`).
 
 The library's own models are the contract's first consumers (`NetteTracing\Model\NetteBodyModels`, files under
-`models/`): Kdyby's replicator (`createOne()`, `createDefault()`, `getContainers()`: the next free index any index, the
-forced rows of a submitted form a loop on an unknown condition, the rows by the package's own filter), pinned against
+`models/`): Kdyby's replicator (`createOne()`, `createDefault()`, `getContainers()`: the next free index `anyName()`, the
+forced rows of a submitted form a `while (maybe())` loop, the rows by the package's own filter), pinned against
 the package on 2.0 and 3.0 by `KdybyReplicatorBodyModelTest`; the constructor of nette/forms controls (caption, rules,
 value and the monitor loading the submitted value, without the `Html` elements), pinned per nette/forms line by
 `NetteFormsBodyModelTest`. `SubmitButton::setValidationScope()` is not modelled: the scope it keeps is what the

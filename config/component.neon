@@ -7,6 +7,8 @@ parameters:
 					fromTests: null
 	scanFiles:
 		- ../src/Component/Testing/dumpComponentAdds.php
+		# The words of a model file (BodyModels), for PHPStan reading one.
+		- ../src/Tracing/Model/functions.php
 
 services:
 	# Tags expressions that are compared to null with === or !==, so rules can fold
