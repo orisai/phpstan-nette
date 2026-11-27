@@ -65,7 +65,7 @@ return array (
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:40:builder:createComponentWritten' => 
   array (
-    0 => 'traced does not know: a local a function writes through a by-reference argument (settype()) has no literal name for the trace; the old engine reads the scope',
+    0 => 'traced does not know: deliberate, not blocking: a local a function writes through a by-reference argument (settype()) has no literal name for the trace, which opens the form for a dynamic name (every other name possibly there, a read of one possibly missing) where the old engine reads the scope and closes it with `typed`: the trace claims less, never more',
     1 => 'open-new:dynamic_name ; name-old-only:typed',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MNestedCreateComponentResolves.php:28:builder:createComponentChild' => 
