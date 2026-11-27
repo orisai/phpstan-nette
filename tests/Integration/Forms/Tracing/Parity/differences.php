@@ -118,16 +118,6 @@ return array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:41:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a form held in a property of the traced object, whose fields the trace does not keep',
-    1 => 'new-none',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:51:handler#0:process' => 
-  array (
-    0 => 'traced does not know: a form held in a property of the traced object, whose fields the trace does not keep',
-    1 => 'class:ApplicationForm-> ; open-old:rebind_unproven ; open-new:unresolved_origin ; name-old-only:local',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:20:builder:createComponentForm' => 
   array (
     0 => 'old wrong: setRequired() inside a condition requires nothing unconditionally (FormValuesParityTest::testTheModifiersTheFormsDomainModels)',
@@ -152,11 +142,6 @@ return array (
   array (
     0 => 'both open, for another reason: the form may be an object the trace does not know (a foreach value): its fields are possibly present and a call on it opens the form',
     1 => 'open-old:rebind_unproven ; open-new:unfollowed_call ; open-new:unresolved_origin ; name-old-only:local ; name-old-only:loop ; name-new-only:a',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:72:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a form held in a property of the traced object, whose fields the trace does not keep',
-    1 => 'new-none',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:52:builder:createComponentRemovingCallee' => 
   array (
@@ -237,11 +222,6 @@ return array (
   array (
     0 => 'traced does not know: an owner that is no container: its factory is called, not read lazily, and the trace answers containers only',
     1 => 'new-none',
-  ),
-  'Unit/Forms/Inference/Fixtures/Integration.php:646:builder:createComponentPrebuilt' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:127:handler#0:process' => 
   array (
