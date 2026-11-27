@@ -15,14 +15,16 @@ final class AbstractOwnerInvalidationTest extends FormsInvalidationMatrixCase
 			'abstract-subclasses',
 			[
 				[
-					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
 						'AbstractOwnerSecond.php',
 						self::subclassSource('AbstractOwnerSecond', 'second'),
 					),
 					'expect' => [$this->ownerDump('first: string|null, second: string|null')],
 				],
 				[
-					'mutate' => fn (InvalidationScenario $scenario) => $scenario->delete('AbstractOwnerFirst.php'),
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete(
+						'AbstractOwnerFirst.php',
+					),
 					'expect' => [$this->ownerDump('second: string|null')],
 				],
 			],
