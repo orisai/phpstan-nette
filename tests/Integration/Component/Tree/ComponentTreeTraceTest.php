@@ -83,7 +83,17 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 		yield 'what a static call returns' => [TreeMadeOwner::class, 'static-leaf', 'TreeLeaf happens'];
 		yield 'what a call on a local returns' => [TreeMadeOwner::class, 'local-extra', 'TreeLeaf happens'];
 		yield 'what a generated factory constructs' => [TreeMadeOwner::class, 'generated-leaf', 'TreeLeaf happens'];
-		yield 'a child added through an array holding the container' => [TreeMadeOwner::class, 'stored-late', ' maybe'];
+		yield 'a child added through an array literal read by key' => [TreeMadeOwner::class, 'stored-late', 'TreeLeaf happens'];
+		yield 'a child added through an array literal iterated' => [TreeMadeOwner::class, 'iterated-late', ' maybe'];
+		yield 'a child added to a returned array destructured' => [
+			TreeMadeOwner::class,
+			'destructured-late',
+			'TreeLeaf happens',
+		];
+
+		yield 'a returned array handed on' => [TreeMadeOwner::class, 'passed-late', ' maybe'];
+
+		yield 'a returned array kept in a local' => [TreeMadeOwner::class, 'handedOn', 'TreeBuilt happens'];
 		yield 'the class a generated factory constructs' => [TreeMadeOwner::class, 'generated', 'TreeBuilt happens'];
 
 		yield 'the vendor factory of a container the form does not override' => [

@@ -63,8 +63,8 @@ final class FormShapeParityTest extends BaseTestCase
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 4,
 		ShapePrecision::EQUAL => 240,
-		ShapePrecision::INDEXED => 42,
-		ShapePrecision::TRACED => 139,
+		ShapePrecision::INDEXED => 41,
+		ShapePrecision::TRACED => 140,
 	];
 
 	private const CAUSES = [
@@ -72,7 +72,6 @@ final class FormShapeParityTest extends BaseTestCase
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:20:builder:createComponentForm' => [self::OLD_WRONG, 'setRequired() inside a condition requires nothing unconditionally (FormValuesParityTest::testTheModifiersTheFormsDomainModels)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:114:builder:createComponentForm' => [self::BOTH_OPEN, 'the form may be an object the trace does not know (a foreach value): its fields are possibly present and a call on it opens the form'],
-		'Unit/Forms/Component/Fixtures/DumpType/MDestructureListReadOnlyStaysClosed.php:12:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'a form stored in an array literal is out of sight, also where it is only read'],
 		'Unit/Forms/Component/Fixtures/DumpType/MFormSetDefaultsReadBackAsWritten.php:18:builder:createComponentDefaults' => [self::TRACED_LESS_PRECISE, 'a written value that is no literal is typed as anything a text control accepts (no scope)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:70:builder:createComponentDisablingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee disabling the control, but an omission is taken from the trace only where both agree'],
 		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:15:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims'],

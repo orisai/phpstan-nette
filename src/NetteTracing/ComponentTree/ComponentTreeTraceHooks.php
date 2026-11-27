@@ -6,6 +6,7 @@ use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Tracing\Compose\ArrayLocals;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
@@ -104,6 +105,17 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 		$stored = [];
 		foreach ($this->stores($stmt) as $assign) {
+			if (
+				ArrayLocals::literal($assign->expr) !== null
+				&& (ArrayLocals::targets($assign->var) !== null || (
+					$assign->var instanceof Variable
+					&& is_string($assign->var->name)
+					&& ArrayLocals::isKept($frame->getNode(), $assign->var->name)
+				))
+			) {
+				continue;
+			}
+
 			$held = $this->held($assign->expr, $frame, $state);
 			if ($held === []) {
 				continue;

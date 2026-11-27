@@ -88,6 +88,11 @@ return array (
     0 => 'narrower: a shape of the values where there was none',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash ; + Dumped type: Nette\\Utils\\ArrayHash{...<mixed>}',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MDestructureAliasStaysOpen.php:25' => 
+  array (
+    0 => 'narrower: an array literal destructured where it is written keeps its items (ArrayLocals)',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{viaForm: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{viaForm: string, viaAlias: string}',
+  ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:137' => 
   array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
@@ -492,6 +497,11 @@ return array (
   array (
     0 => 'narrower: a shape of the values where there was none',
     1 => 'Nette\\Utils\\ArrayHash -> Nette\\Utils\\ArrayHash{...<mixed>}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MDestructureAliasStaysOpen.php:25:getvalues:536-561' => 
+  array (
+    0 => 'narrower: an array literal destructured where it is written keeps its items (ArrayLocals)',
+    1 => 'Nette\\Utils\\ArrayHash{viaForm: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{viaForm: string, viaAlias: string}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:137:offset:3788-3820' => 
   array (

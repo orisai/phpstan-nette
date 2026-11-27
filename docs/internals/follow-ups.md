@@ -228,9 +228,15 @@ The allowed directions and the rules pinning them are in the [architecture overv
       callable parameter the body never writes runs certainly where the body invokes it
       (`CallableComposition::isAssignedOnce()`, core, `ComposerTest`); `MCallbackInvocationTiming:43` (`viaLater`) is
       decided by G-1 (below). Left, each blocking 8i:
-      - the array-literal form (`MDestructureListReadOnlyStaysClosed:12`): a form stored in an array literal is out of
-        sight for the tree (`ComponentTreeTraceHooks::leaf()` opens what an array holds), also where the array is only
-        destructured and read; the trace would need array values as fields of a core-held array object;
+      - the array-literal form — built 2026-11-27 (`MDestructureListReadOnlyStaysClosed:12` equal,
+        `MDestructureAliasStaysOpen` traced, `{viaAlias}` known): the core keeps the items of an array literal by key
+        (`Tracing\Compose\ArrayLocals`) where the array is destructured where it is written, held in a local of the body
+        that is only ever assigned an array literal with literal keys or a call's result at statement level and is
+        otherwise only read by a literal key, destructured at statement level or returned, or returned by a followed call
+        whose result is consumed so (destructured, or assigned to such a local); a returned array handed anywhere else
+        hands its items to code the trace does not read (opened). Left as before: an array a local holds that is used in
+        any other way (iterated, handed to a call, written by key, captured by a closure, read by a dynamic key, a body
+        with `compact()`/`extract()`/`$$`), an array parameter, a nested array literal, a spread;
       - the two non-literal written values (`MFormSetDefaultsReadBackAsWritten:18`, `HelperParamDefaults:16`): a value
         `setDefaults()`/`setValue()` writes that is no literal is typed as anything a text control accepts, since the
         trace has no PHPStan scope; it needs the written expression's type from the scope of the writing statement (a
