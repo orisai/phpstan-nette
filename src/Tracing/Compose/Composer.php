@@ -171,6 +171,8 @@ final class Composer
 	/** @var array<string, ReflectionMethod|null> */
 	private array $hookMethods = [];
 
+	private ?PathObserver $observer = null;
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
@@ -186,6 +188,11 @@ final class Composer
 		$this->boundary = $boundary;
 		$this->hooks = $hooks;
 		$this->entryClass = $entryClass;
+	}
+
+	public function observe(?PathObserver $observer): void
+	{
+		$this->observer = $observer;
 	}
 
 	public function getEntryClass(): ClassReflection
@@ -505,6 +512,10 @@ final class Composer
 						$state = $this->exposedScope($stmt, $access, $frame, $state);
 					}
 
+					if ($this->observer !== null) {
+						$this->observer->reached($stmt, $frame, $state);
+					}
+
 					$assigned = Values::assigned(
 						$node,
 						$frame,
@@ -604,7 +615,10 @@ final class Composer
 
 		$reached = [];
 		foreach ($states as $state) {
-			$reached[] = $this->hooks->beforeCall($call, $frame, $state);
+			$reached[] = $state = $this->hooks->beforeCall($call, $frame, $state);
+			if ($this->observer !== null) {
+				$this->observer->reached($call, $frame, $state);
+			}
 		}
 
 		$states = $reached;
@@ -2138,6 +2152,10 @@ final class Composer
 				$items = $bucket === Flow::RETURN
 					? Values::itemsOf(ValueId::RETURNED, $activation, $state)
 					: null;
+				if ($this->observer !== null) {
+					$this->observer->left($frame, $state, $bucket === Flow::NEXT || $bucket === Flow::RETURN);
+				}
+
 				foreach ($written as $parameter => $argument) {
 					$state = $state->withLocal($callerActivation, $argument, $state->local($activation, $parameter));
 				}

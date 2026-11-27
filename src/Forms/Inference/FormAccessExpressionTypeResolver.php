@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Component\SubmitterContext;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
 use OriPhpstan\Nette\Forms\Support\MappedTypeDefault;
 use OriPhpstan\Nette\Forms\Type\FormControlType;
 use OriPhpstan\Nette\Forms\Type\FormMappedValuesType;
@@ -29,8 +30,10 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Analyser\Scope;
 use PHPStan\Parser\Parser;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\MixedType;
@@ -42,6 +45,7 @@ use function in_array;
 use function is_string;
 use function ltrim;
 use function spl_object_id;
+use function strtolower;
 
 final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverExtension
 {
@@ -65,6 +69,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private SubmitterContext $submitters;
 
+	private ShapeSelection $selection;
+
 	/**
 	 * @param list<string> $analysedPaths
 	 */
@@ -76,9 +82,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
 		ContainerModel $model,
+		ShapeSelection $selection,
 		array $analysedPaths = []
 	)
 	{
+		$this->selection = $selection;
 		$this->submitters = new SubmitterContext($model);
 		// PHPStan builds type extensions with the container, before the reflection provider knows the
 		// analysed paths (and in the stub validator's container too), so validate on first use.
@@ -190,6 +198,26 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				),
 			);
 
+			$class = $scope->getClassReflection();
+			$function = $scope->getFunction();
+			if (
+				$fn instanceof ClassMethod
+				&& $expr->name !== 'this'
+				&& !self::isParameter($fn, $expr->name)
+				&& $class !== null
+				&& !$class->isAnonymous()
+				&& $function instanceof MethodReflection
+				&& $fn->name->toLowerString() === strtolower($function->getName())
+			) {
+				$shape = $this->selection->local(
+					$class->getName(),
+					$function->getName(),
+					$expr->name,
+					$expr->getStartFilePos(),
+					$shape,
+				) ?? $shape;
+			}
+
 			// A shape that names no class has nothing to wrap: FormShapeType IS an ObjectType, and an
 			// ObjectType over a placeholder class name is a class core reports class.notFound against
 			// on every later member access, not a degrade. Returning null is the degrade this method
@@ -206,6 +234,18 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		} finally {
 			unset($this->resolving[$guardKey]);
 		}
+	}
+
+	// A parameter holds what a caller hands it, which a trace of the method alone does not know.
+	private static function isParameter(ClassMethod $method, string $name): bool
+	{
+		foreach ($method->getParams() as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $name) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	// PHPStan 2.3 resolves a variable's carrier outside Scope::getType(), while the analyzer's own

@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Shapes;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use PHPStan\Reflection\ReflectionProvider;
 
 /**
@@ -53,6 +54,34 @@ final class ShapeSelection
 		}
 
 		return $this->select($this->traced->handlerParam($class, $method, $index), $indexed);
+	}
+
+	// A local of a method holding a form: the old engine answers for the whole body, the trace for the read. Where the
+	// trace's form at the body's end is at least as precise as the old engine's, the read takes the trace's form at the
+	// read (a name the body adds later is not there yet); otherwise the rule of select() between the old engine's answer
+	// and the trace's at the body's end.
+	public function local(string $class, string $method, string $variable, int $at, ?FormShape $indexed): ?FormShape
+	{
+		if ($this->traced === null) {
+			return $indexed;
+		}
+
+		$answer = $this->traced->local($class, $method, $variable, $at);
+		$this->recorder->replay($answer->getDependencies());
+		$traced = $answer->getShape();
+		$left = $answer->getLeft();
+		if ($indexed === null || $traced === null || $left === null) {
+			return $indexed;
+		}
+
+		$compared = $this->precision->compare($left, $indexed);
+		if ($compared === ShapePrecision::TRACED || $compared === ShapePrecision::EQUAL) {
+			return $traced;
+		}
+
+		return $compared === ShapePrecision::CONTRADICTS && !self::closed($indexed)
+			? $indexed->joinBranch($traced)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN)
+			: $this->precision->withPossiblyAdded($indexed, $left);
 	}
 
 	// A closed indexed shape takes from the trace only the names it says may be there (ShapePrecision::withPossiblyAdded()).

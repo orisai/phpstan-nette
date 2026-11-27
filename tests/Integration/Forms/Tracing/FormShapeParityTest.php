@@ -35,8 +35,10 @@ use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
 /**
- * Every form builder (`createComponent<Name>()`) and every method a form is handed as its first parameter in the Forms
- * fixture trees (the dumpType fixtures and the inference fixtures): the shape the old engine gives (IndexShapeResolver,
+ * Every form builder (`createComponent<Name>()`), every method a form is handed as its first parameter and every local
+ * of a method the old engine's in-file walk types as a form (LocalFormParityRule: the body's shape against the traced
+ * one where the body returns, `local$<name>`) in the Forms fixture trees (the dumpType fixtures and the inference
+ * fixtures): the shape the old engine gives (IndexShapeResolver,
  * with `forms.internals.tracedShapes` off) against the shape the forms domain on the tracing core gives
  * (Forms\Shapes\FormShapes), read in one analysis by FormShapeParityRule with which of the two a read takes
  * (ShapePrecision). The counts of each answer are pinned; a site whose read stays on the old engine (the trace is not
@@ -61,10 +63,10 @@ final class FormShapeParityTest extends BaseTestCase
 	// How many sites take which answer (ShapePrecision): the traced one where it is more precise, the indexed one where
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
-		ShapePrecision::CONTRADICTS => 4,
-		ShapePrecision::EQUAL => 242,
-		ShapePrecision::INDEXED => 37,
-		ShapePrecision::TRACED => 142,
+		ShapePrecision::CONTRADICTS => 20,
+		ShapePrecision::EQUAL => 947,
+		ShapePrecision::INDEXED => 99,
+		ShapePrecision::TRACED => 291,
 	];
 
 	private const CAUSES = [

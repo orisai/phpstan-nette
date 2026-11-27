@@ -37,7 +37,8 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 
 	// A read the traced shape answers (`forms.internals.tracedShapes`): a handler given the form a factory appends it
 	// to and hands to nothing else, a component a generated factory creates as its declared class built by its constructor,
-	// a private method given the closed forms its calls on `$this` hand it, from the call to the end of the calling method.
+	// a private method given the closed forms its calls on `$this` hand it, from the call to the end of the calling method,
+	// a local of a method at the read (the form the paths reaching the read hold).
 	private const TRACED = 'traced';
 
 	// A read on a presenter or control of a name nothing can add to an object of its class (Component\Adds), a child
@@ -94,6 +95,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:269' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:305' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:337' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:360' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:59' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:67' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:75' => self::BUILDER,
@@ -101,6 +103,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:53' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:59' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:67' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:81' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Type/ComponentTypesOnlyOffset.php:71' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Type/ComponentTypesOnlyOffset.php:72' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Type/Offset.php:156' => self::BUILDER,

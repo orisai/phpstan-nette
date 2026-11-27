@@ -78,6 +78,9 @@ final class FieldRecord
 	/** @var array<string, string|null> */
 	private array $calls = [];
 
+	/** @var array<string, array<string, string|null>> */
+	private array $someCalls = [];
+
 	public static function created(?string $factory, ?Expr $items, string $lexicalClass): self
 	{
 		$record = new self();
@@ -433,6 +436,21 @@ final class FieldRecord
 		return $this->calls;
 	}
 
+	// The methods called on some paths only, or with different arguments, each with the arguments it was called with.
+
+	/**
+	 * @return array<string, list<string|null>>
+	 */
+	public function getSomeCalls(): array
+	{
+		$calls = [];
+		foreach ($this->someCalls as $method => $arguments) {
+			$calls[$method] = array_values($arguments);
+		}
+
+		return $calls;
+	}
+
 	public function joinedWith(self $other): self
 	{
 		if ($other === $this) {
@@ -483,6 +501,18 @@ final class FieldRecord
 		foreach ($this->calls as $method => $argument) {
 			if (array_key_exists($method, $other->calls) && $other->calls[$method] === $argument) {
 				$joined->calls[$method] = $argument;
+			}
+		}
+
+		foreach ([$this, $other] as $side) {
+			foreach ($side->calls as $method => $argument) {
+				if (!array_key_exists($method, $joined->calls)) {
+					$joined->someCalls[$method][$argument ?? "\0"] = $argument;
+				}
+			}
+
+			foreach ($side->someCalls as $method => $arguments) {
+				$joined->someCalls[$method] = ($joined->someCalls[$method] ?? []) + $arguments;
 			}
 		}
 

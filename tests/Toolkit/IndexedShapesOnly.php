@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Toolkit;
 
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -29,6 +30,11 @@ final class IndexedShapesOnly implements FormShapes
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer
 	{
 		return new ShapeAnswer(null, [], []);
+	}
+
+	public function local(string $class, string $method, string $variable, int $at): LocalAnswer
+	{
+		return new LocalAnswer(null, null, []);
 	}
 
 	/**

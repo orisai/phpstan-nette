@@ -11,7 +11,8 @@ use PHPStan\Rules\RuleErrorBuilder;
 use function ksort;
 
 /**
- * At the end of a one-process analysis, what the traced shapes were asked and how many answers they computed.
+ * At the end of a one-process analysis, what the traced shapes were asked, how many answers they computed, and how many
+ * reads of a local asked the trace and how many bodies it traced for them.
  *
  * @implements Rule<CollectedDataNode>
  */
@@ -21,6 +22,8 @@ final class TracedAskCountRule implements Rule
 	public const PREFIX = 'tracedAsk';
 
 	public const COMPUTED = 'tracedComputed';
+
+	public const LOCAL = 'tracedLocal';
 
 	private CountingFormShapes $counting;
 
@@ -52,6 +55,14 @@ final class TracedAskCountRule implements Rule
 
 		$errors[] = RuleErrorBuilder::message(self::COMPUTED . '|' . $this->traced->computedAnswers())
 			->identifier('tests.tracedComputed')
+			->file(__FILE__)
+			->line(1)
+			->build();
+
+		$errors[] = RuleErrorBuilder::message(
+			self::LOCAL . '|' . $this->counting->getLocalReads() . '|' . $this->traced->tracedBodies(),
+		)
+			->identifier('tests.tracedLocal')
 			->file(__FILE__)
 			->line(1)
 			->build();

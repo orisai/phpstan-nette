@@ -23,6 +23,7 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
@@ -43,6 +44,7 @@ use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
@@ -56,12 +58,14 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use ReflectionNamedType;
+use Throwable;
 use function array_intersect_key;
 use function array_key_exists;
 use function array_key_first;
@@ -73,9 +77,11 @@ use function assert;
 use function count;
 use function implode;
 use function in_array;
+use function is_string;
 use function ksort;
 use function lcfirst;
 use function preg_match;
+use function serialize;
 use function sort;
 use function strncmp;
 use function strtolower;
@@ -93,7 +99,7 @@ use function ucfirst;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 12;
+	private const FORMAT_VERSION = 13;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -150,6 +156,11 @@ final class TracedFormShapes implements FormShapes
 	private SubclassUniverse $subclasses;
 
 	private ?ExpressionTypes $types;
+
+	/** @var array<string, array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}> */
+	private array $bodies = [];
+
+	private int $bodiesTraced = 0;
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -216,6 +227,313 @@ final class TracedFormShapes implements FormShapes
 	public function computedAnswers(): int
 	{
 		return $this->computed;
+	}
+
+	// How many bodies local() traced in this process.
+	public function tracedBodies(): int
+	{
+		return $this->bodiesTraced;
+	}
+
+	// The method of the class run on its own, as traceMethod() runs it: a local's form at a read is the projection of
+	// what it holds on the paths reaching the innermost statement or call holding the read, and where the body returns.
+	// Kept per body in the shape store, the form at each read of each local of the body (closures left out) and where
+	// the body returns, valid while the files the trace read are, so a run with the store kept traces no body.
+	public function local(string $class, string $method, string $variable, int $at): LocalAnswer
+	{
+		$body = $this->bodies[$class . "\0" . $method] ??= $this->bodyAnswer($class, $method);
+		$read = $body['reads'][$variable][$at] ?? null;
+		$left = $body['left'][$variable] ?? null;
+
+		return new LocalAnswer(
+			$read === null ? null : $body['shapes'][$read],
+			$left === null ? null : $body['shapes'][$left],
+			$body['dependencies'],
+		);
+	}
+
+	/**
+	 * @return array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 */
+	private function bodyAnswer(string $class, string $method): array
+	{
+		/** @var array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
+		$value = $this->cache->rememberValidated(
+			self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
+			function () use ($class, $method): array {
+				$this->computed++;
+				[[$value, $files, $absent], $recorded] = $this->cache->recorder()->capture(
+					fn (): array => $this->computeBody($class, $method),
+				);
+				[$answer, $validation] = $this->kept(null, $files, $absent, $recorded);
+				$value['dependencies'] = $answer->getDependencies();
+
+				return [$value, $validation];
+			},
+		);
+
+		return $value;
+	}
+
+	/**
+	 * @return array{array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 */
+	private function computeBody(string $className, string $methodName): array
+	{
+		$none = ['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []];
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return [$none, [], [$className]];
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		$native = $class->getNativeReflection();
+		if (!$native->hasMethod($methodName)) {
+			return [$none, self::ancestry($class), []];
+		}
+
+		$method = $native->getMethod($methodName);
+		$file = $method->getFileName();
+		$line = $method->getStartLine();
+		$node = $file === false || $line === false || !$this->boundary->isFirstParty($file)
+			? null
+			: $this->summaries->methodNode($file, $line, $method->getName());
+		if ($file === false || $node === null) {
+			return [$none, self::ancestry($class), []];
+		}
+
+		$this->bodiesTraced++;
+		$positions = new BodyPositions($file, $node->getStartFilePos(), $node->getEndFilePos());
+		$hooks = $this->hooks();
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			$class,
+		);
+		$composer->observe($positions);
+		$composer->invoke(
+			$method,
+			[new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY)))],
+		);
+		$composer->observe(null);
+
+		$value = $none;
+		$indexes = [];
+		$projected = [];
+		$keep = static function (?FormShape $shape) use (&$value, &$indexes): ?int {
+			if ($shape === null) {
+				return null;
+			}
+
+			try {
+				$key = serialize($shape);
+			} catch (Throwable $e) {
+				$key = 'unserializable' . count($value['shapes']);
+			}
+
+			if (!isset($indexes[$key])) {
+				$indexes[$key] = count($value['shapes']);
+				$value['shapes'][] = $shape;
+			}
+
+			return $indexes[$key];
+		};
+		foreach (self::reads($node) as [$variable, $at]) {
+			if (!isset($value['left'][$variable]) && !array_key_exists($variable, $projected)) {
+				$projected[$variable] = $this->held($hooks, $positions->getLeft(), $variable);
+				$left = $keep($projected[$variable]);
+				if ($left !== null) {
+					$value['left'][$variable] = $left;
+				}
+			}
+
+			[$reached, $paths] = $positions->at($at) ?? [null, []];
+			if (
+				$reached === null
+				|| self::writtenAt($reached, $at)
+				|| $this->createsLazily($reached, $paths, $variable)
+			) {
+				continue;
+			}
+
+			$span = $reached->getStartFilePos() . ':' . $reached->getEndFilePos() . "\0" . $variable;
+			if (!array_key_exists($span, $projected)) {
+				$projected[$span] = self::declaresValues($reached, $variable)
+					? $projected[$variable]
+					: $this->held($hooks, $paths, $variable);
+			}
+
+			$read = $keep($projected[$span]);
+			if ($read !== null) {
+				$value['reads'][$variable][$at] = $read;
+			}
+		}
+
+		return [
+			$value,
+			[...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry(
+				$class,
+			), ...$this->takeRowFiles()],
+			[],
+		];
+	}
+
+	// Each read of a local of the method outside its closures (`$this` and the parameters are no local the method
+	// creates), with its offset.
+
+	/**
+	 * @return list<array{string, int}>
+	 */
+	private static function reads(ClassMethod $method): array
+	{
+		$skipped = ['this' => true];
+		foreach ($method->getParams() as $param) {
+			if ($param->var instanceof Variable && is_string($param->var->name)) {
+				$skipped[$param->var->name] = true;
+			}
+		}
+
+		$finder = new NodeFinder();
+		$closures = [];
+		foreach ($finder->find(
+			$method->stmts ?? [],
+			static fn (Node $node): bool => $node instanceof Closure || $node instanceof ArrowFunction,
+		) as $closure) {
+			$closures[] = [$closure->getStartFilePos(), $closure->getEndFilePos()];
+		}
+
+		$reads = [];
+		foreach ($finder->findInstanceOf($method->stmts ?? [], Variable::class) as $variable) {
+			if (!is_string($variable->name) || isset($skipped[$variable->name])) {
+				continue;
+			}
+
+			$at = $variable->getStartFilePos();
+			foreach ($closures as [$start, $end]) {
+				if ($start <= $at && $at <= $end) {
+					continue 2;
+				}
+			}
+
+			$reads[] = [$variable->name, $at];
+		}
+
+		return $reads;
+	}
+
+	// The offset is in the target of an assignment (`$form['x'] = $control`, the core's offsetSet() call), which the
+	// statement's own write decides.
+	private static function writtenAt(?Node $node, int $at): bool
+	{
+		if (
+			$node instanceof MethodCall
+			&& $node->var instanceof Variable
+			&& $node->name instanceof Identifier
+			&& $node->name->toLowerString() === 'offsetset'
+		) {
+			return true;
+		}
+
+		return $node instanceof Expression
+			&& ($node->expr instanceof Assign || $node->expr instanceof AssignRef)
+			&& $node->expr->var->getStartFilePos() <= $at
+			&& $at <= $node->expr->var->getEndFilePos();
+	}
+
+	// A component read by a call on a form whose createComponent() is first-party may create the child it reads, which
+	// the form before the call does not hold.
+
+	/**
+	 * @param list<array{string, PathState}> $paths
+	 */
+	private function createsLazily(?Node $node, array $paths, string $variable): bool
+	{
+		if (
+			!$node instanceof MethodCall
+			|| !$node->var instanceof Variable
+			|| $node->var->name !== $variable
+			|| !$node->name instanceof Identifier
+			|| !in_array($node->name->toLowerString(), ['getcomponent', 'offsetget'], true)
+		) {
+			return false;
+		}
+
+		foreach ($paths as [$activation, $state]) {
+			foreach ($state->local($activation, $variable) as $id => $_) {
+				if (!ValueId::isAllocation($id) || !$this->reflectionProvider->hasClass(ValueId::allocatedClass($id))) {
+					continue;
+				}
+
+				$native = $this->reflectionProvider->getClass(ValueId::allocatedClass($id))->getNativeReflection();
+				$file = $native->hasMethod('createComponent')
+					? $native->getMethod('createComponent')->getFileName()
+					: false;
+				if ($file !== false && $this->boundary->isFirstParty($file)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	// A mapped type declares the values read later, so the form it is set on is the form where the body returns.
+	private static function declaresValues(?Node $node, string $variable): bool
+	{
+		return $node instanceof MethodCall
+			&& $node->var instanceof Variable
+			&& $node->var->name === $variable
+			&& $node->name instanceof Identifier
+			&& $node->name->toLowerString() === 'setmappedtype';
+	}
+
+	// The form a local holds on the paths, null where on one of them it holds no container the trace created.
+
+	/**
+	 * @param list<array{string, PathState}> $paths
+	 */
+	private function held(FormsTraceHooks $hooks, array $paths, string $variable): ?FormShape
+	{
+		$joined = null;
+		$forms = [];
+		$unknown = false;
+		foreach ($paths as [$activation, $state]) {
+			$domain = $state->getDomain();
+			if (!$domain instanceof FormsTraceState) {
+				return null;
+			}
+
+			$held = false;
+			foreach ($state->local($activation, $variable) as $id => $_) {
+				if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
+					$forms[$id] = true;
+					$held = true;
+				} else {
+					$unknown = true;
+				}
+			}
+
+			if (!$held) {
+				return null;
+			}
+
+			$next = $joined === null ? $domain : $joined->joinedWith($domain, '');
+			$joined = $next instanceof FormsTraceState ? $next : null;
+		}
+
+		if ($joined === null || $forms === []) {
+			return null;
+		}
+
+		$shape = $this->projection($hooks)->project($joined, $forms, '');
+
+		return $unknown
+			? $shape->joinBranch(
+				FormShape::empty($shape->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
+			)
+			: $shape;
 	}
 
 	public function handlerFactories(string $class, string $method): ?array
