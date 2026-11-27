@@ -794,6 +794,21 @@ first, a cold and a warm run on a generated application. Its items and their sta
       (fixtures of their shapes as read, `UploadControl`, `ProfileControl`, `FilterControl`, give the same findings on
       f9b0e37, 521c13b and the fix).
 
+  - 8n, the last blockers before the deletion (round of 2026-11-27, fifth):
+    - N1, tags and bodies — done (design-rulings.md, "Tags and bodies"): `TraceHooks::replaces()` no longer answers a
+      `@form-adds` method; its first-party body is traced, and the child added under the value of a tagged parameter
+      (`FormsTraceHooks::taggedClass()` for a factory call, `taggedChild()` for an element write, the parameter followed
+      through `Frame::boundParameter()` into the bodies it is handed to) records the tag's class
+      (`FieldRecord::withTaggedClass()`, which the projection takes before the allocated class and which drops the vendor
+      factory's value). `FormAdds:83` (two tags) is equal on both engines now (parity 1,010 equal, 330 traced). Pinned:
+      `TracedFormShapesTest::testATaggedAddMethodIsItsTag()` (`nick: non-empty-string|null` from `setNullable()` under
+      `@form-adds $name`, `one`/`two` of the tags' classes with two tags, `sneaky` the body's other write) and
+      `MFormAddsTagKeepsBodyModifiers` (the consumer's shape: a factory service in a private property of an abstract
+      base, a hook in the concrete subclass, a presenter reading `$this['control']['form']['nick']`). Not visible yet:
+      the old engine's closed answer drops `setNullable()` and a closed indexed shape takes only the trace's maybe-names,
+      so the selected answer stays `string` until the deletion (an oracle site, below). `TracedFormShapes::FORMAT_VERSION`
+      17.
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {

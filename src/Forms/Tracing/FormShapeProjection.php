@@ -291,7 +291,11 @@ final class FormShapeProjection
 
 			foreach ($held === [] ? ['' => true] : $held as $child => $__) {
 				$record = $child === '' ? null : $state->record($child);
-				$childClass = $child === '' ? null : $this->classOf($child) ?? $this->declaredClassOf($record);
+				$childClass = $child === ''
+					? null
+					: ($record !== null ? $record->getTaggedClass() : null)
+						?? $this->classOf($child)
+						?? $this->declaredClassOf($record);
 				if (
 					$childClass !== null
 					&& $this->reflectionProvider->getClass($childClass)->is(

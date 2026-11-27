@@ -233,8 +233,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 - Forms: the Latte pairing reads the traced form of a component whether it is open or closed; the trace answers an
   open form where a factory returns a value of unknown origin, reads Kdyby's `setFactory()`, a string written to a
-  nullable text control back non-empty and the declared class of an object of unknown origin a write adds
-- Tracing: `TraceHooks::replaces()` answers a first-party method in place of its body; a model's frame keeps the
+  nullable text control back non-empty and the declared class of an object of unknown origin a write adds; a
+  first-party method tagged `@form-adds` is traced through its body, the child added under a tagged parameter taking
+  the tag's class and the body's modifiers
+- Tracing: `TraceHooks::replaces()` answers a first-party method in place of its body (the forms domain for a
+  method returning a `@form-replicator` only); a model's frame keeps the
   standing of the body it replaces (`Frame::getStandingFile()`); the add index reads a first-party class's model
   instead of the bodies it replaces (`Component\Adds\ReplacedBodies`)
 - Components: the workers send which methods of their classes only a visible call can enter, the method names each

@@ -135,13 +135,15 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		);
 	}
 
-	// An add method tagged `@form-replicator` or `@form-adds` is what its tag says, not what its body does.
+	// An add method tagged `@form-replicator` is what its tag says; one tagged `@form-adds` adds the tag's class under
+	// the tag's parameter, with the modifiers its body calls, one tag or several.
 	public function testATaggedAddMethodIsItsTag(): void
 	{
 		$answer = self::shapes()->shapeOf(TracedOwner::class, 'tagged');
 		self::assertNotNull($answer->getShape());
 		self::assertSame(
-			'Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedTaggedForm{note: string, rows: array<int, '
+			'Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedTaggedForm{note: string, sneaky: string, '
+			. 'nick: non-empty-string|null, one: string, two: int|string|null, rows: array<int, '
 			. 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>}',
 			$answer->getShape()->getClassName() . $answer->getShape()->describe(VerbosityLevel::precise()),
 		);
@@ -150,6 +152,8 @@ final class TracedFormShapesTest extends PHPStanTestCase
 			$answer->getShape()->getComponentTypes()['rows'] ?? null,
 		);
 		self::assertSame('Nette\Forms\Controls\TextArea', $answer->getShape()->getSlots()['note']->getControlClass());
+		self::assertSame('Nette\Forms\Controls\TextArea', $answer->getShape()->getSlots()['one']->getControlClass());
+		self::assertSame('Nette\Forms\Controls\SelectBox', $answer->getShape()->getSlots()['two']->getControlClass());
 	}
 
 	// A form whose origin the trace cannot establish (a value code outside the trace returns) is open, never closed empty.

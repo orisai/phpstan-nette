@@ -799,6 +799,22 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   Landed with the replicator row rule below (2026-11-27): the finding it would have added is false at runtime and
   does not arise any more.
 
+## Tags and bodies, coordinator's defaults of 2026-11-27 (owner to confirm)
+
+- **A `@form-adds` tag names the class, the body runs** (coordinator's default, owner to confirm): a first-party method
+  tagged `@form-adds` is traced through its body, one tag or several; the child the body adds under the value of a
+  tagged parameter (by a factory call or an element write, in the body or a body it hands the parameter to) is of the
+  tag's class where the body's class is not already the tag's or a subclass of it, and keeps the modifiers the body
+  calls on it (`@form-adds $name` over `return $this->addText($name)->setNullable();` is `string|null`, as at runtime).
+  Built in the trace (`FormsTraceHooks::taggedClass()`, `FieldRecord::withTaggedClass()`). Two consequences the
+  default did not name, taken as what runs: what else the body adds is added too (`TracedTaggedForm::addNote()`'s
+  `sneaky`), and a body adding nothing under the tagged parameter adds nothing (the tag does not invent the child). A
+  vendor method's tag stays a model of the body (the catalog's factory). Until the old engine goes, a read keeps the
+  old engine's closed answer where it has one (`ShapeSelection::select()`: a closed indexed shape takes only the
+  trace's maybe-names), so the body's `setNullable()` reaches the types at the deletion.
+- **`isset($replicator['anything'])` stays unjudged** (coordinator's default): a name a replicator's own children lack
+  is a row (the owner's ruling below), so its `isset()` is neither always true nor always false.
+
 ## Owner's rulings of 2026-11-27, fourth round
 
 - **A name a replicator's own children lack is a row** (owner, on the false certain "does not exist" of

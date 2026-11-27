@@ -59,6 +59,8 @@ final class FieldRecord
 
 	private ?string $declaredClass = null;
 
+	private ?string $taggedClass = null;
+
 	/** @var array<string, Certainty::*>|null */
 	private ?array $scope = null;
 
@@ -437,6 +439,21 @@ final class FieldRecord
 		return $this->declaredClass;
 	}
 
+	// The class a `@form-adds` tag declares for the child: it replaces the created class and the vendor factory's.
+	public function withTaggedClass(string $class): self
+	{
+		$copy = clone $this;
+		$copy->taggedClass = $class;
+		$copy->factories = [];
+
+		return $copy;
+	}
+
+	public function getTaggedClass(): ?string
+	{
+		return $this->taggedClass;
+	}
+
 	public function withCall(string $method, ?string $argument): self
 	{
 		$copy = clone $this;
@@ -496,6 +513,7 @@ final class FieldRecord
 		$joined->enums = $this->enums + $other->enums;
 		$joined->mappedType = $this->mappedType ?? $other->mappedType;
 		$joined->declaredClass = $this->declaredClass === $other->declaredClass ? $this->declaredClass : null;
+		$joined->taggedClass = $this->taggedClass === $other->taggedClass ? $this->taggedClass : null;
 		$joined->scopeUnknown = $this->scopeUnknown || $other->scopeUnknown;
 		$joined->scopePartial = $this->scopePartial || $other->scopePartial || (($this->scope === null) !== ($other->scope === null));
 		$joined->scopeLine = $this->scopeLine ?? $other->scopeLine;

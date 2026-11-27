@@ -851,8 +851,9 @@ public function addPhone(string $name): TextInput
 }
 ```
 
-The tag wins over the body: a helper carrying one `@form-adds` is read as adding the declared class under the name,
-whatever its body does (a modifier the body calls on the control, such as `setNullable()`, is not read either).
+The tag names the class of the component added under the name; with several tags, each names the class of its own
+parameter's component. A modifier the body calls on the control, such as `setNullable()`, is not reflected in the
+types yet: the analysis keeps the tag's control as the tag alone describes it until its old forms engine is removed.
 
 Inside your analysed paths, an unannotated helper registering one component under a parameter is reported
 (`orisai.nette.forms.unannotatedRegistrar`). It works today, but the day the class moves into a package its body is not
