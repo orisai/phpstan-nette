@@ -117,6 +117,8 @@ final class FormsTraceHooks implements TraceHooks
 
 	private ComponentTreeTraceHooks $tree;
 
+	private CatalogContainerFactories $factories;
+
 	private ReflectionProvider $reflectionProvider;
 
 	private ControlAnnotationValueTypeReader $catalog;
@@ -162,11 +164,8 @@ final class FormsTraceHooks implements TraceHooks
 		$this->reflectionProvider = $reflectionProvider;
 		$this->catalog = $catalog;
 		$this->probe = $probedMethod === null ? null : [strtolower($probedMethod), $probedIndex];
-		$this->tree = new ComponentTreeTraceHooks(
-			$reflectionProvider,
-			$nette,
-			[new CatalogContainerFactories($catalog)],
-		);
+		$this->factories = new CatalogContainerFactories($catalog);
+		$this->tree = new ComponentTreeTraceHooks($reflectionProvider, $nette, [$this->factories]);
 		$this->literals = new LiteralTypes($reflectionProvider);
 	}
 
@@ -412,6 +411,28 @@ final class FormsTraceHooks implements TraceHooks
 	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return $this->tree->models($target, $receiver, $frame);
+	}
+
+	// A first-party add method tagged `@form-adds` (one name) or `@form-replicator` (on itself or the class it returns) is
+	// what its tag says: the catalog's container factory answers it, not its body (the user guide: the tag wins).
+	public function replaces(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		$declaring = $target->getDeclaringClass()->getName();
+		if (!$this->reflectionProvider->hasClass($declaring)) {
+			return false;
+		}
+
+		$class = $this->reflectionProvider->getClass($declaring);
+		if (!$class->is(Container::class) || !$class->hasNativeMethod($target->getName())) {
+			return false;
+		}
+
+		$method = $class->getNativeMethod($target->getName());
+
+		return (
+			count($this->catalog->addsSpecsForMethod($method)) === 1
+			|| $this->catalog->replicatorMetaForMethod($method) !== null
+		) && $this->factories->factoryOf($class, $target->getName(), $target) !== null;
 	}
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
@@ -1065,6 +1086,23 @@ final class FormsTraceHooks implements TraceHooks
 		);
 		foreach (Values::of($call->var, $frame, $state, $this) as $parent => $_) {
 			$receiver = $meta === null ? $this->classOf($parent, $frame) : null;
+			$tagged = $receiver !== null && $receiver->hasNativeMethod($method)
+				? $this->catalog->replicatorMetaForMethod($receiver->getNativeMethod($method))
+				: null;
+			if ($tagged !== null) {
+				$factory = $args[$tagged->getFactoryArgPosition()]->value ?? null;
+				if ($factory !== null && self::isRowFactory($factory)) {
+					$this->rowFactories[$parent . "\0" . $name] = [
+						$factory,
+						$frame->getLexicalClass(),
+						$frame->getFile(),
+						$frame->getEntryClass(),
+					];
+				}
+
+				continue;
+			}
+
 			$returned = $receiver !== null && $receiver->hasNativeMethod($method)
 				? ComponentClassName::of(
 					$receiver->getNativeMethod($method)->getVariants()[0]->getReturnType(),

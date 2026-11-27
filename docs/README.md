@@ -826,7 +826,10 @@ final class Multiplier extends Container
 
 [kdyby/forms-replicator](https://github.com/Kdyby/FormsReplicator) is supported out of the box. A replicator creates a
 row for every name it does not hold, so `$form['rows']['anything']` is a row, never a missing component; only the names
-of its own children (`$rows->addSubmit('add')`) are read as children. A tagged replicator is read the same way.
+of its own children (`$rows->addSubmit('add')`) are read as children. A tagged replicator is read the same way, and an
+`add*` method returning a tagged replicator class (or carrying the tag itself, naming a replicator class) is what the
+tag says: it creates the replicator under the name its first argument gives, whose rows the given argument builds; its
+body is not followed.
 
 **`@form-disabler`** – a container method which disables every control in the container; the controls are then
 omitted from `getValues()`:
@@ -847,6 +850,9 @@ public function addPhone(string $name): TextInput
 	return $this->addText($name)->addRule(Form::Pattern, null, '\+?[0-9 ]+');
 }
 ```
+
+The tag wins over the body: a helper carrying one `@form-adds` is read as adding the declared class under the name,
+whatever its body does (a modifier the body calls on the control, such as `setNullable()`, is not read either).
 
 Inside your analysed paths, an unannotated helper registering one component under a parameter is reported
 (`orisai.nette.forms.unannotatedRegistrar`). It works today, but the day the class moves into a package its body is not

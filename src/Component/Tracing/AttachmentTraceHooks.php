@@ -1176,6 +1176,11 @@ final class AttachmentTraceHooks implements TraceHooks
 		return null;
 	}
 
+	public function replaces(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		return false;
+	}
+
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		$file = $target->getFileName();

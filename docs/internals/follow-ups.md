@@ -716,6 +716,16 @@ first, a cold and a warm run on a generated application. Its items and their sta
       constructor model has no such idiom (its `new Rules($this)` is what the body does). Differential: every suite
       green with the models on (the fixtures pin the full trace); the benchmark repository's `make findings` writes its
       `var/`, so it was not run (read-only); the generated application of the profile checked instead (below).
+    - R3 (c), models derived from the tags — done: `TraceHooks::replaces()` (new, every hook implements it; the forms
+      domain answers it, the attachment, Latte and component-tree hooks say no), asked by `Composer` before entering a
+      first-party body; yes for one `@form-adds` or a `@form-replicator` on the method or on the class it declares it
+      returns, where `CatalogContainerFactories` gives the factory (a tag-derived replicator factory added there,
+      `replicatorMetaForMethod()`). The oracle's `FormAdds:36` is the tag's `TextArea` now (parity: 1,004 equal, 99
+      kept); left: `FormAdds:81` (two `@form-adds` on one method: one call of a container factory creates one child, so
+      the body is followed; it adds two `TextInput`s where the second tag says `SelectBox`). A method-level tag must name
+      a class the catalog knows as a replicator (tagged or descending from a catalog container): the projection decides
+      a container is a replicator by its class. A tag drops the body's modifiers (`addText($name)->setNullable()` under
+      `@form-adds $name` is `string`, the runtime `string|null`), as the old engine does (decision below).
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
