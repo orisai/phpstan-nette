@@ -17,7 +17,6 @@ use PHPStan\Rules\NonIgnorableRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Rules\TipRuleError;
-use function array_map;
 
 /**
  * @template TNodeType of Node
@@ -49,16 +48,18 @@ final class LatteFixStrippingRule implements Rule
 	public function processNode(Node $node, Scope $scope): array
 	{
 		$errors = $this->rule->processNode($node, $scope);
-		$templateScope = !FixSupport::supportsFixes($scope);
+		if ($errors === []) {
+			return $errors;
+		}
 
-		return array_map(
-			static fn (IdentifierRuleError $error): IdentifierRuleError => $templateScope || self::fixReachesTemplate(
-				$error,
-			)
-				? self::stripFix($error, $scope)
-				: $error,
-			$errors,
-		);
+		$templateScope = !FixSupport::supportsFixes($scope);
+		foreach ($errors as $i => $error) {
+			if ($templateScope || self::fixReachesTemplate($error)) {
+				$errors[$i] = self::stripFix($error, $scope);
+			}
+		}
+
+		return $errors;
 	}
 
 	private static function fixReachesTemplate(IdentifierRuleError $error): bool
