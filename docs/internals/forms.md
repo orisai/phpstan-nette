@@ -2294,15 +2294,17 @@ two.
   (`DYNAMIC_NAME`, `UNFOLLOWED_CALL` for a container handed to unread code, `UNRESOLVED_ORIGIN` for one created by
   unread code or a child whose object the trace does not know).
 
-The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
-`DumpType` and inference fixtures, 425 sites) classifies each site by the answer a read takes: 142 take the traced
-shape, 242 are equal (the indexed shape stays), 37 stay on the indexed shape because the trace is not more precise, 4
-take the opened join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause:
+The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder, form parameter (its shape and its
+class), button handler and local the in-file walk types as a form of the `DumpType` and inference fixtures, 1,442
+sites since 2026-11-27, 425 builder and handler sites before) classifies each site by the answer a read takes: 329 take
+the traced shape, 997 are equal, 96 stay on the indexed shape because the trace is not more precise, 20 take the opened
+join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause (the table counts the
+builder and handler sites; the local sites are summarised in follow-ups.md, 8j W1):
 
 | class | sites | examples |
 |---|---:|---|
 | traced does not know | 1 | a local written by reference (deliberate: the trace opens the form for a dynamic name, claiming less) |
-| both open, another reason | 25 | a child that is no form (the old engine's empty open shape against none), a replicator's own children of a helper, a callback run as a maybe arm, a handler's form the trace opens for an unfollowed call |
+| both open, another reason | 23 | a child that is no form (the old engine's empty open shape against none), a replicator's own children of a helper, a callback run as a maybe arm, a handler's form the trace opens for an unfollowed call |
 | traced less precise | 0 | |
 | traced more precise, kept | 7 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them, a callee removing a control (2), the scoping buttons of an owner that is no container (a slot's scope flags keep the old engine's) |
 | old wrong | 7 | `setRequired()` inside a condition taken as required; a builder whose helper reads a name its container never holds, so the component can never be created (the old engine gives its shape); a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it; a handler read off a property closes the form; a subclass overriding a hook the abstract builder calls; a value a helper the builder calls writes, read back as written |
@@ -2325,9 +2327,10 @@ leaves.
 
 The user-visible changes are pinned by `FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`): every form read of
 the Forms fixtures (`$form['x']`, `getComponent()`, `offsetGet()`, `getValues()` and its siblings, a method's form
-parameter, the dumped types) and every finding, analysed with the switch on and off, each difference classified (149:
-108 narrower reads, 3 names possibly there by the trace, 4 reads opened where the two answers contradict, 15 findings
-of correct code gone, 17 findings proven by the trace, 2 possible findings where the trace does not know), and the template reads through the Latte
+parameter, the dumped types) and every finding, analysed with the switch on and off, each difference classified (267
+since the reads of locals, 2026-11-27: 194 narrower reads, 3 names possibly there by the trace, 5 reads opened where the
+two answers contradict, 30 findings of correct code gone, 33 findings proven by the trace, 2 possible findings where the
+trace does not know; a read only the trace types counts as narrower), and the template reads through the Latte
 bridge, where `nope` on forms built by a static and a generated factory becomes certain. A less precise read, a
 certain finding of no proven class and an unclassified difference fail it.
 
@@ -2426,10 +2429,30 @@ shape may be a guess, such as the declared class of a row factory neither reads)
 (`FormShape::joinBranch()`, every name one side lacks possibly present), opened with `UNRESOLVED_ORIGIN`. Equal answers
 and every other case keep the indexed shape, and the indexed shape is the answer where the trace has none.
 
-**What the trace does not answer, and stays on the old engine:** an abstract owner (traced through its concrete
-subclasses, its hooks have no body); reads inside the method building a local form (the in-file walk: `ExistenceCheck`
-EC-21–24 and `AliasedFormOpen` keep their pins), and bare receivers (`$owner['form']` of a parameter, which neither
-engine resolves); everything the parity pins under "traced does not know". The projection holds a name held as children
+**A local's read.** A local of a method the old engine's in-file walk types as a form, and a variable the plain-file
+arm of `ContainerModel` reads (a method's local the walk does not track, a top-level script's), asks
+`FormShapes::local()`/`script()`: the method's or script's statements traced on their own once, the paths reaching each
+statement and call observed (`Tracing\Compose\PathObserver`, `Forms\Tracing\BodyPositions`), and the form each read
+of each local holds there kept per body in the shape store with the form where the body returns
+(`TracedFormShapes::bodyAnswer()`). `ShapeSelection::local()` takes the form at the read where the trace's form at the
+body's end is at least as precise as the old engine's body answer (coordinator's default of 2026-11-27,
+design-rulings.md); otherwise the rule above. Left to the old engine on purpose: a read inside a closure (the trace runs a
+stored callback where it is stored), an assignment target, a component read by a call on a form whose
+`createComponent()` is first-party; the form at `setMappedType()` is the one where the body returns. Pinned by
+`InferenceTracedLocalFormRuleTest` (EC-21/23/24 and the alias sites of `AliasedFormOpen` report nothing on the trace,
+EC-33 is certain), `MScriptFormAtRead`, `TracedShapeCostTest` and the parity's `local$<name>` sites.
+
+**The class reads, the button form, the pairing.** `ComponentClassResolver` takes the selected shape's class,
+`resolveMethodParamClass()` the traced handler form's class where it is the old engine's or a subclass
+(`ShapeSelection::handlerClass()`), `resolveButtonHandlerForm()` the selection between the indexed form and
+`FormShapes::buttonForm()`; `FormPairing` takes a closed traced form alone (`IndexShapeResolver::pairedComponentShape()`)
+and the selection's answer otherwise.
+
+**What the trace does not answer, and stays on the old engine:** an abstract owner's hooks without a body (traced
+through its concrete subclasses); property roots, factory methods of non-component classes, vendor `createComponent`
+methods, constructor-built forms and methods handed the form by other classes (`ContainerModel`'s `prop:`, `fm:`, `vm:`,
+`ctor:`, `mp:`); bare receivers (`$owner['form']` of a parameter, which neither engine resolves); everything the parity
+pins under "traced does not know" (follow-ups.md, 8i and 8j). The projection holds a name held as children
 of several kinds (a container on one path, a control on another) as possibly present per kind.
 
 **A name held on some paths only, at the read.** It is `possiblyNoSuchComponent` where it is read

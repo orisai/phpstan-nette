@@ -291,18 +291,21 @@ The allowed directions and the rules pinning them are in the [architecture overv
       13.0 s wall, user 64.5–66.0 → 52.9–53.5 s, peak 323 MB both; warm 2.56 → 2.55 s; the same findings. Against the
       round before 8g (12.2–12.5 s, user 50 s) the rest is G-1's tracing of every read and the handler forms;
   - 8h: per-field presence as a neutral core facility (below, under Tracing);
-  - 8i: delete the old engine. Not deletable yet (2026-11-27). The parity is down to 0 "traced less precise" sites and
-    1 deliberate unknown site, but the parity measures only builders and first-parameter handlers. These reads are
-    answered by the old engine alone, and the trace does not answer them:
-    - the in-file walk of a local form (`FormAccessExpressionTypeResolver` + `FormFileIndex` + `FormShapeAnalyzer`; reads
-      inside the method building the form, `ExistenceCheck` EC-21–24, `AliasedFormOpen`);
-    - `ComponentAccessTypeResolver` (`ComponentClassResolver`);
-    - `HandlerParamFormTypeResolver` (the class only);
-    - `ButtonFormTypeResolver`'s button-handler form (`bf:`);
-    - property roots `$this->form` (`prop:`), top-level scripts (`file:`), factory methods (`fm:`) and vendor
-      `createComponent` methods (`vm:`) in `ContainerModel`;
-    - the Latte pairing's `componentMayBeMutatedExternally()`, which reads the index directly.
-
+  - 8i: delete the old engine. Not deletable yet (2026-11-27, updated after 8j below). Wired in 8j: the in-file walk
+    of a local form (W1, but gated by the old engine's `FormFileIndex`), the class of a component read (W2), of a
+    handler's form and the button-handler form (W3), top-level scripts and untracked method locals (W4 `file:`), the
+    Latte pairing of closed forms (W5). Still answered by the old engine alone:
+    - property roots `$this->form` (`prop:`), factory methods of non-component classes (`fm:`), vendor
+      `createComponent` methods (`vm:`), constructor-built forms (`ctor:`, `resolveOwnChildClass()`), methods handed
+      the form by callers other than `$this` (`mp:`), all in `ContainerModel`/`IndexShapeResolver`;
+    - the gate deciding which locals are forms at all (`FormFileIndex::hasAnyTrackedForm()`/`trackedVariable()`), the
+      `getValues()` projection's validated-context and submitter scoping read off the old in-file AST
+      (`EventContextLocator`, `SubmitterContext::shapeAt()`), and the local reads the trace leaves out on purpose (a
+      closure's body, an assignment target, a lazily created child; 8j W1);
+    - the pairing of a template with an open traced form (`classComponentShape()` and
+      `componentMayBeMutatedExternally()`, W5);
+    - the outside-add fold of hand-overs and offset writes (D1, the instance judgement's tips depend on the index's
+      sites), and bare receivers (W6, neither engine).
     Each needs a traced answer, or its sites classified, before the deletion. The 37 "indexed" parity sites would
     change on deletion: 25 "both open" (mostly an empty open indexed shape against no traced form, which types
     `getValues()` as a bare `ArrayHash` instead of `ArrayHash{...<mixed>}`, and handler forms the trace opens for an
@@ -415,6 +418,54 @@ The allowed directions and the rules pinning them are in the [architecture overv
       3.42–3.53 s → 3.29–3.36 s, cold 7.52–7.67 s → 7.29–7.42 s, peak 846 → 837 MB. Left: the open forms still walk
       the indexed shape on every run; removing that needs the selected answer persisted (the follow-up under "Forms on
       core, the remaining slices").
+
+    - D1, folding the hand-overs and offset writes of the owner's other methods — not built (the round ran out at the
+      item boundary; the coordinator's default stands, design-rulings.md 2026-11-27). What it needs, precisely: (1) a
+      flag per `ComponentSlot`, container and replicator entry of `FormShape` ("added only from outside the builder"),
+      threaded through every constructor, `with*()` helper, `merge()`/`joinBranch()`/`withLaterAdds()` (a join keeps
+      the flag only where both sides carry it or one side lacks the name), `TypeCanonicalizer::canonicalizeShape()`,
+      `ShapePrecision` (a flagged name counts as possibly present) and the store format (`TracedFormShapes::FORMAT_VERSION`,
+      `FormsCodeVersion` rotates); (2) `withOutsideAdds()` tracing the hand-over sites (`$this->fill($this['form'])`,
+      `$this['form']['written'] = …`) the way it traces the direct adds, each a skippable arm, its names flagged;
+      (3) `FormShapeUnknownAccessRule` sending a read of a present flagged name to `FormPendingExistenceCollector` as
+      it does an absent name of a shape open only for `EXTERNAL_MUTATION_UNMODELLED`, and `FormValuesProjector` and
+      `ResolvedForm::lookup()` reading a flagged name as possible; (4) `FormInstanceExistenceSpawnTest` unchanged as the
+      acceptance check, `MOutsideAddsArms` and `HelperParamOwnAdds` as safety nets.
+    - W6, bare receivers (`$owner['form']`, `$owner` a parameter typed as a component class) — not wired; it does not
+      fall out of W2: `ComponentAccessTypeResolver` resolves the owner from the scope's class (`ownerClass($scope)`),
+      not from the receiver, and the existence rule has no path from a receiver's type to `FormShapes::shapeOf()`. The
+      per-class join is `shapeOf(class, name)` already (the answer for every instance of the class); wiring it needs the
+      receiver's single class as the owner in both and the carrier (`FormShapeType`) built from the selected shape.
+    - Parity after 8j (`FormShapeParityTest`, 1,442 sites; before the round 425): builder 328, handler 98, local 932,
+      handler class 83, button 2; 997 equal, 329 traced more precise, 96 kept on the old engine, 20 contradicting
+      (opened join). Unknown to the trace among the pinned differences: 1 builder (`MLocalNameSets:40`, deliberate),
+      39 local (see W1), 1 handler class (`MParentRebindOffsetReadStaysOpen:51`); "traced less precise" 0 by the
+      classifier, but one read is less precise on a class (`ReplicatorDecimalStringOffsetResolves`, W4) and the 23 local
+      sites of a chained modifier after `setNullable()` stay on the old engine.
+    - Deletion verdict (2026-11-27): not yet. Every read kind the old engine answers is answered by the trace at least
+      as precisely except, individually: `prop:`, `fm:`, `vm:`, `ctor:`, `mp:` (no traced answer, W4); the in-file gate
+      and the local reads the trace leaves out (W1); open forms in the Latte pairing (W5); the replicator own-child class
+      of a double's `addDynamic()` override (the catalog names Kdyby's class); a chained modifier after `setNullable()`
+      (`Asymmetry` g11_col); D1's tips. Deletion brief, corrected: `Forms\Analyzer\*` (`FormShapeAnalyzer`,
+      `CompositionState`, `CalleeShapeResolver`, `HandlerEnds` stays — the trace uses it), `Forms\Inference\FormFileIndex`,
+      `IntraProceduralFormGate`, the in-file branch of `FormAccessExpressionTypeResolver` (its `$form` carrier then built
+      from `FormShapes::local()` alone, gated by "the local holds a container the trace created"),
+      `Forms\Component\ComponentClassResolver` (W2: the selection answers alone), `ContainerModel`'s
+      `plainFileShape()`/`factoryMethodShape()`/`classPropertyShape()`/`vendorCreateComponentShape()` once their
+      traced answers exist, `IndexShapeResolver`'s indexed walk (`registeredFormShapeFor()`, `compute()`,
+      `resolveButtonHandlerForm()`'s sites, `resolveMethodParamClass()`'s sites, `componentMayBeMutatedExternally()`),
+      `Forms\Index\RegistrationIndex`'s shape facts (its outside-add sites stay for `withOutsideAdds()` and the instance
+      judgement), the `FormShapeCache` keys `prop:`/`file:`/`fm:`/`vm:`/`mp:`/`ctor:`/`bf:`; `ShapeSelection` then
+      returns the traced answer, and `FormShapeParityTest`, `LocalFormParityRule` and the `forms.internals.tracedShapes`
+      switch go; the tests pinning the old engine with tracing off (`InferenceExistenceCheckRuleTest`,
+      `InferenceAliasedFormRuleTest` and the inference rule tests on `phpstan-test.neon`) move to the traced
+      expectations (`InferenceTracedLocalFormRuleTest` shows the differences).
+    - Cost of the round (generator in the scratchpad, `g17/gen.py <root> 300 10 25` plus 300 file-level scripts and
+      300 controls each pairing a template; `bench.sh`; 16 processes, load 3–9): before (67a635b) / after W1–W4 / after
+      W5, interleaved ×3: first run 16.1–16.3 s / 16.6 s / 16.2–16.3 s (user 90–92 s / 100–101 s / 98 s), cold
+      7.5–7.7 s / 7.5–7.7 s / 7.3–7.4 s, warm 3.4–3.5 s / 3.5 s / 3.3–3.4 s, peak 1.03 GB, 847 MB cold both, 837 MB
+      after W5; the same findings. Counted: `TracedShapeCostTest` (41 local reads, 5 bodies traced on the first
+      analysis, 0 on the second).
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and

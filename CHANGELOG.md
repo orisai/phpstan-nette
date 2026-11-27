@@ -55,8 +55,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   validation scope, a name the form has no field of; `ArrayHash`, array and mapped object, guarded by `isset()`, `??`
   and checks before the read; a guard of the control on the form removes only the cause that it may not exist), unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is
   being validated or not valid (narrowed by `isValid()`/`hasErrors()` conditions) and `createComponent*()` returning a non-UI form
-- Forms: forms read in another method, a handler or a template are answered from shapes traced on the tracing core
-  where they are more precise than the indexed ones: a form built by a trait method, a helper, a static factory or a
+- Forms: forms read in another method, a handler or a template, and a form a method or a top-level script builds in a
+  local, are answered from shapes traced on the tracing core where they are more precise than the indexed ones (a
+  local as it is at the read: a name the body adds later is not there yet; the class of a component read, of a
+  handler's form parameter and of `$button->getForm()` in a button's handler too; `$form->values` read as
+  `getValues()`; a modifier read by its argument, `setFormat()`, called on some paths only widens the value): a form built by a trait method, a helper, a static factory or a
   generated factory's product has its full shape, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
   removal under a dynamic name, custom button classes and names held in locals (a literal, a class constant or a
   concatenation of them in every write of the local, an iterated array literal; several names each possibly added, while
@@ -272,7 +275,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   invoked, and a method adding to the component from outside the builder is traced on the instance the builder's trace
   built; the tracing core keeps the items of an array literal by key in the bounded uses `Tracing\Compose\ArrayLocals`
   describes and types an expression through `Tracing\Compose\ExpressionTypes` (implemented by `ScopeValueTyper`), and
-  `KdybyReplicatorModelTest` pins the replicator model against the real package
+  `KdybyReplicatorModelTest` pins the replicator model against the real package; the tracing core lets an observer
+  watch the paths reaching each statement and call and leaving a body (`Tracing\Compose\PathObserver`), which the
+  reads of locals use (`FormShapes::local()`/`script()`, kept per body in the shape store), the parity compares every
+  local the in-file walk types, the form parameters' classes and the button-handler forms too, the Latte pairing takes
+  a closed traced form without the indexed walk, and `ValuesPropertyModelTest` pins `$values` on the real forms
 - Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through PHPStan internals
   guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
   values extensions declare in the facts' read set and envelope; `AssignedValueTyper` types only what the trace needs a
