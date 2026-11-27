@@ -741,6 +741,38 @@ first, a cold and a warm run on a generated application. Its items and their sta
       (`FormsTraceHooks::declaredChild()`, `FieldRecord::withDeclaredClass()`, joined only where equal;
       `FormShapeProjection::declaredClassOf()`). Moved: `MatrixAssert` `ExplicitAdd:54` (a `FormContainer` parameter
       written to `a` is an open `FormContainer{...}` instead of `*mixed*`). Not done for `addComponent($x, 'a')`.
+    - T4, `vm:` through a component of a component an interface factory creates and W6 bare receivers — not built.
+      Why: the trace has the per-class answer (`shapeOf(Project, 'form')`), but nothing asks it for these reads.
+      `$this['viaFactory']['form']` is answered by `ContainerModel::classComponentShape()`/`vendorShapeByReceiver()`
+      for the owner class of `$this['viaFactory']`, which the component read types as the factory's DECLARED return
+      (the abstract `MAbstractOwnerReadThroughConcrete`, whose traced answer joins every concrete subclass:
+      `widget_view_type_id?`, `slide?`), while the precise class is what the interface factory's `create()` declares
+      (`…Project`); the old engine follows the factory body to that class. Wiring needs (1) `computeTraced()` to fall
+      back, for an allocation the trace holds at an intermediate segment that does not hold the next name, to
+      `compute(allocatedClass, rest of the path)` (the trace allocates `Project` there: the generated factory), and
+      (2) the vm:/W6 readers to ask `ShapeSelection` with the owner path from the outer class (or the receiver's single
+      class for W6) instead of the declared class; (2) touches `ComponentAccessTypeResolver`'s owner resolution and
+      the existence rule's receiver path, which is not small.
+    - T5, D1 (marking names added only from outside the builder) — not built (left last, as allowed; the plan above
+      stands unchanged).
+    - Oracle (every `ShapeSelection` answer the traced one alone, both fixture trees, the configuration of 8l with the
+      test doubles first-party; script `g20/oracle.sh`, hack `g18/hack.py`), 2026-11-27 fourth round: 23 sites, 31
+      before. By class: order of a values shape's keys only 5 (as 8l); old wrong or traced more precise 14 (8l's 13 and
+      `ReplicatorSetFactoryReplacesRowFactory:45`, the trace `{first?, second?}` against the selected open join);
+      deliberate 1 (`MLocalNameSets:54`); both open 2 (`MTraitFactoryAsAlias:37`, `MTwoFactoryRebindsStayOpen:128`);
+      the tag not honoured 1 (`FormAdds:83`, two `@form-adds` on one method). Traced wrong 0, traced less precise 0,
+      contradicting 0. Gone: `OpaqueChainShape:41` (T1), `ReplicatorSetFactoryReplacesRowFactory:30` (T2), `Asymmetry`
+      ×4 (T3), `OpaqueSlotOffset:65` (T3), `FormAdds:36` (R3 c).
+    - Deletion verdict (2026-11-27, fourth round): not yet, but no site of these trees has the trace wrong or less
+      precise any more. Left: `vm:` through a component of a component and the bare receivers (T4/W6), two `@form-adds`
+      on one method (`FormAdds:83`), D1's tips, and the in-file gate's replacement by "the local holds a container the
+      trace created" (8k R2). The deletion brief of 8k stands; with B2 in, `componentMayBeMutatedExternally()` is used
+      only where the trace has no form of the component.
+    - Cost of the round (the profile's generator at `120 200 60 120 2000`, 8 processes, interleaved ×3, load 3.2–8.6;
+      before = f9b0e37, after = 5c2a888, the same 50,379 findings in every run, identical to the bodies traced in
+      full on 5c2a888): first run 39.1–40.6 s → 37.9–38.0 s wall, user 181.3 s → 172.3–173.1 s, peak 1.32–1.34 GB →
+      1.31 GB; cold with the stores kept 19.3–19.8 s → 19.0–20.0 s, user 117–122 s → 116–123 s, peak 957–973 → 945 MB;
+      warm 4.57–4.83 s → 4.47–4.58 s, user 4.0–4.2 s → 3.9–4.1 s, peak 860 → 844 MB.
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and

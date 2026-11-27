@@ -224,10 +224,19 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Tracing: models replacing the trace of method bodies (`OriPhpstan\Nette\Tracing\Model\BodyModels`, services
   tagged `orisai.nette.tracing.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom
   extensions the trace would follow at a cost; the library models Kdyby's replicator and the constructor of nette/forms
-  controls through them; `orisai.nette.tracing.traceModelledBodies` traces the bodies in full to compare
+  controls through them; `orisai.nette.tracing.traceModelledBodies` traces the bodies in full to compare; a model
+  stands in for the body it replaces (a model of your method is your code, the replaced body no longer counts) and
+  states what is uncertain with `maybe()`, `anyName()` and `unread()` of `OriPhpstan\Nette\Tracing\Model`; an add
+  method tagged `@form-adds` or `@form-replicator` (or returning a tagged replicator class) is read as its tag says
 
 ### Internal
 
+- Forms: the Latte pairing reads the traced form of a component whether it is open or closed; the trace answers an
+  open form where a factory returns a value of unknown origin, reads Kdyby's `setFactory()`, a string written to a
+  nullable text control back non-empty and the declared class of an object of unknown origin a write adds
+- Tracing: `TraceHooks::replaces()` answers a first-party method in place of its body; a model's frame keeps the
+  standing of the body it replaces (`Frame::getStandingFile()`); the add index reads a first-party class's model
+  instead of the bodies it replaces (`Component\Adds\ReplacedBodies`)
 - Components: the workers send which methods of their classes only a visible call can enter, the method names each
   file calls or names and the instances its calls hand, for the end-of-run judgement of outside adds by instance;
   an `add*()` call is a fact of its own (`ComponentAdd::FORMS_ADD`, counted only for a form container), and an
