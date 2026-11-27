@@ -36,7 +36,10 @@ final class FormShapeProjection
 
 	public const STORED_CALLBACK = 'a handler stored on an event the trace does not run may add a child later';
 
+	public const EXTENSION_ADD = 'an add method the container does not declare may add other children';
+
 	private const OPEN_REASONS = [
+		self::EXTENSION_ADD => UnknownReason::EXTENSION_METHOD,
 		self::STORED_CALLBACK => UnknownReason::CALLBACK_TIMING,
 		ComponentTreeState::DYNAMIC_NAME => UnknownReason::DYNAMIC_NAME,
 		ComponentTreeState::ESCAPED => UnknownReason::UNFOLLOWED_CALL,
