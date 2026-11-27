@@ -55,14 +55,14 @@ final class FormShapeProjection
 
 	private HandlerEnds $ends;
 
-	/** @var callable(string, string, string): (array{FormShape, list<ScopedSubmitter>}|null) */
+	/** @var callable(string, string, string, string|null): (array{FormShape, list<ScopedSubmitter>}|null) */
 	private $rows;
 
 	/** @var list<ScopedSubmitter> */
 	private array $rowSubmitters = [];
 
 	/**
-	 * @param callable(string, string, string): (array{FormShape, list<ScopedSubmitter>}|null) $rows the row shape of a
+	 * @param callable(string, string, string, string|null): (array{FormShape, list<ScopedSubmitter>}|null) $rows the row shape of a
 	 * replicator (its identity, the name it is held under by its parent, the parent) when its row factory is known,
 	 * with the scoped buttons of the row
 	 */
@@ -235,6 +235,24 @@ final class FormShapeProjection
 		return $end;
 	}
 
+	// The row factories a replicator may build its rows with: the one setFactory() last set on every path, otherwise the
+	// one it was created with joined with each one setFactory() set on some path (null stands for the created one).
+
+	/**
+	 * @return non-empty-list<string|null>
+	 */
+	private static function rowFactories(?FieldRecord $record): array
+	{
+		$calls = $record === null ? [] : $record->getCalls();
+		if (array_key_exists('setfactory', $calls)) {
+			return [$calls['setfactory']];
+		}
+
+		$some = $record === null ? [] : $record->getSomeCalls()['setfactory'] ?? [];
+
+		return [null, ...$some];
+	}
+
 	private function container(FormsTraceState $state, string $id, ?string $class, int $depth): FormShape
 	{
 		$tree = $state->getComponentTree();
@@ -284,14 +302,18 @@ final class FormShapeProjection
 					$replicator = $this->catalog->replicatorMetaForContainerType(new ObjectType($childClass));
 					$own = $this->container($state, $child, $childClass, $depth + 1);
 					if ($replicator !== null) {
-						$traced = ($this->rows)($child, $name, $id);
-						foreach ($traced[1] ?? [] as $submitter) {
-							$this->rowSubmitters[] = $submitter;
-						}
+						$row = null;
+						foreach (self::rowFactories($record) as $replaced) {
+							$traced = ($this->rows)($child, $name, $id, $replaced);
+							foreach ($traced[1] ?? [] as $submitter) {
+								$this->rowSubmitters[] = $submitter;
+							}
 
-						$row = $traced[0]
-							?? FormShape::empty($replicator->getContainerClass())
-								->withUnknownReason(UnknownReason::NON_ENUMERABLE_CLOSURE);
+							$one = $traced[0]
+								?? FormShape::empty($replicator->getContainerClass())
+									->withUnknownReason(UnknownReason::NON_ENUMERABLE_CLOSURE);
+							$row = $row === null ? $one : $row->joinBranch($one);
+						}
 						$replicators[$name] = isset($replicators[$name])
 							? new ReplicatorShape(
 								$replicators[$name]->getInner()->joinBranch($row),

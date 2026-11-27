@@ -1592,7 +1592,7 @@ rejects throws. A tagged replicator is held to the same rule: the tag declares r
 
 Kdyby's `setFactory()` replaces the row factory: on a replicator captured in a variable, the factory of the last
 `setFactory()` statement after it builds the rows; one called only on some path (inside an `if`, a loop, …) makes the
-rows unknown.
+rows unknown on the old engine, and on the trace the join of the rows of each factory that may be the last one.
 
 `getContainers()` follows the installed kdyby/forms-replicator: version 2 declares `getContainers(): Iterator` and
 gets `Iterator<int, Row>`, version 3 declares `: array` and gets `array<int, Row>`
