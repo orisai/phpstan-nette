@@ -79,7 +79,7 @@ The allowed directions and the rules pinning them are in the [architecture overv
     reasons, the same boundary the shape store has elsewhere;
   - every form read asks the trace since G-1 (2026-11-27); a closed indexed shape takes from it only the names it says
     may be there, so where the old engine closes a shape wrongly in another way the trace does not correct it;
-  - the sites the trace does not know (parity, 2 of 421 after 8g's rounds of 2026-11-26 and 2026-11-27, 15 before the
+  - the sites the trace does not know (parity, 2 of 425 after 8g's rounds of 2026-11-26 and 2026-11-27, 15 before the
     second, 37 of 416 before the first): an owner that is no container (1, `Integration:31`, blocks 8i) and a local a
     function writes by reference (1, deliberate). The cause left unestablished is known: in
     `DivergentCallsitesStayIComponent` the builder of `b` hands its container `y` to a helper reading `p`, which `y`
@@ -194,7 +194,7 @@ The allowed directions and the rules pinning them are in the [architecture overv
     - G5, abstract owners — built 2026-11-27 (4 → 0): a concrete subclass is traced as itself (its hook
       implementations known); a first-party abstract class answers the join of its own builder's trace and the traces
       of its concrete first-party subclasses (`SubclassUniverse`, over the classes the component side's add index reads
-      the first-party files to declare), opened for `UNFOLLOWED_CALL` when the class has an abstract method (its own
+      the first-party files to declare, reflecting only those their declarations say may derive from it), opened for `UNFOLLOWED_CALL` when the class has an abstract method (its own
       trace runs none, `Composer::dispatch()` running an abstract method of an abstract entry as no call); the answer
       records the subclass set's fingerprint (`RegistrationIndex::currentFingerprint()` answers `SubclassUniverse`'s
       keys), so a subclass appearing or leaving moves it (`AbstractOwnerInvalidationTest`, cold = warm). A vendor
