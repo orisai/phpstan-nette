@@ -12,6 +12,13 @@ interface FormShapes
 
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer;
 
+	// The form a property of the class holds once a method binding it (`$this->form = new Form()`) returns, each method
+	// of the class reading the property possibly run after it, the binders joined.
+	public function property(string $class, string $property): ShapeAnswer;
+
+	// The form a first-party method of the class returns, called on a new instance (`$builder->createForm()`).
+	public function factoryMethod(string $class, string $method): ShapeAnswer;
+
 	// The form a method a button's `onClick` holds is handed through `$button->getForm()`: the forms holding the buttons
 	// the class's createComponent<Name>() factories append it to, joined.
 	public function buttonForm(string $class, string $method): ShapeAnswer;

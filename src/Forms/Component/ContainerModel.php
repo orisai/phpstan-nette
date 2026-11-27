@@ -671,29 +671,12 @@ final class ContainerModel
 			: null;
 
 		if ($shape === null && is_string($node->name)) {
-			$plainFileShape = $this->plainFileShape($scope->getFile(), $node->name, $scope);
-			if ($plainFileShape !== null && !$scope->isInClass() && $scope->getFunctionName() === null) {
-				$plainFileShape = $this->selection->script(
-					$scope->getFile(),
-					$node->name,
-					$node->getStartFilePos(),
-					$plainFileShape,
-				);
-			} elseif (
-				$plainFileShape !== null
-				&& $scope->isInClass()
-				&& !$scope->isInAnonymousFunction()
-				&& $scope->getFunction() instanceof MethodReflection
-			) {
-				$plainFileShape = $this->selection->local(
-					$scope->getClassReflection()->getName(),
-					$scope->getFunction()->getName(),
-					$node->name,
-					$node->getStartFilePos(),
-					$plainFileShape,
-				);
-			}
-
+			$plainFileShape = $this->localAtRead(
+				$this->plainFileShape($scope->getFile(), $node->name, $scope),
+				$node->name,
+				$node,
+				$scope,
+			);
 			if ($plainFileShape !== null) {
 				$r = $this->walk($plainFileShape, array_merge([$node->name], $chain), $scope);
 				if ($r !== null) {
@@ -703,7 +686,12 @@ final class ContainerModel
 		}
 
 		if ($shape === null && is_string($node->name)) {
-			$factoryShape = $this->factoryMethodShape($node->name, $scope);
+			$factoryShape = $this->localAtRead(
+				$this->factoryMethodShape($node->name, $scope),
+				$node->name,
+				$node,
+				$scope,
+			);
 			if ($factoryShape !== null) {
 				$r = $this->walk($factoryShape, array_merge([$node->name], $chain), $scope);
 				if ($r !== null) {
@@ -789,6 +777,28 @@ final class ContainerModel
 		}
 
 		return $this->walk($shape, $chain, $scope);
+	}
+
+	// A local of a top-level script or of a method: the old engine's shape for its whole body against the trace's at the
+	// read (ShapeSelection::local()).
+	private function localAtRead(?FormShape $indexed, string $variable, Variable $node, Scope $scope): ?FormShape
+	{
+		if ($indexed !== null && !$scope->isInClass() && $scope->getFunctionName() === null) {
+			return $this->selection->script($scope->getFile(), $variable, $node->getStartFilePos(), $indexed);
+		}
+
+		return $indexed !== null
+			&& $scope->isInClass()
+			&& !$scope->isInAnonymousFunction()
+			&& $scope->getFunction() instanceof MethodReflection
+				? $this->selection->local(
+					$scope->getClassReflection()->getName(),
+					$scope->getFunction()->getName(),
+					$variable,
+					$node->getStartFilePos(),
+					$indexed,
+				)
+				: $indexed;
 	}
 
 	/**
@@ -1738,7 +1748,11 @@ final class ContainerModel
 			function () use ($ownerFqcn, $property, $scope): ?FormShape {
 				$this->indexShapeResolver->bindScope($scope);
 
-				return $this->indexShapeResolver->classPropertyFormShape($ownerFqcn, $property);
+				return $this->selection->property(
+					$ownerFqcn,
+					$property,
+					$this->indexShapeResolver->classPropertyFormShape($ownerFqcn, $property),
+				);
 			},
 		);
 
@@ -2789,11 +2803,14 @@ final class ContainerModel
 			InterproceduralShapeKey::forFactoryMethod($declaringFqcn, $methodName),
 			function () use ($declaring, $declaringFqcn, $methodName, $scope): ?FormShape {
 				$located = $this->vendorMethodNode($declaring, $methodName);
-				if ($located === null) {
-					return null;
-				}
 
-				return $this->shapeVendorMethod($located[0], $located[1], $declaringFqcn, $methodName, $scope);
+				return $this->selection->factory(
+					$declaringFqcn,
+					$methodName,
+					$located === null
+						? null
+						: $this->shapeVendorMethod($located[0], $located[1], $declaringFqcn, $methodName, $scope),
+				);
 			},
 		);
 	}

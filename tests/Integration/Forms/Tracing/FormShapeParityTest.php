@@ -38,7 +38,9 @@ use const PREG_SET_ORDER;
  * Every form builder (`createComponent<Name>()`), every method a form is handed as its first parameter and every local
  * of a method the old engine's in-file walk types as a form (LocalFormParityRule: the body's shape against the traced
  * one where the body returns, `local$<name>`) in the Forms fixture trees (the dumpType fixtures and the inference
- * fixtures): the shape the old engine gives (IndexShapeResolver,
+ * fixtures), every property a form may be held in (RootFormParityRule, `property$<name>`) and every literal read of a
+ * child of a container class's own form (OwnChildParityRule, `own$<name>`, the class only): the shape the old engine
+ * gives (IndexShapeResolver,
  * with `forms.internals.tracedShapes` off) against the shape the forms domain on the tracing core gives
  * (Forms\Shapes\FormShapes), read in one analysis by FormShapeParityRule with which of the two a read takes
  * (ShapePrecision). The counts of each answer are pinned; a site whose read stays on the old engine (the trace is not
@@ -64,8 +66,8 @@ final class FormShapeParityTest extends BaseTestCase
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 20,
-		ShapePrecision::EQUAL => 997,
-		ShapePrecision::INDEXED => 96,
+		ShapePrecision::EQUAL => 1_001,
+		ShapePrecision::INDEXED => 102,
 		ShapePrecision::TRACED => 329,
 	];
 

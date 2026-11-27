@@ -172,7 +172,11 @@ final class ComponentClassResolver
 			$this->shapes[$key] = $this->computeOwn($ownerClass, $scope) ?? false;
 		}
 
-		return $this->shapes[$key] === false ? null : $this->shapes[$key];
+		$indexed = $this->shapes[$key] === false ? null : $this->shapes[$key];
+
+		return isset($ownerClass->namespacedName)
+			? $this->selection->own($ownerClass->namespacedName->toString(), $indexed)
+			: $indexed;
 	}
 
 	private function computeOwn(Class_ $ownerClass, Scope $scope): ?FormShape

@@ -467,6 +467,31 @@ The allowed directions and the rules pinning them are in the [architecture overv
       after W5; the same findings. Counted: `TracedShapeCostTest` (41 local reads, 5 bodies traced on the first
       analysis, 0 on the second).
 
+  - 8k, wiring the rest of the reads (round of 2026-11-27, second):
+    - R1, `ContainerModel` roots — `prop:`, `ctor:`, `fm:` wired, `mp:` without a gap, `vm:` not: `prop:`
+      (`classPropertyShape()`) selects against `FormShapes::property()` (`TracedFormShapes::computeProperty()`: each
+      method of the class binding the property with a plain assignment run on a new instance, after it each other
+      method mentioning the property an arm the instance may run, joined; a property that is not private, read on
+      another object of the class (`$other->form`) or written another way, `PropertyFormAccess::hasUnattributableAccess()`,
+      open for `PROPERTY_WRITE_UNMODELLED` as the old engine). Three core corrections it needed: a property of the traced
+      object the statement assigns holds what is assigned from there on (`FormsTraceHooks::heldInProperties()`; before,
+      the write to `$this` was dropped and the property was the per-class object of unknown creator), a container stored
+      in the property whose form is asked stays in sight (`ComponentTreeTraceHooks::keepProperty()`, that answer only),
+      an offset of an object a property holds is what the object answers (`Values::of()` gave the form itself for
+      `$this->form['x']`, so a call on the child was unresolved and opened the form), and PHPStan's `dumpType()` family
+      runs nothing (`Composer::ANALYSIS_ONLY_FUNCTIONS`; it opened every form a fixture dumped a child of). `ctor:` (the
+      own form of a container class, `ComponentClassResolver::ownShapeOf()`) selects against `shapeOf($class, '')`.
+      `fm:` (`factoryMethodShape()`) selects against `FormShapes::factoryMethod()` (`computeDirect()` generalized to any
+      first-party method of a concrete class) and then against the reading body's trace (`localAtRead()`, as `file:`).
+      `mp:` already read through `ShapeSelection::handler()`; its 98 parity sites have no site the trace does not know
+      (7 kept on the old engine: 4 both open, 2 old wrong, 1 traced more precise); the join over callers in other classes
+      stays the owner's decision above (it needs a project-wide call index). `vm:` is answered by the trace wherever the
+      trace has a form of the component (`classComponentShape()` asks the selection first); left: a read through a
+      component of a component created by an interface factory (`MAbstractOwnerReadThroughConcrete:97`–`100`,
+      `$this['viaFactory']['form']`), which needs the per-class answer of the inner component's declared class (W6).
+      Parity: 10 property sites (4 equal, 6 both open or kept equal-open), 3 `own$` sites equal; `FormShapeParityTest`
+      1,452 sites.
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {

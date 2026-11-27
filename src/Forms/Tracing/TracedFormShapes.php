@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use OriPhpstan\Nette\Forms\Catalog\NetteEffectiveControlValueTypeResolver;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\InterproceduralShapeKey;
+use OriPhpstan\Nette\Forms\Graph\PropertyFormAccess;
 use OriPhpstan\Nette\Forms\Index\RegistrationFact;
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Index\SubclassUniverse;
@@ -51,6 +52,8 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
@@ -101,7 +104,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 13;
+	private const FORMAT_VERSION = 14;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -223,6 +226,22 @@ final class TracedFormShapes implements FormShapes
 		return $this->answer(
 			"handler\0" . $class . "\0" . $method . "\0" . $index,
 			fn (): array => $this->computeHandler($class, $method, $index),
+		);
+	}
+
+	public function property(string $class, string $property): ShapeAnswer
+	{
+		return $this->answer(
+			"property\0" . $class . "\0" . $property,
+			fn (): array => $this->computeProperty($class, $property),
+		);
+	}
+
+	public function factoryMethod(string $class, string $method): ShapeAnswer
+	{
+		return $this->answer(
+			"factory\0" . $class . "\0" . $method,
+			fn (): array => $this->computeFactoryMethod($class, $method),
 		);
 	}
 
@@ -1468,7 +1487,7 @@ final class TracedFormShapes implements FormShapes
 
 		if (!$class->is(IContainer::class)) {
 			return count($segments) === 1 && !$class->isAbstract()
-				? $this->computeDirect($class, $segments[0], $files)
+				? $this->computeDirect($class, 'createComponent' . ucfirst($segments[0]), $segments[0], $files)
 				: [null, $files, []];
 		}
 
@@ -1542,10 +1561,9 @@ final class TracedFormShapes implements FormShapes
 	 * @param list<string> $files
 	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
-	private function computeDirect(ClassReflection $class, string $name, array $files): array
+	private function computeDirect(ClassReflection $class, string $factory, string $name, array $files): array
 	{
 		$native = $class->getNativeReflection();
-		$factory = 'createComponent' . ucfirst($name);
 		if (!$native->hasMethod($factory)) {
 			return [null, $files, []];
 		}
@@ -1587,6 +1605,153 @@ final class TracedFormShapes implements FormShapes
 			array_merge($read, $this->takeRowFiles()),
 			[],
 		];
+	}
+
+	// A first-party method of a class building and returning a form (`$form = $this->formFactory->create()`) answers
+	// what it returns, run on a new instance of the class as the direct call of a factory.
+
+	/**
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function computeFactoryMethod(string $className, string $methodName): array
+	{
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return [null, [], [$className]];
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		$files = self::ancestry($class);
+
+		return $class->isAbstract() || $class->isInterface()
+			? [null, $files, []]
+			: $this->computeDirect($class, $methodName, "\0method\0" . $methodName, $files);
+	}
+
+	// A property holds what a method of the class binding it with a plain assignment leaves in it, each binder run on a
+	// new instance, joined, and after it each other method of the class mentioning the property, an arm the instance may
+	// run or not. A property code outside the class may write (not private), handed out or written another way is open
+	// for PROPERTY_WRITE_UNMODELLED, as the old engine's fold.
+
+	/**
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function computeProperty(string $className, string $propertyName): array
+	{
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return [null, [], [$className]];
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		$files = self::ancestry($class);
+		if (!$class->hasNativeProperty($propertyName) || $class->getNativeProperty($propertyName)->isStatic()) {
+			return [null, $files, []];
+		}
+
+		$open = !$class->getNativeProperty($propertyName)->isPrivate();
+		$binders = [];
+		$readers = [];
+		foreach ($class->getNativeReflection()->getMethods() as $method) {
+			$file = $method->getFileName();
+			$line = $method->getStartLine();
+			$node = $method->isStatic() || $file === false || $line === false || !$this->boundary->isFirstParty($file)
+				? null
+				: $this->summaries->methodNode($file, $line, $method->getName());
+			if ($node !== null && self::readsOnOther($node, $propertyName)) {
+				$open = true;
+			}
+
+			if ($node === null || !PropertyFormAccess::mentionsProperty($node, $propertyName)) {
+				continue;
+			}
+
+			$files[] = $file;
+			$open = $open || PropertyFormAccess::hasUnattributableAccess($node, $propertyName);
+			if (PropertyFormAccess::bindsProperty($node, $propertyName)) {
+				$binders[] = $method;
+			} else {
+				$readers[] = $method;
+			}
+		}
+
+		if ($binders === []) {
+			return [null, $files, []];
+		}
+
+		$hooks = $this->hooks();
+		$hooks->keepProperty($propertyName);
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			$class,
+		);
+		$states = [];
+		foreach ($binders as $binder) {
+			$flow = $composer->invoke(
+				$binder,
+				[new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY)))],
+			);
+			$bound = array_merge($flow->states(Flow::NEXT), $flow->states(Flow::RETURN));
+			$states = array_merge($states, $bound);
+			foreach ($bound === [] ? [] : $readers as $reader) {
+				$flow = $composer->invoke($reader, $bound);
+				$states = array_merge($states, $flow->states(Flow::NEXT), $flow->states(Flow::RETURN));
+			}
+		}
+
+		$joined = null;
+		$forms = [];
+		$unknown = false;
+		foreach ($this->fired($composer, $hooks, $class, $states) as $state) {
+			$held = $state->field(ValueId::ENTRY, $propertyName);
+			$domain = $state->getDomain();
+			if ($held === [] || !$domain instanceof FormsTraceState) {
+				continue;
+			}
+
+			foreach ($held as $id => $_) {
+				if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
+					$forms[$id] = true;
+				} else {
+					$unknown = true;
+				}
+			}
+
+			$next = $joined === null ? $domain : $joined->joinedWith($domain, '');
+			$joined = $next instanceof FormsTraceState ? $next : null;
+		}
+
+		$files = [...$files, ...$composer->getReadFiles(), ...$hooks->getReadFiles()];
+		if ($joined === null || $forms === []) {
+			return [null, $files, []];
+		}
+
+		$shape = $this->projection($hooks)->project($joined, $forms, $class->getName());
+		if ($unknown) {
+			$shape = $shape->joinBranch(
+				FormShape::empty($shape->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
+			);
+		}
+
+		return [
+			$open ? $shape->withUnknownReason(UnknownReason::PROPERTY_WRITE_UNMODELLED) : $shape,
+			array_merge($files, $this->takeRowFiles()),
+			[],
+		];
+	}
+
+	// The property read on another object of the class (`$other->form`), which code there may change.
+	private static function readsOnOther(ClassMethod $method, string $propertyName): bool
+	{
+		return (new NodeFinder())->findFirst(
+			$method->stmts ?? [],
+			static fn (Node $node): bool => ($node instanceof PropertyFetch || $node instanceof NullsafePropertyFetch)
+				&& $node->name instanceof Identifier
+				&& $node->name->toString() === $propertyName
+				&& !($node->var instanceof Variable && $node->var->name === 'this'),
+		) !== null;
 	}
 
 	// A first-party abstract class holds what one of its concrete subclasses holds: the join of what the first-party ones hold,

@@ -16,12 +16,13 @@ use const PREG_SET_ORDER;
 // in their factory, a conditional field, a container, read in handlers and a render method) for the names it says may
 // be there (ShapePrecision::withPossiblyAdded()), the one built by a static factory, which the old engine leaves open,
 // for its whole answer, and the one of a control whose constructor its abstract parent declares for its own builder's
-// answer, never the parent's join of its subclasses. A second analysis with the stores kept, the result cache gone,
+// answer, never the parent's join of its subclasses, and the form a property holds once for its three reads. A second analysis with the stores kept, the result cache gone,
 // computes no answer: it reads what it still asks from the shape store.
 final class TracedShapeCostTest extends BaseTestCase
 {
 
 	private const ASKED = [
+		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostHolder::$form' => 1,
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostOwnerOne::form' => 1,
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::editSucceeded()#0' => 1,
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::edit' => 1,
