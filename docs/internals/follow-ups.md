@@ -211,10 +211,13 @@ The allowed directions and the rules pinning them are in the [architecture overv
       `MTwoFactoryRebindsStayOpen:72` are equal (both open, `{local}`), `Integration:646` (`createComponentPrebuilt`)
       too. A property written by the traced code keeps what was written; a rebind between an add and a read is the
       rebinding write, whose value is what the trace knows of it;
-    - G7, owner that is no container (1, left): `Integration:31` — its factory is called directly
-      (`$form = $this->createComponentForm()` in `driver()`), and the trace reads a factory only lazily, as a
-      container's child; answering it needs the direct call's value taken from the traced method's return
-      (`traceMethod()` keeps no return value) — it blocks 8i;
+    - G7, owner that is no container — built 2026-11-27 (1 → 0): `Integration:31`, whose factory is called directly
+      (`$form = $this->createComponentForm()` in `driver()`): the component of a class that is no container is what its
+      first-party factory returns (`TracedFormShapes::computeDirect()`, the factory called as the trace's program, so
+      the core hands the returned value to the program's frame; invoked as an entry, a returned value goes to a caller
+      the trace does not read and escapes, which is why it was lost). Now "traced less precise" for the replicators'
+      own children only (item F below), the trace knowing more elsewhere (the names of `addDateSelect()`, 26 scoping
+      buttons where the old engine counts 13);
     - G1 residue — built 2026-11-27 (1 → 0): an `add*()` method a container does not declare (an extension method),
       with a literal name, adds a child of that name of a class the trace does not know (`mixed`) and opens the
       container for `EXTENSION_METHOD` (`FormsTraceHooks::extensionAdd()`), as the old engine does

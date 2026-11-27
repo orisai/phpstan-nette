@@ -117,6 +117,9 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, array{FormsTraceState, FormsTraceHooks, list<string>}|false> */
 	private array $traces = [];
 
+	/** @var array<string, array<string, true>> */
+	private array $returned = [];
+
 	/** @var array<string, ShapeAnswer> */
 	private array $answers = [];
 
@@ -961,7 +964,9 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		if (!$class->is(IContainer::class)) {
-			return [null, $files, []];
+			return count($segments) === 1 && !$class->isAbstract()
+				? $this->computeDirect($class, $segments[0], $files)
+				: [null, $files, []];
 		}
 
 		return $class->isAbstract()
@@ -1023,6 +1028,60 @@ final class TracedFormShapes implements FormShapes
 				)
 				: $shape,
 			$read,
+			[],
+		];
+	}
+
+	// A class that is no container holds no component: its factory of the name is a method code calls directly
+	// (`$form = $this->createComponentForm()`), whose answer is what it returns.
+
+	/**
+	 * @param list<string> $files
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function computeDirect(ClassReflection $class, string $name, array $files): array
+	{
+		$native = $class->getNativeReflection();
+		$factory = 'createComponent' . ucfirst($name);
+		if (!$native->hasMethod($factory)) {
+			return [null, $files, []];
+		}
+
+		$method = $native->getMethod($factory);
+		$file = $method->getFileName();
+		if ($method->isStatic() || $file === false || !$this->boundary->isFirstParty($file)) {
+			return [null, $files, []];
+		}
+
+		$trace = $this->trace($class, [$name], $method->getName());
+		if ($trace === null) {
+			return [null, $files, []];
+		}
+
+		[$state, $hooks, $read] = $trace;
+		$forms = [];
+		$unknown = false;
+		foreach ($this->returned[$class->getName() . "\0" . $name . "\0direct"] ?? [] as $id => $_) {
+			if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
+				$forms[$id] = true;
+			} else {
+				$unknown = true;
+			}
+		}
+
+		if ($forms === []) {
+			return [null, $read, []];
+		}
+
+		$shape = $this->projection($hooks)->project($state, $forms, $class->getName());
+
+		return [
+			$unknown
+				? $shape->joinBranch(
+					FormShape::empty($shape->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
+				)
+				: $shape,
+			array_merge($read, $this->takeRowFiles()),
 			[],
 		];
 	}
@@ -1091,9 +1150,9 @@ final class TracedFormShapes implements FormShapes
 	 * @param list<string> $segments
 	 * @return array{FormsTraceState, FormsTraceHooks, list<string>}|null
 	 */
-	private function trace(ClassReflection $class, array $segments): ?array
+	private function trace(ClassReflection $class, array $segments, ?string $factory = null): ?array
 	{
-		$key = $class->getName() . "\0" . implode('-', $segments);
+		$key = $class->getName() . "\0" . implode('-', $segments) . ($factory === null ? '' : "\0direct");
 		if (isset($this->traces[$key])) {
 			return $this->traces[$key] === false ? null : $this->traces[$key];
 		}
@@ -1126,7 +1185,12 @@ final class TracedFormShapes implements FormShapes
 
 		$program = [];
 		$read = new Variable('this');
-		foreach ($segments as $segment) {
+		if ($factory !== null) {
+			$read = new MethodCall($read, new Identifier($factory));
+			$program[] = new CallSite($read);
+		}
+
+		foreach ($factory === null ? $segments : [] as $segment) {
 			$read = new MethodCall(
 				$read,
 				new Identifier('getComponent'),
@@ -1143,6 +1207,11 @@ final class TracedFormShapes implements FormShapes
 			$class,
 			$composer->program($program, $frame, $later)->states(Flow::NEXT),
 		);
+		$returned = [];
+		foreach ($factory === null ? [] : $built as $state) {
+			$returned += $state->local($frame->activation(), ValueId::result($read));
+		}
+
 		foreach ($built as $state) {
 			$domain = $state->getDomain();
 			if ($domain instanceof FormsTraceState) {
@@ -1154,6 +1223,9 @@ final class TracedFormShapes implements FormShapes
 		$files = [...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry($class)];
 
 		$this->traces[$key] = $joined === null ? false : [$joined, $hooks, $files];
+		if ($factory !== null) {
+			$this->returned[$key] = $returned;
+		}
 
 		return $this->traces[$key] === false ? null : $this->traces[$key];
 	}
