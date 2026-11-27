@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Tracing;
 use Kdyby\Replicator\Container as ReplicatorContainer;
 use Nette\Forms\Container;
 use Nette\Forms\Form;
-use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function array_keys;
 use function is_int;
 use function iterator_to_array;
@@ -15,7 +15,7 @@ use function iterator_to_array;
  * monitor its constructor registers), createOne(), remove(), setValues(), getContainers(), isAllFilled() - adds and
  * removes rows only, so a replicator handed to it keeps its own children.
  */
-final class KdybyReplicatorModelTest extends TestCase
+final class KdybyReplicatorModelTest extends BaseTestCase
 {
 
 	public function testTheReplicatorsOwnCodeChangesItsRowsOnly(): void
