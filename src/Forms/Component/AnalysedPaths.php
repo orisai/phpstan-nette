@@ -10,9 +10,6 @@ use const DIRECTORY_SEPARATOR;
 final class AnalysedPaths
 {
 
-	/** @var list<string> */
-	private array $paths;
-
 	/**
 	 * The declared paths with every symlink resolved once, so the containment test below is a string
 	 * comparison and not a syscall per path per question. It is asked once per registering call site
@@ -30,8 +27,6 @@ final class AnalysedPaths
 	 */
 	public function __construct(array $paths)
 	{
-		$this->paths = $paths;
-
 		$bases = [];
 		foreach ($paths as $path) {
 			$real = realpath($path);
@@ -39,23 +34,6 @@ final class AnalysedPaths
 		}
 
 		$this->bases = $bases;
-	}
-
-	/**
-	 * @return list<string>
-	 */
-	public function all(): array
-	{
-		return $this->paths;
-	}
-
-	/**
-	 * Whether a universe was declared at all. With none there is no line to draw, so no file may be
-	 * called foreign — the fail-safe reading for a consumer (or a test harness) that wired no paths.
-	 */
-	public function isConfigured(): bool
-	{
-		return $this->paths !== [];
 	}
 
 	public function isAnalysed(string $file): bool

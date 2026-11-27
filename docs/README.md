@@ -322,9 +322,6 @@ parameters:
 				defaultContainerClass: Nette\Forms\Container
 				reportUnannotatedRegistrars: true
 				catalogs: []
-				internals:
-					indexShadowCompare: false
-					tracedShapes: true
 			component:
 				enabled: true
 				adds:
@@ -338,10 +335,6 @@ parameters:
 - `forms.reportUnannotatedRegistrars` – asks for `@form-adds` on a generic `add*` helper inside your analysed paths
   (see [Forms annotations](#forms-annotations))
 - `forms.catalogs` – interfaces describing third-party controls and methods (see [Forms catalogs](#forms-catalogs))
-- `forms.internals.indexShadowCompare` – maintainer diagnostics comparing two resolution strategies; keep it off
-- `forms.internals.tracedShapes` – form reads take the shapes traced on the shared tracing core where they are more
-  precise than the indexed ones (forms built by a trait method, a helper, a static factory or a generated factory get
-  their full shape); a maintainer switch, `false` answers every read from the indexed shapes alone
 - `component.enabled` – component attachment understanding: `getPresenter()`/`getForm()` typed as non-nullable where
   they throw instead of returning null, and its two rules
 - `component.adds.fromTests` – whether what your test code adds to a component, or hands a component to, counts when a
@@ -1568,7 +1561,6 @@ final method of the class whose own statements certainly add the name to the par
 | `@form-adds` class contradicting the declared return type                     | `orisai.nette.forms.returnTypeContradiction`       |                                                         |
 | `dumpComponent()`, `assertComponent()` output                                 | `orisai.nette.forms.componentShapeDump`, `orisai.nette.forms.componentShapeAssert` | [debugging](#forms-debugging)                           |
 | `dumpFormValues()`, `assertFormValues()` output                               | `orisai.nette.forms.formValuesDump`, `orisai.nette.forms.formValuesAssert`         | [debugging](#forms-debugging)                           |
-| Divergence of two resolution strategies                                       | `orisai.nette.forms.shadowDivergence`              | maintainers only, `forms.internals.indexShadowCompare`  |
 | `getPresenter()`, `getForm()` and similar on a component not attached yet     | `orisai.nette.component.unattachedParentAccess`    | always throws; also `$presenter`, `$form`; `component.enabled` |
 | The same where the component is not attached on some path reaching the call  | `orisai.nette.component.possiblyUnattachedParentAccess` | may throw; the tip names why; `component.enabled`  |
 | `action*()`, `render*()`, `handle*()` returning a value                       | `orisai.nette.component.magicMethodReturnType`     | must return `void` or `never`; `component.enabled`      |

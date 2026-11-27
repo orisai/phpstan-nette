@@ -38,8 +38,6 @@ final class ControlValueResolution
 
 	private string $omission = Certainty::NEVER;
 
-	private ?int $replicatorFactoryArgPosition;
-
 	private ?Type $unvalidatedExtra = null;
 
 	/** @param list<string> $unknownReasons */
@@ -50,8 +48,7 @@ final class ControlValueResolution
 		?string $controlClass = null,
 		bool $nullable = false,
 		?string $acceptedSetSpec = null,
-		bool $required = false,
-		?int $replicatorFactoryArgPosition = null
+		bool $required = false
 	)
 	{
 		$this->kind = $kind;
@@ -61,7 +58,6 @@ final class ControlValueResolution
 		$this->nullable = $nullable;
 		$this->acceptedSetSpec = $acceptedSetSpec;
 		$this->required = $required;
-		$this->replicatorFactoryArgPosition = $replicatorFactoryArgPosition;
 	}
 
 	public static function applyNullable(self $r): self
@@ -184,11 +180,6 @@ final class ControlValueResolution
 	public function getUnvalidatedExtra(): ?Type
 	{
 		return $this->unvalidatedExtra;
-	}
-
-	public function getReplicatorFactoryArgPosition(): ?int
-	{
-		return $this->replicatorFactoryArgPosition;
 	}
 
 }

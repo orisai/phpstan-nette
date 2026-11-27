@@ -32,7 +32,6 @@ use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\OutOfClassScope;
-use PHPStan\Analyser\Scope;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassMemberAccessAnswerer;
 use PHPStan\Reflection\ClassReflection;
@@ -66,11 +65,6 @@ final class HandlerEnds
 		$this->reflectionProvider = $reflectionProvider;
 		$this->parser = $parser;
 		$this->recorder = $recorder;
-	}
-
-	public function ofHandler(Expr $handler, Scope $scope): string
-	{
-		return $this->ofHandlerIn($handler, $scope->isInClass() ? $scope->getClassReflection() : null, $scope);
 	}
 
 	// A handler written in a body of the class, read where no scope is at hand (the traced form shapes).

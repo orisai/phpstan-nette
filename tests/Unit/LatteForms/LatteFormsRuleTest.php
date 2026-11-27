@@ -9,11 +9,7 @@ use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\CollectedChildAdds;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
-use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
-use OriPhpstan\Nette\Forms\Index\FileFactIndex;
-use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
-use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
-use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
+use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -28,18 +24,15 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\NodeCallbackInvoker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
-use PHPStan\Parser\Parser;
-use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Rules\FileRuleError;
 use PHPStan\Rules\FixableNodeRuleError;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\LineRuleError;
 use PHPStan\Rules\NonIgnorableRuleError;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
-use Tests\OriPhpstan\Nette\Toolkit\IndexedShapesOnly;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
-use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\TracedShapesForTests;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\BareRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\ClosedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\ConditionalRenderer;
@@ -55,8 +48,7 @@ use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\TypeDivergentRender
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\TypeMutatedRenderer;
 use function array_keys;
 use function array_map;
-use function assert;
-use function getcwd;
+use function dirname;
 use function is_dir;
 use function sys_get_temp_dir;
 use function uniqid;
@@ -99,6 +91,12 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 
 	/** @var list<string> */
 	private array $dirs = [];
+
+	/** @return list<string> */
+	public static function getAdditionalConfigFiles(): array
+	{
+		return [...parent::getAdditionalConfigFiles(), dirname(__DIR__) . '/Forms/Inference/phpstan-test.neon'];
+	}
 
 	protected function tearDown(): void
 	{
@@ -550,7 +548,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 	// the form and declare every referenced name, but one of them cannot say what those names ARE.
 	// Skipping it and reporting what the other proves is the false-positive shape the whole feature
 	// is built to avoid - so it must silence all seven findings the first renderer alone makes.
-	public function testARendererWhoseComponentIdentitiesAreUnknownBlocksTheMismatchesTheOtherProves(): void
+	public function testARendererWhoseRemovalIsUnnamedStillProvesTheKindOfWhatItHolds(): void
 	{
 		self::assertCount(
 			7,
@@ -558,8 +556,19 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			'the identifiable renderer alone reports every one of them',
 		);
 
+		$both = ' (' . ClosedRenderer::class . ', ' . LostFieldRenderer::class . ').';
+		// The removal under a name the trace cannot read makes every name possibly absent, never another kind: the trace
+		// reads every add, so a removed name is not re-added as something else.
 		self::assertSame(
-			[],
+			[
+				"Component 'address' on form 'simpleForm' is a container, not a control" . $both,
+				"Component 'address' on form 'simpleForm' is a container, not a control" . $both,
+				"Component 'address' on form 'simpleForm' is a container, not a control" . $both,
+				"Control 'send' on form 'simpleForm' is a Nette\\Forms\\Controls\\SubmitButton, which renders no label" . $both,
+				"Component 'email' on form 'simpleForm' is a control, not a container" . $both,
+				"Component 'email' on form 'simpleForm' is a control, not a container" . $both,
+				"Component 'send' on form 'simpleForm' is a control, not a container" . $both,
+			],
 			$this->messages($this->reported(
 				[self::TYPES => [ClosedRenderer::class, LostFieldRenderer::class]],
 				[self::TYPES],
@@ -589,7 +598,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 	// The other half of that gate: the unknown reasons that mean a component may have been LOST -
 	// here a statically-named child pulled out of the form - can rebind a name, so they block. The
 	// companion template reports from the same call, so a rule that went silent everywhere fails.
-	public function testAFormThatMayHaveLostAComponentIsNeverTypeChecked(): void
+	public function testAFormThatMayHaveLostAComponentIsTypeCheckedOnWhatItMayStillHold(): void
 	{
 		$errors = $this->reported(
 			[self::TYPES_LOST => [LostFieldRenderer::class], self::ABSENT => [ClosedRenderer::class]],
@@ -597,14 +606,16 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 
 		self::assertSame(
-			["Control 'nope' does not exist on form 'simpleForm' (" . ClosedRenderer::class . ').'],
+			[
+				"Control 'nope' does not exist on form 'simpleForm' (" . ClosedRenderer::class . ').',
+				"Component 'address' on form 'lostForm' is a container, not a control (" . LostFieldRenderer::class . ').',
+			],
 			$this->messages($errors),
 		);
 	}
 
-	// Same gate, other input: a form reached from outside its builder may have the very component
-	// removed and re-added as something else, so nothing its shape says about a name's kind holds.
-	public function testAnExternallyMutatedFormIsNeverTypeChecked(): void
+	// A form reached from outside its builder holds what the outside code adds to it, which the trace reads.
+	public function testAFormMutatedFromOutsideIsTypeCheckedWithWhatTheOutsideCodeAdds(): void
 	{
 		$errors = $this->reported(
 			[self::TYPES_MUTATED => [TypeMutatedRenderer::class], self::ABSENT => [ClosedRenderer::class]],
@@ -612,7 +623,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 
 		self::assertSame(
-			["Control 'nope' does not exist on form 'simpleForm' (" . ClosedRenderer::class . ').'],
+			[
+				"Control 'nope' does not exist on form 'simpleForm' (" . ClosedRenderer::class . ').',
+				"Component 'address' on form 'typedForm' is a container, not a control (" . TypeMutatedRenderer::class . ').',
+			],
 			$this->messages($errors),
 		);
 	}
@@ -695,7 +709,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		$rule = new LatteFormsRule(
 			$guard ?? TestGuard::bridge(),
 			new FormMacroCollector($universe, TestAdapter::accessor()),
-			new FormPairing($this->storeWith($rendererClassesByTemplate), $this->makeResolver()),
+			new FormPairing($this->storeWith($rendererClassesByTemplate), ...$this->traced()),
 			new MacroSuitability(self::createReflectionProvider()),
 			$universe,
 			new class implements CollectedChildAdds {
@@ -789,35 +803,14 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		return $store;
 	}
 
-	private function makeResolver(): IndexShapeResolver
+	/**
+	 * @return array{TracedFormShapes, FormShapeCache}
+	 */
+	private function traced(): array
 	{
 		$cache = new FormShapeCache($this->makeDir());
-		$index = new RegistrationIndex(
-			[self::RENDERERS],
-			TestFileFinder::create((string) getcwd()),
-			new FileFactIndex($cache, $this->parser(), new RegistrationRecognizer()),
-		);
 
-		return new IndexShapeResolver(
-			$index,
-			$cache,
-			$this->parser(),
-			self::createReflectionProvider(),
-			new ControlAnnotationValueTypeReader(
-				self::createReflectionProvider(),
-				self::getContainer()->getByType(TypeStringResolver::class),
-			),
-			[self::RENDERERS],
-			IndexedShapesOnly::selection(self::createReflectionProvider(), $cache->recorder()),
-		);
-	}
-
-	private function parser(): Parser
-	{
-		$parser = self::getContainer()->getService('defaultAnalysisParser');
-		assert($parser instanceof Parser);
-
-		return $parser;
+		return [TracedShapesForTests::create(self::getContainer(), $cache, [self::RENDERERS]), $cache];
 	}
 
 	// A REAL analysis scope, borrowed exactly as the pairing test borrows one, rather than the stub

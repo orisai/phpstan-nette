@@ -224,27 +224,6 @@ final class ContainerRegistrationDetector
 	}
 
 	/**
-	 * Whether the body registers AT ALL, conditionally or not.
-	 *
-	 * This used to demand at least one registration every path reaches, which was never a statement
-	 * about conditionality: it was how "except `Container::getComponent()`" was spelled without being
-	 * able to say so. That method registers inside an `if` guarding a name that is not there yet, and
-	 * it is the very read the absence rule judges, so following it deleted correct reports. Now that
-	 * ContainerLazyRead answers per CALL whether that lazy read attaches anything, the exception is
-	 * derived where it belongs and this half of the gate can be what it says it is.
-	 *
-	 * A conditional registration is not a reason to refuse a descent, because the descent does not
-	 * assume the registration happened: the nested walk meets presences at its own joins, so a
-	 * component added inside one arm comes back MAYBE rather than HAPPENS.
-	 *
-	 * @param list<DetectedRegistration> $registrations
-	 */
-	public static function registersAnything(array $registrations): bool
-	{
-		return $registrations !== [];
-	}
-
-	/**
 	 * Whether the walk's own convention — one component, named by the call's first argument —
 	 * describes this body. False when the body registers under a name the convention would misread, or
 	 * registers more than the convention accounts for.

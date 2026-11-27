@@ -35,23 +35,11 @@ final class ResolvedForm
 
 	private FormShape $shape;
 
-	/** @var callable(string|null, string): bool */
-	private $externallyMutated;
-
-	/**
-	 * @param callable(string|null, string): bool $externallyMutated
-	 */
-	public function __construct(
-		string $rendererClass,
-		string $formName,
-		FormShape $shape,
-		callable $externallyMutated
-	)
+	public function __construct(string $rendererClass, string $formName, FormShape $shape)
 	{
 		$this->rendererClass = $rendererClass;
 		$this->formName = $formName;
 		$this->shape = $shape;
-		$this->externallyMutated = $externallyMutated;
 	}
 
 	public function getRendererClass(): string
@@ -69,12 +57,6 @@ final class ResolvedForm
 		return $this->shape;
 	}
 
-	public function isMutatedExternallyAnywhere(): bool
-	{
-		return ($this->externallyMutated)($this->rendererClass, $this->formName)
-			|| $this->containerMutatedExternally($this->shape);
-	}
-
 	public function shapeForTyping(): FormShape
 	{
 		$shape = $this->gateContainers($this->shape);
@@ -87,10 +69,9 @@ final class ResolvedForm
 
 	private function gateContainers(FormShape $shape): FormShape
 	{
-		$owner = $shape->getClassName();
 		foreach ($shape->getContainers() as $name => $container) {
 			$gated = $this->gateContainers($container);
-			if (!self::hasOwnUnknown($gated) && !$this->isComplete($gated, $owner, $name)) {
+			if (!self::hasOwnUnknown($gated) && !$this->isComplete($gated)) {
 				$gated = $gated->withUnknownReason(UnknownReason::UNPROVEN_COMPLETE);
 			}
 
@@ -100,18 +81,6 @@ final class ResolvedForm
 		}
 
 		return $shape;
-	}
-
-	private function containerMutatedExternally(FormShape $shape): bool
-	{
-		$owner = $shape->getClassName();
-		foreach ($shape->getContainers() as $name => $container) {
-			if (($this->externallyMutated)($owner, $name) || $this->containerMutatedExternally($container)) {
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	private static function hasOwnUnknown(FormShape $shape): bool
@@ -124,7 +93,7 @@ final class ResolvedForm
 	// absence oracle, re-applying the same predicate at every container it descends into.
 	public function isClosed(): bool
 	{
-		return $this->isComplete($this->shape, $this->rendererClass, $this->formName);
+		return $this->isComplete($this->shape);
 	}
 
 	// Whether a control reference names a component of this form. The two sources of nesting
@@ -143,11 +112,6 @@ final class ResolvedForm
 
 		$current = $this->shape;
 
-		// The (owner class, component name) pair the current shape was reached under - what the
-		// external-mutation question is asked about, and it changes at every hop.
-		$owner = $this->rendererClass;
-		$component = $this->formName;
-
 		// Absence needs EVERY shape on the path to be complete, not only the one holding the leaf: a
 		// root-level container_reference records a container the analyser handed off WITHOUT being
 		// able to say which, so any child below it may be missing components of its own. Membership
@@ -161,9 +125,7 @@ final class ResolvedForm
 					return self::LOOKUP_UNRESOLVED;
 				}
 
-				$trusted = $trusted && $this->isComplete($current, $owner, $component);
-				$owner = $current->getClassName();
-				$component = $segment;
+				$trusted = $trusted && $this->isComplete($current);
 				$current = $containers[$segment];
 
 				continue;
@@ -176,7 +138,7 @@ final class ResolvedForm
 				return self::LOOKUP_UNRESOLVED;
 			}
 
-			return $trusted && $this->isComplete($current, $owner, $component)
+			return $trusted && $this->isComplete($current)
 				? self::LOOKUP_ABSENT
 				: self::LOOKUP_UNRESOLVED;
 		}
@@ -185,7 +147,7 @@ final class ResolvedForm
 			return self::LOOKUP_PRESENT;
 		}
 
-		return $trusted && $this->isComplete($current, $owner, $component)
+		return $trusted && $this->isComplete($current)
 			? self::LOOKUP_ABSENT
 			: self::LOOKUP_UNRESOLVED;
 	}
@@ -196,10 +158,10 @@ final class ResolvedForm
 	{
 		return ComponentPath::split($name) === [$name]
 			&& !self::has($this->shape, $name)
-			&& $this->openOnlyOutside($this->shape, $this->rendererClass, $this->formName);
+			&& $this->openOnlyOutside($this->shape);
 	}
 
-	private function openOnlyOutside(FormShape $shape, ?string $ownerClass, string $componentName): bool
+	private function openOnlyOutside(FormShape $shape): bool
 	{
 		$reasons = [...$shape->getUnknown()->getReasons(), ...$shape->getUnknown()->getNameReasons()];
 		foreach ($reasons as $reason) {
@@ -208,7 +170,7 @@ final class ResolvedForm
 			}
 		}
 
-		return ($reasons !== [] || ($this->externallyMutated)($ownerClass, $componentName))
+		return $reasons !== []
 			&& ($shape->getSlots() !== [] || $shape->getContainers() !== [] || $shape->getReplicators() !== []);
 	}
 
@@ -239,8 +201,6 @@ final class ResolvedForm
 		$leaf = array_pop($segments);
 
 		$current = $this->shape;
-		$owner = $this->rendererClass;
-		$component = $this->formName;
 
 		foreach ($segments as $segment) {
 			$containers = $current->getContainers();
@@ -248,17 +208,15 @@ final class ResolvedForm
 				!isset($containers[$segment])
 				|| isset($current->getSlots()[$segment])
 				|| ($current->getContainerPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS
-				|| !$this->identityKnown($current, $owner, $component)
+				|| !$this->identityKnown($current)
 			) {
 				return null;
 			}
 
-			$owner = $current->getClassName();
-			$component = $segment;
 			$current = $containers[$segment];
 		}
 
-		return $this->identityKnown($current, $owner, $component)
+		return $this->identityKnown($current)
 			? self::identityOf($current, $leaf)
 			: null;
 	}
@@ -305,18 +263,12 @@ final class ResolvedForm
 		return new ComponentIdentity(ComponentIdentity::KIND_CONTROL, $classes);
 	}
 
-	private function identityKnown(FormShape $shape, ?string $ownerClass, string $componentName): bool
+	private function identityKnown(FormShape $shape): bool
 	{
 		$reasons = $shape->getUnknown()->getReasons();
 
-		if (
-			array_intersect(UnknownReason::LOST_FIELD_UNKNOWN_REASONS, $reasons) !== []
-			|| in_array(UnknownReason::UNRESOLVED_ORIGIN, $reasons, true)
-		) {
-			return false;
-		}
-
-		return !($this->externallyMutated)($ownerClass, $componentName);
+		return array_intersect(UnknownReason::LOST_FIELD_UNKNOWN_REASONS, $reasons) === []
+			&& !in_array(UnknownReason::UNRESOLVED_ORIGIN, $reasons, true);
 	}
 
 	// The certainty gate. Complete = the shape lists every component the container really has, which
@@ -338,13 +290,9 @@ final class ResolvedForm
 	//    attached as an already-built component ($form->addComponent($factory->create(), 'phone'))
 	//    lands here with an entirely empty shape and no unknown reason.
 	//    ContainerModel::replicatorInnerShape draws the same line for a replicator's inner shape.
-	private function isComplete(FormShape $shape, ?string $ownerClass, string $componentName): bool
+	private function isComplete(FormShape $shape): bool
 	{
 		if ($shape->getUnknown()->hasUnknown() || $shape->getUnknown()->hasNameUnknown()) {
-			return false;
-		}
-
-		if (($this->externallyMutated)($ownerClass, $componentName)) {
 			return false;
 		}
 

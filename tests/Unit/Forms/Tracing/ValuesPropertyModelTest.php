@@ -27,14 +27,14 @@ final class ValuesPropertyModelTest extends BaseTestCase
 		);
 
 		$form = new Form();
-		$form->addText('name');
+		$name = $form->addText('name');
 		$box = $form->addContainer('box');
-		$box->addText('city');
+		$city = $box->addText('city');
 		$names = self::names($form);
 
 		$form->values = ArrayHash::from(['name' => 'a', 'box' => ['city' => 'b']]);
-		self::assertSame('a', $form['name']->getValue());
-		self::assertSame('b', $box['city']->getValue());
+		self::assertSame('a', $name->getValue());
+		self::assertSame('b', $city->getValue());
 		self::assertEquals($form->getValues(), $form->values);
 		self::assertEquals($box->getValues(), $box->values);
 		self::assertSame($names, self::names($form));

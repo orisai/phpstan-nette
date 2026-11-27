@@ -125,10 +125,10 @@ final class ShapePath
 	 * an UNCONDITIONALLY added submit button answer exactly like a conditional one, and
 	 * `$form['save'] ?? null` kept a null arm for a control that provably exists. The naive fix -
 	 * returning true on the mere EXISTENCE of a componentTypes entry - is the reason it stayed
-	 * unfixed for so long: CompositionState accumulated a name into that map from any joined branch
+	 * unfixed for so long: a name was accumulated into that map from any joined branch
 	 * that added it, so it flipped the conditional case too and misinformed core's issetCheck() about
 	 * nullability (confirmed live). What makes the last arm safe now is not the arm, it is
-	 * CompositionState::joinComponentTypes()/foldComponentTypes() and FormShape::joinBranch() MEETING
+	 * FormShape::joinBranch() MEETING
 	 * the certainty beside the class name, exactly as the shaped channels have always done.
 	 */
 	public static function hasDefiniteChild(FormShape $shape, string $name): bool

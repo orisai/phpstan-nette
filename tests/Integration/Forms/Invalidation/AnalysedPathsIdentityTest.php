@@ -77,27 +77,13 @@ PHP);
 		);
 	}
 
-	// A shape the store keeps may have been selected from the trace, so the traced shapes switch is part of its identity.
-	public function testTheTracedShapesSwitchIsPartOfTheStoreIdentity(): void
-	{
-		$on = $this->analyse(['src'], true);
-		$off = $this->analyse(['src'], false);
-		self::assertCount(1, $on);
-		self::assertCount(1, $off);
-		self::assertNotSame($on, $off);
-		self::assertSame($on, $this->analyse(['src'], true));
-	}
-
 	/**
 	 * @param list<string> $paths
 	 * @return list<string>
 	 */
-	private function analyse(array $paths, ?bool $tracedShapes = null): array
+	private function analyse(array $paths): array
 	{
 		$parameters = ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES;
-		if ($tracedShapes !== null) {
-			$parameters['orisai'] = ['nette' => ['forms' => ['internals' => ['tracedShapes' => $tracedShapes]]]];
-		}
 
 		$result = $this->project->analyse($parameters, $paths);
 		self::assertSame([], $result['errors'], $result['stderr']);

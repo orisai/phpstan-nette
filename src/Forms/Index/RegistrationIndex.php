@@ -111,19 +111,9 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
-	 * @return list<array{file: string, fact: RegistrationFact}>
-	 */
-	public function buttonHandlerSites(string $class, string $method): array
-	{
-		$this->build();
-
-		return $this->handlerContrib[InterproceduralShapeKey::forButtonHandlerForm($class, $method)] ?? [];
-	}
-
-	/**
 	 * Pass-through edges are stored PRE-CONTAINMENT: the analysed-paths gate belongs on the callee
-	 * method's declaring file, which only reflection resolves, so A6 (IndexShapeResolver) applies
-	 * it when it resolves the declaring file. The syntactic calleeClass keyed here is the class the
+	 * method's declaring file, which only reflection resolves, so the reader applies it when it
+	 * resolves the declaring file. The syntactic calleeClass keyed here is the class the
 	 * `$this->callee(...)` call textually sits in; an inherited callee declared in a parent is keyed
 	 * to the child (the collector keys by the reflected declaring class — the documented inheritance
 	 * caveat this fold cannot see without reflection).
@@ -141,7 +131,7 @@ class RegistrationIndex implements FingerprintValidator
 	 * Every site in the universe that mutates a component tree through an access to a component of
 	 * this name, keyed by the mutated name alone: the access root is often a local whose class no
 	 * syntactic fold can name, so the owner is carried on the fact and resolved by the caller
-	 * (IndexShapeResolver::componentMayBeMutatedExternally) rather than keyed here. The wildcard
+	 * rather than keyed here. The wildcard
 	 * bucket — sites that reached a component through a getter, naming only its owner — answers for
 	 * every name, so it is folded in here rather than left to each caller to remember.
 	 *

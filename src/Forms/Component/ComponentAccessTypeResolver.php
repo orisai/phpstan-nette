@@ -3,24 +3,22 @@
 namespace OriPhpstan\Nette\Forms\Component;
 
 use Nette\ComponentModel\IComponent;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
-use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
-use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
+use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
-use PhpParser\Node\Stmt\Class_;
-use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
-use PHPStan\Parser\Parser;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
-use function array_values;
 use function count;
 use function spl_object_id;
 
@@ -33,39 +31,19 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 
 	private FormShapeCache $cache;
 
-	private Parser $parser;
-
-	private ComponentClassResolver $resolver;
+	private FormShapes $shapes;
 
 	/** @var array<string, true> */
 	private array $resolving = [];
 
-	/** @var array<string, list<Class_>> */
-	private array $classes = [];
-
-	private ?string $currentFile = null;
-
-	/**
-	 * @param list<string> $analysedPaths
-	 */
-	public function __construct(
-		ConfigurationGuard $guard,
-		bool $enabled,
-		Parser $parser,
-		Parser $richParser,
-		FormShapeCache $cache,
-		ControlAnnotationValueTypeReader $catalogReader,
-		ShapeSelection $selection,
-		array $analysedPaths = []
-	)
+	public function __construct(ConfigurationGuard $guard, bool $enabled, FormShapeCache $cache, FormShapes $shapes)
 	{
 		// PHPStan builds type extensions with the container, before the reflection provider knows the
 		// analysed paths (and in the stub validator's container too), so validate on first use.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->cache = $cache;
-		$this->parser = $parser;
-		$this->resolver = new ComponentClassResolver($cache, $catalogReader, $richParser, $selection, $analysedPaths);
+		$this->shapes = $shapes;
 	}
 
 	public function getType(Expr $expr, Scope $scope): ?Type
@@ -77,15 +55,9 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 		return $this->cache->trackDependencies($scope, fn (): ?Type => $this->getTypeUntracked($expr, $scope));
 	}
 
-	private function getTypeUntracked(Expr $expr, Scope $scope): ?Type
+	private function getTypeUntracked(ArrayDimFetch $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled) {
-			return null;
-		}
-
-		$this->evictOnFileChange($scope->getFile());
-
-		if (!$expr instanceof ArrayDimFetch || $expr->dim === null) {
+		if ($expr->dim === null) {
 			return null;
 		}
 
@@ -116,12 +88,8 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 				return $read;
 			}
 
-			if (!$would->equals(new ObjectType(IComponent::class))) {
-				return null;
-			}
-
-			$ownerClass = $this->ownerClass($scope);
-			if ($ownerClass === null) {
+			$class = $scope->getClassReflection();
+			if (!$would->equals(new ObjectType(IComponent::class)) || $class === null || $class->isAnonymous()) {
 				return null;
 			}
 
@@ -137,27 +105,60 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 					return null;
 				}
 
-				$childClass = $this->resolver->resolveChildClass(
-					$ownerClass,
-					$outer[0]->getValue(),
-					$names[0]->getValue(),
-					$scope,
-				);
+				$shape = $this->shape($class->getName(), $outer[0]->getValue());
+				$childClass = $shape === null ? null : self::lookupChild($shape, $names[0]->getValue());
 
 				return $childClass === null ? null : new ObjectType($childClass);
 			}
 
-			$class = $this->resolver->resolveComponentClass($ownerClass, $names[0]->getValue(), $scope);
-			if ($class !== null) {
-				return new ObjectType($class);
+			$shape = $this->shape($class->getName(), $names[0]->getValue());
+			if ($shape !== null && $shape->getClassName() !== null) {
+				return new ObjectType($shape->getClassName());
 			}
 
-			$ownChild = $this->resolver->resolveOwnChildClass($ownerClass, $names[0]->getValue(), $scope);
+			$own = $this->shape($class->getName(), '');
+			$ownChild = $own === null ? null : self::lookupChild($own, $names[0]->getValue());
 
 			return $ownChild === null ? null : new ObjectType($ownChild);
 		} finally {
 			unset($this->resolving[$guardKey]);
 		}
+	}
+
+	// The form an object of the class holds at the component, its own children for the empty name.
+	private function shape(string $ownerClass, string $name): ?FormShape
+	{
+		if ($name !== '' && !ComponentPath::isValidSegment($name)) {
+			return null;
+		}
+
+		$answer = $this->shapes->shapeOf($ownerClass, $name);
+		$this->cache->recorder()->replay($answer->getDependencies());
+
+		return $answer->getShape();
+	}
+
+	// $childName is a component PATH, not necessarily a single name - $this['form']['a-b'] is the same runtime lookup as
+	// $this['form']['a']['b'], so the shared ShapePath walk descends the intermediate segments before the leaf is read
+	// off a channel. A walk that cannot reach a leaf (or a leaf in neither channel) is null, which leaves the caller on
+	// the native stub's answer.
+	private static function lookupChild(FormShape $shape, string $childName): ?string
+	{
+		$walk = ShapePath::walk($shape, ComponentPath::split($childName));
+		if (!$walk->isLeaf()) {
+			return null;
+		}
+
+		$leafShape = $walk->getShape();
+		$leaf = $walk->getSegment();
+		$containers = $leafShape->getContainers();
+		if (isset($containers[$leaf])) {
+			return $containers[$leaf]->getClassName();
+		}
+
+		$slots = $leafShape->getSlots();
+
+		return isset($slots[$leaf]) ? $slots[$leaf]->getControlClass() : null;
 	}
 
 	// PHPStan 2.3 narrows isset($c['x']) through Type::getOffsetValueType(), which never asks the offsetGet()
@@ -176,41 +177,6 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 		}
 
 		return $read;
-	}
-
-	private function evictOnFileChange(string $file): void
-	{
-		if ($this->currentFile === $file) {
-			return;
-		}
-
-		$this->currentFile = $file;
-		$this->classes = [];
-		$this->resolver->clear();
-	}
-
-	private function ownerClass(Scope $scope): ?Class_
-	{
-		if (!$scope->isInClass()) {
-			return null;
-		}
-
-		$reflection = $scope->getClassReflection();
-		$file = $scope->getFile();
-		if (!isset($this->classes[$file])) {
-			$this->classes[$file] = array_values((new NodeFinder())->findInstanceOf(
-				$this->parser->parseFile($file),
-				Class_::class,
-			));
-		}
-
-		foreach ($this->classes[$file] as $class) {
-			if (isset($class->namespacedName) && $class->namespacedName->toString() === $reflection->getName()) {
-				return $class;
-			}
-		}
-
-		return null;
 	}
 
 }

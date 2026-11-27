@@ -239,16 +239,6 @@ final class ComponentSlot
 		return $copy;
 	}
 
-	public function withUnvalidatedValue(Type $type): self
-	{
-		$copy = clone $this;
-		$copy->unvalidatedExtra = $this->unvalidatedExtra === null
-			? $type
-			: TypeCombinator::union($this->unvalidatedExtra, $type);
-
-		return $copy;
-	}
-
 	public function withOmissionMaybe(): self
 	{
 		if ($this->omission !== Certainty::NEVER) {

@@ -264,83 +264,6 @@ final class FormShape
 		return $copy;
 	}
 
-	public function withMappedType(?string $mappedType): self
-	{
-		return new self(
-			$this->className,
-			$this->slots,
-			$this->containers,
-			$this->replicators,
-			$this->unknown,
-			$this->originNodeIds,
-			$this->containerPresence,
-			$this->replicatorPresence,
-			$this->componentTypes,
-			$this->componentTypePresence,
-			$mappedType,
-			$this->outside,
-		);
-	}
-
-	/**
-	 * Every control omitted, recursively — the shape after a whole-container disabler
-	 * (a @form-disabler method, e.g. one looping setDisabled() over getComponents(true)):
-	 * the components stay reachable but all drop out of getValues().
-	 */
-	public function withAllSlotsOmitted(): self
-	{
-		$slots = [];
-		foreach ($this->slots as $name => $slot) {
-			$slots[$name] = $slot->withOmitted();
-		}
-
-		$containers = [];
-		foreach ($this->containers as $name => $child) {
-			$containers[$name] = $child->withAllSlotsOmitted();
-		}
-
-		$replicators = [];
-		foreach ($this->replicators as $name => $replicator) {
-			$replicators[$name] = new ReplicatorShape(
-				$replicator->getInner()->withAllSlotsOmitted(),
-				$replicator->getOwn()->withAllSlotsOmitted(),
-			);
-		}
-
-		return new self(
-			$this->className,
-			$slots,
-			$containers,
-			$replicators,
-			$this->unknown,
-			$this->originNodeIds,
-			$this->containerPresence,
-			$this->replicatorPresence,
-			$this->componentTypes,
-			$this->componentTypePresence,
-			$this->mappedType,
-			$this->outside,
-		);
-	}
-
-	public function withClassName(?string $className): self
-	{
-		return new self(
-			$className,
-			$this->slots,
-			$this->containers,
-			$this->replicators,
-			$this->unknown,
-			$this->originNodeIds,
-			$this->containerPresence,
-			$this->replicatorPresence,
-			$this->componentTypes,
-			$this->componentTypePresence,
-			$this->mappedType,
-			$this->outside,
-		);
-	}
-
 	public function withContainer(string $name, self $container): self
 	{
 		$containers = $this->containers;
@@ -352,24 +275,6 @@ final class FormShape
 			$containers,
 			$this->replicators,
 			$this->unknown,
-			$this->originNodeIds,
-			$this->containerPresence,
-			$this->replicatorPresence,
-			$this->componentTypes,
-			$this->componentTypePresence,
-			$this->mappedType,
-			$this->outside,
-		);
-	}
-
-	public function withoutUnknownReason(string $reason): self
-	{
-		return new self(
-			$this->className,
-			$this->slots,
-			$this->containers,
-			$this->replicators,
-			$this->unknown->withoutReason($reason),
 			$this->originNodeIds,
 			$this->containerPresence,
 			$this->replicatorPresence,

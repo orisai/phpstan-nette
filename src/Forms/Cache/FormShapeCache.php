@@ -30,8 +30,6 @@ final class FormShapeCache
 
 	private const REMEMBER_CACHE_LIMIT = 2048;
 
-	private const INTERPROCEDURAL_CACHE_LIMIT = 2048;
-
 	/** @var array<string, true> */
 	private static array $prunedBaseDirectories = [];
 
@@ -53,14 +51,6 @@ final class FormShapeCache
 
 	private BoundedMap $rememberCache;
 
-	private BoundedMap $interproceduralCache;
-
-	/** @var array<string, true> */
-	private array $interproceduralMisses = [];
-
-	/** @var array<string, true> */
-	private array $interproceduralComputing = [];
-
 	/**
 	 * @param list<string> $analysedPaths
 	 * @param list<string> $tracedFirstPartyPaths
@@ -74,7 +64,6 @@ final class FormShapeCache
 		?string $defaultContainerClass = null,
 		?CatalogIdentity $catalogIdentity = null,
 		array $analysedPaths = [],
-		bool $tracedShapes = false,
 		array $tracedFirstPartyPaths = [],
 		array $earlyTerminatingMethodCalls = [],
 		string $bodyModels = ''
@@ -89,17 +78,15 @@ final class FormShapeCache
 		// base is only the inert default for direct-construction tests.
 		$this->defaultContainerClass = $defaultContainerClass ?? NetteContainer::class;
 		$this->baseDirectory = $baseDirectory;
-		// A shape selected from the trace depends on what the trace counts as first party and on which calls end a
-		// request.
+		// A traced shape depends on what the trace counts as first party and on which calls end a request.
 		$this->codeVersion = ($codeVersion ?? FormsCodeVersion::get($this->defaultContainerClass, $analysedPaths))
-			. ($tracedShapes ? '-t' . substr(sha1(
+			. '-t' . substr(sha1(
 				FormsCodeVersion::pathsDigest($tracedFirstPartyPaths) . serialize($earlyTerminatingMethodCalls),
-			), 0, 16) : '')
+			), 0, 16)
 			. ($bodyModels === '' ? '' : '-m' . substr($bodyModels, 0, 16));
 		$this->versionedDirectory = $baseDirectory . '/v' . $this->codeVersion;
 		$this->catalogIdentity = $catalogIdentity;
 		$this->rememberCache = new BoundedMap(self::REMEMBER_CACHE_LIMIT);
-		$this->interproceduralCache = new BoundedMap(self::INTERPROCEDURAL_CACHE_LIMIT);
 	}
 
 	/**
@@ -278,119 +265,10 @@ final class FormShapeCache
 		return $entry;
 	}
 
-	/**
-	 * @param callable(): (FormShape|null) $generator
-	 */
-	public function loadInterprocedural(string $ipKey, callable $generator): ?FormShape
-	{
-		$key = $this->interproceduralKey($ipKey);
-
-		$shape = $this->loadShape($key);
-		if ($shape !== null) {
-			return $shape;
-		}
-
-		// A recursive form re-entering its own key: break the cycle without re-locking
-		// (flock is not reentrant across handles in one process — it would deadlock).
-		if (isset($this->interproceduralComputing[$key])) {
-			return null;
-		}
-
-		$lock = $this->acquireLock($key);
-		try {
-			// Re-read from disk under the lock (a peer worker may have written the entry while
-			// we waited), bypassing the in-process miss flag loadShape just set. A hit is a
-			// read-to-use, so replay its dependencies into the enclosing shape.
-			$entry = $this->readEntry($key);
-			if ($entry !== null && $entry['v'] instanceof FormShape) {
-				$this->recorder->replay($entry['d']);
-
-				return $this->cacheShape($key, $entry['v'], $entry['d']);
-			}
-
-			$this->interproceduralComputing[$key] = true;
-			try {
-				[$shape, $deps] = $this->computeShapeWithDependencies($generator);
-			} finally {
-				unset($this->interproceduralComputing[$key]);
-			}
-
-			if ($shape === null) {
-				$this->interproceduralMisses[$key] = true;
-
-				return null;
-			}
-
-			// The generator ran in a nested frame whose records also reached the enclosing
-			// frame, so the caller already holds these dependencies — cache without replaying.
-			$this->writeEntry($key, $shape, $deps);
-
-			return $this->cacheShape($key, $shape, $deps);
-		} finally {
-			$this->releaseLock($lock);
-		}
-	}
-
-	/**
-	 * @param array<string, string> $dependencies
-	 */
-	public function storeInterprocedural(string $ipKey, FormShape $shape, array $dependencies): void
-	{
-		$key = $this->interproceduralKey($ipKey);
-
-		// A method with several `return $form` arms stores one shape per arm under the same key;
-		// join them so a field present in only one arm degrades to maybe-present (joinBranch),
-		// instead of the first arm silently winning. The store is called once per return within a
-		// single analysis of the owning method, and the entry depends on that method's file, so a
-		// file edit invalidates the entry before it is re-stored — the incremental join stays
-		// deterministic across cold/warm runs. Existence is checked without replaying the existing
-		// entry into the collector's frame, which is building a new entry, not depending on the old.
-		$existing = $this->peekInterprocedural($key);
-		if ($existing !== null) {
-			$shape = $existing['v']->joinBranch($shape);
-			$dependencies = $existing['d'] + $dependencies;
-		}
-
-		$this->writeEntry($key, $shape, $dependencies);
-		$this->cacheShape($key, $shape, $dependencies);
-	}
-
-	/**
-	 * @return array{v: FormShape, d: array<string, string>}|null
-	 */
-	private function peekInterprocedural(string $key): ?array
-	{
-		if ($this->interproceduralCache->has($key)) {
-			/** @var array{v: FormShape, d: array<string, string>} $cached */
-			$cached = $this->interproceduralCache->get($key);
-
-			return $cached;
-		}
-
-		$entry = $this->readEntry($key);
-		if ($entry === null || !$entry['v'] instanceof FormShape) {
-			return null;
-		}
-
-		return ['v' => $entry['v'], 'd' => $entry['d']];
-	}
-
-	public function lookupInterprocedural(string $ipKey): ?FormShape
-	{
-		return $this->loadShape($this->interproceduralKey($ipKey));
-	}
-
 	public function clear(): void
 	{
 		$this->rememberCache->clear();
-		$this->interproceduralCache->clear();
-		$this->interproceduralMisses = [];
 		self::deleteDirectory($this->directory());
-	}
-
-	private function interproceduralKey(string $ipKey): string
-	{
-		return sha1('ip|' . $ipKey);
 	}
 
 	/**
@@ -414,45 +292,6 @@ final class FormShapeCache
 
 			throw $e;
 		}
-	}
-
-	// Reading a shape to use it replays its dependencies into the enclosing frame, so a reused
-	// shape carries its transitive dependencies into the shape built around it.
-	private function loadShape(string $key): ?FormShape
-	{
-		if ($this->interproceduralCache->has($key)) {
-			/** @var array{v: FormShape, d: array<string, string>} $cached */
-			$cached = $this->interproceduralCache->get($key);
-			$this->recorder->replay($cached['d']);
-
-			return $cached['v'];
-		}
-
-		if (isset($this->interproceduralMisses[$key])) {
-			return null;
-		}
-
-		$entry = $this->readEntry($key);
-		if ($entry === null || !$entry['v'] instanceof FormShape) {
-			$this->interproceduralMisses[$key] = true;
-
-			return null;
-		}
-
-		$this->recorder->replay($entry['d']);
-
-		return $this->cacheShape($key, $entry['v'], $entry['d']);
-	}
-
-	/**
-	 * @param array<string, string> $dependencies
-	 */
-	private function cacheShape(string $key, FormShape $shape, array $dependencies): FormShape
-	{
-		unset($this->interproceduralMisses[$key]);
-		$this->interproceduralCache->set($key, ['v' => $shape, 'd' => $dependencies]);
-
-		return $shape;
 	}
 
 	/**

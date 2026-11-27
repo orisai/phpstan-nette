@@ -6,9 +6,6 @@ parameters:
 				defaultContainerClass: Nette\Forms\Container
 				reportUnannotatedRegistrars: true
 				catalogs: []
-				internals:
-					indexShadowCompare: false
-					tracedShapes: true
 	# Loaded even with orisai.nette.forms.enabled off: stubFiles cannot be conditional, and it only adds @form-* tags and
 	# marks the writes of a control's value impure, which PHPStan's own memory of getValue() needs anyway.
 	stubFiles:
@@ -70,7 +67,6 @@ services:
 			# The config's declared paths, as every consumer below: they decide which files count as
 			# project code, so they are part of the store's identity (see FormsCodeVersion::pathsDigest).
 			analysedPaths: %paths%
-			tracedShapes: @orisai.nette.configuration::get(forms.internals.tracedShapes)
 			tracedFirstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			bodyModels: @orisai.nette.tracing.bodyModels::digest()
@@ -91,11 +87,6 @@ services:
 			recorder: @formShapeDependencyRecorder
 
 	-
-		class: OriPhpstan\Nette\Forms\Graph\ComponentAffectingNodeVisitor
-		tags:
-			- phpstan.parser.richParserNodeVisitor
-
-	-
 		class: OriPhpstan\Nette\Forms\Inference\FormAccessExpressionTypeResolver
 		arguments:
 			guard: @orisai.nette.configurationGuard
@@ -104,7 +95,7 @@ services:
 			cache: @formShapeCache
 			catalogReader: @formControlValueTypeReader
 			model: @containerModel
-			selection: @orisai.nette.forms.shapeSelection
+			shapes: @orisai.nette.forms.tracedShapes
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 
@@ -286,16 +277,8 @@ services:
 		arguments:
 			guard: @orisai.nette.configurationGuard
 			enabled: @orisai.nette.configuration::get(forms.enabled)
-			# The config's declared paths, shared by every consumer of the one FormShapeCache: the
-			# analysed/vendor line the registrar detector draws must be the same in all of them (see
-			# AnalyzerStackFactory), and a property of the project rather than of the invocation.
-			analysedPaths: %paths%
-			parser: @formShapeRecordingParser
-			# See formAccessExpressionTypeResolver above: the analyzer's callee following needs bodies.
-			richParser: @formShapeRecordingRichParser
 			cache: @formShapeCache
-			catalogReader: @formControlValueTypeReader
-			selection: @orisai.nette.forms.shapeSelection
+			shapes: @orisai.nette.forms.tracedShapes
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 
@@ -311,15 +294,9 @@ services:
 		arguments:
 			enabled: @orisai.nette.configuration::get(forms.enabled)
 			parser: @formShapeRecordingParser
-			richParser: @formShapeRecordingRichParser
-			# The config's declared paths, not the CLI-narrowed analysedPaths (mirrors registrationIndex
-			# / indexShapeResolver above): the vendor-method gates below distinguish project files from
-			# genuine vendor code, and a single-file/IDE run must draw that line identically to a full run.
-			analysedPaths: %paths%
 			cache: @formShapeCache
-			indexShapeResolver: @indexShapeResolver
 			catalogReader: @formControlValueTypeReader
-			selection: @orisai.nette.forms.shapeSelection
+			shapes: @orisai.nette.forms.tracedShapes
 
 	componentModelAccessExtension:
 		class: OriPhpstan\Nette\Forms\Component\ComponentModelAccessDynamicReturnTypeExtension
@@ -483,8 +460,7 @@ services:
 			- orisai.nette.firstPartyFileReader
 		autowired: false
 
-	# The form shapes on the tracing core, asked by the shape selection below for every form read
-	# (docs/internals/forms.md#the-forms-domain-on-the-tracing-core).
+	# The form shapes on the tracing core, asked for every form read (docs/internals/forms.md).
 	orisai.nette.forms.tracedShapes:
 		class: OriPhpstan\Nette\Forms\Tracing\TracedFormShapes
 		arguments:
@@ -505,51 +481,6 @@ services:
 		arguments:
 			declarations: @orisai.nette.component.addIndex
 		autowired: false
-
-	# The one point a form read takes the traced or the indexed shape at (docs/internals/forms.md#which-answer-a-read-takes).
-	orisai.nette.forms.shapeSelection:
-		class: OriPhpstan\Nette\Forms\Shapes\ShapeSelection
-		arguments:
-			enabled: @orisai.nette.configuration::get(forms.internals.tracedShapes)
-			traced: @orisai.nette.forms.tracedShapes
-			recorder: @formShapeDependencyRecorder
-		autowired: false
-
-	indexShapeResolver:
-		class: OriPhpstan\Nette\Forms\Index\IndexShapeResolver
-		arguments:
-			selection: @orisai.nette.forms.shapeSelection
-			index: @registrationIndex
-			cache: @formShapeCache
-			# The rich parser: the registration site the index resolves may live outside PHPStan's
-			# CLI-narrowed analysedFiles set (see fileFactIndex above), and the default analysis parser
-			# strips method bodies for those files.
-			parser: @formShapeRecordingRichParser
-			reflectionProvider: @reflectionProvider
-			catalogReader: @formControlValueTypeReader
-			# The pass-through containment gate reads config paths (%paths%), the same universe source the
-			# fold uses — not CLI-narrowed %analysedPaths%. A single-file/IDE run resolves a pass-through
-			# chain whose callee lives anywhere in the project, matching handler-kind resolution (which has
-			# no containment gate) for invocation-style-independent precision. Widening only: an edge that
-			# now resolves merges a shape in, never narrows one.
-			analysedPaths: %paths%
-
-	-
-		class: OriPhpstan\Nette\Forms\Index\ShadowCandidateCollector
-		arguments:
-			guard: @orisai.nette.configurationGuard
-			enabled: @orisai.nette.configuration::get(forms.internals.indexShadowCompare)
-		tags:
-			- phpstan.collector
-
-	-
-		class: OriPhpstan\Nette\Forms\Index\ShadowDivergenceRule
-		arguments:
-			guard: @orisai.nette.configurationGuard
-			enabled: @orisai.nette.configuration::get(forms.internals.indexShadowCompare)
-			resolver: @indexShapeResolver
-		tags:
-			- phpstan.rules.rule
 
 	-
 		class: OriPhpstan\Nette\Forms\Type\FormValuesWriteIgnoreExtension

@@ -2,7 +2,6 @@
 
 namespace OriPhpstan\Nette\Forms\Shape;
 
-use function array_filter;
 use function array_merge;
 use function array_unique;
 use function array_values;
@@ -70,20 +69,6 @@ final class UnknownInfo
 		return new self(
 			self::union($this->reasons, $other->reasons),
 			self::union($this->nameReasons, $other->nameReasons),
-		);
-	}
-
-	// Value-axis only: every stripper is a compensation that re-resolved a field's VALUE from
-	// another source (a factory, a parent builder), which says nothing about a name the walk
-	// never saw.
-	public function withoutReason(string $reason): self
-	{
-		return new self(
-			array_values(array_filter(
-				$this->reasons,
-				static fn (string $existing): bool => $existing !== $reason,
-			)),
-			$this->nameReasons,
 		);
 	}
 

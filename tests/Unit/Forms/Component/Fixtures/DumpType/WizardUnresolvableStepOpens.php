@@ -10,7 +10,7 @@ final class WizardUnresolvableStepOpens
 
 	public function values(PartlyOpaqueWizard $wizard): void
 	{
-		dumpType($wizard->getValues()); // => array{1?: Nette\Utils\ArrayHash{username: string}, 2?: Nette\Utils\ArrayHash{blob: mixed, ...<mixed>}}
+		dumpType($wizard->getValues()); // => array{1?: Nette\Utils\ArrayHash{username: string}, 2?: Nette\Utils\ArrayHash{blob: Nette\Utils\ArrayHash{}}}
 	}
 
 }

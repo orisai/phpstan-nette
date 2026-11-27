@@ -1,0 +1,29 @@
+# Every consumer of the traced shapes asks them through a counter the rule reports at the end of the analysis.
+services:
+	tracedShapesInner:
+		class: OriPhpstan\Nette\Forms\Tracing\TracedFormShapes
+		arguments:
+			summaries: @orisai.nette.tracing.methodSummaries
+			catalog: @formControlValueTypeReader
+			cache: @formShapeCache
+			parser: @formShapeRecordingRichParser
+			index: @registrationIndex
+			subclasses: @orisai.nette.forms.subclasses
+			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
+			types: @latteScopeValueTyper
+		autowired: false
+
+	orisai.nette.forms.tracedShapes!:
+		class: Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\CountingFormShapes
+		arguments:
+			traced: @tracedShapesInner
+		autowired: false
+
+	-
+		class: Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\TracedAskCountRule
+		arguments:
+			counting: @orisai.nette.forms.tracedShapes
+			traced: @tracedShapesInner
+		tags:
+			- phpstan.rules.rule

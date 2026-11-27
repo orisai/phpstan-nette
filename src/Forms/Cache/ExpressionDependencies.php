@@ -30,19 +30,6 @@ final class ExpressionDependencies
 		$this->recorder = $recorder;
 	}
 
-	/**
-	 * @param Node|array<Node> $nodes
-	 */
-	public function record($nodes, ?ClassReflection $lexicalClass): void
-	{
-		if (!$this->recorder->hasActiveFrame()) {
-			return;
-		}
-
-		$visited = [];
-		$this->walk($nodes, $lexicalClass, $visited);
-	}
-
 	public function recordConstant(ClassConstantReflection $constant): void
 	{
 		if (!$this->recorder->hasActiveFrame()) {

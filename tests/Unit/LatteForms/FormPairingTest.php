@@ -8,31 +8,21 @@ use Nette\Forms\Controls\TextInput;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
-use OriPhpstan\Nette\Forms\Cache\RecordingParser;
-use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
-use OriPhpstan\Nette\Forms\Index\FileFactIndex;
-use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
-use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
-use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\LatteForms\ComponentIdentity;
 use OriPhpstan\Nette\LatteForms\FormPairing;
 use OriPhpstan\Nette\LatteForms\ResolvedForm;
-use PhpParser\Node;
-use PHPStan\Analyser\Scope;
-use PHPStan\Parser\Parser;
-use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Type\StringType;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
-use Tests\OriPhpstan\Nette\Toolkit\IndexedShapesOnly;
 use Tests\OriPhpstan\Nette\Toolkit\RecordingDependencyTracker;
-use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
+use Tests\OriPhpstan\Nette\Toolkit\TracedShapesForTests;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\AliasReachedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\ArrayReachedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\ArrayReadOnlyReachedRenderer;
@@ -43,29 +33,21 @@ use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\ConditionalRenderer
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\CopyReachedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\DynamicNameRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\EventReachedRenderer;
-use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\ExternallyMutatedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\FreeReachedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\GetterReachedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\HelperReachedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\HookBaseControl;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\HookChildControl;
-use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\InheritedBaseControl;
-use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\InheritedSiblingControl;
-use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\NewsManageRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\NotAFormRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\OpaqueContainerRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\OpenRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\PairingForm;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\ReadOnlyReachedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\SecondRenderer;
-use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\SelfMutatingRenderer;
-use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\SubtypedChildControl;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\UnscannedCalleeRenderer;
-use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\UntouchedRenderer;
 use function array_keys;
 use function array_map;
-use function assert;
-use function getcwd;
+use function dirname;
 use function is_dir;
 use function sys_get_temp_dir;
 use function uniqid;
@@ -81,6 +63,12 @@ final class FormPairingTest extends FormShapeTestCase
 
 	/** @var list<string> */
 	private array $dirs = [];
+
+	/** @return list<string> */
+	public static function getAdditionalConfigFiles(): array
+	{
+		return [...parent::getAdditionalConfigFiles(), dirname(__DIR__) . '/Forms/Inference/phpstan-test.neon'];
+	}
 
 	protected function tearDown(): void
 	{
@@ -154,7 +142,7 @@ final class FormPairingTest extends FormShapeTestCase
 			],
 		]);
 
-		self::assertCount(1, (new FormPairing($store, $this->makeResolver()))->formsFor(self::TEMPLATE, 'simpleForm'));
+		self::assertCount(1, (new FormPairing($store, ...$this->traced()))->formsFor(self::TEMPLATE, 'simpleForm'));
 	}
 
 	// A second template reading the same pairing is answered from the memo, and still has to depend
@@ -163,7 +151,7 @@ final class FormPairingTest extends FormShapeTestCase
 	{
 		$pairing = new FormPairing(
 			$this->storeWith([self::TEMPLATE => [self::record(ClosedRenderer::class, null)]]),
-			$this->makeResolver(true),
+			...$this->traced(),
 		);
 		$first = new RecordingDependencyTracker();
 		$second = new RecordingDependencyTracker();
@@ -320,25 +308,24 @@ final class FormPairingTest extends FormShapeTestCase
 		);
 	}
 
-	public function testAContainerAttachedAsABuiltComponentIsNeverAClosedPath(): void
+	// A container built in a method and attached as a component holds what the method added to it.
+	public function testAContainerAttachedAsABuiltComponentHoldsWhatItsBuilderAdded(): void
 	{
 		$form = $this->singleForm([OpaqueContainerRenderer::class], 'opaqueForm');
 
 		self::assertTrue($form->isClosed());
 		self::assertShape($form->getShape(), <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\PairingForm{
-			  opaque: Nette\Forms\Container{},
+			  opaque: Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\PairingContainer{
+			    hidden: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  },
 			  top: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
-			OUTPUT, 'nothing walked the attached container, so its shape stayed empty and unknown-free');
+			OUTPUT);
 		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup([], 'opaque'));
 		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup([], 'nope'));
-		self::assertSame(
-			ResolvedForm::LOOKUP_UNRESOLVED,
-			$form->lookup(['opaque'], 'hidden'),
-			'an empty container shape is evidence of a container never walked, not of an empty container',
-		);
-		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['opaque'], 'nope'));
+		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup(['opaque'], 'hidden'));
+		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup(['opaque'], 'nope'));
 	}
 
 	public function testAShapeHoldingOnlyOpaqueComponentTypesIsNeverAClosedPath(): void
@@ -368,56 +355,10 @@ final class FormPairingTest extends FormShapeTestCase
 			ClosedRenderer::class,
 			'form',
 			self::shape([], [], [], new UnknownInfo()),
-			self::unmutated(),
 		);
 
 		self::assertFalse($form->isClosed());
 		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup([], 'nope'));
-	}
-
-	public function testFormMutatedByItsInstantiatorIsNeverAClosedPath(): void
-	{
-		$form = $this->singleForm([ExternallyMutatedRenderer::class], 'employerForm');
-
-		self::assertFalse(
-			$form->isClosed(),
-			'OutsideMutator adds user_employer_id to this very form; the builder walk cannot see it',
-		);
-		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup([], 'name'));
-		self::assertSame(
-			ResolvedForm::LOOKUP_PRESENT,
-			$form->lookup([], 'user_employer_id'),
-			'the outside mutation is folded into the shape as a maybe-present control',
-		);
-		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup([], 'nothing_adds_this'));
-	}
-
-	public function testFormMutatedTwoOffsetsDeepFromAParentIsNeverAClosedPath(): void
-	{
-		$form = $this->singleForm([NewsManageRenderer::class], 'newsForm');
-
-		self::assertFalse(
-			$form->isClosed(),
-			'ParentPresenterReplica adds files_submit through $this[newsManage][newsForm]',
-		);
-		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup([], 'title'));
-		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup([], 'files_submit'));
-		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup([], 'nothing_adds_this'));
-	}
-
-	public function testAMutationThatNamesItsOwnerLeavesEveryOtherClassClosed(): void
-	{
-		$mutated = $this->singleForm([SelfMutatingRenderer::class], 'lateForm');
-		$untouched = $this->singleForm([UntouchedRenderer::class], 'lateForm');
-
-		self::assertFalse($mutated->isClosed());
-		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $mutated->lookup([], 'nope'));
-
-		self::assertTrue(
-			$untouched->isClosed(),
-			'the same component NAME on a class no mutation names must not lose its gate',
-		);
-		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $untouched->lookup([], 'nope'));
 	}
 
 	public function testFormReachedThroughAGetterIsNeverAClosedPath(): void
@@ -544,39 +485,6 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $reached->lookup([], 'late'));
 	}
 
-	public function testMutationKeyedToADeclaredBaseTypeReachesTheSubclassHoldingTheComponent(): void
-	{
-		$reached = $this->singleForm([SubtypedChildControl::class], 'subtypedForm');
-
-		self::assertFalse(
-			$reached->isClosed(),
-			'the owner the index can name is the builder\'s declared SubtypedBaseControl, not this class',
-		);
-		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $reached->lookup([], 'early'));
-		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $reached->lookup([], 'late'));
-		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $reached->lookup([], 'nothing_adds_this'));
-	}
-
-	public function testMutationKeyedToASubclassReachesTheBaseDeclaringTheComponent(): void
-	{
-		$base = $this->singleForm([InheritedBaseControl::class], 'inheritedForm');
-		$sibling = $this->singleForm([InheritedSiblingControl::class], 'inheritedForm');
-
-		self::assertFalse(
-			$base->isClosed(),
-			'the owner the index can name is InheritedChildControl, a subclass of the class holding the component',
-		);
-		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $base->lookup([], 'early'));
-		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $base->lookup([], 'late'));
-		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $base->lookup([], 'nothing_adds_this'));
-
-		self::assertTrue(
-			$sibling->isClosed(),
-			'no instance of the mutated subclass is a sibling of it - the match reaches up and down, never across',
-		);
-		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $sibling->lookup([], 'late'));
-	}
-
 	public function testAnAbstractHookResolvesToTheOverrideOfTheRendererSubclass(): void
 	{
 		$child = $this->singleForm([HookChildControl::class], 'hookForm');
@@ -600,12 +508,10 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertShape($form->getShape(), <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\PairingForm{
 			  known: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  ...<IComponent>,
 			}
-			OUTPUT, 'addSubmit($dynamic) contributes no value, so the value axis stays silent');
-		// ComponentShapeRenderer shows only the VALUE axis of UnknownInfo - a name-axis-only unknown
-		// renders as a closed shape - and the name axis is the whole point of this test, so it keeps
-		// its own assertion beside the snapshot.
-		self::assertSame([UnknownReason::DYNAMIC_NAME], $form->getShape()->getUnknown()->getNameReasons());
+			OUTPUT);
+		self::assertSame([UnknownReason::DYNAMIC_NAME], $form->getShape()->getUnknown()->getReasons());
 		self::assertFalse($form->isClosed());
 		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup([], 'known'));
 		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup([], 'save'));
@@ -630,7 +536,6 @@ final class FormPairingTest extends FormShapeTestCase
 				ClosedRenderer::class,
 				'form',
 				self::shape(['field' => Certainty::HAPPENS], [], [], new UnknownInfo([$reason])),
-				self::unmutated(),
 			);
 
 			self::assertFalse($form->isClosed(), $reason . ' must open the shape');
@@ -646,7 +551,6 @@ final class FormPairingTest extends FormShapeTestCase
 				ClosedRenderer::class,
 				'form',
 				self::shape(['field' => $presence], [], [], new UnknownInfo()),
-				self::unmutated(),
 			);
 
 			self::assertTrue($form->isClosed(), $presence . ' presence keeps the name set complete');
@@ -662,7 +566,6 @@ final class FormPairingTest extends FormShapeTestCase
 			ClosedRenderer::class,
 			'form',
 			self::shape([], [], ['rows' => new ReplicatorShape($inner, FormShape::empty())], new UnknownInfo()),
-			self::unmutated(),
 		);
 
 		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup([], 'rows'));
@@ -696,7 +599,6 @@ final class FormPairingTest extends FormShapeTestCase
 				['question_filter' => new ReplicatorShape($inner, FormShape::empty())],
 				new UnknownInfo(),
 			),
-			self::unmutated(),
 		);
 
 		self::assertTrue($followed->isClosed());
@@ -710,7 +612,6 @@ final class FormPairingTest extends FormShapeTestCase
 			ClosedRenderer::class,
 			'form',
 			self::shape(['name' => Certainty::HAPPENS], [], [], new UnknownInfo()),
-			self::unmutated(),
 		);
 
 		self::assertSame(
@@ -782,7 +683,6 @@ final class FormPairingTest extends FormShapeTestCase
 				[],
 				['opaque' => SubmitButton::class],
 			),
-			self::unmutated(),
 		);
 
 		self::assertSame(ComponentIdentity::KIND_CONTROL, self::identity($form, [], 'opaque')->getKind());
@@ -811,7 +711,6 @@ final class FormPairingTest extends FormShapeTestCase
 				[],
 				['rows' => Container::class],
 			),
-			self::unmutated(),
 		);
 
 		self::assertSame(ComponentIdentity::KIND_CONTAINER, self::identity($form, [], 'rows')->getKind());
@@ -834,7 +733,6 @@ final class FormPairingTest extends FormShapeTestCase
 				[],
 				new UnknownInfo(),
 			),
-			self::unmutated(),
 		);
 
 		self::assertNull($form->identify([], 'both'));
@@ -863,7 +761,6 @@ final class FormPairingTest extends FormShapeTestCase
 				[],
 				new UnknownInfo(),
 			),
-			self::unmutated(),
 		);
 
 		self::assertSame(ComponentIdentity::KIND_CONTAINER, self::identity($form, [], 'maybe')->getKind());
@@ -903,27 +800,12 @@ final class FormPairingTest extends FormShapeTestCase
 		}
 	}
 
-	// The other input to the same gate: a component reachable from outside its builder may be
-	// removed and re-added as anything, and no unknown reason on the shape records that.
-	public function testAnExternallyMutatedComponentHasNoIdentity(): void
-	{
-		$form = new ResolvedForm(
-			ClosedRenderer::class,
-			'form',
-			self::shape(['field' => Certainty::HAPPENS], [], [], new UnknownInfo()),
-			static fn (?string $ownerClass, string $componentName): bool => true,
-		);
-
-		self::assertNull($form->identify([], 'field'));
-	}
-
 	private static function formWithReason(string $reason): ResolvedForm
 	{
 		return new ResolvedForm(
 			ClosedRenderer::class,
 			'form',
 			self::shape(['field' => Certainty::HAPPENS], [], [], new UnknownInfo([$reason])),
-			self::unmutated(),
 		);
 	}
 
@@ -936,17 +818,6 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertInstanceOf(ComponentIdentity::class, $identity);
 
 		return $identity;
-	}
-
-	/**
-	 * The oracle a hand-built shape is judged under: these rows pin the shape half of the gate, so
-	 * they state outright that no external mutation is in play.
-	 *
-	 * @return callable(string|null, string): bool
-	 */
-	private static function unmutated(): callable
-	{
-		return static fn (?string $ownerClass, string $componentName): bool => false;
 	}
 
 	/**
@@ -1011,7 +882,7 @@ final class FormPairingTest extends FormShapeTestCase
 			$recordsByTemplate[$relPath] = $records;
 		}
 
-		return new FormPairing($this->storeWith($recordsByTemplate), $this->makeResolver());
+		return new FormPairing($this->storeWith($recordsByTemplate), ...$this->traced());
 	}
 
 	/**
@@ -1046,55 +917,14 @@ final class FormPairingTest extends FormShapeTestCase
 		return $store;
 	}
 
-	private function makeResolver(bool $recording = false): IndexShapeResolver
+	/**
+	 * @return array{TracedFormShapes, FormShapeCache}
+	 */
+	private function traced(): array
 	{
 		$cache = new FormShapeCache($this->makeDir());
-		$index = new RegistrationIndex(
-			[self::FIXTURES],
-			TestFileFinder::create((string) getcwd()),
-			new FileFactIndex($cache, $this->parser(), new RegistrationRecognizer()),
-		);
 
-		$resolver = new IndexShapeResolver(
-			$index,
-			$cache,
-			$recording ? new RecordingParser($this->parser(), $cache->recorder()) : $this->parser(),
-			self::createReflectionProvider(),
-			new ControlAnnotationValueTypeReader(
-				self::createReflectionProvider(),
-				self::getContainer()->getByType(TypeStringResolver::class),
-			),
-			[self::FIXTURES],
-			IndexedShapesOnly::selection(self::createReflectionProvider(), $cache->recorder()),
-		);
-		$resolver->bindScope($this->scope());
-
-		return $resolver;
-	}
-
-	private function parser(): Parser
-	{
-		$parser = self::getContainer()->getService('defaultAnalysisParser');
-		assert($parser instanceof Parser);
-
-		return $parser;
-	}
-
-	private function scope(): Scope
-	{
-		$captured = null;
-		self::processFile(
-			self::FIXTURES . '/ClosedRenderer.php',
-			static function (Node $node, Scope $scope) use (&$captured): void {
-				if ($captured === null && $scope->isInClass() && $scope->getFunctionName() !== null) {
-					$captured = $scope;
-				}
-			},
-		);
-
-		self::assertNotNull($captured);
-
-		return $captured;
+		return [TracedShapesForTests::create(self::getContainer(), $cache, [self::FIXTURES]), $cache];
 	}
 
 	private function makeDir(): string

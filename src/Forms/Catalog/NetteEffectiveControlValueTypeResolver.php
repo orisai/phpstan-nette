@@ -18,7 +18,6 @@ use Nette\Forms\Controls\UploadControl;
 use Nette\Http\FileUpload;
 use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
-use OriPhpstan\Nette\Forms\Component\AnalysedPaths;
 use OriPhpstan\Nette\Forms\Graph\ContainerRegistrationDetector;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use PhpParser\Node\Expr;
@@ -29,7 +28,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use function count;
 
-final class NetteEffectiveControlValueTypeResolver implements ControlValueTypeResolver
+final class NetteEffectiveControlValueTypeResolver
 {
 
 	private const REGISTERS_BY_ARGUMENT_ZERO = 'argument_zero';
@@ -56,37 +55,17 @@ final class NetteEffectiveControlValueTypeResolver implements ControlValueTypeRe
 
 	private CalleeShapeResolver $callees;
 
-	/**
-	 * Wired from the config's declared paths (`%paths%`), never PHPStan's CLI-narrowed
-	 * `%analysedPaths%` and never a `vendor/` spelling: which code is OURS has to be a property of the
-	 * project, so a single-file/IDE run draws the line exactly where a whole-project run does. Every
-	 * construction of this resolver shares the one FormShapeCache, so they must also share this list —
-	 * two of them disagreeing would let one poison the other's entries.
-	 */
-	private AnalysedPaths $analysedPaths;
-
 	private ContainerRegistrationDetector $detector;
 
-	// Both memos serve every file a worker analyses, so a hit replays what the first read recorded.
-
-	/** @var array<string, array{0: bool, 1: array<string, string>}> */
-	private array $conventionMemo = [];
+	// The memo serves every file a worker analyses, so a hit replays what the first read recorded.
 
 	/** @var array<string, array{0: self::REGISTERS_*, 1: array<string, string>}> */
 	private array $registrationMemo = [];
 
-	/**
-	 * @param list<string> $analysedPaths
-	 */
-	public function __construct(
-		ControlAnnotationValueTypeReader $annotationReader,
-		CalleeShapeResolver $callees,
-		array $analysedPaths = []
-	)
+	public function __construct(ControlAnnotationValueTypeReader $annotationReader, CalleeShapeResolver $callees)
 	{
 		$this->annotationReader = $annotationReader;
 		$this->callees = $callees;
-		$this->analysedPaths = new AnalysedPaths($analysedPaths);
 		$this->detector = new ContainerRegistrationDetector();
 	}
 
@@ -154,10 +133,6 @@ final class NetteEffectiveControlValueTypeResolver implements ControlValueTypeRe
 				null,
 				[],
 				$typeOnlyClass ?? $replicatorMeta->getContainerClass(),
-				false,
-				null,
-				false,
-				$replicatorMeta->getFactoryArgPosition(),
 			);
 		}
 
@@ -224,73 +199,6 @@ final class NetteEffectiveControlValueTypeResolver implements ControlValueTypeRe
 		}
 
 		return $this->annotationReader->addsSpecsForMethod($receiverType->getMethod($methodName, $scope));
-	}
-
-	/**
-	 * Whether a call's registration is one the walk may not read a name off at all.
-	 *
-	 * The walk's convention is one component named by the call's first argument, and for our own code
-	 * it does not matter whether that is true — the body is walked, so a helper naming its component
-	 * from some other parameter resolves anyway. Outside the analysed paths there is no walk, the tag
-	 * is the only channel, and a body refuting the convention means the name argument 0 carries is
-	 * NOT the component's: reading it would register a component under the label, the caption or the
-	 * error message, and prove the real one absent.
-	 *
-	 * Everything it cannot establish leaves the convention standing — a body it cannot see, a
-	 * declaration inside the analysed paths, or a body registering nothing this recognises. An
-	 * undetected registration in vendor code therefore still closes, which is the cost of not guessing.
-	 *
-	 * The @form-adds gate is the CALLER's: an annotated method resolves its name properly and never
-	 * needs this asked, and the caller has the specs in hand already.
-	 */
-	public function bodyRefutesNameConvention(string $methodName, Type $receiverType, Scope $scope): bool
-	{
-		if (!$this->analysedPaths->isConfigured() || !$receiverType->hasMethod($methodName)->yes()) {
-			return false;
-		}
-
-		$declaringClass = $receiverType->getMethod($methodName, $scope)->getDeclaringClass();
-
-		// The cheap half of the gate, and the reason this can be asked at every registering call site:
-		// a declaring class whose own file is ours is answered without parsing anything. Only a vendor
-		// receiver reaches the body read, and that read is memoized per declaration. A vendor class
-		// composing a PROJECT trait is answered by the file the located method really lives in, below;
-		// the reverse — our class composing a vendor trait — is left standing here, which keeps the
-		// pre-gate conservative rather than admitting a body it should have refused.
-		$file = $declaringClass->getFileName();
-		if ($file === null || $this->analysedPaths->isAnalysed($file)) {
-			return false;
-		}
-
-		$key = $declaringClass->getName() . '::' . $methodName;
-
-		$recorder = $this->callees->recorder();
-		$memo = $this->conventionMemo[$key] ??= $recorder->capture(
-			fn (): bool => $this->readRegistrarBody($declaringClass->getName(), $methodName),
-		);
-		$recorder->replay($memo[1]);
-
-		return $memo[0];
-	}
-
-	private function readRegistrarBody(string $declaringClass, string $methodName): bool
-	{
-		$located = $this->callees->visibleMethodNodeOf($declaringClass, $methodName);
-		if ($located === null) {
-			return false;
-		}
-
-		[$node, $file] = $located;
-		if ($this->analysedPaths->isAnalysed($file)) {
-			return false;
-		}
-
-		$registrations = $this->detector->registrations(
-			$node->stmts,
-			ContainerRegistrationDetector::parameterIndexes($node),
-		);
-
-		return $registrations !== [] && !ContainerRegistrationDetector::matchesFirstArgumentConvention($registrations);
 	}
 
 	private function replicatorMeta(
@@ -490,10 +398,6 @@ final class NetteEffectiveControlValueTypeResolver implements ControlValueTypeRe
 				null,
 				[],
 				$this->typeOnlyClass($controlType) ?? $replicatorMeta->getContainerClass(),
-				false,
-				null,
-				false,
-				$replicatorMeta->getFactoryArgPosition(),
 			);
 		}
 
@@ -566,41 +470,6 @@ final class NetteEffectiveControlValueTypeResolver implements ControlValueTypeRe
 			false,
 			$writeType !== null ? ControlAcceptedTypeResolver::CUSTOM_SPEC_PREFIX . $writeType : null,
 		);
-	}
-
-	public function choiceModel(string $controlClass): ?ChoiceModel
-	{
-		return $this->annotationReader->choiceModelForClass($controlClass);
-	}
-
-	public function modifierEffect(string $controlClass, string $methodName): ?string
-	{
-		return $this->annotationReader->modifierEffectForMethod($controlClass, $methodName);
-	}
-
-	public function isFormDisabler(string $containerClass, string $methodName): bool
-	{
-		return $this->annotationReader->isFormDisabler($containerClass, $methodName);
-	}
-
-	public function declaresAdds(string $containerClass, string $methodName): bool
-	{
-		return $this->annotationReader->declaresAddsOn($containerClass, $methodName);
-	}
-
-	public function isReadByArgModifier(string $controlClass, string $methodName): bool
-	{
-		return $this->annotationReader->isReadByArgModifier($controlClass, $methodName);
-	}
-
-	public function readTypeByArg(string $controlClass, string $methodName, ?string $argLiteral): ?Type
-	{
-		return $this->annotationReader->readTypeByArg($controlClass, $methodName, $argLiteral);
-	}
-
-	public function ruleCastType(string $ruleIdentifier): ?RuleCastType
-	{
-		return $this->annotationReader->ruleCastType($ruleIdentifier);
 	}
 
 	private function uploadUnvalidatedExtra(string $methodName): ?Type

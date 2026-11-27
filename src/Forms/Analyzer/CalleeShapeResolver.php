@@ -2,44 +2,27 @@
 
 namespace OriPhpstan\Nette\Forms\Analyzer;
 
-use Nette\Forms\Container as NetteContainer;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Graph\ClosureScope;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
 use PhpParser\Node;
-use PhpParser\Node\Expr\CallLike;
-use PhpParser\Node\Expr\FuncCall;
-use PhpParser\Node\Expr\MethodCall;
-use PhpParser\Node\Expr\StaticCall;
-use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\FunctionLike;
-use PhpParser\Node\Identifier;
-use PhpParser\Node\Name;
-use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
-use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ExtendedMethodReflection;
-use PHPStan\Reflection\ExtendedParameterReflection;
 use PHPStan\Reflection\ReflectionProvider;
-use PHPStan\TrinaryLogic;
-use PHPStan\Type\ObjectType;
 use ReflectionMethod;
 use function array_key_first;
 use function count;
 use function in_array;
 use function is_array;
 use function is_file;
-use function is_string;
-use function ltrim;
 use function spl_object_id;
 use function strncmp;
-use function strtolower;
 use function substr;
 use function token_get_all;
 use const T_COMMENT;
@@ -97,85 +80,6 @@ final class CalleeShapeResolver
 	public function recorder(): DependencyRecorder
 	{
 		return $this->cache->recorder();
-	}
-
-	public function getRichParser(): Parser
-	{
-		return $this->richParser;
-	}
-
-	/**
-	 * The class that lexically encloses the walked function in its own file. Derived from the AST
-	 * rather than from the caller-supplied owner FQCN, which may be a subclass that inherits the
-	 * method: the walk's cache key names the file and the function-like, so the owner it resolves
-	 * calls against has to be the one that key identifies.
-	 */
-	public function enclosingClassName(?string $file, FunctionLike $functionLike): ?string
-	{
-		if ($file === null || !is_file($file)) {
-			return null;
-		}
-
-		$position = $functionLike->getStartFilePos();
-		if ($position < 0) {
-			return null;
-		}
-
-		foreach ($this->fileClasses($file) as $class) {
-			if ($position < $class->getStartFilePos() || $position > $class->getEndFilePos()) {
-				continue;
-			}
-
-			// A trait body names no owner: which class's method table `$this->…` resolves against
-			// depends on the using class, which this file does not know.
-			if (!$class instanceof Class_ || !isset($class->namespacedName)) {
-				return null;
-			}
-
-			return $class->namespacedName->toString();
-		}
-
-		return null;
-	}
-
-	/**
-	 * @return array{method: ClassMethod, file: string, paramName: string, paramClass: string}|null
-	 */
-	public function resolveContainerParam(CallLike $call, int $argIndex, ?string $ownerClass): ?array
-	{
-		$method = $this->resolveMethod($call, $ownerClass);
-		if ($method === null) {
-			return null;
-		}
-
-		$visible = $this->visibleMethodNode($method);
-		if ($visible === null) {
-			return null;
-		}
-
-		[$node, $file] = $visible;
-
-		$param = $node->params[$argIndex] ?? null;
-		if ($param === null
-			|| $param->variadic
-			|| $param->byRef
-			|| !$param->var instanceof Variable
-			|| !is_string($param->var->name)
-			|| !$param->type instanceof Name
-		) {
-			return null;
-		}
-
-		$paramClass = ltrim($param->type->toString(), '\\');
-		if (!$this->reflectionProvider->hasClass($paramClass)
-			|| !(new ObjectType(NetteContainer::class))->isSuperTypeOf(new ObjectType($paramClass))->yes()
-		) {
-			return null;
-		}
-
-		$this->cache->recorder()->record($file);
-
-		return ['method' => $node, 'file' => $file, 'paramName' => $param->var->name, 'paramClass' => $paramClass];
 	}
 
 	/**
@@ -311,100 +215,6 @@ final class CalleeShapeResolver
 		$this->cache->recorder()->record($file);
 
 		return [$node, $file];
-	}
-
-	/**
-	 * PHPStan's own invocation-timing answer for the parameter a callable argument lands on, read
-	 * from @param-immediately-invoked-callable / @param-later-invoked-callable exactly as
-	 * NodeScopeResolver reads it. MAYBE for every receiver shape this resolver declines to type,
-	 * which is the safe side: the walk opens rather than guessing.
-	 */
-	public function parameterImmediacy(CallLike $call, int $argIndex, ?string $ownerClass): TrinaryLogic
-	{
-		$parameters = $this->parametersOf($call, $ownerClass);
-		if ($parameters === null) {
-			return TrinaryLogic::createMaybe();
-		}
-
-		$parameter = $parameters[$argIndex] ?? null;
-		if ($parameter === null) {
-			return TrinaryLogic::createMaybe();
-		}
-
-		return $parameter->isImmediatelyInvokedCallable();
-	}
-
-	/**
-	 * @return list<ExtendedParameterReflection>|null
-	 */
-	private function parametersOf(CallLike $call, ?string $ownerClass): ?array
-	{
-		if ($call instanceof FuncCall) {
-			if (!$call->name instanceof Name || !$this->reflectionProvider->hasFunction($call->name, null)) {
-				return null;
-			}
-
-			$variants = $this->reflectionProvider->getFunction($call->name, null)->getVariants();
-
-			return count($variants) === 1 ? $variants[0]->getParameters() : null;
-		}
-
-		$method = $this->resolveMethod($call, $ownerClass);
-		if ($method === null) {
-			return null;
-		}
-
-		$variants = $method->getVariants();
-
-		return count($variants) === 1 ? $variants[0]->getParameters() : null;
-	}
-
-	private function resolveMethod(CallLike $call, ?string $ownerClass): ?ExtendedMethodReflection
-	{
-		if (!$call instanceof MethodCall && !$call instanceof StaticCall) {
-			return null;
-		}
-
-		if (!$call->name instanceof Identifier) {
-			return null;
-		}
-
-		$class = $this->receiverClass($call, $ownerClass);
-		if ($class === null || !$class->hasNativeMethod($call->name->toString())) {
-			return null;
-		}
-
-		return $class->getNativeMethod($call->name->toString());
-	}
-
-	private function receiverClass(CallLike $call, ?string $ownerClass): ?ClassReflection
-	{
-		if ($call instanceof MethodCall) {
-			// Only `$this->…`: any other receiver needs a type, and a type needs either the live
-			// Scope (which would make the cached shape scope-dependent) or a class tracker whose
-			// answer is a guess when the property is reassigned.
-			if (!$call->var instanceof Variable || $call->var->name !== 'this' || $ownerClass === null) {
-				return null;
-			}
-
-			return $this->reflectionProvider->hasClass($ownerClass)
-				? $this->reflectionProvider->getClass($ownerClass)
-				: null;
-		}
-
-		if (!$call instanceof StaticCall || !$call->class instanceof Name) {
-			return null;
-		}
-
-		$name = $call->class->toString();
-		$lower = strtolower($name);
-		if ($lower === 'self' || $lower === 'static' || $lower === 'parent') {
-			// `parent::` needs the owner's parent and `static::` needs the runtime class; neither is
-			// this walk's to decide, and `self::` gains nothing the instance form does not.
-			return null;
-		}
-
-		return $this->reflectionProvider->hasClass($name) ? $this->reflectionProvider->getClass($name) : null;
 	}
 
 	/**

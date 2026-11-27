@@ -582,24 +582,6 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The same question asked of a CLASS and a method name rather than of a reflection the caller
-	 * already holds — what the walk has when it meets a plain statement instead of a tagged node.
-	 * Only occurrences that survived validation count, so an invalid tag stays inert here exactly as
-	 * it is everywhere else, and the rule reporting it is the one thing that happens.
-	 */
-	public function declaresAddsOn(string $className, string $methodName): bool
-	{
-		if (!$this->reflectionProvider->hasClass($className)) {
-			return false;
-		}
-
-		$class = $this->reflectionProvider->getClass($className);
-
-		return $class->hasNativeMethod($methodName)
-			&& $this->addsSpecsForMethod($class->getNativeMethod($methodName)) !== [];
-	}
-
-	/**
 	 * Why each rejected occurrence was rejected. Takes the docblock explicitly so the rule can pass
 	 * the one the DECLARATION carries: an inherited tag is then reported once, where it is written,
 	 * rather than again on every override.

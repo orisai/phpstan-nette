@@ -125,7 +125,7 @@ final class FormReplicatorType extends ObjectType
 		// addSubmit() straight onto the replicator holder - the "addNode" button every Kdyby
 		// replicator template references - is a componentTypes-only own child, and it reaches Yes
 		// through the same ShapePath::hasDefiniteChild() arm every other channel does, gated on the
-		// certainty CompositionState met for it. pathType() below resolves such a name for the
+		// certainty the shape met for it. pathType() below resolves such a name for the
 		// POSITIVE case regardless of the answer here, since core only takes the "always exists"
 		// shortcut when this method itself says Yes.
 		$strings = $offsetType->getConstantStrings();

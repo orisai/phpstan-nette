@@ -34,8 +34,6 @@ final class ConfigReferenceCoverageTest extends BaseTestCase
 		'forms.catalogs',
 		'forms.defaultContainerClass',
 		'forms.enabled',
-		'forms.internals.indexShadowCompare',
-		'forms.internals.tracedShapes',
 		'forms.reportUnannotatedRegistrars',
 		'latte.allowNarrowingOverride',
 		'latte.discovery.enabled',

@@ -3,20 +3,20 @@
 namespace OriPhpstan\Nette\LatteForms;
 
 use Nette\Forms\Form as NetteForm;
-use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
+use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use PHPStan\Analyser\DependencyTracker;
-use PHPStan\Analyser\Scope;
 use PHPStan\Type\ObjectType;
 use function array_keys;
 use function ltrim;
 
 // The join, and the bridge's whole cross-extension read: a template's linked renderer classes come
-// from the Latte discovery store, each (renderer, form component) pair resolves through the Forms
-// index, and the same index answers whether that component is mutated from outside its builder.
-// Three methods on two services, nothing else; both extensions stay unaware of this package.
+// from the Latte discovery store, and each (renderer, form component) pair is the traced form of the
+// component (FormShapes), with what first-party code outside its builder adds folded in. Both
+// extensions stay unaware of this package.
 //
 // An empty formsFor() result means nothing is resolvable - the template is linked to no renderer, no
 // renderer declares the component, or every one of them resolves to something that is not a form.
@@ -34,23 +34,18 @@ final class FormPairing
 
 	private DiscoveryStore $store;
 
-	private IndexShapeResolver $resolver;
+	private FormShapes $shapes;
+
+	private FormShapeCache $cache;
 
 	/** @var array<string, array{array{forms: list<ResolvedForm>, notForm: list<string>, unresolved: bool}, array<string, string>}> */
 	private array $memo = [];
 
-	public function __construct(DiscoveryStore $store, IndexShapeResolver $resolver)
+	public function __construct(DiscoveryStore $store, FormShapes $shapes, FormShapeCache $cache)
 	{
 		$this->store = $store;
-		$this->resolver = $resolver;
-	}
-
-	// The registered-form walk needs a live analysis scope, borrowed the same way ShadowDivergenceRule
-	// borrows one at the aggregate stage. Routed through here so the bridge's whole cross-extension
-	// surface stays on this one class.
-	public function bindScope(Scope $scope): void
-	{
-		$this->resolver->bindScope($scope);
+		$this->shapes = $shapes;
+		$this->cache = $cache;
 	}
 
 	/**
@@ -60,7 +55,7 @@ final class FormPairing
 	 */
 	public function trackDependencies(DependencyTracker $tracker, callable $compute)
 	{
-		return $this->resolver->trackDependencies($tracker, $compute);
+		return $this->cache->trackDependencies($tracker, $compute);
 	}
 
 	/**
@@ -104,17 +99,15 @@ final class FormPairing
 	 */
 	private function resolve(string $templateRelPath, string $formName): array
 	{
-		// IndexShapeResolver memoises resolveMethodParam() but not classComponentShape(), and a rule
-		// asks for the same (template, form) once per reference - the same reason ContainerModel
-		// keeps a classComponentShape memo of its own.
+		// A rule asks for the same (template, form) once per reference.
 		$key = $templateRelPath . "\0" . $formName;
 		if (isset($this->memo[$key])) {
-			$this->resolver->replayDependencies($this->memo[$key][1]);
+			$this->cache->recorder()->replay($this->memo[$key][1]);
 
 			return $this->memo[$key][0];
 		}
 
-		$this->memo[$key] = $this->resolver->captureDependencies(
+		$this->memo[$key] = $this->cache->recorder()->capture(
 			fn (): array => $this->compute($templateRelPath, $formName),
 		);
 
@@ -135,9 +128,7 @@ final class FormPairing
 		$notForm = [];
 		$unresolved = false;
 		foreach (array_keys($classes) as $class) {
-			[$shape, $traced] = ScriptUnit::is($class)
-				? [null, false]
-				: $this->resolver->pairedComponentShape($class, $formName);
+			$shape = ScriptUnit::is($class) ? null : $this->componentShape($class, $formName);
 			if ($shape === null) {
 				$unresolved = true;
 
@@ -157,26 +148,27 @@ final class FormPairing
 				continue;
 			}
 
-			$forms[] = new ResolvedForm(
-				$class,
-				$formName,
-				$shape,
-				fn (?string $ownerClass, string $componentName): bool
-					=> !$traced && $this->resolver->componentMayBeMutatedExternally($ownerClass, $componentName),
-			);
+			$forms[] = new ResolvedForm($class, $formName, $shape);
 		}
 
 		return ['forms' => $forms, 'notForm' => $notForm, 'unresolved' => $unresolved];
+	}
+
+	private function componentShape(string $class, string $formName): ?FormShape
+	{
+		$answer = $this->shapes->shapeOf($class, $formName);
+		$this->cache->recorder()->replay($answer->getDependencies());
+
+		return $answer->getShape();
 	}
 
 	// {form X} and {formContext X} both hand the component to vendor's renderFormBegin(Form $form),
 	// so a resolvable component that is a plain container (or any other component) is not what the
 	// macro addresses and contributes nothing.
 	//
-	// NOT_FORM needs a definite NO, never merely "not yes". IndexShapeResolver falls back to the
-	// builder's DECLARED return class, which its own note calls "equal or wider than the store's
-	// runtime class", so a component typed Nette\Forms\Container may hand back a real Form at runtime
-	// - and PHPStan answers MAYBE for exactly that pair, which is not evidence of anything. A class
+	// NOT_FORM needs a definite NO, never merely "not yes": a component typed Nette\Forms\Container may
+	// hand back a real Form at runtime - and PHPStan answers MAYBE for exactly that pair, which is not
+	// evidence of anything. A class
 	// name the reflector cannot place answers maybe too, and lands on UNRESOLVED for the same reason.
 
 	/**
