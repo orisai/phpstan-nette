@@ -525,8 +525,8 @@ return array (
   ),
   'Unit/Forms/Inference/Fixtures/Type/OpaqueSlotOffset.php:57:local$form:opaqueSlotAssignedFromOutsideResolvesToo' => 
   array (
-    0 => 'unclassified: flags-omission,open-old,type',
-    1 => 'open-old:unresolved_origin ; a:type:BaseControl/happens-> ; c:flags:Ronever->onever',
+    0 => 'unclassified: flags-omission,open-old',
+    1 => 'open-old:unresolved_origin ; c:flags:Ronever->onever',
   ),
   'Unit/Forms/Inference/Fixtures/Type/OpaqueSlotOffset.php:70:local$form:aNameNoChannelHoldsIsUnaffected' => 
   array (

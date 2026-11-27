@@ -736,6 +736,11 @@ first, a cold and a warm run on a generated application. Its items and their sta
       `applyNullable()` narrowed the value to `non-empty-string|null`, the written strings are intersected with
       `non-empty-string`, `''` dropping out; TextBase::getValue() maps `''` to null). A nullable hidden field's value
       stays `string|null` (`applyNullable()` does not narrow it), so its written strings stay as written.
+    - T3 (b), `OpaqueSlotOffset:65` — fixed: an object of unknown origin written under a literal name in first-party
+      code (`$form['a'] = $external`) keeps the class PHPStan declares for it as the floor of the child
+      (`FormsTraceHooks::declaredChild()`, `FieldRecord::withDeclaredClass()`, joined only where equal;
+      `FormShapeProjection::declaredClassOf()`). Moved: `MatrixAssert` `ExplicitAdd:54` (a `FormContainer` parameter
+      written to `a` is an open `FormContainer{...}` instead of `*mixed*`). Not done for `addComponent($x, 'a')`.
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
