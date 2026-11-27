@@ -270,7 +270,18 @@ The allowed directions and the rules pinning them are in the [architecture overv
       `unused()` that only a DI `setup` calls, becomes a certain "does not exist": the trace of the class sees no caller
       of `unused()`, the instance judgement does (the DI-configured callers). Folding needs both: the adder site carried
       per maybe-name through the shape (a new shape field threaded everywhere, forms.md) and the DI-configured callers
-      in the trace;
+      in the trace. Re-examined 2026-11-27, still not done, now a decision for the owner: carrying the adder text in
+      the stored shape is not enough. `FormInstanceExistenceSpawnTest`'s second assertion (only `ReaderPresenter.php`
+      analysed) pins `dead` as possibly missing ("ReaderPresenter::unused() adds it"), because a partial run judges per
+      class (ruling (a) of the instance round). The first assertion (every file) pins it as certainly missing. A traced
+      answer is one value per question in the shape store, valid whatever set of files a run analyses (cold = warm), so
+      it cannot depend on that set. The proposal that keeps every pinned text: the fold marks each name it adds only from
+      outside the builder (one flag per slot, container and replicator entry, through `FormShape`'s joins,
+      `TypeCanonicalizer` and the store format), `getValues()` and Latte read the name as possibly there, and an
+      existence read of a marked name is left pending for the instance judgement as an absent name of an open shape is
+      today, so its tips and its per-run certainty stay the instance judgement's. DI-called methods (`ConfiguredCalls`)
+      would then stay outside the trace. Cost: the new shape field and a pending path for present-but-marked names in
+      `FormShapeUnknownAccessRule`;
     - cost — profiled 2026-11-27 (single process, per-method wall clock in `TracedFormShapes`, the generator of the
       last round, 150 controls): of 50 s, the outside sites took 8.3 s, each signal method (`handleAdd()`) traced from
       scratch and so building the form a second time through its lazy `$this['form']`; the stored callbacks fired 0.3
@@ -280,7 +291,25 @@ The allowed directions and the rules pinning them are in the [architecture overv
       13.0 s wall, user 64.5–66.0 → 52.9–53.5 s, peak 323 MB both; warm 2.56 → 2.55 s; the same findings. Against the
       round before 8g (12.2–12.5 s, user 50 s) the rest is G-1's tracing of every read and the handler forms;
   - 8h: per-field presence as a neutral core facility (below, under Tracing);
-  - 8i: delete the old engine. Measured 2026-11-26 for the decision: tracing every form read against today's "only where
+  - 8i: delete the old engine. Not deletable yet (2026-11-27). The parity is down to 0 "traced less precise" sites and
+    1 deliberate unknown site, but the parity measures only builders and first-parameter handlers. These reads are
+    answered by the old engine alone, and the trace does not answer them:
+    - the in-file walk of a local form (`FormAccessExpressionTypeResolver` + `FormFileIndex` + `FormShapeAnalyzer`; reads
+      inside the method building the form, `ExistenceCheck` EC-21–24, `AliasedFormOpen`);
+    - `ComponentAccessTypeResolver` (`ComponentClassResolver`);
+    - `HandlerParamFormTypeResolver` (the class only);
+    - `ButtonFormTypeResolver`'s button-handler form (`bf:`);
+    - property roots `$this->form` (`prop:`), top-level scripts (`file:`), factory methods (`fm:`) and vendor
+      `createComponent` methods (`vm:`) in `ContainerModel`;
+    - the Latte pairing's `componentMayBeMutatedExternally()`, which reads the index directly.
+
+    Each needs a traced answer, or its sites classified, before the deletion. The 37 "indexed" parity sites would
+    change on deletion: 25 "both open" (mostly an empty open indexed shape against no traced form, which types
+    `getValues()` as a bare `ArrayHash` instead of `ArrayHash{...<mixed>}`, and handler forms the trace opens for an
+    unfollowed call where the old engine closes them: `HandlerContextExistence` ×3, `ValuesPropertyIsGetValues` ×2,
+    `MTraitFactoryAsAlias`), 7 "old wrong", 7 "traced more precise but kept" (scope flags, omissions, removals). The
+    old engine is about 15.4k lines only it uses, plus about 2.05k kept alive by static helpers. The round's report
+    lists the classes, entry points, stores and tests. Measured 2026-11-26 for the decision: tracing every form read against today's "only where
     the indexed shape is open or missing", on a generated application of 200 controls (each a builder with a
     conditional field, a container and a private helper adding in both branches, a generated factory's form, a static
     factory's form, a form with a dynamic method name, a trait builder; handlers reading them; 16 processes, 32 CPUs,
