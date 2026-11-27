@@ -27,6 +27,8 @@ Architecture, invariants, cache design, test layout and known limitations, for s
 - [testing.md](testing.md) – fixtures, shape snapshots, traps of PHPStan's test harnesses, coverage of the spawned
   analyses, the coding standard
 - [performance.md](performance.md) – measuring and profiling without fooling yourself, debugging a segfault
+- [profile-2026-11-27.md](profile-2026-11-27.md) – where the time of a first, cold and warm run goes on a generated
+  application, and the ranked avoidable work
 - [gates.md](gates.md) – `make gates`: every CI check run on the committed code and recorded per tree, for a reviewer
 - [follow-ups.md](follow-ups.md) – known open work and accepted residuals
 

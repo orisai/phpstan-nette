@@ -22,6 +22,18 @@ The allowed directions and the rules pinning them are in the [architecture overv
   names an area class; contributing the schema per area means splitting the `NetteConfig` type the checks and
   `TestGuard` read.
 
+## Profile of 2026-11-27
+
+The [profile of 2026-11-27](profile-2026-11-27.md) (scripts in `tools/profiling/`) ranks the avoidable work of a
+first, a cold and a warm run on a generated application. Its items and their state:
+
+- the two Latte rule decorators around every rule (its cheap fix 1);
+- component-tree answers persisted (3i);
+- tested models of the Kdyby replicator's attach chain and the nette/forms control constructors (4b);
+- deleting the old forms engine (8i under Forms);
+- a per-process memo of traced bodies, one trace per owner, persisting below the answer, the two-step parallel build
+  and the warm coordinator (its proposals 1, 2, 3ii, 3iii, 5, and its open questions for the owner): not started.
+
 ## Forms
 
 - **`setDefaults()`/`setValues()` read back as written** (F10, open, needs a decision): only a `setDefaultValue()`/

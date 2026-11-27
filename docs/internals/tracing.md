@@ -947,6 +947,9 @@ classes; `Fleet`, 70) the source was asked 242 times and answered one handler; n
 
 ## Cost
 
+The share of each trace in a whole analysis of an application (first run, cold, warm) and what recurs: [the profile
+of 2026-11-27](profile-2026-11-27.md). Below, the cost of single steps on the fixtures.
+
 Measured on the library's fixture corpus (`tests/Unit/Latte/Bridge/Fixtures/App`, 159 classes, and the generated
 `Fleet`, 70 classes): a fresh `RenderFactsAssembler` computing every class's facts, PHP 8.4, no Xdebug, 10 passes, mean per
 pass. Before the render contexts: 112 ms and 45 ms; with them: 146 ms and 53 ms — parsing stays the largest share

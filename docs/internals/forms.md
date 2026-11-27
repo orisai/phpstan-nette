@@ -2356,7 +2356,8 @@ traces each answer once (the coordinator before the fork, for template values ty
 workers read what it wrote): 10.14 s before 8e, 10.92 s first, 10.23 s now. Counted on every run:
 `TracedShapeCostTest` (each read path asks the trace once per process; a second analysis with the stores kept and the
 result cache gone computes no answer) and `SubclassUniverseTest` (an abstract owner's subclass set reflects only the
-declared classes that may derive from it).
+declared classes that may derive from it). Where the time of a first, cold and warm run goes on an application:
+[the profile of 2026-11-27](profile-2026-11-27.md).
 
 **Abstract owners, the cost** (round of 2026-11-27, regressed and fixed the same day). An abstract owner's answer is
 the join of its concrete subclasses' and depends on the subclass set, a value PHPStan computes again on every warm run
