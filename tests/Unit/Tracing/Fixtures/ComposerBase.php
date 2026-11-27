@@ -247,6 +247,37 @@ abstract class ComposerBase
 		};
 	}
 
+	public function invokedParameter(): void
+	{
+		$this->runNow(static function (): void {
+			mark('ranNow');
+		});
+		$this->runMaybe(static function (): void {
+			mark('ranMaybe');
+		});
+	}
+
+	/**
+	 * @param callable(): void $callback
+	 */
+	private function runNow(callable $callback): void
+	{
+		$callback();
+	}
+
+	/**
+	 * @param callable(): void $callback
+	 */
+	private function runMaybe(callable $callback): void
+	{
+		if ($this->flag) {
+			$callback = static function (): void {
+			};
+		}
+
+		$callback();
+	}
+
 	public function callSiteAllocations(): void
 	{
 		$first = $this->product();

@@ -23,25 +23,10 @@ return array (
     0 => 'old wrong: the builder hands its container `y` to fill(), which reads `p`, a name `y` never holds: the read throws on every path, so creating the component always fails and the trace has no form, where the old engine gives the shape as if the builder returned',
     1 => 'new-none',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:32:builder:createComponentImmediate' => 
-  array (
-    0 => 'traced less precise: a callback runs as an arm the path may skip',
-    1 => 'viaImmediate:presence:happens->maybe',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:43:builder:createComponentLater' => 
   array (
     0 => 'traced less precise: a callback proven to run later is a maybe arm of the trace, the builder\'s shape leaves it out (8g)',
     1 => 'name-new-only:viaLater',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MCallbackTimingKeepsFormsSeparate.php:22:builder:createComponentA' => 
-  array (
-    0 => 'traced less precise: a callback runs as an arm the path may skip',
-    1 => 'aViaCallback:presence:happens->maybe',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MCallbackTimingKeepsFormsSeparate.php:32:builder:createComponentB' => 
-  array (
-    0 => 'traced less precise: a callback runs as an arm the path may skip',
-    1 => 'bViaCallback:presence:happens->maybe',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MDestructureListReadOnlyStaysClosed.php:12:builder:createComponentForm' => 
   array (

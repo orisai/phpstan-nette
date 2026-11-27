@@ -190,6 +190,11 @@ final class ComposerTest extends PHPStanTestCase
 		self::assertSame(['undeclared:made' => 'always'], $this->marks('undeclared'));
 	}
 
+	public function testACallableParameterTheBodyNeverWritesRunsCertainlyWhereItIsInvoked(): void
+	{
+		self::assertSame(['ranMaybe' => 'maybe', 'ranNow' => 'always'], $this->marks('invokedParameter'));
+	}
+
 	public function testAClosureTheDriverRunsHasItsParametersBoundByPosition(): void
 	{
 		self::assertSame(['first:' => 'always', 'second:bound' => 'always'], $this->marks('boundClosure'));
