@@ -318,6 +318,21 @@ return array (
     0 => 'possible where the trace does not know: a local a first-party method returns holds a form open for names a loop adds, an unguarded literal name possibly missing',
     1 => '+ Form component \'user\' may not exist.',
   ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:68' => 
+  array (
+    0 => 'correct code no longer reported: the trace reads the name a hand-over or an element write outside the builder adds',
+    1 => '- Call to an undefined method Nette\\ComponentModel\\IComponent::getValue().',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:69' => 
+  array (
+    0 => 'correct code no longer reported: the trace reads the name a hand-over or an element write outside the builder adds',
+    1 => '- Call to an undefined method Nette\\ComponentModel\\IComponent::getValue().',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:93' => 
+  array (
+    0 => 'correct code no longer reported: the trace reads the name a hand-over or an element write outside the builder adds',
+    1 => '- Call to an undefined method Nette\\ComponentModel\\IComponent::getValue().',
+  ),
   'finding Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:54' => 
   array (
     0 => 'correct code no longer reported: a row read by an index is the container the row factory the trace runs with its owner fills',
@@ -822,6 +837,26 @@ return array (
   array (
     0 => 'narrower: a container a factory creates, written by offset',
     1 => 'array{own: string, phone: array{number: string, ...<string, mixed>}, card: array{number: string}} -> array{own: string, phone: array{number: string}, card: array{number: string}}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:62:offset:1226-1249' => 
+  array (
+    0 => 'narrower: the trace reads the name a hand-over or an element write outside the builder adds',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:68:offset:1419-1441' => 
+  array (
+    0 => 'narrower: the trace reads the name a hand-over or an element write outside the builder adds',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:69:offset:1458-1481' => 
+  array (
+    0 => 'narrower: the trace reads the name a hand-over or an element write outside the builder adds',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:93:offset:2018-2051' => 
+  array (
+    0 => 'narrower: the trace reads the name a hand-over or an element write outside the builder adds',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:31:getvalues:1126-1151' => 
   array (

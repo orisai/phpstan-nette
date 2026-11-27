@@ -58,6 +58,11 @@ return array (
     0 => 'traced does not know: a child added from outside the builder or through code the trace does not read',
     1 => 'open-old:callback_timing ; name-old-only:viaButton',
   ),
+  'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:109:path$control-form:-' => 
+  array (
+    0 => 'old wrong: a `@form-adds` body\'s `setNullable()` runs (the old engine takes the tag alone), and the protection\'s token is an omitted control',
+    1 => '_token_:slot-kind ; _token_:type:CsrfProtection/happens-> ; nick:value:string->non-empty-string|null ; nick:validated:string->non-empty-string|null ; nick:flags:onever->Nonever ; note:value:string->non-empty-string|null ; note:validated:string->non-empty-string|null ; note:flags:onever->Nonever ; one:value:string->non-empty-string|null ; one:validated:string->non-empty-string|null ; one:flags:onever->Nonever',
+  ),
   'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:67:builder:createComponentForm' => 
   array (
     0 => 'old wrong: a `@form-adds` body\'s `setNullable()` runs (the old engine takes the tag alone), and the trace reads the names the abstract hook adds in the concrete subclass',
@@ -216,7 +221,7 @@ return array (
   'Unit/Forms/Component/Fixtures/DumpType/UndecidableStaysIComponent.php:34:handler#0:fill' => 
   array (
     0 => 'traced more precise: the trace follows what the old engine opens for',
-    1 => 'class:Form->',
+    1 => 'class:Form-> ; open-old:external_mutation_unmodelled',
   ),
   'Unit/Forms/Inference/Fixtures/DynamicForm.php:228:local$form:processBuilt' => 
   array (

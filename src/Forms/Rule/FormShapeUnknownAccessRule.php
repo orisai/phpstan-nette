@@ -374,6 +374,12 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		$slots = $shape->getSlots();
 		// A read inside a try catching what a missing component throws handles a possibly missing one.
 		$caught = !$isValues && ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
+		if (!$isValues && $instance !== null && $shape->isOutside($name)) {
+			$this->pend($instance, $name, $node, $caught, $scope, Certainty::MAYBE);
+
+			return [];
+		}
+
 		if (
 			!$isValues
 			&& self::presence($shape, $name) === Certainty::MAYBE
@@ -439,6 +445,10 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			$this->pend($instance, $name, $node, $caught, $scope);
 
 			return [];
+		}
+
+		if ($instance === null && $shape->getOutsideNames() !== []) {
+			$shape = $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED);
 		}
 
 		if ($shape->getUnknown()->hasUnknown() || $shape->getUnknown()->hasNameUnknown()) {
@@ -619,7 +629,8 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	}
 
 	// A shape open only because code outside the method building it mutates the form in a way the shape's fold cannot
-	// read: the adds of first-party code to the instance decide, at the end of the run. A closed shape keeps its answer.
+	// read, or holding names only such code adds: the adds of first-party code to the instance decide, at the end of the
+	// run. A closed shape keeps its answer.
 	private static function openOnlyOutside(FormShape $shape): bool
 	{
 		$reasons = array_merge($shape->getUnknown()->getReasons(), $shape->getUnknown()->getNameReasons());
@@ -629,13 +640,21 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			}
 		}
 
-		return $reasons !== [];
+		return $reasons !== [] || $shape->getOutsideNames() !== [];
 	}
 
 	/**
 	 * @param non-empty-list<array{string, string, non-empty-list<string>, bool}> $instances
+	 * @param Certainty::* $closed
 	 */
-	private function pend(array $instances, string $name, Expr $node, bool $caught, Scope $scope): void
+	private function pend(
+		array $instances,
+		string $name,
+		Expr $node,
+		bool $caught,
+		Scope $scope,
+		string $closed = Certainty::NEVER
+	): void
 	{
 		if (!$scope instanceof CollectedDataEmitter) {
 			return;
@@ -648,7 +667,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 				$this->existence->profile($class, $scope);
 			}
 
-			$partial = [Certainty::MAYBE, [], Certainty::NEVER, false, $owner, $path . '-' . $name, $classes];
+			$partial = [Certainty::MAYBE, [], $closed, false, $owner, $path . '-' . $name, $classes];
 			if ($created) {
 				$partial[7] = true;
 			}

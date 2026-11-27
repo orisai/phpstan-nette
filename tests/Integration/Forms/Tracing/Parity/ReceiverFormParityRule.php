@@ -22,7 +22,6 @@ use function array_slice;
 use function array_unshift;
 use function count;
 use function implode;
-use function is_a;
 use function str_replace;
 use function ucfirst;
 
@@ -179,7 +178,7 @@ final class ReceiverFormParityRule implements Rule
 	 */
 	private function line(string $kind, ?FormShape $old, ?FormShape $new, int $line): array
 	{
-		if (!self::isForm($old) && !self::isForm($new)) {
+		if (!$this->isForm($old) && !$this->isForm($new)) {
 			return [];
 		}
 
@@ -195,11 +194,13 @@ final class ReceiverFormParityRule implements Rule
 		];
 	}
 
-	private static function isForm(?FormShape $shape): bool
+	private function isForm(?FormShape $shape): bool
 	{
 		$class = $shape === null ? null : $shape->getClassName();
 
-		return $class !== null && is_a($class, Container::class, true);
+		return $class !== null
+			&& $this->reflectionProvider->hasClass($class)
+			&& $this->reflectionProvider->getClass($class)->is(Container::class);
 	}
 
 	private static function described(?FormShape $shape): string

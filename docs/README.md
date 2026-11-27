@@ -724,8 +724,10 @@ it reachable another way. A run of some files only judges per class and reports 
 
 Forms read through `$this['form']`, a handler a `createComponent*()` factory registers or `{input x}` in `{form form}`
 are judged the same way where their shape is open only because code outside the builder adds to them in a way the
-shape cannot read: a name nothing may add to that form is certain, otherwise possible with the code that may add it
-named in the tip.
+shape cannot read, or where such code adds by handing the form to a helper (`$this->fill($this['form'])`) or by
+writing an element (`$this['form']['x'] = $control`) in a signal handler or another method: a name nothing may add to
+that form is certain, otherwise possible with the code that may add it named in the tip. The values of such a form
+(`getValues()`) may hold any further key.
 
 ## Custom code support
 

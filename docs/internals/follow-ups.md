@@ -845,6 +845,108 @@ first, a cold and a warm run on a generated application. Its items and their sta
       `MBareOwnerReceivers`'s five certain "does not exist" entered `CertainMissingComponentGuardTest` (true at
       runtime: the final classes' forms lack the name).
 
+    - N3, D1 — done, by a set on the shape rather than a flag per entry: `FormShape::getOutsideNames()` lists the
+      names of that shape (each nested container its own) that only code outside the builder adds by handing the
+      form over (`$this->fill($this['form'])`) or writing an element (`$this['form']['written'] = …`); threaded through
+      the constructor, every copy, `merge()` and `joinBranch()` (a name stays marked where each side marks it or lacks
+      it), `withLaterAdds($later, $outside)` (marks what it adds, recursively), `TypeCanonicalizer::canonicalizeShape()`
+      and `ShapePrecision::withPossiblyAdded()` (the trace's marks of the maybe-names it adds to a closed indexed
+      shape); stored with the shape (`TracedFormShapes::FORMAT_VERSION` 19). `withOutsideAdds()` traces the hand-over
+      and element-write sites as it traces the direct adds (each method an arm), joins their names apart and folds them
+      marked; the shape stays open for `EXTERNAL_MUTATION_UNMODELLED` as before (the safety net `MOutsideAddsArms`
+      pins the values open, and the instance judgement keys on that reason). Readers: the values projection
+      (`FormValuesProjector::projectObject()`/`projectArray()`) reads the shape without its marked names, open
+      (`FormShape::withoutOutsideNames()`): a marked name is possibly there as any unknown key, so `getValues()` is
+      what it was where the old engine opened, and open where a closed indexed shape lacked the name; Latte finds a
+      marked name present (it left an absent name of such a shape unreported before); `FormShapeUnknownAccessRule`
+      sends a read of a marked name, and of a name a shape with marked names lacks, to the instance judgement
+      (pending; a marked name with no adder the judgement finds reads "The form holds it on some paths only"), and a
+      read with no known instance reads such a shape as open for `EXTERNAL_MUTATION_UNMODELLED`. Acceptance:
+      `FormInstanceExistenceSpawnTest` unchanged; `MOutsideAddsArms`, `MExternalMutationUnreadableOpens`,
+      `HelperParamOwnAdds` unchanged. What it changes, found by the fixture in the consumer's shape
+      (`MOutsideHandedNamesPossible`: a factory service in a private property of an abstract base, a hook in the
+      concrete subclass, a signal handler handing `$this['form']` to a private method and one writing an element, a
+      presenter reading `$this['control']['form']`): before, both engines answered the subclass's form closed (the
+      old engine's closed answer won, the trace's open one only lent its maybe-names, and it had none), so
+      `$this['form']['filled']` and `['written']` were certainly missing although the signal handlers add them, and
+      `getValues()` was closed; now the marked names reach the selected answer, the reads go to the instance
+      judgement and the values are open.
+
+    - N4, the in-file gate — not done (the round's budget went to N1–N3 and the brief). What consults the gate today,
+      exactly: `FormAccessExpressionTypeResolver::getType()`/`getTypeUntracked()` return null for a file in which
+      `FormFileIndex::hasAnyTrackedForm()` finds no function with a local assigned exactly once a `new` of a container
+      class (`IntraProceduralFormGate::trackedVariables()`), so in such a file no local, method call or offset read
+      is typed by this resolver at all (a builder whose form comes from a call, `$form =
+      $this->formFactory->createForm()`, in a file with no `new Form()` local: its `$form['x']` and `$form->getValues()`
+      are answered by `ContainerModel` and phpstan-nette instead); in a file that has one, `variableType()` asks
+      `trackedVariable()` first and only an untracked local goes to `tracedOnly()`, which needs the method node from
+      `FormFileIndex::enclosingFunctionLike()` (the old engine's parse). Nothing else reads the gate
+      (`ContainerModel` only mentions it). Replacing it needs (a) a prefilter that is not the old engine's and costs
+      nothing on files without forms — the candidates: PHPStan's type of the variable (`$scope->getType($expr)` is a
+      `Nette\Forms\Container`, already the test of `tracedOnly()`), asked on every variable read of every file, or a
+      per-file syntactic one the trace owns (the file mentions a container class or an `add*()` call); (b) the method
+      node from the trace's own summaries (`MethodSummaries::methodNode()`) instead of `enclosingFunctionLike()`; (c)
+      `tracedOnly()` as the only path, which then answers every local the trace holds a created form in (8l B3 made
+      it answer rebound locals too). Its cost is what the profile has to decide: today every file of the consumer
+      without a tracked local skips the resolver on its first line. After it, the gate is needed by nothing.
+
+    - Deletion brief (2026-11-27, fifth round), final.
+      What goes, in this order (each step a commit that keeps every suite green):
+      1. The switch and the selection: `ShapeSelection` returns the traced answer on every path (`component()`,
+         `paired()`, `factory()`, `own()`, `property()`, `handler()`, `handlerClass()`, `button()`, `local()`,
+         `tracedLocal()`, `script()`; `select()`, `atRead()`, `withPossiblyAdded()`, `closed()` go), the switch
+         `forms.internals.tracedShapes` (config/forms.neon, `Configuration` schema), `ShapePrecision` (kept only if a
+         consumer outside the selection still compares; today none). The expectations moving at that step are the
+         oracle's sites below (each listed with its class) and the five key-order sites (no type change).
+      2. The readers' old arms, each now dead code once the selection returns the trace: `IndexShapeResolver`
+         (`registeredFormShapeFor()`, `compute()`, `classComponentShape()`'s indexed half, `classPropertyFormShape()`,
+         `computePropertyShape()`, `mentionMutates()`, `locatedMethods()`, `resolveButtonHandlerForm()`'s sites,
+         `resolveMethodParamClass()`'s sites, `componentMayBeMutatedExternally()`, `pairedComponentShape()`'s indexed
+         half); `ContainerModel`'s `plainFileShape()`, `shapePlainFileVar()`, `factoryMethodShape()`'s
+         `shapeVendorMethod()` arm, `classPropertyShape()`'s old arm, `vendorCreateComponentShape()`,
+         `vendorShapeByReceiver()`, `vendorMethodFormShape()`, `vendorParentCallbackShape()` (the trace's
+         `classComponentShape()` answer reaches every one of their reads; checked for `vm:` this round by switching it
+         off), `localVariableShape()`, `paramShapeForVariable()`, `eventCallbackFormParamShape()`,
+         `closureUseShapeForVariable()`, `aliasRootChain()`; `ComponentClassResolver::compute()`/`computeOwn()` (the
+         selection answers alone); `FormAccessExpressionTypeResolver`'s in-file branch (`variableType()` keeps
+         `tracedOnly()`); `ConstructorFormShapeResolver`.
+      3. The old engine: `Forms\Analyzer\*` (12 files, 8.2k lines: `FormShapeAnalyzer`, `CompositionState`,
+         `CalleeShapeResolver`, …; `HandlerEnds` stays, the trace uses it), `Forms\Graph\NodeContributionSummaryFactory`,
+         `NodeContributionSummary`, `TaggedNode`, `StructuralContext`, `VariableBindingCounter`, `VariableEscapeDetector`,
+         `MethodChainSpine`, `FirstClassCallableDetector`, `RegisteringMethodName`, `NodeId` (`PropertyFormAccess`
+         stays: `computeProperty()` uses it), `Forms\Inference\FormFileIndex`, `IntraProceduralFormGate`,
+         `EnclosingFunctionLikeLocator` where only the old walk uses it, `Forms\Index\RegistrationIndex`'s shape facts
+         (handler, pass-through and registration facts; its component-mutation sites stay for `withOutsideAdds()` and
+         the instance judgement), the `FormShapeCache` keys `prop:`/`file:`/`fm:`/`vm:`/`mp:`/`ctor:`/`bf:` and their
+         `InterproceduralShapeKey` constructors (`forClassProperty()`, `forPlainFile()`, `forFactoryMethod()`,
+         `forVendorMethod()`, `forMethodParam()`, `forButtonHandlerForm()`, `forConstructor()`; `forClassComponent()`
+         stays as the traced answer's demand-side key or goes with `classComponentShape()`'s memo), the services wiring
+         them in config/forms.neon (`indexShapeResolver`, `registrationIndex`'s shape part, the analyzer stack).
+      4. The tests: `FormShapeParityTest` with `FormShapeParityRule`, `RootFormParityRule`, `OwnChildParityRule`,
+         `LocalFormParityRule`, `ReceiverFormParityRule`, `ParityShapes`, `Parity/differences.php`, `parity.neon`;
+         `FormReadNarrowingTest`'s off run (`narrowing-off.neon`) and its `differences.php` (the guard of names added
+         earlier stays, run on the trace alone); `tests/Unit/Forms/Index/shadow-compare*.neon` and their tests;
+         `FactoryServiceFormsSpawnTest`'s off run (`OLD_ENGINE_ONLY`); the inference rule tests on `phpstan-test.neon`
+         that pin the old engine with tracing off (`InferenceExistenceCheckRuleTest`, `InferenceAliasedFormRuleTest`,
+         …) move to the traced expectations (`InferenceTracedLocalFormRuleTest` shows them).
+      Order that keeps every commit green: (1) flip the selection to the trace and update the expectations the oracle
+      names (one commit, the fixtures and `CertainMissingComponentGuardTest`'s entries move only where the oracle says);
+      (2) remove the switch and the tests pinning the old engine with tracing off, moving their fixtures to the traced
+      expectations; (3) delete the readers' old arms (each dead after (1)), the parity and narrowing comparisons with
+      them; (4) delete the old engine's classes, services and store keys, bump `FormShapeCache`'s format (the keys
+      go) and `FormsCodeVersion` rotates by itself; (5) the docs (forms.md's old-engine chapters, follow-ups 8i–8n
+      folded into one record). Each step runs `make gates SET=local`.
+      What changes for a user at the deletion: the oracle's sites below, by class — none where a finding appears that
+      is false at runtime; the values of a `@form-adds` body's `setNullable()` become nullable; the key order of five
+      values shapes; the reads the old engine typed through the class of the enclosing component for a receiver that
+      is not `$this` are gone already (N2). Removed configuration: `forms.internals.tracedShapes` (internal).
+      Expected cost effect: the profile of 2026-11-27 attributed 8–10 % of every non-warm run to the old engine (its
+      in-file walk, the indexed shapes the selection compares against, the registration index's shape facts); a
+      warm run reads the persisted answers either way, so the warm run should not move, the first and cold runs
+      should lose up to that share, minus what the trace then answers alone that the old engine's memo had covered
+      (the reads of locals in files without a tracked form, N4, are the one place the trace would do work it does not
+      do today).
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {

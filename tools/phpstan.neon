@@ -64,6 +64,7 @@ parameters:
 			identifier: classConstant.deprecatedClass
 			message: '#^(Access to constant on|Fetching class constant class of) deprecated class Nette\\Forms\\Controls\\CsrfProtection:#'
 			paths:
+				- ../src/Forms/Tracing/FormsTraceHooks.php
 				- ../tests/Unit/Forms/CatalogTest.php
 				- ../tests/Unit/LatteForms/MacroSuitabilityTest.php
 			reportUnmatched: false

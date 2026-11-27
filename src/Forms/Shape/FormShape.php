@@ -46,6 +46,9 @@ final class FormShape
 
 	private ?string $mappedType;
 
+	/** @var array<string, true> */
+	private array $outside;
+
 	/**
 	 * @param array<string, ComponentSlot> $slots
 	 * @param array<string, FormShape> $containers
@@ -55,6 +58,7 @@ final class FormShape
 	 * @param array<string, string> $replicatorPresence
 	 * @param array<string, string> $componentTypes
 	 * @param array<string, string> $componentTypePresence
+	 * @param array<string, true> $outside
 	 */
 	public function __construct(
 		?string $className,
@@ -67,7 +71,8 @@ final class FormShape
 		array $replicatorPresence = [],
 		array $componentTypes = [],
 		array $componentTypePresence = [],
-		?string $mappedType = null
+		?string $mappedType = null,
+		array $outside = []
 	)
 	{
 		// Producers spell the same class both ways (FormShape::empty('\\' . $fqcn) beside
@@ -87,6 +92,7 @@ final class FormShape
 		$this->componentTypes = $componentTypes;
 		$this->componentTypePresence = $componentTypePresence;
 		$this->mappedType = $mappedType;
+		$this->outside = $outside;
 	}
 
 	public static function empty(?string $className = null): self
@@ -193,6 +199,53 @@ final class FormShape
 	 * or null for the default ArrayHash/array crate. For a replicator's inner shape
 	 * this is the per-item DTO each replica is mapped to.
 	 */
+	// The names only code outside the builder adds, by handing the form over or writing an element
+	// (`$this->fill($this['form'])`, `$this['form']['x'] = ...`): possibly there, and the instance judgement decides
+	// whether a read of one may fail.
+
+	/**
+	 * @return array<string, true>
+	 */
+	public function getOutsideNames(): array
+	{
+		return $this->outside;
+	}
+
+	public function isOutside(string $name): bool
+	{
+		return isset($this->outside[$name]);
+	}
+
+	// The shape without the names only code outside the builder adds, open for that code: what the values of the form
+	// are known to hold.
+	public function withoutOutsideNames(): self
+	{
+		$containers = [];
+		foreach (array_diff_key($this->containers, $this->outside) as $name => $container) {
+			$containers[$name] = $container->withoutOutsideNames();
+		}
+
+		if ($this->outside === [] && $containers === $this->containers) {
+			return $this;
+		}
+
+		$shape = new self(
+			$this->className,
+			array_diff_key($this->slots, $this->outside),
+			$containers,
+			array_diff_key($this->replicators, $this->outside),
+			$this->unknown,
+			$this->originNodeIds,
+			array_diff_key($this->containerPresence, $this->outside),
+			array_diff_key($this->replicatorPresence, $this->outside),
+			array_diff_key($this->componentTypes, $this->outside),
+			array_diff_key($this->componentTypePresence, $this->outside),
+			$this->mappedType,
+		);
+
+		return $this->outside === [] ? $shape : $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED);
+	}
+
 	public function getMappedType(): ?string
 	{
 		return $this->mappedType;
@@ -225,6 +278,7 @@ final class FormShape
 			$this->componentTypes,
 			$this->componentTypePresence,
 			$mappedType,
+			$this->outside,
 		);
 	}
 
@@ -265,6 +319,7 @@ final class FormShape
 			$this->componentTypes,
 			$this->componentTypePresence,
 			$this->mappedType,
+			$this->outside,
 		);
 	}
 
@@ -282,6 +337,7 @@ final class FormShape
 			$this->componentTypes,
 			$this->componentTypePresence,
 			$this->mappedType,
+			$this->outside,
 		);
 	}
 
@@ -302,6 +358,7 @@ final class FormShape
 			$this->componentTypes,
 			$this->componentTypePresence,
 			$this->mappedType,
+			$this->outside,
 		);
 	}
 
@@ -319,6 +376,7 @@ final class FormShape
 			$this->componentTypes,
 			$this->componentTypePresence,
 			$this->mappedType,
+			$this->outside,
 		);
 	}
 
@@ -336,6 +394,7 @@ final class FormShape
 			$this->componentTypes,
 			$this->componentTypePresence,
 			$this->mappedType,
+			$this->outside,
 		);
 	}
 
@@ -353,6 +412,7 @@ final class FormShape
 			$this->componentTypes,
 			$this->componentTypePresence,
 			$this->mappedType,
+			$this->outside,
 		);
 	}
 
@@ -419,6 +479,7 @@ final class FormShape
 			$componentTypes,
 			$componentTypePresence,
 			$this->mappedType ?? $other->mappedType,
+			$this->joinOutside($other),
 		);
 	}
 
@@ -427,7 +488,7 @@ final class FormShape
 	 * may be added to it before the method returns. What this shape holds keeps its presence, flags and types, a
 	 * container both hold is widened likewise, and the reasons $later is open for are added.
 	 */
-	public function withLaterAdds(self $later): self
+	public function withLaterAdds(self $later, bool $outside = false): self
 	{
 		$held = $this->slots + $this->containers + $this->replicators + $this->componentTypes;
 		$added = new self(
@@ -446,7 +507,14 @@ final class FormShape
 		$containers = $this->containers;
 		foreach ($containers as $name => $container) {
 			if (isset($later->containers[$name])) {
-				$containers[$name] = $container->withLaterAdds($later->containers[$name]);
+				$containers[$name] = $container->withLaterAdds($later->containers[$name], $outside);
+			}
+		}
+
+		$marked = $this->outside;
+		foreach ($added->slots + $added->containers + $added->replicators + $added->componentTypes as $name => $_) {
+			if ($outside || isset($later->outside[$name])) {
+				$marked[$name] = true;
 			}
 		}
 
@@ -462,6 +530,7 @@ final class FormShape
 			$this->componentTypes + $added->componentTypes,
 			$this->componentTypePresence + $added->componentTypePresence,
 			$this->mappedType,
+			$marked,
 		);
 	}
 
@@ -558,7 +627,36 @@ final class FormShape
 			$componentTypes,
 			$componentTypePresence,
 			$this->mappedType ?? $other->mappedType,
+			$this->joinOutside($other),
 		);
+	}
+
+	// A name stays added only from outside where each side marks it or lacks it.
+
+	/**
+	 * @return array<string, true>
+	 */
+	private function joinOutside(self $other): array
+	{
+		$outside = [];
+		foreach ($this->outside + $other->outside as $name => $_) {
+			if (
+				(isset($this->outside[$name]) || !$this->holds($name))
+				&& (isset($other->outside[$name]) || !$other->holds($name))
+			) {
+				$outside[$name] = true;
+			}
+		}
+
+		return $outside;
+	}
+
+	private function holds(string $name): bool
+	{
+		return isset($this->slots[$name])
+			|| isset($this->containers[$name])
+			|| isset($this->replicators[$name])
+			|| isset($this->componentTypes[$name]);
 	}
 
 	// Branches of unrelated classes (each return of a factory creating another form) are their deepest common class,

@@ -71,7 +71,9 @@ final class FormExistencePendingJudgement implements PendingJudgement
 			$errors[] = RuleErrorBuilder::message("Form component '" . $name . "' may not exist.")
 				->identifier('orisai.nette.component.possiblyNoSuchComponent')
 				->tip(
-					'Code outside the method building the form may add it: ' . implode('; ', $reasons)
+					($reasons === []
+						? 'The form holds it on some paths only'
+						: 'Code outside the method building the form may add it: ' . implode('; ', $reasons))
 					. '. Check it with isset() or getComponent($name, false) first.',
 				)
 				->file($file)

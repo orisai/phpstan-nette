@@ -723,6 +723,8 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   per name, and a name added only by a private method a DI `setup` calls (`unused()`) becomes certainly absent, since
   the trace sees no caller of it. The fold keeps the old engine's boundary (direct adds folded, the rest left to the
   instance judgement) until the shape carries the adder per maybe-name and the trace knows the DI-configured callers.
+  Superseded on 2026-11-27 (fifth round) by the marking below: the hand-overs and element writes are folded as marked
+  names, whose reads the instance judgement keeps.
 
 - **A local's read takes the trace's form at the read** (coordinator's default, owner to confirm; 2026-11-27). The old
   engine answers a local form for the whole body; the trace answers it at the read (the join of the paths reaching the
@@ -825,6 +827,13 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   answer for `$this['control']` is the class the code creating it creates (a `new`, an interface factory's declared
   `create()`, else the factory's one declared component-holder class), open for `UNFOLLOWED_CALL` (it does not
   enumerate a control's children); a read below it is the answer of that class.
+
+- **The marking proposal of D1, as built** (coordinator's default, owner to confirm): the marked names are a set on the
+  shape, not a flag per entry; a shape holding them stays open for `EXTERNAL_MUTATION_UNMODELLED` where the old fold
+  opened it (so the values read every unknown key as possible, `MOutsideAddsArms` unchanged), and the values never
+  list a marked name. The difference the marks make is where the old engine's closed answer is selected: the trace's
+  marked maybe-names reach it, so the reads of them and of the names it lacks go to the instance judgement instead of
+  "does not exist".
 
 ## Owner's rulings of 2026-11-27, fourth round
 

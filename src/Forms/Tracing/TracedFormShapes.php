@@ -105,7 +105,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 18;
+	private const FORMAT_VERSION = 19;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -1363,10 +1363,12 @@ final class TracedFormShapes implements FormShapes
 	// traced on its own - a method of the class (a signal handler, a render method) on the traced object, a method of
 	// another class on its object - and the instances of the class holding the component on every path leaving it taken
 	// (returning, throwing, aborting the request). A method with no such path adds nothing, one adding only to instances
-	// of unrelated classes is about another component. Any other site of an owner that may be the class (a hand-over to
-	// a helper, an add through a value the index cannot follow, an add to no instance the trace can tell) opens the shape
-	// for EXTERNAL_MUTATION_UNMODELLED, whose reads the instance judgement decides (FormExistencePendingJudgement), as
-	// the old engine's fold does.
+	// of unrelated classes is about another component. Any other site of an owner that may be the class (an add through
+	// a value the index cannot follow, an add to no instance the trace can tell) opens the shape for
+	// EXTERNAL_MUTATION_UNMODELLED, whose reads the instance judgement decides (FormExistencePendingJudgement), as the old
+	// engine's fold does. A hand-over to a helper and an element write are traced the same way and open the shape too;
+	// the names only they add are marked (FormShape::getOutsideNames()), so a closed indexed answer gets them and their
+	// reads go to the instance judgement.
 
 	/**
 	 * @return array{FormShape, list<string>}
@@ -1383,6 +1385,15 @@ final class TracedFormShapes implements FormShapes
 		$open = false;
 		$seen = [];
 		$laters = null;
+		$handedLaters = null;
+		$handed = [];
+		foreach ($this->index->componentMutationSites($name) as $entry) {
+			$fact = $entry['fact'];
+			if (!$fact->isDirectMutation() && $fact->getMutatedComponent() === $name) {
+				$handed[$fact->getMutatingClass() . '::' . strtolower($fact->getMutatingMethod())] = true;
+			}
+		}
+
 		foreach ($this->index->componentMutationSites($name) as $entry) {
 			$fact = $entry['fact'];
 			$files[] = $entry['file'];
@@ -1401,7 +1412,7 @@ final class TracedFormShapes implements FormShapes
 				continue;
 			}
 
-			if (!$fact->isDirectMutation() || $fact->getMutatedComponent() !== $name) {
+			if ($fact->getMutatedComponent() !== $name) {
 				$open = true;
 
 				continue;
@@ -1422,11 +1433,17 @@ final class TracedFormShapes implements FormShapes
 			}
 
 			$seen[$methodKey] = true;
-			if ($method->isAbstract() || $method->isStatic() || $this->writesChildOf($method, $name)) {
+			if ($method->isAbstract() || $method->isStatic()) {
 				$open = true;
 
 				continue;
 			}
+
+			$outside = isset($handed[$mutating . '::' . strtolower($methodName)]) || $this->writesChildOf(
+				$method,
+				$name,
+			);
+			$open = $open || $outside;
 
 			$trace = $this->traceMethod($on, $method, true, $on === $class ? $name : null);
 			if ($trace === null) {
@@ -1462,7 +1479,12 @@ final class TracedFormShapes implements FormShapes
 
 				if ($forms !== []) {
 					$later = $this->projection($hooks)->project($state, $forms, $on->getName());
-					$laters = $laters === null ? $later : $laters->joinBranch($later);
+					if ($outside) {
+						$handedLaters = $handedLaters === null ? $later : $handedLaters->joinBranch($later);
+					} else {
+						$laters = $laters === null ? $later : $laters->joinBranch($later);
+					}
+
 					$files = array_merge($files, $this->takeRowFiles());
 				}
 			}
@@ -1473,6 +1495,7 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$shape = $laters === null ? $shape : $shape->withLaterAdds($laters);
+		$shape = $handedLaters === null ? $shape : $shape->withLaterAdds($handedLaters, true);
 
 		return [$open ? $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED) : $shape, $files];
 	}
@@ -1611,8 +1634,9 @@ final class TracedFormShapes implements FormShapes
 				return [$shape, array_merge($read, $holderRead), $absent];
 			}
 
-			$holderClass = count($ids) === 1 && ValueId::isAllocation((string) array_key_first($ids))
-				? ValueId::allocatedClass((string) array_key_first($ids))
+			$first = array_key_first($ids);
+			$holderClass = count($ids) === 1 && $first !== null && ValueId::isAllocation($first)
+				? ValueId::allocatedClass($first)
 				: null;
 		}
 

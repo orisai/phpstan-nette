@@ -70,6 +70,7 @@ final class TypeCanonicalizer
 			$shape->getComponentTypes(),
 			$shape->getComponentTypePresence(),
 			$shape->getMappedType(),
+			$shape->getOutsideNames(),
 		);
 	}
 
