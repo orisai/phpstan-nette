@@ -716,6 +716,14 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   the trace, closed indexed shapes included (`TracedShapeCostTest`). Moved: `MCallbackInvocationTiming:101`
   (`viaLater?: string`) and `:104` (`noSuchComponent` → `possiblyNoSuchComponent`); no safety-net fixture moved.
 
+- **Hand-overs and offset writes of the owner's other methods are not folded yet** (coordinator's default, owner to
+  confirm; the default was to fold them, keeping the outside adder's tip). Folded, `FormInstanceExistenceSpawnTest`
+  moves, which the default made the acceptance criterion: the tips of a name added by `fill($this['form'])` or
+  `$this['form']['written'] = …` lose the adder ("The form holds it on some paths only"), since the shape keeps no adder
+  per name, and a name added only by a private method a DI `setup` calls (`unused()`) becomes certainly absent, since
+  the trace sees no caller of it. The fold keeps the old engine's boundary (direct adds folded, the rest left to the
+  instance judgement) until the shape carries the adder per maybe-name and the trace knows the DI-configured callers.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

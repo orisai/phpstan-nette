@@ -2374,11 +2374,13 @@ recording the settled state is stale). The store's version directory carries the
 `earlyTerminatingMethodCalls` (`FormShapeCache`, `AnalysedPathsIdentityTest`); the traced answers persist in it
 ([above](#the-forms-domain-on-the-tracing-core)). `forms.internals.tracedShapes` (on) switches it off.
 
-**Only open answers ask the trace.** A closed indexed shape — no unknown reason on either axis, in the shape and in
-every container and replicator in it — is the answer without a trace (`ShapeSelection`, `ShapeSelectionTest`): the trace
-could only narrow a value type of a name both hold or contradict it, and no parity site does either (every site taking
-the traced shape or the contradicting join has an indexed shape that is open somewhere, or none). Where the old engine
-closes a shape wrongly, the trace no longer corrects it.
+**Every answer asks the trace.** A closed indexed shape — no unknown reason on either axis, in the shape and in every
+container and replicator in it — takes from the traced answer only the names it says may be there and the closed shape
+claims absent (`ShapePrecision::withPossiblyAdded()`, `ShapeSelectionTest`, the coordinator's default of 2026-11-27 in
+[design rulings](design-rulings.md)): a callback a public method may run (`MCallbackInvocationTiming::later()`) makes
+its add possibly there instead of certainly missing; everything else the closed shape holds stays, so where the old
+engine closes a shape wrongly in another way, the trace does not correct it. An open or missing indexed shape takes the
+rule below. Each read path asks the trace once per process (`TracedShapeCostTest`).
 
 **The rule** (`Forms\Shapes\ShapePrecision`, `ShapePrecisionTest`), per (class, path) answer, not per read: the traced
 shape is taken when it is more precise than the indexed one — its class the same or a subclass, every name the indexed
