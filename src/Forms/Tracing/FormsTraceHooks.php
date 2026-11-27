@@ -215,7 +215,7 @@ final class FormsTraceHooks implements TraceHooks
 			return $literal;
 		}
 
-		if (!$this->boundary->isFirstParty($frame->getFile())) {
+		if (!$this->boundary->isFirstParty($frame->getStandingFile())) {
 			return null;
 		}
 
@@ -520,7 +520,7 @@ final class FormsTraceHooks implements TraceHooks
 				return true;
 			}
 
-			if ($this->boundary === null || $this->boundary->isFirstParty($at->getFile())) {
+			if ($this->boundary === null || $this->boundary->isFirstParty($at->getStandingFile())) {
 				return false;
 			}
 		}

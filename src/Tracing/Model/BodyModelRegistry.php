@@ -40,6 +40,16 @@ final class BodyModelRegistry
 		return $this->modelled()[strtolower(ltrim($className, '\\'))] ?? null;
 	}
 
+	// The model file of each modelled class, by lower-cased class.
+
+	/**
+	 * @return array<string, string>
+	 */
+	public function byClass(): array
+	{
+		return $this->modelled();
+	}
+
 	// The files of every model, which the stores' salt hashes.
 
 	/**

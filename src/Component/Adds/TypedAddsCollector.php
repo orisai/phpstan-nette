@@ -46,7 +46,7 @@ use function substr;
 final class TypedAddsCollector implements Collector
 {
 
-	public const FORMAT_VERSION = 12;
+	public const FORMAT_VERSION = 13;
 
 	private const CACHE_KEY = 'orisai-nette-component-typed-facts-';
 
@@ -63,6 +63,11 @@ final class TypedAddsCollector implements Collector
 	private bool $enabled;
 
 	private string $identity;
+
+	private ?ReplacedBodies $models;
+
+	/** @var array<string, true>|null */
+	private ?array $replaced = null;
 
 	private ?ComponentAdds $local = null;
 
@@ -82,9 +87,11 @@ final class TypedAddsCollector implements Collector
 		Cache $cache,
 		Parser $parser,
 		bool $enabled,
-		?PhpVersion $phpVersion = null
+		?PhpVersion $phpVersion = null,
+		?ReplacedBodies $models = null
 	)
 	{
+		$this->models = $models;
 		$this->sites = $sites;
 		$this->adds = $adds;
 		$this->testCode = $testCode;
@@ -92,7 +99,7 @@ final class TypedAddsCollector implements Collector
 		$this->parser = $parser;
 		$this->enabled = $enabled;
 		$this->identity = self::FORMAT_VERSION . '|' . ComponentAddIndex::FORMAT_VERSION . '|'
-			. ComponentAddIndex::runtime($phpVersion);
+			. ComponentAddIndex::runtime($phpVersion) . ($models === null ? '' : '|' . $models->digest());
 	}
 
 	public function getNodeType(): string
@@ -362,6 +369,14 @@ final class TypedAddsCollector implements Collector
 	}
 
 	/**
+	 * @return array<string, true>
+	 */
+	private function replaced(): array
+	{
+		return $this->replaced ??= $this->models === null ? [] : $this->models->replaced();
+	}
+
+	/**
 	 * @return array<Node>
 	 */
 	private function parsed(string $file): array
@@ -380,7 +395,7 @@ final class TypedAddsCollector implements Collector
 	{
 		$hash = substr($file, -4) === '.php' ? @sha1_file($file) : false;
 		if (!is_string($hash)) {
-			return (new ComponentAddExtractor())->extract(
+			return (new ComponentAddExtractor($this->replaced()))->extract(
 				$node === null ? $this->parsed($file) : $node->getNodes(),
 				true,
 			);
@@ -400,7 +415,7 @@ final class TypedAddsCollector implements Collector
 			];
 		}
 
-		$extracted = (new ComponentAddExtractor())->extract(
+		$extracted = (new ComponentAddExtractor($this->replaced()))->extract(
 			$node === null ? $this->parsed($file) : $node->getNodes(),
 			true,
 		);

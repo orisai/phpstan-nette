@@ -10,17 +10,18 @@ use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 use function var_export;
 
-// A model registered as a tagged service replaces the body of the method it models: the trace runs the model, as code
-// outside the analysed paths (so what it creates is possibly there, where the first-party body's is certain), an edit
-// of the model reaches a run with the stores kept as a run with every store deleted reports it, and
-// orisai.nette.tracing.traceModelledBodies traces the body in full again.
+// A model registered as a tagged service replaces the body of the method it models: the trace runs the model with the
+// standing of the body it replaces (a first-party method's: what it leaves out is certainly missing, owner's ruling of
+// 2026-11-27), the add index reads the model and not the replaced body, an edit of the model reaches a run with the
+// stores kept as a run with every store deleted reports it, and orisai.nette.tracing.traceModelledBodies traces the
+// body in full again.
 final class BodyModelSpawnTest extends BaseTestCase
 {
 
 	private const CONFIG = __DIR__ . '/../Fixtures/invalidation.neon';
 
-	private const REAL = 'ModelHost.php:10 :: orisai.nette.component.possiblyNoSuchComponent :: '
-		. "Component 'real' may not exist on ModelBox.";
+	private const REAL = 'ModelHost.php:10 :: orisai.nette.component.noSuchComponent :: '
+		. "Component 'real' does not exist on ModelBox.";
 
 	private const MODELLED = 'ModelHost.php:11 :: orisai.nette.component.noSuchComponent :: '
 		. "Component 'modelled' does not exist on ModelBox.";

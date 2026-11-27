@@ -20,6 +20,7 @@ final class LatteFormsCodeVersion
 		'Latte',
 		'LatteForms',
 		'Support',
+		'Tracing',
 	];
 
 	private static ?string $version = null;

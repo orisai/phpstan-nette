@@ -46,6 +46,8 @@ final class Frame
 
 	private bool $foreign;
 
+	private string $standing;
+
 	private ?string $activation = null;
 
 	private ?string $context = null;
@@ -67,9 +69,11 @@ final class Frame
 		?CallLike $call = null,
 		?string $label = null,
 		bool $foreign = false,
-		?self $enclosing = null
+		?self $enclosing = null,
+		?string $standing = null
 	)
 	{
+		$this->standing = $standing ?? ($enclosing !== null && $enclosing->getFile() === $file ? $enclosing->standing : $file);
 		$this->label = $label;
 		$this->foreign = $foreign;
 		$this->node = $node;
@@ -103,6 +107,13 @@ final class Frame
 	public function getFile(): string
 	{
 		return $this->file;
+	}
+
+	// The file whose code the body stands for: a model's frame is the modelled body's, so it is first-party code where
+	// that body is (owner's ruling of 2026-11-27); a closure keeps its enclosing body's.
+	public function getStandingFile(): string
+	{
+		return $this->standing;
 	}
 
 	// The body's identity (file and start line, or a closure's), for locals and recursion.

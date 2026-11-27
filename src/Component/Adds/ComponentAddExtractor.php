@@ -104,6 +104,9 @@ final class ComponentAddExtractor
 
 	private const MAX_EVIDENCE = 64;
 
+	/** @var array<string, true> */
+	private array $replaced;
+
 	/** @var list<AddData> */
 	private array $adds = [];
 
@@ -146,6 +149,14 @@ final class ComponentAddExtractor
 	// With sites, also the positions of the expressions each fact was read from, where PHPStan's types of them may
 	// refine it (TypedAddSites), and the facts a site of which calls a method on what a call, a property or an element
 	// gives, which PHPStan may type as `mixed` of a component (TypedAddSites::COMPONENT_MIXED).
+
+	/**
+	 * @param array<string, true> $replaced the methods a model replaces (ModelledMembers::replaced()), never read
+	 */
+	public function __construct(array $replaced = [])
+	{
+		$this->replaced = $replaced;
+	}
 
 	/**
 	 * @param array<Node> $ast
@@ -203,6 +214,13 @@ final class ComponentAddExtractor
 
 			$context = new AddContext($name, true, $node instanceof Trait_, '{class}', null, []);
 		} elseif ($node instanceof ClassMethod) {
+			if (
+				$this->replaced !== []
+				&& isset($this->replaced[strtolower($context->getClass() . '::' . $node->name->toString())])
+			) {
+				return;
+			}
+
 			$context = $context->entering(
 				$node->name->toString(),
 				$node,

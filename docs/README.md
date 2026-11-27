@@ -1360,8 +1360,9 @@ final class RowsContainerModel
   `removeComponent()`), the objects it creates and returns, the callables it calls on which arguments (a call in an
   `if` on something unknown, such as `mt_rand()`, may happen; a loop may run any number of times), the properties it
   sets. An empty method does nothing.
-- Code the model calls is traced as usual (or modelled). A model runs as code outside your analysed paths: what it
-  creates is as certain as what a vendor body creates.
+- Code the model calls is traced as usual (or modelled). A model stands in for the body it replaces: a model of a
+  method of your code is your code (what it leaves out is certainly missing, and the body it replaces no longer counts
+  anywhere), a model of a vendor method is vendor code. Say what is uncertain with the functions below.
 - A model is trusted: a wrong model gives wrong findings. Check one by comparing the findings with
   `orisai.nette.tracing.traceModelledBodies` on and off. Changing, adding or removing a model re-analyses the project.
 - Implement `OriPhpstan\Nette\Tracing\Model\BodyModels` for a service of your own that names the files
