@@ -67,6 +67,7 @@ use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use ReflectionNamedType;
 use Throwable;
@@ -1610,7 +1611,13 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		if ($forms === []) {
-			return [null, $read, []];
+			return [
+				$unknown && count($segments) === 1
+					? $this->unresolvedForm($class, 'createComponent' . ucfirst($segments[0]))
+					: null,
+				$read,
+				[],
+			];
 		}
 
 		$shape = $this->projection($hooks)->project($state, $forms, $class->getName());
@@ -1668,7 +1675,7 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		if ($forms === []) {
-			return [null, $read, []];
+			return [$unknown ? $this->unresolvedForm($class, $factory) : null, $read, []];
 		}
 
 		$shape = $this->projection($hooks)->project($state, $forms, $class->getName());
@@ -1682,6 +1689,23 @@ final class TracedFormShapes implements FormShapes
 			array_merge($read, $this->takeRowFiles()),
 			[],
 		];
+	}
+
+	// A factory returning a value whose origin the trace cannot establish gives the form it declares, open: never a
+	// closed shape lacking what the unread code adds, never no answer. An abstract factory is its subclasses' answer.
+	private function unresolvedForm(ClassReflection $class, string $factory): ?FormShape
+	{
+		if (!$class->hasNativeMethod($factory) || $class->getNativeMethod($factory)->isAbstract()) {
+			return null;
+		}
+
+		$classes = TypeCombinator::removeNull(
+			$class->getNativeMethod($factory)->getVariants()[0]->getReturnType(),
+		)->getObjectClassReflections();
+
+		return count($classes) === 1 && $classes[0]->is(Container::class)
+			? FormShape::empty($classes[0]->getName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN)
+			: null;
 	}
 
 	// A first-party method of a class building and returning a form (`$form = $this->formFactory->create()`) answers

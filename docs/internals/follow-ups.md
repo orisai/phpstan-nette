@@ -679,6 +679,18 @@ first, a cold and a warm run on a generated application. Its items and their sta
       the index's mutation answer only where the trace has no form of the component. Every suite green, the Latte
       ones on the primary, latte2 and latte30 profiles (`FormReadNarrowingTest`'s template reads keep `nope` on
       `dynamicForm`).
+      Measured (the profile's generator at `120 200 60 120 2000`, 8 processes, interleaved ×3, load 2.9–3.9; before =
+      ea5783e, after = 024ea4b): warm 4.42–4.47 s → 4.35 s wall, user 4.02–4.05 → 3.94–3.97 s, peak 862–878 → 844 MB;
+      the same 50,379 findings.
+    - T1, `OpaqueChainShape:41` — fixed. Cause: the trace had no answer at all (`computeTraced()` returned null where
+      the only value under the name is a child of unknown origin, `cmp:@this/form`), and the oracle's "trace alone"
+      fell through to the old engine's builder-chain arm of `ContainerModel`, which substitutes the declared class
+      closed and empty (`FormShape::empty($declared)`, line ~3364, removed with the old engine). Now a factory returning
+      a value whose origin the trace cannot establish answers the container class it declares, open for
+      `UNRESOLVED_ORIGIN` (`TracedFormShapes::unresolvedForm()`, in `computeTraced()` and `computeDirect()`; an
+      abstract factory stays its subclasses' answer, `MAbstractOwnerReadThroughConcrete`). Guard:
+      `TracedFormShapesTest::testAFormOfUnknownOriginIsOpen()`. Parity: two "new-none, old empty" sites equal now
+      (`OpaqueChainShape:28`, `UndecidableStaysIComponent:27`).
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and

@@ -66,8 +66,8 @@ final class FormShapeParityTest extends BaseTestCase
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 20,
-		ShapePrecision::EQUAL => 1_001,
-		ShapePrecision::INDEXED => 102,
+		ShapePrecision::EQUAL => 1_003,
+		ShapePrecision::INDEXED => 100,
 		ShapePrecision::TRACED => 329,
 	];
 

@@ -12,4 +12,9 @@ interface TracedFormSource
 	 */
 	public function forms(): array;
 
+	/**
+	 * @return mixed
+	 */
+	public function opaque();
+
 }
