@@ -135,7 +135,9 @@ final class FormPairing
 		$notForm = [];
 		$unresolved = false;
 		foreach (array_keys($classes) as $class) {
-			$shape = ScriptUnit::is($class) ? null : $this->resolver->classComponentShape($class, $formName);
+			[$shape, $traced] = ScriptUnit::is($class)
+				? [null, false]
+				: $this->resolver->pairedComponentShape($class, $formName);
 			if ($shape === null) {
 				$unresolved = true;
 
@@ -160,7 +162,7 @@ final class FormPairing
 				$formName,
 				$shape,
 				fn (?string $ownerClass, string $componentName): bool
-					=> $this->resolver->componentMayBeMutatedExternally($ownerClass, $componentName),
+					=> !$traced && $this->resolver->componentMayBeMutatedExternally($ownerClass, $componentName),
 			);
 		}
 

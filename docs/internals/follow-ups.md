@@ -404,6 +404,18 @@ The allowed directions and the rules pinning them are in the [architecture overv
       latte2 profiles). Parity: `ValuesPropertyIsGetValues` builder, local and handler sites and `Aliases::g6_03`
       equal now (the trace no longer opens them for an unfollowed call).
 
+    - W5, the Latte pairing — wired for closed traced forms: `FormPairing` asks
+      `IndexShapeResolver::pairedComponentShape()`, which takes the trace's persisted answer where it is closed (no
+      unknown reason in it or in a container or replicator of it; `ShapeSelection::closedTracedComponent()`) and then
+      neither walks the indexed shape nor asks `componentMayBeMutatedExternally()` (a closed traced form folded the
+      outside adds or would be open for `EXTERNAL_MUTATION_UNMODELLED`); an open or missing traced form keeps
+      `classComponentShape()` and the index's mutation answer (taking an open traced form alone lost the certain
+      `nope` of `narrowing.latte` on `dynamicForm`, `FormReadNarrowingTest`'s template reads). Coordinator's default,
+      design-rulings.md. Measured (the generator below, 300 controls each pairing a template with a closed form): warm
+      3.42–3.53 s → 3.29–3.36 s, cold 7.52–7.67 s → 7.29–7.42 s, peak 846 → 837 MB. Left: the open forms still walk
+      the indexed shape on every run; removing that needs the selected answer persisted (the follow-up under "Forms on
+      core, the remaining slices").
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {
