@@ -177,7 +177,7 @@ The allowed directions and the rules pinning them are in the [architecture overv
     answers class members only); (5) abstract owners / hook methods (4); (6) forms held in properties (3); (7) an owner
     that is no container (1). None of them blocks 8i: they are the sites the old engine answers and the trace does not,
     so deleting the old engine needs each group built or its sites accepted as open;
-  - 8g, the rounds of 2026-11-26 and 2026-11-27 (unknown parity sites 15 → 2, traced less precise 10 → 6, of 421):
+  - 8g, the rounds of 2026-11-26 and 2026-11-27 (unknown parity sites 15 → 2, traced less precise 10 → 4 of 421, 5 counting `MFormValidationScopeReplicator:17`, classified "both open"):
     - G4, validation scopes per submitting button — built 2026-11-27 (5 → 0): the projection builds a
       `ScopedSubmitter` per button below the projected container whose record holds a scope (`setValidationScope()`,
       a literal `null` clearing it, `addRemoveOnClick()` scoping to nothing): its name in the tree, the locals it was
