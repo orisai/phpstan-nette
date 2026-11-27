@@ -157,14 +157,14 @@ The allowed directions and the rules pinning them are in the [architecture overv
     as an arm the path may skip (Composer's appended handlers), handed the container, so what it adds is possibly there
     from its registration on; while they run nothing is handed to code the trace does not read and the containers keep
     the openness they had (as the old engine's fold, which reads only whether the body registers). A handler stored on
-    a control (a button's `onClick`) is not run: its capture of the form is lost when the core runs it (a known gap of
-    the core, not established), so where it may add a component (a closure calling an `add*()` method or writing an
-    offset, any handler whose body is not at hand) it opens the containers holding the control for `CALLBACK_TIMING`,
-    and so does a handler stored where the trace cannot run it (`Closure::fromCallable()`, a whole-list assignment, a
-    callable read off a property — the last one the old engine closes, now "old wrong"). `ShapePrecision` no longer
-    refuses the trace for `CALLBACK_TIMING`. Two button sites (`MButtonGetFormInClickHandler`,
-    `MButtonOnSubmitArgument33`) are now "traced less precise": the trace opens where the old engine reads the body and
-    finds no add; running a control's handlers needs the capture fixed in the core. `MCallbackInvocationTiming`'s
+    a control (a button's `onClick`) runs the same way since 2026-11-27 (the "lost capture" was no core defect: while
+    firing, `FormsTraceHooks::handsOver()` answered no for every call, so `$form->addText()` on a captured form was not
+    followed unless the form happened to hold a readable handler itself, `Composer::holdsReadHandler()` — the form's
+    own events worked by that accident; calls are now followed while firing, what is handed to unread code still opens
+    nothing). A handler stored where the trace cannot run it (`Closure::fromCallable()`, a whole-list assignment, a
+    callable read off a property — the last one the old engine closes, now "old wrong") and that may add a component
+    (a closure calling an `add*()` method or writing an offset, any handler whose body is not at hand) opens the
+    containers holding it for `CALLBACK_TIMING`. `ShapePrecision` no longer refuses the trace for `CALLBACK_TIMING`. `MCallbackInvocationTiming`'s
     `viaLater` stays the old engine's certain "does not exist" although the public `runDeferred()` runs the callback
     (the trace says possibly; a certain absence of the indexed shape is never given up for a possible presence); (3) row factories — built 2026-11-26 (G3, 5 → 0): a row is traced with the traced
     object as `$this`, on a new container of the class the factory declares for its parameter (the configured default
@@ -194,10 +194,7 @@ The allowed directions and the rules pinning them are in the [architecture overv
       old engine adds `rating: mixed` and opens for `EXTENSION_METHOD`, the trace opens for an unfollowed call; the tree
       would need an undeclared `add*()` with a literal name modelled as an add of an unknown component;
     - deliberate (1): `MLocalNameSets:40` (a local written by `settype()`);
-    - traced less precise, also blocking 8i: the two button handlers the trace does not run
-      (`MButtonGetFormInClickHandler:13`, `MButtonOnSubmitArgument33:16`: a closure stored on a control loses its
-      capture of the form when the core runs it as an appended handler — reproduced in G2, cause not established in the
-      core), `MCallbackInvocationTiming:43` (`viaLater`), the array-literal form, the two non-literal written values and
+    - traced less precise, also blocking 8i: `MCallbackInvocationTiming:43` (`viaLater`), the array-literal form, the two non-literal written values and
       the replicator's own children handed to unread code;
     - the fold of outside adds keeps the old engine's boundary on purpose (direct adds folded, a hand-over, an offset
       write or a local alias opening for the instance judgement), since `FormInstanceExistenceSpawnTest` pins the

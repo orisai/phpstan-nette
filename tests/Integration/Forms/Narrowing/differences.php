@@ -93,6 +93,16 @@ return array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
     1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:144' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:145' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{base: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{base: string, viaButton: string|null}',
+  ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:53' => 
   array (
     0 => 'narrower: names held in locals - a concatenated class constant, a local written on some paths, an iterated array literal - which the indexed shape opens for',
@@ -462,6 +472,16 @@ return array (
   array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
     1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:144:offset:4405-4435' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:145:getvalues:4487-4517' => 
+  array (
+    0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
+    1 => 'Nette\\Utils\\ArrayHash{base: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{base: string, viaButton: string|null}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:53:getvalues:1189-1214' => 
   array (

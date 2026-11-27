@@ -50,6 +50,7 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:137:literalParam-viaParam' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:139:captured-viaCapture' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:141:arrayCallable-viaHandler' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:144:onControl-viaButton' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpTypePhp84/EventStoredFirstClassCallable.php:34:form-viaHandler' => 'TextInput ->  maybe',
 		// A row of a multiplier read by a literal name: phpstan-nette's mixed stays where the tree knows only IComponent.
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:411:items-5' => 'mixed -> Nette\\ComponentModel\\IComponent maybe',

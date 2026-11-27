@@ -62,9 +62,9 @@ final class FormShapeParityTest extends BaseTestCase
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 4,
-		ShapePrecision::EQUAL => 223,
-		ShapePrecision::INDEXED => 60,
-		ShapePrecision::TRACED => 134,
+		ShapePrecision::EQUAL => 224,
+		ShapePrecision::INDEXED => 58,
+		ShapePrecision::TRACED => 135,
 	];
 
 	private const CAUSES = [
@@ -97,8 +97,6 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => [self::BOTH_OPEN, 'a replicator\'s own children, open on both for different reasons (the row, traced with its owner, is equal)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:52:builder:createComponentRemovingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee removing the control: certainly absent, where the old engine keeps it possibly present; a name the indexed shape may hold is never given up'],
 		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:61:builder:createComponentUnsettingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee unsetting the control: certainly absent, where the old engine keeps it possibly present; a name the indexed shape may hold is never given up'],
-		'Unit/Forms/Component/Fixtures/DumpType/MButtonGetFormInClickHandler.php:13:builder:createComponentClickForm' => [self::TRACED_LESS_PRECISE, 'a handler stored on a control is not run by the trace: one that may add a component (a method named by a callable array) opens the form, where the old engine reads its body'],
-		'Unit/Forms/Component/Fixtures/DumpType/MButtonOnSubmitArgument33.php:16:builder:createComponentClickForm' => [self::TRACED_LESS_PRECISE, 'a handler stored on a control is not run by the trace: one the vendor stores from a parameter may add a component and opens the form, where the old engine reads the closure'],
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:116:builder:createComponentFromProperty' => [self::OLD_WRONG, 'a handler read off a property may add a component later: the trace opens the form, the old engine closes it and claims the name absent'],
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];

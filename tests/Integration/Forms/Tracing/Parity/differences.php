@@ -33,16 +33,6 @@ return array (
     0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
     1 => 'new-none',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MButtonGetFormInClickHandler.php:13:builder:createComponentClickForm' => 
-  array (
-    0 => 'traced less precise: a handler stored on a control is not run by the trace: one that may add a component (a method named by a callable array) opens the form, where the old engine reads its body',
-    1 => 'open-new:callback_timing ; box/open-new:callback_timing',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MButtonOnSubmitArgument33.php:16:builder:createComponentClickForm' => 
-  array (
-    0 => 'traced less precise: a handler stored on a control is not run by the trace: one the vendor stores from a parameter may add a component and opens the form, where the old engine reads the closure',
-    1 => 'open-new:callback_timing',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:32:builder:createComponentImmediate' => 
   array (
     0 => 'traced less precise: a callback runs as an arm the path may skip',
