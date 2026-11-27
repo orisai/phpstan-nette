@@ -86,7 +86,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   child of unknown class, the form of a class that is no container is what its `createComponent<Name>()` returns, a form
   kept in an array literal and read back by key, destructured or returned to a call destructuring it stays in sight, a
   value written by `setDefaults()`/`setValues()`/`setDefaultValue()`/`setValue()` that is no literal reads back as
-  PHPStan's type of it, and a Kdyby replicator keeps its own children through Kdyby's own code
+  PHPStan's type of it, and a Kdyby replicator keeps its own children through Kdyby's own code; a form held in a property
+  (`$this->form`) is what the methods binding it leave there with what the class's other methods reading it may add, a
+  container class's own form (`$this['x']` of a form whose constructor adds `x`) and a form a first-party method
+  returns to a caller (`$form = $builder->createForm()`) are traced, and a local of a method is the trace's where the old
+  walk tracked none (assigned once, holding a form the body created) and, read by a closure capturing it or as the
+  target of an assignment, the form where the body is left
   (`forms.internals.tracedShapes`, on)
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
@@ -279,7 +284,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   watch the paths reaching each statement and call and leaving a body (`Tracing\Compose\PathObserver`), which the
   reads of locals use (`FormShapes::local()`/`script()`, kept per body in the shape store), the parity compares every
   local the in-file walk types, the form parameters' classes and the button-handler forms too, the Latte pairing takes
-  a closed traced form without the indexed walk, and `ValuesPropertyModelTest` pins `$values` on the real forms
+  a closed traced form without the indexed walk, and `ValuesPropertyModelTest` pins `$values` on the real forms;
+  `FormShapes` gained `property()` and `factoryMethod()` and `LocalAnswer` `isCreated()`, the parity compares the forms
+  properties hold and the own children of container classes (`RootFormParityRule`, `OwnChildParityRule`), a property of
+  the traced object holds what a statement assigns to it, an offset of an object a property holds is what the object
+  answers (`Values::of()`), and PHPStan's `dumpType()`/`assertType()` functions run nothing on the trace
+  (`Composer::ANALYSIS_ONLY_FUNCTIONS`)
 - Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through PHPStan internals
   guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
   values extensions declare in the facts' read set and envelope; `AssignedValueTyper` types only what the trace needs a

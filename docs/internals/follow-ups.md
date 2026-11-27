@@ -294,14 +294,14 @@ The allowed directions and the rules pinning them are in the [architecture overv
   - 8i: delete the old engine. Not deletable yet (2026-11-27, updated after 8j below). Wired in 8j: the in-file walk
     of a local form (W1, but gated by the old engine's `FormFileIndex`), the class of a component read (W2), of a
     handler's form and the button-handler form (W3), top-level scripts and untracked method locals (W4 `file:`), the
-    Latte pairing of closed forms (W5). Still answered by the old engine alone:
-    - property roots `$this->form` (`prop:`), factory methods of non-component classes (`fm:`), vendor
-      `createComponent` methods (`vm:`), constructor-built forms (`ctor:`, `resolveOwnChildClass()`), methods handed
-      the form by callers other than `$this` (`mp:`), all in `ContainerModel`/`IndexShapeResolver`;
+    Latte pairing of closed forms (W5); in 8k `prop:`, `ctor:`, `fm:`, the closure reads, assignment targets and the
+    untracked locals assigned once. Still answered by the old engine alone:
+    - `vm:` through a component of a component an interface factory creates (8k R1), the join over callers of `mp:` in
+      other classes (the owner's decision);
     - the gate deciding which locals are forms at all (`FormFileIndex::hasAnyTrackedForm()`/`trackedVariable()`), the
       `getValues()` projection's validated-context and submitter scoping read off the old in-file AST
-      (`EventContextLocator`, `SubmitterContext::shapeAt()`), and the local reads the trace leaves out on purpose (a
-      closure's body, an assignment target, a lazily created child; 8j W1);
+      (`EventContextLocator`, `SubmitterContext::shapeAt()`), and the local reads the trace leaves out (a lazily
+      created child, a rebound local, a read before its add that throws on every path; 8k R2);
     - the pairing of a template with an open traced form (`classComponentShape()` and
       `componentMayBeMutatedExternally()`, W5);
     - the outside-add fold of hand-overs and offset writes (D1, the instance judgement's tips depend on the index's
@@ -508,6 +508,66 @@ The allowed directions and the rules pinning them are in the [architecture overv
       call on a form whose `createComponent()` is first-party (lazily created) keeps the old engine's answer. The
       in-file gate is still consulted first; deleting it leaves `tracedOnly()` as the only path, which needs the TP-01
       decision and the guard's rebinding case.
+    - R3, the Latte pairing of open traced forms — not wired, cause found: taking the traced answer whatever its
+      openness (`pairedComponentShape()` asking the trace alone) loses the certain `nope` on `dynamicForm` of
+      `narrowing.latte` because the template run's configuration (`FormReadNarrowingTest::templateFindings()`, first-party
+      paths = the fixture directory) leaves the test doubles out of the first-party code, so the trace runs
+      `ApplicationForm::addDynamic()` through the catalog's replicator factory (`CatalogContainerFactories`, matched by the
+      method name) as Kdyby's `Kdyby\Replicator\Container` instead of the double's `CustomReplicatorContainer`: its
+      `addSubmit('addRow')` resolves on Kdyby's class and the replicator's own children open, so the form is not closed.
+      With the factory creating the subclass the override declares it returns (R4), the pairing taking any traced answer
+      keeps every template finding (`FormReadNarrowingTest` both tests green, the Latte suites green). Both wait for R4.
+    - R4, precision leftovers — not changed: (a) the override's declared replicator subclass (a `declaredSubclass()` in
+      `CatalogContainerFactories`: an override declaring a concrete subclass of the catalog's container creates it) makes
+      ten fixtures more precise — `ReplicatorDecimalStringOffsetResolves` (`CustomSubmitButton`), the rows of
+      `MRowFactoryOwnerMethods` (`IComponent` → `FormContainer{x: string}`), `MRowFactoryFirstClassCallable`,
+      `ReplicatorNonEnumerableStaysIComponent`, `ReplicatorSetFactoryReplacesRowFactory`,
+      `ReplicatorUntypedParamStaysIComponent`, four `InferenceComponentShapeDumpTest` dumps, `MatrixAssert`,
+      `CertainMissingComponentGuardTest` — and changes `MRowFactoryOwnerMethods`, a safety net that stays unchanged this
+      round, so it is a decision for the owner (below); (b) `Asymmetry` g11_col is no trace gap: `ColorPicker` declares no
+      `setNullable()` (PHPStan reports `method.notFound`, Nette throws), so the trace stops at the call and loses the
+      chained `setRequired()` while the old engine records both — old wrong, 16 sites; the remaining 4 (`g11_text_*` with
+      `setValue($native)` on a nullable text) are the trace less precise (`string|null` against `non-empty-string|null`:
+      `ControlValueResolution::applyNullable()` narrows a value only where it is a string without null; removing null
+      first narrows the text sites but breaks 8 nullable hidden-field sites, `g11_hid_09`–`16`, which expect `string|null`).
+    - R5, D1 — not built (the round's budget went to R1, R2 and the measurements); the plan above stands unchanged.
+    - R6, W6 bare receivers — not built; the vm: residue of R1 (`$this['viaFactory']['form']`, the component's declared
+      class from an interface factory) is the same question: the per-class answer of a receiver's single class.
+    - Read sites still on the old engine (2026-11-27, second round), by the oracle "every `ShapeSelection` answer the
+      traced one alone" against the selected answers on the dumpType and inference fixture trees (dumped types and
+      findings with traced shapes on): 33 sites, 5 of them the order of a values shape's keys only
+      (`MClosureLocalFactoryDoesNotPollute:91`, `MFactoryNewCtorFieldsResolves:49`,
+      `MParentCreateComponentGetValuesAggregates:28`, `MReassignInsideBranchJoins:28`,
+      `MTwoHopFactoryInnerUnresolvableStaysOpen:56`); old wrong or pinned traced more precise (the trace's answer is the
+      better one, the selection keeps the old engine's): `MEventStoredCallbackSpellings:148`, `MHelperFormParamCallers:44`,
+      `:49`, `MUnfollowableCalleeKeepsShapeOpen:104`–`106`, `RemoveUnknownNameOpensShape:26`, `:51`,
+      `MPassiveReaderHelperKeepsShapeClosed:68`, `ExistenceCheck:349`, `Asymmetry` g11_col (above); deliberate:
+      `MLocalNameSets:54`; both open: `MTraitFactoryAsAlias:37`, `MTwoFactoryRebindsStayOpen:128`; contradicting:
+      `ReplicatorSetFactoryReplacesRowFactory:30`, `:45` (a row factory replaced), `TracedLocalFormPositions:15`, `:48`
+      (TP-01/TP-04, a read throwing on every path); traced less precise: `Asymmetry:82`, `:106`, `:114`, `:138` (R4 b),
+      `OpaqueSlotOffset:65` (`mixed` where the old engine gives `BaseControl`); cause not established this round:
+      `FormAdds:36`, `:83` (an `assertComponent()` the traced shape renders differently), `OpaqueChainShape:41` (the
+      traced shape renders empty), `OpenShapeNoFalsePositive:37`, `:46` (the trace says certainly missing where the old
+      engine says possibly: a false certain finding unless the trace is right), `RuleCast:271` (the trace types a value the
+      old engine calls unknown, against the fixture's `mixed`). Outside `ShapeSelection`, the old engine alone answers
+      `vm:` for `MAbstractOwnerReadThroughConcrete:97`–`100` (R1) and nothing else on these trees (`fm:` checked the same
+      way, by switching the old arm off).
+    - Deletion verdict (2026-11-27, second round): not yet. Every read kind the old engine answers has a traced answer
+      now except `vm:` through a component of a component (R1/W6) and the bare receivers (W6, neither engine); the traced
+      answer is at least as precise except at the sites listed just above as traced less precise, contradicting, or of
+      unestablished cause (15 lines: `Asymmetry:82`, `:106`, `:114`, `:138`, `OpaqueSlotOffset:65`,
+      `ReplicatorSetFactoryReplacesRowFactory:30`, `:45`, `TracedLocalFormPositions:15`, `:48`, `FormAdds:36`, `:83`,
+      `OpaqueChainShape:41`, `OpenShapeNoFalsePositive:37`, `:46`, `RuleCast:271`), the open forms of the Latte pairing
+      (R3, waits for R4 a), and D1. Deletion brief, corrected from 8j: its classes as there, plus
+      `ContainerModel::classPropertyShape()`'s old arm (`IndexShapeResolver::classPropertyFormShape()`,
+      `computePropertyShape()`, `mentionMutates()`, `locatedMethods()`; `Graph\PropertyFormAccess` stays, the trace's
+      `computeProperty()` uses it), `ComponentClassResolver::computeOwn()` (the own form is `shapeOf($class, '')` alone),
+      `factoryMethodShape()`'s `shapeVendorMethod()` arm (`FormShapes::factoryMethod()` alone); `FormAccessExpressionTypeResolver`
+      keeps only `tracedOnly()` once the in-file gate goes (TP-01 and the rebinding guard decided first); `ShapeSelection`
+      returns the traced answer, its `property()`, `own()`, `factory()`, `tracedLocal()` the trace's calls; the parity
+      (`FormShapeParityTest` with `RootFormParityRule`, `OwnChildParityRule`, `LocalFormParityRule`) retires; the switch
+      `forms.internals.tracedShapes` and the `FormShapeCache` keys `prop:`/`file:`/`fm:`/`vm:`/`mp:`/`ctor:`/`bf:` become
+      meaningless.
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and

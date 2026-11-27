@@ -2374,6 +2374,19 @@ round's first commit, its last and now: warm 5.67–5.88 s, 6.18–6.34 s, 5.65�
 store 9.1–9.3 s, 12.6–12.7 s, 11.6–11.8 s (the abstract owner's join traces its 300 subclasses in the one worker reading
 it, and every closed read asks the trace once).
 
+**Roots other than a component** (round of 2026-11-27, second). A form held in a property is `property(class, name)`:
+each method of the class binding the property with a plain assignment runs on a new instance, and after it each other
+method mentioning the property is an arm the instance may run or not; the binders are joined. The trace keeps what a
+statement assigns to a property of the traced object (`FormsTraceHooks::heldInProperties()`), and for this answer only a
+container stored there stays in sight (`ComponentTreeTraceHooks::keepProperty()`). A property code outside the class may
+write (not private), one read on another object of the class or handed out (`PropertyFormAccess`) is open for
+`PROPERTY_WRITE_UNMODELLED`, as before. A container class's own form is `shapeOf(class, '')`, the form a first-party
+method of a concrete class returns is `factoryMethod(class, method)` (the factory called directly, as `computeDirect()`
+calls a `createComponent<Name>()` of a class that is no container). A local of a method the in-file walk does not track
+is the trace's at the read where the method assigns it once and the trace holds a form the body created that no
+container holds there (`LocalAnswer::isCreated()`); a read by a closure capturing the local and the target of an
+assignment take the form where the body is left. Each is selected against the old engine's answer like the others.
+
 **Persistence.** `TracedFormShapes` keeps each answer — `shapeOf(class, path)` and `handlerParam(class, method,
 index)`, the "no form there" answer included — in the shape store (`FormShapeCache::rememberValidated()`, key
 `TracedFormShapes::FORMAT_VERSION` and the question; the version directory carries the switch and the code). An entry
