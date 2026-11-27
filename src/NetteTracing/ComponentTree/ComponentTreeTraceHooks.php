@@ -77,12 +77,12 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	/** @var array<string, string|null> */
 	private array $generated = [];
 
-	/**
-	 * @param list<ContainerFactories> $factories
-	 */
 	/** @var array<string, true> */
 	private array $keptProperties = [];
 
+	/**
+	 * @param list<ContainerFactories> $factories
+	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		NetteModel $nette,

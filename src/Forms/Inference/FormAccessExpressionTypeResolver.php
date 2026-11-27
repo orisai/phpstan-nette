@@ -246,16 +246,17 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	// is no certain finding by FormReadNarrowingTest's guard (TracedLocalFormPositions TP-05).
 	private function tracedOnly(Variable $expr, ClassMethod $fn, Scope $scope): ?Type
 	{
-		$method = $scope->isInAnonymousFunction() ? null : self::localOf($expr, $scope);
+		$name = $expr->name;
+		$method = $scope->isInAnonymousFunction() || !is_string($name) ? null : self::localOf($expr, $scope);
 		if (
 			$method === null
 			|| !(new ObjectType(NetteForm::class))->isSuperTypeOf($scope->getType($expr))->yes()
-			|| ($this->assignments($fn)[$expr->name] ?? 0) !== 1
+			|| ($this->assignments($fn)[$name] ?? 0) !== 1
 		) {
 			return null;
 		}
 
-		$shape = $this->selection->tracedLocal($method[0], $method[1], (string) $expr->name, $expr->getStartFilePos());
+		$shape = $this->selection->tracedLocal($method[0], $method[1], $name, $expr->getStartFilePos());
 		$className = $shape === null ? null : $shape->getClassName();
 
 		return $shape === null || ReturnShapeSupport::isClassNameUnresolved($className)
@@ -275,13 +276,13 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		$counts = [];
 		foreach ((new NodeFinder())->find(
 			$method->stmts ?? [],
-			static fn (Node $node): bool => ($node instanceof Assign || $node instanceof AssignRef)
-				&& $node->var instanceof Variable
-				&& is_string($node->var->name),
+			static fn (Node $node): bool => $node instanceof Assign || $node instanceof AssignRef,
 		) as $assign) {
-			assert(($assign instanceof Assign || $assign instanceof AssignRef) && $assign->var instanceof Variable);
-			$name = (string) $assign->var->name;
-			$counts[$name] = ($counts[$name] ?? 0) + 1;
+			assert($assign instanceof Assign || $assign instanceof AssignRef);
+			$name = $assign->var instanceof Variable ? $assign->var->name : null;
+			if (is_string($name)) {
+				$counts[$name] = ($counts[$name] ?? 0) + 1;
+			}
 		}
 
 		$this->assignmentsOf = $method;
