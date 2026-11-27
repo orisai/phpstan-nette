@@ -467,6 +467,8 @@ services:
 			# Persists the built reverse maps content-addressed by the universe manifest, so the
 			# whole-universe fold runs once per manifest per run instead of once per demanding worker.
 			cache: @formShapeCache
+			# The fingerprints of the subclass sets an abstract class's traced form records.
+			subclasses: @orisai.nette.forms.subclasses
 		setup:
 			# Push this index into the recorder as the fingerprint validator from THIS service's setup,
 			# not the recorder's: the recorder is a construction dependency of formShapeCache (hence of
@@ -496,8 +498,16 @@ services:
 			cache: @formShapeCache
 			parser: @formShapeRecordingRichParser
 			index: @registrationIndex
+			subclasses: @orisai.nette.forms.subclasses
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
+		autowired: false
+
+	# The concrete first-party subclasses of a class, which an abstract class's traced form joins.
+	orisai.nette.forms.subclasses:
+		class: OriPhpstan\Nette\Forms\Index\SubclassUniverse
+		arguments:
+			declarations: @orisai.nette.component.addIndex
 		autowired: false
 
 	# The one point a form read takes the traced or the indexed shape at (docs/internals/forms.md#which-answer-a-read-takes).

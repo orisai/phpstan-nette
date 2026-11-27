@@ -23,16 +23,6 @@ return array (
     0 => 'old wrong: the builder hands its container `y` to fill(), which reads `p`, a name `y` never holds: the read throws on every path, so creating the component always fails and the trace has no form, where the old engine gives the shape as if the builder returned',
     1 => 'new-none',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MAbstractClassFormShapeResolves.php:13:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
-    1 => 'new-none',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MAbstractHookBaseStaysOpen.php:12:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
-    1 => 'new-none',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:32:builder:createComponentImmediate' => 
   array (
     0 => 'traced less precise: a callback runs as an arm the path may skip',
@@ -112,11 +102,6 @@ return array (
   array (
     0 => 'old wrong: a method that is not private may be called by other classes with forms the trace does not read; the old engine closes the form its class\'s calls hand it',
     1 => 'open-new:unresolved_origin',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:12:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
-    1 => 'new-none',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MInheritedHelperReplicatorResolves.php:18:builder:createComponentForm' => 
   array (
@@ -205,8 +190,8 @@ return array (
   ),
   'Unit/Forms/Component/Fixtures/DumpType/Support/AbstractHookBaseControl.php:11:builder:createComponentForm' => 
   array (
-    0 => 'traced does not know: an abstract class is traced through its concrete subclasses and has no traced answer of its own',
-    1 => 'new-none',
+    0 => 'old wrong: a subclass overrides a hook the abstract builder calls and adds no `footer` there (MAbstractHookOverrideFollowedDeeper::buildFooter()): the trace joins the concrete subclasses, the old engine claims the base\'s add certain',
+    1 => 'name-new-only:agree ; name-new-only:note ; name-new-only:typeField ; footer:presence:happens->maybe',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:48:builder:createComponentSub' => 
   array (
