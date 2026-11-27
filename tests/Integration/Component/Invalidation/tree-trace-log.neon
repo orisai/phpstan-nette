@@ -1,0 +1,6 @@
+services:
+	-
+		class: Tests\OriPhpstan\Nette\Integration\Component\Invalidation\TreeTraceLogRule
+		arguments:
+			children: @orisai.nette.component.children
+		tags: [phpstan.rules.rule]

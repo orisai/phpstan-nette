@@ -877,6 +877,21 @@ method may add a child), so a name with no factory and no add in the constructor
 answer also gives the presence the constructor leaves, which the existence rule takes where nothing else can add the
 name, [outside adds](#outside-adds)); a container the trace keeps in sight (one a factory creates) is closed, and a child removed from it is `never`.
 
+The answers are kept across runs and processes (`Component\Tracing\ChildAnswerStore` in PHPStan's cache directory,
+one entry per class and path): an entry holds the answer, the content hash of every file the trace read (vendor files
+included) and the classes the trace or a read first-party file names (`new`, a static call, a constant or property
+fetch, `instanceof`) that the reflection did not know; it is valid while every hash matches and every such class is
+still absent, and salted by the format version, `ComponentTracingCodeVersion` and `PhpstanConfigSalt`. An answer built
+on an inner answer (a child of a child whose object the trace does not know) depends on the inner one's files too; an
+answer computed while a question re-entering itself was cut short is not kept, since it depends on what asked first.
+The answer depends on nothing outside those files: the tree trace runs no handlers other classes append
+(`ComponentTreeTraceHooks::eventHandlers()` answers none) and outside adds are judged apart (`ComponentAdds`).
+`ComponentTreeStoreSpawnTest` pins it: a run with the stores kept traces no tree, an edit of a factory's body, of a
+parent class or of the class (a signal that adds) traces again only the answers that read the file, a new class an
+answer found absent only those that named it, and every run reports what a run with every store deleted reports. In
+the [profile of 2026-11-27](profile-2026-11-27.md) the tree was the only trace a cold run with the stores kept still
+ran (3.4 s of about 102 s, 892 traces over 8 workers and 120 in the coordinator).
+
 nette/forms is read from a tested model ([tracing.md](tracing.md#the-component-tree), `Component\Model\FormFactories`):
 `$form->addSelect('kind')` adds a `SelectBox` named `kind` and returns it, `addContainer('box')` a closed container,
 fluent calls (`setRequired()`, `setHtmlAttribute()`, `setCurrentGroup()`) return their receiver, and `addRule()`,

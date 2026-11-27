@@ -328,7 +328,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   another class in a file the facts did not read reaches a warm run; asked by class name, the value reflects and traces
   nothing for an unchanged project: the classes each append's object may be and the firing class's supertypes are kept
   across runs with the content hashes of the files they were resolved from and the classes found absent
-  (`ResolvedAppendStore`, salted by `EventAppendsCodeVersion` and the PHPStan configuration)
+  (`ResolvedAppendStore`, salted by `ComponentTracingCodeVersion` and the PHPStan configuration)
+- Components: the component tree's answers are kept across runs and processes (`Component\Tracing\ChildAnswerStore`,
+  per class and path, with the content hashes of every file the trace read and the classes it or a read first-party
+  file named and found absent, salted as `ResolvedAppendStore`), so a run with the stores kept traces no tree and an
+  edit traces again only the answers that read the file
+- Latte: the rule decorators return a rule's empty result untouched, without asking the scope
 - Components: the component tree's operations are `NetteTracing\ComponentTree\ComponentTreeModel`, which the tree, Latte
   and attachment domains run on the tree their states carry (`ComponentTreeHolder`); the Latte salt covers
   `src/Component/Model`; a `foreach` over an expression other than a property or an array literal asks the domain what

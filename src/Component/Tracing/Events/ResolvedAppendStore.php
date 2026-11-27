@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tracing\Events;
 
+use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Support\FileHashes;
 use OriPhpstan\Nette\Support\PhpstanConfigSalt;
 use PHPStan\Cache\Cache;
@@ -105,7 +106,7 @@ final class ResolvedAppendStore
 	private function identity(): string
 	{
 		return $this->identity ??= self::FORMAT_VERSION
-			. '|' . EventAppendsCodeVersion::get()
+			. '|' . ComponentTracingCodeVersion::get()
 			. '|' . ($this->configSalt === null ? '' : $this->configSalt->get());
 	}
 

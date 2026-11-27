@@ -1274,6 +1274,16 @@ class plausible in ordinary templates is `n:ifcontent` on a void/self-closing el
 
 ### Provenance tips
 
+Two decorators wrap every PHPStan rule (`registry!` in `config/latte.neon`, fix stripping innermost).
+`LatteFixStrippingRule` drops the fix payload (`fixNode()`) of an error on a template file, and of an error whose
+fix would write into one: a template is analysed as its compiled PHP, which has no token stream to print a fix
+into (PHPStan's format-preserving printer crashes on it) and whose code is not the `.latte` source a fix would have
+to change. `LatteProvenanceTipRule` appends to an error on a template file the tip below, naming the filter, function
+or macro whose generated code the error is about, with the renderers registering a filter variant where they
+differ. Both return the rule's result untouched when it is empty, the case of nearly every call (about 10 M per
+analysis of an application, [profile of 2026-11-27](profile-2026-11-27.md)), and `LatteRuleDecoratorsCostTest` pins
+that they then ask nothing of the scope.
+
 An error on macro- or filter-generated code reports at the `.latte` line, but that line shows the
 *tag*, not the generated call the error is actually about. A tip names the origin:
 

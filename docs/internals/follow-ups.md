@@ -27,8 +27,11 @@ The allowed directions and the rules pinning them are in the [architecture overv
 The [profile of 2026-11-27](profile-2026-11-27.md) (scripts in `tools/profiling/`) ranks the avoidable work of a
 first, a cold and a warm run on a generated application. Its items and their state:
 
-- the two Latte rule decorators around every rule (its cheap fix 1);
-- component-tree answers persisted (3i);
+- the two Latte rule decorators around every rule (its cheap fix 1): done 2026-11-27, they return an empty result
+  untouched without asking the scope (`LatteRuleDecoratorsCostTest`); not merged, since both are used apart
+  (`LatteProvenanceTipRule::tipOf()` by `TemplateComponentExistenceRule`, each pinned by its own tests) and the cost
+  left per call is a method call each;
+- component-tree answers persisted (3i): done 2026-11-27 (`ChildAnswerStore`, [component.md](component.md#the-component-tree));
 - tested models of the Kdyby replicator's attach chain and the nette/forms control constructors (4b);
 - deleting the old forms engine (8i under Forms);
 - a per-process memo of traced bodies, one trace per owner, persisting below the answer, the two-step parallel build

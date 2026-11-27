@@ -57,6 +57,14 @@ final class ChildAnswer
 	// The classes the child may be; empty when the trace knows none.
 
 	/**
+	 * @param array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool} $data
+	 */
+	public static function fromArray(array $data): self
+	{
+		return new self($data[0], $data[1], $data[2], $data[3], $data[4], $data[5], $data[6]);
+	}
+
+	/**
 	 * @return list<string>
 	 */
 	public function getClasses(): array
@@ -119,6 +127,22 @@ final class ChildAnswer
 	public function isCreated(): bool
 	{
 		return $this->created;
+	}
+
+	/**
+	 * @return array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool}
+	 */
+	public function toArray(): array
+	{
+		return [
+			$this->classes,
+			$this->presence,
+			$this->openReasons,
+			$this->readFiles,
+			$this->presenceIfClosed,
+			$this->instanceClasses,
+			$this->created,
+		];
 	}
 
 }

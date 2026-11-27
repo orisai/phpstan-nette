@@ -71,6 +71,16 @@ final class TracedComponentChildren implements ComponentChildren
 	/** @var array<string, true> */
 	private array $resolving = [];
 
+	private ?ChildAnswerStore $store;
+
+	/** @var array<string, array{array<string, true>, array<string, true>}> */
+	private array $dependencies = [];
+
+	private int $cuts = 0;
+
+	/** @var list<string> */
+	private array $traced = [];
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -79,10 +89,12 @@ final class TracedComponentChildren implements ComponentChildren
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
 		array $firstPartyPaths,
-		array $earlyTerminatingMethodCalls = []
+		array $earlyTerminatingMethodCalls = [],
+		?ChildAnswerStore $store = null
 	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
+		$this->store = $store;
 		$this->summaries = $summaries;
 		$this->calls = new CallResolver();
 		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
@@ -99,24 +111,56 @@ final class TracedComponentChildren implements ComponentChildren
 		}
 
 		if (isset($this->resolving[$key])) {
+			$this->cuts++;
+
 			return null;
 		}
 
+		$stored = $this->store !== null ? $this->store->load($key) : null;
+		if ($stored !== null) {
+			$this->dependencies[$key] = [$stored[1], $stored[2]];
+
+			return $this->answers[$key] = $stored[0];
+		}
+
 		$this->resolving[$key] = true;
+		$cuts = $this->cuts;
+		$files = [];
+		$absent = [];
 		try {
-			$answer = $this->compute($ownerClass, $path);
+			$answer = $this->compute($ownerClass, $path, $files, $absent);
 		} finally {
 			unset($this->resolving[$key]);
 		}
 
 		$this->answers[$key] = $answer ?? false;
+		$this->dependencies[$key] = [$files, $absent];
+		if ($answer !== null && $this->store !== null && $cuts === $this->cuts) {
+			$this->store->save($key, $answer, $files, $absent);
+		}
 
 		return $answer;
 	}
 
-	private function compute(string $ownerClass, string $path): ?ChildAnswer
+	// The trees this process traced, each a class and a path read on it, in the order traced.
+
+	/**
+	 * @return list<string>
+	 */
+	public function getTraced(): array
+	{
+		return $this->traced;
+	}
+
+	/**
+	 * @param array<string, true> $files
+	 * @param array<string, true> $absent
+	 */
+	private function compute(string $ownerClass, string $path, array &$files, array &$absent): ?ChildAnswer
 	{
 		if (!$this->reflectionProvider->hasClass($ownerClass)) {
+			$absent[$ownerClass] = true;
+
 			return null;
 		}
 
@@ -128,11 +172,6 @@ final class TracedComponentChildren implements ComponentChildren
 			}
 		}
 
-		if (!$class->is(IContainer::class)) {
-			return null;
-		}
-
-		$files = [];
 		$this->read($class, $files);
 		foreach ($class->getParents() as $ancestor) {
 			$this->read($ancestor, $files);
@@ -140,6 +179,10 @@ final class TracedComponentChildren implements ComponentChildren
 
 		foreach ($class->getTraits(true) as $trait) {
 			$this->read($trait, $files);
+		}
+
+		if (!$class->is(IContainer::class)) {
+			return null;
 		}
 
 		$tree = $this->traced($class, $segments, $files);
@@ -170,7 +213,12 @@ final class TracedComponentChildren implements ComponentChildren
 
 				if (!$tree->tracks($parent)) {
 					$created = false;
-					$inner = $this->childOf($parentClass, implode('-', array_slice($segments, $index)));
+					$innerPath = implode('-', array_slice($segments, $index));
+					$inner = $this->childOf($parentClass, $innerPath);
+					$innerKey = $parentClass . "\0" . $innerPath;
+					$files += $this->dependencies[$innerKey][0] ?? [];
+					$absent += $this->dependencies[$innerKey][1] ?? [];
+
 					if ($inner === null) {
 						return new ChildAnswer(
 							[],
@@ -208,7 +256,7 @@ final class TracedComponentChildren implements ComponentChildren
 				}
 
 				$created = $created && !$unknown;
-				$declared = $unknown ? $this->declaredClasses($parentClass, $segment, $files) : [];
+				$declared = $unknown ? $this->declaredClasses($parentClass, $segment, $files, $absent) : [];
 				$child = ComponentTree::childId($parent, $segment);
 				foreach ($child === null ? [] : $declared as $declaredClass) {
 					$next[$child . "\0" . $declaredClass] = $declaredClass;
@@ -301,6 +349,7 @@ final class TracedComponentChildren implements ComponentChildren
 	 */
 	private function traced(ClassReflection $class, array $segments, array &$files): ?ComponentTreeState
 	{
+		$this->traced[] = $class->getName() . "\0" . implode('-', $segments);
 		$hooks = new ComponentTreeTraceHooks($this->reflectionProvider, $this->nette, [], $this->tree, $this->memo);
 		$composer = new Composer(
 			$this->reflectionProvider,
@@ -357,11 +406,14 @@ final class TracedComponentChildren implements ComponentChildren
 
 	/**
 	 * @param array<string, true> $files
+	 * @param array<string, true> $absent
 	 * @return list<string>
 	 */
-	private function declaredClasses(string $className, string $name, array &$files): array
+	private function declaredClasses(string $className, string $name, array &$files, array &$absent): array
 	{
 		if (!$this->reflectionProvider->hasClass($className)) {
+			$absent[$className] = true;
+
 			return [];
 		}
 

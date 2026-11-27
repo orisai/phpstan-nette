@@ -66,6 +66,11 @@ services:
 			summaries: @orisai.nette.tracing.methodSummaries
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
+			store: OriPhpstan\Nette\Component\Tracing\ChildAnswerStore(
+				parser: @orisai.nette.tracing.sharedRichParser
+				fileHashes: @orisai.nette.fileHashes
+				configSalt: @orisai.nette.phpstanConfigSalt
+			)
 		autowired: false
 
 	# Handlers first-party code appends to an event of an object of another class, read ahead per file and kept per
