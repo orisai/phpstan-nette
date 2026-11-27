@@ -93,7 +93,9 @@ final class Receivers
 		}
 		$form->addText('a');
 		assertComponent($form, <<<'OUTPUT'
-			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
+			Nette\Forms\Form{
+			  ...<IComponent>,
+			}
 			OUTPUT);
 	}
 

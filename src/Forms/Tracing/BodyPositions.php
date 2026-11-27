@@ -92,6 +92,12 @@ final class BodyPositions implements PathObserver
 		return $best === null ? null : [$best[3], $best[2]];
 	}
 
+	// Whether no path returns from the body and some path leaves it otherwise (a read throwing on every path).
+	public function onlyThrows(): bool
+	{
+		return $this->returned === [] && $this->thrown !== [];
+	}
+
 	// The paths returning from the body; where none does, those leaving it otherwise (a read throwing on every path).
 
 	/**

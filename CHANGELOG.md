@@ -90,8 +90,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`$this->form`) is what the methods binding it leave there with what the class's other methods reading it may add, a
   container class's own form (`$this['x']` of a form whose constructor adds `x`) and a form a first-party method
   returns to a caller (`$form = $builder->createForm()`) are traced, and a local of a method is the trace's where the old
-  walk tracked none (assigned once, holding a form the body created) and, read by a closure capturing it or as the
-  target of an assignment, the form where the body is left
+  walk tracked none (holding a form the body created, a rebound local the object its last assignment gave it) and,
+  read by a closure capturing it or as the target of an assignment, the form where the body is left; a read of a form
+  the body created before the add of the name, which throws on every path, reports the name as not existing
   (`forms.internals.tracedShapes`, on)
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it

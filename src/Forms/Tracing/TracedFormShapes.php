@@ -104,7 +104,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 15;
+	private const FORMAT_VERSION = 16;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -162,7 +162,7 @@ final class TracedFormShapes implements FormShapes
 
 	private ?ExpressionTypes $types;
 
-	/** @var array<string, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}> */
+	/** @var array<string, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}> */
 	private array $bodies = [];
 
 	private int $bodiesTraced = 0;
@@ -279,6 +279,7 @@ final class TracedFormShapes implements FormShapes
 			$left === null ? null : $body['shapes'][$left],
 			$body['dependencies'],
 			isset($body['created'][$variable][$at]),
+			isset($body['thrown']),
 		);
 	}
 
@@ -297,7 +298,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function bodyAnswer(string $class, string $method): array
 	{
@@ -321,11 +322,11 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function rememberedBody(string $class, string $method): array
 	{
-		/** @var array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
+		/** @var array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
 		$value = $this->cache->rememberValidated(
 			self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
 			function () use ($class, $method): array {
@@ -348,7 +349,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
 	 */
 	private function computeBody(string $className, string $methodName): array
 	{
@@ -406,7 +407,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
 	 */
 	private function computeScript(string $file): array
 	{
@@ -444,11 +445,15 @@ final class TracedFormShapes implements FormShapes
 
 	/**
 	 * @param ClassMethod|Function_ $node
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, thrown?: true, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function positionAnswers($node, BodyPositions $positions, FormsTraceHooks $hooks): array
 	{
 		$value = ['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []];
+		if ($positions->onlyThrows()) {
+			$value['thrown'] = true;
+		}
+
 		$indexes = [];
 		$projected = [];
 		$keep = static function (?FormShape $shape) use (&$value, &$indexes): ?int {

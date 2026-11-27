@@ -240,10 +240,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		}
 	}
 
-	// A local of the method the old engine's in-file walk does not track, assigned once (a form a call returns, one the
-	// trace alone knows holds a form): the trace's form at the read, where the body created it and no container holds
-	// it. A local assigned twice is left to neither engine: a read of a name added to the form the local held before
-	// is no certain finding by FormReadNarrowingTest's guard (TracedLocalFormPositions TP-05).
+	// A local of the method the old engine's in-file walk does not track (a form a call returns, one the trace alone
+	// knows holds a form, a local assigned again): the trace's form at the read, where the body created it and no
+	// container holds it. A rebound local holds the object the last assignment reaching the read gave it, which never
+	// got the names added to the one it held before (TracedLocalFormPositions TP-05).
 	private function tracedOnly(Variable $expr, ClassMethod $fn, Scope $scope): ?Type
 	{
 		$name = $expr->name;
@@ -251,7 +251,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		if (
 			$method === null
 			|| !(new ObjectType(NetteForm::class))->isSuperTypeOf($scope->getType($expr))->yes()
-			|| ($this->assignments($fn)[$name] ?? 0) !== 1
+			|| ($this->assignments($fn)[$name] ?? 0) === 0
 		) {
 			return null;
 		}

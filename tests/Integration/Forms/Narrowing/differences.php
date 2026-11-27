@@ -588,6 +588,21 @@ return array (
     0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
     1 => '- Form component \'addNode\' may not exist. ; + Form component \'addNode\' does not exist.',
   ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:15' => 
+  array (
+    0 => 'proven by the trace: a read before its add of a local form the body created throws on every path (TP-01, design-rulings.md 2026-11-27)',
+    1 => '+ Form component \'late\' does not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:48' => 
+  array (
+    0 => 'correct code no longer reported: a read before its add under ?? finds no component (TP-04)',
+    1 => '- Offset \'other\' on ~Doubles\\Forms\\Form\\ApplicationForm on left side of ?? always exists and is not nullable.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:59' => 
+  array (
+    0 => 'proven by the trace: the rebound local holds the second form, which never got the name (TP-05, design-rulings.md 2026-11-27)',
+    1 => '+ Form component \'first\' does not exist.',
+  ),
   'finding Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:51' => 
   array (
     0 => 'proven by the trace: a local a private method returns is the form that method builds, which lacks the name',
@@ -1327,6 +1342,21 @@ return array (
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
     1 => 'Nette\\Forms\\Container{kept: string, late?: string} -> Nette\\Forms\\Container{kept: string, late: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:15:offset:507-519' => 
+  array (
+    0 => 'narrower: a read before its add of a local form the body created, which throws on every path (TP-01)',
+    1 => 'TextInput -> *ERROR*',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:48:offset:1279-1292' => 
+  array (
+    0 => 'narrower: a read before its add of a local form the body created, which throws on every path (TP-04)',
+    1 => 'TextInput -> *ERROR*',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:59:offset:1609-1622' => 
+  array (
+    0 => 'narrower: the rebound local holds the second form (TP-05)',
+    1 => 'Nette\\ComponentModel\\IComponent -> *ERROR*',
   ),
   'read Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:51:offset:1669-1685' => 
   array (

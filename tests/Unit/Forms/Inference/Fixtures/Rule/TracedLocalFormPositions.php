@@ -7,8 +7,8 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 final class TracedLocalFormPositions
 {
 
-	// TP-01: no error — read before the add (it throws on every path), but the old engine's in-file gate tracks no form
-	// read before its add, so the read is answered by neither engine
+	// TP-01: Form component 'late' does not exist. — read before the add, it throws on every path: where the trace and
+	// the old engine contradict on a form the body created, the read takes the trace's answer (design-rulings.md)
 	public function tp01(): void
 	{
 		$form = new ApplicationForm();
@@ -36,7 +36,7 @@ final class TracedLocalFormPositions
 		$form['maybe'];
 	}
 
-	// TP-04: no error — the read inside the branch that added it; `other` read before its add is untracked (TP-01)
+	// TP-04: no error — the read inside the branch that added it; `other` read before its add under ?? finds nothing
 	public function tp04(bool $c): void
 	{
 		$form = new ApplicationForm();
@@ -49,7 +49,7 @@ final class TracedLocalFormPositions
 		$form->addText('other');
 	}
 
-	// TP-05: no error — a rebound local is untracked by the old engine's in-file gate (the trace holds the second form)
+	// TP-05: Form component 'first' does not exist. — the rebound local holds the second form, which never got `first`
 	public function tp05(): void
 	{
 		$form = new ApplicationForm();

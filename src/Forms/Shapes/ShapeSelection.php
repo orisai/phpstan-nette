@@ -164,7 +164,11 @@ final class ShapeSelection
 		}
 
 		$compared = $this->precision->compare($left, $indexed);
-		if ($compared === ShapePrecision::TRACED || $compared === ShapePrecision::EQUAL) {
+		if (
+			$compared === ShapePrecision::TRACED
+			|| $compared === ShapePrecision::EQUAL
+			|| ($compared === ShapePrecision::CONTRADICTS && $answer->isCreated() && $answer->isThrown())
+		) {
 			return $traced;
 		}
 

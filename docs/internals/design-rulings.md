@@ -775,6 +775,22 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   identical; the first step of a two-step build may compute answers nobody asks. The merged walk of one trace per
   owner (questions 5 and 6) comes back only as the very last step.
 
+## Local reads, coordinator's defaults of 2026-11-27 (owner to confirm)
+
+- **A read before its add that throws on every path takes the trace's answer** (B3 (i)): where the trace and the old
+  engine contradict on a local form the body created and no path returns from the body (`$form = new ApplicationForm();
+  $form['late']; $form->addText('late');`), the read is the trace's: `late` does not exist, which is what PHP does
+  (`ShapeSelection::atRead()`, `LocalAnswer::isThrown()`, TracedLocalFormPositions TP-01). A contradiction on a body
+  that returns keeps the old engine's answer (a replaced row factory, `ReplicatorSetFactoryReplacesRowFactory`).
+- **"Added earlier" means added to the same traced object** (B3 (ii)): a local assigned again holds the object the
+  last assignment reaching the read gave it (`$form = new A; $form->addText('first'); $form = new A; $form['first']`:
+  `first` does not exist), so the guard of `FormReadNarrowingTest` stops at an assignment of the variable, and a local
+  the old engine's in-file walk does not track is the trace's however often it is assigned (TP-05).
+- **A test double's `addDynamic()` override names the replicator subclass it declares** (B1): proposed default
+  "allow it, a safety-net fixture may change only in the direction more precise and provably right"; not landed on
+  2026-11-27, see follow-ups.md 8l: besides `MRowFactoryOwnerMethods` it adds a certain finding the safety net
+  `CertainMissingComponentGuardTest` has no entry for (`ReplicatorOffsetAccess.php:34`), which waits for the owner.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

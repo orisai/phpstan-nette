@@ -584,6 +584,38 @@ first, a cold and a warm run on a generated application. Its items and their sta
       `forms.internals.tracedShapes` and the `FormShapeCache` keys `prop:`/`file:`/`fm:`/`vm:`/`mp:`/`ctor:`/`bf:` become
       meaningless.
 
+  - 8l, the profile's first steps and the wiring leftovers (round of 2026-11-27, third):
+    - A1 measured (the profile's generator at `120 200 60 120 2000`, 8 processes, interleaved ×3, load 1.8–6.4;
+      before = 206a502, after = b91e534; the same 50,380 findings in every run): first run 39.9–41.1 s → 39.1–40.0 s
+      wall, user 186–188 s → 182–184 s; cold with the stores kept 20.3–20.6 s → 18.9–19.1 s, user 128–131 s →
+      119–120 s; warm 4.07–4.10 s → 4.02–4.12 s, user 3.7–3.8 s both; peak 1.32–1.40 GB first, 958–967 MB cold, 843–880
+      MB warm, unchanged. The store holds 763 tree answers (5.3 MB) after a first run; a cold run traces none
+      (`ComponentTreeStoreSpawnTest`), against 892 over the workers and 120 in the coordinator before.
+    - B1, the replicator subclass a double's `addDynamic()` override declares (R4 a) — not landed (patch kept in the
+      round's scratchpad): `CatalogContainerFactories::declaredSubclass()` makes `MRowFactoryOwnerMethods` and nine
+      other fixtures more precise and right, each checked: the rows of `MRowFactoryOwnerMethods` (`FormContainer{x:
+      string}`, `{invoked: string}` — the row factories add them) and its values closed, `MRowFactoryFirstClassCallable`
+      (values closed), `ReplicatorDecimalStringOffsetResolves` (`CustomSubmitButton`, the double's `addSubmit()`),
+      `ReplicatorNonEnumerableStaysIComponent` and `ReplicatorUntypedParamStaysIComponent` (`FormContainer{x: string}`:
+      the double sets `containerClass`), `ReplicatorSetFactoryReplacesRowFactory::replacedOnSomePath()`
+      (`FormContainer{first?: string, …+unknown}`, open where the second factory may run), `ScopeFreeConcreteLabelsResolve`
+      and four `InferenceComponentShapeDumpTest` dumps (the replicator's own children closed: Kdyby's code adds rows only,
+      D3), `MatrixAssert` `BranchContainerChildren:108`, `ClosureBodyNames:88`, `:173`, `Nested:47` (the subclass named,
+      rows `{inner1?, inner2?}`). It also makes `ReplicatorOffsetAccess.php:34` (`$form['rows']['addNode']` on a
+      replicator the double creates with no own child) a certain "does not exist", consistent with
+      `UnknownNameOnClosedReplicatorOwnShape` (a name the closed own children lack is reported), but not what runs:
+      Kdyby's `createComponent()` creates a row of any name, so the read never throws. `CertainMissingComponentGuardTest`,
+      a safety net, has no entry for it, so B1 waits for the owner (decision below). B2 (the Latte pairing of open traced
+      forms) waits with it: without B1 the pairing taking any traced answer loses `narrowing.latte`'s certain `nope`.
+    - B3 — done: a read before its add that throws on every path takes the trace's answer for a local form the body
+      created (`LocalAnswer::isThrown()`, kept in the body answer, `TracedFormShapes::FORMAT_VERSION` 16), and a local the
+      in-file walk does not track is the trace's however often it is assigned, the guard of `FormReadNarrowingTest`
+      stopping at an assignment of the variable. Moved: `TracedLocalFormPositions` TP-01 (`late` does not exist), TP-04
+      (`$form['other'] ?? null` no longer reported as always existing), TP-05 (`first` does not exist),
+      `MatrixAssert` Receivers r07 (a local assigned in two branches is the trace's open `Nette\Forms\Form{...}`);
+      `InferenceTracedLocalFormRuleTest` and `CertainMissingComponentGuardTest` list the two certain findings
+      (TRACED: a local at the read).
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {
