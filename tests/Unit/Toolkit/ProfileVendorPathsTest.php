@@ -27,6 +27,9 @@ final class ProfileVendorPathsTest extends BaseTestCase
 		'tools/tally/compare.php',
 		'tools/smoke/app.php',
 		'tools/smoke/app-bootstrap.php',
+		'tools/profiling/instrument.php',
+		'tools/profiling/store-detail.php',
+		'tools/profiling/tpreport.php',
 	];
 
 	public function testNoTestOrToolNamesThePrimaryVendorDirectory(): void
