@@ -8,9 +8,11 @@ use Nette\Forms\Controls\MultiChoiceControl;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
@@ -367,7 +369,63 @@ final class FormsTraceHooks implements TraceHooks
 			$effect[1] = $this->created($call->name->toString(), $call, $frame, $effect[1]);
 		}
 
-		return $effect;
+		return $effect ?? $this->extensionAdd($receiver, $call, $frame, $state);
+	}
+
+	// An `add*()` method a container does not declare (an extension method registered at runtime,
+	// `Container::extensionMethod()`) with a literal name adds a child of that name whose class the trace does not know,
+	// and may add others: the container is open for it.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array{0: string, 1: PathState}|null
+	 */
+	private function extensionAdd(ClassReflection $receiver, $call, Frame $frame, PathState $state): ?array
+	{
+		$domain = $state->getDomain();
+		$first = $call->getArgs()[0]->value ?? null;
+		if (
+			$call instanceof StaticCall
+			|| !$call->name instanceof Identifier
+			|| strncmp(strtolower($call->name->toString()), 'add', 3) !== 0
+			|| strlen($call->name->toString()) === 3
+			|| $call->isPartialFunctionApplication()
+			|| !$receiver->is(Container::class)
+			|| $first === null
+			|| !$domain instanceof FormsTraceState
+		) {
+			return null;
+		}
+
+		$name = $this->literals->stringOf($first, $frame);
+		$tree = $domain->getComponentTree();
+		$parents = [];
+		foreach (Values::of($call->var, $frame, $state, $this) as $id => $_) {
+			if ($tree->tracks($id)) {
+				$parents[$id] = true;
+			}
+		}
+
+		if ($name === null || $parents === []) {
+			return null;
+		}
+
+		$children = [];
+		foreach ($parents as $parent => $_) {
+			$child = ComponentTree::childId($parent, $name);
+			$held = $child === null ? [] : [$child => true];
+			$children += $held;
+			$tree = count($parents) === 1
+				? $tree->withPresent($parent, $name, $held)
+				: $tree->withMaybePresent($parent, $name, $held);
+			$tree = $tree->withOpened($parent, FormShapeProjection::EXTENSION_ADD);
+		}
+
+		return [
+			Flow::NEXT,
+			$state->withDomain($domain->withComponentTree($tree))
+				->withLocal($frame->activation(), ValueId::result($call), $children),
+		];
 	}
 
 	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array

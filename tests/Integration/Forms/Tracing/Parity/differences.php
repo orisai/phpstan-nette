@@ -83,11 +83,6 @@ return array (
     0 => 'traced less precise: a written value that is no literal is typed as anything a text control accepts (no scope)',
     1 => 'label:value:string->bool|float|int|string|Stringable',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MFormUnknownInputTrackedAsMixed.php:12:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a child added from outside the builder or through code the trace does not read',
-    1 => 'open-old:extension_method ; open-new:unfollowed_call ; name-old-only:rating',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MFormValidationScopeReplicator.php:17:builder:createComponentForm' => 
   array (
     0 => 'both open, for another reason: a replicator\'s own children (the trace names its class)',
@@ -220,7 +215,7 @@ return array (
   ),
   'Unit/Forms/Inference/Fixtures/Integration.php:31:builder:createComponentForm' => 
   array (
-    0 => 'traced does not know: an owner that is no container: its factory is called, not read lazily, and the trace answers containers only',
+    0 => 'traced does not know: an owner that is no container: its factory is called directly (`$form = $this->createComponentForm()`), the trace reads a factory only lazily, as a container\'s child (8i needs the direct call answered from the traced method\'s return)',
     1 => 'new-none',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:127:handler#0:process' => 

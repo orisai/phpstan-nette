@@ -212,11 +212,14 @@ The allowed directions and the rules pinning them are in the [architecture overv
       `MTwoFactoryRebindsStayOpen:72` are equal (both open, `{local}`), `Integration:646` (`createComponentPrebuilt`)
       too. A property written by the traced code keeps what was written; a rebind between an add and a read is the
       rebinding write, whose value is what the trace knows of it;
-    - G7, owner that is no container (1): `Integration:31` — its factory is called, not read lazily, and `compute()`
-      answers `IContainer` owners only;
-    - G1 residue (1): `MFormUnknownInputTrackedAsMixed:12` — an undeclared `add*('rating')` (an extension method): the
-      old engine adds `rating: mixed` and opens for `EXTENSION_METHOD`, the trace opens for an unfollowed call; the tree
-      would need an undeclared `add*()` with a literal name modelled as an add of an unknown component;
+    - G7, owner that is no container (1, left): `Integration:31` — its factory is called directly
+      (`$form = $this->createComponentForm()` in `driver()`), and the trace reads a factory only lazily, as a
+      container's child; answering it needs the direct call's value taken from the traced method's return
+      (`traceMethod()` keeps no return value) — it blocks 8i;
+    - G1 residue — built 2026-11-27 (1 → 0): an `add*()` method a container does not declare (an extension method),
+      with a literal name, adds a child of that name of a class the trace does not know (`mixed`) and opens the
+      container for `EXTENSION_METHOD` (`FormsTraceHooks::extensionAdd()`), as the old engine does
+      (`MFormUnknownInputTrackedAsMixed:12` equal);
     - deliberate (1): `MLocalNameSets:40` (a local written by `settype()`);
     - traced less precise, also blocking 8i: `MCallbackInvocationTiming:43` (`viaLater`), the array-literal form, the two non-literal written values and
       the replicator's own children handed to unread code;
