@@ -303,6 +303,7 @@ services:
 			richParser: @formShapeRecordingRichParser
 			cache: @formShapeCache
 			catalogReader: @formControlValueTypeReader
+			selection: @orisai.nette.forms.shapeSelection
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 

@@ -42,7 +42,6 @@ final class ConstantFactInvalidationTest extends FormsInvalidationMatrixCase
 						$this->seedErrors(),
 						[
 							$this->constDump('renamedConstField: string, choice: \'a\'|\'b\'|null'),
-							$this->constSetRequired(),
 							$this->missingComponent(
 								'constField',
 								true,
@@ -111,13 +110,6 @@ final class ConstantFactInvalidationTest extends FormsInvalidationMatrixCase
 	private function constDump(string $shape): string
 	{
 		return $this->valuesDump(self::CONST_DUMP_LINE, $shape, 'ScratchConstControl.php');
-	}
-
-	private function constSetRequired(): string
-	{
-		return 'ScratchConstControl.php:' . self::CONST_SET_REQUIRED_LINE
-			. ' :: method.notFound :: Call to an undefined method '
-			. 'Nette\ComponentModel\IComponent::setRequired().';
 	}
 
 	// No marker construct anywhere in the file - a class constant IS the whole shape input.
