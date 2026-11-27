@@ -22,7 +22,7 @@ final class MDestructureAliasStaysOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{viaForm: string, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{viaForm: string, viaAlias: string}
 	}
 
 }

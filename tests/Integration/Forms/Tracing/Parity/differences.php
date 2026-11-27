@@ -28,11 +28,6 @@ return array (
     0 => 'both open, for another reason: a callback proven to run later is a maybe arm of the trace, which the builder\'s closed shape leaves out: the read takes the indexed shape with the name possibly there (ShapePrecision::withPossiblyAdded(), G-1)',
     1 => 'name-new-only:viaLater',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MDestructureListReadOnlyStaysClosed.php:12:builder:createComponentForm' => 
-  array (
-    0 => 'traced less precise: a form stored in an array literal is out of sight, also where it is only read',
-    1 => 'open-new:unfollowed_call',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MEventCallbackFormParamResolves.php:31:builder:createComponentChild' => 
   array (
     0 => 'both open, for another reason: no form the old engine knows a child of',

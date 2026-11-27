@@ -2135,6 +2135,9 @@ final class Composer
 		foreach ($flow->buckets() as $bucket) {
 			foreach ($flow->states($bucket) as $state) {
 				$returned = $bucket === Flow::RETURN ? $state->local($activation, ValueId::RETURNED) : [];
+				$items = $bucket === Flow::RETURN
+					? Values::itemsOf(ValueId::RETURNED, $activation, $state)
+					: null;
 				foreach ($written as $parameter => $argument) {
 					$state = $state->withLocal($callerActivation, $argument, $state->local($activation, $parameter));
 				}
@@ -2144,6 +2147,10 @@ final class Composer
 					$state = $state->withLocal($caller->activation(), ValueId::result($call), $returned);
 				} elseif ($returned !== []) {
 					$state = $this->returnedOutside($returned, $frame, $state);
+				}
+
+				if ($items !== null) {
+					$state = $this->returnedItems($items, $frame, $caller, $call, $state);
 				}
 
 				$out->add($bucket, $state, '');
@@ -2185,6 +2192,34 @@ final class Composer
 		}
 
 		return $written;
+	}
+
+	// An array whose items the trace keeps (ArrayLocals) returned to a call whose result is destructured or kept is
+	// handed to it by key; returned anywhere else, its items are out of sight.
+
+	/**
+	 * @param array{array<string, true>, array<string, array<string, true>>} $items
+	 */
+	private function returnedItems(
+		array $items,
+		Frame $frame,
+		?Frame $caller,
+		?CallLike $call,
+		PathState $state
+	): PathState
+	{
+		if ($caller !== null && $call !== null && ArrayLocals::isConsumed($caller->getNode(), $call)) {
+			return Values::withItems(ValueId::result($call), $items, $caller->activation(), $state);
+		}
+
+		$held = [];
+		foreach ($items[1] as $ids) {
+			$held += $ids;
+		}
+
+		unset($held[ValueId::ENTRY], $held[ValueId::UNKNOWN]);
+
+		return $held === [] ? $state : $this->hooks->escaped($held, $frame, $state);
 	}
 
 	// An object holding a traced value that a body returns to a caller the trace does not read is out of sight.

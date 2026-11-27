@@ -137,6 +137,11 @@ final class Values
 		}
 
 		if ($expr instanceof ArrayDimFetch) {
+			$kept = self::keptItem($expr, $frame, $state, $hooks, $assignedTo);
+			if ($kept !== null) {
+				return $kept;
+			}
+
 			$array = $expr->var;
 			while ($array instanceof ArrayDimFetch) {
 				$array = $array->var;
@@ -292,6 +297,11 @@ final class Values
 			}
 
 			if ($stmt instanceof Return_) {
+				$items = $stmt->expr === null ? null : self::items($stmt->expr, $frame, $state, $hooks);
+				if ($items !== null) {
+					$state = self::withItems(ValueId::RETURNED, $items, $activation, $state);
+				}
+
 				$state = $state->withLocal(
 					$activation,
 					ValueId::RETURNED,
@@ -316,7 +326,7 @@ final class Values
 		}
 
 		foreach ($state->locals($activation) as $name => $_) {
-			if (strncmp($name, "\0call:", 6) === 0) {
+			if (strncmp($name, "\0call:", 6) === 0 || ArrayLocals::isOfResult($name)) {
 				$state = $state->withLocal($activation, $name, []);
 			}
 		}
@@ -331,7 +341,17 @@ final class Values
 	{
 		$target = $node->var;
 		if ($target instanceof List_ || $target instanceof Expr\Array_) {
-			return self::cleared($target, $frame->activation(), $state);
+			$targets = $node instanceof Assign ? ArrayLocals::targets($target) : null;
+			$items = $targets === null ? null : self::items($node->expr, $frame, $state, $hooks);
+			if ($targets === null || $items === null) {
+				return self::cleared($target, $frame->activation(), $state);
+			}
+
+			foreach ($targets as $key => $name) {
+				$state = self::toLocal($name, $items[1][$key] ?? [], $frame, $state, $hooks);
+			}
+
+			return $state;
 		}
 
 		$field = $target;
@@ -366,8 +386,32 @@ final class Values
 		$ids = $node instanceof AssignOp && !$node instanceof AssignOp\Coalesce
 			? []
 			: self::stored($node->expr, self::of($node, $frame, $state, $hooks));
-		$state = $state->withLocal($activation, $target->name, $ids);
-		foreach ($state->local($activation, self::REFERENCE . $target->name) as $alias => $_) {
+		if ($node instanceof Assign && ArrayLocals::isKept($frame->getNode(), $target->name)) {
+			$state = self::withItems(
+				$target->name,
+				self::items($node->expr, $frame, $state, $hooks) ?? [[ArrayLocals::UNKEPT => true], []],
+				$activation,
+				$state,
+			);
+		}
+
+		return self::toLocal($target->name, $ids, $frame, $state, $hooks);
+	}
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	private static function toLocal(
+		string $name,
+		array $ids,
+		Frame $frame,
+		PathState $state,
+		TraceHooks $hooks
+	): PathState
+	{
+		$activation = $frame->activation();
+		$state = $state->withLocal($activation, $name, $ids);
+		foreach ($state->local($activation, self::REFERENCE . $name) as $alias => $_) {
 			if ($alias === self::UNTRACKED) {
 				$state = $ids === [] ? $state : $hooks->escaped($ids, $frame, $state);
 
@@ -375,6 +419,109 @@ final class Values
 			}
 
 			$state = $state->withLocal($activation, $alias, $state->local($activation, $alias) + $ids);
+		}
+
+		return $state;
+	}
+
+	// What a local of the body keeps of an array by a literal key (ArrayLocals): what was stored under the key, and what
+	// the domain answers where the local may hold an array whose items are not kept.
+
+	/**
+	 * @return array<string, true>|null
+	 */
+	private static function keptItem(
+		ArrayDimFetch $expr,
+		Frame $frame,
+		PathState $state,
+		TraceHooks $hooks,
+		?string $assignedTo
+	): ?array
+	{
+		$key = ArrayLocals::key($expr->dim);
+		if (
+			$key === null
+			|| !$expr->var instanceof Variable
+			|| !is_string($expr->var->name)
+			|| !ArrayLocals::isKept($frame->getNode(), $expr->var->name)
+		) {
+			return null;
+		}
+
+		$activation = $frame->activation();
+		$marker = $state->local($activation, ArrayLocals::marker($expr->var->name));
+		if ($marker === []) {
+			return null;
+		}
+
+		$held = $state->local($activation, ArrayLocals::item($expr->var->name, $key));
+
+		return isset($marker[ArrayLocals::UNKEPT]) ? $held + $hooks->value($expr, $frame, $state, $assignedTo) : $held;
+	}
+
+	/**
+	 * The items an array value keeps by key with its marker: of an array literal, of a local keeping them, of a call
+	 * whose body returned such an array; null for any other value.
+	 *
+	 * @return array{array<string, true>, array<string, array<string, true>>}|null
+	 */
+	public static function items(Expr $expr, Frame $frame, PathState $state, TraceHooks $hooks): ?array
+	{
+		$literal = ArrayLocals::literal($expr);
+		if ($literal !== null) {
+			$items = [];
+			foreach ($literal as $key => $value) {
+				$items[(string) $key] = self::stored($value, self::of($value, $frame, $state, $hooks));
+			}
+
+			return [[ArrayLocals::KEPT => true], $items];
+		}
+
+		if ($expr instanceof Variable && is_string($expr->name)) {
+			$name = ArrayLocals::isKept($frame->getNode(), $expr->name) ? $expr->name : null;
+		} elseif ($expr instanceof CallLike) {
+			$name = ValueId::result($expr);
+		} else {
+			return null;
+		}
+
+		return $name === null ? null : self::itemsOf($name, $frame->activation(), $state);
+	}
+
+	/**
+	 * @return array{array<string, true>, array<string, array<string, true>>}|null
+	 */
+	public static function itemsOf(string $name, string $activation, PathState $state): ?array
+	{
+		$marker = $state->local($activation, ArrayLocals::marker($name));
+		if ($marker === []) {
+			return null;
+		}
+
+		$items = [];
+		foreach ($state->locals($activation) as $local => $held) {
+			if (ArrayLocals::isItemOf((string) $local, $name)) {
+				$items[ArrayLocals::itemKey((string) $local, $name)] = $held;
+			}
+		}
+
+		return [$marker, $items];
+	}
+
+	/**
+	 * @param array{array<string, true>, array<string, array<string, true>>} $items
+	 */
+	public static function withItems(string $name, array $items, string $activation, PathState $state): PathState
+	{
+		foreach ($state->locals($activation) as $local => $_) {
+			if (ArrayLocals::isItemOf((string) $local, $name)) {
+				$state = $state->withLocal($activation, (string) $local, []);
+			}
+		}
+
+		$state = $state->withLocal($activation, ArrayLocals::marker($name), $items[0]);
+		foreach ($items[1] as $key => $held) {
+			$state = $state->withLocal($activation, ArrayLocals::item($name, (string) $key), $held);
 		}
 
 		return $state;
