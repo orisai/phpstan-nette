@@ -76,7 +76,7 @@ final class ScopeFreeConcreteLabelsResolve extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{filter: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{note: string}, rep: array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>+own{…+unknown(container_reference)}}
+		dumpType($this['form']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{filter: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{note: string}, rep: array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>}
 		dumpType($this['form']['filter']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{note: string}
 		dumpType($this['form']['send']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton
 		dumpType($this['form']['rep']); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>

@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
+use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Type\FormControlType;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
@@ -169,9 +170,22 @@ final class FormReplicatorTypeTest extends PHPStanTestCase
 		self::assertFalse($result->no());
 	}
 
-	public function testUnknownNameDegradesToIComponentNeverRowNeverError(): void
+	// Owner's ruling 2026-11-27: the replicator's createComponent() creates a row for a name its own children lack.
+	public function testUnknownNameIsARow(): void
 	{
 		$type = $this->type($this->ownShapeWithComponentType('addNode', CustomSubmitButton::class));
+
+		$row = $type->getOffsetValueType(new ConstantStringType('nope'));
+		self::assertInstanceOf(FormShapeType::class, $row);
+		self::assertTrue($type->hasOffsetValueType(new ConstantStringType('nope'))->yes());
+	}
+
+	public function testUnknownNameOnOpenOwnChildrenDegradesToIComponentNeverError(): void
+	{
+		$type = $this->type(
+			$this->ownShapeWithComponentType('addNode', CustomSubmitButton::class)
+				->withUnknownReason(UnknownReason::CONTAINER_REFERENCE),
+		);
 
 		$degraded = $type->getOffsetValueType(new ConstantStringType('nope'));
 		self::assertNotInstanceOf(FormShapeType::class, $degraded);

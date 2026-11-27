@@ -1583,6 +1583,13 @@ $form['rep']->getContainers(); // => Iterator<int, Tests\OriPhpstan\Nette\Double
 $form->getValues()->rep;       // => array<int, Nette\Utils\ArrayHash{x: string}>
 ```
 
+A name the replicator's own children lack is a row (owner's ruling of 2026-11-27, [design rulings](design-rulings.md)):
+Kdyby's `createComponent()` creates a row for every valid name it does not hold, attached or not, so
+`$form['rep']['nope']` is the row factory's shape where the own children are closed (`IComponent` where they are
+open), it is never reported as missing, and `isset()` of it is not judged constant (`ShapePath::isRowSegment()`,
+`isCertainRowSegment()`, pinned on the package by `KdybyReplicatorUnknownNameTest`). Only a name Nette's name pattern
+rejects throws. A tagged replicator is held to the same rule: the tag declares rows created on demand.
+
 Kdyby's `setFactory()` replaces the row factory: on a replicator captured in a variable, the factory of the last
 `setFactory()` statement after it builds the rows; one called only on some path (inside an `if`, a loop, …) makes the
 rows unknown.

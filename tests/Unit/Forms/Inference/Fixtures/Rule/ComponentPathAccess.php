@@ -206,8 +206,8 @@ final class ComponentPathAccess
 		$form['rows'][0]['x'];
 	}
 
-	// CP-18: Form component 'rows-nope' does not exist. [orisai.nette.component.noSuchComponent] — a NON-decimal
-	// first segment under a replicator is an own child, and a closed own shape proves its absence
+	// CP-18: nothing reported — a NON-decimal first segment under a replicator that its closed own children lack is a
+	// row the replicator creates on the read (owner's ruling 2026-11-27)
 	public function cp18(): void
 	{
 		$form = new ApplicationForm();

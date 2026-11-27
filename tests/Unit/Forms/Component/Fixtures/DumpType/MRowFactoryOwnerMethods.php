@@ -51,15 +51,15 @@ final class MRowFactoryOwnerMethods extends BaseFormControl
 
 	public function rows(int $i): void
 	{
-		dumpType($this['form']['byArray'][$i]); // => Nette\ComponentModel\IComponent
-		dumpType($this['form']['byFromCallable'][$i]); // => Nette\ComponentModel\IComponent
-		dumpType($this['form']['byInvokable'][$i]); // => Nette\ComponentModel\IComponent
+		dumpType($this['form']['byArray'][$i]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
+		dumpType($this['form']['byFromCallable'][$i]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
+		dumpType($this['form']['byInvokable'][$i]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{invoked: string}
 		dumpType($this['form']['box']['items'][$i]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{id: string|null, text_cz: string, text_en: string}
 	}
 
 	public function values(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{box: Nette\Utils\ArrayHash{items: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{id: string|null, text_cz: string, text_en: string}>}, byArray: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, byFromCallable: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, byInvokable: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{box: Nette\Utils\ArrayHash{items: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{id: string|null, text_cz: string, text_en: string}>}, byArray: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{x: string}>, byFromCallable: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{x: string}>, byInvokable: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{invoked: string}>}
 	}
 
 }

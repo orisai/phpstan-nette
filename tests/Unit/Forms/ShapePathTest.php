@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
+use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use PHPStan\Type\Accessory\AccessoryDecimalIntegerStringType;
 use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\Constant\ConstantStringType;
@@ -336,8 +337,30 @@ final class ShapePathTest extends BaseTestCase
 		$shape = new FormShape(self::CLASS_NAME, [], [], ['rep' => $replicator], new UnknownInfo(), []);
 
 		self::assertTrue(ShapePath::hasDefinitePath($shape, ['rep', 'addNode']));
-		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', 'nope']));
 		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', 'addNode', 'deeper']));
+	}
+
+	// Owner's ruling 2026-11-27: a name the own children lack is a row the replicator creates on the read.
+	public function testHasDefinitePathOfANameTheOwnChildrenLackIsARow(): void
+	{
+		$replicator = new ReplicatorShape(self::shapeWithSlot('x'), self::shapeWithSlot('addNode'));
+		$shape = new FormShape(self::CLASS_NAME, [], [], ['rep' => $replicator], new UnknownInfo(), []);
+
+		self::assertTrue(ShapePath::hasDefinitePath($shape, ['rep', 'nope']));
+		self::assertTrue(ShapePath::hasDefinitePath($shape, ['rep', 'nope', 'x']));
+		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', 'nope', 'y']));
+
+		$openOwn = self::shapeWithSlot('addNode')->withUnknownReason(UnknownReason::CONTAINER_REFERENCE);
+		$open = new FormShape(
+			self::CLASS_NAME,
+			[],
+			[],
+			['rep' => new ReplicatorShape(self::shapeWithSlot('x'), $openOwn)],
+			new UnknownInfo(),
+			[],
+		);
+		self::assertTrue(ShapePath::hasDefinitePath($open, ['rep', 'nope']));
+		self::assertFalse(ShapePath::hasDefinitePath($open, ['rep', 'nope', 'x']));
 	}
 
 	/**
@@ -356,9 +379,8 @@ final class ShapePathTest extends BaseTestCase
 		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', '0', 'nope']));
 
 		// The row shape and the own shape are different name sets, and a decimal segment picks the
-		// row one - an own child's name is never looked for in a row and vice versa.
+		// row one - an own child's name is never looked for in a row.
 		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', '0', 'addNode']));
-		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', 'x']));
 	}
 
 	public function testHasDefinitePathRefusesAMaybePresentLeaf(): void

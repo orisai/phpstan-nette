@@ -29,6 +29,8 @@ final class InferenceExistenceCheckRuleTest extends InferenceRuleTest
 
 	public function testExistenceChecks(): void
 	{
+		// EC-16, EC-19, EC-21, EC-23, EC-24 and EC-25 report nothing: a name the replicator's own children lack, or open
+		// own children do not know, is a row its createComponent() creates (owner's ruling 2026-11-27).
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/ExistenceCheck.php'],
 			[
@@ -43,21 +45,6 @@ final class InferenceExistenceCheckRuleTest extends InferenceRuleTest
 				[
 					"Form component 'nope' does not exist.",
 					75,
-				],
-				[
-					"Form component 'nope' does not exist.",
-					154,
-				],
-				[
-					"Form component 'nope' does not exist.",
-					197,
-				],
-				["Form component 'addNode' may not exist.", 222, 'The form shape is open. Form shape opened by: container_reference. Check it with isset() or getComponent($name, false) first.'],
-				["Form component 'rep-addNode' may not exist.", 246, 'The form shape is open. Form shape opened by: container_reference. Check it with isset() or getComponent($name, false) first.'],
-				["Form component 'addNode' may not exist.", 256, 'The form shape is open. Form shape opened by: container_reference. Check it with isset() or getComponent($name, false) first.'],
-				[
-					"Form component 'rep-nope' does not exist.",
-					269,
 				],
 				[
 					"Form component 'nope' does not exist.",

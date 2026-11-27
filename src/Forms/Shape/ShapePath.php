@@ -193,12 +193,25 @@ final class ShapePath
 		return $walk->isLeaf() && self::hasDefiniteChild($walk->getShape(), $walk->getSegment());
 	}
 
+	// A replicator's createComponent() creates a row for every valid name it does not hold (owner's ruling 2026-11-27):
+	// a decimal name, or a name the own children lack, is never missing.
+	public static function isRowSegment(FormShape $own, string $segment): bool
+	{
+		return self::isRowKey($segment) || (ComponentPath::isValidSegment($segment) && !self::hasChild($own, $segment));
+	}
+
+	// A name the own children lack is certainly a row only where the own children are closed.
+	public static function isCertainRowSegment(FormShape $own, string $segment): bool
+	{
+		return self::isRowKey($segment)
+			|| (
+				self::isRowSegment($own, $segment)
+				&& !$own->getUnknown()->hasUnknown()
+				&& !$own->getUnknown()->hasNameUnknown()
+			);
+	}
+
 	/**
-	 * The decision Nette hands to the replicator's own getComponent(): a decimal name is a ROW,
-	 * created on demand and therefore always present (which is why the row itself needs no proving -
-	 * the same reason FormReplicatorType answers Yes for every integer offset), any other name is
-	 * one of the replicator's OWN children.
-	 *
 	 * @param non-empty-list<string> $remainder
 	 */
 	public static function replicatorHasDefinitePath(
@@ -207,10 +220,11 @@ final class ShapePath
 		array $remainder
 	): bool
 	{
-		if (self::isRowKey($remainder[0])) {
+		if (self::isRowSegment($own, $remainder[0])) {
 			$belowRow = array_slice($remainder, 1);
 
-			return $belowRow === [] || self::hasDefinitePath($innerRow, $belowRow);
+			return $belowRow === []
+				|| (self::isCertainRowSegment($own, $remainder[0]) && self::hasDefinitePath($innerRow, $belowRow));
 		}
 
 		return self::hasDefinitePath($own, $remainder);

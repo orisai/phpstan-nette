@@ -21,7 +21,7 @@ final class ReplicatorUntypedParamStaysIComponent extends Control
 
 	public function pick(int $i): void
 	{
-		dumpType($this['form']['rep'][$i]); // => Nette\ComponentModel\IComponent
+		dumpType($this['form']['rep'][$i]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
 	}
 
 }

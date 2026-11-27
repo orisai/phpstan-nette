@@ -142,8 +142,8 @@ final class ExistenceCheck
 		$form['rows']['addNode'];
 	}
 
-	// EC-16: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — an unknown string
-	// offset on a replicator whose own-children set is closed is reported exactly once by OUR rule
+	// EC-16: nothing reported — an unknown string offset on a replicator whose own-children set is closed is a row
+	// its createComponent() creates on the read (owner's ruling 2026-11-27)
 	public function ec16(): void
 	{
 		$form = new ApplicationForm();
@@ -184,8 +184,8 @@ final class ExistenceCheck
 		$holder['addNode'];
 	}
 
-	// EC-19: Form component 'nope' does not exist. — same FormReplicatorType-typed receiver, an
-	// unknown own-child name still reports
+	// EC-19: nothing reported — same FormReplicatorType-typed receiver, an unknown own-child name is a row
+	// (owner's ruling 2026-11-27)
 	public function ec19(): void
 	{
 		$form = new ApplicationForm();
@@ -211,7 +211,7 @@ final class ExistenceCheck
 		$holder['0'];
 	}
 
-	// EC-21: possiblyNoSuchComponent (the lost add opens the shape) — a control chained straight onto the addDynamic() return value, in the SAME
+	// EC-21: nothing reported (a row or the own child, never missing) — a control chained straight onto the addDynamic() return value, in the SAME
 	// statement, with no variable capture at all; the own shape must open rather than close empty
 	public function ec21(): void
 	{
@@ -234,7 +234,7 @@ final class ExistenceCheck
 		$form['rows']['addNode'];
 	}
 
-	// EC-23: possiblyNoSuchComponent (the lost add opens the shape) — EC-17's separator descent, but the nested replicator's own child is added via
+	// EC-23: nothing reported (a row or the own child) — EC-17's separator descent, but the nested replicator's own child is added via
 	// a chained/uncaptured call rather than a captured variable
 	public function ec23(): void
 	{
@@ -246,7 +246,7 @@ final class ExistenceCheck
 		$form['outer']['rep-addNode'];
 	}
 
-	// EC-24: possiblyNoSuchComponent (the lost add opens the shape) — the same uncaptured holder, reached via getComponent() instead of array access
+	// EC-24: nothing reported (a row or the own child) — the same uncaptured holder, reached via getComponent() instead of array access
 	public function ec24(): void
 	{
 		$form = new ApplicationForm();
@@ -256,8 +256,8 @@ final class ExistenceCheck
 		$form['rows']->getComponent('addNode');
 	}
 
-	// EC-25: Form component 'rep-nope' does not exist. [orisai.nette.component.noSuchComponent] — the
-	// separator-path message names the FULL name the user wrote, not just the last segment
+	// EC-25: nothing reported — the separator path into a replicator names a row for a name its own children lack
+	// (owner's ruling 2026-11-27)
 	public function ec25(): void
 	{
 		$form = new ApplicationForm();

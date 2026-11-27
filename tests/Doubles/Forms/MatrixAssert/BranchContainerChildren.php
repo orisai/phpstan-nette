@@ -111,7 +111,7 @@ final class BranchContainerChildren
 			    inner?: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      x: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			    },
-			    rep?: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			    rep?: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      y: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			    }>>,
 			  },

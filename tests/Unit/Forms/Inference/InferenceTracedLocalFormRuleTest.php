@@ -39,16 +39,14 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 	{
 		// EC-21, EC-23 and EC-24 report nothing: the trace follows the button chained onto the replicator the old engine's
 		// in-file walk loses (InferenceExistenceCheckRuleTest pins the old engine's possiblyNoSuchComponent there). EC-33
-		// is certain: the trace reads setDefaults() on the container pulled into a local, which adds no component.
+		// is certain: the trace reads setDefaults() on the container pulled into a local, which adds no component. EC-16,
+		// EC-19 and EC-25 report nothing: a name the replicator's own children lack is a row (owner's ruling 2026-11-27).
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/ExistenceCheck.php'],
 			[
 				["Form component 'nope' does not exist.", 59],
 				["Form component 'nope' does not exist.", 67],
 				["Form component 'nope' does not exist.", 75],
-				["Form component 'nope' does not exist.", 154],
-				["Form component 'nope' does not exist.", 197],
-				["Form component 'rep-nope' does not exist.", 269],
 				["Form component 'nope' does not exist.", 305],
 				["Form component 'nope' does not exist.", 337],
 				["Form component 'nope' may not exist.", 349, 'The form shape is open. Form shape opened by: container_reference. Check it with isset() or getComponent($name, false) first.'],

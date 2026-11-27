@@ -25,7 +25,7 @@ final class ReplicatorNonEnumerableStaysIComponent extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']['rep'][0]); // => Nette\ComponentModel\IComponent
+		dumpType($this['form']['rep'][0]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
 	}
 
 }

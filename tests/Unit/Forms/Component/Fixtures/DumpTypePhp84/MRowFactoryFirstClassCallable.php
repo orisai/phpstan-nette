@@ -25,7 +25,7 @@ final class MRowFactoryFirstClassCallable extends BaseFormControl
 
 	public function values(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{rows: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{rows: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{x: string}>}
 	}
 
 }

@@ -86,7 +86,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   child of unknown class, the form of a class that is no container is what its `createComponent<Name>()` returns, a form
   kept in an array literal and read back by key, destructured or returned to a call destructuring it stays in sight, a
   value written by `setDefaults()`/`setValues()`/`setDefaultValue()`/`setValue()` that is no literal reads back as
-  PHPStan's type of it, and a Kdyby replicator keeps its own children through Kdyby's own code; a form held in a property
+  PHPStan's type of it, and a Kdyby replicator keeps its own children through Kdyby's own code, a name its own children
+  lack is a row it creates (never a missing component), and an `addDynamic()` override declaring a subclass creates it; a form held in a property
   (`$this->form`) is what the methods binding it leave there with what the class's other methods reading it may add, a
   container class's own form (`$this['x']` of a form whose constructor adds `x`) and a form a first-party method
   returns to a caller (`$form = $builder->createForm()`) are traced, and a local of a method is the trace's where the old

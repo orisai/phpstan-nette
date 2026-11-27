@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\RealAnalyse;
 
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
+use function PHPStan\dumpType;
 
 final class UnknownNameOnClosedReplicatorOwnShape
 {
@@ -16,7 +17,7 @@ final class UnknownNameOnClosedReplicatorOwnShape
 		});
 		$rep->addSubmit('addNode', 'Add');
 		$holder = $form['rows'];
-		$holder['nope'];
+		dumpType($holder['nope']);
 	}
 
 }

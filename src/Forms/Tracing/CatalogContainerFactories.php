@@ -10,6 +10,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ContainerFactory;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
+use ReflectionNamedType;
 use function count;
 use function strncmp;
 use function strtolower;
@@ -59,7 +60,7 @@ final class CatalogContainerFactories implements ContainerFactories
 		$replicator = $this->catalog->replicatorMetaForAddMethod($methodName);
 		$class = $replicator === null ? null : $replicator->getContainerClass();
 		if ($class !== null && $this->catalog->getReflectionProvider()->hasClass($class)) {
-			return new ContainerFactory($this->catalog->getReflectionProvider()->getClass($class)->getName(), 0);
+			return new ContainerFactory($this->declaredSubclass($target, $class), 0);
 		}
 
 		if (
@@ -77,6 +78,28 @@ final class CatalogContainerFactories implements ContainerFactories
 		return $class === null || !$this->catalog->getReflectionProvider()->hasClass($class)
 			? null
 			: new ContainerFactory($this->catalog->getReflectionProvider()->getClass($class)->getName(), 0);
+	}
+
+	// An override of the factory declaring a subclass of the catalog's container it returns (a test double's
+	// `addDynamic(): CustomReplicatorContainer`) creates that subclass.
+	private function declaredSubclass(?ReflectionMethod $target, string $class): string
+	{
+		$reflectionProvider = $this->catalog->getReflectionProvider();
+		$catalogClass = $reflectionProvider->getClass($class)->getName();
+		$returned = $target === null ? null : $target->getReturnType();
+		if (
+			!$returned instanceof ReflectionNamedType
+			|| $returned->isBuiltin()
+			|| !$reflectionProvider->hasClass($returned->getName())
+		) {
+			return $catalogClass;
+		}
+
+		$declared = $reflectionProvider->getClass($returned->getName());
+
+		return !$declared->isInterface() && !$declared->isAbstract() && $declared->is($catalogClass)
+			? $declared->getName()
+			: $catalogClass;
 	}
 
 }

@@ -51,7 +51,6 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 				["Form component path 'nope-' has an invalid segment ''.", 169, $invalid],
 				["Form component path 'nope-' has an invalid segment ''.", 180, $invalid],
 				["Form component 'a b' does not exist.", 190],
-				["Form component 'rows-nope' does not exist.", 219],
 				["Form component 'nope-x' does not exist.", 244],
 				[
 					"Form component 'outer-a' may not exist.",

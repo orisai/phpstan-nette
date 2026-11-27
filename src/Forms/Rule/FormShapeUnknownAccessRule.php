@@ -533,15 +533,11 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 
 	/**
 	 * A path that has reached a replicator - either directly (the accessed expression's own type IS
-	 * a FormReplicatorType) or through a '-'-joined segment (classifyPath() above). A purely-decimal
-	 * FIRST segment is a dynamically created ROW (Kdyby names each row by its integer index, which
-	 * Nette casts to a string key, so `$rep['0-field']` really is row 0's 'field') - unresolvable
-	 * statically, so it degrades rather than being misreported as a missing own child. The check is
-	 * on the first SEGMENT and not on the whole name: '0-field' is not a decimal string, but the row
-	 * it addresses is just as unknowable as plain '0'.
-	 *
-	 * Anything else names one of the replicator's OWN children (e.g. `$rep->addSubmit('addNode', …)`
-	 * on the addDynamic() return value), classified against the own shape like any other path.
+	 * a FormReplicatorType) or through a '-'-joined segment (classifyPath() above). A FIRST segment
+	 * that is decimal or that the own children lack is a ROW the replicator's createComponent()
+	 * creates on the read (owner's ruling 2026-11-27) - never missing, and not judged below it.
+	 * A name of an own child (e.g. `$rep->addSubmit('addNode', …)`) is classified against the own
+	 * shape like any other path.
 	 *
 	 * @param non-empty-list<string> $segments
 	 * @return list<IdentifierRuleError>
@@ -554,7 +550,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		Scope $scope
 	): array
 	{
-		if (ShapePath::isRowKey($segments[0])) {
+		if (ShapePath::isRowSegment($ownShape, $segments[0])) {
 			return [];
 		}
 

@@ -59,9 +59,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    label: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  }>>+own*mixed*{
-			    ...<IComponent>,
-			  },
+			  }>>,
 			}
 			OUTPUT,
 			self::dumpAtLine(67),
@@ -186,7 +184,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 			<<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  address: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{ … },
-			  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{ … }>>+own*mixed*{ … },
+			  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{ … }>>,
 			  name: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT,
@@ -204,9 +202,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 			  },
 			  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    label: Nette\Forms\Controls\TextInput,
-			  }>>+own*mixed*{
-			    ...<IComponent>,
-			  },
+			  }>>,
 			  name: Nette\Forms\Controls\TextInput,
 			}
 			OUTPUT,
@@ -223,9 +219,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 		  },
 		  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 		    label: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-		  }>>+own*mixed*{
-		    ...<IComponent>,
-		  },
+		  }>>,
 		  name: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 		}
 		OUTPUT;

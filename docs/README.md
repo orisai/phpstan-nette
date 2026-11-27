@@ -824,7 +824,9 @@ position of the item factory in the `add*` method:
 final class Multiplier extends Container
 ```
 
-[kdyby/forms-replicator](https://github.com/Kdyby/FormsReplicator) is supported out of the box.
+[kdyby/forms-replicator](https://github.com/Kdyby/FormsReplicator) is supported out of the box. A replicator creates a
+row for every name it does not hold, so `$form['rows']['anything']` is a row, never a missing component; only the names
+of its own children (`$rows->addSubmit('add')`) are read as children. A tagged replicator is read the same way.
 
 **`@form-disabler`** – a container method which disables every control in the container; the controls are then
 omitted from `getValues()`:

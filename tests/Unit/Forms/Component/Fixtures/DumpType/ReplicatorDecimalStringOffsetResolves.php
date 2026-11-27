@@ -58,12 +58,12 @@ final class ReplicatorDecimalStringOffsetResolves
 		dumpType($form['rep'][$k]); // => Nette\ComponentModel\IComponent
 	}
 
-	// The trace names the replicator by the catalog's class of addDynamic() (Kdyby's), so the own child is the button
-	// Kdyby's addSubmit() creates, not the double's (follow-ups.md, replicator naming).
+	// The trace names the replicator by the subclass the double's addDynamic() declares, so the own child is the button
+	// the double's addSubmit() creates.
 	public function constantOwnChildStillWins(): void
 	{
 		$form = $this->form();
-		dumpType($form['rep']['addNode']); // => Nette\Forms\Controls\SubmitButton
+		dumpType($form['rep']['addNode']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton
 	}
 
 }

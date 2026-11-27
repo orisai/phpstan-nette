@@ -661,6 +661,20 @@ first, a cold and a warm run on a generated application. Its items and their sta
       first-party bodies (`FormAdds`), the less precise sites (`Asymmetry`, `OpaqueSlotOffset:65`), `vm:` through a
       component of a component and the bare receivers (W6), the open forms of the Latte pairing (B2, waits for B1), D1.
 
+  - 8m, the owner's rulings on the replicator rows and the models (round of 2026-11-27, fourth):
+    - R1, a name a replicator's own children lack is a row (design-rulings.md) — done, with B1 landed: the read is the
+      row factory's shape where the own children are closed, nothing is reported, `isset()` of it is not judged constant
+      (`ShapePath::isRowSegment()`/`isCertainRowSegment()` in `FormShapeUnknownAccessRule::classifyReplicatorPath()`,
+      `FormReplicatorType::pathType()`, `replicatorHasDefinitePath()`, `FormExistenceCheckConstantRule`). Pinned on
+      kdyby/forms-replicator 2.0 and 3.0 (`KdybyReplicatorUnknownNameTest`). Moved: `UnknownNameOnClosedReplicatorOwnShape`
+      (flipped: a row, no finding), `ExistenceCheck` EC-16, EC-19, EC-25 and `ComponentPathAccess` CP-18 (no finding;
+      their entries left `CertainMissingComponentGuardTest`, `InferenceExistenceCheckRuleTest`,
+      `InferenceTracedLocalFormRuleTest`, `InferenceComponentPathRuleTest`), EC-21, EC-23, EC-24 on the old engine (an
+      open own shape lacking the name: a row or the own child, never missing), `ReplicatorOffsetAccess.php:34` (a row,
+      no finding), three reads of `ComponentReadNarrowingTest` the shape now types itself. B1's ten fixtures checked
+      again: as 8l lists them, plus the `MatrixAssert` entries `BranchContainerChildren:108`, `ClosureBodyNames:88`,
+      `:172`, `Nested:47`.
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {
