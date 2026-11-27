@@ -4,10 +4,10 @@ namespace Tests\OriPhpstan\Nette\Unit\NetteTracing\Model;
 
 use Kdyby\Replicator\Container as ReplicatorContainer;
 use Nette\Forms\Container;
-use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form;
 use Nette\InvalidArgumentException;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use function get_class;
 use function iterator_to_array;
 
 /**
@@ -24,12 +24,11 @@ final class KdybyReplicatorUnknownNameTest extends BaseTestCase
 		$form = new Form();
 		$form['rows'] = $replicator;
 
-		$row = $replicator['nope'];
-		self::assertInstanceOf(Container::class, $row);
-		self::assertInstanceOf(Container::class, $form['rows-other']);
+		self::assertSame(Container::class, get_class($replicator['nope']));
+		self::assertSame(Container::class, get_class($form['rows-other']));
 		self::assertTrue(isset($replicator['third']));
 		self::assertSame(['0', '1', 'nope', 'other', 'third'], self::rows($replicator));
-		self::assertInstanceOf(SubmitButton::class, $replicator['addNode']);
+		self::assertSame(['addNode'], self::own($replicator));
 		self::assertSame('x', $replicator['nope']['x']->getName());
 	}
 
@@ -37,8 +36,8 @@ final class KdybyReplicatorUnknownNameTest extends BaseTestCase
 	{
 		$replicator = self::replicator(2);
 
-		self::assertInstanceOf(Container::class, $replicator['nope']);
-		self::assertInstanceOf(Container::class, $replicator['5']);
+		self::assertSame(Container::class, get_class($replicator['nope']));
+		self::assertSame(Container::class, get_class($replicator['5']));
 		self::assertSame(['nope', '5'], self::rows($replicator));
 	}
 
@@ -56,6 +55,21 @@ final class KdybyReplicatorUnknownNameTest extends BaseTestCase
 		$replicator->addSubmit('addNode');
 
 		return $replicator;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function own(ReplicatorContainer $replicator): array
+	{
+		$names = [];
+		foreach ($replicator->getComponents() as $name => $component) {
+			if (!$component instanceof Container) {
+				$names[] = (string) $name;
+			}
+		}
+
+		return $names;
 	}
 
 	/**

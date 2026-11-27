@@ -1695,7 +1695,7 @@ final class TracedFormShapes implements FormShapes
 	// closed shape lacking what the unread code adds, never no answer. An abstract factory is its subclasses' answer.
 	private function unresolvedForm(ClassReflection $class, string $factory): ?FormShape
 	{
-		if (!$class->hasNativeMethod($factory) || $class->getNativeMethod($factory)->isAbstract()) {
+		if (!$class->hasNativeMethod($factory) || $class->getNativeReflection()->getMethod($factory)->isAbstract()) {
 			return null;
 		}
 
