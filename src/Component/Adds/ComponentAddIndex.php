@@ -46,7 +46,7 @@ use const PHP_VERSION;
 final class ComponentAddIndex implements AddFacts
 {
 
-	public const FORMAT_VERSION = 17;
+	public const FORMAT_VERSION = 18;
 
 	private const CACHE_KEY = 'orisai-nette-component-add-facts';
 
@@ -56,6 +56,11 @@ final class ComponentAddIndex implements AddFacts
 	private FileFinder $fileFinder;
 
 	private Parser $parser;
+
+	private ?ReplacedBodies $models;
+
+	/** @var array<string, array<Node>>|null */
+	private ?array $modelAsts = null;
 
 	private Cache $cache;
 
@@ -75,14 +80,17 @@ final class ComponentAddIndex implements AddFacts
 		FileFinder $fileFinder,
 		Parser $parser,
 		Cache $cache,
-		?PhpVersion $phpVersion = null
+		?PhpVersion $phpVersion = null,
+		?ReplacedBodies $models = null
 	)
 	{
 		$this->paths = $paths;
 		$this->fileFinder = $fileFinder;
 		$this->parser = $parser;
 		$this->cache = $cache;
-		$this->identity = self::FORMAT_VERSION . '|' . self::runtime($phpVersion);
+		$this->models = $models;
+		$this->identity = self::FORMAT_VERSION . '|' . self::runtime($phpVersion)
+			. ($models === null ? '' : '|' . $models->digest());
 	}
 
 	// What else than a file's content its facts depend on: the parser's PHP version, and PHP's own functions, whose
@@ -294,8 +302,19 @@ final class ComponentAddIndex implements AddFacts
 	{
 		$files = $this->fileFinder->findFiles($this->paths)->getFiles();
 		sort($files);
+		foreach ($this->modelAsts() as $file => $_) {
+			$files[] = $file;
+		}
 
 		return $files;
+	}
+
+	/**
+	 * @return array<string, array<Node>>
+	 */
+	private function modelAsts(): array
+	{
+		return $this->modelAsts ??= $this->models === null ? [] : $this->models->firstPartyModels($this->paths);
 	}
 
 	/**
@@ -327,7 +346,15 @@ final class ComponentAddIndex implements AddFacts
 			return null;
 		}
 
-		[$adds, $declarations] = (new ComponentAddExtractor())->extract($this->parse($file));
+		$model = $this->modelAsts()[$file] ?? null;
+		if ($model !== null) {
+			[$adds] = (new ComponentAddExtractor())->extract($model);
+
+			return [$hash, [], $adds === [] ? '' : self::encode($adds)];
+		}
+
+		[$adds, $declarations] = (new ComponentAddExtractor($this->models === null ? [] : $this->models->replaced()))
+			->extract($this->parse($file));
 
 		return [$hash, $declarations, $adds === [] ? '' : self::encode($adds)];
 	}

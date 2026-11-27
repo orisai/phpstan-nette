@@ -113,6 +113,14 @@ services:
 			paths: %paths%
 			fileFinder: @fileFinderAnalyse
 			parser: @orisai.nette.tracing.sharedRichParser
+			models: @orisai.nette.component.modelledMembers
+		autowired: false
+
+	orisai.nette.component.modelledMembers:
+		class: OriPhpstan\Nette\Component\Tracing\ModelledMembers
+		arguments:
+			models: @orisai.nette.tracing.bodyModels
+			parser: @orisai.nette.tracing.sharedRichParser
 		autowired: false
 
 	# The facts of each analysed file, read by its worker from the file's own syntax tree, and the types PHPStan gives the
@@ -129,6 +137,7 @@ services:
 			testCode: @orisai.nette.component.testCode
 			parser: @orisai.nette.tracing.sharedRichParser
 			enabled: @orisai.nette.configuration::get(component.enabled)
+			models: @orisai.nette.component.modelledMembers
 		tags:
 			- phpstan.collector
 

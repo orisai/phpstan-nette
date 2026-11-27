@@ -474,8 +474,15 @@ members are the modelled class's), its parameters bound to the call's arguments,
 Everything else is unchanged: every domain's hooks see the model's statements as they would see the body's, nothing
 domain-specific is in the contract, and a model's calls are traced or modelled again. A model matches the method the
 modelled class declares, so a subclass inheriting it runs it and a subclass overriding it runs its own body, unless
-the model's method has `@trace-model-overrides`. The model file counts as code outside the first-party paths (as the
-vendor body it usually replaces: its budget and certainty are a vendor body's).
+the model's method has `@trace-model-overrides`. A model stands in for the body it replaces and carries that body's
+standing (owner's ruling of 2026-11-27): the frame of a model keeps the modelled body's file as its standing
+(`Frame::getStandingFile()`, inherited by a closure written in the model), which decides the budget and every
+first-party judgement a hook makes of the frame (the forms domain types a written value only in first-party code), so
+a model of a first-party method is first-party code and a model of a vendor method vendor code. The add index reads it
+the same way (`Component\Adds\ReplacedBodies`, implemented by `Component\Tracing\ModelledMembers`): the bodies a
+model replaces are not read (`ComponentAddExtractor`'s replaced methods), and the model file of a first-party class is
+read as that class's code (its class named as the modelled one), so an object of the class read where no trace reaches
+it may hold what the model adds (`ModelMaker::create() adds it`) and not what the replaced body adds.
 
 Trusted input: `orisai.nette.tracing.traceModelledBodies` turns every model off (the registry is empty), which is also
 the differential check — the fixture suites pin what the full trace gives, and with the models on they must stay

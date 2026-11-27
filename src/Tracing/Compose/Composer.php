@@ -478,7 +478,7 @@ final class Composer
 			return Flow::of($this->unreadClosure($frame, $states));
 		}
 
-		$flow = $this->body($frame, $key, !$this->boundary->isFirstParty($file), $states);
+		$flow = $this->body($frame, $key, !$this->boundary->isFirstParty($frame->getStandingFile()), $states);
 		if ($enclosing !== null) {
 			$flow = self::capturedBack($closure, $frame, $enclosing, $flow);
 		}
@@ -2005,6 +2005,7 @@ final class Composer
 		array $parameters = []
 	): ?Flow
 	{
+		$standing = $file;
 		$model = $this->summaries->modelOf($target);
 		if ($model !== null) {
 			[$file, $node] = $model;
@@ -2040,7 +2041,7 @@ final class Composer
 			return null;
 		}
 
-		$vendor = !$this->boundary->isFirstParty($file);
+		$vendor = !$this->boundary->isFirstParty($standing);
 		if (!$this->withinBudget($vendor)) {
 			$refusal = OpaqueCall::LIMIT;
 
@@ -2072,6 +2073,8 @@ final class Composer
 			$call,
 			null,
 			$foreign,
+			null,
+			$standing,
 		);
 		$entering = $this->bound($frame, $caller, $receiver, $states);
 		foreach ($parameters as $position => $ids) {

@@ -698,6 +698,16 @@ first, a cold and a warm run on a generated application. Its items and their sta
       joins the created one with each set on some path (`FormShapeProjection::rowFactories()`). `:30` is
       `{third: …}` on the trace, `:45` `{first?: string, second?: string}` (the selected answer joins the old engine's
       open one: `{first?, second?, …+unknown}`, the fixture updated).
+    - R3 (a), a model carries the standing of the body it replaces — done. The trace: a model's frame keeps the modelled
+      body's file as its standing (`Frame::getStandingFile()`, `Composer::enter()`, closures inherit it), used for the
+      vendor budget and by `FormsTraceHooks` (`written()`, `inKdybyReplicator()`). The add index: that alone left
+      `BodyModelSpawnTest` "possibly" — the class-level judgement read the replaced body's syntax ("ModelMaker::create()
+      adds it"); now `ComponentAddExtractor` skips the methods a model replaces and `ComponentAddIndex` reads the model
+      file of a first-party class as that class's code (`ReplacedBodies`/`ModelledMembers`; `ComponentAddIndex`
+      format 18, `TypedAddsCollector` 13, both salted by the model digest; `LatteFormsCodeVersion` salts `Tracing`).
+      Checked by hand: a reader of the class no trace reaches (`function read(ModelBox $box)`) gets `modelled` possibly
+      ("ModelMaker::create() adds it"), `real` and `other` certainly missing. `BodyModelSpawnTest`'s first expectation
+      is the certain `noSuchComponent` now; the vendor models are unchanged (every suite green).
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
