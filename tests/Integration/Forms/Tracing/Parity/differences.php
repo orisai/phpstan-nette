@@ -283,21 +283,6 @@ return array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/ValuesPropertyIsGetValues.php:14:builder:createComponentProfile' => 
-  array (
-    0 => 'both open, for another reason',
-    1 => 'open-new:unfollowed_call',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/ValuesPropertyIsGetValues.php:16:local$form:createComponentProfile' => 
-  array (
-    0 => 'both open, for another reason',
-    1 => 'open-new:unfollowed_call',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/ValuesPropertyIsGetValues.php:28:handler#0:profileSucceeded' => 
-  array (
-    0 => 'both open, for another reason',
-    1 => 'open-new:unfollowed_call',
-  ),
   'Unit/Forms/Inference/Fixtures/DynamicForm.php:228:local$form:processBuilt' => 
   array (
     0 => 'both open, for another reason',
@@ -457,11 +442,6 @@ return array (
   array (
     0 => 'unclassified: other',
     1 => 'a:value:string->array{1, 2}|string',
-  ),
-  'Unit/Forms/Inference/Fixtures/Type/Aliases.php:27:local$form:g6_03' => 
-  array (
-    0 => 'both open, for another reason',
-    1 => 'open-new:unfollowed_call',
   ),
   'Unit/Forms/Inference/Fixtures/Type/Asymmetry.php:1031:local$form:g11_col_13' => 
   array (

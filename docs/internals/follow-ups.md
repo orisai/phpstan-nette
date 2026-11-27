@@ -397,6 +397,13 @@ The allowed directions and the rules pinning them are in the [architecture overv
       constructor adds children, `$this['x']` inside it); `mp:` (methods handed the form: covered for calls on
       `$this` by `handedByCall()`, not for other callers).
 
+    - D2, `$form->values` — built: the trace runs SmartObject's `values` of a form or container as `getValues()` (a
+      write as `setValues()`) instead of entering vendor `__get()` (`FormsTraceHooks::magicAccessor()`), pinned on the
+      installed nette/forms by `ValuesPropertyModelTest` (no declared property, the `@property`, the read equal to
+      `getValues()`, the write setting the controls, no component added; run on the primary, lowest, php74 and
+      latte2 profiles). Parity: `ValuesPropertyIsGetValues` builder, local and handler sites and `Aliases::g6_03`
+      equal now (the trace no longer opens them for an unfollowed call).
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {
