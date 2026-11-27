@@ -726,6 +726,16 @@ first, a cold and a warm run on a generated application. Its items and their sta
       a class the catalog knows as a replicator (tagged or descending from a catalog container): the projection decides
       a container is a replicator by its class. A tag drops the body's modifiers (`addText($name)->setNullable()` under
       `@form-adds $name` is `string`, the runtime `string|null`), as the old engine does (decision below).
+    - T2, second step: with the test doubles first-party (the oracle's configuration) the replicator is created by
+      the double's `addDynamic()` body, whose allocation had no record to keep `setFactory()`'s factory on, so the
+      trace kept the created factory; a replicator gets an empty record when it is allocated
+      (`FormsTraceHooks::allocation()`), so a path without `setFactory()` joins as "not called". Both sites agree with
+      the selected answers now (parity 1,008 equal, 95 kept).
+    - T3 (a), `Asymmetry:82`, `:106`, `:114`, `:138` — fixed, and the 8 hidden sites stay: the rule is "a string written
+      to a nullable control whose value excludes `''` reads back non-empty" (`FieldValues::resolution()`: where
+      `applyNullable()` narrowed the value to `non-empty-string|null`, the written strings are intersected with
+      `non-empty-string`, `''` dropping out; TextBase::getValue() maps `''` to null). A nullable hidden field's value
+      stays `string|null` (`applyNullable()` does not narrow it), so its written strings stay as written.
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
