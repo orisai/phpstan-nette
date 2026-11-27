@@ -1,33 +1,12 @@
 includes:
 	- ../../../Unit/Forms/Component/component-real.neon
+	- counting.neon
 
 parameters:
 	paths!:
 		- Cost
 	orisai:
 		nette:
-			forms:
-				internals:
-					tracedShapes: true
 			latte:
 				firstPartyPaths:
 					- %currentWorkingDirectory%/tests
-
-services:
-	countingTracedShapes:
-		class: Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\CountingFormShapes
-		arguments:
-			traced: @orisai.nette.forms.tracedShapes
-		autowired: false
-
-	orisai.nette.forms.shapeSelection:
-		arguments:
-			traced: @countingTracedShapes
-
-	-
-		class: Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\TracedAskCountRule
-		arguments:
-			counting: @countingTracedShapes
-			traced: @orisai.nette.forms.tracedShapes
-		tags:
-			- phpstan.rules.rule

@@ -774,7 +774,7 @@ final class FormsTraceHooks implements TraceHooks
 
 	// The frame TracedFormShapes fires the events of the traced forms in: each fired event runs the callables the code
 	// the trace read stored on it, and while they run nothing is handed to code the trace does not read - what a
-	// handler hands to such code opens nothing, as the old engine's fold does not follow it. A call on a container the
+	// handler hands to such code opens nothing. A call on a container the
 	// handler captured is followed as anywhere else.
 	public function fireIn(?Frame $frame): void
 	{

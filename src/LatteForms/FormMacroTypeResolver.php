@@ -107,7 +107,6 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 	public function formShapeFor(string $templateRelPath, string $formName, Scope $scope): ?Type
 	{
-		$this->pairing->bindScope($scope);
 		if ($this->pairing->hasUnresolvedRenderer($templateRelPath, $formName)) {
 			return null;
 		}
@@ -122,12 +121,7 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 			return null;
 		}
 
-		$className = ltrim($className, '\\');
-		if ($forms[0]->isMutatedExternallyAnywhere()) {
-			return new ObjectType($className);
-		}
-
-		return new FormShapeType($className, $forms[0]->shapeForTyping());
+		return new FormShapeType(ltrim($className, '\\'), $forms[0]->shapeForTyping());
 	}
 
 	public function controlClassAt(string $templateRelPath, int $line, string $name, Scope $scope): ?string
@@ -159,7 +153,6 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 			return null;
 		}
 
-		$this->pairing->bindScope($scope);
 		if ($this->pairing->hasUnresolvedRenderer($templateRelPath, $formName)) {
 			return null;
 		}

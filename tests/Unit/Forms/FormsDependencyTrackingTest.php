@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
+use OriPhpstan\Nette\Forms\Cache\FingerprintValidator;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Cache\FormsValueExtension;
 use OriPhpstan\Nette\Forms\Component\InterproceduralShapeKey;
@@ -58,6 +59,35 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 			$tracker->values,
 		);
 		self::assertFalse($recorder->hasActiveFrame(), 'the tracked frame must be closed again');
+	}
+
+	// A stored answer that read a contributor set stays valid only while the validator folds the same fingerprint; with
+	// no validator nothing can verify it, and it is computed again.
+	public function testAContributorFingerprintIsValidOnlyWhileTheValidatorFoldsTheSameOne(): void
+	{
+		$recorder = new DependencyRecorder();
+		$ipKey = InterproceduralShapeKey::forMethodParam('App\\Presenter', 'handle', 0);
+		[, $dependencies] = $recorder->capture(static function () use ($recorder, $ipKey): void {
+			$recorder->recordFingerprint($ipKey, 'fingerprint');
+		});
+
+		self::assertFalse($recorder->stillValid($dependencies), 'no validator verifies nothing');
+
+		$validator = new class implements FingerprintValidator {
+
+			public string $current = 'fingerprint';
+
+			public function currentFingerprint(string $ipKey): string
+			{
+				return $this->current;
+			}
+
+		};
+		$recorder->setFingerprintValidator($validator);
+		self::assertTrue($recorder->stillValid($dependencies));
+
+		$validator->current = 'other';
+		self::assertFalse($recorder->stillValid($dependencies), 'a changed contributor set');
 	}
 
 	public function testAMemoisedAnswerReplaysItsDependenciesIntoEveryLaterReader(): void

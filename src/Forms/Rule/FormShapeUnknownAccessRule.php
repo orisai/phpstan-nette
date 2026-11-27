@@ -428,7 +428,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		// A control that contributes no VALUE still EXISTS as a component. addSubmit(), addImageButton(),
 		// addImage() and addReCaptcha() (given a literal name) are examples that resolve to
 		// KIND_OMITTED - so does any CUSTOM add* returning a SubmitButton/ImageButton subclass (see
-		// NetteEffectiveControlValueTypeResolver::resolveControlType()) - which CompositionState records
+		// NetteEffectiveControlValueTypeResolver::resolveControlType()) - which the shape records
 		// into componentTypes and deliberately never into slots - "omitted" names the value side, not
 		// the component side. Without this clause every one of those reads as a non-existent component;
 		// it surfaced on Kdyby Replicator's removeNode/<name>-addNode buttons only because replicator

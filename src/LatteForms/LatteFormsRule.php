@@ -115,8 +115,6 @@ final class LatteFormsRule implements Rule
 
 		$scope->trackValueDependency(RerunValueExtension::class, self::class);
 
-		$this->pairing->bindScope($scope);
-
 		$adds = null;
 		$outside = function (ResolvedForm $form, string $name) use (&$adds, $node): bool {
 			$adds ??= $this->adds->of($node);

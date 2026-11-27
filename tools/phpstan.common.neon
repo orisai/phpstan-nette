@@ -90,10 +90,6 @@ parameters:
 		# returns '', and ReflectionProperty has no getAttributes().
 		-
 			identifier: cast.useless
-			count: 1
-			path: ../src/Forms/Analyzer/FormShapeAnalyzer.php
-		-
-			identifier: cast.useless
 			count: 2
 			path: ../src/Forms/Cache/DependencyRecorder.php
 		-
@@ -110,16 +106,8 @@ parameters:
 			path: ../src/Forms/Catalog/Stub/VendorCatalogFreshness.php
 		-
 			identifier: cast.useless
-			count: 4
+			count: 3
 			path: ../src/Forms/Component/ContainerModel.php
-		-
-			identifier: cast.useless
-			count: 2
-			path: ../src/Forms/Component/FormOriginTracer.php
-		-
-			identifier: cast.useless
-			count: 2
-			path: ../src/Forms/Index/IndexShapeResolver.php
 		-
 			identifier: cast.useless
 			count: 1
@@ -197,11 +185,6 @@ parameters:
 		-
 			identifier: classConstant.deprecated
 			message: '#^Fetching deprecated class constant (FORCE_ARRAY|PRETTY) of class Nette\\Utils\\Json:#'
-			reportUnmatched: false
-		-
-			identifier: classConstant.deprecated
-			message: '#^Fetching deprecated class constant PROTECTOR_ID of class Nette\\Forms\\Form:#'
-			path: ../src/Forms/Graph/NodeContributionSummaryFactory.php
 			reportUnmatched: false
 		# ILatteFactory is declared deprecated under `if (false)` and class_alias()ed at runtime; which of the two
 		# PHPStan 2.3 reflects depends on which file a process analyses first (the parallel job split, a single-file
@@ -403,9 +386,6 @@ parameters:
 		-
 			identifiers: [phpstanApi.constructor, phpstanApi.method]
 			path: ../tests/Unit/Tracing/Parse/SharedRichParserTest.php
-		-
-			identifier: phpstanApi.classConstant
-			path: ../tests/Unit/Forms/UnparsableBodyFileTest.php
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Rule/LatteFixStrippingRegistry.php

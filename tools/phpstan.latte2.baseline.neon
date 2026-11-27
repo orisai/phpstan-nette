@@ -14,12 +14,6 @@ parameters:
 			path: ../src/Dic/Type/ServiceReturnTypeExtension.php
 
 		-
-			rawMessage: Instanceof between PhpParser\Node\Expr\Assign and PhpParser\Node\Expr\Assign will always evaluate to true.
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: ../src/Forms/Analyzer/FormShapeAnalyzer.php
-
-		-
 			rawMessage: Asking about instanceof PHPStan\Type\Accessory\AccessoryType is not covered by backward compatibility promise. The interface might change in a minor PHPStan version.
 			identifier: phpstanApi.interface
 			count: 1
@@ -97,12 +91,6 @@ parameters:
 			identifier: staticMethod.impossibleType
 			count: 1
 			path: ../tests/Unit/Forms/FormShapeCacheTest.php
-
-		-
-			rawMessage: 'Call to static method PHPUnit\Framework\Assert::assertNotNull() with string will always evaluate to true.'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 2
-			path: ../tests/Unit/Forms/Index/ManifestConfigIdentityTest.php
 
 		-
 			rawMessage: 'Call to static method PHPUnit\Framework\Assert::assertSame() with 1 and 1 will always evaluate to true.'

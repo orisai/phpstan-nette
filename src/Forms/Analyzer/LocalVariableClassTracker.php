@@ -75,17 +75,6 @@ final class LocalVariableClassTracker
 	}
 
 	/**
-	 * Class FQCN (no leading backslash) of the value a receiver expression evaluates to — a
-	 * variable, `$this`, a `$this->prop`, or a method/static-call's declared return — resolved
-	 * scope-free, so the on-demand builder-chain detector finds the same factory method the
-	 * defining scope would. Null when it cannot be determined.
-	 */
-	public function resolveReceiverClass(Expr $receiver, FunctionLike $fn, ?string $ownerFqcn): ?string
-	{
-		return $this->receiverClass($receiver, $fn, $ownerFqcn, []);
-	}
-
-	/**
 	 * Class FQCN (no leading backslash) of the value an arbitrary expression evaluates to, resolved
 	 * scope-free. The receiver forms plus a `new X()`, which a receiver expression never is but a
 	 * returned one routinely is. Null when it cannot be determined.
@@ -95,19 +84,6 @@ final class LocalVariableClassTracker
 		return $expr instanceof New_
 			? $this->classOfExpr($expr, $fn, $ownerFqcn, [])
 			: $this->receiverClass($expr, $fn, $ownerFqcn, []);
-	}
-
-	// A fluent `static` return is the receiver, not the object the method created.
-	public function newObjectReturnClass(string $classFqcn, string $method): ?string
-	{
-		$class = $this->classReflection($classFqcn);
-		if ($class === null || !$class->hasNativeMethod($method)) {
-			return null;
-		}
-
-		$returnType = $class->getNativeMethod($method)->getVariants()[0]->getReturnType();
-
-		return $returnType instanceof StaticType ? null : $this->singleObjectClass($returnType);
 	}
 
 	/**

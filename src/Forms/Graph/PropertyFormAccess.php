@@ -13,16 +13,12 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
-use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\CloningVisitor;
-use PhpParser\NodeVisitorAbstract;
-use function assert;
 
 /**
  * A form held in `$this->prop`, said in the only vocabulary the shape walk speaks.
  *
  * The walk tracks ONE VARIABLE NAME: every mutation it can attribute is spelled `$name->add*()`,
- * `$name['x'] = …` or `unset($name['x'])` (FormShapeAnalyzer::targetsTrackedVariable), and a
+ * `$name['x'] = …` or `unset($name['x'])`, and a
  * property-held form matches none of those spellings. It is not modelled imprecisely — it is unspoken.
  * So rewrite() hands the walk a CLONE of a method body in which every `$this->prop` reads as a
  * variable of a name no PHP source can bind, followed by a return of it. The existing fold then
@@ -43,18 +39,6 @@ final class PropertyFormAccess
 
 	private function __construct()
 	{
-	}
-
-	/**
-	 * The variable name the property is normalised into. Deliberately unspellable in PHP source, so
-	 * it can never collide with a real binding in the rewritten body, and deliberately not printable
-	 * as `$this->prop` either: PHPStan's Scope caches types by PRINTED expression, and a synthetic
-	 * variable printing like a real property fetch would inherit whatever type the borrowed (often
-	 * foreign) scope happens to hold for that spelling.
-	 */
-	public static function variableName(string $propertyName): string
-	{
-		return '@property:' . $propertyName;
 	}
 
 	public static function namesProperty(Node $node, string $propertyName): bool
@@ -113,67 +97,6 @@ final class PropertyFormAccess
 				&& $node->expr !== null
 				&& self::namesProperty($node->expr, $propertyName);
 		});
-	}
-
-	public static function rewrite(ClassMethod $method, string $propertyName): ClassMethod
-	{
-		$cloner = new NodeTraverser();
-		$cloner->addVisitor(new CloningVisitor());
-		$cloned = $cloner->traverse([$method])[0];
-		assert($cloned instanceof ClassMethod);
-
-		$variableName = self::variableName($propertyName);
-
-		// The predicate is handed IN rather than called from the visitor's body: an anonymous class
-		// carries no namespace of its own, so a reference to this class from inside one reads to the
-		// architecture rules as production code reaching into the test namespace.
-		$namesProperty = static fn (Node $node): bool => self::namesProperty($node, $propertyName);
-
-		$rewriter = new NodeTraverser();
-		$rewriter->addVisitor(new class ($namesProperty, $variableName) extends NodeVisitorAbstract {
-
-			/** @var callable(Node): bool */
-			private $namesProperty;
-
-			private string $variableName;
-
-			/**
-			 * @param callable(Node): bool $namesProperty
-			 */
-			public function __construct(callable $namesProperty, string $variableName)
-			{
-				$this->namesProperty = $namesProperty;
-				$this->variableName = $variableName;
-			}
-
-			public function enterNode(Node $node): ?Node
-			{
-				$namesProperty = $this->namesProperty;
-
-				return $namesProperty($node)
-					? new Variable($this->variableName, $node->getAttributes())
-					: null;
-			}
-
-		});
-		$rewriter->traverse([$cloned]);
-
-		// The builder's shape is its state at the method end, which is what the fold returns for a
-		// tracked value returned there. An earlier method-level `return $this->prop` wins over this
-		// one exactly as it would in source order.
-		$attributes = [
-			'startLine' => $method->getEndLine(),
-			'endLine' => $method->getEndLine(),
-			'startFilePos' => $method->getEndFilePos(),
-			'endFilePos' => $method->getEndFilePos(),
-		];
-		// Appended rather than unpacked into a fresh literal: array unpacking cannot carry string keys
-		// on the PHP 7.4 this analysis runs on, and nothing here needs a copy.
-		$stmts = $cloned->stmts ?? [];
-		$stmts[] = new Return_(new Variable($variableName, $attributes), $attributes);
-		$cloned->stmts = $stmts;
-
-		return $cloned;
 	}
 
 	/**

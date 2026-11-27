@@ -39,14 +39,6 @@ final class UnknownReason
 	// resolve the registration: a body this cannot read leaves the convention standing.
 	public const UNANNOTATED_REGISTRAR = 'unannotated_registrar';
 
-	// A method DECLARING what it registers (@form-adds) was called on the tracked form under a name
-	// the component-affecting pass does not mark. That pass is deliberately scope-free — its node ids
-	// are the walk's cache key — so it can only gate on the name, and there is no tagged node for the
-	// declaration to be resolved against. The declaration is nonetheless proof that a component was
-	// added, so the shape opens: closing it would prove absent exactly the component the author took
-	// the trouble to declare.
-	public const DECLARED_ADD_UNREAD = 'declared_add_unread';
-
 	// A form-mutating callable was handed to a call whose parameter PHPStan's own trinary
 	// (isImmediatelyInvokedCallable) answers MAYBE for. The walk can then neither claim the
 	// mutations have happened by the time the form is returned nor that they have not, so the

@@ -11,9 +11,6 @@ parameters:
 		- ../Tracing/Fixtures
 	orisai:
 		nette:
-			forms:
-				internals:
-					tracedShapes: true
 			latte:
 				firstPartyPaths:
 					- %currentWorkingDirectory%/tests

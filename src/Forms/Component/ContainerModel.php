@@ -8,42 +8,30 @@ use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container as NetteContainer;
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form as NetteForm;
-use Nette\IOException;
 use Nette\Utils\ArrayHash;
-use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
-use OriPhpstan\Nette\Forms\Analyzer\AnalyzerStackFactory;
-use OriPhpstan\Nette\Forms\Analyzer\CompositionState;
-use OriPhpstan\Nette\Forms\Analyzer\FormShapeAnalyzer;
-use OriPhpstan\Nette\Forms\Analyzer\LocalVariableClassTracker;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
-use OriPhpstan\Nette\Forms\Catalog\NetteEffectiveControlValueTypeResolver;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Catalog\WizardMeta;
 use OriPhpstan\Nette\Forms\Graph\ClosureScope;
-use OriPhpstan\Nette\Forms\Graph\NodeContributionSummaryFactory;
-use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
 use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
-use OriPhpstan\Nette\Forms\Inference\EnclosingFunctionLikeLocator;
 use OriPhpstan\Nette\Forms\Inference\EventContextLocator;
 use OriPhpstan\Nette\Forms\Inference\EventPropertyName;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
-use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
-use OriPhpstan\Nette\Forms\Support\BoundedMap;
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
-use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
-use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
@@ -68,8 +56,6 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
-use function array_intersect;
-use function array_key_exists;
 use function array_keys;
 use function array_merge;
 use function array_slice;
@@ -78,7 +64,6 @@ use function array_values;
 use function count;
 use function explode;
 use function in_array;
-use function is_file;
 use function is_string;
 use function lcfirst;
 use function ltrim;
@@ -90,7 +75,6 @@ use function strncmp;
 use function strpos;
 use function strtolower;
 use function substr;
-use function ucfirst;
 
 final class ContainerModel
 {
@@ -98,10 +82,6 @@ final class ContainerModel
 	private const REPLICATOR_OFFSET_SENTINEL = "\x00offset";
 
 	private const WIZARD_MAX_STEPS = 100;
-
-	private const RICH_FILE_CLASSES_CACHE_LIMIT = 64;
-
-	private const PLAIN_FILE_GLOBAL_BOUNDARY = 'g:';
 
 	private static ?bool $addSubmitTakesAHandler = null;
 
@@ -111,49 +91,18 @@ final class ContainerModel
 
 	private Parser $parser;
 
-	private Parser $richParser;
-
-	/**
-	 * Wired from the config's declared paths (`%paths%`), not PHPStan's CLI-narrowed
-	 * `%analysedPaths%` — the vendorMethodFormShape/vendorParentCallbackShape gates below must
-	 * draw the project/vendor line identically regardless of a single-file/IDE run's CLI list.
-	 */
-	private AnalysedPaths $analysedPaths;
-
-	private IndexShapeResolver $indexShapeResolver;
-
-	private FormOriginTracer $tracer;
-
-	private TraitAwareMethodLocator $methodLocator;
-
 	private ControlAnnotationValueTypeReader $catalogReader;
-
-	private ?LocalVariableClassTracker $chainReceiverTracker = null;
-
-	private ?ConstructedFormShapeResolver $constructedResolver = null;
-
-	private ?ConstructorFormShapeResolver $constructorFormShapeResolver = null;
-
-	private ?ReturnShapeSupport $returnShapeSupport = null;
 
 	/** @var array<string, list<Class_>> */
 	private array $fileClassesCache = [];
 
-	private BoundedMap $richFileClassesCache;
-
 	/** @var array<int, array{m: ClassMethod, nodes: array<class-string<Node>, array<Node>>}> */
 	private array $methodBodyNodeCache = [];
 
-	/** @var array<string, FormShape|null> */
-	private array $classComponentShapeMemo = [];
+	/** @var array<string, ShapeAnswer> */
+	private array $answers = [];
 
-	/** @var array<string, FormShape|null> */
-	private array $classPropertyShapeMemo = [];
-
-	/** @var array<string, FormShape|null> */
-	private array $plainFileShapeMemo = [];
-
-	private ShapeSelection $selection;
+	private FormShapes $shapes;
 
 	/** @var array<int, true> */
 	private array $eventCallbackShapesComputing = [];
@@ -163,31 +112,19 @@ final class ContainerModel
 
 	private ?string $currentFile = null;
 
-	/**
-	 * @param list<string> $analysedPaths
-	 */
 	public function __construct(
 		bool $enabled,
 		Parser $parser,
-		Parser $richParser,
-		array $analysedPaths,
 		FormShapeCache $cache,
-		IndexShapeResolver $indexShapeResolver,
 		ControlAnnotationValueTypeReader $catalogReader,
-		ShapeSelection $selection
+		FormShapes $shapes
 	)
 	{
-		$this->selection = $selection;
+		$this->shapes = $shapes;
 		$this->enabled = $enabled;
 		$this->parser = $parser;
-		$this->richParser = $richParser;
-		$this->analysedPaths = new AnalysedPaths($analysedPaths);
 		$this->cache = $cache;
-		$this->indexShapeResolver = $indexShapeResolver;
-		$this->tracer = new FormOriginTracer();
-		$this->methodLocator = new TraitAwareMethodLocator($richParser, $cache->recorder());
 		$this->catalogReader = $catalogReader;
-		$this->richFileClassesCache = new BoundedMap(self::RICH_FILE_CLASSES_CACHE_LIMIT);
 	}
 
 	// $methodBodyNodeCache is keyed by spl_object_id() of Class_/ClassMethod nodes owned by
@@ -203,9 +140,17 @@ final class ContainerModel
 		$this->currentFile = $file;
 		$this->fileClassesCache = [];
 		$this->methodBodyNodeCache = [];
-		$this->classComponentShapeMemo = [];
-		$this->classPropertyShapeMemo = [];
-		$this->plainFileShapeMemo = [];
+	}
+
+	/**
+	 * @param callable(): ShapeAnswer $ask
+	 */
+	private function answer(string $key, callable $ask): ShapeAnswer
+	{
+		$answer = $this->answers[$key] ??= $ask();
+		$this->cache->recorder()->replay($answer->getDependencies());
+
+		return $answer;
 	}
 
 	/**
@@ -477,7 +422,7 @@ final class ContainerModel
 
 		$chain[] = self::REPLICATOR_OFFSET_SENTINEL;
 
-		return $this->resolveForRoot($rootVar, $chain, $scope, false);
+		return $this->resolveForRoot($rootVar, $chain, $scope);
 	}
 
 	public function resolveReplicatorInnerShape(Expr $receiver, Scope $scope): ?FormShape
@@ -542,7 +487,7 @@ final class ContainerModel
 		}
 
 		return $root instanceof Variable
-			? $this->resolveForRoot($root, $chain, $scope, false)
+			? $this->resolveForRoot($root, $chain, $scope)
 			: $this->receiverClassWalk($root, $chain, $scope);
 	}
 
@@ -564,7 +509,7 @@ final class ContainerModel
 			return null;
 		}
 
-		$shape = $this->classComponentShape($classes[0]->getName(), $chain[0], $scope);
+		$shape = $this->classComponentShape($classes[0]->getName(), $chain[0]);
 
 		return $shape === null ? null : $this->walk($shape, $chain, $scope);
 	}
@@ -631,226 +576,61 @@ final class ContainerModel
 	/**
 	 * @param list<string> $chain
 	 */
-	private function resolveForRoot(Variable $node, array $chain, Scope $scope, bool $aliasTried): ?Type
+	private function resolveForRoot(Variable $node, array $chain, Scope $scope): ?Type
 	{
 		if ($node->name === 'this') {
 			if (!$scope->isInClass()) {
 				return null;
 			}
 
-			$thisShape = $this->classComponentShape(
-				$scope->getClassReflection()->getName(),
-				$chain[0],
-				$scope,
-			);
-			if ($thisShape !== null) {
-				   return $this->walk($thisShape, $chain, $scope);
-			}
+			$thisShape = $this->classComponentShape($scope->getClassReflection()->getName(), $chain[0]);
 
-			$vendorThis = $this->vendorCreateComponentShape($chain[0], $node, $scope);
-
-			return $vendorThis === null ? null : $this->walk($vendorThis, $chain, $scope);
+			return $thisShape === null ? null : $this->walk($thisShape, $chain, $scope);
 		}
 
-		$ownerFqcn = $scope->isInClass() ? $scope->getClassReflection()->getName() : null;
-		if ($ownerFqcn !== null) {
-			$pair = $this->ownerAndEnclosing($scope);
-			if ($pair !== null && is_string($node->name)) {
-				[$ownerNode, $enclosing] = $pair;
-				$component = $this->tracer->originComponent($ownerNode, $enclosing, $node->name);
-				$componentShape = $component !== null
-					? $this->classComponentShape($ownerFqcn, $component, $scope)
-					: null;
-				if ($component !== null && $componentShape !== null) {
-					$r = $this->walk($componentShape, array_merge([$component], $chain), $scope);
-					if ($r !== null) {
-						return $r;
-					}
-				}
-			}
+		$type = $scope->getType($node);
+		if ($type instanceof FormShapeType) {
+			return $this->walk($type->getFormShape(), array_merge([''], $chain), $scope);
 		}
 
-		if ($ownerFqcn !== null && is_string($node->name)) {
-			$pair2 = $this->ownerAndEnclosing($scope);
-			if ($pair2 !== null) {
-				[$ownerNode2, $enclosing2] = $pair2;
-				$canon = $this->tracer->originChainKey($ownerNode2, $enclosing2, $node->name);
-				if ($canon !== null) {
-					$parts = explode('|', $canon);
-					$chainShape = $this->classComponentShape($ownerFqcn, $parts[0], $scope);
-					if ($chainShape !== null) {
-						$r = $this->walk(
-							$chainShape,
-							array_merge([$parts[0]], array_slice($parts, 1), $chain),
-							$scope,
-						);
-						if ($r !== null) {
-								  return $r;
-						}
-					}
-				}
-			}
+		// A component owner the variable holds, never a form: a form's components are its own shape, not a component of it.
+		$isForm = (new ObjectType(NetteContainer::class))->isSuperTypeOf($type);
+		$classes = $isForm->no() ? $type->getObjectClassNames() : [];
+		$shape = count($classes) === 1 ? $this->classComponentShape($classes[0], $chain[0]) : null;
+		if ($shape !== null) {
+			return $this->walk($shape, $chain, $scope);
 		}
 
-		$classes = $scope->getType($node)->getObjectClassNames();
-		$shape = count($classes) === 1
-			? $this->classComponentShape($classes[0], $chain[0], $scope)
-			: null;
-
-		if ($shape === null && is_string($node->name)) {
-			$plainFileShape = $this->localAtRead(
-				$this->plainFileShape($scope->getFile(), $node->name, $scope),
-				$node->name,
-				$node,
-				$scope,
-			);
-			if ($plainFileShape !== null) {
-				$r = $this->walk($plainFileShape, array_merge([$node->name], $chain), $scope);
-				if ($r !== null) {
-					return $r;
-				}
-			}
-		}
-
-		if ($shape === null && is_string($node->name)) {
-			$factoryShape = $this->localAtRead(
-				$this->factoryMethodShape($node->name, $scope),
-				$node->name,
-				$node,
-				$scope,
-			);
-			if ($factoryShape !== null) {
-				$r = $this->walk($factoryShape, array_merge([$node->name], $chain), $scope);
-				if ($r !== null) {
-					return $r;
-				}
-			}
-		}
-
-		if ($shape === null && is_string($node->name) && $node->name !== 'this') {
-			$paramShape = $this->paramShapeForVariable($node, $scope);
-			if ($paramShape !== null) {
-				// The chain must carry the root's own name as its first segment (as the plain-file, factory
-				// and event-callback arms above do): walk() reads chain[0] as the shape it was handed and
-				// descends from chain[1]. Without the prepend a single-segment offset on an open/empty param
-				// shape falls into walk()'s count===1 arm and returns the form's own class instead of
-				// deferring the unknown component to IComponent.
-				$r = $this->walk($paramShape, array_merge([$node->name], $chain), $scope);
-				if ($r !== null) {
-					return $r;
-				}
-			}
-		}
-
-		if ($shape === null && is_string($node->name) && $node->name !== 'this') {
-			$eventShape = $this->eventCallbackFormParamShape($node, $scope);
-			if ($eventShape !== null) {
-				$r = $this->walk($eventShape, array_merge([$node->name], $chain), $scope);
-				if ($r !== null) {
-					return $r;
-				}
-			}
-		}
-
-		if ($shape === null && is_string($node->name) && $node->name !== 'this') {
-			$closureUseShape = $this->closureUseShapeForVariable($node, $scope);
-			if ($closureUseShape !== null) {
-				$r = $this->walk($closureUseShape, array_merge([$node->name], $chain), $scope);
-				if ($r !== null) {
-					return $r;
-				}
-			}
-		}
-
-		if ($shape === null && is_string($node->name)) {
-			$vendorShape = $this->vendorCreateComponentShape($chain[0], $node, $scope);
-			if ($vendorShape !== null) {
-				$r = $this->walk($vendorShape, $chain, $scope);
-				if ($r !== null) {
-					return $r;
-				}
-			}
-		}
-
-		if ($shape === null && is_string($node->name)) {
-			$vendorParent = $this->vendorParentCallbackShape($node->name, $chain, $scope);
-			if ($vendorParent !== null) {
-				return $vendorParent;
-			}
-		}
-
-		if ($shape === null && is_string($node->name) && $node->name !== 'this') {
-			$localShape = $this->localVariableShape($node, $scope);
-			if ($localShape !== null) {
-				$r = $this->walk($localShape, array_merge([$node->name], $chain), $scope);
-				if ($r !== null) {
-					return $r;
-				}
-			}
-		}
-
-		if ($shape === null && !$aliasTried && $node->name !== 'this' && is_string($node->name)) {
-			$alias = $this->aliasRootChain($node->name, $scope);
-			if ($alias !== null) {
-				$r = $this->resolveForRoot($alias[0], array_merge($alias[1], $chain), $scope, true);
-				if ($r !== null) {
-					return $r;
-				}
-			}
-		}
-
-		if ($shape === null) {
+		if (!is_string($node->name)) {
 			return null;
 		}
 
-		return $this->walk($shape, $chain, $scope);
+		$held = $this->paramShapeForVariable($node, $scope)
+			?? $this->eventCallbackFormParamShape($node, $scope)
+			?? $this->heldLocal($node, $scope);
+
+		return $held === null ? null : $this->walk($held, array_merge([$node->name], $chain), $scope);
 	}
 
-	// A local of a top-level script or of a method: the old engine's shape for its whole body against the trace's at the
-	// read (ShapeSelection::local()).
-	private function localAtRead(?FormShape $indexed, string $variable, Variable $node, Scope $scope): ?FormShape
+	// A local holding a container the trace knows, a container of a form the body built included (`$c =
+	// $form->addContainer('c')`).
+	private function heldLocal(Variable $node, Scope $scope): ?FormShape
 	{
-		if ($indexed !== null && !$scope->isInClass() && $scope->getFunctionName() === null) {
-			return $this->selection->script($scope->getFile(), $variable, $node->getStartFilePos(), $indexed);
+		$class = $scope->getClassReflection();
+		$function = $scope->getFunction();
+		if (
+			!is_string($node->name)
+			|| $node->name === 'this'
+			|| $class === null
+			|| !$function instanceof MethodReflection
+		) {
+			return null;
 		}
 
-		return $indexed !== null
-			&& $scope->isInClass()
-			&& !$scope->isInAnonymousFunction()
-			&& $scope->getFunction() instanceof MethodReflection
-				? $this->selection->local(
-					$scope->getClassReflection()->getName(),
-					$scope->getFunction()->getName(),
-					$variable,
-					$node->getStartFilePos(),
-					$indexed,
-				)
-				: $indexed;
-	}
+		$answer = $this->shapes->local($class->getName(), $function->getName(), $node->name, $node->getStartFilePos());
+		$this->cache->recorder()->replay($answer->getDependencies());
 
-	/**
-	 * @return array{0: Variable, 1: list<string>}|null
-	 */
-	private function aliasRootChain(string $varName, Scope $scope): ?array
-	{
-		$pair = $this->ownerAndEnclosing($scope);
-		$enclosing = $pair === null ? null : $pair[1];
-		$searchRoot = $enclosing !== null
-		? ($enclosing->getStmts() ?? [])
-		: $this->richParser->parseFile($scope->getFile());
-
-		$rhs = null;
-		foreach ((new NodeFinder())->findInstanceOf($searchRoot, Assign::class) as $assign) {
-			if ($assign->var instanceof Variable && $assign->var->name === $varName) {
-				if ($rhs !== null) {
-					return null;
-				}
-
-				$rhs = $assign->expr;
-			}
-		}
-
-		return $rhs === null ? null : $this->unwind($rhs, $scope, []);
+		return $answer->getShape();
 	}
 
 	private function isComponentAccessCall(MethodCall $call): bool
@@ -1165,7 +945,7 @@ final class ContainerModel
 			return null;
 		}
 
-		$hopShape = $this->classComponentShape($current->getClassName(), $segment, $scope);
+		$hopShape = $this->classComponentShape($current->getClassName(), $segment);
 		if ($hopShape === null) {
 			return null;
 		}
@@ -1270,9 +1050,13 @@ final class ContainerModel
 				return null;
 			}
 
-			$this->indexShapeResolver->bindScope($scope);
+			$owner = $classReflection->getName();
+			$answer = $this->answer(
+				"button\0" . $owner . "\0" . $functionName,
+				fn (): ShapeAnswer => $this->shapes->buttonForm($owner, $functionName),
+			);
 
-			return $this->indexShapeResolver->resolveButtonHandlerForm($classReflection->getName(), $functionName);
+			return $answer->getShape();
 		} finally {
 			unset($this->buttonFormComputing[$guardKey]);
 		}
@@ -1307,26 +1091,16 @@ final class ContainerModel
 
 		$methodName = $enclosing->name->toString();
 		if (isset($returned[$root]) && strncmp($methodName, 'createComponent', 15) === 0) {
-			return $this->classComponentShape($ownerFqcn, lcfirst((string) substr($methodName, 15)), $scope);
+			return $this->classComponentShape($ownerFqcn, lcfirst((string) substr($methodName, 15)));
 		}
 
-		$analyzer = AnalyzerStackFactory::build(
-			$this->catalogReader,
-			$this->cache,
-			$this->richParser,
-			$this->analysedPaths->all(),
+		$read = (new NodeFinder())->findFirst(
+			[$assign[0]],
+			static fn (Node $node): bool => $node instanceof Variable && $node->name === $root,
 		);
-		$shape = $analyzer->analyzeFormValue(
-			new Variable($root),
-			$enclosing,
-			(new EnclosingFunctionLikeLocator())->taggedRecords($enclosing, $scope),
-			$scope,
-			$scope->getFile(),
-			$ownerFqcn,
-			true,
-		);
+		$shape = $read === null ? null : $this->tracedLocalAt($ownerFqcn, $methodName, $root, $read->getStartFilePos());
 
-		return $this->isContainerShape($shape) ? $shape : null;
+		return $shape !== null && $this->isContainerShape($shape) ? $shape : null;
 	}
 
 	private function isContainerShape(FormShape $shape): bool
@@ -1680,7 +1454,6 @@ final class ContainerModel
 		// Each resolves to the registration form's stored (scope-correct) shape.
 		if ($expr instanceof Variable && is_string($expr->name) && $expr->name !== 'this') {
 			$handlerShape = $this->eventCallbackFormParamShape($expr, $scope)
-			?? $this->closureUseShapeForVariable($expr, $scope)
 			?? $this->paramShapeForVariable($expr, $scope);
 			if ($handlerShape !== null) {
 				return $handlerShape;
@@ -1711,7 +1484,6 @@ final class ContainerModel
 		$shape = $this->classComponentShape(
 			$scope->getClassReflection()->getName(),
 			$chain[0],
-			$scope,
 		);
 		if ($shape === null) {
 			return null;
@@ -1753,7 +1525,6 @@ final class ContainerModel
 		return $this->classPropertyShape(
 			$scope->getClassReflection()->getName(),
 			$root->name->toString(),
-			$scope,
 		);
 	}
 
@@ -1763,27 +1534,14 @@ final class ContainerModel
 	 * demand-side cache with the generator's file reads recorded as its dependencies. There is no
 	 * vendor fallback here — a property in vendor code is nothing this channel models.
 	 */
-	private function classPropertyShape(string $ownerFqcn, string $property, Scope $scope): ?FormShape
+	private function classPropertyShape(string $ownerFqcn, string $property): ?FormShape
 	{
-		$memoKey = $ownerFqcn . "\x00" . $property;
-		if (array_key_exists($memoKey, $this->classPropertyShapeMemo)) {
-			return $this->classPropertyShapeMemo[$memoKey];
-		}
-
-		$shape = $this->cache->loadInterprocedural(
-			InterproceduralShapeKey::forClassProperty($ownerFqcn, $property),
-			function () use ($ownerFqcn, $property, $scope): ?FormShape {
-				$this->indexShapeResolver->bindScope($scope);
-
-				return $this->selection->property(
-					$ownerFqcn,
-					$property,
-					$this->indexShapeResolver->classPropertyFormShape($ownerFqcn, $property),
-				);
-			},
+		$answer = $this->answer(
+			"property\0" . $ownerFqcn . "\0" . $property,
+			fn (): ShapeAnswer => $this->shapes->property($ownerFqcn, $property),
 		);
 
-		return $this->classPropertyShapeMemo[$memoKey] = $shape;
+		return $answer->getShape();
 	}
 
 	/**
@@ -1801,10 +1559,10 @@ final class ContainerModel
 			return $shape;
 		}
 
-		return $this->createComponentChildrenShape($scope->getType($expr), $scope);
+		return $this->createComponentChildrenShape($scope->getType($expr));
 	}
 
-	private function createComponentChildrenShape(Type $componentType, Scope $scope): ?FormShape
+	private function createComponentChildrenShape(Type $componentType): ?FormShape
 	{
 		if (!(new ObjectType(UiComponent::class))->isSuperTypeOf($componentType)->yes()) {
 			return null;
@@ -1820,7 +1578,7 @@ final class ContainerModel
 					continue;
 				}
 
-				$childShape = $this->classComponentShape($ownerFqcn, $childName, $scope);
+				$childShape = $this->classComponentShape($ownerFqcn, $childName);
 				if ($childShape === null) {
 					continue;
 				}
@@ -1895,7 +1653,7 @@ final class ContainerModel
 			return null;
 		}
 
-		$steps = $this->wizardStepShapes($receiverType, $meta, $scope);
+		$steps = $this->wizardStepShapes($receiverType, $meta);
 		if ($steps === []) {
 			return null;
 		}
@@ -1929,7 +1687,7 @@ final class ContainerModel
 			return null;
 		}
 
-		$steps = $this->wizardStepShapes($receiverType, $meta, $scope);
+		$steps = $this->wizardStepShapes($receiverType, $meta);
 
 		return $steps === [] ? null : $steps;
 	}
@@ -1953,7 +1711,7 @@ final class ContainerModel
 	 *
 	 * @return array<int, FormShape|null>
 	 */
-	private function wizardStepShapes(Type $receiverType, WizardMeta $meta, Scope $scope): array
+	private function wizardStepShapes(Type $receiverType, WizardMeta $meta): array
 	{
 		$steps = [];
 		for ($n = 1; $n <= self::WIZARD_MAX_STEPS; $n++) {
@@ -1962,9 +1720,7 @@ final class ContainerModel
 				break;
 			}
 
-			$steps[$n] = $this->usableFormShape(
-				$this->vendorMethodFormShape($receiverType, $method, $scope, true),
-			);
+			$steps[$n] = $this->stepShape($receiverType, $method);
 		}
 
 		return $steps;
@@ -2087,26 +1843,6 @@ final class ContainerModel
 	}
 
 	/**
-	 * @return list<Class_>
-	 */
-	private function richFileClasses(string $file): array
-	{
-		$this->cache->recorder()->record($file);
-
-		if ($this->richFileClassesCache->has($file)) {
-			/** @var list<Class_> $cached */
-			$cached = $this->richFileClassesCache->get($file);
-
-			return $cached;
-		}
-
-		$classes = array_values((new NodeFinder())->findInstanceOf($this->richParser->parseFile($file), Class_::class));
-		$this->richFileClassesCache->set($file, $classes);
-
-		return $classes;
-	}
-
-	/**
 	 * @template T of Node
 	 * @param class-string<T> $class
 	 * @return array<T>
@@ -2165,92 +1901,6 @@ final class ContainerModel
 		}
 
 		return [$ownerNode, $enclosing];
-	}
-
-	private function localVariableShape(Variable $node, Scope $scope): ?FormShape
-	{
-		if (!is_string($node->name) || !$scope->isInClass() || $scope->getFunctionName() === null) {
-			return null;
-		}
-
-		$pair = $this->ownerAndEnclosing($scope);
-		if ($pair === null) {
-			return null;
-		}
-
-		[, $enclosing] = $pair;
-
-		$varName = $node->name;
-		$firstRef = null;
-		foreach ($this->nodesInMethodBody($enclosing, Variable::class) as $v) {
-			if ($v->name === $varName) {
-				$firstRef = $v;
-
-				break;
-			}
-		}
-
-		if ($firstRef === null) {
-			return null;
-		}
-
-		$analyzer = AnalyzerStackFactory::build(
-			$this->catalogReader,
-			$this->cache,
-			$this->richParser,
-			$this->analysedPaths->all(),
-		);
-		$locator = new EnclosingFunctionLikeLocator();
-
-		$shape = $analyzer->analyzeFormValue(
-			$firstRef,
-			$enclosing,
-			$locator->taggedRecords($enclosing, $scope),
-			$scope,
-		);
-
-		if ($shape->getClassName() === null) {
-			return null;
-		}
-
-		$parentShape = $this->parentCallShapeForVariable($varName, $enclosing, $scope);
-
-		return $parentShape === null ? $shape : $parentShape->merge($shape);
-	}
-
-	private function parentCallShapeForVariable(string $varName, ClassMethod $enclosing, Scope $scope): ?FormShape
-	{
-		$methodName = $scope->getFunctionName();
-		if ($methodName === null || strncmp($methodName, 'createComponent', 15) !== 0) {
-			return null;
-		}
-
-		$parent = $scope->getClassReflection()->getParentClass();
-		if ($parent === null) {
-			return null;
-		}
-
-		foreach ($this->nodesInMethodBody($enclosing, Assign::class) as $assign) {
-			if (!$assign->var instanceof Variable || $assign->var->name !== $varName) {
-				continue;
-			}
-
-			$rhs = $assign->expr;
-			if (!$rhs instanceof Node\Expr\StaticCall
-				|| !$rhs->class instanceof Node\Name
-				|| !$rhs->name instanceof Identifier
-				|| $rhs->class->toString() !== 'parent'
-				|| $rhs->name->toString() !== $methodName
-			) {
-				continue;
-			}
-
-			$componentName = lcfirst((string) substr($methodName, 15));
-
-			return $this->classComponentShape($parent->getName(), $componentName, $scope);
-		}
-
-		return null;
 	}
 
 	private function eventCallbackFormParamShape(Variable $node, Scope $scope): ?FormShape
@@ -2322,13 +1972,15 @@ final class ContainerModel
 			return $shape;
 		}
 
-		$this->indexShapeResolver->bindScope($scope);
+		$component = $this->classComponentShape($classReflection->getName(), lcfirst((string) substr($methodName, 15)));
+		$componentClass = $component === null ? null : $component->getClassName();
 
-		return $this->indexShapeResolver->foldExternalMutations(
-			$classReflection->getName(),
-			lcfirst((string) substr($methodName, 15)),
-			$shape,
-		);
+		return $componentClass === null
+			|| (new ObjectType(NetteContainer::class))->isSuperTypeOf(
+				new ObjectType(ltrim($componentClass, '\\')),
+			)->no()
+			? $shape
+			: $component;
 	}
 
 	private function returnsVariable(ClassMethod $method, string $name): bool
@@ -2361,7 +2013,7 @@ final class ContainerModel
 			&& $class !== null
 			&& $function instanceof MethodReflection
 		) {
-			$traced = $this->selection->tracedLocal(
+			$traced = $this->tracedLocalAt(
 				$class->getName(),
 				$function->getName(),
 				$assign[0]->name,
@@ -2382,21 +2034,11 @@ final class ContainerModel
 			if (count($componentNames) === 1) {
 				$ownerClasses = $this->resolveReceiverClasses($assign[0]->var, $enclosing, $scope);
 				if (count($ownerClasses) === 1) {
-					$shape = $this->classComponentShape($ownerClasses[0], $componentNames[0]->getValue(), $scope);
+					$shape = $this->classComponentShape($ownerClasses[0], $componentNames[0]->getValue());
 					if ($shape !== null) {
 						return $shape;
 					}
 				}
-			}
-		}
-
-		// The handler was registered on a local form-building variable
-		// ($form->onSuccess[] = function (FormType $form) {...}) rather than a component
-		// access — analyse that variable directly, like a use()-captured form.
-		if ($assign[0] instanceof Variable) {
-			$localShape = $this->analyzeFormVariable($assign[0], $enclosing, $scope);
-			if ($localShape !== null) {
-				return $localShape;
 			}
 		}
 
@@ -2405,46 +2047,7 @@ final class ContainerModel
 			return null;
 		}
 
-		return $this->classComponentShape($classes[0], 'form', $scope);
-	}
-
-	/**
-	 * Shape of a form-building variable by walking its enclosing method — used to
-	 * resolve the form a handler closes over or receives as its parameter.
-	 */
-	private function analyzeFormVariable(Variable $formVar, ClassMethod $enclosing, Scope $scope): ?FormShape
-	{
-		if (!(new ObjectType(NetteContainer::class))->isSuperTypeOf($scope->getType($formVar))->yes()) {
-			return null;
-		}
-
-		$analyzer = AnalyzerStackFactory::build(
-			$this->catalogReader,
-			$this->cache,
-			$this->richParser,
-			$this->analysedPaths->all(),
-		);
-		$locator = new EnclosingFunctionLikeLocator();
-
-		$shape = $analyzer->analyzeFormValue(
-			$formVar,
-			$enclosing,
-			$locator->taggedRecords($enclosing, $scope),
-			$scope,
-		);
-
-		// The form is not actually built in this scope (e.g. it is passed in from
-		// elsewhere) — defer to the broad crate rather than a misleading empty shape.
-		if (
-			$shape->getSlots() === []
-			&& $shape->getContainers() === []
-			&& $shape->getReplicators() === []
-			&& $shape->getComponentTypes() === []
-		) {
-			return null;
-		}
-
-		return $shape;
+		return $this->classComponentShape($classes[0], 'form');
 	}
 
 	/**
@@ -2537,125 +2140,14 @@ final class ContainerModel
 		return null;
 	}
 
-	private function closureUseShapeForVariable(Variable $node, Scope $scope): ?FormShape
-	{
-		if (!is_string($node->name) || !$scope->isInClass() || $scope->getFunctionName() === null) {
-			return null;
-		}
-
-		$pair = $this->ownerAndEnclosing($scope);
-		if ($pair === null) {
-			return null;
-		}
-
-		[, $enclosing] = $pair;
-
-		$varName = $node->name;
-		$handlers = $this->handlerFunctions($enclosing);
-		if (!$this->capturesVariable($node, $handlers)) {
-			return null;
-		}
-
-		// The same variable written in the enclosing method, outside every handler —
-		// i.e. the form-building variable the handler closes over.
-		$outerVarRef = null;
-		foreach ($this->nodesInMethodBody($enclosing, Variable::class) as $v) {
-			if ($v->name !== $varName) {
-				continue;
-			}
-
-			if (!$this->variableInsideAny($v, $handlers)) {
-				$outerVarRef = $v;
-
-				break;
-			}
-		}
-
-		if ($outerVarRef === null) {
-			return null;
-		}
-
-		return $this->analyzeFormVariable($outerVarRef, $enclosing, $scope);
-	}
-
-	/**
-	 * Closures and arrow functions declared in $enclosing — the handler styles that can
-	 * close over the form-building variable.
-	 *
-	 * @return list<Closure|ArrowFunction>
-	 */
-	private function handlerFunctions(ClassMethod $enclosing): array
-	{
-		return array_values(array_merge(
-			$this->nodesInMethodBody($enclosing, Closure::class),
-			$this->nodesInMethodBody($enclosing, ArrowFunction::class),
-		));
-	}
-
-	/**
-	 * Whether $node is captured by one of $handlers: a closure that use()s it, or an
-	 * arrow function that implicitly captures it (used in its body, not its own param).
-	 *
-	 * @param list<Closure|ArrowFunction> $handlers
-	 */
-	private function capturesVariable(Variable $node, array $handlers): bool
-	{
-		foreach ($handlers as $handler) {
-			if (!$this->variableInsideAny($node, [$handler])) {
-				continue;
-			}
-
-			if ($handler instanceof Closure) {
-				foreach ($handler->uses as $use) {
-					if ($use->var->name === $node->name) {
-						return true;
-					}
-				}
-
-				continue;
-			}
-
-			$isOwnParam = false;
-			foreach ($handler->getParams() as $param) {
-				if ($param->var instanceof Variable && $param->var->name === $node->name) {
-					$isOwnParam = true;
-
-					break;
-				}
-			}
-
-			if (!$isOwnParam) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	/**
-	 * @param list<Closure|ArrowFunction> $handlers
-	 */
-	private function variableInsideAny(Variable $node, array $handlers): bool
-	{
-		foreach ($handlers as $handler) {
-			foreach ((new NodeFinder())->findInstanceOf([$handler], Variable::class) as $v) {
-				if ($v === $node) {
-					return true;
-				}
-			}
-		}
-
-		return false;
-	}
-
 	private function paramShapeForVariable(Variable $node, Scope $scope): ?FormShape
 	{
 		if (!is_string($node->name) || !$scope->isInClass() || $scope->getFunctionName() === null) {
 			return null;
 		}
 
-		// Captured before the bindScope() call below: an intervening method call resets PHPStan's
-		// narrowing of $scope->getFunctionName()/getClassReflection(), so read them while still non-null.
+		// Read while still narrowed: an intervening method call resets PHPStan's narrowing of
+		// $scope->getFunctionName()/getClassReflection().
 		$ownerFqcn = $scope->getClassReflection()->getName();
 		$methodName = $scope->getFunctionName();
 
@@ -2694,13 +2186,9 @@ final class ContainerModel
 				return null;
 			}
 
-			// The registration index folds every analysed file's handler-param registrations up front,
-			// so a cold reader gets the same answer a warm collector-store reader used to — the
-			// store→read ordering seam is gone. bindScope is idempotent (the resolver memo is
-			// scope-severed) and safe for the first caller to set.
-			$this->indexShapeResolver->bindScope($scope);
+			$answer = $this->handlerAnswer($ownerFqcn, $methodName, $paramIdx);
 
-			return $this->indexShapeResolver->resolveMethodParam($ownerFqcn, $methodName, $paramIdx);
+			return $answer->getShape();
 		}
 
 		return null;
@@ -2768,7 +2256,8 @@ final class ContainerModel
 				return null;
 			}
 
-			$resolvedClass = $this->indexShapeResolver->resolveMethodParamClass($ownerFqcn, $methodName, $paramIdx);
+			$answer = $this->handlerAnswer($ownerFqcn, $methodName, $paramIdx);
+			$resolvedClass = self::tracedClassOf($answer->getShape());
 			if ($resolvedClass === null) {
 				return null;
 			}
@@ -2786,1006 +2275,65 @@ final class ContainerModel
 		return null;
 	}
 
-	private function factoryMethodShape(string $varName, Scope $scope): ?FormShape
+	// The form a method of the class builds and returns (a wizard's step).
+	private function stepShape(Type $receiverType, string $method): ?FormShape
 	{
-		$ast = $this->parser->parseFile($scope->getFile());
-
-		$searchRoot = $ast;
-		if ($scope->isInClass() && $scope->getFunctionName() !== null) {
-			$pair = $this->ownerAndEnclosing($scope);
-			if ($pair === null) {
-				return null;
-			}
-
-			[, $enclosing] = $pair;
-
-			$searchRoot = $enclosing->getStmts() ?? [];
-		}
-
-		$assigns = [];
-		foreach ((new NodeFinder())->findInstanceOf($searchRoot, Assign::class) as $assign) {
-			if ($assign->var instanceof Variable && $assign->var->name === $varName) {
-				$assigns[] = $assign;
-			}
-		}
-
-		if (count($assigns) !== 1) {
+		$classes = $receiverType->getObjectClassNames();
+		if (count($classes) !== 1) {
 			return null;
 		}
 
-		$rhs = $assigns[0]->expr;
-		if (!$rhs instanceof MethodCall || !$rhs->name instanceof Identifier) {
-			return null;
-		}
+		$class = $classes[0];
+		$answer = $this->answer(
+			"factory\0" . $class . "\0" . $method,
+			fn (): ShapeAnswer => $this->shapes->factoryMethod($class, $method),
+		);
+		$shape = $answer->getShape();
 
-		$calledOnType = $scope->getType($rhs->var);
-		if (count($calledOnType->getObjectClassNames()) !== 1) {
-			return null;
-		}
+		return $shape === null || ReturnShapeSupport::isClassNameUnresolved($shape->getClassName()) ? null : $shape;
+	}
 
-		$methodName = $rhs->name->toString();
-		if (!$calledOnType->hasMethod($methodName)->yes()) {
-			return null;
-		}
+	// The trace's form of a local at a read where the body created it and no container holds it.
+	private function tracedLocalAt(string $class, string $method, string $variable, int $at): ?FormShape
+	{
+		$answer = $this->shapes->local($class, $method, $variable, $at);
+		$this->cache->recorder()->replay($answer->getDependencies());
 
-		$methodReflection = $calledOnType->getMethod($methodName, $scope);
-		$returnType = $methodReflection->getVariants()[0]->getReturnType();
-		$isForm = (new ObjectType(NetteForm::class))->isSuperTypeOf($returnType)->yes()
-		|| (new ObjectType(NetteContainer::class))->isSuperTypeOf($returnType)->yes();
-		if (!$isForm) {
-			return null;
-		}
+		return $answer->isCreated() ? $answer->getShape() : null;
+	}
 
-		$declaring = $methodReflection->getDeclaringClass();
-		$declaringFqcn = $declaring->getName();
+	// The class of a traced form a read may take, null where the trace does not know where the form comes from.
+	private static function tracedClassOf(?FormShape $traced): ?string
+	{
+		$class = $traced === null ? null : $traced->getClassName();
 
-		// Since the forFactoryMethod collector-write flip the on-demand remote walk is the sole
-		// producer of a factory method's shape; wrap it in loadInterprocedural so fm: survives as a
-		// demand-side cache (the post-flip warm-up — fm: was the biggest collector-time warm-up win,
-		// underpinning every chain/factory-rebind compensation that reads it through
-		// BuilderChainDetector). Post-flip the key has exactly one collector-vs-demand writer, so the
-		// wrap is poison-free.
-		return $this->cache->loadInterprocedural(
-			InterproceduralShapeKey::forFactoryMethod($declaringFqcn, $methodName),
-			function () use ($declaring, $declaringFqcn, $methodName, $scope): ?FormShape {
-				$located = $this->vendorMethodNode($declaring, $methodName);
+		return $traced === null
+			|| $class === null
+			|| in_array(UnknownReason::UNRESOLVED_ORIGIN, $traced->getUnknown()->getReasons(), true)
+			? null
+			: ltrim($class, '\\');
+	}
 
-				return $this->selection->factory(
-					$declaringFqcn,
-					$methodName,
-					$located === null
-						? null
-						: $this->shapeVendorMethod($located[0], $located[1], $declaringFqcn, $methodName, $scope),
-				);
-			},
+	private function handlerAnswer(string $class, string $method, int $index): ShapeAnswer
+	{
+		return $this->answer(
+			"handler\0" . $class . "\0" . $method . "\0" . $index,
+			fn (): ShapeAnswer => $this->shapes->handlerParam($class, $method, $index),
 		);
 	}
 
-	private function vendorCreateComponentShape(string $componentName, Variable $node, Scope $scope): ?FormShape
+	private function classComponentShape(string $ownerFqcn, string $component): ?FormShape
 	{
-		if ($node->name === 'this') {
-			$receiverType = $scope->isInClass()
-			? new ObjectType($scope->getClassReflection()->getName())
-			: null;
-		} else {
-			$receiverType = $scope->getType($node);
-		}
-
-		if ($receiverType === null) {
+		if (!ComponentPath::isValidSegment($component)) {
 			return null;
 		}
 
-		return $this->vendorShapeByReceiver($receiverType, $componentName, $scope);
-	}
-
-	/**
-	 * Sole source of a class component's shape since the forClassComponent collector-write flip:
-	 * the index twin (IndexShapeResolver::classComponentShape, the full B6-proven pipeline)
-	 * computes on demand, wrapped in loadInterprocedural so the store entry survives as a
-	 * demand-side cache — the post-flip warm-up. The vendor fallback stays the secondary for
-	 * shapes the twin does not model (a direct `return new X()` createComponent, genuine vendor
-	 * receivers); it is NARROWER than the twin (no parent/constructor compensation), so it must
-	 * never be consulted first.
-	 */
-	private function classComponentShape(string $ownerFqcn, string $component, Scope $scope): ?FormShape
-	{
-		$memoKey = $ownerFqcn . "\x00" . $component;
-		if (array_key_exists($memoKey, $this->classComponentShapeMemo)) {
-			return $this->classComponentShapeMemo[$memoKey];
-		}
-
-		$shape = $this->cache->loadInterprocedural(
-			InterproceduralShapeKey::forClassComponent($ownerFqcn, $component),
-			function () use ($ownerFqcn, $component, $scope): ?FormShape {
-				$this->indexShapeResolver->bindScope($scope);
-
-				return $this->indexShapeResolver->classComponentShape($ownerFqcn, $component);
-			},
-		) ?? $this->vendorShapeByReceiver(new ObjectType($ownerFqcn), $component, $scope, true);
-		$this->classComponentShapeMemo[$memoKey] = $shape;
+		$shape = $this->answer(
+			"component\0" . $ownerFqcn . "\0" . $component,
+			fn (): ShapeAnswer => $this->shapes->shapeOf($ownerFqcn, $component),
+		)->getShape();
 
 		return $shape;
-	}
-
-	/**
-	 * Identity of the demanded variable's own class-like/function boundary, salting the
-	 * on-demand memo so it never answers a different boundary's query.
-	 */
-	private function plainFileBoundaryKey(Scope $scope): string
-	{
-		if ($scope->isInClass()) {
-			return 'c:' . $scope->getClassReflection()->getName() . '::' . ($scope->getFunctionName() ?? '');
-		}
-
-		$functionName = $scope->getFunctionName();
-
-		return $functionName === null ? self::PLAIN_FILE_GLOBAL_BOUNDARY : 'f:' . $functionName;
-	}
-
-	/**
-	 * Sole source of a plain-file variable's shape since the forPlainFile collector flip: the
-	 * on-demand walk (shapePlainFileVar) is a byte-faithful reproduction of the deleted
-	 * collector's own compute, memoised per process only — the corpus is small (template
-	 * scripts) and each file's walk is cheap, so no interprocedural demand cache is kept.
-	 */
-	private function plainFileShape(string $file, string $var, Scope $scope): ?FormShape
-	{
-		$boundary = $this->plainFileBoundaryKey($scope);
-
-		if (strncmp($file, 'phar://', 7) === 0 || !is_file($file)) {
-			return null;
-		}
-
-		$memoKey = $file . "\x00" . $var . "\x00" . $boundary;
-		if (array_key_exists($memoKey, $this->plainFileShapeMemo)) {
-			return $this->plainFileShapeMemo[$memoKey];
-		}
-
-		return $this->plainFileShapeMemo[$memoKey] = $this->shapePlainFileVar($file, $var, $scope);
-	}
-
-	private function shapePlainFileVar(string $file, string $var, Scope $scope): ?FormShape
-	{
-		$varExpr = new Variable($var);
-		if (!(new ObjectType(NetteContainer::class))->isSuperTypeOf($scope->getType($varExpr))->yes()) {
-			return null;
-		}
-
-		$fn = $this->plainFileScopeBoundary($file, $scope);
-		if ($fn === null) {
-			return null;
-		}
-
-		$analyzer = AnalyzerStackFactory::build(
-			$this->catalogReader,
-			$this->cache,
-			$this->richParser,
-			$this->analysedPaths->all(),
-		);
-		$shape = $analyzer->analyzeFormValue(
-			$varExpr,
-			$fn,
-			(new EnclosingFunctionLikeLocator())->taggedRecords($fn, $scope),
-			$scope,
-			$file,
-			null,
-			true,
-		);
-
-		return $this->usableFormShape($shape);
-	}
-
-	/**
-	 * The demanded variable's own class-like/function boundary within the file, so a
-	 * same-named local elsewhere in the file (another class's method, another top-level
-	 * function) never contributes to its walk.
-	 */
-	private function plainFileScopeBoundary(string $file, Scope $scope): ?FunctionLike
-	{
-		$functionName = $scope->getFunctionName();
-
-		if ($scope->isInClass()) {
-			if ($functionName === null) {
-				return null;
-			}
-
-			$target = ltrim($scope->getClassReflection()->getName(), '\\');
-			foreach ($this->richFileClasses($file) as $cls) {
-				if (!isset($cls->namespacedName) || $cls->namespacedName->toString() !== $target) {
-					continue;
-				}
-
-				foreach ($cls->getMethods() as $method) {
-					if ($method->name->toString() === $functionName) {
-						return $method;
-					}
-				}
-			}
-
-			return null;
-		}
-
-		if ($functionName !== null) {
-			foreach ((new NodeFinder())->findInstanceOf(
-				$this->richParser->parseFile($file),
-				Node\Stmt\Function_::class,
-			) as $function) {
-				if ($function->name->toString() === $functionName) {
-					return $function;
-				}
-			}
-
-			return null;
-		}
-
-		return new Closure(['stmts' => $this->topLevelPlainStmts($file)]);
-	}
-
-	/**
-	 * @return list<Node\Stmt>
-	 */
-	private function topLevelPlainStmts(string $file): array
-	{
-		$stmts = [];
-		foreach ($this->richParser->parseFile($file) as $topLevel) {
-			if ($topLevel instanceof Node\Stmt\Namespace_) {
-				foreach ($topLevel->stmts as $inner) {
-					if (!$this->isClassOrFunctionDeclaration($inner)) {
-						$stmts[] = $inner;
-					}
-				}
-			} elseif (!$this->isClassOrFunctionDeclaration($topLevel)) {
-				$stmts[] = $topLevel;
-			}
-		}
-
-		return $stmts;
-	}
-
-	private function isClassOrFunctionDeclaration(Node\Stmt $stmt): bool
-	{
-		return $stmt instanceof Node\Stmt\ClassLike || $stmt instanceof Node\Stmt\Function_;
-	}
-
-	private function vendorShapeByReceiver(
-		Type $receiverType,
-		string $componentName,
-		Scope $scope,
-		bool $allowAnalysed = false
-	): ?FormShape
-	{
-		return $this->vendorMethodFormShape(
-			$receiverType,
-			'createComponent' . ucfirst($componentName),
-			$scope,
-			$allowAnalysed,
-		);
-	}
-
-	private function vendorMethodFormShape(
-		Type $receiverType,
-		string $method,
-		Scope $scope,
-		bool $allowAnalysed = false
-	): ?FormShape
-	{
-		if (!$receiverType->hasMethod($method)->yes()) {
-			return null;
-		}
-
-		$declaring = $receiverType->getMethod($method, $scope)->getDeclaringClass();
-		$located = $this->vendorMethodNode($declaring, $method);
-		if ($located === null) {
-			return null;
-		}
-
-		[$methodNode, $file] = $located;
-		if (!$allowAnalysed && $this->analysedPaths->isAnalysed($file)) {
-			return null;
-		}
-
-		try {
-			$src = FileSystem::read($file);
-		} catch (IOException $e) {
-			return null;
-		}
-
-		$key = InterproceduralShapeKey::forVendorMethod($declaring->getName(), $method, sha1($src));
-
-		return $this->cache->loadInterprocedural(
-			$key,
-			function () use ($methodNode, $file, $declaring, $method, $scope): ?FormShape {
-				$shape = $this->shapeVendorMethod($methodNode, $file, $declaring->getName(), $method, $scope);
-
-				return $shape !== null && $shape->getClassName() !== null ? $shape : null;
-			},
-		);
-	}
-
-	/**
-	 * @param list<string> $chain
-	 */
-	private function vendorParentCallbackShape(string $paramName, array $chain, Scope $scope): ?Type
-	{
-		if (!$scope->isInClass()) {
-			return null;
-		}
-
-		$pair = $this->ownerAndEnclosing($scope);
-		if ($pair === null) {
-			return null;
-		}
-
-		[, $enclosing] = $pair;
-
-		$ancestor = $scope->getClassReflection()->getParentClass();
-		while ($ancestor !== null) {
-			$file = $ancestor->getFileName();
-			if ($file !== null
-				&& strncmp($file, 'phar://', 7) !== 0
-				&& is_file($file)
-				&& !$this->analysedPaths->isAnalysed($file)
-			) {
-				foreach (
-				$this->richFileClasses($file) as $cls
-				) {
-					if (!isset($cls->namespacedName)
-						|| $cls->namespacedName->toString() !== ltrim($ancestor->getName(), '\\')
-					) {
-						continue;
-					}
-
-					$component = $this->tracer->originComponent($cls, $enclosing, $paramName);
-					if ($component === null) {
-						continue;
-					}
-
-					$shape = $this->vendorShapeByReceiver(
-						new ObjectType($scope->getClassReflection()->getName()),
-						$component,
-						$scope,
-					);
-
-					return $shape === null
-					? null
-					: $this->walk($shape, array_merge([$component], $chain), $scope);
-				}
-			}
-
-			$ancestor = $ancestor->getParentClass();
-		}
-
-		return null;
-	}
-
-	/**
-	 * @return array{ClassMethod, string}|null [method node, the method's own file]
-	 */
-	private function vendorMethodNode(ClassReflection $declaring, string $method): ?array
-	{
-		$native = $declaring->getNativeReflection();
-		if (!$native->hasMethod($method)) {
-			return null;
-		}
-
-		$reflectionMethod = $native->getMethod($method);
-		$file = $this->methodLocator->ownFile($reflectionMethod);
-		$node = $this->methodLocator->locate($reflectionMethod);
-		if ($file === null || $node === null) {
-			return null;
-		}
-
-		return [$node, $file];
-	}
-
-	private function shapeVendorMethod(
-		ClassMethod $fn,
-		string $file,
-		string $declaringFqcn,
-		string $method,
-		Scope $scope,
-		?RecursionCtx $ctx = null
-	): ?FormShape
-	{
-		$ctx ??= new RecursionCtx();
-		$identity = ltrim($declaringFqcn, '\\') . '::' . $method;
-		if ($ctx->exceedsCap() || $ctx->alreadyVisited($identity)) {
-			return null;
-		}
-
-		$ctx = $ctx->descend($identity);
-
-		// Collect every `return $form` arm (excluding ones nested in a closure, which return the
-		// closure's local, not this method's form) so divergent arms join below. A builder-chain
-		// return is read only as the method's sole return.
-		$closureInnerIds = ClosureScope::innerNodeIds($fn->getStmts() ?? []);
-		$returnVars = [];
-		$returnNews = [];
-		$returnChain = null;
-		$returnPropertyFetch = false;
-		$returnOther = false;
-		foreach ((new NodeFinder())->findInstanceOf($fn->getStmts() ?? [], Return_::class) as $ret) {
-			if (isset($closureInnerIds[spl_object_id($ret)])) {
-				continue;
-			}
-
-			if ($ret->expr instanceof Variable && is_string($ret->expr->name)) {
-				$returnVars[] = $ret->expr;
-			} elseif ($ret->expr instanceof New_ && $ret->expr->class instanceof Name) {
-				$returnNews[] = [$ret->expr->class->toString(), count($ret->expr->getArgs())];
-			} elseif ($ret->expr instanceof MethodCall) {
-				if ($returnChain === null) {
-					$returnChain = $ret->expr;
-				} else {
-					$returnOther = true;
-				}
-			} elseif ($ret->expr instanceof Node\Expr\PropertyFetch) {
-				$returnPropertyFetch = true;
-			} elseif (
-				$ret->expr !== null
-				&& !($ret->expr instanceof Node\Expr\ConstFetch && $ret->expr->name->toLowerString() === 'null')
-			) {
-				$returnOther = true;
-			}
-		}
-
-		if (
-			$returnChain !== null
-			&& (
-				$returnVars !== []
-				|| $returnNews !== []
-				|| $returnOther
-				|| $returnPropertyFetch
-			)
-		) {
-			$returnChain = null;
-			$returnOther = true;
-		}
-
-		// Every return is an arm: one this walk cannot read (a call, a closure's result, a ternary, a property beside
-		// other returns) is an open shape of the declared class, and arms of different classes join to their deepest
-		// common class, which the component tree narrows to the classes the returns create.
-		$otherArm = null;
-		if ($returnOther || ($returnPropertyFetch && ($returnVars !== [] || $returnNews !== []))) {
-			$declared = self::declaredReturnClass($fn);
-			if ($declared === null) {
-				return null;
-			}
-
-			$otherArm = FormShape::empty($declared)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
-		}
-
-		if ($returnChain !== null) {
-			$chainShape = $this->builderChainTerminalShape($returnChain, $fn, $declaringFqcn, $scope, $ctx);
-			if ($chainShape !== null) {
-				return $chainShape;
-			}
-
-			$declared = $fn->returnType instanceof Name
-			? $fn->returnType->toString()
-			: ($fn->returnType instanceof Node\NullableType && $fn->returnType->type instanceof Name
-			? $fn->returnType->type->toString()
-			: null);
-			if ($declared === null) {
-				return null;
-			}
-
-			$declaredType = new ObjectType(ltrim($declared, '\\'));
-			if (!(new ObjectType(UiComponent::class))->isSuperTypeOf($declaredType)->yes()) {
-				return null;
-			}
-
-			// A builder chain whose terminal this walk could not read is the property-fetch arm's
-			// situation exactly (36 lines below): the declared class is known but the fields are not,
-			// because whatever `return $this->factory->create()` hands back was built somewhere this
-			// method never looked. Closing it would claim the component has no children at all. The
-			// class is the call's declared return where it narrows the method's (a factory interface
-			// creating a subclass of an abstract declared one): a later read hops to its builder.
-			$returned = $this->chainReceiverTracker()->resolveExpressionClass($returnChain, $fn, $declaringFqcn);
-			if ($returned !== null && $declaredType->isSuperTypeOf(new ObjectType($returned))->yes()) {
-				$declared = $returned;
-			}
-
-			return FormShape::empty('\\' . ltrim($declared, '\\'))
-				->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
-		}
-
-		// Parity with the on-demand remoteFactoryCallShape and the store analyzeRemoteFactoryMethod:
-		// a `return new X()` arm resolves the constructed form's own controls through the shared
-		// resolver. An unresolvable new (unknown class, inherited constructor) is skipped so it never
-		// empty-closes; if every arm is an unresolvable new the shape stays open exactly as before.
-		$newShape = $otherArm;
-		$armClasses = $otherArm === null ? [] : [$otherArm->getClassName()];
-		foreach ($returnNews as [$newClass, $newArgCount]) {
-			$constructed = $this->constructedFormShape(ltrim($newClass, '\\'), $newArgCount);
-			if ($constructed === null) {
-				continue;
-			}
-
-			$armClasses[] = $constructed->getClassName();
-			$newShape = $newShape === null ? $constructed : $newShape->joinBranch($constructed);
-		}
-
-		if ($returnVars === []) {
-			if ($newShape !== null) {
-				return $this->withArmsClass($newShape, $armClasses, self::declaredReturnClass($fn));
-			}
-
-			if (!$returnPropertyFetch) {
-				return null;
-			}
-
-			$declared = $fn->returnType instanceof Name
-			? $fn->returnType->toString()
-			: ($fn->returnType instanceof Node\NullableType && $fn->returnType->type instanceof Name
-			? $fn->returnType->type->toString()
-			: null);
-
-			// A property-fetch return exposes a prebuilt object this method never builds:
-			// the declared class is known but the fields are not, so the shape stays open.
-			return $declared === null
-				? null
-				: FormShape::empty('\\' . ltrim($declared, '\\'))->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
-		}
-
-		$callees = AnalyzerStackFactory::buildCallees($this->catalogReader, $this->cache, $this->richParser);
-		$factory = AnalyzerStackFactory::buildFactory(
-			$this->catalogReader,
-			$this->cache,
-			$callees,
-			$this->analysedPaths->all(),
-		);
-		$analyzer = new FormShapeAnalyzer($factory, $this->cache, $callees);
-		$locator = new EnclosingFunctionLikeLocator();
-		$taggedRecords = $locator->taggedRecords($fn, $scope);
-
-		$shape = $newShape;
-		foreach ($returnVars as $returnVar) {
-			$arm = $analyzer->analyzeFormValue(
-				$returnVar,
-				$fn,
-				$taggedRecords,
-				$scope,
-				$file,
-				$declaringFqcn,
-				true,
-			);
-
-			// This is an interprocedural shape resolution, so a $form = $this->factory() rebind
-			// (which the scope-free walk marks REBIND_UNPROVEN) is compensated here — only once
-			// factoryAssignShape actually resolves the call target; an unresolvable target
-			// (unlocatable method, undetectable receiver, a remote factory returning something
-			// the walker can't follow) leaves the marker so the shape stays honestly open. A
-			// resolved shape that itself still carries the marker (the factory's own form comes
-			// from an unresolved source) merges without the strip, so the nested marker survives.
-			// Skipped when the method opened the form by pulling a control into a local and
-			// mutating it (a lost-field unknown): merging the factory's precise-but-now-incomplete
-			// fields would wrongly close them. The probe strips the rebind marker (itself a
-			// lost-field reason) so the factory's own expected marker cannot self-trigger the bail;
-			// the guard precedes every resolution channel including the forFactoryMethod lookup.
-			$probeArm = $arm->withoutUnknownReason(UnknownReason::REBIND_UNPROVEN);
-			$factoryShape = $this->hasLostFieldUnknown($probeArm)
-				? null
-				: $this->factoryAssignShape($fn, $returnVar->name, $declaringFqcn, $scope);
-			if ($factoryShape !== null) {
-				$arm = $arm->merge($factoryShape);
-				if (!$this->carriesRebindMarker($factoryShape)) {
-					$arm = $arm->withoutUnknownReason(UnknownReason::REBIND_UNPROVEN);
-				}
-			}
-
-			// A `$form = new SelfForm()` sole binding whose controls live in the form's own
-			// constructor contributes those fields (and the CONSTRUCTOR_BUILD open marker a
-			// configure-only constructor leaves), mirroring the factory merge above. Skipped
-			// under the same lost-field guard.
-			$constructorShape = $this->hasLostFieldUnknown($probeArm) || !is_string($returnVar->name)
-				? null
-				: $this->returnShapeSupport()->constructorShape($fn, $returnVar->name, $declaringFqcn);
-			if ($constructorShape !== null) {
-				$arm = $arm->merge($constructorShape);
-			}
-
-			$armClasses[] = $arm->getClassName();
-			$shape = $shape === null ? $arm : $shape->joinBranch($arm);
-		}
-
-		$folded = $this->foldVendorParamMutations(
-			$fn,
-			$this->withArmsClass($shape, $armClasses, self::declaredReturnClass($fn)),
-			$factory,
-			$scope,
-		);
-
-		if (ReturnShapeSupport::isClassNameUnresolved($folded->getClassName())) {
-			$declared = $fn->returnType instanceof Name
-			? $fn->returnType->toString()
-			: ($fn->returnType instanceof Node\NullableType && $fn->returnType->type instanceof Name
-			? $fn->returnType->type->toString()
-			: null);
-
-			if ($declared === null) {
-				return null;
-			}
-
-			return FormShape::empty('\\' . ltrim($declared, '\\'));
-		}
-
-		return $folded;
-	}
-
-	private static function declaredReturnClass(ClassMethod $fn): ?string
-	{
-		$declared = $fn->returnType instanceof Name
-			? $fn->returnType->toString()
-			: ($fn->returnType instanceof Node\NullableType && $fn->returnType->type instanceof Name
-				? $fn->returnType->type->toString()
-				: null);
-
-		return $declared === null ? null : '\\' . ltrim($declared, '\\');
-	}
-
-	/**
-	 * The joined shape of a method's returns with the deepest class every arm is, where the arms name different
-	 * classes, else the declared one; a class an arm does not resolve leaves the join as it is.
-	 *
-	 * @param list<string|null> $armClasses
-	 */
-	private function withArmsClass(FormShape $shape, array $armClasses, ?string $declared): FormShape
-	{
-		$classes = [];
-		foreach ($armClasses as $class) {
-			if ($class === null) {
-				return $shape;
-			}
-
-			$classes[ltrim($class, '\\')] = true;
-		}
-
-		if (count($classes) < 2) {
-			return $shape;
-		}
-
-		$reflectionProvider = $this->catalogReader->getReflectionProvider();
-		$names = array_keys($classes);
-		if (!$reflectionProvider->hasClass($names[0])) {
-			return $shape;
-		}
-
-		$first = $reflectionProvider->getClass($names[0]);
-		foreach ([$first, ...$first->getParents()] as $candidate) {
-			$common = true;
-			foreach ($names as $name) {
-				if (
-					!$reflectionProvider->hasClass($name)
-					|| (
-						$name !== $candidate->getName()
-						&& !$reflectionProvider->getClass($name)->isSubclassOfClass($candidate)
-					)
-				) {
-					$common = false;
-
-					break;
-				}
-			}
-
-			if ($common) {
-				return $shape->withClassName($candidate->getName());
-			}
-		}
-
-		return $declared === null ? $shape : $shape->withClassName($declared);
-	}
-
-	/**
-	 * Resolves the shape of a $trackedName = <MethodCall> rebind's target method, soundly: only
-	 * a fresh `new X()` return (definitely empty, no hidden fields) or a Variable return (walked
-	 * like any local form) is trusted; a property fetch, a dynamic origin, or an unlocatable /
-	 * undetectable call fails (null) so the caller leaves the rebind marker in place instead of
-	 * merging a false-empty shape over it.
-	 *
-	 * @param string|Node\Expr $varName
-	 */
-	private function factoryAssignShape(ClassMethod $fn, $varName, string $ownerFqcn, Scope $scope): ?FormShape
-	{
-		if (!is_string($varName)) {
-			return null;
-		}
-
-		$sole = ReturnShapeSupport::soleTrackedAssign($fn, $varName);
-		if ($sole === null || !$sole->expr instanceof MethodCall) {
-			return null;
-		}
-
-		return $this->remoteFactoryCallShape($sole->expr, $fn, $ownerFqcn, $scope);
-	}
-
-	private function remoteFactoryCallShape(
-		MethodCall $call,
-		ClassMethod $fn,
-		string $ownerFqcn,
-		Scope $scope
-	): ?FormShape
-	{
-		$receiverClass = $this->chainReceiverTracker()->resolveReceiverClass($call->var, $fn, $ownerFqcn);
-		$detection = BuilderChainDetector::detect($call, $scope, $receiverClass);
-		if ($detection === null) {
-			return null;
-		}
-
-		$declaring = $detection->getDeclaringClass();
-		$methodName = $detection->getMethodName();
-		$located = $this->vendorMethodNode($declaring, $methodName);
-		if ($located === null) {
-			return null;
-		}
-
-		[$methodNode, $file] = $located;
-		$innerIds = ClosureScope::innerNodeIds($methodNode->getStmts() ?? []);
-		foreach ((new NodeFinder())->findInstanceOf($methodNode->getStmts() ?? [], Return_::class) as $ret) {
-			if (isset($innerIds[spl_object_id($ret)])) {
-				continue;
-			}
-
-			if ($ret->expr instanceof New_ && $ret->expr->class instanceof Name) {
-				return $this->constructedFormShape(
-					ltrim($ret->expr->class->toString(), '\\'),
-					count($ret->expr->getArgs()),
-				);
-			}
-
-			if ($ret->expr instanceof Variable && is_string($ret->expr->name)) {
-				$analyzer = AnalyzerStackFactory::build(
-					$this->catalogReader,
-					$this->cache,
-					$this->richParser,
-					$this->analysedPaths->all(),
-				);
-				$locator = new EnclosingFunctionLikeLocator();
-
-				return $analyzer->analyzeFormValue(
-					$ret->expr,
-					$methodNode,
-					$locator->taggedRecords($methodNode, $scope),
-					$scope,
-					$file,
-					$declaring->getName(),
-					true,
-				);
-			}
-		}
-
-		return null;
-	}
-
-	private function constructedFormShape(string $fqcn, int $ctorArgCount): ?FormShape
-	{
-		return $this->constructedResolver()->resolve($fqcn, $ctorArgCount);
-	}
-
-	private function constructedResolver(): ConstructedFormShapeResolver
-	{
-		return $this->constructedResolver ??= new ConstructedFormShapeResolver(
-			$this->catalogReader->getReflectionProvider(),
-			$this->constructorFormShapeResolver(),
-		);
-	}
-
-	private function constructorFormShapeResolver(): ConstructorFormShapeResolver
-	{
-		return $this->constructorFormShapeResolver ??= new ConstructorFormShapeResolver(
-			$this->catalogReader->getReflectionProvider(),
-			new NetteEffectiveControlValueTypeResolver(
-				$this->catalogReader,
-				AnalyzerStackFactory::buildCallees($this->catalogReader, $this->cache, $this->richParser),
-				$this->analysedPaths->all(),
-			),
-			$this->richParser,
-			$this->cache,
-		);
-	}
-
-	private function returnShapeSupport(): ReturnShapeSupport
-	{
-		return $this->returnShapeSupport ??= new ReturnShapeSupport(
-			$this->catalogReader->getReflectionProvider(),
-			$this->constructedResolver(),
-		);
-	}
-
-	private function carriesRebindMarker(FormShape $shape): bool
-	{
-		return in_array(UnknownReason::REBIND_UNPROVEN, $shape->getUnknown()->getReasons(), true);
-	}
-
-	private function hasLostFieldUnknown(FormShape $shape): bool
-	{
-		return array_intersect(UnknownReason::LOST_FIELD_UNKNOWN_REASONS, $shape->getUnknown()->getReasons()) !== [];
-	}
-
-	private function chainReceiverTracker(): LocalVariableClassTracker
-	{
-		return $this->chainReceiverTracker ??= new LocalVariableClassTracker(
-			$this->catalogReader->getReflectionProvider(),
-			$this->cache->recorder(),
-		);
-	}
-
-	private function builderChainTerminalShape(
-		MethodCall $call,
-		ClassMethod $fn,
-		string $ownerFqcn,
-		Scope $scope,
-		?RecursionCtx $ctx = null
-	): ?FormShape
-	{
-		$receiverClass = $this->chainReceiverTracker()->resolveReceiverClass($call->var, $fn, $ownerFqcn);
-		$detection = BuilderChainDetector::detect($call, $scope, $receiverClass);
-		if ($detection === null) {
-			return null;
-		}
-
-		$declaring = $detection->getDeclaringClass();
-		$methodName = $detection->getMethodName();
-		$located = $this->vendorMethodNode($declaring, $methodName);
-		if ($located === null) {
-			return null;
-		}
-
-		return $this->shapeVendorMethod($located[0], $located[1], $declaring->getName(), $methodName, $scope, $ctx);
-	}
-
-	private function usableFormShape(?FormShape $shape): ?FormShape
-	{
-		if ($shape === null) {
-			return null;
-		}
-
-		$className = $shape->getClassName();
-		if ($className === null) {
-			return null;
-		}
-
-		return (new ObjectType(NetteContainer::class))
-			->isSuperTypeOf(new ObjectType(ltrim($className, '\\')))
-			->yes()
-		? $shape
-		: null;
-	}
-
-	private function foldVendorParamMutations(
-		ClassMethod $fn,
-		FormShape $shape,
-		NodeContributionSummaryFactory $factory,
-		Scope $scope
-	): FormShape
-	{
-		$stmts = $fn->getStmts() ?? [];
-		$finder = new NodeFinder();
-
-		foreach ($finder->findInstanceOf($stmts, Assign::class) as $assign) {
-			if (!$assign->var instanceof Variable
-				|| !is_string($assign->var->name)
-				|| !$assign->expr instanceof MethodCall
-				|| !$assign->expr->name instanceof Identifier
-				|| $assign->expr->name->toString() !== 'addContainer'
-			) {
-				continue;
-			}
-
-			$nameArg = $assign->expr->getArgs()[0]->value ?? null;
-			if (!$nameArg instanceof String_) {
-				continue;
-			}
-
-			$containerVar = $assign->var->name;
-			$componentName = $nameArg->value;
-			$existing = $shape->getContainers()[$componentName] ?? null;
-			$preferClass = $existing === null ? null : $existing->getClassName();
-
-			foreach ($finder->findInstanceOf($stmts, MethodCall::class) as $call) {
-				if (!$call->name instanceof Identifier || $call->isPartialFunctionApplication()) {
-					continue;
-				}
-
-				$argIndex = null;
-				$i = 0;
-				foreach ($call->getArgs() as $arg) {
-					if ($arg->value instanceof Variable && $arg->value->name === $containerVar) {
-						$argIndex = $i;
-
-						break;
-					}
-
-					$i++;
-				}
-
-				if ($argIndex === null) {
-					continue;
-				}
-
-				$contribution = $this->vendorParamContribution($call, $argIndex, $preferClass, $factory, $scope);
-				if ($contribution === null) {
-					continue;
-				}
-
-				$shape = $shape->merge(
-					CompositionState::initial()
-						->withContainerShape($componentName, $contribution)
-						->toFormShape($shape->getClassName()),
-				);
-			}
-		}
-
-		return $shape;
-	}
-
-	private function vendorParamContribution(
-		MethodCall $call,
-		int $argIndex,
-		?string $preferClass,
-		NodeContributionSummaryFactory $factory,
-		Scope $scope
-	): ?FormShape
-	{
-		$methodName = $call->name instanceof Identifier ? $call->name->toString() : null;
-		if ($methodName === null) {
-			return null;
-		}
-
-		$receiverType = $scope->getType($call->var);
-		if (!$receiverType->hasMethod($methodName)->yes()) {
-			return null;
-		}
-
-		$declaring = $receiverType->getMethod($methodName, $scope)->getDeclaringClass();
-		$file = $declaring->getFileName();
-		if ($file === null
-			|| strncmp($file, 'phar://', 7) === 0
-			|| !is_file($file)
-		) {
-			return null;
-		}
-
-		$target = ltrim($declaring->getName(), '\\');
-		$classMethod = null;
-		foreach ($this->richFileClasses($file) as $cls) {
-			if (!isset($cls->namespacedName) || $cls->namespacedName->toString() !== $target) {
-				continue;
-			}
-
-			foreach ($cls->getMethods() as $candidate) {
-				if ($candidate->name->toString() === $methodName) {
-					$classMethod = $candidate;
-
-					break 2;
-				}
-			}
-		}
-
-		$param = $classMethod === null ? null : ($classMethod->params[$argIndex] ?? null);
-		if ($classMethod === null
-			|| $param === null
-			|| !$param->var instanceof Variable
-			|| !is_string($param->var->name)
-		) {
-			return null;
-		}
-
-		$paramClass = $preferClass
-		?? ($param->type instanceof Name ? $param->type->toString() : 'Nette\\Forms\\Container');
-
-		return (new FormShapeAnalyzer(
-			$factory,
-			$this->cache,
-			AnalyzerStackFactory::buildCallees($this->catalogReader, $this->cache, $this->richParser),
-		))->analyzeContainerParam(
-			$param->var->name,
-			$classMethod,
-			$paramClass,
-			(new EnclosingFunctionLikeLocator())->taggedRecords($classMethod, $scope),
-			$scope,
-			$file,
-		);
 	}
 
 }

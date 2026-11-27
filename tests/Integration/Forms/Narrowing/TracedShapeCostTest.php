@@ -16,7 +16,7 @@ use const PREG_SET_ORDER;
 // field, a container, read in handlers and a render method), the one built by a static factory, the one of a control
 // whose constructor its abstract parent declares for its own builder's answer, never the parent's join of its
 // subclasses, and the form a property holds once for its three reads. A second analysis with the stores kept, the
-// result cache gone, computes no answer: it reads what it still asks from the shape store.
+// result cache gone, asks the same once each and computes no answer: it reads every one from the shape store.
 final class TracedShapeCostTest extends BaseTestCase
 {
 
@@ -29,11 +29,6 @@ final class TracedShapeCostTest extends BaseTestCase
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::owned' => 1,
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::searchSucceeded()#0' => 1,
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::search' => 1,
-	];
-
-	private const ASKED_AGAIN = [
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::editSucceeded()#0' => 1,
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::searchSucceeded()#0' => 1,
 	];
 
 	// The reads of locals PHPStan types as a forms container (every one asks the trace for the body's answer at the read)
@@ -53,7 +48,7 @@ final class TracedShapeCostTest extends BaseTestCase
 			self::assertSame(self::LOCAL, $local, $out);
 
 			[$asked, $computed, $out, $local] = self::analyse($isolated);
-			self::assertSame(self::ASKED_AGAIN, $asked, $out);
+			self::assertSame(self::ASKED, $asked, $out);
 			self::assertSame(0, $computed, $out);
 			self::assertSame(self::LOCAL_AGAIN, $local, $out);
 		} finally {

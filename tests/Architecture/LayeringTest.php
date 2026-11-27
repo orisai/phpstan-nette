@@ -2,10 +2,11 @@
 
 namespace Tests\OriPhpstan\Nette\Architecture;
 
+use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
-use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
@@ -326,11 +327,12 @@ final class LayeringTest
 				Selector::classname(FormShape::class),
 				Selector::classname(FormShapeProjector::class),
 				Selector::classname(FormShapeType::class),
-				Selector::classname(IndexShapeResolver::class),
+				Selector::classname(FormShapes::class),
+				Selector::classname(FormShapeCache::class),
 				Selector::classname(ReturnShapeSupport::class),
 				Selector::classname(UnknownReason::class),
 			)
-			->because('the bridge uses the shapes and the resolver Forms offers, never its internals');
+			->because('the bridge uses the shapes and the traced forms Forms offers, never its internals');
 	}
 
 	public function testTheComponentLatteBridgeDependsOnNoOtherFeature(): Rule

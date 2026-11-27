@@ -13,7 +13,8 @@ use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Component\SubmitterContext;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
-use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
 use OriPhpstan\Nette\Forms\Support\MappedTypeDefault;
 use OriPhpstan\Nette\Forms\Type\FormControlType;
 use OriPhpstan\Nette\Forms\Type\FormMappedValuesType;
@@ -59,7 +60,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private SubmitterContext $submitters;
 
-	private ShapeSelection $selection;
+	private FormShapes $shapes;
 
 	private ObjectType $container;
 
@@ -72,11 +73,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
 		ContainerModel $model,
-		ShapeSelection $selection
+		FormShapes $shapes
 	)
 	{
 		$this->catalog = $catalogReader;
-		$this->selection = $selection;
+		$this->shapes = $shapes;
 		$this->submitters = new SubmitterContext($model);
 		// PHPStan builds type extensions with the container, before the reflection provider knows the
 		// analysed paths (and in the stub validator's container too), so validate on first use.
@@ -189,7 +190,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		if (!$scope->isInClass()) {
 			$function = $scope->getFunction();
 			if ($function === null) {
-				return $this->selection->tracedScript($scope->getFile(), $name, $expr->getStartFilePos());
+				return $this->created($this->shapes->script($scope->getFile(), $name, $expr->getStartFilePos()));
 			}
 
 			foreach ($function->getVariants()[0]->getParameters() as $parameter) {
@@ -198,11 +199,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				}
 			}
 
-			return $this->selection->tracedFunctionLocal(
-				$scope->getFile(),
-				$function->getName(),
-				$name,
-				$expr->getStartFilePos(),
+			return $this->created(
+				$this->shapes->functionLocal($scope->getFile(), $function->getName(), $name, $expr->getStartFilePos()),
 			);
 		}
 
@@ -218,7 +216,18 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			}
 		}
 
-		return $this->selection->tracedLocal($class->getName(), $function->getName(), $name, $expr->getStartFilePos());
+		return $this->created(
+			$this->shapes->local($class->getName(), $function->getName(), $name, $expr->getStartFilePos()),
+		);
+	}
+
+	// The form at the read where the body created it and no container holds it (a form read through a local alias of a
+	// component is the component's, which the local's own type carries).
+	private function created(LocalAnswer $answer): ?FormShape
+	{
+		$this->cache->recorder()->replay($answer->getDependencies());
+
+		return $answer->isCreated() ? $answer->getShape() : null;
 	}
 
 	// PHPStan 2.3 resolves a variable's carrier outside Scope::getType(), while the analyzer's own

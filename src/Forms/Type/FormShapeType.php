@@ -58,8 +58,7 @@ final class FormShapeType extends ObjectType
 	 *
 	 * A componentTypes-only entry (a value-less control like a submit button) contributes Yes on the
 	 * same terms as the other three and on no easier ones: only when its own presence axis says
-	 * HAPPENS. That axis is what CompositionState's componentTypes fold and FormShape::joinBranch()
-	 * MEET; before it existed the map was accumulated with a bare union, so a name any one branch
+	 * HAPPENS. That axis is what FormShape::joinBranch() MEETS; before it existed the map was accumulated with a bare union, so a name any one branch
 	 * added looked exactly like a name every branch added, and answering Yes off the mere existence
 	 * of an entry mis-resolved `if ($c) { $form->addSubmit('save', ...); } $form['save'] ?? null;` to
 	 * non-nullable - core's MutatingScope::issetCheck() takes this method's Yes branch literally.

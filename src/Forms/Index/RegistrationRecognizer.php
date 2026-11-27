@@ -254,8 +254,7 @@ final class RegistrationRecognizer
 	 * The pass-through grammar: a form/container-typed parameter of the method passed as an argument
 	 * of a `$this-><literalName>(...)` call. Type gating on the parameter is the coarse syntactic
 	 * "declared class type" test; the precise Form/Container super-type gate, the analysed-paths
-	 * containment, and calleeClass resolution for non-`$this` receivers are demand-time shape
-	 * computation left to IndexShapeResolver.
+	 * containment, and calleeClass resolution for non-`$this` receivers are left to the reader.
 	 *
 	 * @return list<RegistrationFact>
 	 */
@@ -1035,20 +1034,6 @@ final class RegistrationRecognizer
 			$methodName,
 			$via,
 		);
-	}
-
-	/**
-	 * @return array{scope: string, owner: string, name: string, receiver: Expr}|null
-	 */
-	public function componentAccess(Expr $expr): ?array
-	{
-		$chain = $this->componentAccessChain($expr);
-		$access = $this->literalAccess($expr);
-		if ($chain === null || $access === null) {
-			return null;
-		}
-
-		return $chain + ['receiver' => $access['receiver']];
 	}
 
 	// add* is the whole component-registering surface a project can extend (an extension method's

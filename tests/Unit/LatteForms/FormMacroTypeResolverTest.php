@@ -8,12 +8,8 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
-use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
-use OriPhpstan\Nette\Forms\Index\FileFactIndex;
-use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
-use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
-use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
@@ -33,26 +29,19 @@ use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\NodeCallbackInvoker;
 use PHPStan\Analyser\Scope;
-use PHPStan\Parser\Parser;
-use PHPStan\PhpDoc\TypeStringResolver;
-use PHPStan\Type\ObjectType;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
-use Tests\OriPhpstan\Nette\Toolkit\IndexedShapesOnly;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
-use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\TracedShapesForTests;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\ClosedRenderer;
-use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\LostFieldRenderer;
-use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\NestedMutatedRenderer;
+use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\OpenRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\PairingForm;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\TypedNoFormRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\TypedOtherRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\TypedRenderer;
-use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\TypeMutatedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\WrapperConfiguredRenderer;
 use function array_keys;
-use function assert;
-use function getcwd;
+use function dirname;
 use function is_dir;
 use function sys_get_temp_dir;
 use function uniqid;
@@ -68,8 +57,6 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 
 	private const CONTAINERS = 'typing-containers.latte';
 
-	private const MUTATED = 'typing-mutated.latte';
-
 	private const INCOMPLETE = 'typing-incomplete.latte';
 
 	private const DEEP = 'typing-deep.latte';
@@ -78,14 +65,16 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 
 	private const LOST = 'typing-lost.latte';
 
-	private const PROTECTED = 'typing-protected.latte';
-
 	private const WRAPPERS = 'typing-wrappers.latte';
-
-	private const NESTED_MUTATED = 'typing-nested-mutated.latte';
 
 	/** @var list<string> */
 	private array $dirs = [];
+
+	/** @return list<string> */
+	public static function getAdditionalConfigFiles(): array
+	{
+		return [...parent::getAdditionalConfigFiles(), dirname(__DIR__) . '/Forms/Inference/phpstan-test.neon'];
+	}
 
 	protected function tearDown(): void
 	{
@@ -168,17 +157,6 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		self::assertNull($resolver->controlClassAt(self::CONTAINERS, 4, 'street', $this->scope()));
 	}
 
-	public function testExternallyMutatedFormIsHandedOutAsAPlainObject(): void
-	{
-		$resolver = $this->resolver([self::MUTATED => [TypeMutatedRenderer::class]]);
-		$type = $resolver->formShapeFor(self::MUTATED, 'typedForm', $this->scope());
-
-		self::assertInstanceOf(ObjectType::class, $type);
-		self::assertNotInstanceOf(FormShapeType::class, $type);
-		self::assertSame(PairingForm::class, $type->getClassName());
-		self::assertNull($resolver->controlClassAt(self::MUTATED, 1, 'email', $this->scope()));
-	}
-
 	public function testNonComponentValueWrittenUnderAComponentNameIsNoMutation(): void
 	{
 		$type = $this->resolver([self::WRAPPERS => [WrapperConfiguredRenderer::class]])
@@ -231,56 +209,18 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 
 	public function testShapeWithItsOwnUnknownReasonIsHandedOutUnchanged(): void
 	{
-		$pairing = new FormPairing($this->storeWith([self::LOST => [LostFieldRenderer::class]]), $this->makeResolver());
-		$pairing->bindScope($this->scope());
-		$forms = $pairing->formsFor(self::LOST, 'lostForm');
+		$pairing = new FormPairing($this->storeWith([self::LOST => [OpenRenderer::class]]), ...$this->traced());
+		$forms = $pairing->formsFor(self::LOST, 'openForm');
 		self::assertCount(1, $forms);
 		$ownReasons = $forms[0]->getShape()->getUnknown()->getReasons();
 		self::assertNotSame([], $ownReasons);
 
-		$type = $this->resolver([self::LOST => [LostFieldRenderer::class]])
-			->formShapeFor(self::LOST, 'lostForm', $this->scope());
+		$type = $this->resolver([self::LOST => [OpenRenderer::class]])
+			->formShapeFor(self::LOST, 'openForm', $this->scope());
 
 		self::assertInstanceOf(FormShapeType::class, $type);
 		self::assertSame($ownReasons, $type->getFormShape()->getUnknown()->getReasons());
 		self::assertNotContains(UnknownReason::UNPROVEN_COMPLETE, $type->getFormShape()->getUnknown()->getReasons());
-	}
-
-	public function testNameAxisOnlyUnknownIsHandedOutOpen(): void
-	{
-		$pairing = new FormPairing(
-			$this->storeWith([self::PROTECTED => [TypedRenderer::class]]),
-			$this->makeResolver(),
-		);
-		$pairing->bindScope($this->scope());
-		$forms = $pairing->formsFor(self::PROTECTED, 'protectedForm');
-		self::assertCount(1, $forms);
-		self::assertTrue($forms[0]->getShape()->getUnknown()->hasNameUnknown());
-		self::assertFalse($forms[0]->getShape()->getUnknown()->hasUnknown());
-
-		$type = $this->resolver([self::PROTECTED => [TypedRenderer::class]])
-			->formShapeFor(self::PROTECTED, 'protectedForm', $this->scope());
-
-		self::assertInstanceOf(FormShapeType::class, $type);
-		self::assertContains(UnknownReason::UNPROVEN_COMPLETE, $type->getFormShape()->getUnknown()->getReasons());
-	}
-
-	public function testNestedExternalMutationHandsOutAPlainObject(): void
-	{
-		$pairing = new FormPairing(
-			$this->storeWith([self::NESTED_MUTATED => [NestedMutatedRenderer::class]]),
-			$this->makeResolver(),
-		);
-		$pairing->bindScope($this->scope());
-		$forms = $pairing->formsFor(self::NESTED_MUTATED, 'nestedForm');
-		self::assertCount(1, $forms);
-		self::assertTrue($forms[0]->isMutatedExternallyAnywhere());
-
-		$type = $this->resolver([self::NESTED_MUTATED => [NestedMutatedRenderer::class]])
-			->formShapeFor(self::NESTED_MUTATED, 'nestedForm', $this->scope());
-
-		self::assertInstanceOf(ObjectType::class, $type);
-		self::assertNotInstanceOf(FormShapeType::class, $type);
 	}
 
 	// The bridge runs only with Forms, Latte and discovery all on; any of them off makes getType() a
@@ -324,7 +264,7 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		return new FormMacroTypeResolver(
 			$guard ?? TestGuard::bridge(),
 			new FormMacroCollector($universe, TestAdapter::accessor()),
-			new FormPairing($this->storeWith($rendererClassesByTemplate), $this->makeResolver()),
+			new FormPairing($this->storeWith($rendererClassesByTemplate), ...$this->traced()),
 			$universe,
 		);
 	}
@@ -358,35 +298,14 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		return $store;
 	}
 
-	private function makeResolver(): IndexShapeResolver
+	/**
+	 * @return array{TracedFormShapes, FormShapeCache}
+	 */
+	private function traced(): array
 	{
 		$cache = new FormShapeCache($this->makeDir());
-		$index = new RegistrationIndex(
-			[self::RENDERERS],
-			TestFileFinder::create((string) getcwd()),
-			new FileFactIndex($cache, $this->parser(), new RegistrationRecognizer()),
-		);
 
-		return new IndexShapeResolver(
-			$index,
-			$cache,
-			$this->parser(),
-			self::createReflectionProvider(),
-			new ControlAnnotationValueTypeReader(
-				self::createReflectionProvider(),
-				self::getContainer()->getByType(TypeStringResolver::class),
-			),
-			[self::RENDERERS],
-			IndexedShapesOnly::selection(self::createReflectionProvider(), $cache->recorder()),
-		);
-	}
-
-	private function parser(): Parser
-	{
-		$parser = self::getContainer()->getService('defaultAnalysisParser');
-		assert($parser instanceof Parser);
-
-		return $parser;
+		return [TracedShapesForTests::create(self::getContainer(), $cache, [self::RENDERERS]), $cache];
 	}
 
 	// A REAL analysis scope, borrowed exactly as the pairing test borrows one, rather than the stub

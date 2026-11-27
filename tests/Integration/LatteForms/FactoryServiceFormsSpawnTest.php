@@ -9,8 +9,6 @@ use Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\TracedAskCountRule;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
-use function array_diff;
-use function array_values;
 use function dirname;
 use function getmypid;
 use function glob;
@@ -28,8 +26,7 @@ use const PREG_SET_ORDER;
 // Forms a factory service creates (`$this->formFactory->createForm()`, the service held in a private property of an
 // abstract base), built in the base with containers and an abstract hook the final subclasses implement, rendered by each
 // subclass's template; a form built behind a magic property, a builder chain and a container of dynamic names. The
-// template reads of the names the builders certainly add are certain and typed with their control classes, with the
-// traced shapes and without them, and the pairing in the coordinator asks the trace once per paired form and computes
+// template reads of the names the builders certainly add are certain and typed with their control classes, and the pairing in the coordinator asks the trace once per paired form and computes
 // nothing on a second run.
 final class FactoryServiceFormsSpawnTest extends BaseTestCase
 {
@@ -53,12 +50,6 @@ final class FactoryServiceFormsSpawnTest extends BaseTestCase
 		'UploadControl.latte:3 Dumped type: Nette\Forms\Controls\UploadControl',
 	];
 
-	// The old engine does not read the container a generated factory creates and the hook writes as an element.
-	private const OLD_ENGINE_ONLY = [
-		'ContractControl.latte:15 Form component \'number\' may not exist.',
-		'ContractControl.latte:3 Form component \'number\' may not exist.',
-	];
-
 	private const ASKED = [
 		self::PREFIX . 'AgreementControl::form' => 1,
 		self::PREFIX . 'ContractControl::form' => 1,
@@ -69,22 +60,16 @@ final class FactoryServiceFormsSpawnTest extends BaseTestCase
 
 	public function testTheReadsOfTheNamesTheBuildersAddAreCertainAndTyped(): void
 	{
-		[$traced] = self::analyse(true);
-		[$indexed] = self::analyse(false);
+		[$found] = self::analyse();
 
 		$expected = self::COMMON;
 		sort($expected);
-		self::assertSame($expected, $traced);
-
-		$expected = [...self::COMMON, ...self::OLD_ENGINE_ONLY];
-		sort($expected);
-		self::assertSame($expected, $indexed);
-		self::assertSame([], array_values(array_diff($traced, $indexed)), 'a template finding only the trace gives');
+		self::assertSame($expected, $found);
 	}
 
 	public function testThePairingAsksTheTraceOncePerPairedFormAndComputesNothingOnASecondRun(): void
 	{
-		[, $asked, $computed] = self::analyse(true, 2);
+		[, $asked, $computed] = self::analyse(2);
 		self::assertSame(self::ASKED, $asked);
 		self::assertSame([0, 0], $computed);
 	}
@@ -92,7 +77,7 @@ final class FactoryServiceFormsSpawnTest extends BaseTestCase
 	/**
 	 * @return array{list<string>, array<string, int>, list<int>}
 	 */
-	private static function analyse(bool $traced, int $runs = 1): array
+	private static function analyse(int $runs = 1): array
 	{
 		$root = dirname(__DIR__, 3);
 		$templates = [];
@@ -115,7 +100,6 @@ final class FactoryServiceFormsSpawnTest extends BaseTestCase
 					[
 						'orisai.nette.latte.discovery.storePath' => $store,
 						'orisai.nette.latte.firstPartyPaths' => [$root . '/' . self::FIXTURES],
-						'orisai.nette.forms.internals.tracedShapes' => $traced,
 						'parallel.jobSize' => 2,
 						'parallel.maximumNumberOfProcesses' => 2,
 						'parallel.minimumNumberOfJobsPerProcess' => 1,

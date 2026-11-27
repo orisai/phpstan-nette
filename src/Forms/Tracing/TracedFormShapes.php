@@ -9,7 +9,7 @@ use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
-use OriPhpstan\Nette\Forms\Analyzer\AnalyzerStackFactory;
+use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
 use OriPhpstan\Nette\Forms\Analyzer\HandlerEnds;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
@@ -101,8 +101,7 @@ use const PHP_INT_MAX;
  * runs its constructor, then a read of the path as the component model runs it, on the forms domain (FormsTraceHooks),
  * and the form the path holds is projected into a FormShape (FormShapeProjection). A handler's form is the form of each
  * factory of the class registering the method for one of the form's events. Answers carry what their readers depend on
- * and are kept for the process and in the shape store (answer()). Forms\Shapes\ShapeSelection asks it for the form
- * reads the old engine leaves open and takes the answer where it is more precise.
+ * and are kept for the process and in the shape store (answer()).
  */
 final class TracedFormShapes implements FormShapes
 {
@@ -1069,8 +1068,8 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	// The form of each createComponent<Name>() factory of the class holding a button whose `onClick` the method is
-	// appended to, joined; null where no factory's form holds one (a button a method that is no factory builds keeps the
-	// old engine's answer).
+	// appended to, joined; null where no factory's form holds one (a button a method that is no factory builds has no
+	// answer).
 
 	/**
 	 * @return array{FormShape|null, list<string>, list<string>}
@@ -1137,7 +1136,7 @@ final class TracedFormShapes implements FormShapes
 	// method itself and the code after it add is possibly there. A method that is not private may also be called by
 	// other classes, whose forms the trace does not read: the join of its own class's calls is opened for names it does
 	// not know, keeping what every known call hands it (follow-ups.md, the owner's decision). One named as a callable or
-	// reached only through one keeps the old engine's answer.
+	// reached only through one has no answer.
 
 	/**
 	 * @return array{FormShape|null, list<string>}
@@ -1591,7 +1590,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	// Whether the method writes a child of the component by an offset (`$this['form']['x'] = new TextInput()`), which the
-	// old engine's fold leaves to the instance judgement; the trace keeps that boundary until the old engine is gone.
+	// trace leaves to the instance judgement.
 	private function writesChildOf(ReflectionMethod $method, string $name): bool
 	{
 		$file = $method->getFileName();
@@ -1887,12 +1886,24 @@ final class TracedFormShapes implements FormShapes
 		[$state, $hooks, $read] = $trace;
 		$forms = [];
 		$unknown = false;
+		$others = [];
 		foreach ($this->returned[$class->getName() . "\0" . $name . "\0direct"] ?? [] as $id => $_) {
 			if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
 				$forms[$id] = true;
 			} else {
 				$unknown = true;
+				$others[ValueId::isAllocation($id) ? ValueId::allocatedClass($id) : ''] = true;
 			}
+		}
+
+		// A component that is no form the factory creates on every path is of its class, open for what the trace does not
+		// enumerate of it.
+		if ($forms === [] && count($others) === 1 && !isset($others[''])) {
+			return [
+				FormShape::empty(array_key_first($others))->withUnknownReason(UnknownReason::UNFOLLOWED_CALL),
+				$read,
+				[],
+			];
 		}
 
 		if ($forms === []) {
@@ -1952,7 +1963,7 @@ final class TracedFormShapes implements FormShapes
 	// A property holds what a method of the class binding it with a plain assignment leaves in it, each binder run on a
 	// new instance, joined, and after it each other method of the class mentioning the property, an arm the instance may
 	// run or not. A property code outside the class may write (not private), handed out or written another way is open
-	// for PROPERTY_WRITE_UNMODELLED, as the old engine's fold.
+	// for PROPERTY_WRITE_UNMODELLED.
 
 	/**
 	 * @return array{FormShape|null, list<string>, list<string>}
@@ -2300,8 +2311,7 @@ final class TracedFormShapes implements FormShapes
 			$hooks->fireIn(null);
 		}
 
-		// What a handler hands to code the trace does not read opens nothing, as the old engine's fold does not follow
-		// it: the containers keep the openness they had before the events ran, holding what the handlers add.
+		// What a handler hands to code the trace does not read opens nothing: the containers keep the openness they had before the events ran, holding what the handlers add.
 		$before = self::joined($states);
 		foreach ($fired as $index => $state) {
 			$state = $state->withoutActivation($frame->activation());
@@ -2320,8 +2330,7 @@ final class TracedFormShapes implements FormShapes
 
 	// A handler stored where the trace does not run it (a callable it does not know, `Closure::fromCallable()`, an object
 	// whose fields it does not keep) and that may add a component may add a child later: the containers it is stored on,
-	// or the containers holding the control it is stored on, are open for it (CALLBACK_TIMING, as the old engine opens
-	// for it).
+	// or the containers holding the control it is stored on, are open for it (CALLBACK_TIMING).
 
 	/**
 	 * @param list<PathState> $states
@@ -2608,7 +2617,7 @@ final class TracedFormShapes implements FormShapes
 			$this->catalog,
 			new NetteEffectiveControlValueTypeResolver(
 				$this->catalog,
-				AnalyzerStackFactory::buildCallees($this->catalog, $this->cache, $this->parser),
+				new CalleeShapeResolver($this->parser, $this->reflectionProvider, $this->cache),
 			),
 			$this->reflectionProvider,
 		);

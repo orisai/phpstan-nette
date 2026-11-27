@@ -3,17 +3,13 @@
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Inference;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Forms\Analyzer\FormShapeAnalyzer;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
-use OriPhpstan\Nette\Forms\Graph\NodeContributionSummaryFactory;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
-use ReflectionMethod;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
-use function preg_match;
 use function sys_get_temp_dir;
 use function uniqid;
 use const PHP_BINARY;
@@ -74,45 +70,6 @@ final class InferenceCacheTest extends FormShapeTestCase
 			static fn (): FormShape => FormShape::empty('Recomputed'),
 		);
 		self::assertSame('Before', $staleServed->getClassName(), 'original content hash still serves its own entry');
-	}
-
-	public function testCodeVersionIsDeterministicAndKeyembedsIt(): void
-	{
-		$cache = new FormShapeCache($this->freshDir());
-		$analyzer = new FormShapeAnalyzer(
-			new NodeContributionSummaryFactory($this->createCatalog($cache)),
-			$cache,
-			$this->createCallees($cache),
-		);
-
-		$reflection = new ReflectionMethod(FormShapeAnalyzer::class, 'codeVersion');
-		$reflection->setAccessible(true);
-
-		$first = $reflection->invoke($analyzer);
-		$second = $reflection->invoke($analyzer);
-
-		self::assertSame($first, $second, 'codeVersion() must be deterministic within a process');
-		self::assertSame(
-			1,
-			preg_match('/^[0-9a-f]{40}$/', $first),
-			'codeVersion() must be a sha1 of the Forms code tree',
-		);
-
-		$cache->remember(
-			'same-file-hash',
-			'v2|' . $first . '|fnKey#form',
-			static fn (): FormShape => FormShape::empty('CurrentCode'),
-		);
-		$recomputed = $cache->remember(
-			'same-file-hash',
-			'v2|deadbeef|fnKey#form',
-			static fn (): FormShape => FormShape::empty('ChangedCode'),
-		);
-		self::assertSame(
-			'ChangedCode',
-			$recomputed->getClassName(),
-			'a different code-version key must recompute, never serve the stale entry',
-		);
 	}
 
 	private function analyse(string $projectRoot, string $config, string $fixture): string

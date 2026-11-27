@@ -45,11 +45,6 @@ final class DependencyRecorder
 		$this->fingerprintValidator = $fingerprintValidator;
 	}
 
-	public static function fingerprintDependencyKey(string $ipKey): string
-	{
-		return self::FINGERPRINT_PREFIX . $ipKey;
-	}
-
 	public static function fingerprintIpKey(string $dependencyKey): ?string
 	{
 		if (strncmp($dependencyKey, self::FINGERPRINT_PREFIX, strlen(self::FINGERPRINT_PREFIX)) !== 0) {

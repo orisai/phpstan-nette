@@ -64,7 +64,6 @@ final class FormsOffSwitchTest extends BaseTestCase
 			'src/Fields.php:8 orisai.nette.forms.unannotatedRegistrar',
 			'src/Rows.php:21 phpstan.dumpType Dumped type: Nette\Forms\Container{name: string}',
 			'src/Rows.php:29 phpstan.dumpType Dumped type: Nette\Forms\Container{name: string}',
-			'src/Signup.php:17 orisai.nette.forms.shadowDivergence',
 		];
 	}
 
@@ -78,7 +77,6 @@ final class FormsOffSwitchTest extends BaseTestCase
 				'forms' => [
 					'enabled' => $formsEnabled,
 					'reportUnannotatedRegistrars' => true,
-					'internals' => ['indexShadowCompare' => true, 'tracedShapes' => true],
 				],
 			]],
 		];

@@ -11,14 +11,15 @@ services:
 			cache: @latteAnalysisCache
 		autowired: false
 
-	# The join: template -> renderer classes (Latte discovery store) -> form shapes (Forms index).
+	# The join: template -> renderer classes (Latte discovery store) -> form shapes (the forms trace).
 	# These two services are the bridge's entire cross-extension surface; nothing else of either
 	# extension is reached, which is what keeps both independently extractable.
 	latteFormsPairing:
 		class: OriPhpstan\Nette\LatteForms\FormPairing
 		arguments:
 			store: @latteDiscoveryStore
-			resolver: @indexShapeResolver
+			shapes: @orisai.nette.forms.tracedShapes
+			cache: @formShapeCache
 		autowired: false
 
 	# Vendor's own macro semantics, in one place: which method each macro compiles into and which

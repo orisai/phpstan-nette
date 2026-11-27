@@ -152,7 +152,8 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 		);
 	}
 
-	public function testWizardUnresolvableStepRendersOpen(): void
+	// The step's untagged add method is first-party code the trace follows: it attaches an empty container.
+	public function testWizardStepBuiltByAnUntaggedAddMethodHoldsWhatTheMethodAttaches(): void
 	{
 		self::assertSame(
 			<<<'OUTPUT'
@@ -161,8 +162,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 			    username: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  },
 			  step 2: Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\Support\OpaqueStepForm{
-			    blob: *mixed*<*any*, *unknown*>,
-			    ...<IComponent>,
+			    blob: Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\Support\UntaggedLookalike{},
 			  },
 			}
 			OUTPUT,
