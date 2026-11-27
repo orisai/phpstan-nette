@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Name;
+use PHPStan\Analyser\MutatingScope;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
@@ -21,22 +22,22 @@ final class LatteRuleDecoratorsCostTest extends BaseTestCase
 
 	public function testEmptyInnerResultAsksNothingOfTheScope(): void
 	{
-		$scope = $this->createMock(Scope::class);
-		$scope->expects($this->never())->method('getFile');
+		$scope = $this->createMock(MutatingScope::class);
+		$scope->expects(self::never())->method('getFile');
 
-		$this->assertSame([], $this->decorated([])->processNode(new ConstFetch(new Name('true')), $scope));
+		self::assertSame([], $this->decorated([])->processNode(new ConstFetch(new Name('true')), $scope));
 	}
 
 	public function testErrorsOfANonTemplateFileWithoutFixesAreReturnedAsTheyAre(): void
 	{
 		$error = RuleErrorBuilder::message('m')->identifier('test.id')->tip('t')->line(3)->build();
-		$scope = $this->createMock(Scope::class);
-		$scope->expects($this->exactly(2))->method('getFile')->willReturn('/app/File.php');
+		$scope = $this->createMock(MutatingScope::class);
+		$scope->expects(self::exactly(2))->method('getFile')->willReturn('/app/File.php');
 
 		$errors = $this->decorated([$error])->processNode(new ConstFetch(new Name('true')), $scope);
 
-		$this->assertCount(1, $errors);
-		$this->assertSame($error, $errors[0]);
+		self::assertCount(1, $errors);
+		self::assertSame($error, $errors[0]);
 	}
 
 	/**
