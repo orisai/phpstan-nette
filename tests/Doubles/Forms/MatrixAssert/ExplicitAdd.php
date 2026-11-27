@@ -54,7 +54,6 @@ final class ExplicitAdd
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: *mixed*<*any*, *unknown*>,
-			  ...<IComponent>,
 			}
 			OUTPUT);
 	}

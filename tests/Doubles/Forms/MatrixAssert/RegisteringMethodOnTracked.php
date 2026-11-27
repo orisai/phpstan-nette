@@ -142,8 +142,8 @@ final class RegisteringMethodOnTracked
 
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\RegisteringMethodForm{
+			  delta: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  gamma: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
 			}
 			OUTPUT);
 	}
@@ -160,7 +160,8 @@ final class RegisteringMethodOnTracked
 
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\RegisteringMethodForm{
-			  gamma: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  delta?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  gamma?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  ...<IComponent>,
 			}
 			OUTPUT);
@@ -242,7 +243,7 @@ final class RegisteringMethodOnTracked
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\RegisteringMethodFactoryForm{
 			  gamma: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
+			  sub: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -260,7 +261,6 @@ final class RegisteringMethodOnTracked
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\RegisteringMethodForm{
 			  gamma: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
 			}
 			OUTPUT);
 	}

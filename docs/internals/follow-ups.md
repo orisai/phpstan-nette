@@ -318,6 +318,39 @@ The allowed directions and the rules pinning them are in the [architecture overv
     per control are open on the old engine already), the same findings. Tracing every form costs no measurable time
     there; the generator is kept in the scratchpad (`g10/gen.py`, `g10/bench.sh`).
 
+  - 8j, wiring the reads only the old engine answered (round of 2026-11-27, the parity grew from 425 builder and
+    handler sites to every read kind listed under 8i that is wired):
+    - W1, the in-file walk of a local form — wired: a local of a method that the old engine's in-file walk types as a
+      form (`FormAccessExpressionTypeResolver::variableType()`) asks `FormShapes::local(class, method, variable,
+      offset)`, and `ShapeSelection::local()` takes the trace's form at the read where the trace's form where the body
+      returns is at least as precise as the old engine's body answer (equal included: the old engine has no answer at
+      a position), otherwise `select()`'s rule against the trace's body answer. The position answer is the join of
+      the paths reaching the innermost statement or call holding the read (`Tracing\Compose\PathObserver`, the core's
+      observer of a trace, and `Forms\Tracing\BodyPositions`); where the body never returns, the paths leaving it
+      otherwise (a read throwing on every path). Kept per body in the shape store (`TracedFormShapes::bodyAnswer()`,
+      the distinct shapes and an index per read offset), so a run with the store kept traces no body
+      (`TracedShapeCostTest`: 5 bodies on the first analysis, 0 on the second). Not answered by the trace, on purpose:
+      a read inside a closure (the trace runs a stored callback where it is stored, not where Nette fires it), the
+      target of an assignment (`$form['x'] = …`), a component read by a call on a form whose `createComponent()` is
+      first-party (it may create the child), `$this`, a parameter; the form at a `setMappedType()` call is the form
+      where the body returns (the mapped type declares the values read later). A modifier read by its argument
+      (`setFormat()`) called on some paths only now widens the value on the trace too (`FieldRecord::getSomeCalls()`;
+      the join dropped it, a narrower value than the truth, found by `RuleCast::conditionalBranchFormatAppliesInBranchAndJoins`).
+      Parity of the 932 local sites (`local$<name>`, `LocalFormParityRule`): 705 equal, 149 traced more precise, 62
+      kept on the old engine, 16 contradicting (opened join); the 77 pinned differences: 39 "traced does not know"
+      (23 a chained modifier after `setNullable()` the trace does not follow, `Asymmetry` g11_col; 11 no form: a local
+      assigned `$this['form']`, a foreach item, `$button->getForm()`, which are W2/W3 reads; 2 names held in locals;
+      3 adds through code the trace does not read), 26 unclassified by the builder classifier (mostly the trace more
+      precise in ways it does not name), 8 traced more precise, 4 both open. User-visible: EC-21/23/24, AO-01/02/05/06
+      no longer reported (the trace follows the chained button and the alias), EC-33 certain (it reads
+      `setDefaults()` on the container), `InvalidCode` `earlyOnly` certainly missing after the branch returning
+      early; the MatrixAssert expectations are the trace's now (29 sites: closures invoked in place, name sets, a
+      removal followed, a rebound catch variable). The boundary left for the deletion: the trace is asked only where
+      the old engine's in-file gate (`FormFileIndex::hasAnyTrackedForm()`/`trackedVariable()`) tracks the local, so a
+      read before its add (`TracedLocalFormPositions` TP-01) or of a rebound local (TP-05) is answered by neither;
+      deleting the old engine needs that gate replaced by "the local holds a container the trace created"; a
+      duplicate add of a name (`Multiplicity::m05`, Nette throws) is the later add on the trace.
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {

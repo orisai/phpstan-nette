@@ -189,7 +189,7 @@ final class ConstructedLocalReader
 
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\ConstructedLocalHelperBuiltForm{
-			  ...<IComponent>,
+			  delta: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}

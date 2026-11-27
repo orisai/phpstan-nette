@@ -37,24 +37,32 @@ final class TracedShapeCostTest extends BaseTestCase
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::searchSucceeded()#0' => 1,
 	];
 
+	// The reads of locals the in-file walk types as forms, and the bodies traced for them: each body once, and none on a
+	// second analysis, which reads the bodies' answers from the shape store.
+	private const LOCAL = [41, 5];
+
+	private const LOCAL_AGAIN = [39, 0];
+
 	public function testAStoredAnswerIsReadAndNeverComputedAgain(): void
 	{
 		$isolated = IsolatedPhpstanConfig::create(__DIR__ . '/cost.neon');
 		try {
-			[$asked, $computed, $out] = self::analyse($isolated);
+			[$asked, $computed, $out, $local] = self::analyse($isolated);
 			self::assertSame(self::ASKED, $asked, $out);
 			self::assertGreaterThan(0, $computed, $out);
+			self::assertSame(self::LOCAL, $local, $out);
 
-			[$asked, $computed, $out] = self::analyse($isolated);
+			[$asked, $computed, $out, $local] = self::analyse($isolated);
 			self::assertSame(self::ASKED_AGAIN, $asked, $out);
 			self::assertSame(0, $computed, $out);
+			self::assertSame(self::LOCAL_AGAIN, $local, $out);
 		} finally {
 			$isolated->cleanup();
 		}
 	}
 
 	/**
-	 * @return array{array<string, int>, int, string}
+	 * @return array{array<string, int>, int, string, list<int>}
 	 */
 	private static function analyse(IsolatedPhpstanConfig $isolated): array
 	{
@@ -91,7 +99,11 @@ final class TracedShapeCostTest extends BaseTestCase
 			? (int) $match['count']
 			: -1;
 
-		return [$asked, $computed, $out];
+		$local = preg_match('~' . TracedAskCountRule::LOCAL . '\|(?<reads>\d+)\|(?<bodies>\d+)~', $out, $match) === 1
+			? [(int) $match['reads'], (int) $match['bodies']]
+			: [];
+
+		return [$asked, $computed, $out, $local];
 	}
 
 }

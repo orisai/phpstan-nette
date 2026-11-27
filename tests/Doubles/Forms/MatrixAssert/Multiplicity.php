@@ -27,7 +27,7 @@ final class Multiplicity
 		$form->addInteger('a');
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: Nette\Forms\Controls\TextInput<*any*, int|string|null>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, int|string|null>,
 			}
 			OUTPUT);
 	}
@@ -68,7 +68,7 @@ final class Multiplicity
 		$form->addText('a');
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{},
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}

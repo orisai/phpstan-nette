@@ -12,6 +12,9 @@ interface FormShapes
 
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer;
 
+	// The form a local of a method holds at a read (a file offset inside the method's body) and where the body is left.
+	public function local(string $class, string $method, string $variable, int $at): LocalAnswer;
+
 	// The components whose createComponent<Name>() factories of the class append the method to an event, null where a
 	// method that is no such factory appends it or none does.
 

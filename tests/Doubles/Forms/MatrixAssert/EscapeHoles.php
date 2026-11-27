@@ -30,7 +30,7 @@ final class EscapeHoles
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
+			  x?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -66,7 +66,6 @@ final class EscapeHoles
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
 			}
 			OUTPUT);
 
@@ -97,7 +96,6 @@ final class EscapeHoles
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
 			}
 			OUTPUT);
 	}
@@ -160,6 +158,7 @@ final class EscapeHoles
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  x?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  ...<IComponent>,
 			}
 			OUTPUT);

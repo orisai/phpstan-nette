@@ -16,6 +16,7 @@ use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_diff;
+use function array_diff_key;
 use function array_keys;
 use function array_merge;
 use function array_unique;
@@ -79,15 +80,19 @@ final class FormReadNarrowingTest extends BaseTestCase
 		[$withReads, $withFindings] = self::analyse($root, __DIR__ . '/narrowing.neon');
 		[$withoutReads, $withoutFindings] = self::analyse($root, __DIR__ . '/narrowing-off.neon');
 		self::assertNotSame([], $withReads);
-		self::assertSame(array_keys($withoutReads), array_keys($withReads));
+		self::assertSame(
+			[],
+			array_keys(array_diff_key($withoutReads, $withReads)),
+			'a form read the trace no longer types',
+		);
 
 		$expectedFile = __DIR__ . '/differences.php';
 		/** @var array<string, array{string, string}> $expected */
 		$expected = require $expectedFile;
 		$differences = [];
 		foreach ($withReads as $key => $type) {
-			if ($type !== $withoutReads[$key]) {
-				$differences['read ' . $key] = self::short($withoutReads[$key]) . ' -> ' . self::short($type);
+			if ($type !== ($withoutReads[$key] ?? '-')) {
+				$differences['read ' . $key] = self::short($withoutReads[$key] ?? '-') . ' -> ' . self::short($type);
 			}
 		}
 

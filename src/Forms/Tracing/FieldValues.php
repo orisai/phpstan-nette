@@ -86,6 +86,28 @@ final class FieldValues
 			$required = $required || $effect === ControlAnnotationValueTypeReader::MODIFIER_REQUIRED;
 		}
 
+		// A modifier called on some paths only widens the value by what it gives where it was called.
+		foreach ($record->getSomeCalls() as $method => $arguments) {
+			if ($controlClass === null) {
+				break;
+			}
+
+			if ($this->catalog->isReadByArgModifier($controlClass, $method)) {
+				foreach ($arguments as $argument) {
+					$base = $this->catalog->readTypeByArg($controlClass, $method, $argument);
+					if ($base !== null && $resolution->getKind() === ControlValueResolution::KIND_VALUE) {
+						$resolution = $resolution->withValueType(
+							TypeCombinator::union($resolution->getValueType() ?? $base, $base, new NullType()),
+						);
+					}
+				}
+			}
+
+			$customNullable = $customNullable
+				|| $this->catalog->modifierEffectForMethod($controlClass, $method)
+					=== ControlAnnotationValueTypeReader::MODIFIER_NULLABLE;
+		}
+
 		if (!$record->isItemsUnknown()) {
 			$resolution = $this->choice($resolution, $record);
 		}

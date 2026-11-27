@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
 use PHPStan\Testing\PHPStanTestCase;
@@ -52,6 +53,11 @@ final class ShapeSelectionTest extends PHPStanTestCase
 				$this->asked[] = $method;
 
 				return new ShapeAnswer(null, [], []);
+			}
+
+			public function local(string $class, string $method, string $variable, int $at): LocalAnswer
+			{
+				return new LocalAnswer(null, null, []);
 			}
 
 			/**
@@ -103,6 +109,77 @@ final class ShapeSelectionTest extends PHPStanTestCase
 			$traced->getAsked(),
 		);
 		self::assertSame(['/traced.php' => 'hash'], $openDependencies);
+	}
+
+	// A local's read takes the trace's form at the read where the trace's form at the body's end is at least as
+	// precise as the old engine's; otherwise the old engine's, with the names the trace says may be there.
+	public function testALocalTakesTheFormAtTheReadWhereTheTraceIsAtLeastAsPrecise(): void
+	{
+		$a = new ComponentSlot('a', new StringType(), Certainty::HAPPENS, [], TextInput::class);
+		$b = new ComponentSlot('b', new StringType(), Certainty::HAPPENS, [], TextInput::class);
+		$end = FormShape::empty(Form::class)->withSlotsAndContainers(['a' => $a, 'b' => $b], []);
+		$atRead = FormShape::empty(Form::class)->withSlotsAndContainers(['a' => $a], []);
+		$open = $end->withUnknownReason(UnknownReason::UNFOLLOWED_CALL);
+		$answers = [
+			'equal' => new LocalAnswer($atRead, $end, ['/body.php' => 'hash']),
+			'lessPrecise' => new LocalAnswer($atRead, $open, ['/body.php' => 'hash']),
+			'unknown' => new LocalAnswer(null, $end, ['/body.php' => 'hash']),
+		];
+		$traced = new class ($answers) implements FormShapes {
+
+			/** @var array<string, LocalAnswer> */
+			private array $answers;
+
+			/**
+			 * @param array<string, LocalAnswer> $answers
+			 */
+			public function __construct(array $answers)
+			{
+				$this->answers = $answers;
+			}
+
+			public function shapeOf(string $ownerClass, string $path): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
+			public function handlerParam(string $class, string $method, int $index): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
+			public function local(string $class, string $method, string $variable, int $at): LocalAnswer
+			{
+				return $this->answers[$method];
+			}
+
+			/**
+			 * @return non-empty-list<string>|null
+			 */
+			public function handlerFactories(string $class, string $method): ?array
+			{
+				return null;
+			}
+
+		};
+		$recorder = new DependencyRecorder();
+		$selection = new ShapeSelection(true, $traced, self::createReflectionProvider(), $recorder);
+		[[$equal, $lessPrecise, $unknown], $dependencies] = $recorder->capture(static fn (): array => [
+			$selection->local('Owner', 'equal', 'form', 10, $end),
+			$selection->local('Owner', 'lessPrecise', 'form', 10, $end),
+			$selection->local('Owner', 'unknown', 'form', 10, $end),
+		]);
+		self::assertSame($atRead, $equal, 'the form at the read, which does not hold `b` yet');
+		self::assertSame($end, $lessPrecise);
+		self::assertSame($end, $unknown);
+		self::assertSame(['/body.php' => 'hash'], $dependencies);
+		self::assertSame($end, (new ShapeSelection(false, $traced, self::createReflectionProvider(), $recorder))->local(
+			'Owner',
+			'equal',
+			'form',
+			10,
+			$end,
+		));
 	}
 
 }

@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Narrowing;
 
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 
 // The traced shapes counting what they are asked, for TracedAskCountRule.
@@ -13,6 +14,8 @@ final class CountingFormShapes implements FormShapes
 
 	/** @var array<string, int> */
 	private array $asked = [];
+
+	private int $localReads = 0;
 
 	public function __construct(FormShapes $traced)
 	{
@@ -33,6 +36,18 @@ final class CountingFormShapes implements FormShapes
 		$this->asked[$key] = ($this->asked[$key] ?? 0) + 1;
 
 		return $this->traced->handlerParam($class, $method, $index);
+	}
+
+	public function local(string $class, string $method, string $variable, int $at): LocalAnswer
+	{
+		$this->localReads++;
+
+		return $this->traced->local($class, $method, $variable, $at);
+	}
+
+	public function getLocalReads(): int
+	{
+		return $this->localReads;
 	}
 
 	/**

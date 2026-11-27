@@ -40,9 +40,7 @@ final class HeaderExpressionAdds
 		// composed.
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  rows: *mixed*{
-			    ...<IComponent>,
-			  },
+			  rows: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{},
 			}
 			OUTPUT);
 	}

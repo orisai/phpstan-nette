@@ -49,7 +49,7 @@ final class Unknown
 		$form->addReCaptcha('a');
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: Tests\OriPhpstan\Nette\Doubles\Forms\Control\ReCaptchaField,
+			  a: Tests\OriPhpstan\Nette\Doubles\Forms\Control\ReCaptchaField<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}

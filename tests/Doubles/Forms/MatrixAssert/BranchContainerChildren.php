@@ -113,9 +113,7 @@ final class BranchContainerChildren
 			    },
 			    rep?: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      y: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			    }>>+own*mixed*{
-			      ...<IComponent>,
-			    },
+			    }>>,
 			  },
 			}
 			OUTPUT);

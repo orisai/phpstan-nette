@@ -9,8 +9,9 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 use function PHPStan\dumpType;
 
 /**
- * A lazy read on a form whose createComponent() is its own may attach whatever that unread body creates; the same
- * read on a form following Nette's factory convention without a factory for the name attaches nothing.
+ * A lazy read on a form whose createComponent() is its own attaches what that body creates (the trace reads it, where
+ * the old engine's in-file walk opens the form); the same read on a form following Nette's factory convention without
+ * a factory for the name attaches nothing.
  */
 final class MGenericFactoryLazyReadOpens extends Control
 {
@@ -20,7 +21,7 @@ final class MGenericFactoryLazyReadOpens extends Control
 		$generic = new MGenericFactoryLazyReadOpensForm();
 		$generic->addText('a');
 		$generic->getComponent('b', false);
-		dumpType($generic->getValues('array')); // => array{a: string, ...<string, mixed>}
+		dumpType($generic->getValues('array')); // => array{a: string, b: string}
 
 		$plain = new ApplicationForm();
 		$plain->addText('a');

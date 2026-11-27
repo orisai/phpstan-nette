@@ -123,6 +123,11 @@ return array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash{base: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{base: string, viaButton: string|null}',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:24' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '- Dumped type: array{a: string, ...<string, mixed>} ; + Dumped type: array{a: string, b: string}',
+  ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:53' => 
   array (
     0 => 'narrower: names held in locals - a concatenated class constant, a local written on some paths, an iterated array literal - which the indexed shape opens for',
@@ -213,6 +218,36 @@ return array (
     0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash{rows: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{rows: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>}',
   ),
+  'dump Unit/Forms/Inference/Fixtures/DynamicForm.php:91' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '- Dumped type: Nette\\Utils\\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\\Utils\\ArrayHash{...<mixed>}, lines: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{title: string|null, extra: Nette\\Utils\\ArrayHash{...<mixed>}, lines: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>}',
+  ),
+  'dump Unit/Forms/Inference/Fixtures/DynamicForm.php:92' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '- Dumped type: array{title?: bool|float|int|string|Stringable, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>} ; + Dumped type: array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}',
+  ),
+  'dump Unit/Forms/Inference/Fixtures/Rule/FormAdds.php:102' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '+ Component shape does not match assertComponent() expectation.',
+  ),
+  'dump Unit/Forms/Inference/Fixtures/Rule/FormAdds.php:119' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '+ Component shape does not match assertComponent() expectation.',
+  ),
+  'dump Unit/Forms/Inference/Fixtures/Rule/FormAdds.php:72' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '+ Component shape does not match assertComponent() expectation.',
+  ),
+  'dump Unit/Forms/Inference/Fixtures/Rule/HolderRebindKeepsAdds.php:37' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '+ Component shape does not match assertComponent() expectation.',
+  ),
   'dump Unit/Forms/Inference/Fixtures/Rule/SpecificFormSubclass.php:103' => 
   array (
     0 => 'narrower: the trace reads the build method a constructor calls',
@@ -293,6 +328,11 @@ return array (
     0 => 'correct code no longer reported: a row read by an index is the container the row factory the trace runs with its owner fills',
     1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset 0 does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{x: string}',
   ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/ReplicatorSetFactoryReplacesRowFactory.php:45' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset 0 does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{first?: string, …+unknown(container_reference)}',
+  ),
   'finding Unit/Forms/Component/Fixtures/DumpType/ReplicatorUntypedParamStaysIComponent.php:24' => 
   array (
     0 => 'correct code no longer reported: a row read by a computed index is the container the row factory fills',
@@ -322,6 +362,71 @@ return array (
   array (
     0 => 'proven by the trace: a helper handed the open dynamic form by a call on $this reads a name it may not hold',
     1 => '+ Form component \'code\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/DynamicForm.php:309' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '+ setDefaults() writes key \'titel\', which names no control of the form.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/InvalidCode.php:41' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '- Form field \'earlyOnly\' may be missing from the values: reading it warns and gives null. ; + Form field \'earlyOnly\' is missing from the values: reading it warns and gives null.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/InvalidCode.php:42' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Form field \'lateOnly\' may be missing from the values: reading it warns and gives null.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:17' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Form component \'b\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:27' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Form component \'b\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:56' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Form component \'b\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:66' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Form component \'b\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/ConstantExistenceCheck.php:142' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '+ Form component \'nope\' in isset() never exists.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:222' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Form component \'addNode\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:246' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Form component \'rep-addNode\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:256' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Form component \'addNode\' may not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:323' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Cannot access offset \'q\' on Nette\\ComponentModel\\IComponent. ; - Offset 0 does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:360' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '- Form component \'nope\' may not exist. ; + Form component \'nope\' does not exist.',
   ),
   'finding Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:177' => 
   array (
@@ -403,6 +508,71 @@ return array (
     0 => 'proven by the trace: a private method handed two closed forms by its calls on $this reads a name neither holds nor anything adds',
     1 => '+ Form component \'nope\' does not exist.',
   ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/OpaqueSlotAccess.php:17' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Form value \'a\' has an unknown type.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/OpaqueSlotAccess.php:27' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local follows what the in-file walk opens for (W1)',
+    1 => '- Form value \'a\' has an unknown type.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/OpenShapeNoFalsePositive.php:19' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '- Form field \'anythingGoes\' may be missing from the values: reading it warns and gives null. ; + Form field \'anythingGoes\' is missing from the values: reading it warns and gives null.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/ReplicatorOffsetAccess.php:34' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '- Form component \'addNode\' may not exist. ; + Form component \'addNode\' does not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:81' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '- Form component \'nope\' may not exist. ; + Form component \'nope\' does not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/UnknownValueReads.php:91' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '- Form field \'nope\' may be missing from the values: reading it warns and gives null. ; + Form field \'nope\' is missing from the values: reading it warns and gives null.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Type/CollidingChannelsOffset.php:117' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '- Form value \'bag\' has an unknown type. ; + Expected type ~Doubles\\Forms\\Form\\FormContainer{inner: string}, actual: TextInput|~Doubles\\Forms\\Form\\FormContainer{inner: string}',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Type/CollidingChannelsOffset.php:90' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '+ Expected type TextInput|~Doubles\\Forms\\Form\\FormContainer, actual: TextInput|~Doubles\\Forms\\Form\\FormContainer{h: string}',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Type/Offset.php:284' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '+ Expected type ~Doubles\\Forms\\Form\\CustomReplicatorContainer, actual: array<int, ~Doubles\\Forms\\Form\\FormContainer{a: string}>',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Type/Offset.php:285' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '- Offset 0 does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Expected type Nette\\ComponentModel\\IComponent, actual: ~Doubles\\Forms\\Form\\FormContainer{a: string}',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Type/UnusableInnerShapeOffset.php:46' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '+ Expected type ~Doubles\\Forms\\Form\\CustomReplicatorContainer, actual: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Type/UnusableInnerShapeOffset.php:47' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '- Offset 0 does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Expected type Nette\\ComponentModel\\IComponent, actual: ~Doubles\\Forms\\Form\\FormContainer{x: string}',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Type/UnusableInnerShapeOffset.php:60' => 
+  array (
+    0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
+    1 => '+ Expected type ~Doubles\\Forms\\Form\\FormContainer, actual: ~Doubles\\Forms\\Form\\FormContainer{h: string}',
+  ),
   'read Unit/Forms/Component/Fixtures/DumpType/CtUntypedAddHelperResolvesFromBody.php:86:getvalues:2875-2900' => 
   array (
     0 => 'narrower: the trace reads the body of an untyped add helper',
@@ -462,6 +632,11 @@ return array (
   array (
     0 => 'narrower: an alias of the form',
     1 => 'Nette\\Utils\\ArrayHash{viaForm: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{viaForm: string, viaAlias: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MChainedAssignReadOnlyStaysClosed.php:16:getvalues:431-449' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Utils\\ArrayHash{...<mixed>} -> Nette\\Utils\\ArrayHash{a: string}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MConstructorConfigureOnlyClosed.php:153:getvalues:3892-3909' => 
   array (
@@ -532,6 +707,11 @@ return array (
   array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
     1 => 'Nette\\Utils\\ArrayHash{base: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{base: string, viaButton: string|null}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:24:getvalues:819-846' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'array{a: string, ...<string, mixed>} -> array{a: string, b: string}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:53:getvalues:1189-1214' => 
   array (
@@ -648,10 +828,25 @@ return array (
     0 => 'narrower: the trace reads the add the indexed shape opens for',
     1 => 'Nette\\Utils\\ArrayHash{known: string, opaque: mixed, ...<mixed>} -> Nette\\Utils\\ArrayHash{known: string, opaque: mixed}',
   ),
+  'read Unit/Forms/Component/Fixtures/DumpType/RemoveViaGetComponentDropsField.php:17:getcomponent:472-498' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '*ERROR* -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/RemoveViaGetComponentDropsField.php:37:offsetget:875-898' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '*ERROR* -> TextInput',
+  ),
   'read Unit/Forms/Component/Fixtures/DumpType/ReplicatorNonEnumerableStaysIComponent.php:28:offset:650-669' => 
   array (
     0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
     1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/ReplicatorSetFactoryReplacesRowFactory.php:45:offset:1295-1306' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{first?: string, …+unknown(container_reference)}>',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/ReplicatorUntypedParamStaysIComponent.php:24:offset:555-574' => 
   array (
@@ -713,6 +908,151 @@ return array (
     0 => 'narrower: the class of a replicator\'s own children',
     1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>}',
   ),
+  'read Unit/Forms/Inference/Fixtures/DynamicForm.php:91:getvalues:2778-2795' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Utils\\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\\Utils\\ArrayHash{...<mixed>}, lines: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>} -> Nette\\Utils\\ArrayHash{title: string|null, extra: Nette\\Utils\\ArrayHash{...<mixed>}, lines: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/DynamicForm.php:92:getvalues:2810-2834' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'array{title?: bool|float|int|string|Stringable, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>} -> array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/InvalidCode.php:40:getvalues:926-943' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Utils\\ArrayHash{common: string, earlyOnly: string|null, lateOnly: string|null} -> Nette\\Utils\\ArrayHash{common: string, lateOnly: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/InvalidCode.php:41:getvalues:960-977' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Utils\\ArrayHash{common: string, earlyOnly: string|null, lateOnly: string|null} -> Nette\\Utils\\ArrayHash{common: string, lateOnly: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/InvalidCode.php:42:getvalues:993-1010' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Utils\\ArrayHash{common: string, earlyOnly: string|null, lateOnly: string|null} -> Nette\\Utils\\ArrayHash{common: string, lateOnly: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/InvalidCode.php:90:getcomponent:1934-1960' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '*ERROR* -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:17:offset:461-470' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:27:offset:732-741' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:56:offset:1538-1547' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:66:offset:1845-1854' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:88:offset:2543-2562' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ConstantExistenceCheck.php:142:offset:3925-3940' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer -> ~Doubles\\Forms\\Form\\FormContainer{inner: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ConstantExistenceCheck.php:142:offset:3925-3948' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read does not hold the name, the read throws (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> *ERROR*',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:168:offset:4960-4973' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+ownKdyby\\Replicator\\Container{}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:168:offset:4960-4988' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'SubmitButton -> ~Doubles\\Forms\\Form\\CustomSubmitButton',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:222:offset:7044-7067' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Forms\\Container -> ~Doubles\\Forms\\Form\\CustomSubmitButton',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:234:offset:7507-7530' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Forms\\Container -> ~Doubles\\Forms\\Form\\CustomSubmitButton',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:246:offset:7983-7996' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:246:offset:7983-8011' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Forms\\Form\\CustomSubmitButton',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:269:offset:8848-8861' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+ownKdyby\\Replicator\\Container{}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:285:offset:9541-9555' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer -> ~Doubles\\Forms\\Form\\FormContainer{items: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:285:offset:9541-9564' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:295:offset:9942-9953' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer -> ~Doubles\\Forms\\Form\\FormContainer{z: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:295:offset:9942-9958' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:314:offset:10693-10705' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer -> ~Doubles\\Forms\\Form\\FormContainer{h: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:314:offset:10693-10710' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:323:offset:11009-11022' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{q: string}>',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:323:offset:11009-11030' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '- -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:360:offset:12425-12437' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read does not hold the name, the read throws (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> *ERROR*',
+  ),
   'read Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:205:offset:3731-3749' => 
   array (
     0 => 'narrower: the handler\'s form built by a static factory has its full shape',
@@ -733,6 +1073,11 @@ return array (
     0 => 'narrower: the child a private method writes',
     1 => '*ERROR* -> TextInput',
   ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:25:offset:1036-1050' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '*ERROR* -> TextInput',
+  ),
   'read Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:42:offset:1336-1350' => 
   array (
     0 => 'narrower: a private method is handed the forms its calls on $this hand it',
@@ -747,5 +1092,80 @@ return array (
   array (
     0 => 'narrower: a private method is handed the forms its calls on $this hand it',
     1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HolderRebindKeepsAdds.php:22:getvalues:644-661' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Utils\\ArrayHash{box: Nette\\Utils\\ArrayHash{kept: string}, other: Nette\\Utils\\ArrayHash{before: string, ...<mixed>}, last: Nette\\Utils\\ArrayHash{first: string, ...<mixed>}} -> Nette\\Utils\\ArrayHash{box: Nette\\Utils\\ArrayHash{kept: string}}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/OffsetWrittenUnknownValue.php:15:getvalues:310-327' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Utils\\ArrayHash{raw: mixed, ...<mixed>} -> Nette\\Utils\\ArrayHash{raw: mixed}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/OpaqueSlotAccess.php:27:getvalues:596-613' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Utils\\ArrayHash{a: mixed, c: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{a: string, c: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/OpenShapeNoFalsePositive.php:19:getvalues:428-445' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Utils\\ArrayHash{plain: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{plain: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ReadPointGuards.php:40:offset:1301-1312' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Forms\\Container{kept: string, late?: string} -> Nette\\Forms\\Container{kept: string, late: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:81:offset:2553-2565' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read does not hold the name, the read throws (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> *ERROR*',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/UnknownValueReads.php:91:getvalues:2827-2844' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\Utils\\ArrayHash{a: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{a: string, fromCallback: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Type/CollidingChannelsOffset.php:117:offset:4308-4319' => 
+  array (
+    0 => 'opened where the two answers contradict: the name is a container on one path and a control on the other, the old engine drops the control',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{inner: string} -> TextInput|~Doubles\\Forms\\Form\\FormContainer{inner: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Type/CollidingChannelsOffset.php:92:offset:3338-3349' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'TextInput|~Doubles\\Forms\\Form\\FormContainer -> TextInput|~Doubles\\Forms\\Form\\FormContainer{h: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Type/Offset.php:197:offset:5138-5147' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '*ERROR* -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Type/Offset.php:284:offset:8451-8460' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{a: string}>',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Type/Offset.php:285:offset:8512-8521' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{a: string}>',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Type/UnusableInnerShapeOffset.php:46:offset:1902-1913' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Type/UnusableInnerShapeOffset.php:47:offset:1965-1976' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Type/UnusableInnerShapeOffset.php:60:offset:2440-2452' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer -> ~Doubles\\Forms\\Form\\FormContainer{h: string}',
   ),
 );

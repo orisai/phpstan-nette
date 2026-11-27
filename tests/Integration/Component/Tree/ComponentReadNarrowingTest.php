@@ -59,7 +59,7 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:52:1210-1245' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:53:1341-1379' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf|null',
-		'Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:22:709-742' => 'Nette\\ComponentModel\\IComponent|null -> TextInput|null',
+		'Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:23:772-805' => 'Nette\\ComponentModel\\IComponent|null -> TextInput|null',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:88:2149-2165' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedLeaf|~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedOtherLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:91:2506-2524' => 'Nette\\Forms\\Form{application?: string, raw?: string} -> ~Doubles\\Forms\\Form\\ApplicationForm{application?: string, raw?: string}|~Doubles\\Forms\\Form\\RawForm{application?: string, raw?: string}',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:92:2725-2743' => 'Nette\\Forms\\Form{application?: string, raw?: string} -> ~Doubles\\Forms\\Form\\ApplicationForm{application?: string, raw?: string}|~Doubles\\Forms\\Form\\RawForm{application?: string, raw?: string}',
@@ -68,8 +68,6 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/TypeInference/G11ComponentPathEquivalenceType.php:67:3271-3288' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:154:4426-4446' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:197:6047-6061' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:222:7044-7067' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
-		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:234:7507-7530' => 'Nette\\ComponentModel\\IComponent -> Nette\\Forms\\Container',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

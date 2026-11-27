@@ -27,8 +27,9 @@ final class ClosureBodyNames
 		})();
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
+			  inner1?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  inner2?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  outer: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
 			}
 			OUTPUT);
 	}
@@ -63,8 +64,9 @@ final class ClosureBodyNames
 		})($form);
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
+			  inner1?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  inner2?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  outer: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
 			}
 			OUTPUT);
 	}
@@ -173,9 +175,7 @@ final class ClosureBodyNames
 			  sub: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    rep: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      t: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			    }>>+own*mixed*{
-			      ...<IComponent>,
-			    },
+			    }>>,
 			  },
 			}
 			OUTPUT);
@@ -231,10 +231,10 @@ final class ClosureBodyNames
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			    ...<IComponent>,
+			    x?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  },
 			  b?: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			    ...<IComponent>,
+			    x?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  },
 			}
 			OUTPUT);

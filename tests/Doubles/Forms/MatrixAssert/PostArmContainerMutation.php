@@ -22,7 +22,7 @@ final class PostArmContainerMutation
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  s?: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    x: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			    ...<IComponent>,
+			    y: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  },
 			}
 			OUTPUT);
@@ -59,7 +59,7 @@ final class PostArmContainerMutation
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  s?: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    x: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			    ...<IComponent>,
+			    y: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  },
 			}
 			OUTPUT);

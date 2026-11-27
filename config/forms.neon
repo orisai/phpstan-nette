@@ -112,6 +112,7 @@ services:
 			cache: @formShapeCache
 			catalogReader: @formControlValueTypeReader
 			model: @containerModel
+			selection: @orisai.nette.forms.shapeSelection
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 

@@ -80,7 +80,8 @@ final class Names
 		$form->addText($name);
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  ...<IComponent>,
+			  a?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  b?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -96,7 +97,8 @@ final class Names
 		$form->addText($name);
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  ...<IComponent>,
+			  a?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  b?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}

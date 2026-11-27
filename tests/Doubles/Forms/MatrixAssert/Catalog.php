@@ -246,7 +246,7 @@ final class Catalog
 		$form->addReCaptcha('a');
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: Tests\OriPhpstan\Nette\Doubles\Forms\Control\ReCaptchaField,
+			  a: Tests\OriPhpstan\Nette\Doubles\Forms\Control\ReCaptchaField<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -257,7 +257,7 @@ final class Catalog
 		$form->addProtection();
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  _token_: Nette\Forms\Controls\CsrfProtection,
+			  _token_: Nette\Forms\Controls\CsrfProtection<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			}
 			OUTPUT);
 	}
