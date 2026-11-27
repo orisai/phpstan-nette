@@ -1,0 +1,6 @@
+{form profileForm}
+	<ul n:if="$form->hasErrors()"><li n:foreach="$form->getOwnErrors() as $error">{$error}</li></ul>
+	<input n:name="first_name">
+	{foreach $form[township]->items as $key => $label}<input n:name="township:$key">{/foreach}
+	<div n:if="isset($form['gdpr'])">{foreach $form['gdpr']->getControls() as $control}{$control->getName()}{/foreach}</div>
+{/form}

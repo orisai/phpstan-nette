@@ -1,0 +1,14 @@
+{form form}
+	{do \PHPStan\dumpType($form['bank']['account_number'])}
+	{do \PHPStan\dumpType($form['upload'])}
+	<ul n:if="$form->hasErrors()"><li n:foreach="$form->errors as $error">{$error}</li></ul>
+	{label $form['bank']['account_number']/}
+	{input $form['bank']['pre_account_number']}
+	{input $form['bank']['account_number']}
+	{$form['upload']->getLabel()}
+	{input invoice}
+	<div n:ifset="$form['state']">{input state}</div>
+	{input save}
+	{input nope}
+	{$form['cancel']->getLabel()}
+{/form}
