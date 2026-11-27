@@ -98,25 +98,10 @@ return array (
     0 => 'traced does not know: a child added from outside the builder or through code the trace does not read',
     1 => 'open-old:extension_method ; open-new:unfollowed_call ; name-old-only:rating',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MFormValidationScope.php:15:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a validation scope is recorded, not projected',
-    1 => 'note:flags:onevers1->onever',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MFormValidationScopeReach.php:18:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a validation scope is recorded, not projected',
-    1 => 'name:flags:onevers1->onever ; note:flags:onevers2->onever',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MFormValidationScopeReach.php:64:handler#0:processForm' => 
-  array (
-    0 => 'traced does not know: a validation scope is recorded, not projected',
-    1 => 'name:flags:onevers1->onever ; note:flags:onevers2->onever',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MFormValidationScopeReplicator.php:17:builder:createComponentForm' => 
   array (
-    0 => 'traced does not know: a validation scope is recorded, not projected',
-    1 => 'name:flags:onevers2->onever ; rows[own]/open-new:unfollowed_call',
+    0 => 'both open, for another reason: a replicator\'s own children (the trace names its class)',
+    1 => 'rows[own]/open-new:unfollowed_call',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:42:handler#0:joined' => 
   array (
@@ -263,11 +248,6 @@ return array (
     0 => 'both open, for another reason',
     1 => 'open-new:unfollowed_call',
   ),
-  'Unit/Forms/Inference/Fixtures/DynamicForm.php:34:builder:createComponentForm' => 
-  array (
-    0 => 'both open, for another reason: a dynamic form; the scope of its button is recorded, not projected',
-    1 => 'open-old:container_reference ; open-new:unfollowed_call ; lines[own]/class:->CustomReplicatorContainer ; lines[own]/open-old:container_reference ; lines[own]/open-new:unfollowed_call ; title:flags:onevers1->onever',
-  ),
   'Unit/Forms/Inference/Fixtures/Integration.php:31:builder:createComponentForm' => 
   array (
     0 => 'traced does not know: an owner that is no container: its factory is called, not read lazily, and the trace answers containers only',
@@ -307,10 +287,5 @@ return array (
   array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
-  ),
-  'Unit/Forms/Inference/Fixtures/Rule/ValueReads.php:15:builder:createComponentForm' => 
-  array (
-    0 => 'traced does not know: a validation scope is recorded, not projected',
-    1 => 'hidden:flags:ohappenss2->ohappens ; name:flags:onevers1->onever ; note:flags:omaybes2->omaybe',
   ),
 );

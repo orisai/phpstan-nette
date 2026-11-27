@@ -2253,7 +2253,7 @@ two.
   traced object changes its record: `setRequired()` (not inside a condition), `addRule(Form::Filled)`, `setNullable()`,
   `setDisabled()`, `setOmitted()`, `setDefaultValue()`/`setValue()` (the literal type written, anything else unknown),
   `setItems()`, `checkDefaultValue()`, `addRule()` with a cast rule or `:enum` (inside a condition chain the rules are
-  held as `rules:<depth>:<control>`), `setMappedType()`, `setValidationScope()` (recorded, not projected yet),
+  held as `rules:<depth>:<control>`), `setMappedType()`, `setValidationScope()` (projected per scoped button into a `ScopedSubmitter`),
   `setDefaults()`/`setValues()` on a container (a literal array key by key, nested arrays into containers, anything
   else writes an unknown value to every control below), a `@form-disabler` method (every control below disabled), and
   any other call with its literal first argument (the catalog's `@form-modifier` and read-by-argument methods). A

@@ -4,12 +4,15 @@ namespace OriPhpstan\Nette\Forms\Tracing;
 
 use Nette\Forms\Container;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Forms\Analyzer\HandlerEnds;
+use OriPhpstan\Nette\Forms\Analyzer\ValidationScopes;
 use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use OriPhpstan\Nette\Forms\Catalog\ControlValueResolution;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
+use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
@@ -17,7 +20,10 @@ use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
+use function array_key_exists;
+use function array_pop;
 use function count;
+use function in_array;
 
 /**
  * A traced form as the Forms shape (FormShape): the children the tree holds under the container's identity - their
@@ -44,23 +50,31 @@ final class FormShapeProjection
 
 	private FieldValues $values;
 
-	/** @var callable(string, string, string): (FormShape|null) */
+	private HandlerEnds $ends;
+
+	/** @var callable(string, string, string): (array{FormShape, list<ScopedSubmitter>}|null) */
 	private $rows;
 
+	/** @var list<ScopedSubmitter> */
+	private array $rowSubmitters = [];
+
 	/**
-	 * @param callable(string, string, string): (FormShape|null) $rows the row shape of a replicator (its identity,
-	 * the name it is held under by its parent, the parent) when its row factory is known
+	 * @param callable(string, string, string): (array{FormShape, list<ScopedSubmitter>}|null) $rows the row shape of a
+	 * replicator (its identity, the name it is held under by its parent, the parent) when its row factory is known,
+	 * with the scoped buttons of the row
 	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		ControlAnnotationValueTypeReader $catalog,
 		FieldValues $values,
+		HandlerEnds $ends,
 		callable $rows
 	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->catalog = $catalog;
 		$this->values = $values;
+		$this->ends = $ends;
 		$this->rows = $rows;
 	}
 
@@ -71,11 +85,151 @@ final class FormShapeProjection
 	{
 		$shape = null;
 		foreach ($ids as $id => $_) {
+			$this->rowSubmitters = [];
 			$one = $this->container($state, $id, $id === ValueId::ENTRY ? $entryClass : $this->classOf($id), 0);
+			foreach ($this->submitters($state, $id, false) as [$submitter, $names]) {
+				$one = ValidationScopes::outside($one, $names, $submitter);
+			}
+
 			$shape = $shape === null ? $one : $shape->joinBranch($one);
 		}
 
 		return TypeCanonicalizer::canonicalizeShape($shape);
+	}
+
+	// A replicator's row, with its scoped buttons: they scope the form the row is in, a control of the row in a scope
+	// being a scope the form's reading does not know.
+
+	/**
+	 * @return array{FormShape, list<ScopedSubmitter>}
+	 */
+	public function projectRow(FormsTraceState $state, string $id, string $class): array
+	{
+		$this->rowSubmitters = [];
+		$shape = $this->container($state, $id, $class, 0);
+		$submitters = [];
+		foreach ($this->submitters($state, $id, true) as [$submitter]) {
+			$submitters[] = $submitter;
+		}
+
+		return [TypeCanonicalizer::canonicalizeShape($shape), $submitters];
+	}
+
+	// Each button below the container with a validation scope (ScopedSubmitter, as ValidationScopes builds it), with the
+	// names of the container's children in its scope: its click handlers, whether they end the request (HandlerEnds) or
+	// empty onSuccess (the replicator's buttons), and the buttons of the replicators' rows.
+
+	/**
+	 * @return list<array{ScopedSubmitter, list<string>}>
+	 */
+	private function submitters(FormsTraceState $state, string $root, bool $nested): array
+	{
+		$tree = $state->getComponentTree();
+		$names = [];
+		foreach ($tree->children($root) as $key => [, $held]) {
+			foreach ($held as $child => $_) {
+				$names[$child] = (string) $key;
+			}
+		}
+
+		$submitters = [];
+		foreach ($this->rowSubmitters as $submitter) {
+			$submitters[] = [$submitter, []];
+		}
+
+		$this->rowSubmitters = [];
+		$buttons = [];
+		$placed = [];
+		$queue = [[$root, 0]];
+		$seen = [];
+		while ($queue !== []) {
+			[$parent, $depth] = array_pop($queue);
+			if (isset($seen[$parent]) || $depth > 8) {
+				continue;
+			}
+
+			$seen[$parent] = true;
+			foreach ($tree->children($parent) as $key => [$presence, $held]) {
+				foreach ($held as $child => $_) {
+					$placed[$child] = true;
+					if ($tree->tracks($child)) {
+						$queue[] = [$child, $depth + 1];
+					} elseif ($presence !== Certainty::NEVER) {
+						$buttons[$child] = (string) $key;
+					}
+				}
+			}
+		}
+
+		// A button added under a name the trace does not know is held nowhere: it may be one of the container's.
+		if (in_array(ComponentTreeState::DYNAMIC_NAME, $tree->openReasons($root), true)) {
+			foreach ($tree->parents() as $parent) {
+				foreach ($tree->children($parent) as [, $held]) {
+					$placed += $held;
+				}
+			}
+
+			foreach ($state->getRecords() as $id => $record) {
+				if (!isset($placed[$id]) && !$tree->tracks($id) && $record->hasScope()) {
+					$buttons[$id] = null;
+				}
+			}
+		}
+
+		foreach ($buttons as $child => $name) {
+			$record = $state->record($child);
+			if ($record === null || !$record->hasScope() || !ValueId::isAllocation($child)) {
+				continue;
+			}
+
+			$scope = $record->getCertainScope();
+			$inScope = [];
+			foreach ($scope ?? [] as $id) {
+				if ($nested || !isset($names[$id])) {
+					$scope = null;
+
+					break;
+				}
+
+				$inScope[] = $names[$id];
+			}
+
+			$submitters[] = [new ScopedSubmitter(
+				$name,
+				$record->getVariables(),
+				ValueId::allocatedClass($child),
+				$this->endsRequest($record),
+				array_key_exists('addremoveonclick', $record->getCalls())
+					|| array_key_exists('addcreateonclick', $record->getCalls()),
+				$record->getScopeLine() ?? 0,
+				$scope !== null && $record->isScopeEverywhere(),
+			), $scope === null ? [] : $inScope];
+		}
+
+		return $submitters;
+	}
+
+	/**
+	 * @return Certainty::*
+	 */
+	private function endsRequest(FieldRecord $record): string
+	{
+		$end = Certainty::NEVER;
+		foreach ($record->getClicks() as [$handler, $lexicalClass]) {
+			$owner = $this->reflectionProvider->hasClass($lexicalClass)
+				? $this->reflectionProvider->getClass($lexicalClass)
+				: null;
+			$ends = $this->ends->ofHandlerOf($handler, $owner);
+			if ($ends === Certainty::HAPPENS) {
+				return Certainty::HAPPENS;
+			}
+
+			if ($ends === Certainty::MAYBE) {
+				$end = Certainty::MAYBE;
+			}
+		}
+
+		return $end;
 	}
 
 	private function container(FormsTraceState $state, string $id, ?string $class, int $depth): FormShape
@@ -127,7 +281,12 @@ final class FormShapeProjection
 					$replicator = $this->catalog->replicatorMetaForContainerType(new ObjectType($childClass));
 					$own = $this->container($state, $child, $childClass, $depth + 1);
 					if ($replicator !== null) {
-						$row = ($this->rows)($child, $name, $id)
+						$traced = ($this->rows)($child, $name, $id);
+						foreach ($traced[1] ?? [] as $submitter) {
+							$this->rowSubmitters[] = $submitter;
+						}
+
+						$row = $traced[0]
 							?? FormShape::empty($replicator->getContainerClass())
 								->withUnknownReason(UnknownReason::NON_ENUMERABLE_CLOSURE);
 						$replicators[$name] = isset($replicators[$name])
