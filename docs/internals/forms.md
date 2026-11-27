@@ -2291,17 +2291,17 @@ two.
   unread code or a child whose object the trace does not know).
 
 The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
-`DumpType` and inference fixtures, 421 sites) classifies each site by the answer a read takes: 134 take the traced
-shape, 223 are equal (the indexed shape stays), 60 stay on the indexed shape because the trace is not more precise, 4
+`DumpType` and inference fixtures, 425 sites) classifies each site by the answer a read takes: 139 take the traced
+shape, 240 are equal (the indexed shape stays), 42 stay on the indexed shape because the trace is not more precise, 4
 take the opened join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause:
 
 | class | sites | examples |
 |---|---:|---|
-| traced does not know | 15 | validation scopes not projected (5), abstract owners (4), forms in properties of the traced object (3), an undeclared `add*()` extension method (1), a local written by reference (1), an owner that is no container (1) |
-| both open, another reason | 28 | a replicator's own children, a child that is no form |
-| traced less precise | 10 | a callback run as a maybe arm, a form stored in an array literal, a written value that is no literal (2), a replicator's own children handed to unread code, a handler stored on a button the trace does not run (2) |
+| traced does not know | 2 | a local written by reference, an owner that is no container |
+| both open, another reason | 28 | a replicator's own children, a child that is no form, a callback run as a maybe arm |
+| traced less precise | 4 | a form stored in an array literal, a written value that is no literal (2), a replicator's own children handed to unread code |
 | traced more precise, kept | 6 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them, a callee removing a control (2) |
-| old wrong | 5 | `setRequired()` inside a condition taken as required; a builder whose helper reads a name its container never holds, so the component can never be created (the old engine gives its shape); a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it; a handler read off a property closes the form |
+| old wrong | 6 | `setRequired()` inside a condition taken as required; a builder whose helper reads a name its container never holds, so the component can never be created (the old engine gives its shape); a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it; a handler read off a property closes the form; a subclass overriding a hook the abstract builder calls |
 
 The trace's answer of a component (`TracedFormShapes`) holds, beyond the builder: the rows of its replicators traced
 with the owner as `$this` (`row()`, every spelling of the row factory); the adds the registration index records outside
@@ -2340,8 +2340,25 @@ The store is asked 300 times in the coordinator and 600 in the workers on an ord
 of the 750 component answers the coordinator's pairing asks are closed and ask nothing. A cold run with an empty store
 traces each answer once (the coordinator before the fork, for template values typed by `ScopeValueTyper`, then the
 workers read what it wrote): 10.14 s before 8e, 10.92 s first, 10.23 s now. Counted on every run:
-`TracedShapeCostTest` (a closed form built in its factory, read in handlers and a render method, asks the trace
-nothing; a static factory's form, which the old engine leaves open, asks it once).
+`TracedShapeCostTest` (each read path asks the trace once per process; a second analysis with the stores kept and the
+result cache gone computes no answer) and `SubclassUniverseTest` (an abstract owner's subclass set reflects only the
+declared classes that may derive from it).
+
+**Abstract owners, the cost** (round of 2026-11-27, regressed and fixed the same day). An abstract owner's answer is
+the join of its concrete subclasses' and depends on the subclass set, a value PHPStan computes again on every warm run
+(`FormsValueExtension`, in the coordinator's restore) and every reader of the answer validates. Two things made that
+expensive on an application: `SubclassUniverse` reflected every class a first-party file declares to find the
+subclasses (now only those whose declarations may derive from the owner, `DeclaredHierarchy::mayDerive()`), and reads
+that are no abstract owner's took its answer: a control created as `new Concrete()` whose constructor an abstract parent
+declares was read as the parent (`ConstructedFormShapeResolver` keeps the constructed class), and a factory returning a
+subclass of the abstract class the `createComponent<Name>()` declares as the declared class (`ContainerModel` takes the
+call's declared return where it narrows the method's). Both made every reader depend on every subclass's file and read
+names only some subclasses add as possibly missing. A generated application of 300 presenters, 300 controls with a form
+and 300 form controls under an abstract base with a constructor, 3,000 model classes of 25 methods (16 processes), the
+round's first commit, its last and now: warm 5.67–5.88 s, 6.18–6.34 s, 5.65–5.86 s (coordinator peak 950 MB, 1.12 GB,
+970 MB); the same with 900 small model classes, ordinary cold 4.76–4.82 s, 5.70–5.81 s, 4.81–4.87 s and with an empty
+store 9.1–9.3 s, 12.6–12.7 s, 11.6–11.8 s (the abstract owner's join traces its 300 subclasses in the one worker reading
+it, and every closed read asks the trace once).
 
 **Persistence.** `TracedFormShapes` keeps each answer — `shapeOf(class, path)` and `handlerParam(class, method,
 index)`, the "no form there" answer included — in the shape store (`FormShapeCache::rememberValidated()`, key
@@ -2380,7 +2397,8 @@ claims absent (`ShapePrecision::withPossiblyAdded()`, `ShapeSelectionTest`, the 
 [design rulings](design-rulings.md)): a callback a public method may run (`MCallbackInvocationTiming::later()`) makes
 its add possibly there instead of certainly missing; everything else the closed shape holds stays, so where the old
 engine closes a shape wrongly in another way, the trace does not correct it. An open or missing indexed shape takes the
-rule below. Each read path asks the trace once per process (`TracedShapeCostTest`).
+rule below. Each read path asks the trace once per process, and an answer the store holds is never computed again
+(`TracedShapeCostTest`).
 
 **The rule** (`Forms\Shapes\ShapePrecision`, `ShapePrecisionTest`), per (class, path) answer, not per read: the traced
 shape is taken when it is more precise than the indexed one — its class the same or a subclass, every name the indexed
