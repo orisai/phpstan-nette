@@ -807,11 +807,14 @@ first, a cold and a warm run on a generated application. Its items and their sta
       base, a hook in the concrete subclass, a presenter reading `$this['control']['form']['nick']`). Not visible yet:
       the old engine's closed answer drops `setNullable()` and a closed indexed shape takes only the trace's maybe-names,
       so the selected answer stays `string` until the deletion (an oracle site, below). `TracedFormShapes::FORMAT_VERSION`
-      17.
+      17. Cost to watch: a tagged helper of a shared trait (`addContainer()`, `addEmail()`, `addSubmit()` — the
+      consumer tags its trait's helpers so, and the profiling generator its `addSubmit()`) is entered on every call
+      instead of being modelled from the tag; a tagged replicator factory (`@form-replicator` on it or its class) is
+      still modelled.
 
     - N2, T4 and W6 — done. T4 (`$this['viaFactory']['form']`, a component created by an interface factory or of
-      unknown origin): the trace answers a component that is no form with its class, open for `UNFOLLOWED_CALL` (it
-      does not enumerate a control's children; `FormShape::empty(class)`, as the old engine's empty shape of a
+      unknown origin): the trace answers a component that is no form, where every path holds it, with its class, open
+      for `UNFOLLOWED_CALL` (it does not enumerate a control's children; `FormShape::empty(class)`, as the old engine's empty shape of a
       control, which is open there too): the class the trace allocated at the path (a `new`, the class an interface
       factory's `create()` declares), else the one component-holder class that is no form the factory declares
       (`TracedFormShapes::declaredComponentClass()`, a property never assigned). The read of the form below it then
@@ -851,7 +854,7 @@ first, a cold and a warm run on a generated application. Its items and their sta
       the constructor, every copy, `merge()` and `joinBranch()` (a name stays marked where each side marks it or lacks
       it), `withLaterAdds($later, $outside)` (marks what it adds, recursively), `TypeCanonicalizer::canonicalizeShape()`
       and `ShapePrecision::withPossiblyAdded()` (the trace's marks of the maybe-names it adds to a closed indexed
-      shape); stored with the shape (`TracedFormShapes::FORMAT_VERSION` 19). `withOutsideAdds()` traces the hand-over
+      shape); stored with the shape (`TracedFormShapes::FORMAT_VERSION` 19, 20 with N2's presence rule). `withOutsideAdds()` traces the hand-over
       and element-write sites as it traces the direct adds (each method an arm), joins their names apart and folds them
       marked; the shape stays open for `EXTERNAL_MUTATION_UNMODELLED` as before (the safety net `MOutsideAddsArms`
       pins the values open, and the instance judgement keys on that reason). Readers: the values projection
@@ -890,6 +893,40 @@ first, a cold and a warm run on a generated application. Its items and their sta
       it answer rebound locals too). Its cost is what the profile has to decide: today every file of the consumer
       without a tracked local skips the resolver on its first line. After it, the gate is needed by nothing.
 
+    - Oracle (every `ShapeSelection` answer the traced one alone, both fixture trees, the test doubles first-party; run
+      on snapshots of 64abb64 and 8aff537, `g22/oracle2.sh`), 2026-11-27 fifth round: 24 sites, 23 before. Gone: `FormAdds:83`
+      (N1, two tags). New: `MFormAddsTagKeepsBodyModifiers:89`, `:109` (the old engine drops the tagged body's
+      `setNullable()`; old wrong). `MBareOwnerReceivers` and `MOutsideHandedNamesPossible` have no differing site; the
+      `vm:` arm was checked off separately (N2). By class, each with why it does not block:
+      - order of a values shape's keys only, 5 (`MClosureLocalFactoryDoesNotPollute:91`, `MFactoryNewCtorFieldsResolves:49`,
+        `MParentCreateComponentGetValuesAggregates:28`, `MReassignInsideBranchJoins:28`,
+        `MTwoHopFactoryInnerUnresolvableStaysOpen:56`): the same keys and types in another order, no finding moves;
+      - old wrong or traced more precise, 16 (`MEventStoredCallbackSpellings:148`, `MHelperFormParamCallers:44`, `:49`,
+        `MUnfollowableCalleeKeepsShapeOpen:104`–`106`, `RemoveUnknownNameOpensShape:26`, `:51`,
+        `MPassiveReaderHelperKeepsShapeClosed:68`, `ReplicatorSetFactoryReplacesRowFactory:45`, `ExistenceCheck:349`,
+        `OpenShapeNoFalsePositive:37`, `:46`, `RuleCast:271`, `MFormAddsTagKeepsBodyModifiers:89`, `:109`): the
+        trace's answer is the one PHP gives (each established in 8l–8m and above); at the deletion the fixtures'
+        expectations move to it;
+      - deliberate, 1 (`MLocalNameSets:54`, the name a local holds on some paths, 8j);
+      - both open, 2 (`MTraitFactoryAsAlias:37`, `MTwoFactoryRebindsStayOpen:128`): open on either engine for a
+        reason of its own, the trace's open answer is no less safe;
+      - traced wrong 0, traced less precise 0, contradicting 0, the tag not honoured 0.
+    - Parity at the end of the round (`FormShapeParityTest`): 1,054 equal, 401 traced more precise, 83 kept on the old
+      engine, 20 contradicting (opened join); the new `holder$`/`path$`/`receiver$` sites have none less precise.
+    - Deletion verdict (2026-11-27, fifth round): no site of these trees blocks the deletion; `T4`, `W6`,
+      `FormAdds:83` and D1 are done. One thing blocks deleting `FormFileIndex` and `IntraProceduralFormGate` without a
+      change of behaviour: the in-file gate (N4), which `FormAccessExpressionTypeResolver` consults first on every
+      expression; its replacement (a prefilter of the trace's own, `tracedOnly()` the only path) has to be built and
+      measured first. Everything else in the brief below can go in its order.
+    - Cost of the round (the profile's generator at `120 200 60 120 2000`, with the factory-service controls; 8
+      processes, interleaved ×3, load 4.9–9.2; before = 2d436cf, after = 8aff537; the same 50,555 findings in every
+      run): first run (all stores and PHPStan's cache empty) 38.7–39.4 s → 39.9–40.0 s wall, user 174.8–175.5 s →
+      184.0–185.8 s, peak 1.30–1.36 GB → 1.30 GB; cold with the stores kept 19.8–19.9 s → 19.8–20.0 s, user
+      121.4–122.4 s → 122.1–122.9 s, peak 940 MB both; warm 4.6 s both, user 4.2–4.3 s → 4.1–4.2 s, peak 828 → 828–846
+      MB. Cold and warm are within noise; the first run costs about 9 s of CPU (5 %) and 1 s of wall more. The generator
+      has no hand-over (D1 traces nothing new there), so the cause is N1's tagged bodies entered on every call (its
+      `addSubmit()` is tagged, 141 calls) and N2's answers for controls (a hop through a control's class now asks that
+      class's trace); not split further this round.
     - Deletion brief (2026-11-27, fifth round), final.
       What goes, in this order (each step a commit that keeps every suite green):
       1. The switch and the selection: `ShapeSelection` returns the traced answer on every path (`component()`,
@@ -897,7 +934,7 @@ first, a cold and a warm run on a generated application. Its items and their sta
          `tracedLocal()`, `script()`; `select()`, `atRead()`, `withPossiblyAdded()`, `closed()` go), the switch
          `forms.internals.tracedShapes` (config/forms.neon, `Configuration` schema), `ShapePrecision` (kept only if a
          consumer outside the selection still compares; today none). The expectations moving at that step are the
-         oracle's sites below (each listed with its class) and the five key-order sites (no type change).
+         oracle's sites above (each listed with its class) and the five key-order sites (no type change).
       2. The readers' old arms, each now dead code once the selection returns the trace: `IndexShapeResolver`
          (`registeredFormShapeFor()`, `compute()`, `classComponentShape()`'s indexed half, `classPropertyFormShape()`,
          `computePropertyShape()`, `mentionMutates()`, `locatedMethods()`, `resolveButtonHandlerForm()`'s sites,
@@ -929,14 +966,15 @@ first, a cold and a warm run on a generated application. Its items and their sta
          `FactoryServiceFormsSpawnTest`'s off run (`OLD_ENGINE_ONLY`); the inference rule tests on `phpstan-test.neon`
          that pin the old engine with tracing off (`InferenceExistenceCheckRuleTest`, `InferenceAliasedFormRuleTest`,
          …) move to the traced expectations (`InferenceTracedLocalFormRuleTest` shows them).
-      Order that keeps every commit green: (1) flip the selection to the trace and update the expectations the oracle
+      Order that keeps every commit green: (0) N4's replacement of the in-file gate, measured; (1) flip the selection to
+      the trace and update the expectations the oracle
       names (one commit, the fixtures and `CertainMissingComponentGuardTest`'s entries move only where the oracle says);
       (2) remove the switch and the tests pinning the old engine with tracing off, moving their fixtures to the traced
       expectations; (3) delete the readers' old arms (each dead after (1)), the parity and narrowing comparisons with
       them; (4) delete the old engine's classes, services and store keys, bump `FormShapeCache`'s format (the keys
       go) and `FormsCodeVersion` rotates by itself; (5) the docs (forms.md's old-engine chapters, follow-ups 8i–8n
       folded into one record). Each step runs `make gates SET=local`.
-      What changes for a user at the deletion: the oracle's sites below, by class — none where a finding appears that
+      What changes for a user at the deletion: the oracle's sites above, by class — none where a finding appears that
       is false at runtime; the values of a `@form-adds` body's `setNullable()` become nullable; the key order of five
       values shapes; the reads the old engine typed through the class of the enclosing component for a receiver that
       is not `$this` are gone already (N2). Removed configuration: `forms.internals.tracedShapes` (internal).
