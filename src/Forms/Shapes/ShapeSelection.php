@@ -53,9 +53,9 @@ final class ShapeSelection
 		return $this->select($this->traced->shapeOf($ownerClass, $name), $indexed);
 	}
 
-	// The traced form of a component where it is closed (no unknown reason in it or in a container or replicator of it),
-	// its dependencies replayed; null where the trace has none, an open one, or the switch is off.
-	public function closedTracedComponent(string $ownerClass, string $name): ?FormShape
+	// The traced form of a component, open or closed, its dependencies replayed; null where the trace has none or the
+	// switch is off.
+	public function tracedComponent(string $ownerClass, string $name): ?FormShape
 	{
 		if ($this->traced === null || !ComponentPath::isValidSegment($name)) {
 			return null;
@@ -64,7 +64,7 @@ final class ShapeSelection
 		$answer = $this->traced->shapeOf($ownerClass, $name);
 		$this->recorder->replay($answer->getDependencies());
 
-		return self::closed($answer->getShape()) ? $answer->getShape() : null;
+		return $answer->getShape();
 	}
 
 	// The form a first-party method returns where code calls it directly (`$form = $builder->createForm()`).
