@@ -57,6 +57,10 @@ final class FormReadNarrowingTest extends BaseTestCase
 
 	public const OPENED = 'opened where the two answers contradict';
 
+	// A name a closed indexed shape claims absent is possibly there where the trace says it may be (design-rulings.md,
+	// 2026-11-27).
+	public const POSSIBLY_ADDED = 'possibly there by the trace';
+
 	public const FINDING_GONE = 'correct code no longer reported';
 
 	public const FINDING_PROVEN = 'proven by the trace';
@@ -151,7 +155,7 @@ final class FormReadNarrowingTest extends BaseTestCase
 			$kind = explode(' ', $key, 2)[0];
 			$allowed = $kind === 'finding'
 				? [self::FINDING_GONE, self::FINDING_PROVEN, self::FINDING_WEAKER]
-				: [self::NARROWER, self::OPENED];
+				: [self::NARROWER, self::OPENED, self::POSSIBLY_ADDED];
 			self::assertContains(explode(': ', $class, 2)[0], $allowed, $key . ': ' . $difference);
 			if ($kind !== 'finding') {
 				continue;

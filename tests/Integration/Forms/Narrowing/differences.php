@@ -33,6 +33,11 @@ return array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
     1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:101' => 
+  array (
+    0 => 'possibly there by the trace: a callback a public method may run before the read (G-1, 2026-11-27)',
+    1 => '- Dumped type: array{base: string} ; + Dumped type: array{base: string, viaLater?: string}',
+  ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:102' => 
   array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
@@ -233,6 +238,11 @@ return array (
     0 => 'proven by the trace: the helper is handed one of two containers by its calls on $this, only one of which holds the name',
     1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput ; + Form component \'p\' may not exist.',
   ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:104' => 
+  array (
+    0 => 'possible where the trace does not know: a callback a public method may run before the read is possibly there, the indexed absence no longer certain (G-1, 2026-11-27)',
+    1 => '- Dumped type: *ERROR* ; - Form component \'viaLater\' does not exist. ; + Dumped type: TextInput ; + Form component \'viaLater\' may not exist.',
+  ),
   'finding Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:54' => 
   array (
     0 => 'correct code no longer reported: a row read by an index is the container the row factory the trace runs with its owner fills',
@@ -418,10 +428,20 @@ return array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
     1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
   ),
-  'read Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:102:getvalues:3126-3158' => 
+  'read Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:101:getvalues:3057-3087' => 
+  array (
+    0 => 'possibly there by the trace: a callback a public method may run before the read (G-1, 2026-11-27)',
+    1 => 'array{base: string} -> array{base: string, viaLater?: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:102:getvalues:3147-3179' => 
   array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
     1 => 'array{base: string, ...<string, mixed>} -> array{base: string, viaUnknown?: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:104:offset:3326-3351' => 
+  array (
+    0 => 'possibly there by the trace: a callback a public method may run before the read (G-1, 2026-11-27)',
+    1 => '*ERROR* -> TextInput',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MChainedAssignAliasStaysOpen.php:23:getvalues:524-549' => 
   array (

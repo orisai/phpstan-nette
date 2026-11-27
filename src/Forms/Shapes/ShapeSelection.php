@@ -39,7 +39,7 @@ final class ShapeSelection
 
 	public function component(string $ownerClass, string $name, ?FormShape $indexed): ?FormShape
 	{
-		if ($this->traced === null || !ComponentPath::isValidSegment($name) || self::closed($indexed)) {
+		if ($this->traced === null || !ComponentPath::isValidSegment($name)) {
 			return $indexed;
 		}
 
@@ -48,19 +48,25 @@ final class ShapeSelection
 
 	public function handler(string $class, string $method, int $index, ?FormShape $indexed): ?FormShape
 	{
-		if ($this->traced === null || self::closed($indexed)) {
+		if ($this->traced === null) {
 			return $indexed;
 		}
 
 		return $this->select($this->traced->handlerParam($class, $method, $index), $indexed);
 	}
 
+	// A closed indexed shape takes from the trace only the names it says may be there (ShapePrecision::withPossiblyAdded()).
 	private function select(ShapeAnswer $answer, ?FormShape $indexed): ?FormShape
 	{
 		$this->recorder->replay($answer->getDependencies());
 		$traced = $answer->getShape();
+		if ($indexed === null) {
+			return $traced;
+		}
 
-		return $indexed === null ? $traced : $this->precision->select($indexed, $traced);
+		return self::closed($indexed)
+			? $this->precision->withPossiblyAdded($indexed, $traced)
+			: $this->precision->select($indexed, $traced);
 	}
 
 	private static function closed(?FormShape $shape): bool

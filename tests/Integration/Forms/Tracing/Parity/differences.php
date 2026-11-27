@@ -25,7 +25,7 @@ return array (
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:43:builder:createComponentLater' => 
   array (
-    0 => 'traced less precise: a callback proven to run later is a maybe arm of the trace, the builder\'s shape leaves it out (8g)',
+    0 => 'both open, for another reason: a callback proven to run later is a maybe arm of the trace, which the builder\'s closed shape leaves out: the read takes the indexed shape with the name possibly there (ShapePrecision::withPossiblyAdded(), G-1)',
     1 => 'name-new-only:viaLater',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MDestructureListReadOnlyStaysClosed.php:12:builder:createComponentForm' => 

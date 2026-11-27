@@ -704,6 +704,18 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   container sets there is injected and one it does not set is not, so without `inject: true` no inject member of the
   declared class is. A subclass the method returns at runtime is judged by its own creations.
 
+## Traced shapes, coordinator's defaults of 2026-11-27 (owner to confirm)
+
+- **A possible name beats a certain indexed absence** (coordinator's default, owner to confirm). Where the trace has
+  the form and says a name may be there - an add it read on some paths, a stored callback a method of the class may
+  run (`MCallbackInvocationTiming::later()`, which a public `runDeferred()` may run before a read) - and the closed
+  indexed shape claims it certainly absent, the read takes the indexed shape with that name possibly there
+  (`ShapePrecision::withPossiblyAdded()`): "a certain finding is never wrong" wins over keeping a certain indexed
+  absence. Only that direction: the indexed shape keeps every other fact, and a name the trace says certainly there
+  where the indexed shape says certainly not stays a contradiction (their join, opened). Every form read therefore asks
+  the trace, closed indexed shapes included (`TracedShapeCostTest`). Moved: `MCallbackInvocationTiming:101`
+  (`viaLater?: string`) and `:104` (`noSuchComponent` → `possiblyNoSuchComponent`); no safety-net fixture moved.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,
