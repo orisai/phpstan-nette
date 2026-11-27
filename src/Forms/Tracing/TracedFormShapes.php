@@ -89,7 +89,7 @@ use function ucfirst;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 5;
+	private const FORMAT_VERSION = 6;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -1057,10 +1057,9 @@ final class TracedFormShapes implements FormShapes
 
 	// The paths with the events of the forms and their containers fired once more, each handler the code the trace read
 	// stored on an `on*` property (a closure, a method of the class) an arm the path may skip (Composer's appended
-	// handlers), handed the container it is stored on: what a stored callback adds is possibly there from its
-	// registration on, whenever Nette fires it. A handler stored on a control (a button's `onClick`) is not run; where it
-	// may add a component (FormsTraceHooks::mayAddOnEvent()) it opens the containers holding the control, as does a
-	// handler the trace cannot run that may add one (openedForUnfired()).
+	// handlers), handed the container or control it is stored on (a button's `onClick`): what a stored callback adds is
+	// possibly there from its registration on, whenever Nette fires it. A handler the trace cannot run that may add a
+	// component (FormsTraceHooks::mayAddOnEvent()) opens the containers holding it (openedForUnfired()).
 
 	/**
 	 * @param list<PathState> $states
@@ -1082,10 +1081,7 @@ final class TracedFormShapes implements FormShapes
 					}
 
 					foreach ($held as $id => $_) {
-						if (
-							ValueId::isCallable($id)
-							&& $this->isA(ValueId::allocatedClass($object), Container::class)
-						) {
+						if (ValueId::isCallable($id)) {
 							$events[$object][$field] = true;
 						} elseif ($hooks->mayAddOnEvent($object)) {
 							$unfired[$object] = true;
@@ -1139,8 +1135,8 @@ final class TracedFormShapes implements FormShapes
 			$hooks->fireIn(null);
 		}
 
-		// What a handler hands on is not followed, as the old engine's fold does not follow it: the containers keep the
-		// openness they had before the events ran, holding what the handlers add.
+		// What a handler hands to code the trace does not read opens nothing, as the old engine's fold does not follow
+		// it: the containers keep the openness they had before the events ran, holding what the handlers add.
 		$before = self::joined($states);
 		foreach ($fired as $index => $state) {
 			$state = $state->withoutActivation($frame->activation());
@@ -1157,9 +1153,10 @@ final class TracedFormShapes implements FormShapes
 		return $fired;
 	}
 
-	// A handler stored where the trace does not run it (a callable it does not know, `Closure::fromCallable()`, a control,
-	// an object whose fields it does not keep) and that may add a component may add a child later: the containers it is stored on, or the containers holding
-	// the control it is stored on, are open for it (CALLBACK_TIMING, as the old engine opens for it).
+	// A handler stored where the trace does not run it (a callable it does not know, `Closure::fromCallable()`, an object
+	// whose fields it does not keep) and that may add a component may add a child later: the containers it is stored on,
+	// or the containers holding the control it is stored on, are open for it (CALLBACK_TIMING, as the old engine opens
+	// for it).
 
 	/**
 	 * @param list<PathState> $states

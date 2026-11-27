@@ -281,7 +281,7 @@ final class FormsTraceHooks implements TraceHooks
 
 	public function handsOver(CallLike $call, Frame $frame, PathState $state): bool
 	{
-		return $this->firing === null && $this->tree->handsOver($call, $frame, $state);
+		return $this->tree->handsOver($call, $frame, $state);
 	}
 
 	public function escaped(array $ids, Frame $frame, PathState $state): PathState
@@ -335,7 +335,8 @@ final class FormsTraceHooks implements TraceHooks
 
 	// The frame TracedFormShapes fires the events of the traced forms in: each fired event runs the callables the code
 	// the trace read stored on it, and while they run nothing is handed to code the trace does not read - what a
-	// handler hands on is not followed, as the old engine's fold does not follow it.
+	// handler hands to such code opens nothing, as the old engine's fold does not follow it. A call on a container the
+	// handler captured is followed as anywhere else.
 	public function fireIn(?Frame $frame): void
 	{
 		$this->firing = $frame;
