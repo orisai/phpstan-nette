@@ -11,13 +11,14 @@ use function preg_match_all;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
-// Forms the old engine answers closed - built in their factory, a conditional field, a container, read in handlers and
-// a render method - ask the trace nothing; the one built by a static factory, which the old engine leaves open, is
-// asked once per process for each read path.
+// Every form read asks the trace once per process for each read path - the forms the old engine answers closed (built
+// in their factory, a conditional field, a container, read in handlers and a render method) for the names it says may
+// be there (ShapePrecision::withPossiblyAdded()), the one built by a static factory, which the old engine leaves open,
+// for its whole answer.
 final class TracedShapeCostTest extends BaseTestCase
 {
 
-	public function testAClosedIndexedShapeAsksTheTraceNothing(): void
+	public function testEveryFormReadAsksTheTraceOncePerProcess(): void
 	{
 		$root = dirname(__DIR__, 3);
 		$isolated = IsolatedPhpstanConfig::create(__DIR__ . '/cost.neon');
@@ -54,7 +55,13 @@ final class TracedShapeCostTest extends BaseTestCase
 		}
 
 		self::assertSame(
-			['Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::made' => 1],
+			[
+				'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::editSucceeded()#0' => 1,
+				'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::edit' => 1,
+				'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::made' => 1,
+				'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::searchSucceeded()#0' => 1,
+				'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::search' => 1,
+			],
 			$asked,
 			$out,
 		);

@@ -25,7 +25,7 @@ final class ShapeSelectionTest extends PHPStanTestCase
 
 	use VersionGroupGate;
 
-	public function testTheTraceIsAskedOnlyWhereTheIndexedShapeIsOpen(): void
+	public function testTheTraceIsAskedForEveryReadAClosedIndexedShapeTakingOnlyItsPossibleNames(): void
 	{
 		$traced = new class implements FormShapes {
 
@@ -86,9 +86,9 @@ final class ShapeSelectionTest extends PHPStanTestCase
 			$selection->component('Owner', 'nested', $closed->withContainer('box', $closed)),
 			$selection->handler('Owner', 'closedHandler', 0, $closed),
 		]);
-		self::assertSame($closed, $kept);
-		self::assertSame([], $traced->getAsked(), 'a closed indexed shape is answered without a trace');
-		self::assertSame([], $closedDependencies);
+		self::assertSame($closed, $kept, 'a closed indexed shape the trace adds no possible name to is kept');
+		self::assertSame(['closed', 'nested', 'closedHandler'], $traced->getAsked());
+		self::assertSame(['/traced.php' => 'hash'], $closedDependencies);
 
 		[, $openDependencies] = $recorder->capture(static fn (): array => [
 			$selection->component('Owner', 'none', null),
@@ -98,7 +98,10 @@ final class ShapeSelectionTest extends PHPStanTestCase
 			$selection->component('Owner', 'openRow', $openRow),
 			$selection->handler('Owner', 'openHandler', 0, $open),
 		]);
-		self::assertSame(['none', 'open', 'openName', 'openContainer', 'openRow', 'openHandler'], $traced->getAsked());
+		self::assertSame(
+			['closed', 'nested', 'closedHandler', 'none', 'open', 'openName', 'openContainer', 'openRow', 'openHandler'],
+			$traced->getAsked(),
+		);
 		self::assertSame(['/traced.php' => 'hash'], $openDependencies);
 	}
 

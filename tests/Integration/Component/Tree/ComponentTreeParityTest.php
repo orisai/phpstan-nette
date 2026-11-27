@@ -42,9 +42,6 @@ final class ComponentTreeParityTest extends BaseTestCase
 		// A field a callback stored on an event adds: the Forms trace runs the callback and types the field, the tree knows
 		// it only as possibly there (also below).
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackDeferredStoredStaysUnknown.php:52:form-deferred' => 'TextInput ->  maybe',
-		// A Forms shape proving a name absent at the read (a field a callback adds later) keeps its answer: presence is not
-		// the tree's yet.
-		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:104:later-viaLater' => 'mixed -> TextInput maybe',
 		// A field a callback stored on an event adds: the Forms trace runs the callback and types the field, the tree knows
 		// it only as possibly there.
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:137:literalParam-viaParam' => 'TextInput ->  maybe',

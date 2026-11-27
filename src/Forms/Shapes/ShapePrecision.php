@@ -5,11 +5,13 @@ namespace OriPhpstan\Nette\Forms\Shapes;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use function array_diff;
 use function array_intersect;
+use function array_intersect_key;
 use function array_keys;
 use function count;
 use function sort;
@@ -76,7 +78,44 @@ final class ShapePrecision
 			return $indexed->joinBranch($traced)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
 		}
 
-		return $compared === self::TRACED ? $traced : $indexed;
+		return $compared === self::TRACED ? $traced : $this->withPossiblyAdded($indexed, $traced);
+	}
+
+	// A name the trace says may be there - an add it read, on some paths or by a callback that may run - is possibly
+	// there although the closed indexed shape claims it absent: a certain finding is never wrong (coordinator's default
+	// of 2026-11-27, design-rulings.md). The indexed answer keeps everything else.
+	public function withPossiblyAdded(FormShape $indexed, ?FormShape $traced): FormShape
+	{
+		if ($traced === null || $indexed->getUnknown()->hasUnknown()) {
+			return $indexed;
+		}
+
+		$held = self::names($indexed);
+		$added = [];
+		foreach (self::names($traced) as $name => $presence) {
+			if ($presence === Certainty::MAYBE && !isset($held[$name])) {
+				$added[$name] = true;
+			}
+		}
+
+		if ($added === []) {
+			return $indexed;
+		}
+
+		$types = array_intersect_key($traced->getComponentTypes(), $added);
+
+		return $indexed->withLaterAdds(new FormShape(
+			$traced->getClassName(),
+			array_intersect_key($traced->getSlots(), $added),
+			array_intersect_key($traced->getContainers(), $added),
+			array_intersect_key($traced->getReplicators(), $added),
+			new UnknownInfo(),
+			[],
+			array_intersect_key($traced->getContainerPresence(), $added),
+			array_intersect_key($traced->getReplicatorPresence(), $added),
+			$types,
+			array_intersect_key($traced->getComponentTypePresence(), $types),
+		));
 	}
 
 	// Null where the two contradict each other.

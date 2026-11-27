@@ -17,7 +17,7 @@ use function PHPStan\dumpType;
  *   absence is what turns into a report — so an unknown timing may never produce one.
  *
  * The three answers below are that asymmetry, read off the form-level shape the access now carries.
- * NO closes the shape, so viaLater is PROVEN absent: *ERROR*, with one orisai.nette.component.noSuchComponent.
+ * NO leaves it out of the builder, but the public runDeferred() may run it before a read: viaLater may be there.
  * MAYBE opens it, so viaUnknown is merely unresolvable and degrades to the open shape's carrier with
  * NOTHING reported — the rule's own lost-field arm stays silent for an opened shape. An unknown
  * timing producing a report is the regression this pair exists to catch, and mixed rather than
@@ -98,10 +98,10 @@ final class MCallbackInvocationTiming extends Control
 	public function go(): void
 	{
 		dumpType($this['immediate']->getValues(true)); // => array{base: string, viaImmediate: string}
-		dumpType($this['later']->getValues(true)); // => array{base: string}
+		dumpType($this['later']->getValues(true)); // => array{base: string, viaLater?: string}
 		dumpType($this['unknown']->getValues(true)); // => array{base: string, viaUnknown?: string}
 		dumpType($this['immediate']['viaImmediate']); // => Nette\Forms\Controls\TextInput
-		dumpType($this['later']['viaLater']); // => *ERROR*
+		dumpType($this['later']['viaLater']); // => Nette\Forms\Controls\TextInput
 		dumpType($this['unknown']['viaUnknown']); // => Nette\Forms\Controls\TextInput
 	}
 
