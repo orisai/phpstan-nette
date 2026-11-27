@@ -458,6 +458,99 @@ for ($i = 0; $i < $F; $i++) {
 	$formFieldsOf[$i] = $names;
 }
 
+// ---------------------------------------------------------------- cooperation controls: the form of a factory service a
+// private property of an abstract base holds, built in the base with containers and an abstract hook, rendered by each
+// final subclass's template (added 2026-11-27; the apps generated before have none)
+$C = max(2, intdiv($F, 10));
+w("$a/Control/Forms/BaseCooperationControl.php", <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Gen\Control\Forms;
+
+use Gen\Control\BaseControl;
+use Gen\Forms\AppForm;
+use Gen\Forms\FormFactory;
+
+abstract class BaseCooperationControl extends BaseControl
+{
+
+	public bool $sk = false;
+
+	public bool $readOnly = false;
+
+	private FormFactory $formFactory;
+
+	public function __construct(FormFactory $formFactory)
+	{
+		$this->formFactory = $formFactory;
+	}
+
+	abstract protected function buildTypeFields(AppForm $form): void;
+
+	/**
+	 * @param array<string, mixed> $values
+	 */
+	abstract public function formSucceeded(AppForm $form, array $values): void;
+
+	protected function createComponentForm(): AppForm
+	{
+		$form = $this->formFactory->create();
+		$form->addHidden('type', 'cooperation');
+		$this->addPerson($form);
+		$this->addAddress($form);
+		$this->buildTypeFields($form);
+		$form->addSubmit('send', 'Save');
+		if ($this->readOnly) {
+			$form->setDisabled();
+		}
+
+		$form->onSuccess[] = [$this, 'formSucceeded'];
+
+		return $form;
+	}
+
+	private function addPerson(AppForm $form): void
+	{
+		$person = $form->addContainer('person');
+		$person->addText('title', 'Title');
+		$person->addText('name', 'Name')->setRequired();
+		if ($this->sk) {
+			$form->addText('maiden_name', 'Maiden name')->setRequired();
+		}
+
+		$form->addText('birthday', 'Birthday')->setRequired();
+	}
+
+	private function addAddress(AppForm $form): void
+	{
+		$address = $form->addContainer('address');
+		$address->addText('street', 'Street')->setRequired();
+		$address->addText('city', 'City');
+	}
+
+}
+PHP);
+for ($i = 0; $i < $C; $i++) {
+	$h1 = ($i * 7 + 1) % $H;
+	$repoClass = 'Repo' . ($i % max(1, intdiv($M, 2)));
+	$own = [];
+	$nOwn = 2 + ($i % 4);
+	for ($k = 0; $k < $nOwn; $k++) {
+		$own[] = "\t\t" . $fieldKinds[($i + $k) % count($fieldKinds)]("c{$i}x{$k}");
+	}
+
+	$ownCode = str_replace('$c->', '$form->', implode("\n", $own));
+	$names = array_map(fn ($k) => "c{$i}x{$k}", range(0, $nOwn - 1));
+	$code = "<?php declare(strict_types = 1);\n\nnamespace Gen\\Control\\Forms;\n\nuse Gen\\Forms\\AppForm;\nuse Gen\\Forms\\FormFactory;\nuse Gen\\Model\\$repoClass;\n\nfinal class Coop{$i}Control extends BaseCooperationControl\n{\n\n\tprivate $repoClass \$repository;\n\n\tpublic function __construct(FormFactory \$formFactory, $repoClass \$repository)\n\t{\n\t\tparent::__construct(\$formFactory);\n\t\t\$this->repository = \$repository;\n\t}\n\n\tprotected function buildTypeFields(AppForm \$form): void\n\t{\n$ownCode\n\t\t\$extra = \$form->addContainer('extra');\n\t\t\$extra->addText('note', 'Note');\n\t\t" . helperCall($h1 % 4 === 2 ? ($h1 + 1) % $H : $h1, '$form', $helpersStatic, "k{$i}a") . "\n\t\tif (\$this->sk) {\n\t\t\t\$form->addText('c{$i}sk', 'SK');\n\t\t}\n\t}\n\n\t/**\n\t * @param array<string, mixed> \$values\n\t */\n\tpublic function formSucceeded(AppForm \$form, array \$values): void\n\t{\n\t\t\$this->repository->save((string) (\$values['c{$i}x0'] ?? ''));\n\t\t\$this->redirect('this');\n\t}\n\n}\n";
+	w("$a/Control/Forms/Coop{$i}Control.php", $code);
+	w("$a/Control/Forms/Coop{$i}ControlFactory.php", "<?php declare(strict_types = 1);\n\nnamespace Gen\\Control\\Forms;\n\ninterface Coop{$i}ControlFactory\n{\n\n\tpublic function create(): Coop{$i}Control;\n\n}\n");
+	$inputs = implode("\n\t", array_map(fn ($n) => "<div n:class=\"\$form[$n]->hasErrors() ? 'has-error'\">{label $n /}{input $n}</div>", $names));
+	w(
+		"$a/Control/Forms/templates/coop{$i}Control.latte",
+		"{form form}\n\t{input type}\n\t<div n:class=\"'group', \$form[person][title]->hasErrors() ? 'has-error'\">{label person-title/}{input person-title}{inputError person-title}</div>\n\t<div n:class=\"\$form[person][name]->hasErrors() ? 'has-error'\">{label person-name/}{input person-name}</div>\n\t<div n:ifset=\"\$form[maiden_name]\" n:class=\"\$form[maiden_name]->hasErrors() ? 'has-error'\">{label maiden_name/}{input maiden_name}</div>\n\t<div n:class=\"\$form[birthday]->hasErrors() ? 'has-error'\">{label birthday/}{input birthday}</div>\n\t{input address-street}\n\t{input address-city}\n\t$inputs\n\t{input extra-note}\n\t<div n:ifset=\"\$form[c{$i}sk]\">{input c{$i}sk}</div>\n\t{input send}\n{/form}\n",
+	);
+}
+
 // ---------------------------------------------------------------- grids
 w("$a/Control/Grids/BaseGrid.php", <<<'PHP'
 <?php declare(strict_types = 1);
@@ -686,6 +779,10 @@ for ($i = 0; $i < $G; $i++) {
 
 for ($i = 0; $i < $F; $i++) {
 	$neon .= "\t- implement: Gen\\Control\\Forms\\Form{$i}ControlFactory\n";
+}
+
+for ($i = 0; $i < $C; $i++) {
+	$neon .= "\t- implement: Gen\\Control\\Forms\\Coop{$i}ControlFactory\n";
 }
 
 for ($i = 0; $i < $P; $i++) {
