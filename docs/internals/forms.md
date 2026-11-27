@@ -2234,7 +2234,9 @@ two.
   form open with `UNRESOLVED_ORIGIN`). The answer (`ShapeAnswer`) is a `FormShape` with the first-party files
   it was read from. `Forms\Tracing\TracedFormShapes` traces per class as `TracedComponentChildren` does, keeps answers
   per process, guards re-entry, and is the DI service `orisai.nette.forms.tracedShapes` (not autowired, built only
-  when asked). An owner that is no component container has no answer. A private method no event registers but calls on
+  when asked). An owner that is no component container holds no component: its `createComponent<Name>()` is a method
+  called directly, and the answer is what the first-party factory returns (`computeDirect()`, the factory run as the
+  trace's program, so the returned value reaches the program's frame). A private method no event registers but calls on
   `$this` hand the form to (`$this->render($this['form'])`, a helper a builder calls with the form it builds) is given
   what each call hands it at the call (`TracedFormShapes::handedByCall()`: the class's own call graph, traced from each
   method that is not private reaching the call through private callers, after the constructor, `FormsTraceHooks`
@@ -2251,11 +2253,13 @@ two.
   ComponentTreeTraceHooks`): the tree adds, removes and reads the children; the domain state (`FormsTraceState`) carries
   the tree and, by the tree's identities, a `FieldRecord` per control and container. Before a call, a method call on a
   traced object changes its record: `setRequired()` (not inside a condition), `addRule(Form::Filled)`, `setNullable()`,
-  `setDisabled()`, `setOmitted()`, `setDefaultValue()`/`setValue()` (the literal type written, anything else unknown),
+  `setDisabled()`, `setOmitted()`, `setDefaultValue()`/`setValue()` (the literal type written, else PHPStan's type of the
+  expression in first-party code through `Tracing\Compose\ExpressionTypes`, `ScopeValueTyper`'s per-body scope pass,
+  else unknown),
   `setItems()`, `checkDefaultValue()`, `addRule()` with a cast rule or `:enum` (inside a condition chain the rules are
   held as `rules:<depth>:<control>`), `setMappedType()`, `setValidationScope()` (projected per scoped button into a `ScopedSubmitter`),
-  `setDefaults()`/`setValues()` on a container (a literal array key by key, nested arrays into containers, anything
-  else writes an unknown value to every control below), a `@form-disabler` method (every control below disabled), and
+  `setDefaults()`/`setValues()` on a container (a literal array key by key, each value typed as a `setValue()` argument,
+  nested arrays into containers, anything else writes an unknown value to every control below), a `@form-disabler` method (every control below disabled), and
   any other call with its literal first argument (the catalog's `@form-modifier` and read-by-argument methods). A
   factory's record keeps the factory's name, whose catalog entry types the value, and a choice factory's items. Paths
   join facet by facet: a call on some paths only is maybe, an argument the trace cannot read unknown. Reading the
@@ -2291,17 +2295,24 @@ two.
   unread code or a child whose object the trace does not know).
 
 The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder and first-parameter handler of the
-`DumpType` and inference fixtures, 425 sites) classifies each site by the answer a read takes: 139 take the traced
-shape, 240 are equal (the indexed shape stays), 42 stay on the indexed shape because the trace is not more precise, 4
+`DumpType` and inference fixtures, 425 sites) classifies each site by the answer a read takes: 142 take the traced
+shape, 242 are equal (the indexed shape stays), 37 stay on the indexed shape because the trace is not more precise, 4
 take the opened join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause:
 
 | class | sites | examples |
 |---|---:|---|
-| traced does not know | 2 | a local written by reference, an owner that is no container |
-| both open, another reason | 28 | a replicator's own children, a child that is no form, a callback run as a maybe arm |
-| traced less precise | 4 | a form stored in an array literal, a written value that is no literal (2), a replicator's own children handed to unread code |
-| traced more precise, kept | 6 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them, a callee removing a control (2) |
-| old wrong | 6 | `setRequired()` inside a condition taken as required; a builder whose helper reads a name its container never holds, so the component can never be created (the old engine gives its shape); a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it; a handler read off a property closes the form; a subclass overriding a hook the abstract builder calls |
+| traced does not know | 1 | a local written by reference (deliberate: the trace opens the form for a dynamic name, claiming less) |
+| both open, another reason | 25 | a child that is no form (the old engine's empty open shape against none), a replicator's own children of a helper, a callback run as a maybe arm, a handler's form the trace opens for an unfollowed call |
+| traced less precise | 0 | |
+| traced more precise, kept | 7 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them, a callee removing a control (2), the scoping buttons of an owner that is no container (a slot's scope flags keep the old engine's) |
+| old wrong | 7 | `setRequired()` inside a condition taken as required; a builder whose helper reads a name its container never holds, so the component can never be created (the old engine gives its shape); a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it; a handler read off a property closes the form; a subclass overriding a hook the abstract builder calls; a value a helper the builder calls writes, read back as written |
+
+The core keeps the items of an array literal by key where the array is destructured where it is written, held in a
+local only read by a literal key, destructured or returned, or returned to a call consuming it so
+(`Tracing\Compose\ArrayLocals`); any other use of such an array lets its items out of sight as before. Kdyby's
+replicator code is modelled as changing its rows only (`FormsTraceHooks::inKdybyReplicator()`, pinned against the real
+package by `KdybyReplicatorModelTest`): what it hands to code the trace does not read opens nothing, and attaching a
+replicator whose `attached()` is Kdyby's keeps its own children.
 
 The trace's answer of a component (`TracedFormShapes`) holds, beyond the builder: the rows of its replicators traced
 with the owner as `$this` (`row()`, every spelling of the row factory); the adds the registration index records outside
@@ -2314,9 +2325,9 @@ leaves.
 
 The user-visible changes are pinned by `FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`): every form read of
 the Forms fixtures (`$form['x']`, `getComponent()`, `offsetGet()`, `getValues()` and its siblings, a method's form
-parameter, the dumped types) and every finding, analysed with the switch on and off, each difference classified (83:
-65 narrower reads, 4 reads opened where the two answers contradict, 9 findings of correct code gone, 4 findings proven
-by the trace, 1 possible finding where the trace knows the form is open), and the template reads through the Latte
+parameter, the dumped types) and every finding, analysed with the switch on and off, each difference classified (149:
+108 narrower reads, 3 names possibly there by the trace, 4 reads opened where the two answers contradict, 15 findings
+of correct code gone, 17 findings proven by the trace, 2 possible findings where the trace does not know), and the template reads through the Latte
 bridge, where `nope` on forms built by a static and a generated factory becomes certain. A less precise read, a
 certain finding of no proven class and an unclassified difference fail it.
 
