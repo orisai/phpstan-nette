@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Forms\Graph\ClosureScope;
 use OriPhpstan\Nette\Forms\Inference\EnclosingFunctionLikeLocator;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
+use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
@@ -36,6 +37,8 @@ final class ComponentClassResolver
 	/** @var array<string, FormShape|false> */
 	private array $shapes = [];
 
+	private ShapeSelection $selection;
+
 	/**
 	 * @param list<string> $analysedPaths the config's declared paths, shared by every consumer of the
 	 * one FormShapeCache (see AnalyzerStackFactory)
@@ -44,9 +47,11 @@ final class ComponentClassResolver
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
 		Parser $richParser,
+		ShapeSelection $selection,
 		array $analysedPaths = []
 	)
 	{
+		$this->selection = $selection;
 		$this->locator = new ComponentConstructionLocator();
 		$this->records = new EnclosingFunctionLikeLocator();
 		$this->analyzer = AnalyzerStackFactory::build($catalogReader, $cache, $richParser, $analysedPaths);
@@ -121,7 +126,11 @@ final class ComponentClassResolver
 			$this->shapes[$key] = $this->compute($ownerClass, $componentName, $scope) ?? false;
 		}
 
-		return $this->shapes[$key] === false ? null : $this->shapes[$key];
+		$indexed = $this->shapes[$key] === false ? null : $this->shapes[$key];
+
+		return isset($ownerClass->namespacedName)
+			? $this->selection->component($ownerClass->namespacedName->toString(), $componentName, $indexed)
+			: $indexed;
 	}
 
 	private function compute(Class_ $ownerClass, string $componentName, Scope $scope): ?FormShape

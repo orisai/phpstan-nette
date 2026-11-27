@@ -351,6 +351,14 @@ The allowed directions and the rules pinning them are in the [architecture overv
       deleting the old engine needs that gate replaced by "the local holds a container the trace created"; a
       duplicate add of a name (`Multiplicity::m05`, Nette throws) is the later add on the trace.
 
+    - W2, `ComponentAccessTypeResolver` — wired: `ComponentClassResolver` hands the old engine's shape of the
+      component (the factory's returned local, the parity's `local$<name>` site of the factory) to
+      `ShapeSelection::component()`, so the class of `$this['form']` and of `$this['form']['x']` is the selected
+      shape's, and a component the old engine has no shape for (a factory returning no local) takes the trace's. The
+      constructor-built own shape (`resolveOwnChildClass()`, `$this['x']` of a form whose constructor adds `x`) is W4
+      `ctor:`. Visible: `ConstantFactInvalidationTest` loses a duplicate `method.notFound` on a read of a component the
+      form certainly lacks (`noSuchComponent` stays).
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {

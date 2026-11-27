@@ -6,6 +6,7 @@ use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
+use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -53,6 +54,7 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 		Parser $richParser,
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
+		ShapeSelection $selection,
 		array $analysedPaths = []
 	)
 	{
@@ -62,7 +64,7 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 		$this->enabled = $enabled;
 		$this->cache = $cache;
 		$this->parser = $parser;
-		$this->resolver = new ComponentClassResolver($cache, $catalogReader, $richParser, $analysedPaths);
+		$this->resolver = new ComponentClassResolver($cache, $catalogReader, $richParser, $selection, $analysedPaths);
 	}
 
 	public function getType(Expr $expr, Scope $scope): ?Type
