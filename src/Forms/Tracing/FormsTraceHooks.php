@@ -737,11 +737,13 @@ final class FormsTraceHooks implements TraceHooks
 
 		if (!isset(self::MODIFIERS[$method])) {
 			$argument = $call->getArgs()[0]->value ?? null;
-			$literal = $argument === null ? null : (
-				$method === 'setfactory'
+			$literal = null;
+			if ($argument !== null) {
+				$literal = $method === 'setfactory'
 					? $this->keepReplacedRowFactory($argument, $frame)
-					: $this->literals->stringOf($argument, $frame)
-			);
+					: $this->literals->stringOf($argument, $frame);
+			}
+
 			foreach ($receivers as $id => $_) {
 				$record = $domain->record($id);
 				if ($record !== null) {

@@ -82,6 +82,10 @@ final class CatalogContainerFactories implements ContainerFactories
 
 	// An override of the factory declaring a subclass of the catalog's container it returns (a test double's
 	// `addDynamic(): CustomReplicatorContainer`) creates that subclass.
+
+	/**
+	 * @return class-string
+	 */
 	private function declaredSubclass(?ReflectionMethod $target, string $class): string
 	{
 		$reflectionProvider = $this->catalog->getReflectionProvider();

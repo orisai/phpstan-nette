@@ -314,6 +314,7 @@ final class FormShapeProjection
 									->withUnknownReason(UnknownReason::NON_ENUMERABLE_CLOSURE);
 							$row = $row === null ? $one : $row->joinBranch($one);
 						}
+
 						$replicators[$name] = isset($replicators[$name])
 							? new ReplicatorShape(
 								$replicators[$name]->getInner()->joinBranch($row),
