@@ -290,16 +290,27 @@ trait CallableComposition
 			return $this->assignedOnce[$key];
 		}
 
+		// A parameter or a variable a closure captures by value holds what the trace bound it to while the body writes it
+		// no way.
+		$bound = false;
 		foreach ($node->getParams() as $param) {
 			if ($param->var instanceof Variable && $param->var->name === $name) {
-				return $this->assignedOnce[$key] = false;
+				if ($param->byRef || $param->variadic) {
+					return $this->assignedOnce[$key] = false;
+				}
+
+				$bound = true;
 			}
 		}
 
 		if ($node instanceof Closure) {
 			foreach ($node->uses as $use) {
 				if ($use->var->name === $name) {
-					return $this->assignedOnce[$key] = false;
+					if ($use->byRef) {
+						return $this->assignedOnce[$key] = false;
+					}
+
+					$bound = true;
 				}
 			}
 		}
@@ -336,7 +347,7 @@ trait CallableComposition
 			}
 		}
 
-		return $this->assignedOnce[$key] = $plain && $writes === 1;
+		return $this->assignedOnce[$key] = $plain && $writes === ($bound ? 0 : 1);
 	}
 
 	private static function writesOtherwise(Node $node, string $name): bool
