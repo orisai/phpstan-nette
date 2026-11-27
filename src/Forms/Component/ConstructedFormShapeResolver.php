@@ -73,7 +73,11 @@ final class ConstructedFormShapeResolver
 			return FormShape::empty('\\' . $fqcn);
 		}
 
-		return $this->constructorResolver->resolve($ctorDeclaring);
+		// The object is the constructed class's, whose component factories a later read hops to; only the controls are
+		// the declaring constructor's.
+		$shape = $this->constructorResolver->resolve($ctorDeclaring);
+
+		return $shape === null || $ctorDeclaring === $fqcn ? $shape : $shape->withClassName($fqcn);
 	}
 
 }

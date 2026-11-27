@@ -3187,7 +3187,14 @@ final class ContainerModel
 			// A builder chain whose terminal this walk could not read is the property-fetch arm's
 			// situation exactly (36 lines below): the declared class is known but the fields are not,
 			// because whatever `return $this->factory->create()` hands back was built somewhere this
-			// method never looked. Closing it would claim the component has no children at all.
+			// method never looked. Closing it would claim the component has no children at all. The
+			// class is the call's declared return where it narrows the method's (a factory interface
+			// creating a subclass of an abstract declared one): a later read hops to its builder.
+			$returned = $this->chainReceiverTracker()->resolveExpressionClass($returnChain, $fn, $declaringFqcn);
+			if ($returned !== null && $declaredType->isSuperTypeOf(new ObjectType($returned))->yes()) {
+				$declared = $returned;
+			}
+
 			return FormShape::empty('\\' . ltrim($declared, '\\'))
 				->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
 		}

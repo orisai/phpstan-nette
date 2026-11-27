@@ -18,6 +18,11 @@ return array (
     0 => 'narrower: an abstract class holds what its concrete subclasses hold, its own builder open where it calls an abstract hook',
     1 => '- Dumped type: array{baseField: string, ...<string, mixed>} ; + Dumped type: array{baseField: string, childField?: string, ...<string, mixed>}',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MAbstractOwnerReadThroughConcrete.php:25' => 
+  array (
+    0 => 'narrower: an abstract class holds what one of its concrete subclasses holds',
+    1 => '- Dumped type: array<string, mixed> ; + Dumped type: array{widget_type: int|string|null, widget_view_type_id?: int|string|null, slide?: string, ...<string, mixed>}',
+  ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MAliasedFormStaysOpen.php:24' => 
   array (
     0 => 'narrower: an alias of the form',
@@ -412,6 +417,11 @@ return array (
   array (
     0 => 'narrower: an abstract class holds what its concrete subclasses hold, its own builder open where it calls an abstract hook',
     1 => 'array{baseField: string, ...<string, mixed>} -> array{baseField: string, childField?: string, ...<string, mixed>}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MAbstractOwnerReadThroughConcrete.php:25:getvalues:554-586' => 
+  array (
+    0 => 'narrower: an abstract class holds what one of its concrete subclasses holds',
+    1 => 'array<string, mixed> -> array{widget_type: int|string|null, widget_view_type_id?: int|string|null, slide?: string, ...<string, mixed>}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MAliasedFormStaysOpen.php:24:getvalues:513-538' => 
   array (
