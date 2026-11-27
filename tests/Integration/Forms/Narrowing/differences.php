@@ -243,6 +243,11 @@ return array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
     1 => '- Dumped type: array{title?: bool|float|int|string|Stringable, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>} ; + Dumped type: array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}',
   ),
+  'dump Unit/Forms/Inference/Fixtures/Integration.php:575' => 
+  array (
+    0 => 'narrower: a local a first-party method returns, which the old engine\'s in-file walk does not track, is the trace\'s form at the read',
+    1 => '- Dumped type: ~Doubles\\Forms\\Form\\ApplicationForm ; + Dumped type: ~Doubles\\Forms\\Form\\ApplicationForm{filter: ~Doubles\\Forms\\Form\\FormContainer{id: string|null, only_certified: 1|2|null, education_level: int|string|null, sex: 1|2|null, business_license: 1|2|null, employment_type: int|string|null, exclude_groups: list<int|string>, last_login: 183|365|null, recording: 0|1|null, age: ~Doubles\\Forms\\Form\\FormContainer{from: string+validated(string), to: string}, mark: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, fixed_internet: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, mobile_phone: ~Doubles\\Forms\\Form\\FormContainer{use_smartphone: 0|1|null, brand_id: int|string|null}, driver_licence: ~Doubles\\Forms\\Form\\FormContainer{use_driverLicence: 0|1|null, id: string|null, driverLicence: list<int|string>}, car: ~Doubles\\Forms\\Form\\FormContainer{from: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, to: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, motorbike: ~Doubles\\Forms\\Form\\FormContainer{from: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, to: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, building_insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, bank: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, electricity: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, gas: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, sazka?: ~Doubles\\Forms\\Form\\FormContainer{available: 0|1|2|3|4|null, used: 0|1|2|3|4|null}, tobacco: ~Doubles\\Forms\\Form\\FormContainer{products_classic: 0|1|null, products_electronic: 0|1|null, products_electronic_type: list<int|string>, products_others: 0|1|null}, voice_tariff: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, contract: ~Doubles\\Forms\\Form\\FormContainer{from: int|string|null, to: int|string|null}}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, disable_employers: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, disable_employers_type: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer_type: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, language: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, language: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, client: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, client: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}}',
+  ),
   'dump Unit/Forms/Inference/Fixtures/Rule/FormAdds.php:102' => 
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
@@ -302,6 +307,11 @@ return array (
   array (
     0 => 'possible where the trace does not know: a callback a public method may run before the read is possibly there, the indexed absence no longer certain (G-1, 2026-11-27)',
     1 => '- Dumped type: *ERROR* ; - Form component \'viaLater\' does not exist. ; + Dumped type: TextInput ; + Form component \'viaLater\' may not exist.',
+  ),
+  'finding Unit/Forms/Component/Fixtures/DumpType/MForeignScopeNamesNothing.php:22' => 
+  array (
+    0 => 'possible where the trace does not know: a local a first-party method returns holds a form open for names a loop adds, an unguarded literal name possibly missing',
+    1 => '+ Form component \'user\' may not exist.',
   ),
   'finding Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:54' => 
   array (
@@ -402,6 +412,21 @@ return array (
   array (
     0 => 'correct code no longer reported: the trace\'s form at the read of a local (W1, W4) follows what the in-file walk opens for (W1)',
     1 => '- Cannot access offset \'year\' on Nette\\ComponentModel\\IComponent.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Integration.php:564' => 
+  array (
+    0 => 'proven by the trace: a local a first-party method returns is typed by the trace, the values read without a submitter holding only the controls the submitting button may scope (the fixture\'s assertType() is the old engine\'s untyped expectation)',
+    1 => '- Expected type string, actual: mixed ; + Expected type string, actual: string|null ; + Form field \'from\' may be missing from the values: reading it warns and gives null.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Integration.php:565' => 
+  array (
+    0 => 'proven by the trace: a local a first-party method returns is typed by the trace, the values read without a submitter holding only the controls the submitting button may scope (the fixture\'s assertType() is the old engine\'s untyped expectation)',
+    1 => '- Expected type int|string|null, actual: mixed ; + Expected type int|string|null, actual: 1|2|null ; + Form field \'only_certified\' may be missing from the values: reading it warns and gives null.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Integration.php:566' => 
+  array (
+    0 => 'proven by the trace: a local a first-party method returns is typed by the trace, the values read without a submitter holding only the controls the submitting button may scope (the fixture\'s assertType() is the old engine\'s untyped expectation)',
+    1 => '- Expected type array<int, Nette\\Utils\\ArrayHash{id: string|null, operator: int|string|null, opposite: bool, type: int|string|null, business_type: int|string|null, indefinite: int|string|null, manage_service: int|string|null, ...<mixed>}>, actual: mixed ; + Expected type array<int, Nette\\Utils\\ArrayHash{id: string|null, operator: int|string|null, opposite: bool, type: int|string|null, business_type: int|string|null, indefinite: int|string|null, manage_service: int|string|null, ...<mixed>}>, actual: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, contract: Nette\\Utils\\ArrayHash{from: int|string|null, to: int|string|null}}>',
   ),
   'finding Unit/Forms/Inference/Fixtures/InvalidCode.php:41' => 
   array (
@@ -563,10 +588,20 @@ return array (
     0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
     1 => '- Form component \'addNode\' may not exist. ; + Form component \'addNode\' does not exist.',
   ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:51' => 
+  array (
+    0 => 'proven by the trace: a local a private method returns is the form that method builds, which lacks the name',
+    1 => '+ Form component \'whatever\' does not exist.',
+  ),
   'finding Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:81' => 
   array (
     0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
     1 => '- Form component \'nope\' may not exist. ; + Form component \'nope\' does not exist.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Rule/UnknownValueReads.php:51' => 
+  array (
+    0 => 'proven by the trace: a local a private method returns is the form that method builds, which lacks the name',
+    1 => '+ Form field \'whatever\' is missing from the values: reading it warns and gives null.',
   ),
   'finding Unit/Forms/Inference/Fixtures/Rule/UnknownValueReads.php:91' => 
   array (
@@ -762,6 +797,11 @@ return array (
   array (
     0 => 'narrower: names held in locals - a concatenated class constant, a local written on some paths, an iterated array literal - which the indexed shape opens for',
     1 => 'Nette\\Utils\\ArrayHash{single: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{single: string, meta_joined: string, first: string|null, second: string|null, looped: string, twice: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:41:offset:910-923' => 
+  array (
+    0 => 'narrower: a local a first-party method returns, which the old engine\'s in-file walk does not track, is the trace\'s form at the read',
+    1 => '~Unit\\Forms\\Component\\Fixtures\\DumpType\\MOffsetWrittenFactoryContainerPhone{number: string, …+unknown(container_reference)} -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\MOffsetWrittenFactoryContainerPhone{number: string}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MOffsetWrittenFactoryContainer.php:50:offset:1111-1124' => 
   array (
@@ -963,6 +1003,16 @@ return array (
     0 => 'narrower: the class of a method\'s form parameter is the trace\'s (W3)',
     1 => 'Nette\\Forms\\Form -> ~Doubles\\Forms\\Form\\ApplicationForm',
   ),
+  'read Unit/Forms/Inference/Fixtures/DynamicForm.php:321:getvalues:8761-8778' => 
+  array (
+    0 => 'narrower: a local a first-party method returns, which the old engine\'s in-file walk does not track, is the trace\'s form at the read',
+    1 => 'Nette\\Utils\\ArrayHash{title: string, agree: bool, ...<mixed>} -> Nette\\Utils\\ArrayHash{title: string, agree: bool}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/DynamicForm.php:324:getvalues:8865-8889' => 
+  array (
+    0 => 'narrower: a local a first-party method returns, which the old engine\'s in-file walk does not track, is the trace\'s form at the read',
+    1 => 'array{title: string, agree: bool, ...<string, mixed>} -> array{title: string, agree: bool}',
+  ),
   'read Unit/Forms/Inference/Fixtures/DynamicForm.php:91:getvalues:2778-2795' => 
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
@@ -1032,6 +1082,11 @@ return array (
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
     1 => '- -> SelectBox',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:563:getvalues:16716-16733' => 
+  array (
+    0 => 'narrower: a local a first-party method returns, which the old engine\'s in-file walk does not track, is the trace\'s form at the read',
+    1 => 'Nette\\Utils\\ArrayHash -> Nette\\Utils\\ArrayHash{filter: Nette\\Utils\\ArrayHash{id: string|null, only_certified: 1|2|null, education_level: int|string|null, sex: 1|2|null, business_license: 1|2|null, employment_type: int|string|null, exclude_groups: list<int|string>|null, last_login: 183|365|null, recording: 0|1|null, age: Nette\\Utils\\ArrayHash{from: string|null, to: string|null}, mark: Nette\\Utils\\ArrayHash{from: string|null, to: string|null}, fixed_internet: Nette\\Utils\\ArrayHash{brands: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, operator: int|string|null, opposite: bool}>}, mobile_phone: Nette\\Utils\\ArrayHash{use_smartphone: 0|1|null, brand_id: int|string|null}, driver_licence: Nette\\Utils\\ArrayHash{use_driverLicence: 0|1|null, id: string|null, driverLicence: list<int|string>|null}, car: Nette\\Utils\\ArrayHash{from: Nette\\Utils\\ArrayHash{month: int|string|null, year: int|string|null}, to: Nette\\Utils\\ArrayHash{month: int|string|null, year: int|string|null}, brands: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, brand: int|string|null, opposite: bool}>}, motorbike: Nette\\Utils\\ArrayHash{from: Nette\\Utils\\ArrayHash{month: int|string|null, year: int|string|null}, to: Nette\\Utils\\ArrayHash{month: int|string|null, year: int|string|null}, brands: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, brand: int|string|null, opposite: bool}>}, insurance: Nette\\Utils\\ArrayHash{product_type: list<int|string>|null, brands: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, name: int|string|null, opposite: bool}>}, building_insurance: Nette\\Utils\\ArrayHash{product_type: list<int|string>|null, brands: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, name: int|string|null, opposite: bool}>}, bank: Nette\\Utils\\ArrayHash{product_type: list<int|string>|null, brands: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, name: int|string|null, opposite: bool}>}, electricity: Nette\\Utils\\ArrayHash{brands: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, operator: int|string|null, opposite: bool}>}, gas: Nette\\Utils\\ArrayHash{brands: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, operator: int|string|null, opposite: bool}>}, sazka: Nette\\Utils\\ArrayHash{available: 0|1|2|3|4|null, used: 0|1|2|3|4|null}|null, tobacco: Nette\\Utils\\ArrayHash{products_classic: 0|1|null, products_electronic: 0|1|null, products_electronic_type: list<int|string>|null, products_others: 0|1|null}, voice_tariff: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, contract: Nette\\Utils\\ArrayHash{from: int|string|null, to: int|string|null}}>, disable_employers: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, employer: int|string|null}>, disable_employers_type: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, employer_type: int|string|null}>, language: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, language: int|string|null}>, client: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, client: int|string|null, opposite: bool}>}}',
   ),
   'read Unit/Forms/Inference/Fixtures/Integration.php:571:offset:17184-17198' => 
   array (
@@ -1273,14 +1328,24 @@ return array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
     1 => 'Nette\\Forms\\Container{kept: string, late?: string} -> Nette\\Forms\\Container{kept: string, late: string}',
   ),
-  'read Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:81:offset:2553-2565' => 
+  'read Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:51:offset:1669-1685' => 
   array (
-    0 => 'narrower: the trace\'s form at the read does not hold the name, the read throws (W1)',
+    0 => 'narrower: a local a first-party method returns, which the old engine\'s in-file walk does not track, is the trace\'s form at the read',
     1 => 'Nette\\ComponentModel\\IComponent -> *ERROR*',
   ),
-  'read Unit/Forms/Inference/Fixtures/Rule/UnknownValueReads.php:91:getvalues:2827-2844' => 
+  'read Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:81:offset:2580-2592' => 
   array (
-    0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    0 => 'narrower: a local a first-party method returns, which the old engine\'s in-file walk does not track, is the trace\'s form at the read',
+    1 => 'Nette\\ComponentModel\\IComponent -> *ERROR*',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/UnknownValueReads.php:51:getvalues:1663-1680' => 
+  array (
+    0 => 'narrower: a local a first-party method returns, which the old engine\'s in-file walk does not track, is the trace\'s form at the read',
+    1 => 'Nette\\Utils\\ArrayHash -> Nette\\Utils\\ArrayHash{a: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/UnknownValueReads.php:91:getvalues:2854-2871' => 
+  array (
+    0 => 'narrower: a local a first-party method returns, which the old engine\'s in-file walk does not track, is the trace\'s form at the read',
     1 => 'Nette\\Utils\\ArrayHash{a: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{a: string, fromCallback: string}',
   ),
   'read Unit/Forms/Inference/Fixtures/Rule/read-point-global.php:26:offset:726-749' => 

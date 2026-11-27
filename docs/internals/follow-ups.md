@@ -491,6 +491,23 @@ The allowed directions and the rules pinning them are in the [architecture overv
       `$this['viaFactory']['form']`), which needs the per-class answer of the inner component's declared class (W6).
       Parity: 10 property sites (4 equal, 6 both open or kept equal-open), 3 `own$` sites equal; `FormShapeParityTest`
       1,452 sites.
+    - R2, the local reads W1 left — wired, but for two cases: a read of a local inside a closure capturing it (`use`,
+      an arrow function's variable that is none of its parameters) and the target of an assignment take the form where
+      the body is left (the closure runs where it is stored or handed, as the stored-callback rulings; a closure invoked
+      in place is answered the same, as the old engine's whole-body answer); a local the in-file gate does not track
+      is the trace's (`FormAccessExpressionTypeResolver::tracedOnly()`, `ShapeSelection::tracedLocal()`) where it is
+      assigned once in the method, typed as a `Nette\Forms\Form`, and the trace holds at the read a form the body created
+      that no container holds (`LocalAnswer::isCreated()`; a local alias of a component keeps its own paths, a row or a
+      replicator holder is no form) — `UnknownAccess`/`UnknownValueReads` G12-05 (`$form = $this->buildForm()`) and
+      `Integration:563`–`575` are answered now. `$this` and parameters stay out of `local()`: their reads are `ctor:`
+      (R1) and `mp:`. Not answered: a read before its add that throws on every path (TP-01, TP-04): the trace's form
+      where the body is left lacks the later add, so it contradicts the closed old answer and `atRead()` keeps the old
+      engine's (a decision for the owner below); a rebound local (TP-05) and a local assigned in two branches
+      (`MatrixAssert` Receivers r07): `FormReadNarrowingTest`'s guard rejects any finding on a name added earlier in the
+      function, rebinding or not, so a local assigned more than once is left to neither engine; a component read by a
+      call on a form whose `createComponent()` is first-party (lazily created) keeps the old engine's answer. The
+      in-file gate is still consulted first; deleting it leaves `tracedOnly()` as the only path, which needs the TP-01
+      decision and the guard's rebinding case.
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and

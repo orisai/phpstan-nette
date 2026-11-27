@@ -14,14 +14,23 @@ final class LocalAnswer
 	/** @var array<string, string> */
 	private array $dependencies;
 
+	private bool $created;
+
 	/**
 	 * @param array<string, string> $dependencies
 	 */
-	public function __construct(?FormShape $shape, ?FormShape $left, array $dependencies)
+	public function __construct(?FormShape $shape, ?FormShape $left, array $dependencies, bool $created = false)
 	{
 		$this->shape = $shape;
 		$this->left = $left;
 		$this->dependencies = $dependencies;
+		$this->created = $created;
+	}
+
+	// Whether the form at the read is one the body created and no container holds, on every path reaching it.
+	public function isCreated(): bool
+	{
+		return $this->created;
 	}
 
 	// The form at the read, null where the trace knows none there on some path reaching it.

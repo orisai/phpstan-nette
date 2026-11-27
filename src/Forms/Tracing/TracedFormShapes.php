@@ -104,7 +104,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 14;
+	private const FORMAT_VERSION = 15;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -162,7 +162,7 @@ final class TracedFormShapes implements FormShapes
 
 	private ?ExpressionTypes $types;
 
-	/** @var array<string, array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}> */
+	/** @var array<string, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}> */
 	private array $bodies = [];
 
 	private int $bodiesTraced = 0;
@@ -278,6 +278,7 @@ final class TracedFormShapes implements FormShapes
 			$read === null ? null : $body['shapes'][$read],
 			$left === null ? null : $body['shapes'][$left],
 			$body['dependencies'],
+			isset($body['created'][$variable][$at]),
 		);
 	}
 
@@ -296,7 +297,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function bodyAnswer(string $class, string $method): array
 	{
@@ -320,11 +321,11 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function rememberedBody(string $class, string $method): array
 	{
-		/** @var array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
+		/** @var array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
 		$value = $this->cache->rememberValidated(
 			self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
 			function () use ($class, $method): array {
@@ -347,7 +348,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
 	 */
 	private function computeBody(string $className, string $methodName): array
 	{
@@ -405,7 +406,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
 	 */
 	private function computeScript(string $file): array
 	{
@@ -443,7 +444,7 @@ final class TracedFormShapes implements FormShapes
 
 	/**
 	 * @param ClassMethod|Function_ $node
-	 * @return array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function positionAnswers($node, BodyPositions $positions, FormsTraceHooks $hooks): array
 	{
@@ -468,7 +469,7 @@ final class TracedFormShapes implements FormShapes
 
 			return $indexes[$key];
 		};
-		foreach (self::reads($node) as [$variable, $at]) {
+		foreach (self::reads($node) as [$variable, $at, $inClosure]) {
 			if (!isset($value['left'][$variable]) && !array_key_exists($variable, $projected)) {
 				$projected[$variable] = $this->held($hooks, $positions->getLeft(), $variable);
 				$left = $keep($projected[$variable]);
@@ -477,12 +478,16 @@ final class TracedFormShapes implements FormShapes
 				}
 			}
 
-			[$reached, $paths] = $positions->at($at) ?? [null, []];
-			if (
-				$reached === null
-				|| self::writtenAt($reached, $at)
-				|| $this->createsLazily($reached, $paths, $variable)
-			) {
+			[$reached, $paths] = $inClosure ? [null, []] : $positions->at($at) ?? [null, []];
+			if ($inClosure || ($reached !== null && self::writtenAt($reached, $at))) {
+				if (isset($value['left'][$variable])) {
+					$value['reads'][$variable][$at] = $value['left'][$variable];
+				}
+
+				continue;
+			}
+
+			if ($reached === null || $this->createsLazily($reached, $paths, $variable)) {
 				continue;
 			}
 
@@ -496,18 +501,22 @@ final class TracedFormShapes implements FormShapes
 			$read = $keep($projected[$span]);
 			if ($read !== null) {
 				$value['reads'][$variable][$at] = $read;
+				if (self::createdHere($paths, $variable)) {
+					$value['created'][$variable][$at] = true;
+				}
 			}
 		}
 
 		return $value;
 	}
 
-	// Each read of a local of the method outside its closures (`$this` and the parameters are no local the method
-	// creates), with its offset.
+	// Each read of a local of the method (`$this` and the parameters are no local the method creates), with its offset
+	// and whether it is read by a closure capturing it, which runs where the closure is stored or handed: the form
+	// there is the form where the body is left, as the form an assignment's target is written into.
 
 	/**
 	 * @param ClassMethod|Function_ $method
-	 * @return list<array{string, int}>
+	 * @return list<array{string, int, bool}>
 	 */
 	private static function reads($method): array
 	{
@@ -524,7 +533,8 @@ final class TracedFormShapes implements FormShapes
 			$method->stmts ?? [],
 			static fn (Node $node): bool => $node instanceof Closure || $node instanceof ArrowFunction,
 		) as $closure) {
-			$closures[] = [$closure->getStartFilePos(), $closure->getEndFilePos()];
+			assert($closure instanceof Closure || $closure instanceof ArrowFunction);
+			$closures[] = [$closure->getStartFilePos(), $closure->getEndFilePos(), self::captured($closure)];
 		}
 
 		$reads = [];
@@ -534,16 +544,51 @@ final class TracedFormShapes implements FormShapes
 			}
 
 			$at = $variable->getStartFilePos();
-			foreach ($closures as [$start, $end]) {
+			$inClosure = false;
+			foreach ($closures as [$start, $end, $captured]) {
 				if ($start <= $at && $at <= $end) {
-					continue 2;
+					if (!$captured($variable->name)) {
+						continue 2;
+					}
+
+					$inClosure = true;
 				}
 			}
 
-			$reads[] = [$variable->name, $at];
+			$reads[] = [$variable->name, $at, $inClosure];
 		}
 
 		return $reads;
+	}
+
+	// Whether the closure reads the local of that name of the body it is written in: a closure's `use`, an arrow
+	// function's variable that is none of its parameters.
+
+	/**
+	 * @param Closure|ArrowFunction $closure
+	 * @return callable(string): bool
+	 */
+	private static function captured($closure): callable
+	{
+		$params = [];
+		foreach ($closure->getParams() as $param) {
+			if ($param->var instanceof Variable && is_string($param->var->name)) {
+				$params[$param->var->name] = true;
+			}
+		}
+
+		if ($closure instanceof ArrowFunction) {
+			return static fn (string $name): bool => !isset($params[$name]) && $name !== 'this';
+		}
+
+		$uses = [];
+		foreach ($closure->uses as $use) {
+			if (is_string($use->var->name)) {
+				$uses[$use->var->name] = true;
+			}
+		}
+
+		return static fn (string $name): bool => isset($uses[$name]) && !isset($params[$name]);
 	}
 
 	// The offset is in the target of an assignment (`$form['x'] = $control`, the core's offsetSet() call), which the
@@ -610,6 +655,33 @@ final class TracedFormShapes implements FormShapes
 			&& $node->var->name === $variable
 			&& $node->name instanceof Identifier
 			&& $node->name->toLowerString() === 'setmappedtype';
+	}
+
+	// Whether the local holds on each path only containers no container of the trace holds.
+
+	/**
+	 * @param list<array{string, PathState}> $paths
+	 */
+	private static function createdHere(array $paths, string $variable): bool
+	{
+		foreach ($paths as [$activation, $state]) {
+			$domain = $state->getDomain();
+			if (!$domain instanceof FormsTraceState) {
+				return false;
+			}
+
+			$tree = $domain->getComponentTree();
+			$held = $state->local($activation, $variable);
+			foreach ($tree->parents() as $parent) {
+				foreach ($tree->children($parent) as [, $children]) {
+					if (array_intersect_key($children, $held) !== []) {
+						return false;
+					}
+				}
+			}
+		}
+
+		return $paths !== [];
 	}
 
 	// The form a local holds on the paths, null where on one of them it holds no container the trace created.

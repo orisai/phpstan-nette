@@ -38,11 +38,12 @@ final class TracedShapeCostTest extends BaseTestCase
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::searchSucceeded()#0' => 1,
 	];
 
-	// The reads of locals the in-file walk types as forms, and the bodies traced for them: each body once, and none on a
+	// The reads of locals the in-file walk types as forms or the trace alone knows hold one (a form a private method
+	// returns), and the bodies traced for them: each body once, and none on a
 	// second analysis, which reads the bodies' answers from the shape store.
-	private const LOCAL = [41, 5];
+	private const LOCAL = [50, 7];
 
-	private const LOCAL_AGAIN = [39, 0];
+	private const LOCAL_AGAIN = [48, 0];
 
 	public function testAStoredAnswerIsReadAndNeverComputedAgain(): void
 	{

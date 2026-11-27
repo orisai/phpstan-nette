@@ -25,4 +25,18 @@ final class CostHolder
 		return $this->form->getValues()->held;
 	}
 
+	public function readBuilt(): void
+	{
+		$form = $this->build();
+		$form['built']->setRequired();
+	}
+
+	private function build(): Form
+	{
+		$form = new Form();
+		$form->addText('built');
+
+		return $form;
+	}
+
 }

@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Inference;
 
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container as NetteContainer;
+use Nette\Forms\Form as NetteForm;
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
@@ -24,13 +25,19 @@ use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
+use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\MethodReflection;
@@ -40,6 +47,7 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use function assert;
 use function count;
 use function in_array;
 use function is_string;
@@ -66,6 +74,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	/** @var array<string, true> */
 	private array $resolving = [];
+
+	private ?ClassMethod $assignmentsOf = null;
+
+	/** @var array<string, int> */
+	private array $assignments = [];
 
 	private SubmitterContext $submitters;
 
@@ -177,13 +190,9 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		$this->resolving[$guardKey] = true;
 		try {
 			$fn = $this->index->enclosingFunctionLike($scope->getFile(), $expr);
-			if ($fn === null) {
-				return null;
-			}
-
-			$tracked = $this->index->trackedVariable($scope->getFile(), $fn, $expr->name);
-			if ($tracked === null) {
-				return null;
+			$tracked = $fn === null ? null : $this->index->trackedVariable($scope->getFile(), $fn, $expr->name);
+			if ($fn === null || $tracked === null) {
+				return $fn instanceof ClassMethod ? $this->tracedOnly($expr, $fn, $scope) : null;
 			}
 
 			$shape = $this->index->formShape(
@@ -198,20 +207,15 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				),
 			);
 
-			$class = $scope->getClassReflection();
-			$function = $scope->getFunction();
-			if (
-				$fn instanceof ClassMethod
-				&& $expr->name !== 'this'
-				&& !self::isParameter($fn, $expr->name)
-				&& $class !== null
-				&& !$class->isAnonymous()
-				&& $function instanceof MethodReflection
-				&& $fn->name->toLowerString() === strtolower($function->getName())
-			) {
+			$method = ($fn instanceof ClassMethod && $fn->name->toLowerString() === strtolower(
+				(string) $scope->getFunctionName(),
+			)) || (($fn instanceof Closure || $fn instanceof ArrowFunction) && !self::declares($fn, $expr->name))
+				? self::localOf($expr, $scope)
+				: null;
+			if ($method !== null) {
 				$shape = $this->selection->local(
-					$class->getName(),
-					$function->getName(),
+					$method[0],
+					$method[1],
 					$expr->name,
 					$expr->getStartFilePos(),
 					$shape,
@@ -236,16 +240,96 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		}
 	}
 
-	// A parameter holds what a caller hands it, which a trace of the method alone does not know.
-	private static function isParameter(ClassMethod $method, string $name): bool
+	// A local of the method the old engine's in-file walk does not track, assigned once (a form a call returns, one the
+	// trace alone knows holds a form): the trace's form at the read, where the body created it and no container holds
+	// it. A local assigned twice is left to neither engine: a read of a name added to the form the local held before
+	// is no certain finding by FormReadNarrowingTest's guard (TracedLocalFormPositions TP-05).
+	private function tracedOnly(Variable $expr, ClassMethod $fn, Scope $scope): ?Type
 	{
-		foreach ($method->getParams() as $param) {
+		$method = $scope->isInAnonymousFunction() ? null : self::localOf($expr, $scope);
+		if (
+			$method === null
+			|| !(new ObjectType(NetteForm::class))->isSuperTypeOf($scope->getType($expr))->yes()
+			|| ($this->assignments($fn)[$expr->name] ?? 0) !== 1
+		) {
+			return null;
+		}
+
+		$shape = $this->selection->tracedLocal($method[0], $method[1], (string) $expr->name, $expr->getStartFilePos());
+		$className = $shape === null ? null : $shape->getClassName();
+
+		return $shape === null || ReturnShapeSupport::isClassNameUnresolved($className)
+			? null
+			: new FormShapeType($className, $shape);
+	}
+
+	/**
+	 * @return array<string, int>
+	 */
+	private function assignments(ClassMethod $method): array
+	{
+		if ($this->assignmentsOf === $method) {
+			return $this->assignments;
+		}
+
+		$counts = [];
+		foreach ((new NodeFinder())->find(
+			$method->stmts ?? [],
+			static fn (Node $node): bool => ($node instanceof Assign || $node instanceof AssignRef)
+				&& $node->var instanceof Variable
+				&& is_string($node->var->name),
+		) as $assign) {
+			assert(($assign instanceof Assign || $assign instanceof AssignRef) && $assign->var instanceof Variable);
+			$name = (string) $assign->var->name;
+			$counts[$name] = ($counts[$name] ?? 0) + 1;
+		}
+
+		$this->assignmentsOf = $method;
+
+		return $this->assignments = $counts;
+	}
+
+	/**
+	 * @param Closure|ArrowFunction $closure
+	 */
+	private static function declares($closure, string $name): bool
+	{
+		foreach ($closure->getParams() as $param) {
 			if ($param->var instanceof Variable && $param->var->name === $name) {
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	// The class and method whose body creates the local: no `$this`, no parameter, which holds what a caller hands it,
+	// which a trace of the method alone does not know.
+
+	/**
+	 * @return array{string, string}|null
+	 */
+	private static function localOf(Variable $expr, Scope $scope): ?array
+	{
+		$class = $scope->getClassReflection();
+		$function = $scope->getFunction();
+		if (
+			!is_string($expr->name)
+			|| $expr->name === 'this'
+			|| $class === null
+			|| $class->isAnonymous()
+			|| !$function instanceof MethodReflection
+		) {
+			return null;
+		}
+
+		foreach ($function->getVariants()[0]->getParameters() as $parameter) {
+			if ($parameter->getName() === $expr->name) {
+				return null;
+			}
+		}
+
+		return [$class->getName(), $function->getName()];
 	}
 
 	// PHPStan 2.3 resolves a variable's carrier outside Scope::getType(), while the analyzer's own
