@@ -220,6 +220,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   control; unknown controls and forms, containers used as controls and the reverse, and labels of label-less controls
   reported
 
+- Tracing: models replacing the trace of method bodies (`OriPhpstan\Nette\Tracing\Model\BodyModels`, services
+  tagged `orisai.nette.tracing.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom
+  extensions the trace would follow at a cost; the library models Kdyby's replicator and the constructor of nette/forms
+  controls through them; `orisai.nette.tracing.traceModelledBodies` traces the bodies in full to compare
+
 ### Internal
 
 - Components: the workers send which methods of their classes only a visible call can enter, the method names each

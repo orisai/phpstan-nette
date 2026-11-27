@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Tracing\Summary;
 
+use OriPhpstan\Nette\Tracing\Model\BodyModelRegistry;
 use OriPhpstan\Nette\Tracing\Parse\RetainingParser;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -30,6 +31,7 @@ use PhpParser\NodeFinder;
 use PHPStan\File\CouldNotReadFileException;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
+use ReflectionMethod;
 use function array_key_exists;
 use function assert;
 use function count;
@@ -40,6 +42,7 @@ use function realpath;
 use function spl_object_id;
 use function strlen;
 use function strncmp;
+use function strpos;
 use function strtolower;
 use const DIRECTORY_SEPARATOR;
 
@@ -83,12 +86,23 @@ final class MethodSummaries
 
 	private int $keptByRelease = 0;
 
+	private ?BodyModelRegistry $models;
+
+	/** @var array<string, array{string, ClassMethod}|null> */
+	private array $modelOf = [];
+
 	/**
 	 * @param list<string> $analysedPaths
 	 */
-	public function __construct(Parser $parser, ?Parser $foreignParser = null, array $analysedPaths = [])
+	public function __construct(
+		Parser $parser,
+		?Parser $foreignParser = null,
+		array $analysedPaths = [],
+		?BodyModelRegistry $models = null
+	)
 	{
 		$this->parser = $parser;
+		$this->models = $models;
 		$this->foreignParser = $foreignParser ?? $parser;
 		foreach ($analysedPaths as $path) {
 			$real = realpath($path);
@@ -167,6 +181,55 @@ final class MethodSummaries
 			['params' => $params, 'stmts' => $body, 'byRef' => $hook->byRef],
 			$hook->getAttributes(),
 		);
+	}
+
+	// The model replacing the body of the method (BodyModels): the file and the model's method, null where the trace
+	// enters the body.
+
+	/**
+	 * @return array{string, ClassMethod}|null
+	 */
+	public function modelOf(ReflectionMethod $target): ?array
+	{
+		if ($this->models === null) {
+			return null;
+		}
+
+		$declaring = $target->getDeclaringClass();
+		$key = strtolower($declaring->getName() . '::' . $target->getName());
+		if (array_key_exists($key, $this->modelOf)) {
+			return $this->modelOf[$key];
+		}
+
+		$model = $this->modelIn($declaring->getName(), $target->getName(), false);
+		for ($ancestor = $declaring->getParentClass(); $model === null && $ancestor !== false; $ancestor = $ancestor->getParentClass()) {
+			$model = $this->modelIn($ancestor->getName(), $target->getName(), true);
+		}
+
+		return $this->modelOf[$key] = $model;
+	}
+
+	/**
+	 * @return array{string, ClassMethod}|null
+	 */
+	private function modelIn(string $className, string $methodName, bool $override): ?array
+	{
+		$file = $this->models === null ? null : $this->models->fileOf($className);
+		if ($file === null) {
+			return null;
+		}
+
+		foreach ($this->methodNodesByLine($file) as $node) {
+			if (
+				$node->name->toLowerString() === strtolower($methodName)
+				&& $node->stmts !== null
+				&& (!$override || strpos((string) $node->getDocComment(), '@trace-model-overrides') !== false)
+			) {
+				return [$file, $node];
+			}
+		}
+
+		return null;
 	}
 
 	// The method of that name starting on that line: two methods of one line (a one-line anonymous class) stay apart.
@@ -260,6 +323,7 @@ final class MethodSummaries
 
 		$this->methodNodesByFile = [];
 		$this->methodNodesByLineAndName = [];
+		$this->modelOf = [];
 		$this->functionNodesByFile = [];
 		$this->scriptNodes = [];
 		$this->summaries = [];

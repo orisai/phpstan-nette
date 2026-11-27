@@ -2005,11 +2005,18 @@ final class Composer
 		array $parameters = []
 	): ?Flow
 	{
-		$startLine = $target->getStartLine();
-		$node = $startLine === false
-			? null
-			: $this->summaries->methodNode($file, $startLine, $target->getName())
-				?? $this->summaries->methodNode($file, $startLine, CallResolver::bodyName($target));
+		$model = $this->summaries->modelOf($target);
+		if ($model !== null) {
+			[$file, $node] = $model;
+			$startLine = $node->getStartLine();
+		} else {
+			$startLine = $target->getStartLine();
+			$node = $startLine === false
+				? null
+				: $this->summaries->methodNode($file, $startLine, $target->getName())
+					?? $this->summaries->methodNode($file, $startLine, CallResolver::bodyName($target));
+		}
+
 		$key = $file . ':' . (string) $startLine;
 		if ($node === null || $node->stmts === null) {
 			$refusal = OpaqueCall::UNREADABLE;

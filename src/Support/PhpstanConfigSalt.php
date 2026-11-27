@@ -78,9 +78,16 @@ final class PhpstanConfigSalt
 
 	private ?string $salt = null;
 
-	public function __construct(Container $container)
+	/** @var list<string> */
+	private array $saltFiles;
+
+	/**
+	 * @param list<string> $saltFiles files outside the configuration types depend on (the models of traced bodies)
+	 */
+	public function __construct(Container $container, array $saltFiles = [])
 	{
 		$this->container = $container;
+		$this->saltFiles = $saltFiles;
 	}
 
 	public function get(): string
@@ -132,7 +139,24 @@ final class PhpstanConfigSalt
 			'installed' => self::installed(),
 			'files' => $files,
 			'extensionFiles' => $this->extensionFiles(),
+			'saltFiles' => self::hashed($this->saltFiles),
 		];
+	}
+
+	/**
+	 * @param list<string> $files
+	 * @return array<string, string>
+	 */
+	private static function hashed(array $files): array
+	{
+		$hashes = [];
+		foreach ($files as $file) {
+			$hashes[$file] = is_file($file) ? (string) sha1_file($file) : '';
+		}
+
+		ksort($hashes);
+
+		return $hashes;
 	}
 
 	/**

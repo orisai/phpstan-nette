@@ -76,7 +76,8 @@ final class FormShapeCache
 		array $analysedPaths = [],
 		bool $tracedShapes = false,
 		array $tracedFirstPartyPaths = [],
-		array $earlyTerminatingMethodCalls = []
+		array $earlyTerminatingMethodCalls = [],
+		string $bodyModels = ''
 	)
 	{
 		// The wiring supplies recorder + shapeDependencies; codeVersion defaults to the real
@@ -93,7 +94,8 @@ final class FormShapeCache
 		$this->codeVersion = ($codeVersion ?? FormsCodeVersion::get($this->defaultContainerClass, $analysedPaths))
 			. ($tracedShapes ? '-t' . substr(sha1(
 				FormsCodeVersion::pathsDigest($tracedFirstPartyPaths) . serialize($earlyTerminatingMethodCalls),
-			), 0, 16) : '');
+			), 0, 16) : '')
+			. ($bodyModels === '' ? '' : '-m' . substr($bodyModels, 0, 16));
 		$this->versionedDirectory = $baseDirectory . '/v' . $this->codeVersion;
 		$this->catalogIdentity = $catalogIdentity;
 		$this->rememberCache = new BoundedMap(self::REMEMBER_CACHE_LIMIT);

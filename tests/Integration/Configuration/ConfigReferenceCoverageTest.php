@@ -53,6 +53,7 @@ final class ConfigReferenceCoverageTest extends BaseTestCase
 		'latte.templateTypeRequired',
 		'packageType',
 		'testPaths',
+		'tracing.traceModelledBodies',
 	];
 
 	public function testDocumentedKeysMatchSchema(): void

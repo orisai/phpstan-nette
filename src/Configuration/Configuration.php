@@ -40,6 +40,7 @@ use function sprintf;
  *         reportAnyTypeWideningInVarType: bool,
  *     },
  *     dic: array{containerLoader: string|null},
+ *     tracing: array{traceModelledBodies: bool},
  *     packageType: 'project'|'library'|null,
  *     testPaths: list<string>|null,
  * }
@@ -110,6 +111,9 @@ final class Configuration
 			])->required(),
 			'dic' => Expect::structure([
 				'containerLoader' => Expect::string()->nullable()->required(),
+			])->required(),
+			'tracing' => Expect::structure([
+				'traceModelledBodies' => Expect::bool()->required(),
 			])->required(),
 			'packageType' => Expect::anyOf('project', 'library')->nullable()->required(),
 			'testPaths' => Expect::listOf(Expect::string()->required())->nullable()->required(),
