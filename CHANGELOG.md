@@ -79,8 +79,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   registration on; a button's validation scope leaves the controls outside it possibly missing where it may have
   submitted the form, judged by its click handlers as before; an abstract owner's form joins what its concrete subclasses
   build (open where it calls an abstract hook), a container read from a property the code never writes is one object per
-  property holding what the traced code adds, and an `add*()` extension method a container does not declare adds a
-  child of unknown class (`forms.internals.tracedShapes`, on)
+  property holding what the traced code adds, an `add*()` extension method a container does not declare adds a
+  child of unknown class, the form of a class that is no container is what its `createComponent<Name>()` returns, a form
+  kept in an array literal and read back by key, destructured or returned to a call destructuring it stays in sight, a
+  value written by `setDefaults()`/`setValues()`/`setDefaultValue()`/`setValue()` that is no literal reads back as
+  PHPStan's type of it, and a Kdyby replicator keeps its own children through Kdyby's own code
+  (`forms.internals.tracedShapes`, on)
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
@@ -266,7 +270,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   abstract owner's answer records the fingerprint of its subclass set (`Forms\Index\SubclassUniverse`, validated by
   `RegistrationIndex::currentFingerprint()`, reflecting only the declared classes that may derive from it), a callable parameter the body never writes runs certainly where it is
   invoked, and a method adding to the component from outside the builder is traced on the instance the builder's trace
-  built
+  built; the tracing core keeps the items of an array literal by key in the bounded uses `Tracing\Compose\ArrayLocals`
+  describes and types an expression through `Tracing\Compose\ExpressionTypes` (implemented by `ScopeValueTyper`), and
+  `KdybyReplicatorModelTest` pins the replicator model against the real package
 - Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through PHPStan internals
   guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
   values extensions declare in the facts' read set and envelope; `AssignedValueTyper` types only what the trace needs a
