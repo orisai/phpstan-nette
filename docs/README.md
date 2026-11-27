@@ -12,6 +12,7 @@ PHPStan understands Nette DI containers, Nette Forms, Latte templates and how th
 	- [Set up Latte](#set-up-latte)
 	- [Set up Bridges](#set-up-bridges)
 - [Configuration](#configuration)
+	- [Tracing options](#tracing-options)
 	- [DI options](#di-options)
 	- [Forms options](#forms-options)
 	- [Latte options](#latte-options)
@@ -34,6 +35,7 @@ PHPStan understands Nette DI containers, Nette Forms, Latte templates and how th
 	- [Latte template customs](#latte-template-customs)
 	- [Latte discovery formulas](#latte-discovery-formulas)
 	- [Bridges extension points](#bridges-extension-points)
+	- [Modelling vendor and custom extensions](#modelling-vendor-and-custom-extensions)
 	- [Rules with fixes](#rules-with-fixes)
 - [Features](#features)
 	- [DI features](#di-features)
@@ -281,6 +283,20 @@ parameters:
   `classmap`, `files`) of your root `composer.json`. In a project test code is a probe: what it adds to a component
   counts only with `component.adds.fromTests`, and an object it creates is no sign that something creates the object
   without injecting it (`possiblyInjectNotConfigured`); a `callInjects()` in it still counts
+
+### Tracing options
+
+```neon
+parameters:
+	orisai:
+		nette:
+			tracing:
+				traceModelledBodies: false
+```
+
+- `traceModelledBodies` – trace the bodies a model replaces in full instead of running the models
+  ([Modelling vendor and custom extensions](#modelling-vendor-and-custom-extensions)); compare the findings of a run
+  with it on and off to check a model
 
 ### DI options
 
@@ -1285,6 +1301,69 @@ guessed. An abstract class whose method is abstract is not reported; its subclas
 ### Bridges extension points
 
 Nothing to add. The bridge uses what Forms and Latte know — annotations and formulas improve it too.
+
+### Modelling vendor and custom extensions
+
+The analysis follows calls into the bodies of your code and of vendor code it is handed forms and components, which
+for some packages costs more than the answer is worth (a replicator re-running its row loops on every form). A model
+replaces such a body: where the trace would enter the method, it runs the model's method of the same name instead, on
+the same object and arguments, and everything after it sees the model's effects as if the body had run. Kdyby's
+replicator (`createOne()`, `createDefault()`, `getContainers()`) and the constructor of nette/forms controls are
+modelled out of the box.
+
+A model is a PHP file with one class whose methods are the models; it is parsed, never loaded or instantiated, so
+`$this` is the modelled object and private members of the modelled class are in reach. Register it for the class
+declaring the methods:
+
+```neon
+services:
+	-
+		class: OriPhpstan\Nette\Tracing\Model\FileBodyModels
+		arguments:
+			files:
+				App\Forms\RowsContainer: %currentWorkingDirectory%/phpstan/models/RowsContainer.php
+		tags:
+			- orisai.nette.tracing.bodyModels
+```
+
+```php
+<?php declare(strict_types = 1);
+
+// phpstan/models/RowsContainer.php: models of App\Forms\RowsContainer, a replicator-like container adding rows on attach
+final class RowsContainerModel
+{
+
+	// Attached, the container runs its row factory on a new row, any number of times: one row stands for them all.
+	protected function attached(Nette\ComponentModel\IComponent $obj): void
+	{
+		if ($obj instanceof Nette\Forms\Form && mt_rand() === 0) {
+			$row = new App\Forms\RowContainer();
+			$this[(string) mt_rand()] = $row;
+			($this->factory)($row);
+		}
+	}
+
+	// Iterating the rows creates nothing.
+	public function getRows(): array
+	{
+		return $this->getComponents();
+	}
+
+}
+```
+
+- A model covers the method of the modelled class and every subclass inheriting it; a subclass overriding the method
+  keeps its own body, unless the model's method has `@trace-model-overrides` in its PHPDoc.
+- Write what the body does to what it is handed: the children it adds or removes (`$this['name'] = …`,
+  `removeComponent()`), the objects it creates and returns, the callables it calls on which arguments (a call in an
+  `if` on something unknown, such as `mt_rand()`, may happen; a loop may run any number of times), the properties it
+  sets. An empty method does nothing.
+- Code the model calls is traced as usual (or modelled). A model runs as code outside your analysed paths: what it
+  creates is as certain as what a vendor body creates.
+- A model is trusted: a wrong model gives wrong findings. Check one by comparing the findings with
+  `orisai.nette.tracing.traceModelledBodies` on and off. Changing, adding or removing a model re-analyses the project.
+- Implement `OriPhpstan\Nette\Tracing\Model\BodyModels` for a service of your own that names the files
+  (`modelFiles(): array<class-string, string>`), tagged the same way.
 
 ### Rules with fixes
 

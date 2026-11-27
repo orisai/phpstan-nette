@@ -462,6 +462,35 @@ surface (the `$template` property, the return type of `createTemplate()` or `get
 own classes declare is the floor, one any other class declares — a library's base control — is a binding.
 `OpaqueCallTracingTest` pins every pattern on replicas outside the first-party paths (`Fixtures/Outside`).
 
+## Body models
+
+A model replaces the body of a method (owner's ruling of 2026-11-27, [design rulings](design-rulings.md)): the core
+contract is `Tracing\Model\BodyModels` (public, a service tagged `orisai.nette.tracing.bodyModels` naming per modelled
+class a file of one class whose methods are the models, `FileBodyModels` taking the map from the configuration), the
+registry `BodyModelRegistry` (service `orisai.nette.tracing.bodyModels`), and one seam: `Composer::enter()` asks
+`MethodSummaries::modelOf()` for the method and, where a model exists, enters the model's `ClassMethod` from the model
+file instead of the body, in a frame of the same entry and lexical class (so `$this`, `self`, `static` and private
+members are the modelled class's), its parameters bound to the call's arguments, its file a read file of the trace.
+Everything else is unchanged: every domain's hooks see the model's statements as they would see the body's, nothing
+domain-specific is in the contract, and a model's calls are traced or modelled again. A model matches the method the
+modelled class declares, so a subclass inheriting it runs it and a subclass overriding it runs its own body, unless
+the model's method has `@trace-model-overrides`. The model file counts as code outside the first-party paths (as the
+vendor body it usually replaces: its budget and certainty are a vendor body's).
+
+Trusted input: `orisai.nette.tracing.traceModelledBodies` turns every model off (the registry is empty), which is also
+the differential check — the fixture suites pin what the full trace gives, and with the models on they must stay
+green. The model set salts every store: `PhpstanConfigSalt` hashes the model files (`saltFiles`), `FormShapeCache`'s
+code version takes `BodyModelRegistry::digest()`, and `BodyModelsMetaExtension` puts the digest into the result-cache
+meta, so a changed, added or removed model re-analyses the project (`BodyModelSpawnTest`).
+
+The library's own models are the contract's first consumers (`NetteTracing\Model\NetteBodyModels`, files under
+`models/`): Kdyby's replicator (`createOne()`, `createDefault()`, `getContainers()`: the next free index any index, the
+forced rows of a submitted form a loop on an unknown condition, the rows by the package's own filter), pinned against
+the package on 2.0 and 3.0 by `KdybyReplicatorBodyModelTest`; the constructor of nette/forms controls (caption, rules,
+value and the monitor loading the submitted value, without the `Html` elements), pinned per nette/forms line by
+`NetteFormsBodyModelTest`. `SubmitButton::setValidationScope()` is not modelled: the scope it keeps is what the
+validated values of a handler read, and nette/forms 3.1 throws on a name where 3.2 reads it, so one model fits no line.
+
 ## Composing paths
 
 `Composer` runs programs for one class (the class a trace is for) over a set of `PathState`s: the lifecycle's

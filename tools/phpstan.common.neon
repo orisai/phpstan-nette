@@ -285,6 +285,12 @@ parameters:
 			path: ../src/Latte/Locator/LocatorCall.php
 			reportUnmatched: false
 
+		# The salt of the stores takes the models' files from the DI configuration (extension.neon).
+		-
+			message: '#BodyModelRegistry::files$#'
+			identifier: shipmonk.deadMethod
+			path: ../src/Tracing/Model/BodyModelRegistry.php
+
 		# Catalogs are read by reflection only, never called.
 		-
 			identifier: shipmonk.deadMethod
