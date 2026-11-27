@@ -59,6 +59,10 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
   parsing their files. What a rule on collected data may track: nothing where it reads only collected data (the hashes
   decide); `RerunValueExtension` first where it reads anything else (stores, files, reflection), so `canReuse()` stops
   at it before reaching the lookups. A rule that never reads collected data always runs and records nothing.
+- A `ResultCacheValueExtension::getValue()` runs in the coordinator's `restore()` on every warm run, before anything
+  is reflected there: each class it reflects is located and parsed then. A value over a set of classes reflects only
+  the candidates the stored facts already narrow to (`SubclassUniverse` reflecting every first-party class cost a warm
+  run 0.5 s and 170 MB on 3,000 classes).
 - `Composer\InstalledVersions` can answer with the phar's bundled packages once a container boots in-process. Versions
   are read from the project's own install data (`ProjectInstalledVersions`).
 

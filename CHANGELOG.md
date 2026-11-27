@@ -264,7 +264,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `CALLBACK_TIMING`; `Composer::invokeBound()` enters a method with parameters bound by position; the projection builds
   a `ScopedSubmitter` per traced scoped button (`HandlerEnds::ofHandlerOf()` judging a handler without a scope), an
   abstract owner's answer records the fingerprint of its subclass set (`Forms\Index\SubclassUniverse`, validated by
-  `RegistrationIndex::currentFingerprint()`), a callable parameter the body never writes runs certainly where it is
+  `RegistrationIndex::currentFingerprint()`, reflecting only the declared classes that may derive from it), a callable parameter the body never writes runs certainly where it is
   invoked, and a method adding to the component from outside the builder is traced on the instance the builder's trace
   built
 - Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through PHPStan internals
