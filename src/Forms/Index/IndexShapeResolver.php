@@ -934,20 +934,24 @@ final class IndexShapeResolver
 			: null;
 	}
 
-	// The form a template pairs with a component: the trace's persisted answer, open or closed, which needs no indexed
-	// walk (the trace folded the outside adds or is open for EXTERNAL_MUTATION_UNMODELLED), classComponentShape() only
-	// where the trace has no form of the component (design-rulings.md 2026-11-27).
+	// The form a template pairs with a component (ShapeSelection::paired()): the trace's persisted answer where it is
+	// closed or at least as precise as the indexed one, which the walk then answers only for an open traced form.
 
 	/**
 	 * @return array{FormShape|null, bool}
 	 */
 	public function pairedComponentShape(string $ownerFqcn, string $componentName): array
 	{
-		$traced = $this->selection->tracedComponent($ownerFqcn, $componentName);
-
-		return $traced !== null
-			? [$traced, true]
-			: [$this->classComponentShape($ownerFqcn, $componentName), false];
+		return $this->selection->paired(
+			$ownerFqcn,
+			$componentName,
+			fn (): ?FormShape => $this->registeredFormShapeFor(
+				$ownerFqcn,
+				'createComponent' . ucfirst($componentName),
+				null,
+				$componentName,
+			),
+		);
 	}
 
 	public function classComponentShape(string $ownerFqcn, string $componentName): ?FormShape

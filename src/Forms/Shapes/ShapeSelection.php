@@ -53,18 +53,44 @@ final class ShapeSelection
 		return $this->select($this->traced->shapeOf($ownerClass, $name), $indexed);
 	}
 
-	// The traced form of a component, open or closed, its dependencies replayed; null where the trace has none or the
-	// switch is off.
-	public function tracedComponent(string $ownerClass, string $name): ?FormShape
+	// The form a template pairs with a component, and whether it is the trace's: the traced form where it is closed,
+	// without the indexed walk; an open one where it is at least as precise as the indexed form or there is none;
+	// otherwise the rule of select().
+
+	/**
+	 * @param callable(): (FormShape|null) $indexed
+	 * @return array{FormShape|null, bool}
+	 */
+	public function paired(string $ownerClass, string $name, callable $indexed): array
 	{
 		if ($this->traced === null || !ComponentPath::isValidSegment($name)) {
-			return null;
+			return [$indexed(), false];
 		}
 
 		$answer = $this->traced->shapeOf($ownerClass, $name);
 		$this->recorder->replay($answer->getDependencies());
+		$traced = $answer->getShape();
+		if ($traced !== null && self::closed($traced)) {
+			return [$traced, true];
+		}
 
-		return $answer->getShape();
+		$old = $indexed();
+		if ($old === null || $traced === null) {
+			return $old === null ? [$traced, $traced !== null] : [$old, false];
+		}
+
+		$compared = $this->precision->compare($traced, $old);
+		if ($compared === ShapePrecision::TRACED || $compared === ShapePrecision::EQUAL) {
+			return [$traced, true];
+		}
+
+		return [
+			self::closed($old) ? $this->precision->withPossiblyAdded($old, $traced) : $this->precision->select(
+				$old,
+				$traced,
+			),
+			false,
+		];
 	}
 
 	// The form a first-party method returns where code calls it directly (`$form = $builder->createForm()`).

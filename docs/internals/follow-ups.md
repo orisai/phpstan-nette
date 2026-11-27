@@ -773,6 +773,26 @@ first, a cold and a warm run on a generated application. Its items and their sta
       full on 5c2a888): first run 39.1–40.6 s → 37.9–38.0 s wall, user 181.3 s → 172.3–173.1 s, peak 1.32–1.34 GB →
       1.31 GB; cold with the stores kept 19.3–19.8 s → 19.0–20.0 s, user 117–122 s → 116–123 s, peak 957–973 → 945 MB;
       warm 4.57–4.83 s → 4.47–4.58 s, user 4.0–4.2 s → 3.9–4.1 s, peak 860 → 844 MB.
+    - The consumer regression of the round (62 new findings, mostly `possiblyNoSuchComponent` with "opened by:
+      unresolved_origin" and `IComponent::hasErrors()` in templates of controls whose form a factory service in a
+      private property of an abstract base creates) — fixed. Cause, bisected on
+      `tests/Integration/LatteForms/Fixtures/FactoryService` (one finding on f9b0e37, `ea5783e` and `024ea4b`, six on
+      `b3505e3` and after): `DeclaredClasses` resolved `$this->formFactory` against the class running the body, which
+      does not see a private property of its parent, so the trace of a concrete subclass had no class for the call,
+      no form, and T1 (`b3505e3`) answered the open, empty `ServiceForm`; R2 (`024ea4b`) had the pairing take it
+      without the selection, replacing the old engine's closed form. Fixed: `$this->x` in a body of a class declaring a
+      private `x` is that property (`DeclaredClasses::ownPrivate()`), so the trace reads the factory's form and every
+      add of the base and the hook; the pairing takes an open traced form only where `ShapePrecision` says it is at
+      least as precise (`ShapeSelection::paired()`, design-rulings.md). Guards: `FactoryServiceFormsSpawnTest` (the
+      fixture's template findings and control classes with the trace on and off, no template finding only the trace
+      gives, the coordinator asking the trace once per paired form and computing nothing on later runs),
+      `PrivateFactoryPropertyTest`, `ShapeSelectionTest::testThePairingNeverTakesATracedFormLessPreciseThanTheIndexedOne`.
+      The generator writes the shape now (`Coop*Control`, 20 controls at the profiled size; the benchmark repository was
+      generated before it). Not reproduced in the library: the consumer's main-process peak of +120–140 MB (the
+      generator's warm main process: 707–722 MB on f9b0e37, 521c13b and the fix alike, 400 answers loaded, none
+      computed), and the findings of `uploadInvoiceForm.latte`, `baseProfile.latte` and `reservationsControl.latte`
+      (fixtures of their shapes as read, `UploadControl`, `ProfileControl`, `FilterControl`, give the same findings on
+      f9b0e37, 521c13b and the fix).
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
