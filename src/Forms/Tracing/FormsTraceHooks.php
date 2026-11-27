@@ -684,7 +684,8 @@ final class FormsTraceHooks implements TraceHooks
 		PathState $state
 	): ?PathState
 	{
-		if ($this->catalog->replicatorMetaForContainerType(new ObjectType($class->getName())) !== null) {
+		$replicator = $this->catalog->replicatorMetaForContainerType(new ObjectType($class->getName())) !== null;
+		if ($replicator) {
 			foreach ($call->getArgs() as $arg) {
 				if (self::isRowFactory($arg->value)) {
 					$this->rowFactories[$id] = [
@@ -699,7 +700,14 @@ final class FormsTraceHooks implements TraceHooks
 			}
 		}
 
-		return $this->tree->allocation($call, $class, $id, $frame, $state);
+		$allocated = $this->tree->allocation($call, $class, $id, $frame, $state);
+		$domain = ($allocated ?? $state)->getDomain();
+		if (!$replicator || !$domain instanceof FormsTraceState || $domain->record($id) !== null) {
+			return $allocated;
+		}
+
+		// A replicator's record keeps the row factory setFactory() replaces on each path.
+		return ($allocated ?? $state)->withDomain($domain->withRecord($id, new FieldRecord()));
 	}
 
 	// SmartObject's `$container->values` is getValues(), and writing it setValues() (`@property ArrayHash $values` of

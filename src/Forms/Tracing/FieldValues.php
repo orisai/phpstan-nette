@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Forms\Catalog\RuleCastType;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Accessory\AccessoryArrayListType;
+use PHPStan\Type\Accessory\AccessoryNonEmptyStringType;
 use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
@@ -24,6 +25,8 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeTraverser;
+use PHPStan\Type\UnionType;
 use Stringable;
 use function count;
 use function in_array;
@@ -201,6 +204,24 @@ final class FieldValues
 					new ObjectType(Stringable::class),
 				)
 				: TypeCombinator::removeNull($written);
+			$value = $resolution->getValueType();
+			if (
+				$appliesNullable
+				&& $value !== null
+				&& TypeCombinator::removeNull($value)->isNonEmptyString()->yes()
+			) {
+				// The nullable control reads '' back as null (TextBase::getValue()), so a written string reads back non-empty.
+				$written = TypeTraverser::map($written, static function (Type $type, callable $traverse): Type {
+					if ($type instanceof UnionType) {
+						return $traverse($type);
+					}
+
+					return $type->isString()->yes()
+						? TypeCombinator::intersect($type, new AccessoryNonEmptyStringType())
+						: $type;
+				});
+			}
+
 			$extra = $resolution->getUnvalidatedExtra();
 			$resolution = $resolution->withUnvalidatedExtra(
 				$extra === null ? $written : TypeCombinator::union($extra, $written),

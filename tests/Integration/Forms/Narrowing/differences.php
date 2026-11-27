@@ -356,7 +356,7 @@ return array (
   'finding Unit/Forms/Component/Fixtures/DumpType/ReplicatorSetFactoryReplacesRowFactory.php:45' => 
   array (
     0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
-    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset 0 does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{first?: string, …+unknown(container_reference)}',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; - Offset 0 does not exist on ~Doubles\\Forms\\Form\\CustomReplicatorContainer. ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{first?: string, second?: string, …+unknown(container_reference)}',
   ),
   'finding Unit/Forms/Component/Fixtures/DumpType/ReplicatorUntypedParamStaysIComponent.php:24' => 
   array (
@@ -931,7 +931,7 @@ return array (
   'read Unit/Forms/Component/Fixtures/DumpType/ReplicatorSetFactoryReplacesRowFactory.php:45:offset:1295-1306' => 
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
-    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{first?: string, …+unknown(container_reference)}>',
+    1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{first?: string, second?: string, …+unknown(container_reference)}>',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/ReplicatorUntypedParamStaysIComponent.php:24:offset:555-574' => 
   array (
