@@ -16,15 +16,30 @@ final class LocalAnswer
 
 	private bool $created;
 
+	private bool $thrown;
+
 	/**
 	 * @param array<string, string> $dependencies
 	 */
-	public function __construct(?FormShape $shape, ?FormShape $left, array $dependencies, bool $created = false)
+	public function __construct(
+		?FormShape $shape,
+		?FormShape $left,
+		array $dependencies,
+		bool $created = false,
+		bool $thrown = false
+	)
 	{
 		$this->shape = $shape;
 		$this->left = $left;
 		$this->dependencies = $dependencies;
 		$this->created = $created;
+		$this->thrown = $thrown;
+	}
+
+	// Whether no path returns from the body, so the form where it is left is the form where every path throws.
+	public function isThrown(): bool
+	{
+		return $this->thrown;
 	}
 
 	// Whether the form at the read is one the body created and no container holds, on every path reaching it.

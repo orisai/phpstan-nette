@@ -62,7 +62,9 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/TracedLocalFormPositions.php'],
 			[
+				["Form component 'late' does not exist.", 15],
 				["Form component 'maybe' may not exist.", 36, 'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.'],
+				["Form component 'first' does not exist.", 59],
 			],
 		);
 	}

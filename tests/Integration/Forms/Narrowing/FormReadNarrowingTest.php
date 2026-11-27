@@ -183,7 +183,8 @@ final class FormReadNarrowingTest extends BaseTestCase
 
 	// An independent guard against a traced answer that downgrades what the read's own code proves: an add of the name
 	// (an `add*('name'` call or a write `['name'] =`) on the variable the read is on, in a statement of the body of the
-	// function holding the read, before the statement holding it, with no unset() or removeComponent() in between.
+	// function holding the read, before the statement holding it, with no unset(), removeComponent() or assignment of
+	// the variable in between (an assignment binds it to another object, which never got the name).
 	private static function addedEarlierInTheFunction(string $file, int $line, string $name): bool
 	{
 		$source = FileSystem::read($file);
@@ -218,7 +219,11 @@ final class FormReadNarrowingTest extends BaseTestCase
 			}
 
 			$printed = (new Standard())->prettyPrint([$stmt]);
-			if (strpos($printed, 'unset(') !== false || stripos($printed, 'removeComponent(') !== false) {
+			if (
+				strpos($printed, 'unset(') !== false
+				|| stripos($printed, 'removeComponent(') !== false
+				|| preg_match('~^' . preg_quote($read['receiver'], '~') . ' = ~', $printed) === 1
+			) {
 				$added = false;
 			}
 

@@ -101,6 +101,8 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:75' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:264' => self::FACTORY_HANDLER,
 		'Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:53' => self::TRACED,
+		'Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:15' => self::TRACED,
+		'Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:59' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:51' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:59' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:67' => self::BUILDER,
