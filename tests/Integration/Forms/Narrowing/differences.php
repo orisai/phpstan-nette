@@ -123,6 +123,16 @@ return array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash{base: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{base: string, viaButton: string|null}',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MFactoryAddComponentFoldResolves.php:40' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MFactoryAddComponentFoldResolves.php:41' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '- Dumped type: Nette\\ComponentModel\\IComponent ; + Dumped type: TextInput',
+  ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:24' => 
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
@@ -162,6 +172,11 @@ return array (
   array (
     0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash{box: Nette\\Utils\\ArrayHash{items: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, text_cz: string, text_en: string}>}, byArray: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, byFromCallable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, byInvokable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{box: Nette\\Utils\\ArrayHash{items: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, text_cz: string, text_en: string}>}, byArray: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>, byFromCallable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>, byInvokable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{invoked: string}>}',
+  ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MScriptFormAtRead.php:13' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '- Dumped type: ~Doubles\\Forms\\Form\\FormContainer{first: string, second: string} ; + Dumped type: ~Doubles\\Forms\\Form\\FormContainer{first: string}',
   ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:158' => 
   array (
@@ -367,6 +382,26 @@ return array (
   array (
     0 => 'proven by the trace: the trace\'s form at the read of a local (W1)',
     1 => '+ setDefaults() writes key \'titel\', which names no control of the form.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Integration.php:234' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local (W1, W4) follows what the in-file walk opens for (W1)',
+    1 => '- Cannot access offset \'year\' on Nette\\ComponentModel\\IComponent. ; - Cannot access offset \'year\' on Nette\\ComponentModel\\IComponent.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Integration.php:240' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local (W1, W4) follows what the in-file walk opens for (W1)',
+    1 => '- Cannot access offset \'year\' on Nette\\ComponentModel\\IComponent.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Integration.php:265' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local (W1, W4) follows what the in-file walk opens for (W1)',
+    1 => '- Cannot access offset \'year\' on Nette\\ComponentModel\\IComponent. ; - Cannot access offset \'year\' on Nette\\ComponentModel\\IComponent.',
+  ),
+  'finding Unit/Forms/Inference/Fixtures/Integration.php:271' => 
+  array (
+    0 => 'correct code no longer reported: the trace\'s form at the read of a local (W1, W4) follows what the in-file walk opens for (W1)',
+    1 => '- Cannot access offset \'year\' on Nette\\ComponentModel\\IComponent.',
   ),
   'finding Unit/Forms/Inference/Fixtures/InvalidCode.php:41' => 
   array (
@@ -708,6 +743,16 @@ return array (
     0 => 'narrower: a callback stored on an event the trace runs, what it adds possibly there from its registration on',
     1 => 'Nette\\Utils\\ArrayHash{base: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{base: string, viaButton: string|null}',
   ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MFactoryAddComponentFoldResolves.php:40:offset:1043-1056' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MFactoryAddComponentFoldResolves.php:41:offset:1108-1120' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
   'read Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:24:getvalues:819-846' => 
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
@@ -772,6 +817,11 @@ return array (
   array (
     0 => 'narrower: a row factory the trace runs with its owner (a callable array, Closure::fromCallable(), a first-class callable, an invokable)',
     1 => 'Nette\\Utils\\ArrayHash{box: Nette\\Utils\\ArrayHash{items: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, text_cz: string, text_en: string}>}, byArray: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, byFromCallable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, byInvokable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{...<mixed>}>, ...<mixed>} -> Nette\\Utils\\ArrayHash{box: Nette\\Utils\\ArrayHash{items: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{id: string|null, text_cz: string, text_en: string}>}, byArray: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>, byFromCallable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{x: string}>, byInvokable: Nette\\Utils\\ArrayHash<Nette\\Utils\\ArrayHash{invoked: string}>}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MScriptFormAtRead.php:13:offset:435-446' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{first: string, second: string} -> ~Doubles\\Forms\\Form\\FormContainer{first: string}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:158:getvalues:3231-3256' => 
   array (
@@ -923,6 +973,81 @@ return array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
     1 => 'array{title?: bool|float|int|string|Stringable, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>} -> array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}',
   ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:234:offset:6993-7013' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:234:offset:6993-7021' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '- -> SelectBox',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:234:offset:7039-7057' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:234:offset:7039-7065' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '- -> SelectBox',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:240:offset:7214-7232' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:240:offset:7214-7240' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '- -> SelectBox',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:265:offset:8011-8037' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:265:offset:8011-8045' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '- -> SelectBox',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:265:offset:8063-8087' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:265:offset:8063-8095' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '- -> SelectBox',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:271:offset:8249-8273' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:271:offset:8249-8281' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '- -> SelectBox',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:571:offset:17184-17198' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{id: string|null, only_certified: 1|2|null, education_level: int|string|null, sex: 1|2|null, business_license: 1|2|null, employment_type: int|string|null, exclude_groups: list<int|string>, last_login: 183|365|null, recording: 0|1|null, age: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, mark: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, fixed_internet: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, mobile_phone: ~Doubles\\Forms\\Form\\FormContainer{use_smartphone: 0|1|null, brand_id: int|string|null}, driver_licence: ~Doubles\\Forms\\Form\\FormContainer{use_driverLicence: 0|1|null, id: string|null, driverLicence: list<int|string>}, car: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}, …+unknown(dynamic_name)}, motorbike: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}, …+unknown(dynamic_name)}, insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, building_insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, bank: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, electricity: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, gas: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, sazka?: ~Doubles\\Forms\\Form\\FormContainer{available: 0|1|2|3|4|null, used: 0|1|2|3|4|null}, tobacco: ~Doubles\\Forms\\Form\\FormContainer{products_classic: 0|1|null, products_electronic: 0|1|null, products_electronic_type: list<int|string>, products_others: 0|1|null}, voice_tariff: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, …+unknown(dynamic_name)}>+ownKdyby\\Replicator\\Container{}, disable_employers: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer: int|string|null}>+ownKdyby\\Replicator\\Container{}, disable_employers_type: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer_type: int|string|null}>+ownKdyby\\Replicator\\Container{}, language: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, language: int|string|null}>+ownKdyby\\Replicator\\Container{}, client: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, client: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}} -> ~Doubles\\Forms\\Form\\FormContainer{id: string|null, only_certified: 1|2|null, education_level: int|string|null, sex: 1|2|null, business_license: 1|2|null, employment_type: int|string|null, exclude_groups: list<int|string>, last_login: 183|365|null, recording: 0|1|null, age: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, mark: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, fixed_internet: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, mobile_phone: ~Doubles\\Forms\\Form\\FormContainer{use_smartphone: 0|1|null, brand_id: int|string|null}, driver_licence: ~Doubles\\Forms\\Form\\FormContainer{use_driverLicence: 0|1|null, id: string|null, driverLicence: list<int|string>}, car: ~Doubles\\Forms\\Form\\FormContainer{from: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, to: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, motorbike: ~Doubles\\Forms\\Form\\FormContainer{from: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, to: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, building_insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, bank: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, electricity: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, gas: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, sazka?: ~Doubles\\Forms\\Form\\FormContainer{available: 0|1|2|3|4|null, used: 0|1|2|3|4|null}, tobacco: ~Doubles\\Forms\\Form\\FormContainer{products_classic: 0|1|null, products_electronic: 0|1|null, products_electronic_type: list<int|string>, products_others: 0|1|null}, voice_tariff: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, contract: ~Doubles\\Forms\\Form\\FormContainer{from: int|string|null, to: int|string|null}}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, disable_employers: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, disable_employers_type: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer_type: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, language: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, language: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, client: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, client: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:572:offset:17240-17254' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{id: string|null, only_certified: 1|2|null, education_level: int|string|null, sex: 1|2|null, business_license: 1|2|null, employment_type: int|string|null, exclude_groups: list<int|string>, last_login: 183|365|null, recording: 0|1|null, age: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, mark: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, fixed_internet: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, mobile_phone: ~Doubles\\Forms\\Form\\FormContainer{use_smartphone: 0|1|null, brand_id: int|string|null}, driver_licence: ~Doubles\\Forms\\Form\\FormContainer{use_driverLicence: 0|1|null, id: string|null, driverLicence: list<int|string>}, car: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}, …+unknown(dynamic_name)}, motorbike: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}, …+unknown(dynamic_name)}, insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, building_insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, bank: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, electricity: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, gas: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, sazka?: ~Doubles\\Forms\\Form\\FormContainer{available: 0|1|2|3|4|null, used: 0|1|2|3|4|null}, tobacco: ~Doubles\\Forms\\Form\\FormContainer{products_classic: 0|1|null, products_electronic: 0|1|null, products_electronic_type: list<int|string>, products_others: 0|1|null}, voice_tariff: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, …+unknown(dynamic_name)}>+ownKdyby\\Replicator\\Container{}, disable_employers: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer: int|string|null}>+ownKdyby\\Replicator\\Container{}, disable_employers_type: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer_type: int|string|null}>+ownKdyby\\Replicator\\Container{}, language: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, language: int|string|null}>+ownKdyby\\Replicator\\Container{}, client: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, client: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}} -> ~Doubles\\Forms\\Form\\FormContainer{id: string|null, only_certified: 1|2|null, education_level: int|string|null, sex: 1|2|null, business_license: 1|2|null, employment_type: int|string|null, exclude_groups: list<int|string>, last_login: 183|365|null, recording: 0|1|null, age: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, mark: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, fixed_internet: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, mobile_phone: ~Doubles\\Forms\\Form\\FormContainer{use_smartphone: 0|1|null, brand_id: int|string|null}, driver_licence: ~Doubles\\Forms\\Form\\FormContainer{use_driverLicence: 0|1|null, id: string|null, driverLicence: list<int|string>}, car: ~Doubles\\Forms\\Form\\FormContainer{from: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, to: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, motorbike: ~Doubles\\Forms\\Form\\FormContainer{from: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, to: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, building_insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, bank: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, electricity: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, gas: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, sazka?: ~Doubles\\Forms\\Form\\FormContainer{available: 0|1|2|3|4|null, used: 0|1|2|3|4|null}, tobacco: ~Doubles\\Forms\\Form\\FormContainer{products_classic: 0|1|null, products_electronic: 0|1|null, products_electronic_type: list<int|string>, products_others: 0|1|null}, voice_tariff: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, contract: ~Doubles\\Forms\\Form\\FormContainer{from: int|string|null, to: int|string|null}}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, disable_employers: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, disable_employers_type: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer_type: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, language: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, language: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, client: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, client: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:573:offset:17287-17301' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => '~Doubles\\Forms\\Form\\FormContainer{id: string|null, only_certified: 1|2|null, education_level: int|string|null, sex: 1|2|null, business_license: 1|2|null, employment_type: int|string|null, exclude_groups: list<int|string>, last_login: 183|365|null, recording: 0|1|null, age: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, mark: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, fixed_internet: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, mobile_phone: ~Doubles\\Forms\\Form\\FormContainer{use_smartphone: 0|1|null, brand_id: int|string|null}, driver_licence: ~Doubles\\Forms\\Form\\FormContainer{use_driverLicence: 0|1|null, id: string|null, driverLicence: list<int|string>}, car: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}, …+unknown(dynamic_name)}, motorbike: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}, …+unknown(dynamic_name)}, insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, building_insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, bank: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, electricity: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, gas: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}}, sazka?: ~Doubles\\Forms\\Form\\FormContainer{available: 0|1|2|3|4|null, used: 0|1|2|3|4|null}, tobacco: ~Doubles\\Forms\\Form\\FormContainer{products_classic: 0|1|null, products_electronic: 0|1|null, products_electronic_type: list<int|string>, products_others: 0|1|null}, voice_tariff: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, …+unknown(dynamic_name)}>+ownKdyby\\Replicator\\Container{}, disable_employers: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer: int|string|null}>+ownKdyby\\Replicator\\Container{}, disable_employers_type: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer_type: int|string|null}>+ownKdyby\\Replicator\\Container{}, language: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, language: int|string|null}>+ownKdyby\\Replicator\\Container{}, client: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, client: int|string|null, opposite: bool}>+ownKdyby\\Replicator\\Container{}} -> ~Doubles\\Forms\\Form\\FormContainer{id: string|null, only_certified: 1|2|null, education_level: int|string|null, sex: 1|2|null, business_license: 1|2|null, employment_type: int|string|null, exclude_groups: list<int|string>, last_login: 183|365|null, recording: 0|1|null, age: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, mark: ~Doubles\\Forms\\Form\\FormContainer{from: string, to: string}, fixed_internet: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, mobile_phone: ~Doubles\\Forms\\Form\\FormContainer{use_smartphone: 0|1|null, brand_id: int|string|null}, driver_licence: ~Doubles\\Forms\\Form\\FormContainer{use_driverLicence: 0|1|null, id: string|null, driverLicence: list<int|string>}, car: ~Doubles\\Forms\\Form\\FormContainer{from: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, to: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, motorbike: ~Doubles\\Forms\\Form\\FormContainer{from: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, to: ~Doubles\\Forms\\Form\\FormContainer{month?: int|string|null, year: int|string|null}, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, brand: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, building_insurance: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, bank: ~Doubles\\Forms\\Form\\FormContainer{product_type: list<int|string>, brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, name: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, electricity: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, gas: ~Doubles\\Forms\\Form\\FormContainer{brands: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}, sazka?: ~Doubles\\Forms\\Form\\FormContainer{available: 0|1|2|3|4|null, used: 0|1|2|3|4|null}, tobacco: ~Doubles\\Forms\\Form\\FormContainer{products_classic: 0|1|null, products_electronic: 0|1|null, products_electronic_type: list<int|string>, products_others: 0|1|null}, voice_tariff: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, contract: ~Doubles\\Forms\\Form\\FormContainer{from: int|string|null, to: int|string|null}}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, disable_employers: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, disable_employers_type: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, employer_type: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, language: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, language: int|string|null}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}, client: array<int, ~Doubles\\Forms\\Form\\FormContainer{id: string|null, client: int|string|null, opposite: bool}>+own~Doubles\\Forms\\Form\\CustomReplicatorContainer{}}',
+  ),
   'read Unit/Forms/Inference/Fixtures/Integration.php:594:param:container:17644-17663' => 
   array (
     0 => 'narrower: the class of a method\'s form parameter is the trace\'s (W3)',
@@ -956,6 +1081,11 @@ return array (
   'read Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:27:offset:732-741' => 
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:46:offset:1236-1245' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
     1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
   ),
   'read Unit/Forms/Inference/Fixtures/Rule/AliasedFormOpen.php:56:offset:1538-1547' => 
@@ -1012,6 +1142,11 @@ return array (
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
     1 => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Forms\\Form\\CustomSubmitButton',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:256:getcomponent:8362-8399' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => 'Nette\\Forms\\Container -> ~Doubles\\Forms\\Form\\CustomSubmitButton',
   ),
   'read Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:269:offset:8848-8861' => 
   array (
@@ -1147,6 +1282,11 @@ return array (
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
     1 => 'Nette\\Utils\\ArrayHash{a: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{a: string, fromCallback: string}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/read-point-global.php:26:offset:726-749' => 
+  array (
+    0 => 'narrower: the trace\'s form at the read of a local (W1, W4)',
+    1 => 'Nette\\Forms\\Container{setup: bool, group?: bool} -> Nette\\Forms\\Container{setup: bool, group: bool}',
   ),
   'read Unit/Forms/Inference/Fixtures/Type/CollidingChannelsOffset.php:117:offset:4308-4319' => 
   array (

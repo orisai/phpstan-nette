@@ -327,6 +327,7 @@ services:
 			cache: @formShapeCache
 			indexShapeResolver: @indexShapeResolver
 			catalogReader: @formControlValueTypeReader
+			selection: @orisai.nette.forms.shapeSelection
 
 	componentModelAccessExtension:
 		class: OriPhpstan\Nette\Forms\Component\ComponentModelAccessDynamicReturnTypeExtension

@@ -9,11 +9,9 @@ use function PHPStan\dumpType;
 
 /**
  * A factory method folds components onto the form in a `foreach` over a literal name array
- * (`$form->addComponent(new X(), $name)`). A loop-variable component name is not unrolled to a
- * concrete slot scope-free, so the on-demand factory twin resolves the folded components through
- * the form's open tail (IComponent), never a closed miss. This pins the addComponent-fold family
- * sound (open, never narrower) — the twin needs no widening for it, the open tail already covers
- * the fold.
+ * (`$form->addComponent(new X(), $name)`). The old engine's factory twin resolves the folded
+ * components through the form's open tail (IComponent); the trace of the reading method follows the
+ * factory and unrolls the loop, so each folded component is its class.
  */
 class AddComponentFoldFactory_MFactoryAddComponentFold
 {
@@ -39,8 +37,8 @@ final class MFactoryAddComponentFoldResolves extends Control
 	public function go(): void
 	{
 		$form = $this->factory->create();
-		dumpType($form['alpha']); // => Nette\ComponentModel\IComponent
-		dumpType($form['beta']); // => Nette\ComponentModel\IComponent
+		dumpType($form['alpha']); // => Nette\Forms\Controls\TextInput
+		dumpType($form['beta']); // => Nette\Forms\Controls\TextInput
 	}
 
 }

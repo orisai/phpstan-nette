@@ -10,7 +10,8 @@ use function OriPhpstan\Nette\Forms\Testing\assertComponent;
 // The reader precedes the factories so its rule fires before their store entries exist, forcing
 // the on-demand deep path (shapeVendorMethod + nested factory compensation). Each method uses a
 // distinct form variable name so the flattened plain-file walk cannot mix the bodies and answer
-// for the deep path.
+// for the deep path. The trace of the reading method follows both factories (the property's
+// declared class), so the reads are the classes and the container the factories build.
 final class DeepFactoryMutationReader
 {
 
@@ -24,8 +25,13 @@ final class DeepFactoryMutationReader
 	public function read(): void
 	{
 		$form = $this->factory->create();
-		assertComponent($form['fromFactory'], 'Nette\ComponentModel\IComponent');
-		assertComponent($form['section'], 'Nette\ComponentModel\IComponent');
+		assertComponent($form['fromFactory'], 'Nette\Forms\Controls\TextInput');
+		assertComponent($form['section'], <<<'OUTPUT'
+			Nette\Forms\Container{
+			  childInSection: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  inSection: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			}
+			OUTPUT);
 	}
 
 }

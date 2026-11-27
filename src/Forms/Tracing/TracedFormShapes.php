@@ -59,6 +59,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
@@ -87,6 +88,7 @@ use function strncmp;
 use function strtolower;
 use function substr;
 use function ucfirst;
+use const PHP_INT_MAX;
 
 /**
  * The form shapes traced per class, as the component tree is (TracedComponentChildren): an object of the owner class
@@ -249,7 +251,21 @@ final class TracedFormShapes implements FormShapes
 	// the body returns, valid while the files the trace read are, so a run with the store kept traces no body.
 	public function local(string $class, string $method, string $variable, int $at): LocalAnswer
 	{
-		$body = $this->bodies[$class . "\0" . $method] ??= $this->bodyAnswer($class, $method);
+		$body = $this->bodyAnswer($class, $method);
+		$read = $body['reads'][$variable][$at] ?? null;
+		$left = $body['left'][$variable] ?? null;
+
+		return new LocalAnswer(
+			$read === null ? null : $body['shapes'][$read],
+			$left === null ? null : $body['shapes'][$left],
+			$body['dependencies'],
+		);
+	}
+
+	// The statements a file runs at its top level, as local() answers a method's body.
+	public function script(string $file, string $variable, int $at): LocalAnswer
+	{
+		$body = $this->bodyAnswer("\0script", $file);
 		$read = $body['reads'][$variable][$at] ?? null;
 		$left = $body['left'][$variable] ?? null;
 
@@ -265,18 +281,46 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function bodyAnswer(string $class, string $method): array
 	{
+		$key = "\0local\0" . $class . "\0" . $method;
+		if (isset($this->bodies[$key])) {
+			return $this->bodies[$key];
+		}
+
+		if (isset($this->resolving[$key])) {
+			$this->cuts++;
+
+			return ['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []];
+		}
+
+		$this->resolving[$key] = true;
+		try {
+			return $this->bodies[$key] = $this->rememberedBody($class, $method);
+		} finally {
+			unset($this->resolving[$key]);
+		}
+	}
+
+	/**
+	 * @return array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 */
+	private function rememberedBody(string $class, string $method): array
+	{
 		/** @var array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
 		$value = $this->cache->rememberValidated(
 			self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
 			function () use ($class, $method): array {
 				$this->computed++;
+				$cuts = $this->cuts;
 				[[$value, $files, $absent], $recorded] = $this->cache->recorder()->capture(
-					fn (): array => $this->computeBody($class, $method),
+					fn (): array => $class === "\0script" ? $this->computeScript($method) : $this->computeBody(
+						$class,
+						$method,
+					),
 				);
 				[$answer, $validation] = $this->kept(null, $files, $absent, $recorded);
 				$value['dependencies'] = $answer->getDependencies();
 
-				return [$value, $validation];
+				return [$value, $cuts === $this->cuts ? $validation : null];
 			},
 		);
 
@@ -310,7 +354,12 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$this->bodiesTraced++;
-		$positions = new BodyPositions($file, $node->getStartFilePos(), $node->getEndFilePos());
+		$positions = new BodyPositions(
+			$file,
+			$node->getStartFilePos(),
+			$node->getStartFilePos(),
+			$node->getEndFilePos(),
+		);
 		$hooks = $this->hooks();
 		$composer = new Composer(
 			$this->reflectionProvider,
@@ -327,7 +376,59 @@ final class TracedFormShapes implements FormShapes
 		);
 		$composer->observe(null);
 
-		$value = $none;
+		return [
+			$this->positionAnswers($node, $positions, $hooks),
+			[...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry(
+				$class,
+			), ...$this->takeRowFiles()],
+			[],
+		];
+	}
+
+	/**
+	 * @return array{array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 */
+	private function computeScript(string $file): array
+	{
+		$node = $this->boundary->isFirstParty($file) ? $this->summaries->scriptNode($file) : null;
+		if ($node === null) {
+			return [['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []], [$file], []];
+		}
+
+		$this->bodiesTraced++;
+		$positions = new BodyPositions($file, $node->getStartFilePos(), 0, PHP_INT_MAX);
+		$hooks = $this->hooks();
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			Composer::freeClass($this->reflectionProvider),
+		);
+		$composer->observe($positions);
+		$composer->invokeScript(
+			$node,
+			$file,
+			$file,
+			[new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY)))],
+		);
+		$composer->observe(null);
+
+		return [
+			$this->positionAnswers($node, $positions, $hooks),
+			[$file, ...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...$this->takeRowFiles()],
+			[],
+		];
+	}
+
+	/**
+	 * @param ClassMethod|Function_ $node
+	 * @return array{reads: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 */
+	private function positionAnswers($node, BodyPositions $positions, FormsTraceHooks $hooks): array
+	{
+		$value = ['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []];
 		$indexes = [];
 		$projected = [];
 		$keep = static function (?FormShape $shape) use (&$value, &$indexes): ?int {
@@ -379,22 +480,17 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		return [
-			$value,
-			[...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry(
-				$class,
-			), ...$this->takeRowFiles()],
-			[],
-		];
+		return $value;
 	}
 
 	// Each read of a local of the method outside its closures (`$this` and the parameters are no local the method
 	// creates), with its offset.
 
 	/**
+	 * @param ClassMethod|Function_ $method
 	 * @return list<array{string, int}>
 	 */
-	private static function reads(ClassMethod $method): array
+	private static function reads($method): array
 	{
 		$skipped = ['this' => true];
 		foreach ($method->getParams() as $param) {

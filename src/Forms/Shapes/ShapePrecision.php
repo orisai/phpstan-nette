@@ -166,7 +166,14 @@ final class ShapePrecision
 
 		foreach ($b->getComponentTypes() as $name => $class) {
 			$mine = $a->getComponentTypes()[$name] ?? null;
-			if ($mine !== null && $this->classPrecision($mine, $class) !== true) {
+			$slot = $a->getSlots()[$name] ?? null;
+			if (
+				($mine !== null && $this->classPrecision($mine, $class) !== true)
+				|| ($mine === null && $slot !== null && $this->classPrecision(
+					$slot->getControlClass(),
+					$class,
+				) !== true)
+			) {
 				$precise = false;
 			}
 		}

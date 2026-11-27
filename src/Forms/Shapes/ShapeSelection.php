@@ -92,11 +92,22 @@ final class ShapeSelection
 	// and the trace's at the body's end.
 	public function local(string $class, string $method, string $variable, int $at, ?FormShape $indexed): ?FormShape
 	{
-		if ($this->traced === null) {
-			return $indexed;
-		}
+		return $this->traced === null
+			? $indexed
+			: $this->atRead($this->traced->local($class, $method, $variable, $at), $indexed);
+	}
 
-		$answer = $this->traced->local($class, $method, $variable, $at);
+	// A local of the statements a file runs at its top level, as local().
+	public function script(string $file, string $variable, int $at, ?FormShape $indexed): ?FormShape
+	{
+		return $this->traced === null ? $indexed : $this->atRead(
+			$this->traced->script($file, $variable, $at),
+			$indexed,
+		);
+	}
+
+	private function atRead(LocalAnswer $answer, ?FormShape $indexed): ?FormShape
+	{
 		$this->recorder->replay($answer->getDependencies());
 		$traced = $answer->getShape();
 		$left = $answer->getLeft();

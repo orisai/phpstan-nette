@@ -374,6 +374,29 @@ The allowed directions and the rules pinning them are in the [architecture overv
       2 button sites, both equal (`MButtonGetFormInClickHandler`). Visible: six method parameters typed as the class
       the calls hand them (`HelperParamOwnAdds::addsAlways()` is given an `ApplicationForm`).
 
+    - W4, `ContainerModel` roots — `file:` wired, the rest not: the plain-file arm of `ContainerModel::resolveForRoot()`
+      (`$form['x']` on a variable, the only read the old engine answers for a top-level script: its `getValues()` is
+      phpstan-nette's bare `ArrayHash`) asks `ShapeSelection::script()` for a top-level read
+      (`TracedFormShapes::script()`: the script's statements run as `Composer::invokeScript()` runs a template's,
+      kept per file in the shape store like a method's body) and `ShapeSelection::local()` for a read in a method,
+      which also covers a local the in-file gate of W1 does not track (`MFactoryAddComponentFoldResolves`: the reading
+      method's trace follows the factory and unrolls its loop, `TextInput` where the old engine says `IComponent`;
+      `DeepFactoryMutation`; `Integration` 234–271 the replicator row's `year` the old engine could not read). Fixture:
+      `MScriptFormAtRead` (the container at each read of a script). A body tracing re-entering itself (its typed
+      values ask PHPStan's scope, which reads a local of the same body) is cut and not stored, as `answer()` cuts.
+      A read the trace now answers with a class less precise than the old engine's: a replicator a double's
+      `addDynamic()` override returns is the catalog's Kdyby class on the trace, so its own button is Kdyby's
+      `SubmitButton` (`ReplicatorDecimalStringOffsetResolves::constantOwnChildStillWins`, the "replicator naming"
+      item above); `ShapePrecision` now compares a slot's control class against an indexed value-less component of
+      the same name, which did not catch it (the old answer there is open). Not wired, each left to the next round:
+      `prop:` (`$this->form`, `classPropertyShape()`: the trace has a per-class property object,
+      `FormsTraceHooks::heldInProperties()`, but no answer for "the form the property holds after the binders", which
+      needs every method binding the property traced and joined — the old engine's fold); `fm:` (factory methods of
+      non-component classes) and `vm:` (vendor `createComponent*`): the trace's `computeDirect()` covers a
+      first-party factory of a class that is no container, a vendor one needs a model; `ctor:` (a form whose
+      constructor adds children, `$this['x']` inside it); `mp:` (methods handed the form: covered for calls on
+      `$this` by `handedByCall()`, not for other callers).
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {

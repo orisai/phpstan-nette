@@ -16,6 +16,8 @@ final class BodyPositions implements PathObserver
 
 	private string $file;
 
+	private int $node;
+
 	private int $start;
 
 	private int $end;
@@ -29,9 +31,12 @@ final class BodyPositions implements PathObserver
 	/** @var list<array{string, PathState}> */
 	private array $thrown = [];
 
-	public function __construct(string $file, int $start, int $end)
+	// The body is the function-like starting at the node offset (-1 for a script's synthetic node), its statements
+	// between the two offsets.
+	public function __construct(string $file, int $node, int $start, int $end)
 	{
 		$this->file = $file;
+		$this->node = $node;
 		$this->start = $start;
 		$this->end = $end;
 	}
@@ -47,7 +52,7 @@ final class BodyPositions implements PathObserver
 			$start < $this->start
 			|| $end > $this->end
 			|| $frame->getFile() !== $this->file
-			|| $frame->getNode()->getStartFilePos() !== $this->start
+			|| $frame->getNode()->getStartFilePos() !== $this->node
 		) {
 			return;
 		}
@@ -59,7 +64,7 @@ final class BodyPositions implements PathObserver
 
 	public function left(Frame $frame, PathState $state, bool $returning): void
 	{
-		if ($frame->getFile() !== $this->file || $frame->getNode()->getStartFilePos() !== $this->start) {
+		if ($frame->getFile() !== $this->file || $frame->getNode()->getStartFilePos() !== $this->node) {
 			return;
 		}
 
