@@ -1,0 +1,506 @@
+diff -ruN /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Component/Tracing/TracedComponentChildren.php /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Component/Tracing/TracedComponentChildren.php
+--- /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Component/Tracing/TracedComponentChildren.php	2026-11-27 08:29:22.000000000 +0100
++++ /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Component/Tracing/TracedComponentChildren.php	2026-11-27 09:26:52.935788860 +0100
+@@ -104,6 +104,8 @@
+ 
+ 		$this->resolving[$key] = true;
+ 		try {
++			\OriPhpstan\Nette\Prof\TP::count('tree.answers.computed');
++			\OriPhpstan\Nette\Prof\TP::distinct('tree.answerClasses', $ownerClass);
+ 			$answer = $this->compute($ownerClass, $path);
+ 		} finally {
+ 			unset($this->resolving[$key]);
+diff -ruN /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Forms/Cache/FormShapeCache.php /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Forms/Cache/FormShapeCache.php
+--- /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Forms/Cache/FormShapeCache.php	2026-11-27 08:29:22.000000000 +0100
++++ /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Forms/Cache/FormShapeCache.php	2026-11-27 09:26:52.935788860 +0100
+@@ -201,11 +201,15 @@
+ 	public function rememberValidated(string $key, callable $compute)
+ 	{
+ 		$entryKey = sha1('validated|' . $key);
++		$kind = explode("\0", $key)[1] ?? '?';
++		$kind = preg_replace('/[^a-zA-Z_].*$/', '', $kind);
+ 		$entry = $this->readEntry($entryKey);
+ 		if ($entry !== null) {
++			\OriPhpstan\Nette\Prof\TP::count('store.forms.validated.hit:' . $kind);
+ 			return $entry['v'];
+ 		}
+ 
++		\OriPhpstan\Nette\Prof\TP::count('store.forms.validated.miss:' . $kind);
+ 		[$value, $dependencies] = $compute();
+ 		if ($dependencies !== null) {
+ 			$this->writeEntry($entryKey, $value, $dependencies);
+diff -ruN /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Forms/Tracing/TracedFormShapes.php /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Forms/Tracing/TracedFormShapes.php
+--- /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Forms/Tracing/TracedFormShapes.php	2026-11-27 08:29:22.000000000 +0100
++++ /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Forms/Tracing/TracedFormShapes.php	2026-11-27 09:26:52.925788548 +0100
+@@ -310,6 +310,7 @@
+ 			self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
+ 			function () use ($class, $method): array {
+ 				$this->computed++;
++				\OriPhpstan\Nette\Prof\TP::count('forms.bodyAnswers.computed');
+ 				$cuts = $this->cuts;
+ 				[[$value, $files, $absent], $recorded] = $this->cache->recorder()->capture(
+ 					fn (): array => $class === "\0script" ? $this->computeScript($method) : $this->computeBody(
+@@ -695,12 +696,14 @@
+ 			return new ShapeAnswer(null, [], []);
+ 		}
+ 
++		\OriPhpstan\Nette\Prof\TP::distinct('top:forms.answerAsks', explode("\0", $key)[0]);
+ 		$this->resolving[$key] = true;
+ 		try {
+ 			$answer = $this->cache->rememberValidated(
+ 				self::FORMAT_VERSION . "\0" . $key,
+ 				function () use ($compute): array {
+ 					$this->computed++;
++					\OriPhpstan\Nette\Prof\TP::count('forms.answers.computed');
+ 					$cuts = $this->cuts;
+ 					[[$shape, $files, $absent], $recorded] = $this->cache->recorder()->capture($compute);
+ 					[$answer, $validation] = $this->kept($shape, $files, $absent, $recorded);
+diff -ruN /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Latte/Bridge/PhpFactsCache.php /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Latte/Bridge/PhpFactsCache.php
+--- /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Latte/Bridge/PhpFactsCache.php	2026-11-27 08:29:22.000000000 +0100
++++ /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Latte/Bridge/PhpFactsCache.php	2026-11-27 09:26:52.925788548 +0100
+@@ -169,7 +169,9 @@
+ 		$nodeId = self::NAMESPACE_PREFIX . $className;
+ 		$stored = $this->cache->readContentAddressed(self::ENVELOPE_HASH, $nodeId);
+ 
++		\OriPhpstan\Nette\Prof\TP::count($stored === null ? 'store.latte.facts.absent' : 'store.latte.facts.stored');
+ 		if ($stored !== null && $this->isFresh($stored)) {
++			\OriPhpstan\Nette\Prof\TP::count('store.latte.facts.hit');
+ 			/** @var array<mixed> $factsData */
+ 			$factsData = $stored['facts'];
+ 
+@@ -185,6 +187,7 @@
+ 			$this->valueDependencies->begin();
+ 		}
+ 
++		\OriPhpstan\Nette\Prof\TP::count('store.latte.facts.compute');
+ 		try {
+ 			$facts = $compute();
+ 		} finally {
+diff -ruN /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Prof/SamplerFileRule.php /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Prof/SamplerFileRule.php
+--- /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Prof/SamplerFileRule.php	1970-01-01 01:00:00.000000000 +0100
++++ /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Prof/SamplerFileRule.php	2026-11-27 09:29:21.772086392 +0100
+@@ -0,0 +1,25 @@
++<?php declare(strict_types = 1);
++
++namespace OriPhpstan\Nette\Prof;
++
++/**
++ * @implements \PHPStan\Rules\Rule<\PHPStan\Node\FileNode>
++ */
++final class SamplerFileRule implements \PHPStan\Rules\Rule
++{
++
++	public function getNodeType(): string
++	{
++		return \PHPStan\Node\FileNode::class;
++	}
++
++	public function processNode(\PhpParser\Node $node, \PHPStan\Analyser\Scope $scope): array
++	{
++		if (class_exists('Sampler', false)) {
++			\Sampler::$file = $scope->getFile();
++		}
++
++		return [];
++	}
++
++}
+diff -ruN /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Prof/TP.php /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Prof/TP.php
+--- /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Prof/TP.php	1970-01-01 01:00:00.000000000 +0100
++++ /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Prof/TP.php	2026-11-27 09:27:06.995972379 +0100
+@@ -0,0 +1,223 @@
++<?php declare(strict_types = 1);
++
++namespace OriPhpstan\Nette\Prof;
++
++// Profiling instrumentation of the snapshot (not part of the library). TP=1 enables region timing, TPC=1 also the
++// (costly) memoisation-key counters. Results are dumped as JSON to TP_OUT at shutdown.
++final class TP
++{
++
++	public static ?bool $on = null;
++
++	public static bool $counters = false;
++
++	/** @var list<array{string, int, int}> label, start, child time */
++	private static array $stack = [];
++
++	/** @var array<string, int> */
++	private static array $depth = [];
++
++	/** @var array<string, array{int, int, int}> calls, inclusive, exclusive */
++	private static array $labels = [];
++
++	/** @var array<string, int> */
++	public static array $counts = [];
++
++	/** @var array<string, array<string, int>> */
++	public static array $sets = [];
++
++	/** @var array<string, array<string, true>> */
++	public static array $domainBodies = [];
++
++	/** @var array<string, array{int, int, int, int, string, string}> entries, states, incl ns, excl ns, domain-set, vendor pkg */
++	public static array $bodies = [];
++
++	/** @var list<array{string, int, int}> body key, start, child */
++	private static array $bodyStack = [];
++
++	/** @var list<string> */
++	private static array $traceStack = [];
++
++	private static int $t0 = 0;
++
++	public static function init(): bool
++	{
++		if (self::$on === null) {
++			self::$on = getenv('TP') === '1' || getenv('TPC') === '1';
++			self::$counters = getenv('TPC') === '1';
++			if (self::$on) {
++				self::$t0 = hrtime(true);
++				register_shutdown_function([self::class, 'dump']);
++			}
++		}
++
++		return self::$on;
++	}
++
++	public static function in(string $label): ?TPScope
++	{
++		if (!(self::$on ?? self::init())) {
++			return null;
++		}
++
++		self::$stack[] = [$label, hrtime(true), 0];
++		self::$depth[$label] = (self::$depth[$label] ?? 0) + 1;
++
++		return new TPScope();
++	}
++
++	public static function out(): void
++	{
++		$frame = array_pop(self::$stack);
++		if ($frame === null) {
++			return;
++		}
++
++		[$label, $start, $child] = $frame;
++		$elapsed = hrtime(true) - $start;
++		$entry = self::$labels[$label] ?? [0, 0, 0];
++		$entry[0]++;
++		self::$depth[$label]--;
++		if (self::$depth[$label] === 0) {
++			$entry[1] += $elapsed;
++		}
++
++		$entry[2] += $elapsed - $child;
++		self::$labels[$label] = $entry;
++		$n = count(self::$stack);
++		if ($n > 0) {
++			self::$stack[$n - 1][2] += $elapsed;
++		}
++	}
++
++	public static function count(string $name, int $by = 1): void
++	{
++		if (!(self::$on ?? self::init())) {
++			return;
++		}
++
++		self::$counts[$name] = (self::$counts[$name] ?? 0) + $by;
++	}
++
++	public static function distinct(string $set, string $key): void
++	{
++		if (!(self::$on ?? self::init())) {
++			return;
++		}
++
++		self::$sets[$set][$key] = (self::$sets[$set][$key] ?? 0) + 1;
++	}
++
++	public static function currentTrace(): string
++	{
++		$n = count(self::$traceStack);
++
++		return $n === 0 ? '-' : self::$traceStack[$n - 1];
++	}
++
++	public static function currentBody(): ?string
++	{
++		$n = count(self::$bodyStack);
++
++		return $n === 0 ? null : self::$bodyStack[$n - 1][0];
++	}
++
++	public static function traceIn(string $domain): void
++	{
++		self::$traceStack[] = $domain;
++	}
++
++	public static function traceOut(): void
++	{
++		array_pop(self::$traceStack);
++	}
++
++	public static function bodyIn(string $key): void
++	{
++		self::$bodyStack[] = [$key, hrtime(true), 0];
++	}
++
++	public static function bodyOut(string $domain, int $states, string $pkg): void
++	{
++		$frame = array_pop(self::$bodyStack);
++		if ($frame === null) {
++			return;
++		}
++
++		[$key, $start, $child] = $frame;
++		$elapsed = hrtime(true) - $start;
++		$e = self::$bodies[$key] ?? [0, 0, 0, 0, '', $pkg];
++		$e[0]++;
++		$e[1] += $states;
++		$recursive = false;
++		foreach (self::$bodyStack as [$k]) {
++			if ($k === $key) {
++				$recursive = true;
++
++				break;
++			}
++		}
++
++		if (!$recursive) {
++			$e[2] += $elapsed;
++		}
++
++		$e[3] += $elapsed - $child;
++		self::$bodies[$key] = $e;
++		self::$domainBodies[$domain][$key] = true;
++		$n = count(self::$bodyStack);
++		if ($n > 0) {
++			self::$bodyStack[$n - 1][2] += $elapsed;
++		}
++	}
++
++	public static function dump(): void
++	{
++		$out = getenv('TP_OUT');
++		if ($out === false || $out === '') {
++			return;
++		}
++
++		$pid = getmypid();
++		$sets = [];
++		foreach (self::$sets as $name => $keys) {
++			$sets[$name] = ['distinct' => count($keys), 'total' => array_sum($keys)];
++		}
++
++		$domainBodies = [];
++		foreach (self::$domainBodies as $domain => $keys) {
++			$domainBodies[$domain] = array_keys($keys);
++		}
++
++		file_put_contents($out . '.' . $pid . '.json', json_encode([
++			'wall_ns' => hrtime(true) - self::$t0,
++			'cpu' => getrusage(),
++			'peak' => memory_get_peak_usage(true),
++			'labels' => self::$labels,
++			'counts' => self::$counts,
++			'sets' => $sets,
++			'setsTop' => self::topSets(),
++			'bodies' => self::$bodies,
++			'domainBodies' => $domainBodies,
++		], JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
++	}
++
++	/**
++	 * @return array<string, array<string, int>>
++	 */
++	private static function topSets(): array
++	{
++		$top = [];
++		foreach (self::$sets as $name => $keys) {
++			if (strncmp($name, 'top:', 4) !== 0) {
++				continue;
++			}
++
++			arsort($keys);
++			$top[$name] = array_slice($keys, 0, 300, true);
++		}
++
++		return $top;
++	}
++
++}
+diff -ruN /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Prof/TPScope.php /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Prof/TPScope.php
+--- /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Prof/TPScope.php	1970-01-01 01:00:00.000000000 +0100
++++ /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Prof/TPScope.php	2026-11-27 08:59:10.490652598 +0100
+@@ -0,0 +1,13 @@
++<?php declare(strict_types = 1);
++
++namespace OriPhpstan\Nette\Prof;
++
++final class TPScope
++{
++
++	public function __destruct()
++	{
++		TP::out();
++	}
++
++}
+diff -ruN /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Tracing/Compose/Composer.php /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Tracing/Compose/Composer.php
+--- /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Tracing/Compose/Composer.php	2026-11-27 08:29:22.000000000 +0100
++++ /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Tracing/Compose/Composer.php	2026-11-27 09:26:52.925788548 +0100
+@@ -188,8 +188,28 @@
+ 		$this->boundary = $boundary;
+ 		$this->hooks = $hooks;
+ 		$this->entryClass = $entryClass;
++		if (\OriPhpstan\Nette\Prof\TP::$on ?? \OriPhpstan\Nette\Prof\TP::init()) {
++			$caller = '?';
++			foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 4) as $f) {
++				if (isset($f['class']) && $f['class'] !== self::class) {
++					$caller = substr(strrchr('\\' . $f['class'], '\\'), 1) . '::' . $f['function'];
++					break;
++				}
++			}
++
++			$map = ['TracedComponentChildren' => 'tree', 'TracedFormShapes' => 'forms', 'RenderContextTracer' => 'latte', 'AttachmentTracer' => 'attach'];
++			$cls = explode('::', $caller)[0];
++			$this->profDomain = $map[$cls] ?? $cls;
++			\OriPhpstan\Nette\Prof\TP::count('traces:' . $this->profDomain);
++			\OriPhpstan\Nette\Prof\TP::count('tracesBy:' . $caller);
++			\OriPhpstan\Nette\Prof\TP::distinct('traceSubjects:' . $this->profDomain, $entryClass->getName());
++			\OriPhpstan\Nette\Prof\TP::distinct('traceSubjectsAll', $entryClass->getName());
++			\OriPhpstan\Nette\Prof\TP::distinct('top:traceSubjectRepeats', $this->profDomain . ' ' . $entryClass->getName());
++		}
+ 	}
+ 
++	public string $profDomain = '?';
++
+ 	public function observe(?PathObserver $observer): void
+ 	{
+ 		$this->observer = $observer;
+@@ -2398,6 +2418,86 @@
+ 	 */
+ 	private function body(Frame $frame, string $key, bool $vendor, array $states): Flow
+ 	{
++		if (!(\OriPhpstan\Nette\Prof\TP::$on ?? \OriPhpstan\Nette\Prof\TP::init())) {
++			return $this->bodyRun($frame, $key, $vendor, $states);
++		}
++
++		$root = $this->stack === [];
++		$__tp = $root ? \OriPhpstan\Nette\Prof\TP::in('trace:' . $this->profDomain . '|root') : null;
++		if ($root) {
++			\OriPhpstan\Nette\Prof\TP::traceIn($this->profDomain);
++		}
++
++		$file = str_replace('/composer/../', '/', $frame->getFile());
++		$label = $file . ':' . $frame->getNode()->getStartLine() . ' ' . $frame->getMethodName();
++		$pkg = 'first-party';
++		if ($vendor) {
++			$pkg = preg_match('#/vendor/([^/]+/[^/]+)/#', $file, $m) === 1 ? $m[1] : 'vendor?';
++		}
++
++		if (\OriPhpstan\Nette\Prof\TP::$counters) {
++			$activation = $frame->activation();
++			$entry = $this->entryClass->getName();
++			$k1 = $label . '|' . $entry . '|' . ($frame->isForeign() ? 'f' : 'o');
++			$bound = [];
++			$full = [];
++			$novars = [];
++			foreach ($states as $state) {
++				$bound[] = $state->locals($activation);
++				try {
++					$dom = serialize($state->getDomain());
++				} catch (\Throwable $e) {
++					$dom = 'unser:' . spl_object_id($state->getDomain());
++				}
++
++				$full[] = $state->varsKey() . "\0" . $state->localsKey($activation) . "\0" . md5($dom);
++				$novars[] = $state->localsKey($activation) . "\0" . md5($dom);
++			}
++
++			$k2 = $k1 . '|' . md5(serialize($bound));
++			sort($full);
++			$k3 = $k2 . '|' . md5(implode("\1", $full));
++			sort($novars);
++			$k4 = $k2 . '|' . md5(implode("\1", array_unique($novars)));
++			\OriPhpstan\Nette\Prof\TP::distinct('memo:k4novars:' . $this->profDomain, $k4);
++			\OriPhpstan\Nette\Prof\TP::distinct('memo:k4novars:all', $k4);
++			foreach ($states as $one) {
++				try {
++					$od = md5(serialize($one->getDomain()));
++				} catch (\Throwable $e) {
++					$od = 'unser';
++				}
++
++				\OriPhpstan\Nette\Prof\TP::distinct('memo:perState:' . $this->profDomain, $k2 . '|' . md5($one->localsKey($activation)) . $od);
++				\OriPhpstan\Nette\Prof\TP::distinct('memo:perStateVars:' . $this->profDomain, $k2 . '|' . md5($one->varsKey() . $one->localsKey($activation)) . $od);
++			}
++			$d = $this->profDomain;
++			\OriPhpstan\Nette\Prof\TP::distinct('memo:k0:' . $d, $label);
++			\OriPhpstan\Nette\Prof\TP::distinct('memo:k1:' . $d, $k1);
++			\OriPhpstan\Nette\Prof\TP::distinct('memo:k2:' . $d, $k2);
++			\OriPhpstan\Nette\Prof\TP::distinct('memo:k3:' . $d, $k3);
++			\OriPhpstan\Nette\Prof\TP::distinct('memo:k0:all', $label);
++			\OriPhpstan\Nette\Prof\TP::distinct('memo:k1x:all', $label . '|' . $entry . '|' . ($frame->isForeign() ? 'f' : 'o'));
++			\OriPhpstan\Nette\Prof\TP::distinct('memo:k3x:all', $k3);
++			\OriPhpstan\Nette\Prof\TP::count('statesEntering:' . $d, count($states));
++		}
++
++		\OriPhpstan\Nette\Prof\TP::bodyIn($label);
++		try {
++			return $this->bodyRun($frame, $key, $vendor, $states);
++		} finally {
++			\OriPhpstan\Nette\Prof\TP::bodyOut($this->profDomain, count($states), $pkg);
++			if ($root) {
++				\OriPhpstan\Nette\Prof\TP::traceOut();
++			}
++		}
++	}
++
++	/**
++	 * @param list<PathState> $states
++	 */
++	private function bodyRun(Frame $frame, string $key, bool $vendor, array $states): Flow
++	{
+ 		$this->stack[] = $key;
+ 		$this->vendorStack[] = $vendor;
+ 		$this->bodiesEntered += count($states);
+diff -ruN /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Tracing/Compose/PathState.php /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Tracing/Compose/PathState.php
+--- /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Tracing/Compose/PathState.php	2026-11-27 08:29:22.000000000 +0100
++++ /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Tracing/Compose/PathState.php	2026-11-27 09:26:52.925788548 +0100
+@@ -204,6 +204,7 @@
+ 
+ 	public function joinedWith(self $other, string $reason): self
+ 	{
++		$__tp = \OriPhpstan\Nette\Prof\TP::in('core:join|PathState::joinedWith');
+ 		return new self(
+ 			$this->vars,
+ 			$this->domain->joinedWith($other->domain, $reason),
+@@ -215,6 +216,7 @@
+ 	// Two paths of different partitions joined past the bound (PartitionedState::joinedApart()).
+ 	public function joinedApart(self $other, string $reason): self
+ 	{
++		$__tp = \OriPhpstan\Nette\Prof\TP::in('core:join|PathState::joinedApart');
+ 		$domain = $this->domain;
+ 		assert($domain instanceof PartitionedState);
+ 
+diff -ruN /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Tracing/Summary/MethodSummaries.php /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Tracing/Summary/MethodSummaries.php
+--- /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-plain/src/Tracing/Summary/MethodSummaries.php	2026-11-27 08:29:22.000000000 +0100
++++ /tmp/claude-1000/-home-mabar-www-apps-fr-spring/4db941d2-e103-4474-afdf-368fb5947dc2/scratchpad/prof/lib-lean/src/Tracing/Summary/MethodSummaries.php	2026-11-27 09:26:52.925788548 +0100
+@@ -230,7 +230,12 @@
+ 	 */
+ 	public function of($node): MethodSummary
+ 	{
+-		return $this->summaries[spl_object_id($node)] ??= SummaryBuilder::build($node);
++		$id = spl_object_id($node);
++		if (!isset($this->summaries[$id]) && (\OriPhpstan\Nette\Prof\TP::$on ?? \OriPhpstan\Nette\Prof\TP::init())) {
++			\OriPhpstan\Nette\Prof\TP::distinct('summaryBuilds', get_class($node) . ':' . $node->getStartLine() . ':' . $node->getAttribute('startFilePos') . ':' . $node->getEndLine() . ':' . (property_exists($node, 'name') && $node->name !== null ? (string) $node->name : ''));
++		}
++
++		return $this->summaries[$id] ??= SummaryBuilder::build($node);
+ 	}
+ 
+ 	// What a collector collects from a body, collected once per body.
