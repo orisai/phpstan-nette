@@ -2198,7 +2198,7 @@ final class Composer
 	// handed to it by key; returned anywhere else, its items are out of sight.
 
 	/**
-	 * @param array{array<string, true>, array<string, array<string, true>>} $items
+	 * @param array{array<string, true>, array<array-key, array<string, true>>} $items
 	 */
 	private function returnedItems(
 		array $items,

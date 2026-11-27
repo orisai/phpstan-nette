@@ -80,7 +80,7 @@ final class ArrayLocals
 
 	public static function itemKey(string $local, string $name): string
 	{
-		return (string) substr($local, strlen(self::PREFIX . $name . "\0"));
+		return substr($local, strlen(self::PREFIX . $name . "\0"));
 	}
 
 	/**
@@ -121,7 +121,7 @@ final class ArrayLocals
 	 * The items of an array literal by key, null when one is spread, by reference, under a key that is no literal or
 	 * itself an array literal (whose items Values does not keep).
 	 *
-	 * @return array<string, Expr>|null
+	 * @return array<array-key, Expr>|null
 	 */
 	public static function literal(Expr $array): ?array
 	{
@@ -159,7 +159,7 @@ final class ArrayLocals
 	/**
 	 * The locals a destructuring assigns by key, null when one is no plain local, by reference or nested.
 	 *
-	 * @return array<string, string>|null
+	 * @return array<array-key, string>|null
 	 */
 	public static function targets(Expr $target): ?array
 	{
@@ -355,7 +355,7 @@ final class ArrayLocals
 			return false;
 		}
 
-		if ($outer instanceof Node\ArrayItem || $outer instanceof Expr\ArrayItem) {
+		if ($outer instanceof Node\ArrayItem) {
 			return !$outer->byRef && !($ancestors[$at - 2] ?? null) instanceof List_;
 		}
 
