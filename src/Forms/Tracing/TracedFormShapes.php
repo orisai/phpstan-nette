@@ -128,6 +128,8 @@ final class TracedFormShapes implements FormShapes
 
 	private int $cuts = 0;
 
+	private int $computed = 0;
+
 	/** @var array<string, list<string>> */
 	private array $absentNamed = [];
 
@@ -190,6 +192,11 @@ final class TracedFormShapes implements FormShapes
 		);
 	}
 
+	public function computedAnswers(): int
+	{
+		return $this->computed;
+	}
+
 	public function handlerFactories(string $class, string $method): ?array
 	{
 		return ($this->factories[$class . "\0" . $method] ??= [$this->computeFactories($class, $method)])[0];
@@ -250,6 +257,7 @@ final class TracedFormShapes implements FormShapes
 			$answer = $this->cache->rememberValidated(
 				self::FORMAT_VERSION . "\0" . $key,
 				function () use ($compute): array {
+					$this->computed++;
 					$cuts = $this->cuts;
 					[[$shape, $files, $absent], $recorded] = $this->cache->recorder()->capture($compute);
 					[$answer, $validation] = $this->kept($shape, $files, $absent, $recorded);

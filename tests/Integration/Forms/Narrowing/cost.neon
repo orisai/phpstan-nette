@@ -28,5 +28,6 @@ services:
 		class: Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\TracedAskCountRule
 		arguments:
 			counting: @countingTracedShapes
+			traced: @orisai.nette.forms.tracedShapes
 		tags:
 			- phpstan.rules.rule

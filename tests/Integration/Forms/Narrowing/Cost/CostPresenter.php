@@ -60,6 +60,12 @@ final class CostPresenter extends Presenter
 		$this['edit']['address']['city']->getValue();
 		$this['search']['term']->getValue();
 		$this['made']['made']->getValue();
+		$this['owned']['form']['one']->getValue();
+	}
+
+	protected function createComponentOwned(): CostOwner
+	{
+		return new CostOwnerOne('owned');
 	}
 
 }
