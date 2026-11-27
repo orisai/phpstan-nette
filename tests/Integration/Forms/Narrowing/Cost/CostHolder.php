@@ -2,9 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost;
 
+use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 
-final class CostHolder
+final class CostHolder extends Control
 {
 
 	private Form $form;
@@ -15,17 +16,23 @@ final class CostHolder
 		$this->form->addText('held');
 	}
 
-	public function read(): string
+	public function render(): void
+	{
+		echo $this->read() . $this->readAgain();
+		$this->readBuilt();
+	}
+
+	private function read(): string
 	{
 		return $this->form['held']->getValue() . $this->form->getValues()->held;
 	}
 
-	public function readAgain(): string
+	private function readAgain(): string
 	{
 		return $this->form->getValues()->held;
 	}
 
-	public function readBuilt(): void
+	private function readBuilt(): void
 	{
 		$form = $this->build();
 		$form['built']->setRequired();
