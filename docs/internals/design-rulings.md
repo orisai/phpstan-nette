@@ -799,7 +799,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   Landed with the replicator row rule below (2026-11-27): the finding it would have added is false at runtime and
   does not arise any more.
 
-## Tags and bodies, coordinator's defaults of 2026-11-27 (owner to confirm)
+## Tags and bodies, receivers, outside names: coordinator's defaults of 2026-11-27 (owner to confirm)
 
 - **A `@form-adds` tag names the class, the body runs** (coordinator's default, owner to confirm): a first-party method
   tagged `@form-adds` is traced through its body, one tag or several; the child the body adds under the value of a
@@ -814,6 +814,17 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   trace's maybe-names), so the body's `setNullable()` reaches the types at the deletion.
 - **`isset($replicator['anything'])` stays unjudged** (coordinator's default): a name a replicator's own children lack
   is a row (the owner's ruling below), so its `isset()` is neither always true nor always false.
+
+- **A bare receiver is read by its class** (coordinator's default, owner to confirm): `$owner['form']` where
+  `$owner` is not `$this` (a parameter, a property, a call's result) and PHPStan types it as one component-holder class
+  that is no form is that class's answer for the component: an abstract class the join over its known concrete
+  subclasses (open for its abstract methods), a non-final concrete class its own answer, as `$this['form']` in that
+  class is (no join over subclasses a caller may hand). The class a read on `$this` never gives another object's
+  component (`ComponentAccessTypeResolver`).
+- **A component that is no form has its class on the trace** (coordinator's default, owner to confirm): the trace's
+  answer for `$this['control']` is the class the code creating it creates (a `new`, an interface factory's declared
+  `create()`, else the factory's one declared component-holder class), open for `UNFOLLOWED_CALL` (it does not
+  enumerate a control's children); a read below it is the answer of that class.
 
 ## Owner's rulings of 2026-11-27, fourth round
 

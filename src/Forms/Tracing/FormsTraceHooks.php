@@ -6,6 +6,7 @@ use Kdyby\Replicator\Container as KdybyReplicatorContainer;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\ChoiceControl;
+use Nette\Forms\Controls\CsrfProtection;
 use Nette\Forms\Controls\MultiChoiceControl;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
@@ -964,6 +965,10 @@ final class FormsTraceHooks implements TraceHooks
 				? ($call->getArgs()[2]->value ?? null)
 				: null;
 			$record = FieldRecord::created($factory, $items, $frame->getLexicalClass()->getName());
+			if ($reflection !== null && $reflection->is(CsrfProtection::class)) {
+				$record = $record->withOmitted(Certainty::HAPPENS);
+			}
+
 			$tagged = $this->taggedClass($call, $frame);
 			if ($tagged !== null && !is_a($class, $tagged, true)) {
 				$record = $record->withTaggedClass($tagged);

@@ -809,6 +809,42 @@ first, a cold and a warm run on a generated application. Its items and their sta
       so the selected answer stays `string` until the deletion (an oracle site, below). `TracedFormShapes::FORMAT_VERSION`
       17.
 
+    - N2, T4 and W6 — done. T4 (`$this['viaFactory']['form']`, a component created by an interface factory or of
+      unknown origin): the trace answers a component that is no form with its class, open for `UNFOLLOWED_CALL` (it
+      does not enumerate a control's children; `FormShape::empty(class)`, as the old engine's empty shape of a
+      control, which is open there too): the class the trace allocated at the path (a `new`, the class an interface
+      factory's `create()` declares), else the one component-holder class that is no form the factory declares
+      (`TracedFormShapes::declaredComponentClass()`, a property never assigned). The read of the form below it then
+      hops through `classComponentShape()` of that class, as before, so no new trace key is asked
+      (`TracedShapeCostTest` unchanged but for one ask fewer on the second run: the answer for `CostPresenter::owned`
+      is stored now, it was null and asked again). A path the trace is asked for directly (`shapeOf(owner, 'a-b')`)
+      takes, below an intermediate component that is no form, the per-class answer of that component's class
+      (`compute(class, rest of the path)`). Checked with both old arms switched off (TRACEDONLY and
+      `vendorCreateComponentShape()` returning null): `MAbstractOwnerReadThroughConcrete:97`–`100` equal to the
+      selected answers. W6 (bare receivers): a variable typed as a component class was already read through
+      `classComponentShape()` of its class (the selection); added: any other receiver typed as one component-holder
+      class that is no form — a property (`$this->held['form']`), a call's result (`$presenter->contract()['form']`) —
+      (`ContainerModel::receiverClassWalk()`); and `ComponentAccessTypeResolver` answers `$this` reads only: before, a
+      read on any other object (`$form['first']` of a helper's parameter, `HelperParamTwoForms:44` with the trace off)
+      was typed with the enclosing class's component of that name (`ApplicationForm` there, now phpstan-nette's
+      `IComponent`; with the trace on unchanged, `TextInput`). The receiver's class is PHPStan's type; an abstract class
+      is the join over its known concrete subclasses (the abstract-owner rule, open for its abstract methods), a
+      non-final concrete class is its own answer, as `$this['form']` in that class (the rule `$this` reads have; no new
+      subclass join, no new cost). Parity: `ReceiverFormParityRule` (`holder$`, `path$`, `receiver$` sites); the 13
+      "new-none, old empty" builder sites of controls are equal now; no new site has the trace less precise or
+      contradicting (parity 1,059 equal, 384 traced, 82 kept, 20 contradicting). Fixture in the consumer's shapes:
+      `MBareOwnerReceivers` (a factory service in a private property of an abstract base with a hook, two concrete
+      subclasses, an interface factory creating the control a presenter's factory declares as the base,
+      `$this['contract']['form']['ico']`, a reader class handed the control as a parameter, holding it in a property,
+      reading it from a presenter's method, a concrete subclass reading another instance's form). Found on the way
+      and fixed: the trace kept `Form::addProtection()`'s `_token_` in `getValues()` (`CsrfProtection`'s constructor
+      omits it; the model of the factory did not), so a traced form adding the protection was less precise than the
+      old engine on every read of its values (no fixture read the values of a protected form). Visible: reads through
+      a property or a call's result typed as a control are typed and judged (`$presenter->contract()['form']['ico']`
+      was `IComponent`); a read on another object is no longer typed with the enclosing class's component;
+      `MBareOwnerReceivers`'s five certain "does not exist" entered `CertainMissingComponentGuardTest` (true at
+      runtime: the final classes' forms lack the name).
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {

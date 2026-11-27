@@ -3,11 +3,6 @@
 // phpcs:ignoreFile
 
 return array (
-  'Unit/Forms/Component/Fixtures/DumpType/ClassFactoryServiceOneHop.php:40:builder:createComponentInner' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/CmFormLevelShapeCarries.php:33:local$form:render' => 
   array (
     0 => 'traced does not know: no shape',
@@ -17,11 +12,6 @@ return array (
   array (
     0 => 'traced does not know: no shape',
     1 => 'new-none',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/CrossControlNestedFormFieldResolves.php:41:builder:createComponentChild' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:23:builder:createComponentB' => 
   array (
@@ -58,21 +48,6 @@ return array (
     0 => 'traced does not know: no shape',
     1 => 'new-none',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MEventCallbackFormParamResolves.php:31:builder:createComponentChild' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MEventFormReceiverClosureResolves.php:28:builder:createComponentChild' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MEventLocalVarFormReceiverResolves.php:35:builder:createComponentChild' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:116:builder:createComponentFromProperty' => 
   array (
     0 => 'old wrong: a handler read off a property may add a component later: the trace opens the form, the old engine closes it and claims the name absent',
@@ -82,16 +57,6 @@ return array (
   array (
     0 => 'traced does not know: a child added from outside the builder or through code the trace does not read',
     1 => 'open-old:callback_timing ; name-old-only:viaButton',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:44:builder:createComponentExtCtrl' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationUnreadableOpens.php:33:builder:createComponentAliasingCtrl' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:67:builder:createComponentForm' => 
   array (
@@ -117,11 +82,6 @@ return array (
   array (
     0 => 'traced does not know: a name held in a local',
     1 => 'open-new:dynamic_name ; name-old-only:typed',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MNestedCreateComponentResolves.php:28:builder:createComponentChild' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:51:class#0:process' => 
   array (
@@ -157,11 +117,6 @@ return array (
   array (
     0 => 'traced does not know: no shape',
     1 => 'new-none',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/MPropertyFetchReturnResolves.php:28:builder:createComponentChild' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
   ),
   'Unit/Forms/Component/Fixtures/DumpType/MRowFactoryOwnerMethods.php:27:local$other:createComponentForm' => 
   array (
@@ -258,30 +213,10 @@ return array (
     0 => 'old wrong: a subclass overrides a hook the abstract builder calls and adds no `footer` there (MAbstractHookOverrideFollowedDeeper::buildFooter()): the trace joins the concrete subclasses, the old engine claims the base\'s add certain',
     1 => 'name-new-only:agree ; name-new-only:note ; name-new-only:typeField ; footer:presence:happens->maybe',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:48:builder:createComponentSub' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:74:builder:createComponentInner' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/UndecidableStaysIComponent.php:34:handler#0:fill' => 
   array (
     0 => 'traced more precise: the trace follows what the old engine opens for',
     1 => 'class:Form->',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/VNestedCreateComponentResolves.php:14:builder:createComponentChild' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
-  ),
-  'Unit/Forms/Component/Fixtures/DumpType/VPropertyFetchReturnResolves.php:14:builder:createComponentChild' => 
-  array (
-    0 => 'both open, for another reason: no form the old engine knows a child of',
-    1 => 'new-none, old empty',
   ),
   'Unit/Forms/Inference/Fixtures/DynamicForm.php:228:local$form:processBuilt' => 
   array (

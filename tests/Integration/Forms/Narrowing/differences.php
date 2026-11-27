@@ -28,6 +28,11 @@ return array (
     0 => 'narrower: an alias of the form',
     1 => '- Dumped type: Nette\\Utils\\ArrayHash{a: string, ...<mixed>} ; + Dumped type: Nette\\Utils\\ArrayHash{a: string, b: string}',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MBareOwnerReceivers.php:105' => 
+  array (
+    0 => 'narrower: an abstract class holds what one of its concrete subclasses holds',
+    1 => '- Dumped type: array{title: string, ...<string, mixed>} ; + Dumped type: array{title: string, note?: string, ico?: int|string|null, ...<string, mixed>}',
+  ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MByRefClosureEscapesStaysOpen.php:32' => 
   array (
     0 => 'narrower: a closure capturing the form by reference',
@@ -541,7 +546,7 @@ return array (
   'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:44' => 
   array (
     0 => 'proven by the trace: a private method handed two forms by its calls on $this reads a name only one of them holds',
-    1 => '- Call to an undefined method ~Doubles\\Forms\\Form\\ApplicationForm::getValue(). ; + Form component \'first\' may not exist.',
+    1 => '- Call to an undefined method Nette\\ComponentModel\\IComponent::getValue(). ; + Form component \'first\' may not exist.',
   ),
   'finding Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:52' => 
   array (
@@ -667,6 +672,11 @@ return array (
   array (
     0 => 'narrower: an alias of the form',
     1 => 'Nette\\Utils\\ArrayHash{a: string, ...<mixed>} -> Nette\\Utils\\ArrayHash{a: string, b: string}',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MBareOwnerReceivers.php:105:getvalues:2437-2470' => 
+  array (
+    0 => 'narrower: an abstract class holds what one of its concrete subclasses holds',
+    1 => 'array{title: string, ...<string, mixed>} -> array{title: string, note?: string, ico?: int|string|null, ...<string, mixed>}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MByRefClosureEscapesStaysOpen.php:32:getvalues:664-689' => 
   array (
@@ -1291,7 +1301,7 @@ return array (
   'read Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:44:offset:1389-1402' => 
   array (
     0 => 'narrower: a private method is handed the forms its calls on $this hand it',
-    1 => '~Doubles\\Forms\\Form\\ApplicationForm -> TextInput',
+    1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
   ),
   'read Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:52:offset:1550-1563' => 
   array (

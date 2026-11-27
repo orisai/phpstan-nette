@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Component;
 
 use Nette\Application\UI\Component as UiComponent;
 use Nette\ComponentModel\IComponent;
+use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container as NetteContainer;
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form as NetteForm;
@@ -535,11 +536,37 @@ final class ContainerModel
 
 		if ($root instanceof PropertyFetch) {
 			$shape = $this->propertyRootShape($root, $scope);
-
-			return $shape === null ? null : $this->walk($shape, array_merge([''], $chain), $scope);
+			if ($shape !== null) {
+				return $this->walk($shape, array_merge([''], $chain), $scope);
+			}
 		}
 
-		return $root instanceof Variable ? $this->resolveForRoot($root, $chain, $scope, false) : null;
+		return $root instanceof Variable
+			? $this->resolveForRoot($root, $chain, $scope, false)
+			: $this->receiverClassWalk($root, $chain, $scope);
+	}
+
+	// A component of a receiver no local names (a property, a call's result) typed as one component holder class that is
+	// no form: the class's answer for the component, as for `$this` in that class.
+
+	/**
+	 * @param list<string> $chain
+	 */
+	private function receiverClassWalk(Expr $root, array $chain, Scope $scope): ?Type
+	{
+		$classes = $scope->getType($root)->getObjectClassReflections();
+		if (
+			count($classes) !== 1
+			|| !$classes[0]->is(IContainer::class)
+			|| $classes[0]->is(NetteContainer::class)
+			|| !ComponentPath::isValidSegment($chain[0])
+		) {
+			return null;
+		}
+
+		$shape = $this->classComponentShape($classes[0]->getName(), $chain[0], $scope);
+
+		return $shape === null ? null : $this->walk($shape, $chain, $scope);
 	}
 
 	/**

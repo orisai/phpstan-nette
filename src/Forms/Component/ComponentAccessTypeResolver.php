@@ -11,6 +11,7 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\NodeFinder;
@@ -125,6 +126,11 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 			}
 
 			$var = $expr->var;
+			$root = $var instanceof ArrayDimFetch ? $var->var : $var;
+			if (!$root instanceof Variable || $root->name !== 'this') {
+				return null;
+			}
+
 			if ($var instanceof ArrayDimFetch && $var->dim !== null) {
 				$outer = $scope->getType($var->dim)->getConstantStrings();
 				if (count($outer) !== 1) {
