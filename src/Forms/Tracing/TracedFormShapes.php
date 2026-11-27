@@ -27,6 +27,7 @@ use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
+use OriPhpstan\Nette\Tracing\Compose\ExpressionTypes;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
@@ -148,6 +149,8 @@ final class TracedFormShapes implements FormShapes
 
 	private SubclassUniverse $subclasses;
 
+	private ?ExpressionTypes $types;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -161,9 +164,11 @@ final class TracedFormShapes implements FormShapes
 		RegistrationIndex $index,
 		SubclassUniverse $subclasses,
 		array $firstPartyPaths,
-		array $earlyTerminatingMethodCalls = []
+		array $earlyTerminatingMethodCalls = [],
+		?ExpressionTypes $types = null
 	)
 	{
+		$this->types = $types;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
 		$this->catalog = $catalog;
@@ -174,6 +179,19 @@ final class TracedFormShapes implements FormShapes
 		$this->calls = new CallResolver();
 		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->nette = new NetteModel($earlyTerminatingMethodCalls);
+	}
+
+	private function hooks(?string $probedMethod = null, int $probedIndex = 0): FormsTraceHooks
+	{
+		return new FormsTraceHooks(
+			$this->reflectionProvider,
+			$this->nette,
+			$this->catalog,
+			$probedMethod,
+			$probedIndex,
+			$this->types,
+			$this->boundary,
+		);
 	}
 
 	public function shapeOf(string $ownerClass, string $path): ShapeAnswer
@@ -622,7 +640,7 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function probe(ClassReflection $class, ReflectionMethod $root, string $method, int $index): array
 	{
-		$hooks = new FormsTraceHooks($this->reflectionProvider, $this->nette, $this->catalog, $method, $index);
+		$hooks = $this->hooks($method, $index);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -726,7 +744,7 @@ final class TracedFormShapes implements FormShapes
 		// does not run the factory again.
 		$seed = $built === null ? null : $this->trace($class, [$built]);
 
-		$hooks = new FormsTraceHooks($this->reflectionProvider, $this->nette, $this->catalog);
+		$hooks = $this->hooks();
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -1157,7 +1175,7 @@ final class TracedFormShapes implements FormShapes
 			return $this->traces[$key] === false ? null : $this->traces[$key];
 		}
 
-		$hooks = new FormsTraceHooks($this->reflectionProvider, $this->nette, $this->catalog);
+		$hooks = $this->hooks();
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -1503,7 +1521,7 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$rowId = ValueId::allocation($rowClass, $file, $expr === null ? 0 : $expr->getStartFilePos());
-		$rowHooks = new FormsTraceHooks($this->reflectionProvider, $this->nette, $this->catalog);
+		$rowHooks = $this->hooks();
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,

@@ -62,8 +62,8 @@ final class FormShapeParityTest extends BaseTestCase
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 4,
-		ShapePrecision::EQUAL => 240,
-		ShapePrecision::INDEXED => 41,
+		ShapePrecision::EQUAL => 241,
+		ShapePrecision::INDEXED => 40,
 		ShapePrecision::TRACED => 140,
 	];
 
@@ -72,7 +72,6 @@ final class FormShapeParityTest extends BaseTestCase
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:20:builder:createComponentForm' => [self::OLD_WRONG, 'setRequired() inside a condition requires nothing unconditionally (FormValuesParityTest::testTheModifiersTheFormsDomainModels)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:114:builder:createComponentForm' => [self::BOTH_OPEN, 'the form may be an object the trace does not know (a foreach value): its fields are possibly present and a call on it opens the form'],
-		'Unit/Forms/Component/Fixtures/DumpType/MFormSetDefaultsReadBackAsWritten.php:18:builder:createComponentDefaults' => [self::TRACED_LESS_PRECISE, 'a written value that is no literal is typed as anything a text control accepts (no scope)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:70:builder:createComponentDisablingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee disabling the control, but an omission is taken from the trace only where both agree'],
 		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:15:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims'],
 		'Unit/Forms/Component/Fixtures/DumpType/RemoveUnknownNameOpensShape.php:34:builder:createComponentForm' => [self::TRACED_MORE_PRECISE, 'a removal under a dynamic name makes each child possibly absent, less certain than the old engine\'s open shape claims'],
@@ -84,7 +83,7 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:40:builder:createComponentWritten' => [self::TRACED_UNKNOWN, 'a local a function writes through a by-reference argument (settype()) has no literal name for the trace; the old engine reads the scope'],
 		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:42:handler#0:joined' => [self::OLD_WRONG, 'a method handed different forms by its calls on $this may miss a name one of them lacks; the old engine claims every name of every call'],
 		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:47:handler#0:exposed' => [self::OLD_WRONG, 'a method that is not private may be called by other classes with forms the trace does not read; the old engine closes the form its class\'s calls hand it'],
-		'Unit/Forms/Inference/Fixtures/Rule/HelperParamDefaults.php:16:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'a written value that is no literal is typed as anything a text control accepts (no scope)'],
+		'Unit/Forms/Inference/Fixtures/Rule/HelperParamDefaults.php:16:builder:createComponentForm' => [self::OLD_WRONG, 'the builder calls loadDefaultValues(), which writes the int property into the text control: it reads back as written (`int|string`) until a submission replaces it; the old engine does not follow the write and gives `string`'],
 		'Unit/Forms/Component/Fixtures/DumpType/DivergentCallsitesStayIComponent.php:23:builder:createComponentB' => [self::OLD_WRONG, 'the builder hands its container `y` to fill(), which reads `p`, a name `y` never holds: the read throws on every path, so creating the component always fails and the trace has no form, where the old engine gives the shape as if the builder returned'],
 		'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => [self::BOTH_OPEN, 'a replicator\'s own children, open on both for different reasons (the row, traced with its owner, is equal)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:52:builder:createComponentRemovingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee removing the control: certainly absent, where the old engine keeps it possibly present; a name the indexed shape may hold is never given up'],

@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Support\BootstrapFilesLoader;
 use OriPhpstan\Nette\Support\PhpstanConfigSalt;
+use OriPhpstan\Nette\Tracing\Compose\ExpressionTypes;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use PhpParser\Modifiers;
 use PhpParser\Node;
@@ -72,7 +73,7 @@ use const SORT_STRING;
 // depends on, the rest of the file (but the other bodies) and the values extensions declared through
 // DependencyTracker stay the same. A description is turned back into a type, so a trace reading a kept entry and one
 // computing it agree.
-final class ScopeValueTyper
+final class ScopeValueTyper implements ExpressionTypes
 {
 
 	private const FORMAT_VERSION = 2;
