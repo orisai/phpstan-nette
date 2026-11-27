@@ -38,6 +38,19 @@ final class CountingFormShapes implements FormShapes
 		return $this->traced->handlerParam($class, $method, $index);
 	}
 
+	public function property(string $class, string $property): ShapeAnswer
+	{
+		$key = $class . '::$' . $property;
+		$this->asked[$key] = ($this->asked[$key] ?? 0) + 1;
+
+		return $this->traced->property($class, $property);
+	}
+
+	public function factoryMethod(string $class, string $method): ShapeAnswer
+	{
+		return $this->traced->factoryMethod($class, $method);
+	}
+
 	public function buttonForm(string $class, string $method): ShapeAnswer
 	{
 		return $this->traced->buttonForm($class, $method);

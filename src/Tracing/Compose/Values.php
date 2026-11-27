@@ -147,10 +147,14 @@ final class Values
 				$array = $array->var;
 			}
 
-			return ($array instanceof PropertyFetch || $array instanceof NullsafePropertyFetch)
+			// An offset of an object a property holds is what the object answers for it (a container's child), an item of
+			// an array a property holds is what the property was written.
+			$value = $hooks->value($expr, $frame, $state, $assignedTo);
+
+			return $value === [] && ($array instanceof PropertyFetch || $array instanceof NullsafePropertyFetch)
 				&& $array->name instanceof Identifier
-				? self::field($array, $frame, $state, $hooks) + $hooks->value($expr, $frame, $state, $assignedTo)
-				: $hooks->value($expr, $frame, $state, $assignedTo);
+				? self::field($array, $frame, $state, $hooks)
+				: $value;
 		}
 
 		return $hooks->value($expr, $frame, $state, $assignedTo);

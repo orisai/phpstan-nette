@@ -27,3 +27,18 @@ services:
 			reflectionProvider: @reflectionProvider
 		tags:
 			- phpstan.rules.rule
+	-
+		class: Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Parity\RootFormParityRule
+		arguments:
+			old: @indexShapeResolver
+			traced: @orisai.nette.forms.tracedShapes
+			reflectionProvider: @reflectionProvider
+		tags:
+			- phpstan.rules.rule
+	-
+		class: Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Parity\OwnChildParityRule
+		arguments:
+			traced: @orisai.nette.forms.tracedShapes
+			reflectionProvider: @reflectionProvider
+		tags:
+			- phpstan.rules.rule

@@ -170,6 +170,11 @@ final class FormsTraceHooks implements TraceHooks
 		$this->literals = new LiteralTypes($reflectionProvider);
 	}
 
+	public function keepProperty(string $name): void
+	{
+		$this->tree->keepProperty($name);
+	}
+
 	// The row factory of a replicator added under the name to the parent, or of the replicator object created with it,
 	// with the class it is written in, its file and the traced object's class.
 
@@ -286,11 +291,25 @@ final class FormsTraceHooks implements TraceHooks
 	// A container read from a property of the traced object the trace saw no write to (assigned by a constructor, an
 	// injection or code the trace does not read) is one object of the property's declared class, created where the
 	// trace does not read: the same in every method of the class, holding what the code the trace reads adds to it and
-	// open for the rest.
+	// open for the rest. A property the statement assigns holds what is assigned to it from there on.
 	private function heldInProperties(Node $node, Frame $frame, PathState $state): PathState
 	{
 		if ($frame->isForeign() || $frame->isFree()) {
 			return $state;
+		}
+
+		if (
+			$node instanceof Expression
+			&& $node->expr instanceof Assign
+			&& $node->expr->var instanceof PropertyFetch
+			&& $node->expr->var->var instanceof Variable
+			&& $node->expr->var->var->name === 'this'
+			&& $node->expr->var->name instanceof Identifier
+		) {
+			$assigned = Values::of($node->expr->expr, $frame, $state, $this);
+			if ($assigned !== []) {
+				$state = $state->withField(ValueId::ENTRY, $node->expr->var->name->toString(), $assigned);
+			}
 		}
 
 		$domain = $state->getDomain();

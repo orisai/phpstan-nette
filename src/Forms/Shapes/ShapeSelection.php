@@ -67,6 +67,26 @@ final class ShapeSelection
 		return self::closed($answer->getShape()) ? $answer->getShape() : null;
 	}
 
+	// The form a first-party method returns where code calls it directly (`$form = $builder->createForm()`).
+	public function factory(string $class, string $method, ?FormShape $indexed): ?FormShape
+	{
+		return $this->traced === null ? $indexed : $this->select(
+			$this->traced->factoryMethod($class, $method),
+			$indexed,
+		);
+	}
+
+	// The form a container class holds once its constructor returns (`$this['x']` of a form whose constructor adds `x`).
+	public function own(string $class, ?FormShape $indexed): ?FormShape
+	{
+		return $this->traced === null ? $indexed : $this->select($this->traced->shapeOf($class, ''), $indexed);
+	}
+
+	public function property(string $class, string $property, ?FormShape $indexed): ?FormShape
+	{
+		return $this->traced === null ? $indexed : $this->select($this->traced->property($class, $property), $indexed);
+	}
+
 	public function handler(string $class, string $method, int $index, ?FormShape $indexed): ?FormShape
 	{
 		if ($this->traced === null) {

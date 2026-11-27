@@ -80,6 +80,9 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	/**
 	 * @param list<ContainerFactories> $factories
 	 */
+	/** @var array<string, true> */
+	private array $keptProperties = [];
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		NetteModel $nette,
@@ -93,6 +96,23 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		$this->tree = $tree ?? new ComponentTreeModel($reflectionProvider);
 		$this->declared = new DeclaredClasses($reflectionProvider, $memo);
 		$this->factories = $factories;
+	}
+
+	// A property of the traced object whose form is asked: a container assigned to it stays in sight.
+	public function keepProperty(string $name): void
+	{
+		$this->keptProperties[$name] = true;
+	}
+
+	private function keepsProperty(Expr $target, Frame $frame): bool
+	{
+		return $target instanceof PropertyFetch
+			&& !$frame->isForeign()
+			&& !$frame->isFree()
+			&& $target->var instanceof Variable
+			&& $target->var->name === 'this'
+			&& $target->name instanceof Identifier
+			&& isset($this->keptProperties[$target->name->toString()]);
 	}
 
 	// A container stored where the trace does not keep it - in an array, a property of the traced object, a static
@@ -136,6 +156,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 			$kept = $added
 				|| ($target instanceof Variable && is_string($target->name) && $target === $assign->var)
+				|| ($target === $assign->var && $this->keepsProperty($target, $frame))
 				|| (($target instanceof PropertyFetch || $target instanceof NullsafePropertyFetch)
 					&& self::allHolders(Values::of($target->var, $frame, $state, $this)));
 			if (!$kept || $assign->expr instanceof Array_) {

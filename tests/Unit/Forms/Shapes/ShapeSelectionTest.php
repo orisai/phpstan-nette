@@ -55,6 +55,16 @@ final class ShapeSelectionTest extends PHPStanTestCase
 				return new ShapeAnswer(null, [], []);
 			}
 
+			public function property(string $class, string $property): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
+			public function factoryMethod(string $class, string $method): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
 			public function buttonForm(string $class, string $method): ShapeAnswer
 			{
 				return new ShapeAnswer(null, [], []);
@@ -154,6 +164,16 @@ final class ShapeSelectionTest extends PHPStanTestCase
 			}
 
 			public function handlerParam(string $class, string $method, int $index): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
+			public function property(string $class, string $property): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
+			public function factoryMethod(string $class, string $method): ShapeAnswer
 			{
 				return new ShapeAnswer(null, [], []);
 			}

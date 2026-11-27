@@ -95,6 +95,17 @@ final class Composer
 		'getclosure',
 	];
 
+	// PHPStan's functions for its own tests, which run nothing.
+	private const ANALYSIS_ONLY_FUNCTIONS = [
+		'phpstan\\dumptype',
+		'phpstan\\dumpnativetype',
+		'phpstan\\dumpphpdoctype',
+		'phpstan\\testing\\asserttype',
+		'phpstan\\testing\\assertnativetype',
+		'phpstan\\testing\\assertsupertype',
+		'phpstan\\testing\\assertvariablecertainty',
+	];
+
 	private const BREAK_PREFIX = 'break:';
 
 	private const CONTINUE_PREFIX = 'continue:';
@@ -2482,6 +2493,9 @@ final class Composer
 		}
 
 		$function = $this->resolveFunction($call);
+		if ($function !== null && in_array(strtolower($function->getName()), self::ANALYSIS_ONLY_FUNCTIONS, true)) {
+			return Flow::of($states);
+		}
 
 		if ($function === null) {
 			return $this->opaque($call, OpaqueCall::UNRESOLVED, null, self::handedBy($call, $frame), $frame, $states);
