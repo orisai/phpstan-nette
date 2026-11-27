@@ -31,9 +31,12 @@ use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\NodeFinder;
+use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Analyser\Scope;
 use PHPStan\Parser\Parser;
+use PHPStan\Reflection\ClassMemberAccessAnswerer;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\NamespaceAnswerer;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ConditionalType;
 use PHPStan\Type\ConditionalTypeForParameter;
@@ -67,7 +70,17 @@ final class HandlerEnds
 
 	public function ofHandler(Expr $handler, Scope $scope): string
 	{
-		$owner = $scope->isInClass() ? $scope->getClassReflection() : null;
+		return $this->ofHandlerIn($handler, $scope->isInClass() ? $scope->getClassReflection() : null, $scope);
+	}
+
+	// A handler written in a body of the class, read where no scope is at hand (the traced form shapes).
+	public function ofHandlerOf(Expr $handler, ?ClassReflection $owner): string
+	{
+		return $this->ofHandlerIn($handler, $owner, new OutOfClassScope());
+	}
+
+	private function ofHandlerIn(Expr $handler, ?ClassReflection $owner, ClassMemberAccessAnswerer $scope): string
+	{
 		$function = $this->handlerFunction($handler, $owner);
 		if ($function === null) {
 			return Certainty::NEVER;
@@ -146,7 +159,12 @@ final class HandlerEnds
 	 * @param array<string, string> $params
 	 * @return array{bool, bool, bool} ends on every path, ends on some path, returns on some path
 	 */
-	private function stmts(array $stmts, ?ClassReflection $owner, array $params, Scope $scope): array
+	private function stmts(
+		array $stmts,
+		?ClassReflection $owner,
+		array $params,
+		ClassMemberAccessAnswerer $scope
+	): array
 	{
 		$some = false;
 		$returned = false;
@@ -167,7 +185,7 @@ final class HandlerEnds
 	 * @param array<string, string> $params
 	 * @return array{bool, bool, bool}
 	 */
-	private function stmt(Stmt $stmt, ?ClassReflection $owner, array $params, Scope $scope): array
+	private function stmt(Stmt $stmt, ?ClassReflection $owner, array $params, ClassMemberAccessAnswerer $scope): array
 	{
 		if ($stmt instanceof Return_) {
 			return [false, false, true];
@@ -230,7 +248,12 @@ final class HandlerEnds
 	 * @param array<string, string> $params
 	 * @return array{bool, bool, bool}
 	 */
-	private function branches(array $branches, ?ClassReflection $owner, array $params, Scope $scope): array
+	private function branches(
+		array $branches,
+		?ClassReflection $owner,
+		array $params,
+		ClassMemberAccessAnswerer $scope
+	): array
 	{
 		$all = true;
 		$some = false;
@@ -255,7 +278,12 @@ final class HandlerEnds
 	 * @param array<Node> $nodes
 	 * @param array<string, string> $params
 	 */
-	private function endsSomewhere(array $nodes, ?ClassReflection $owner, array $params, Scope $scope): bool
+	private function endsSomewhere(
+		array $nodes,
+		?ClassReflection $owner,
+		array $params,
+		ClassMemberAccessAnswerer $scope
+	): bool
 	{
 		$found = (new NodeFinder())->findFirst(
 			$nodes,
@@ -271,7 +299,12 @@ final class HandlerEnds
 	/**
 	 * @param array<string, string> $params
 	 */
-	private function endsAlways(Expr $expr, ?ClassReflection $owner, array $params, Scope $scope): bool
+	private function endsAlways(
+		Expr $expr,
+		?ClassReflection $owner,
+		array $params,
+		ClassMemberAccessAnswerer $scope
+	): bool
 	{
 		if ($expr instanceof Throw_ || $expr instanceof Exit_) {
 			return true;
@@ -303,11 +336,12 @@ final class HandlerEnds
 		}
 
 		if ($expr instanceof FuncCall && $expr->name instanceof Name) {
-			if (!$this->reflectionProvider->hasFunction($expr->name, $scope)) {
+			$namespace = $scope instanceof NamespaceAnswerer ? $scope : null;
+			if (!$this->reflectionProvider->hasFunction($expr->name, $namespace)) {
 				return false;
 			}
 
-			foreach ($this->reflectionProvider->getFunction($expr->name, $scope)->getVariants() as $variant) {
+			foreach ($this->reflectionProvider->getFunction($expr->name, $namespace)->getVariants() as $variant) {
 				if (!self::isNever($variant->getReturnType())) {
 					return false;
 				}
@@ -319,7 +353,7 @@ final class HandlerEnds
 		return false;
 	}
 
-	private function neverReturns(?ClassReflection $class, string $method, Scope $scope): bool
+	private function neverReturns(?ClassReflection $class, string $method, ClassMemberAccessAnswerer $scope): bool
 	{
 		if ($class === null || !$class->hasMethod($method)) {
 			return false;
@@ -345,7 +379,12 @@ final class HandlerEnds
 	/**
 	 * @param array<string, string> $params
 	 */
-	private function classOf(Expr $expr, ?ClassReflection $owner, array $params, Scope $scope): ?ClassReflection
+	private function classOf(
+		Expr $expr,
+		?ClassReflection $owner,
+		array $params,
+		ClassMemberAccessAnswerer $scope
+	): ?ClassReflection
 	{
 		if ($expr instanceof Variable && is_string($expr->name)) {
 			return $expr->name === 'this' ? $owner : $this->classNamed($params[$expr->name] ?? null);

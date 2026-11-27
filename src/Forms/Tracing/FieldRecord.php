@@ -9,6 +9,7 @@ use PHPStan\Type\TypeCombinator;
 use function array_key_exists;
 use function array_keys;
 use function array_values;
+use function in_array;
 use function spl_object_id;
 
 /**
@@ -60,6 +61,16 @@ final class FieldRecord
 	private ?array $scope = null;
 
 	private bool $scopeUnknown = false;
+
+	private bool $scopePartial = false;
+
+	private ?int $scopeLine = null;
+
+	/** @var array<string, true> */
+	private array $variables = [];
+
+	/** @var array<int, array{Expr, string}> */
+	private array $clicks = [];
 
 	/** @var array<string, array<string, true>> */
 	private array $handlers = [];
@@ -293,6 +304,101 @@ final class FieldRecord
 		return $copy;
 	}
 
+	public function withoutScope(): self
+	{
+		$copy = clone $this;
+		$copy->scope = null;
+		$copy->scopeUnknown = false;
+		$copy->scopeLine = null;
+
+		return $copy;
+	}
+
+	public function hasScope(): bool
+	{
+		return $this->scope !== null || $this->scopeUnknown;
+	}
+
+	// The controls of the scope set on every path; null when an argument the trace cannot read set it on some path.
+
+	/**
+	 * @return list<string>|null
+	 */
+	public function getCertainScope(): ?array
+	{
+		if ($this->scopeUnknown || $this->scope === null) {
+			return null;
+		}
+
+		$ids = [];
+		foreach ($this->scope as $id => $certainty) {
+			if ($certainty === Certainty::HAPPENS) {
+				$ids[] = $id;
+			}
+		}
+
+		return $ids;
+	}
+
+	public function isScopeEverywhere(): bool
+	{
+		return !$this->scopePartial && !$this->scopeUnknown && $this->scope !== null && !in_array(
+			Certainty::MAYBE,
+			$this->scope,
+			true,
+		);
+	}
+
+	public function withScopeLine(int $line): self
+	{
+		$copy = clone $this;
+		$copy->scopeLine = $line;
+
+		return $copy;
+	}
+
+	public function getScopeLine(): ?int
+	{
+		return $this->scopeLine;
+	}
+
+	public function withVariable(string $name): self
+	{
+		if (isset($this->variables[$name])) {
+			return $this;
+		}
+
+		$copy = clone $this;
+		$copy->variables[$name] = true;
+
+		return $copy;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getVariables(): array
+	{
+		return array_keys($this->variables);
+	}
+
+	// A click handler stored on the button, with the class of the body storing it.
+	public function withClick(Expr $handler, string $lexicalClass): self
+	{
+		$copy = clone $this;
+		$copy->clicks[spl_object_id($handler)] = [$handler, $lexicalClass];
+
+		return $copy;
+	}
+
+	/**
+	 * @return list<array{Expr, string}>
+	 */
+	public function getClicks(): array
+	{
+		return array_values($this->clicks);
+	}
+
 	public function withHandler(string $event, string $handler): self
 	{
 		$copy = clone $this;
@@ -355,6 +461,10 @@ final class FieldRecord
 		$joined->enums = $this->enums + $other->enums;
 		$joined->mappedType = $this->mappedType ?? $other->mappedType;
 		$joined->scopeUnknown = $this->scopeUnknown || $other->scopeUnknown;
+		$joined->scopePartial = $this->scopePartial || $other->scopePartial || (($this->scope === null) !== ($other->scope === null));
+		$joined->scopeLine = $this->scopeLine ?? $other->scopeLine;
+		$joined->variables = $this->variables + $other->variables;
+		$joined->clicks = $this->clicks + $other->clicks;
 		if ($this->scope !== null || $other->scope !== null) {
 			$joined->scope = [];
 			foreach (($this->scope ?? []) + ($other->scope ?? []) as $path => $_) {

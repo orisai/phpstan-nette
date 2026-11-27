@@ -179,10 +179,19 @@ The allowed directions and the rules pinning them are in the [architecture overv
     that is no container (1). None of them blocks 8i: they are the sites the old engine answers and the trace does not,
     so deleting the old engine needs each group built or its sites accepted as open;
   - 8g, left after the round of 2026-11-26 (G4–G7 not started; what blocks 8i, by site):
-    - G4, validation scopes per submitting button (5): `MFormValidationScope:15`, `MFormValidationScopeReach:18` and
-      `:64` (handler), `MFormValidationScopeReplicator:17`, `ValueReads:15` — the trace records the scope
-      (`FieldRecord`), the projection builds no `ScopedSubmitter`; it needs each button's scope fields, its click
-      handler expressions and `HandlerEnds` adapted from a class-member answerer to the trace;
+    - G4, validation scopes per submitting button — built 2026-11-27 (5 → 0): the projection builds a
+      `ScopedSubmitter` per button below the projected container whose record holds a scope (`setValidationScope()`,
+      a literal `null` clearing it, `addRemoveOnClick()` scoping to nothing): its name in the tree, the locals it was
+      assigned to, its allocated class, the line of the call made on it from outside its own methods (the double's
+      `addRemoveOnClick()` sets the scope on `$this`, the line is that call's), its `onClick` handlers and the callbacks
+      handed to the replicator's click methods judged by `HandlerEnds::ofHandlerOf()` (the class-member answerer
+      replaced by the class of the body storing the handler, `OutOfClassScope` for members), and whether it empties
+      `onSuccess` (the replicator's click methods); the scope's controls are the projected container's children it
+      names, a control below them or a scope set by an argument the trace cannot read making it unknown, a scope set on
+      some paths only not exact. A row's buttons scope the form the row is in (a control of the row in a scope unknown,
+      as the old engine reads it), and a scoped button added under a name the trace does not know counts for a container
+      open for a dynamic name (`DynamicForm:34`, now "traced"). `MFormValidationScopeReplicator:17` is equal on the
+      scopes; its remaining difference is the replicator's own children the trace opens (below, F);
     - G5, abstract owners (4): `MAbstractClassFormShapeResolves:13`, `MAbstractHookBaseStaysOpen:12`,
       `MHookEarlyReturnKeepsOptional:12`, `Support/AbstractHookBaseControl:11` — `compute()` returns no answer for an
       abstract class; a join over the concrete subclasses needs the subclass universe (the instance rules have one);

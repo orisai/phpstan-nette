@@ -43,6 +43,7 @@ use ReflectionMethod;
 use function count;
 use function explode;
 use function in_array;
+use function is_string;
 use function max;
 use function strlen;
 use function strncmp;
@@ -77,6 +78,11 @@ final class FormsTraceHooks implements TraceHooks
 		'setvalidationscope' => true,
 		'setdefaults' => true,
 		'setvalues' => true,
+	];
+
+	private const REPLICATOR_CLICKS = [
+		'addremoveonclick' => true,
+		'addcreateonclick' => true,
 	];
 
 	private const RULES_RETURNING = [
@@ -177,6 +183,10 @@ final class FormsTraceHooks implements TraceHooks
 		}
 
 		$target = $stmt->expr->var;
+		if ($target instanceof Variable && is_string($target->name)) {
+			return $this->heldIn($target->name, $stmt->expr->expr, $frame, $state);
+		}
+
 		$handlers = [$stmt->expr->expr];
 		if ($target instanceof PropertyFetch && $stmt->expr->expr instanceof Array_) {
 			$handlers = [];
@@ -212,15 +222,40 @@ final class FormsTraceHooks implements TraceHooks
 
 			if ($id === ValueId::ENTRY || $id === ValueId::UNKNOWN || ValueId::isAllocation($id)) {
 				foreach ($handlers as $handler) {
+					$record = self::recordOf($domain, $id)->withHandler($event, self::handlerName($handler));
 					$domain = $domain->withRecord(
 						$id,
-						self::recordOf($domain, $id)->withHandler($event, self::handlerName($handler)),
+						$event === 'onClick' ? $record->withClick(
+							$handler,
+							$frame->getLexicalClass()->getName(),
+						) : $record,
 					);
 				}
 			}
 		}
 
 		return $state->withDomain($domain);
+	}
+
+	// The locals a control is assigned to: a scoped button is named by them where its submission is tested
+	// (`$quick->isSubmittedBy()`).
+	private function heldIn(string $name, Expr $value, Frame $frame, PathState $state): PathState
+	{
+		$domain = $state->getDomain();
+		if (!$domain instanceof FormsTraceState) {
+			return $state;
+		}
+
+		$changed = false;
+		foreach (Values::of($value, $frame, $state, $this) as $id => $_) {
+			$record = $domain->record($id);
+			if ($record !== null && ValueId::isAllocation($id)) {
+				$domain = $domain->withRecord($id, $record->withVariable($name));
+				$changed = true;
+			}
+		}
+
+		return $changed ? $state->withDomain($domain) : $state;
 	}
 
 	// Reading the values changes no child: what the followed body hands to code the trace does not read (a mapped
@@ -433,10 +468,13 @@ final class FormsTraceHooks implements TraceHooks
 			foreach ($receivers as $id => $_) {
 				$record = $domain->record($id);
 				if ($record !== null) {
-					$domain = $domain->withRecord($id, $record->withCall(
+					$record = $record->withCall(
 						$method,
 						$argument === null ? null : $this->literals->stringOf($argument, $frame),
-					));
+					);
+					$domain = $domain->withRecord($id, isset(self::REPLICATOR_CLICKS[$method])
+						? $this->replicatorClick($record, $method, $call, $frame)
+						: $record);
 				}
 			}
 
@@ -580,10 +618,59 @@ final class FormsTraceHooks implements TraceHooks
 
 				return $class === null ? $record : $record->withMappedType($class);
 			case 'setvalidationscope':
-				return $record->withScope($this->scopeOf($first, $frame, $state));
+				if ($first instanceof ConstFetch && strtolower($first->name->toString()) === 'null') {
+					return $record->withoutScope();
+				}
+
+				return $record->withScope($this->scopeOf($first, $frame, $state))
+					->withScopeLine(self::outsideLine($call, $frame));
 			default:
 				return $record;
 		}
+	}
+
+	// The replicator's add and remove buttons (kdyby/forms-replicator): addRemoveOnClick() scopes the button to nothing,
+	// both empty the form's onSuccess in their click handler and run the callback they are handed there.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private function replicatorClick(FieldRecord $record, string $method, $call, Frame $frame): FieldRecord
+	{
+		if ($method === 'addremoveonclick') {
+			$record = $record->withScope([])->withScopeLine(self::outsideLine($call, $frame));
+		}
+
+		foreach ($call->getArgs() as $arg) {
+			if (!$arg->value instanceof ConstFetch) {
+				$record = $record->withClick($arg->value, $frame->getLexicalClass()->getName());
+			}
+		}
+
+		return $record;
+	}
+
+	// The line of the call on the button made from outside the button's own methods: a scope a method of the button sets
+	// on itself belongs to the call of that method.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private static function outsideLine($call, Frame $frame): int
+	{
+		$site = $call;
+		while (
+			($site instanceof MethodCall || $site instanceof NullsafeMethodCall)
+			&& $site->var instanceof Variable
+			&& $site->var->name === 'this'
+			&& $frame->getCaller() !== null
+			&& $frame->getCall() !== null
+		) {
+			$site = $frame->getCall();
+			$frame = $frame->getCaller();
+		}
+
+		return $site->getStartLine();
 	}
 
 	// A switch method's argument (`setRequired($value = true)`): happens or never by its literal, unknown otherwise; a

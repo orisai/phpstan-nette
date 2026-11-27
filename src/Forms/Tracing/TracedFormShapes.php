@@ -9,6 +9,7 @@ use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Analyzer\AnalyzerStackFactory;
+use OriPhpstan\Nette\Forms\Analyzer\HandlerEnds;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
@@ -18,6 +19,7 @@ use OriPhpstan\Nette\Forms\Component\InterproceduralShapeKey;
 use OriPhpstan\Nette\Forms\Index\RegistrationFact;
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
@@ -131,8 +133,10 @@ final class TracedFormShapes implements FormShapes
 	/** @var list<string> */
 	private array $rowFiles = [];
 
-	/** @var array<string, array{FormShape|null, list<string>}> */
+	/** @var array<string, array{array{FormShape, list<ScopedSubmitter>}|null, list<string>}> */
 	private array $rows = [];
+
+	private ?HandlerEnds $handlerEnds = null;
 
 	private RegistrationIndex $index;
 
@@ -1245,7 +1249,8 @@ final class TracedFormShapes implements FormShapes
 			$this->reflectionProvider,
 			$this->catalog,
 			$this->values(),
-			function (string $replicator, string $name, string $parent) use ($hooks, &$projection): ?FormShape {
+			$this->handlerEnds ??= new HandlerEnds($this->reflectionProvider, $this->parser, $this->cache->recorder()),
+			function (string $replicator, string $name, string $parent) use ($hooks, &$projection): ?array {
 				return $this->row($hooks, $replicator, $name, $parent, $projection);
 			},
 		);
@@ -1257,13 +1262,17 @@ final class TracedFormShapes implements FormShapes
 	// configured default container class otherwise) that holds no child before, with the traced object as its `$this`: a closure, a method of the
 	// traced object named by a callable array, a first-class callable or `Closure::fromCallable()`, or the `__invoke()`
 	// of an object created there (its own `$this`).
+
+	/**
+	 * @return array{FormShape, list<ScopedSubmitter>}|null
+	 */
 	private function row(
 		FormsTraceHooks $hooks,
 		string $replicator,
 		string $name,
 		string $parent,
 		?FormShapeProjection $projection
-	): ?FormShape
+	): ?array
 	{
 		$factory = $hooks->rowFactory($replicator, $parent, $name);
 		if ($factory === null || $projection === null) {
@@ -1288,7 +1297,10 @@ final class TracedFormShapes implements FormShapes
 		return $row;
 	}
 
-	private function tracedRow(Expr $expr, ClassReflection $lexical, string $file, ClassReflection $entry): ?FormShape
+	/**
+	 * @return array{FormShape, list<ScopedSubmitter>}|null
+	 */
+	private function tracedRow(Expr $expr, ClassReflection $lexical, string $file, ClassReflection $entry): ?array
 	{
 		if ($expr instanceof StaticCall) {
 			$expr = $expr->getArgs()[0]->value ?? null;
@@ -1352,14 +1364,10 @@ final class TracedFormShapes implements FormShapes
 
 		// A factory throwing on every path creates no row: any shape holds for it.
 		if ($joined === null && $flow->buckets() === [Flow::THROW]) {
-			return FormShape::empty($rowClass);
+			return [FormShape::empty($rowClass), []];
 		}
 
-		return $joined === null ? null : $this->projection($rowHooks)->project(
-			$joined,
-			[$rowId => true],
-			$rowClass,
-		);
+		return $joined === null ? null : $this->projection($rowHooks)->projectRow($joined, $rowId, $rowClass);
 	}
 
 	/**

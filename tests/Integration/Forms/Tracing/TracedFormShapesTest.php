@@ -31,12 +31,12 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		self::assertSame(
 			'{"class":"Nette\\\\Forms\\\\Form","open":[],"openNames":[],"mapped":null,"slots":{'
 			. '"required":{"value":"string","validated":"string","presence":"happens","flags":"Ronever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
-			. '"nullable":{"value":"non-empty-string|null","validated":"non-empty-string|null","presence":"happens","flags":"Nonever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
-			. '"omitted":{"value":"string","validated":"string","presence":"happens","flags":"ohappens","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
-			. '"cast":{"value":"int|string","validated":"\'\'|int","presence":"happens","flags":"onever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
-			. '"conditional":{"value":"int|string","validated":"int|string","presence":"happens","flags":"onever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
-			. '"choice":{"value":"\'a\'|\'b\'|null","validated":"\'a\'|\'b\'|null","presence":"happens","flags":"onever","class":["Nette\\\\Forms\\\\Controls\\\\SelectBox"]},'
-			. '"written":{"value":"5|string","validated":"string","presence":"happens","flags":"onever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]}},'
+			. '"nullable":{"value":"non-empty-string|null","validated":"non-empty-string|null","presence":"happens","flags":"Nonevers1","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
+			. '"omitted":{"value":"string","validated":"string","presence":"happens","flags":"ohappenss1","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
+			. '"cast":{"value":"int|string","validated":"\'\'|int","presence":"happens","flags":"onevers1","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
+			. '"conditional":{"value":"int|string","validated":"int|string","presence":"happens","flags":"onevers1","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
+			. '"choice":{"value":"\'a\'|\'b\'|null","validated":"\'a\'|\'b\'|null","presence":"happens","flags":"onevers1","class":["Nette\\\\Forms\\\\Controls\\\\SelectBox"]},'
+			. '"written":{"value":"5|string","validated":"string","presence":"happens","flags":"onevers1","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]}},'
 			. '"types":{"send":"Nette\\\\Forms\\\\Controls\\\\SubmitButton/happens"},"containers":[],"replicators":[]}',
 			ParityShapes::describe($answer->getShape()),
 		);

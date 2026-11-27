@@ -299,7 +299,7 @@ final class ValidationScopes
 	/**
 	 * @param list<string> $names
 	 */
-	private static function outside(FormShape $shape, array $names, ScopedSubmitter $submitter): FormShape
+	public static function outside(FormShape $shape, array $names, ScopedSubmitter $submitter): FormShape
 	{
 		$slots = $shape->getSlots();
 		foreach ($slots as $name => $slot) {
