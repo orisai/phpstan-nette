@@ -24,14 +24,20 @@ final class MFormSetDefaultsReadBackAsWritten extends BaseFormControl
 		$address = $form->addContainer('address');
 		$address->addText('zip');
 		$form->setDefaults(['count' => 5, 'label' => $this->label, 'size' => 1, 'address' => ['zip' => 12345]]);
+		$form->addText('code')->setDefaultValue($this->code());
 
-		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{count: 5|string, label: string, size: 1|null, address: Nette\Utils\ArrayHash{zip: 12345|string}}
+		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{count: 5|string, label: string, size: 1|null, code: int|string, address: Nette\Utils\ArrayHash{zip: 12345|string}}
 
 		$form->onSuccess[] = function (ApplicationForm $form): void {
-			dumpType($form->getValues()); // => Nette\Utils\ArrayHash{count: string, label: string, size: 1|null, address: Nette\Utils\ArrayHash{zip: string}}
+			dumpType($form->getValues()); // => Nette\Utils\ArrayHash{count: string, label: string, size: 1|null, code: string, address: Nette\Utils\ArrayHash{zip: string}}
 		};
 
 		return $form;
+	}
+
+	private function code(): int
+	{
+		return 7;
 	}
 
 }

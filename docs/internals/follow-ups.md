@@ -237,11 +237,16 @@ The allowed directions and the rules pinning them are in the [architecture overv
         hands its items to code the trace does not read (opened). Left as before: an array a local holds that is used in
         any other way (iterated, handed to a call, written by key, captured by a closure, read by a dynamic key, a body
         with `compact()`/`extract()`/`$$`), an array parameter, a nested array literal, a spread;
-      - the two non-literal written values (`MFormSetDefaultsReadBackAsWritten:18`, `HelperParamDefaults:16`): a value
-        `setDefaults()`/`setValue()` writes that is no literal is typed as anything a text control accepts, since the
-        trace has no PHPStan scope; it needs the written expression's type from the scope of the writing statement (a
-        typed-fact the Latte side already collects per statement, `ScopeValueTyper`, could be reused) — 8i would lose
-        the narrower value type the old engine reads off the scope there;
+      - the two non-literal written values — built 2026-11-27 (`MFormSetDefaultsReadBackAsWritten:18` equal,
+        `HelperParamDefaults:16` "old wrong": the builder calls `loadDefaultValues()`, which writes the `int` property
+        into the text control, read back as written, `int|string`, where the old engine does not follow the write and
+        gives `string`): a value `setDefaults()`/`setValues()`/`setDefaultValue()`/`setValue()` writes in first-party
+        code that is no literal takes PHPStan's type of the expression at its place (`Tracing\Compose\ExpressionTypes`,
+        implemented by the Latte side's per-body scope pass `ScopeValueTyper`, kept per body in the Latte analysis
+        cache); the files the pass depends on are the answer's dependencies. Limits: the values extensions a pass
+        declares through `DependencyTracker` are not recorded into the shape store's answer (the Latte envelopes record
+        them), a whole array handed to `setDefaults($values)` is still typed per control as anything it accepts, and a
+        first run with an empty store runs one scope pass per body writing such a value;
       - the replicator's own children handed to code the trace does not read (`MInheritedHelperReplicatorResolves:18`,
         and `MFormValidationScopeReplicator:17`, whose scopes are now equal): `addDynamic()`'s replicator is handed to
         the double's first-party `addCreateOnClick()` closure (fired) and the helper, whose bodies hand it on; the trace

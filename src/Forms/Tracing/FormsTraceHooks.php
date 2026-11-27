@@ -12,6 +12,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Tracing\Compose\ExpressionTypes;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
@@ -19,6 +20,7 @@ use OriPhpstan\Nette\Tracing\Compose\PathState;
 use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use OriPhpstan\Nette\Tracing\Compose\Values;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -42,7 +44,9 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use ReflectionMethod;
 use function assert;
 use function count;
@@ -132,14 +136,25 @@ final class FormsTraceHooks implements TraceHooks
 	/** @var list<array{FormsTraceState, array<string, true>}> */
 	private array $probed = [];
 
+	private ?ExpressionTypes $types;
+
+	private ?VendorBoundary $boundary;
+
+	/** @var list<string> */
+	private array $typedFiles = [];
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		NetteModel $nette,
 		ControlAnnotationValueTypeReader $catalog,
 		?string $probedMethod = null,
-		int $probedIndex = 0
+		int $probedIndex = 0,
+		?ExpressionTypes $types = null,
+		?VendorBoundary $boundary = null
 	)
 	{
+		$this->types = $boundary === null ? null : $types;
+		$this->boundary = $boundary;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->catalog = $catalog;
 		$this->probe = $probedMethod === null ? null : [strtolower($probedMethod), $probedIndex];
@@ -177,7 +192,29 @@ final class FormsTraceHooks implements TraceHooks
 	 */
 	public function getReadFiles(): array
 	{
-		return $this->tree->getReadFiles();
+		return [...$this->tree->getReadFiles(), ...$this->typedFiles];
+	}
+
+	// A written value: its literal type, or PHPStan's type of it where it is written in first-party code (null for
+	// anything else, any value a control accepts).
+	private function written(Expr $value, Frame $frame): ?Type
+	{
+		$literal = $this->literals->of($value, $frame);
+		if ($literal !== null || $this->types === null || $this->boundary === null) {
+			return $literal;
+		}
+
+		if (!$this->boundary->isFirstParty($frame->getFile())) {
+			return null;
+		}
+
+		$read = [];
+		$type = $this->types->typeOf($value, $frame, $read);
+		foreach ($read as $file) {
+			$this->typedFiles[] = $file;
+		}
+
+		return $type instanceof MixedType ? null : $type;
 	}
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
@@ -720,7 +757,7 @@ final class FormsTraceHooks implements TraceHooks
 				return $record->withOmitted($this->switched($first, $frame, $exact));
 			case 'setdefaultvalue':
 			case 'setvalue':
-				return $first === null ? $record : $record->withWritten($this->literals->of($first, $frame));
+				return $first === null ? $record : $record->withWritten($this->written($first, $frame));
 			case 'setitems':
 				$useKeys = isset($args[1]) ? $this->literals->of($args[1]->value, $frame) : null;
 
@@ -899,7 +936,7 @@ final class FormsTraceHooks implements TraceHooks
 				}
 
 				$domain = $domain->withRecord($id, self::recordOf($domain, $id)->withWritten(
-					$this->literals->of($item->value, $frame),
+					$this->written($item->value, $frame),
 				));
 			}
 		}

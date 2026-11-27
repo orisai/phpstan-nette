@@ -501,6 +501,7 @@ services:
 			subclasses: @orisai.nette.forms.subclasses
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
+			types: @latteScopeValueTyper
 		autowired: false
 
 	# The concrete first-party subclasses of a class, which an abstract class's traced form joins.

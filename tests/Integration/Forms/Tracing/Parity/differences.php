@@ -58,11 +58,6 @@ return array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
   ),
-  'Unit/Forms/Component/Fixtures/DumpType/MFormSetDefaultsReadBackAsWritten.php:18:builder:createComponentDefaults' => 
-  array (
-    0 => 'traced less precise: a written value that is no literal is typed as anything a text control accepts (no scope)',
-    1 => 'label:value:string->bool|float|int|string|Stringable',
-  ),
   'Unit/Forms/Component/Fixtures/DumpType/MFormValidationScopeReplicator.php:17:builder:createComponentForm' => 
   array (
     0 => 'both open, for another reason: a replicator\'s own children (the trace names its class)',
@@ -215,8 +210,8 @@ return array (
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HelperParamDefaults.php:16:builder:createComponentForm' => 
   array (
-    0 => 'traced less precise: a written value that is no literal is typed as anything a text control accepts (no scope)',
-    1 => 'address/house_number:value:string->bool|float|int|string|Stringable',
+    0 => 'old wrong: the builder calls loadDefaultValues(), which writes the int property into the text control: it reads back as written (`int|string`) until a submission replaces it; the old engine does not follow the write and gives `string`',
+    1 => 'address/house_number:value:string->int|string',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:23:builder:createComponentForm' => 
   array (
