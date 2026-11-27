@@ -30,6 +30,7 @@ use OriPhpstan\Nette\Forms\Inference\EventPropertyName;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
@@ -56,6 +57,7 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
@@ -150,6 +152,8 @@ final class ContainerModel
 	/** @var array<string, FormShape|null> */
 	private array $plainFileShapeMemo = [];
 
+	private ShapeSelection $selection;
+
 	/** @var array<int, true> */
 	private array $eventCallbackShapesComputing = [];
 
@@ -168,9 +172,11 @@ final class ContainerModel
 		array $analysedPaths,
 		FormShapeCache $cache,
 		IndexShapeResolver $indexShapeResolver,
-		ControlAnnotationValueTypeReader $catalogReader
+		ControlAnnotationValueTypeReader $catalogReader,
+		ShapeSelection $selection
 	)
 	{
+		$this->selection = $selection;
 		$this->enabled = $enabled;
 		$this->parser = $parser;
 		$this->richParser = $richParser;
@@ -666,6 +672,28 @@ final class ContainerModel
 
 		if ($shape === null && is_string($node->name)) {
 			$plainFileShape = $this->plainFileShape($scope->getFile(), $node->name, $scope);
+			if ($plainFileShape !== null && !$scope->isInClass() && $scope->getFunctionName() === null) {
+				$plainFileShape = $this->selection->script(
+					$scope->getFile(),
+					$node->name,
+					$node->getStartFilePos(),
+					$plainFileShape,
+				);
+			} elseif (
+				$plainFileShape !== null
+				&& $scope->isInClass()
+				&& !$scope->isInAnonymousFunction()
+				&& $scope->getFunction() instanceof MethodReflection
+			) {
+				$plainFileShape = $this->selection->local(
+					$scope->getClassReflection()->getName(),
+					$scope->getFunction()->getName(),
+					$node->name,
+					$node->getStartFilePos(),
+					$plainFileShape,
+				);
+			}
+
 			if ($plainFileShape !== null) {
 				$r = $this->walk($plainFileShape, array_merge([$node->name], $chain), $scope);
 				if ($r !== null) {
