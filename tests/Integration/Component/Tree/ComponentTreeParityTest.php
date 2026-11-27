@@ -48,6 +48,16 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:139:captured-viaCapture' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:141:arrayCallable-viaHandler' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:144:onControl-viaButton' => 'TextInput ->  maybe',
+		// A child a `@form-adds` tag names the class of: the Forms trace takes the tag's class, the tree the class the
+		// tagged body creates.
+		'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:90:form-note' => 'TextArea -> TextInput happens',
+		'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:91:form-two' => 'SelectBox -> TextInput happens',
+		// A field a hand-over or an element write outside the builder adds: the Forms trace types it, the tree knows it
+		// only as possibly there.
+		'Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:62:form-written' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:68:form-filled' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:69:form-written' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:93:control-form-filled' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpTypePhp84/EventStoredFirstClassCallable.php:34:form-viaHandler' => 'TextInput ->  maybe',
 		// A row of a multiplier read by a literal name: phpstan-nette's mixed stays where the tree knows only IComponent.
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:411:items-5' => 'mixed -> Nette\\ComponentModel\\IComponent maybe',

@@ -7,6 +7,7 @@ use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Analyzer\AnalyzerStackFactory;
 use OriPhpstan\Nette\Forms\Analyzer\HandlerEnds;
@@ -105,7 +106,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 19;
+	private const FORMAT_VERSION = 20;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -1614,8 +1615,10 @@ final class TracedFormShapes implements FormShapes
 		$ids = [ValueId::ENTRY => true];
 		$holderClass = $class->getName();
 		$parentClass = null;
+		$parents = $ids;
 		foreach ($segments as $position => $segment) {
 			$parentClass = $holderClass;
+			$parents = $ids;
 			$next = [];
 			foreach ($ids as $id => $_) {
 				$next += $tree->held($id, $segment);
@@ -1653,7 +1656,7 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		if ($forms === []) {
-			$holder = $segments === []
+			$holder = $segments === [] || !self::certainlyHeld($tree, $parents, $segments[count($segments) - 1])
 				? null
 				: $this->componentClassOf($ids) ?? $this->declaredComponentClass(
 					$parentClass,
@@ -1689,6 +1692,22 @@ final class TracedFormShapes implements FormShapes
 			$read,
 			[],
 		];
+	}
+
+	// A component that is no form is answered only where every path holds it: its class says nothing of a maybe.
+
+	/**
+	 * @param array<string, true> $parents
+	 */
+	private static function certainlyHeld(ComponentTreeState $tree, array $parents, string $name): bool
+	{
+		foreach ($parents as $parent => $_) {
+			if ($tree->presence($parent, $name) !== Certainty::HAPPENS) {
+				return false;
+			}
+		}
+
+		return $parents !== [];
 	}
 
 	// The one class of the components a path reaches that are no form (a control the owner creates, by `new` or by an
