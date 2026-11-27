@@ -328,6 +328,21 @@ final class ControlAnnotationValueTypeReader
 		);
 	}
 
+	// The replicator an add method declares it creates: its own `@form-replicator` tag (the class the tag names, or the
+	// class it declares it returns), or the tag of the class it declares it returns.
+	public function replicatorMetaForMethod(MethodReflection $method): ?ReplicatorMeta
+	{
+		$returned = ComponentClassName::of($method->getVariants()[0]->getReturnType());
+		$own = $this->replicatorMetaFromDoc($method->getDocComment(), $returned);
+		if ($own !== null) {
+			return $own;
+		}
+
+		$byClass = $returned === null ? null : $this->replicatorMetaForClass($returned);
+
+		return $byClass === null ? null : new ReplicatorMeta($byClass->getFactoryArgPosition(), $returned);
+	}
+
 	public function replicatorMetaForClass(string $className): ?ReplicatorMeta
 	{
 		if (!$this->reflectionProvider->hasClass($className)) {

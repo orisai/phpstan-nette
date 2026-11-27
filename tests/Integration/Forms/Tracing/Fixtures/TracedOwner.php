@@ -108,6 +108,17 @@ final class TracedOwner extends Control
 		return new Form();
 	}
 
+	protected function createComponentTagged(): TracedTaggedForm
+	{
+		$form = new TracedTaggedForm();
+		$form->addRows('rows', static function (FormContainer $row): void {
+			$row->addText('x');
+		});
+		$form->addNote('note');
+
+		return $form;
+	}
+
 	protected function createComponentOpaque(): ApplicationForm
 	{
 		$form = $this->source->opaque();

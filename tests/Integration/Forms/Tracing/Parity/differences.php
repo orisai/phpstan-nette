@@ -348,11 +348,6 @@ return array (
     0 => 'unclassified: flags-omission,open-old',
     1 => 'open-old:container_reference ; a:flags:onever->ohappens',
   ),
-  'Unit/Forms/Inference/Fixtures/Rule/FormAdds.php:34:local$form:classFromTagWhenNothingIsReturned' => 
-  array (
-    0 => 'unclassified: other',
-    1 => 'note:class:Nette\\Forms\\Controls\\TextArea->Nette\\Forms\\Controls\\TextInput',
-  ),
   'Unit/Forms/Inference/Fixtures/Rule/FormAdds.php:81:local$form:repeatedTagAddsBoth' => 
   array (
     0 => 'unclassified: other',

@@ -1193,6 +1193,10 @@ final class Composer
 		}
 
 		if ($file !== false && $this->boundary->isFirstParty($file)) {
+			if (!$call instanceof New_ && $this->hooks->replaces($target, $entryClass, $frame)) {
+				return $this->modelled($target, $call, $frame, $states);
+			}
+
 			$refusal = null;
 			$flow = $this->enter($target, $file, $states, $frame, $call, $entryClass, $foreign, $receiver, $refusal);
 			if ($flow === null) {

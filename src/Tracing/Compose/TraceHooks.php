@@ -141,6 +141,10 @@ interface TraceHooks
 	// A path reaching a call, before the call runs.
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState;
 
+	// True when the hooks answer a first-party method in place of its body: a declarative tag written on it wins over
+	// what the body does (`@form-adds`, `@form-replicator`), and boundaryCall() answers the call.
+	public function replaces(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool;
+
 	// True when a call resolving to the method may run an override the trace does not read, because the receiver may
 	// be of a subclass: the call is followed and is also an opaque call.
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool;

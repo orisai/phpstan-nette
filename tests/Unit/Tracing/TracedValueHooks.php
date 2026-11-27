@@ -203,6 +203,11 @@ final class TracedValueHooks implements TraceHooks
 		return $state;
 	}
 
+	public function replaces(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		return false;
+	}
+
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return false;

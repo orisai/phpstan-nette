@@ -135,6 +135,23 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		);
 	}
 
+	// An add method tagged `@form-replicator` or `@form-adds` is what its tag says, not what its body does.
+	public function testATaggedAddMethodIsItsTag(): void
+	{
+		$answer = self::shapes()->shapeOf(TracedOwner::class, 'tagged');
+		self::assertNotNull($answer->getShape());
+		self::assertSame(
+			'Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedTaggedForm{note: string, rows: array<int, '
+			. 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>}',
+			$answer->getShape()->getClassName() . $answer->getShape()->describe(VerbosityLevel::precise()),
+		);
+		self::assertSame(
+			'Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedRows',
+			$answer->getShape()->getComponentTypes()['rows'] ?? null,
+		);
+		self::assertSame('Nette\Forms\Controls\TextArea', $answer->getShape()->getSlots()['note']->getControlClass());
+	}
+
 	// A form whose origin the trace cannot establish (a value code outside the trace returns) is open, never closed empty.
 	public function testAFormOfUnknownOriginIsOpen(): void
 	{

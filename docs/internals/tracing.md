@@ -492,6 +492,14 @@ code the analysis does not read). `Composer::functionCall()` recognises them by 
 answers each as an opaque call: no body is entered, `unread()` hands its arguments, the others hand nothing. Pinned by
 `ModelVocabularyTest` on a first-party model.
 
+Models derived from declarative tags: `TraceHooks::replaces()` answers a first-party method in place of its body
+(`Composer` asks it before entering one); the forms domain says yes for an add method with one `@form-adds` or a
+`@form-replicator` (on the method, or on the replicator class it declares it returns:
+`ControlAnnotationValueTypeReader::replicatorMetaForMethod()`) for which the catalog's container factory exists
+(`CatalogContainerFactories`), so the call creates the declared class under the name argument and, for a replicator,
+keeps the row factory of the tag's argument (`FormsTraceHooks::keepRowFactory()`). Pinned by
+`TracedFormShapesTest::testATaggedAddMethodIsItsTag()` (a body adding another child is not read).
+
 Trusted input: `orisai.nette.tracing.traceModelledBodies` turns every model off (the registry is empty), which is also
 the differential check — the fixture suites pin what the full trace gives, and with the models on they must stay
 green. The model set salts every store: `PhpstanConfigSalt` hashes the model files (`saltFiles`), `FormShapeCache`'s

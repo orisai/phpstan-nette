@@ -57,6 +57,16 @@ final class CatalogContainerFactories implements ContainerFactories
 			}
 		}
 
+		$declared = $target !== null && $receiver->hasNativeMethod($methodName)
+			? $this->catalog->replicatorMetaForMethod($receiver->getNativeMethod($methodName))
+			: null;
+		if ($declared !== null && $this->concrete($declared->getContainerClass())) {
+			return new ContainerFactory(
+				$this->catalog->getReflectionProvider()->getClass((string) $declared->getContainerClass())->getName(),
+				0,
+			);
+		}
+
 		$replicator = $this->catalog->replicatorMetaForAddMethod($methodName);
 		$class = $replicator === null ? null : $replicator->getContainerClass();
 		if ($class !== null && $this->catalog->getReflectionProvider()->hasClass($class)) {
@@ -78,6 +88,18 @@ final class CatalogContainerFactories implements ContainerFactories
 		return $class === null || !$this->catalog->getReflectionProvider()->hasClass($class)
 			? null
 			: new ContainerFactory($this->catalog->getReflectionProvider()->getClass($class)->getName(), 0);
+	}
+
+	private function concrete(?string $class): bool
+	{
+		$reflectionProvider = $this->catalog->getReflectionProvider();
+		if ($class === null || !$reflectionProvider->hasClass($class)) {
+			return false;
+		}
+
+		$reflection = $reflectionProvider->getClass($class);
+
+		return !$reflection->isInterface() && !$reflection->isAbstract() && $reflection->is(Container::class);
 	}
 
 	// An override of the factory declaring a subclass of the catalog's container it returns (a test double's
