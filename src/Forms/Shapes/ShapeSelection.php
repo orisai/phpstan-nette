@@ -131,6 +131,20 @@ final class ShapeSelection
 			: $this->atRead($this->traced->local($class, $method, $variable, $at), $indexed);
 	}
 
+	// The trace's form of a local at a read where the old engine has none: a form the body created and no container
+	// holds (a form read through a local alias of a component is the component's).
+	public function tracedLocal(string $class, string $method, string $variable, int $at): ?FormShape
+	{
+		if ($this->traced === null) {
+			return null;
+		}
+
+		$answer = $this->traced->local($class, $method, $variable, $at);
+		$this->recorder->replay($answer->getDependencies());
+
+		return $answer->isCreated() ? $answer->getShape() : null;
+	}
+
 	// A local of the statements a file runs at its top level, as local().
 	public function script(string $file, string $variable, int $at, ?FormShape $indexed): ?FormShape
 	{

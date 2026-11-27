@@ -44,7 +44,7 @@ final class UnknownValueReads
 		$form->getValues()->a;
 	}
 
-	// G12-05: no inference error (baseline-suppressed IComponent path; factory not followed)
+	// G12-05: no inference error with traced shapes off (factory not followed); the trace follows it: certainly missing
 	public function g12_05(): void
 	{
 		$form = $this->buildForm();
