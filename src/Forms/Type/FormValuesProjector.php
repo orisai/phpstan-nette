@@ -63,6 +63,7 @@ final class FormValuesProjector
 		bool $filled = false
 	): Type
 	{
+		$shape = $shape->withoutOutsideNames();
 		$properties = [];
 		foreach ($shape->getSlots() as $name => $slot) {
 			if ($slot->isOmitted()) {
@@ -103,6 +104,7 @@ final class FormValuesProjector
 
 	public static function projectArray(FormShape $shape, bool $filled = false): Type
 	{
+		$shape = $shape->withoutOutsideNames();
 		$builder = ConstantArrayTypeBuilder::createEmpty();
 		foreach ($shape->getSlots() as $name => $slot) {
 			if ($slot->isOmitted()) {

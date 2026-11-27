@@ -66,15 +66,16 @@ final class FormShapeParityTest extends BaseTestCase
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 20,
-		ShapePrecision::EQUAL => 1_059,
-		ShapePrecision::INDEXED => 82,
-		ShapePrecision::TRACED => 384,
+		ShapePrecision::EQUAL => 1_054,
+		ShapePrecision::INDEXED => 83,
+		ShapePrecision::TRACED => 401,
 	];
 
 	private const CAUSES = [
 		// Pinned by hand: the class the rules below cannot derive, and why.
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:67:builder:createComponentForm' => [self::OLD_WRONG, 'a `@form-adds` body\'s `setNullable()` runs (the old engine takes the tag alone), and the trace reads the names the abstract hook adds in the concrete subclass'],
+		'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:109:path$control-form:-' => [self::OLD_WRONG, 'a `@form-adds` body\'s `setNullable()` runs (the old engine takes the tag alone), and the protection\'s token is an omitted control'],
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:20:builder:createComponentForm' => [self::OLD_WRONG, 'setRequired() inside a condition requires nothing unconditionally (FormValuesParityTest::testTheModifiersTheFormsDomainModels)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MTwoFactoryRebindsStayOpen.php:114:builder:createComponentForm' => [self::BOTH_OPEN, 'the form may be an object the trace does not know (a foreach value): its fields are possibly present and a call on it opens the form'],
 		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowableCalleeKeepsShapeOpen.php:70:builder:createComponentDisablingCallee' => [self::TRACED_MORE_PRECISE, 'the trace follows the callee disabling the control, but an omission is taken from the trace only where both agree'],

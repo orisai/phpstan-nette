@@ -115,6 +115,8 @@ final class ShapePrecision
 			array_intersect_key($traced->getReplicatorPresence(), $added),
 			$types,
 			array_intersect_key($traced->getComponentTypePresence(), $types),
+			null,
+			array_intersect_key($traced->getOutsideNames(), $added),
 		));
 	}
 

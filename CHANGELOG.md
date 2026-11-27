@@ -48,7 +48,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   only of a `createComponent*()` factory returning the form; a form read through `$this['form']`, a handler such a
   factory registers or `{input x}` in `{form form}` whose shape is open only because code outside its builder mutates
   it is judged by what first-party code may add to that instance, `add*()` calls included, certain where nothing can
-  and possible with the adders named otherwise), unknown value types, invalid component names, constant
+  and possible with the adders named otherwise; a name a signal handler or another method adds by handing the form to
+  a helper or by writing an element is judged so too, and the values of such a form are open), unknown value types, invalid component names, constant
   existence checks, incompatible writes (choice keys the control has no item of included), values a text control
   reads back wider than its read type, values of unknown structure written into a form (the values take a closed shape of the fields), keys naming no control, unmappable values (outside a validated context against the unconverted values,
   PHPDoc types apart), reads of form fields missing from the values (omitted, disabled, conditional, out of a
@@ -238,7 +239,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   nullable text control back non-empty and the declared class of an object of unknown origin a write adds; a
   first-party method tagged `@form-adds` is traced through its body, the child added under a tagged parameter taking
   the tag's class and the body's modifiers; the trace answers a component that is no form with its class (open), a
-  path through one with that class's answer, and omits `Form::addProtection()`'s token from the values
+  path through one with that class's answer, and omits `Form::addProtection()`'s token from the values; a shape lists
+  the names only code outside the builder adds by a hand-over or an element write (`FormShape::getOutsideNames()`)
 - Tracing: `TraceHooks::replaces()` answers a first-party method in place of its body (the forms domain for a
   method returning a `@form-replicator` only); a model's frame keeps the
   standing of the body it replaces (`Frame::getStandingFile()`); the add index reads a first-party class's model

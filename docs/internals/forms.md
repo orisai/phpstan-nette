@@ -573,6 +573,14 @@ registered on the returned form inside its own builder.
   `setParent()`, a getter hop, a hand-over to a registering callee, an access inside a closure, a removal, a
   `setMappedType()`, or a walk that itself comes back with an unknown.
 
+On the trace (`TracedFormShapes::withOutsideAdds()`) a hand-over (`$this->fill($this['form'])`) and an element write
+(`$this['form']['x'] = $control`) are traced like the direct adds, and the names only they add are marked
+(`FormShape::getOutsideNames()`): the shape stays open with `external_mutation_unmodelled`, the values never list a
+marked name (`FormShape::withoutOutsideNames()` in `FormValuesProjector`), and a read of a marked name, or of a name a
+shape with marked names lacks, is judged by the instance judgement. Where the old engine's closed answer is selected,
+the marked maybe-names reach it through `ShapePrecision::withPossiblyAdded()`, so those reads are judged too instead of
+"does not exist" (follow-ups.md, 8n N3).
+
 The fold records the `mut:<name>` contributor fingerprint and every mutating file it read, so adding or editing a site
 re-analyses the shape's readers (`ExternalMutationInvalidationTest`). A nested container mutated from outside
 (`$ctrl['form']['address']->addText()`) is keyed to the container's name, not the form's, and is not folded.
