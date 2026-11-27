@@ -7,7 +7,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 final class AliasedFormOpen
 {
 
-	// AO-01: Form component 'b' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — alias mutation opens the shape
+	// AO-01: no error — the add through an alias is an add to the form
 	public function ao01(): void
 	{
 		$form = new ApplicationForm();
@@ -17,7 +17,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-02: Form component 'b' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — same for a reference alias
+	// AO-02: no error — same for a reference alias
 	public function ao02(): void
 	{
 		$form = new ApplicationForm();
@@ -46,7 +46,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-05: Form component 'b' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — array-destructuring alias mutation opens the shape
+	// AO-05: no error — same for an array-destructuring alias
 	public function ao05(): void
 	{
 		$form = new ApplicationForm();
@@ -56,7 +56,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-06: Form component 'b' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — list()-destructuring alias mutation opens the shape
+	// AO-06: no error — same for a list()-destructuring alias
 	public function ao06(): void
 	{
 		$form = new ApplicationForm();
@@ -76,7 +76,7 @@ final class AliasedFormOpen
 		$form['nope'];
 	}
 
-	// AO-08: Form component 'fromClosure' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — an escaping by-ref closure may add fields elsewhere, so the shape is open
+	// AO-08: Form component 'fromClosure' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — the stored by-ref closure may run, so its add is possibly there
 	public function ao08(): void
 	{
 		$form = new ApplicationForm();

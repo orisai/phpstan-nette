@@ -65,7 +65,7 @@ final class MPassiveReaderHelperKeepsShapeClosed extends Control
 		$form['nope']->setRequired(); // !! Form component 'nope' does not exist.
 
 		$mutated = $this['mutated'];
-		dumpType($mutated->getValues('array')); // => array{box: array{late?: string}, ...<string, mixed>}
+		dumpType($mutated->getValues('array')); // => array{box: array{late: string}}
 	}
 
 }

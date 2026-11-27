@@ -85,12 +85,9 @@ final class Nested
 		$form->addDynamic('d', $factory);
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Kdyby\Replicator\Container{
 			    ...<IComponent>,
-			  }>>+own*mixed*{
-			    ...<IComponent>,
-			  },
-			  ...<IComponent>,
+			  }>>,
 			}
 			OUTPUT);
 	}

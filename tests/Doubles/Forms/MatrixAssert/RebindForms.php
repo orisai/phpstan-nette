@@ -7,6 +7,8 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 use function OriPhpstan\Nette\Forms\Testing\assertComponent;
 use function OriPhpstan\Nette\Forms\Testing\assertFormValues;
 
+// A local rebound to an object the trace does not know (a parameter by reference, a destructured element, a caught
+// exception on some path) is not typed; a foreach rebinding it may leave the form it held.
 final class RebindForms
 {
 
@@ -19,7 +21,7 @@ final class RebindForms
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  x?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  base?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  ...<IComponent>,
 			}
 			OUTPUT);
@@ -32,10 +34,7 @@ final class RebindForms
 		$form =& $other;
 		$form->addText('b');
 		assertComponent($form, <<<'OUTPUT'
-			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
-			}
+			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
 			OUTPUT);
 	}
 
@@ -49,10 +48,7 @@ final class RebindForms
 			$form->addText('ghost');
 		}
 		assertComponent($form, <<<'OUTPUT'
-			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ghost?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			}
+			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
 			OUTPUT);
 	}
 
@@ -66,10 +62,7 @@ final class RebindForms
 		[$form] = $pair;
 		$form->addText('b');
 		assertComponent($form, <<<'OUTPUT'
-			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
-			}
+			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
 			OUTPUT);
 	}
 
@@ -78,7 +71,7 @@ final class RebindForms
 		$form = $this->createBase();
 		$form->addText('name');
 		$form->onSuccess[] = function (ApplicationForm $f, ArrayHash $values) use ($form): void {
-			assertFormValues($values, 'Nette\Utils\ArrayHash{name: string, ...<mixed>}');
+			assertFormValues($values, 'Nette\Utils\ArrayHash{email: string, name: string}');
 		};
 	}
 

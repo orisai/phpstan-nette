@@ -9,7 +9,6 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedOwner;
-use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Parity\ParityShapes;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function dirname;
@@ -38,7 +37,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 			. '"choice":{"value":"\'a\'|\'b\'|null","validated":"\'a\'|\'b\'|null","presence":"happens","flags":"onevers1","class":["Nette\\\\Forms\\\\Controls\\\\SelectBox"]},'
 			. '"written":{"value":"5|string","validated":"string","presence":"happens","flags":"onevers1","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]}},'
 			. '"types":{"send":"Nette\\\\Forms\\\\Controls\\\\SubmitButton/happens"},"containers":[],"replicators":[]}',
-			ParityShapes::describe($answer->getShape()),
+			TracedShapeJson::describe($answer->getShape()),
 		);
 		self::assertSame(
 			[realpath(__DIR__ . '/Fixtures/TracedBuilding.php'), realpath(__DIR__ . '/Fixtures/TracedOwner.php')],
@@ -56,7 +55,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 			. '"first":{"value":"string","validated":"string","presence":"happens","flags":"Ronever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]},'
 			. '"second":{"value":"string","validated":"string","presence":"happens","flags":"onever","class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]}},'
 			. '"types":[],"containers":[],"replicators":[]}',
-			ParityShapes::describe($answer->getShape()),
+			TracedShapeJson::describe($answer->getShape()),
 		);
 	}
 
@@ -109,7 +108,10 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		$builder = $shapes->shapeOf(TracedOwner::class, 'modifiers');
 		self::assertNotNull($handler->getShape());
 		self::assertNotNull($builder->getShape());
-		self::assertSame(ParityShapes::describe($builder->getShape()), ParityShapes::describe($handler->getShape()));
+		self::assertSame(
+			TracedShapeJson::describe($builder->getShape()),
+			TracedShapeJson::describe($handler->getShape()),
+		);
 		self::assertNull($shapes->handlerParam(TracedOwner::class, 'succeeded', 1)->getShape());
 		self::assertNull($shapes->handlerParam(TracedOwner::class, 'createComponentStatic', 0)->getShape());
 	}
@@ -127,11 +129,11 @@ final class TracedFormShapesTest extends PHPStanTestCase
 			. '"known":{"value":"string","validated":"string","presence":"maybe","flags":"onever",'
 			. '"class":["Nette\\\\Forms\\\\Controls\\\\TextInput"]}},'
 			. '"types":[],"containers":[],"replicators":[]}',
-			ParityShapes::describe($maybe->getShape()),
+			TracedShapeJson::describe($maybe->getShape()),
 		);
 		self::assertSame(
 			'{"class":null,"open":["unresolved_origin"],"openNames":[],"mapped":null,"slots":[],"types":[],"containers":[],"replicators":[]}',
-			ParityShapes::describe($unknown->getShape()),
+			TracedShapeJson::describe($unknown->getShape()),
 		);
 	}
 
@@ -164,7 +166,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		self::assertSame(
 			'{"class":"Tests\\\\OriPhpstan\\\\Nette\\\\Doubles\\\\Forms\\\\Form\\\\ApplicationForm","open":["unresolved_origin"],'
 			. '"openNames":[],"mapped":null,"slots":[],"types":[],"containers":[],"replicators":[]}',
-			ParityShapes::describe($answer->getShape()),
+			TracedShapeJson::describe($answer->getShape()),
 		);
 	}
 

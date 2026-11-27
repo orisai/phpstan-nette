@@ -33,31 +33,23 @@ final class UnusableInnerShapeOffset
 		$c->addText('h');
 	}
 
-	/**
-	 * A row factory the walk cannot enumerate leaves an inner row shape with no children and an open
-	 * marker, so there is no row shape to wrap: the replicator's own class is the answer, and an
-	 * offset on it is whatever that class's own ArrayAccess says.
-	 */
+	// A row factory named by a callable array is the method it names.
 	public function nonEnumerableReplicatorDegrades(): void
 	{
 		$form = new ApplicationForm();
 		$form->addDynamic('rep', [$this, 'fillRow']);
 
-		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer', $form['rep']);
-		assertType('Nette\ComponentModel\IComponent', $form['rep'][0]);
+		assertType('array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>', $form['rep']);
+		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}', $form['rep'][0]);
 	}
 
-	/**
-	 * The same question one channel over: a container whose reference escapes into a callee is known
-	 * to exist and not known to be empty, so it opens - and an open empty shape is the one a carrier
-	 * must not be built over.
-	 */
+	// A container handed to a first-party helper holds what the helper adds.
 	public function escapedContainerReferenceDegrades(): void
 	{
 		$form = new ApplicationForm();
 		$this->configure($form->addContainer('held'));
 
-		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer', $form['held']);
+		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{h: string}', $form['held']);
 	}
 
 	/**

@@ -8,8 +8,7 @@ use function PHPStan\dumpType;
 
 /**
  * A method handed the form by calls on `$this`: a private one is given what its callers hand it, joined over them; one
- * that is not private may be called by code the analysis does not read with any form. The traced shapes say so
- * (FormShapeParityTest); the reads keep the old engine's answers, which claim more, until it is deleted.
+ * that is not private may be called by code the analysis does not read with any form.
  */
 final class MHelperFormParamCallers extends Control
 {
@@ -41,12 +40,12 @@ final class MHelperFormParamCallers extends Control
 
 	private function joined(ApplicationForm $form): void
 	{
-		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{x: string, shared: string, y: int|string|null}
+		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{x: string|null, shared: string, y: int|string|null}
 	}
 
 	public function exposed(ApplicationForm $form): void
 	{
-		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{x: string, shared: string}
+		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{x: string, shared: string, ...<mixed>}
 	}
 
 }

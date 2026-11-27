@@ -1,3 +1,6 @@
+expandRelativePaths:
+	- '[parameters][orisai][nette][latte][firstPartyPaths][]'
+
 parameters:
 	customRulesetUsed: true
 	# Same setting as the real config and as the sibling integration-snapshot.neon: phpstan-nette's
@@ -13,6 +16,9 @@ parameters:
 		nette:
 			forms:
 				defaultContainerClass: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
+			latte:
+				firstPartyPaths:
+					- ../../../../tests
 
 includes:
 	- ../../../../%env.COMPOSER_VENDOR_DIR%/phpstan/phpstan-nette/extension.neon

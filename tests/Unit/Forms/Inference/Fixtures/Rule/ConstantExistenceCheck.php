@@ -133,8 +133,7 @@ final class ConstantExistenceCheck
 		isset($form['outer']['nope']);
 	}
 
-	// CE-15: no error — the same container, but the add chained onto it escapes the reference, so
-	// its shape opens and nothing inside it is provably absent
+	// CE-15: never exists — the same container, the add chained onto it read as an add to it
 	public function ce15(): void
 	{
 		$form = new ApplicationForm();

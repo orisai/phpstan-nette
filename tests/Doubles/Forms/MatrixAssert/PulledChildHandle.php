@@ -125,7 +125,6 @@ final class PulledChildHandle
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
 			}
 			OUTPUT);
 	}
@@ -182,7 +181,6 @@ final class PulledChildHandle
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
 			}
 			OUTPUT);
 	}

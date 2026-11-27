@@ -24,40 +24,6 @@ use function usort;
 final class EnclosingFunctionLikeLocator
 {
 
-	/**
-	 * @param array<Node> $ast
-	 * @return list<FunctionLike>
-	 */
-	public function findFunctionLikes(array $ast): array
-	{
-		return array_values((new NodeFinder())->findInstanceOf($ast, FunctionLike::class));
-	}
-
-	/**
-	 * @param list<FunctionLike> $functionLikes
-	 */
-	public function selectEnclosing(array $functionLikes, Expr $target): ?FunctionLike
-	{
-		$pos = $target->getStartFilePos();
-		$best = null;
-		$bestSpan = null;
-		foreach ($functionLikes as $fn) {
-			$start = $fn->getStartFilePos();
-			$end = $fn->getEndFilePos();
-			if ($pos < $start || $pos > $end) {
-				continue;
-			}
-
-			$span = $end - $start;
-			if ($bestSpan === null || $span < $bestSpan) {
-				$best = $fn;
-				$bestSpan = $span;
-			}
-		}
-
-		return $best;
-	}
-
 	/** @return list<array{node: Node, stmt: Node, scope: Scope, tagged: TaggedNode}> */
 	public function taggedRecords(FunctionLike $fn, Scope $scope): array
 	{

@@ -88,7 +88,7 @@ final class MClosureLocalCtorDoesNotPollute extends BaseFormControl
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{own: string, base: string}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{base: string, own: string}
 	}
 
 }

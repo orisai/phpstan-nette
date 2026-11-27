@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Parity;
+namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing;
 
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use PHPStan\Type\VerbosityLevel;
@@ -11,10 +11,10 @@ use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
 
-// A form shape as one line of JSON for FormShapeParityTest: its class, the reasons it is open, its mapped type, and per
+// A form shape as one line of JSON: its class, the reasons it is open, its mapped type, and per
 // child what the shape says of it - a control's value types, presence and flags, a value-less child's class, a nested
 // container or a replicator's row and own children in full.
-final class ParityShapes
+final class TracedShapeJson
 {
 
 	public static function describe(FormShape $shape): string

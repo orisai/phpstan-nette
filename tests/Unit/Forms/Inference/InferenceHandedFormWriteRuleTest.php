@@ -16,12 +16,6 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 final class InferenceHandedFormWriteRuleTest extends InferenceRuleTest
 {
 
-	/** @return list<string> */
-	public static function getAdditionalConfigFiles(): array
-	{
-		return [__DIR__ . '/phpstan-traced.neon'];
-	}
-
 	/** @return FormWriteAccessRule */
 	protected function getRule(): Rule
 	{

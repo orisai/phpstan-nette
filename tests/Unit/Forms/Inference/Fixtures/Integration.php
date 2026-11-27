@@ -561,10 +561,10 @@ final class Integration
 		$form = $this->createComponentForm();
 
 		$values = $form->getValues();
-		assertType('string', $values->filter->age->from);
-		assertType('int|string|null', $values->filter->only_certified);
+		assertType('string|null', $values->filter->age->from);
+		assertType('1|2|null', $values->filter->only_certified);
 		assertType(
-			'array<int, Nette\Utils\ArrayHash{id: string|null, operator: int|string|null, opposite: bool, type: int|string|null, business_type: int|string|null, indefinite: int|string|null, manage_service: int|string|null, ...<mixed>}>',
+			'Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, contract: Nette\Utils\ArrayHash{from: int|string|null, to: int|string|null}}>',
 			$values->filter->voice_tariff,
 		);
 

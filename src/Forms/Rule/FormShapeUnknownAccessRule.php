@@ -401,10 +401,14 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 				return [];
 			}
 
+			$reasons = $this->reasons($shape);
+
 			return [
 				RuleErrorBuilder::message("Form value '" . $displayName . "' has an unknown type.")
 					->identifier('orisai.nette.forms.partiallyUnknown')
-					->tip('Form shape opened by: ' . $this->reasons($shape))
+					->tip($reasons === ''
+						? 'The component written under this name is of a class the analysis does not know.'
+						: 'Form shape opened by: ' . $reasons)
 					->line($node->getStartLine())
 					->build(),
 			];

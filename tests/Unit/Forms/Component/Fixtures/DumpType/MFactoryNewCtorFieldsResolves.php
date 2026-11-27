@@ -46,7 +46,7 @@ final class MFactoryNewCtorFieldsResolves extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{local: string, fromCtor: string}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{fromCtor: string, local: string}
 	}
 
 }

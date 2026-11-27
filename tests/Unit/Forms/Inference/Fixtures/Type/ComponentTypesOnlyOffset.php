@@ -58,22 +58,33 @@ final class ComponentTypesOnlyOffset
 		assertType('Nette\Forms\Controls\TextInput', $form['rows-0-x']);
 	}
 
+	// A name NO channel holds is still the closed shape's ErrorType, at a bare leaf and at the end of a path alike - that
+	// ErrorType is what carries the proof of absence to FormShapeUnknownAccessRule, and adding the componentTypes channel
+	// must not soften it into an IComponent that reports nothing. Each read is in a method of its own: reading a missing
+	// name throws, so no read after it runs.
 	public function closedShapeFallThroughUnchanged(): void
 	{
 		$form = new ApplicationForm();
 		$outer = $form->addContainer('outer');
 		$outer->addSubmit('save', 'Save');
-
-		// A name NO channel holds is still the closed shape's ErrorType, at a bare leaf and at the end
-		// of a path alike - that ErrorType is what carries the proof of absence to
-		// FormShapeUnknownAccessRule, and adding the componentTypes channel must not soften it into an
-		// IComponent that reports nothing.
 		assertType('*ERROR*', $form['nope']);
-		assertType('*ERROR*', $form['outer-nope']);
+	}
 
-		// A componentTypes-only child is still not a CONTAINER, so a path through one is unresolvable
-		// and degrades, exactly as a path through a control does - resolving the button as a leaf does
-		// not make it traversable.
+	public function closedShapePathFallThroughUnchanged(): void
+	{
+		$form = new ApplicationForm();
+		$outer = $form->addContainer('outer');
+		$outer->addSubmit('save', 'Save');
+		assertType('*ERROR*', $form['outer-nope']);
+	}
+
+	// A componentTypes-only child is still not a CONTAINER, so a path through one is unresolvable and degrades, exactly
+	// as a path through a control does - resolving the button as a leaf does not make it traversable.
+	public function closedShapePathThroughAButtonDegrades(): void
+	{
+		$form = new ApplicationForm();
+		$outer = $form->addContainer('outer');
+		$outer->addSubmit('save', 'Save');
 		assertType('Nette\ComponentModel\IComponent', $form['outer-save-nope']);
 	}
 

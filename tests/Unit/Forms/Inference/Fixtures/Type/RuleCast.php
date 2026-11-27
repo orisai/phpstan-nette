@@ -268,7 +268,7 @@ final class RuleCast
 		$form = new ApplicationForm();
 		$c = $form->addText('c');
 		$this->configure($c);
-		assertType('mixed', $form['c']->getValue());
+		assertType('non-empty-string|null', $form['c']->getValue());
 	}
 
 	public function conditionalBranchRuleWidens(): void

@@ -556,60 +556,67 @@ final class Integration
 			      to: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			    },
 			    bank: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      brands: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			        name: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			      }>>+ownKdyby\Replicator\Container{
-			        addNode: Nette\Forms\Controls\SubmitButton,
+			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			      },
 			      product_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
 			    },
 			    building_insurance: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      brands: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			        name: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			      }>>+ownKdyby\Replicator\Container{
-			        addNode: Nette\Forms\Controls\SubmitButton,
+			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			      },
 			      product_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
 			    },
 			    business_license: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 1|2|null>,
 			    car: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      brands: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        brand: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			      }>>+ownKdyby\Replicator\Container{
-			        addNode: Nette\Forms\Controls\SubmitButton,
+			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			      },
-			      ...<IComponent>,
+			      from: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      },
+			      to: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      },
 			    },
-			    client: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			    client: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      client: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			      opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			      removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			    }>>+ownKdyby\Replicator\Container{
-			      addNode: Nette\Forms\Controls\SubmitButton,
+			    }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			      addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			    },
-			    disable_employers: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			    disable_employers: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      employer: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			      removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			    }>>+ownKdyby\Replicator\Container{
-			      addNode: Nette\Forms\Controls\SubmitButton,
+			    }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			      addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			    },
-			    disable_employers_type: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			    disable_employers_type: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      employer_type: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			      removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			    }>>+ownKdyby\Replicator\Container{
-			      addNode: Nette\Forms\Controls\SubmitButton,
+			    }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			      addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			    },
 			    driver_licence: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      driverLicence: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
@@ -618,55 +625,55 @@ final class Integration
 			    },
 			    education_level: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			    electricity: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      brands: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			        operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			      }>>+ownKdyby\Replicator\Container{
-			        addNode: Nette\Forms\Controls\SubmitButton,
+			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			      },
 			    },
 			    employment_type: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			    exclude_groups: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
 			    fixed_internet: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      brands: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			        operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			      }>>+ownKdyby\Replicator\Container{
-			        addNode: Nette\Forms\Controls\SubmitButton,
+			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			      },
 			    },
 			    gas: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      brands: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			        operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			      }>>+ownKdyby\Replicator\Container{
-			        addNode: Nette\Forms\Controls\SubmitButton,
+			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			      },
 			    },
 			    id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			    insurance: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      brands: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			        name: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			      }>>+ownKdyby\Replicator\Container{
-			        addNode: Nette\Forms\Controls\SubmitButton,
+			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			      },
 			      product_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
 			    },
-			    language: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			    language: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			      language: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			      removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			    }>>+ownKdyby\Replicator\Container{
-			      addNode: Nette\Forms\Controls\SubmitButton,
+			    }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			      addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			    },
 			    last_login: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, 183|365|null>,
 			    mark: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
@@ -678,15 +685,22 @@ final class Integration
 			      use_smartphone: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
 			    },
 			    motorbike: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      brands: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        brand: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
-			      }>>+ownKdyby\Replicator\Container{
-			        addNode: Nette\Forms\Controls\SubmitButton,
+			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			      },
-			      ...<IComponent>,
+			      from: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      },
+			      to: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      },
 			    },
 			    only_certified: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 1|2|null>,
 			    recording: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
@@ -701,8 +715,12 @@ final class Integration
 			      products_electronic_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
 			      products_others: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
 			    },
-			    voice_tariff: Kdyby\Replicator\Container<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			    voice_tariff: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      business_type: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
+			      contract: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			        from: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        to: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      },
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			      indefinite: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
 			      manage_service: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
@@ -710,9 +728,8 @@ final class Integration
 			      opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			      removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			      type: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
-			      ...<IComponent>,
-			    }>>+ownKdyby\Replicator\Container{
-			      addNode: Nette\Forms\Controls\SubmitButton,
+			    }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer{
+			      addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton,
 			    },
 			  },
 			}

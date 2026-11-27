@@ -12,12 +12,11 @@ use function preg_match_all;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
-// Every form read asks the trace once per process for each read path - the forms the old engine answers closed (built
-// in their factory, a conditional field, a container, read in handlers and a render method) for the names it says may
-// be there (ShapePrecision::withPossiblyAdded()), the one built by a static factory, which the old engine leaves open,
-// for its whole answer, and the one of a control whose constructor its abstract parent declares for its own builder's
-// answer, never the parent's join of its subclasses, and the form a property holds once for its three reads. A second analysis with the stores kept, the result cache gone,
-// computes no answer: it reads what it still asks from the shape store.
+// Every form read asks the trace once per process for each read path - a form built in its factory (a conditional
+// field, a container, read in handlers and a render method), the one built by a static factory, the one of a control
+// whose constructor its abstract parent declares for its own builder's answer, never the parent's join of its
+// subclasses, and the form a property holds once for its three reads. A second analysis with the stores kept, the
+// result cache gone, computes no answer: it reads what it still asks from the shape store.
 final class TracedShapeCostTest extends BaseTestCase
 {
 
@@ -37,12 +36,12 @@ final class TracedShapeCostTest extends BaseTestCase
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::searchSucceeded()#0' => 1,
 	];
 
-	// The reads of locals the in-file walk types as forms or the trace alone knows hold one (a form a private method
-	// returns), and the bodies traced for them: each body once, and none on a
-	// second analysis, which reads the bodies' answers from the shape store.
-	private const LOCAL = [50, 7];
+	// The reads of locals PHPStan types as a forms container (every one asks the trace for the body's answer at the read)
+	// and the bodies traced for them: each body once, and none on a second analysis, which reads the bodies' answers from
+	// the shape store.
+	private const LOCAL = [78, 7];
 
-	private const LOCAL_AGAIN = [48, 0];
+	private const LOCAL_AGAIN = [78, 0];
 
 	public function testAStoredAnswerIsReadAndNeverComputedAgain(): void
 	{

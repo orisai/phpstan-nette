@@ -25,7 +25,7 @@ final class MParentCreateComponentGetValuesAggregates extends Gap5ParentControl
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{fromChild: string, fromParent: string}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{fromParent: string, fromChild: string}
 	}
 
 }

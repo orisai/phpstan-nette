@@ -39,7 +39,7 @@ class PlainFileVariableClassScopingFirst
 		$form = $factory->create();
 		$form->addText('fromFirst');
 		dumpType($form['fromFirst']); // => Nette\Forms\Controls\TextInput
-		dumpType($form['fromSecond']); // => Nette\ComponentModel\IComponent
+		dumpType($form['fromSecond']); // => *ERROR*
 	}
 
 }
@@ -53,7 +53,7 @@ class PlainFileVariableClassScopingSecond
 		$form = $factory->create();
 		$form->addCheckbox('fromSecond');
 		dumpType($form['fromSecond']); // => Nette\Forms\Controls\Checkbox
-		dumpType($form['fromFirst']); // => Nette\ComponentModel\IComponent
+		dumpType($form['fromFirst']); // => *ERROR*
 	}
 
 }

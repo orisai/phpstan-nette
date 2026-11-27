@@ -148,10 +148,7 @@ final class RegisteringMethodOnTracked
 			OUTPUT);
 	}
 
-	/**
-	 * A callee that also SUBTRACTS is refused outright, exactly as one taking the form as an argument
-	 * is: a contribution is folded in additively, so a removal has no representation in it.
-	 */
+	// A callee that also removes a component is followed: the swap leaves the name it adds.
 	public function aSubtractingBuilderIsNotFollowed(): void
 	{
 		$form = new RegisteringMethodForm();
@@ -160,9 +157,7 @@ final class RegisteringMethodOnTracked
 
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\RegisteringMethodForm{
-			  delta?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  gamma?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  ...<IComponent>,
+			  delta: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -189,15 +184,7 @@ final class RegisteringMethodOnTracked
 			OUTPUT);
 	}
 
-	/**
-	 * What the every-path bar was really spelling, now derived per call. `Container::getComponent()`
-	 * DOES register — through `createComponent()`, inside the `if` guarding a name that is not there
-	 * yet — so the loosened bar admits its body; what refuses this call is the state, which proves the
-	 * read attaches nothing. `nope` is absent from a closed shape and the form declares no
-	 * `createComponentNope`, so `createComponent()` returns null and the call throws instead of
-	 * creating. The shape stays closed, which is what keeps the read reportable at all — the two
-	 * reports this preserves are pinned directly by the existence-check fixture.
-	 */
+	// Reading an absent child throws, so nothing after the read runs and the form there is none.
 	public function aReadOfAnAbsentChildIsNotFollowed(): void
 	{
 		$form = new RegisteringMethodForm();
@@ -205,9 +192,7 @@ final class RegisteringMethodOnTracked
 		$form->getComponent('nope');
 
 		assertComponent($form, <<<'OUTPUT'
-			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\RegisteringMethodForm{
-			  gamma: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			}
+			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\RegisteringMethodForm
 			OUTPUT);
 	}
 
@@ -265,12 +250,7 @@ final class RegisteringMethodOnTracked
 			OUTPUT);
 	}
 
-	/**
-	 * The residual, pinned so a later fix is visible rather than silent: the gate reads the callee's
-	 * OWN body, so a build method that only delegates registers nothing itself and is not followed —
-	 * `alpha` and `beta` stay missing from a closed shape. Inside a descent the same rule applies
-	 * again, so the hop is only unreachable at the entry.
-	 */
+	// A build method that only delegates is followed into the helper it calls.
 	public function aDelegatingBuilderIsNotFollowed(): void
 	{
 		$form = new RegisteringMethodForm();
@@ -279,6 +259,8 @@ final class RegisteringMethodOnTracked
 
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\RegisteringMethodForm{
+			  alpha: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  beta: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			  gamma: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);

@@ -72,12 +72,7 @@ final class CollidingChannelsOffset
 		);
 	}
 
-	/**
-	 * A container whose reference escapes into a callee leaves a shape isUsableInnerShape() will not
-	 * wrap, so its arm degrades to the bare component class - and still joins the union as that. The
-	 * arm getting less precise must not cost the OTHER arm its precision, which is exactly what
-	 * unioning a mixed placeholder in here would have done.
-	 */
+	// A container handed to a first-party helper holds what the helper adds, and the union keeps both arms.
 	public function aDegradedArmJoinsTheUnionWithoutPoisoningIt(bool $flag): void
 	{
 		$form = new ApplicationForm();
@@ -88,20 +83,12 @@ final class CollidingChannelsOffset
 		}
 
 		assertType(
-			'Nette\Forms\Controls\TextInput|Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer',
+			'Nette\Forms\Controls\TextInput|Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{h: string}',
 			$form['bag'],
 		);
 	}
 
-	/**
-	 * An OPAQUE slot has no carrier to contribute - opaque is a statement about the value, and the
-	 * class such a slot leaves behind lives in componentTypes, not in the slot - so no union forms and
-	 * the channel that CAN name a carrier answers alone. It used to shadow the container instead and
-	 * hand back the control class, which is what the other channel already refused to do.
-	 *
-	 * The value axis is untouched: FormShapeUnknownAccessRule still reports orisai.nette.forms.partiallyUnknown
-	 * for the same name.
-	 */
+	// A control handed to another control's setHtmlAttribute() keeps its class: the read is a control or the container.
 	public function anOpaqueSlotDoesNotShadowTheContainer(bool $flag): void
 	{
 		$form = new ApplicationForm();
@@ -114,7 +101,10 @@ final class CollidingChannelsOffset
 			$c->setHtmlAttribute('data-peer', $slot)->setRequired();
 		}
 
-		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{inner: string}', $form['bag']);
+		assertType(
+			'Nette\Forms\Controls\TextInput|Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{inner: string}',
+			$form['bag'],
+		);
 	}
 
 	/**

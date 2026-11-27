@@ -17,7 +17,7 @@ final class UnknownValueReads
 		$form->getValues()->nope;
 	}
 
-	// G12-02: Form field 'nope' may be missing from the values. [orisai.nette.forms.possiblyMissingValue] (tip: Form shape opened by: extension_method)
+	// G12-02: Form field 'nope' may be missing from the values. [orisai.nette.forms.possiblyMissingValue] (tip: Form shape opened by: unfollowed_call)
 	public function g12_02(): void
 	{
 		$form = new ApplicationForm();
@@ -26,7 +26,7 @@ final class UnknownValueReads
 		$form->getValues()->nope;
 	}
 
-	// G12-03: Form field 'nope' may be missing from the values. [orisai.nette.forms.possiblyMissingValue] (tip: Form shape opened by: dynamic_name,extension_method)
+	// G12-03: Form field 'nope' may be missing from the values. [orisai.nette.forms.possiblyMissingValue] (tip: Form shape opened by: dynamic_name,unfollowed_call)
 	public function g12_03(string $name): void
 	{
 		$form = new ApplicationForm();
@@ -44,7 +44,7 @@ final class UnknownValueReads
 		$form->getValues()->a;
 	}
 
-	// G12-05: no inference error with traced shapes off (factory not followed); the trace follows it: certainly missing
+	// G12-05: Form field 'whatever' is missing from the values — the trace follows the factory. [orisai.nette.forms.missingValue]
 	public function g12_05(): void
 	{
 		$form = $this->buildForm();
@@ -79,8 +79,8 @@ final class UnknownValueReads
 		$form->getValues('array')['nope'];
 	}
 
-	// G12-08: a form-mutating callable whose invocation timing PHPStan answers MAYBE for may have added the accessed
-	// name: possibly missing. [orisai.nette.forms.possiblyMissingValue]
+	// G12-08: Form field 'nope' is missing from the values — the private helper invokes the callable, which adds another
+	// name. [orisai.nette.forms.missingValue]
 	public function g12_08(): void
 	{
 		$form = new ApplicationForm();

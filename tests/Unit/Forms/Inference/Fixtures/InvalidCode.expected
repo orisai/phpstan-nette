@@ -13,8 +13,7 @@ tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:258:Strict comparison using 
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:267:Strict comparison using === between 'draft'|'live'|null and 'archived' will always evaluate to false.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:276:Strict comparison using === between 'a'|'b'|null and 'zzz' will always evaluate to false.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:40:Form field 'neverAdded' is missing from the values: reading it warns and gives null.
-tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:41:Form field 'earlyOnly' may be missing from the values: reading it warns and gives null.
-tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:42:Form field 'lateOnly' may be missing from the values: reading it warns and gives null.
+tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:41:Form field 'earlyOnly' is missing from the values: reading it warns and gives null.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:61:PHPDoc tag @var with type Nette\Forms\Controls\TextArea is not subtype of native type Nette\Forms\Controls\TextInput.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:72:Form component 'doesNotExist' does not exist.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:81:PHPDoc tag @var with type Nette\Forms\Controls\TextArea is not subtype of native type Nette\Forms\Controls\TextInput.

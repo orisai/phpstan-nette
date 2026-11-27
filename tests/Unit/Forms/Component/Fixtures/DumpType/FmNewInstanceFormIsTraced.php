@@ -21,7 +21,8 @@ final class FmNewInstanceControl extends Control
 
 }
 
-final class FmNewInstanceStaysIComponent extends Control
+// The form a method of another object creates is the one it returns: a name it never adds throws on the read.
+final class FmNewInstanceFormIsTraced extends Control
 {
 
 	private FmNewInstanceControl $inner;
@@ -29,7 +30,7 @@ final class FmNewInstanceStaysIComponent extends Control
 	public function go(): void
 	{
 		$f = $this->inner->createForm();
-		dumpType($f['action']); // => Nette\ComponentModel\IComponent
+		dumpType($f['action']); // => *ERROR*
 	}
 
 }

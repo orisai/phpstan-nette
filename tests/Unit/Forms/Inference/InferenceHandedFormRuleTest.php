@@ -21,12 +21,6 @@ final class InferenceHandedFormRuleTest extends InferenceRuleTest
 
 	private const SOME_PATHS = 'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.';
 
-	/** @return list<string> */
-	public static function getAdditionalConfigFiles(): array
-	{
-		return [__DIR__ . '/phpstan-traced.neon'];
-	}
-
 	/** @return FormShapeUnknownAccessRule */
 	protected function getRule(): Rule
 	{

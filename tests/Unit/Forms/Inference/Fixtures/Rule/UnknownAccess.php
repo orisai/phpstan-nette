@@ -17,7 +17,7 @@ final class UnknownAccess
 		$form['nope'];
 	}
 
-	// G12-02: Form component 'nope' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent] (tip: Form shape opened by: extension_method)
+	// G12-02: Form component 'nope' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent] (tip: Form shape opened by: unfollowed_call)
 	public function g12_02(): void
 	{
 		$form = new ApplicationForm();
@@ -26,7 +26,7 @@ final class UnknownAccess
 		$form['nope'];
 	}
 
-	// G12-03: Form component 'nope' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent] (tip: Form shape opened by: dynamic_name,extension_method)
+	// G12-03: Form component 'nope' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent] (tip: Form shape opened by: dynamic_name,unfollowed_call)
 	public function g12_03(string $name): void
 	{
 		$form = new ApplicationForm();
@@ -44,7 +44,7 @@ final class UnknownAccess
 		$form['a'];
 	}
 
-	// G12-05: no inference error with traced shapes off (factory not followed); the trace follows it: certainly missing
+	// G12-05: Form component 'whatever' does not exist. [orisai.nette.component.noSuchComponent] — the trace follows the factory
 	public function g12_05(): void
 	{
 		$form = $this->buildForm();
@@ -67,10 +67,8 @@ final class UnknownAccess
 		$form['nope'];
 	}
 
-	// G12-08: Form component 'nope' may not exist. A form-mutating callable whose invocation timing PHPStan answers
-	// MAYBE for may have added the accessed name, so callback_timing opens the shape and the read is possibly
-	// missing. [orisai.nette.component.possiblyNoSuchComponent]
-	//
+	// G12-08: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — the private helper invokes the
+	// callable, which adds another name
 	public function g12_08(): void
 	{
 		$form = new ApplicationForm();

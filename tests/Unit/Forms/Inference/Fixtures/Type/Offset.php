@@ -261,19 +261,7 @@ final class Offset
 		);
 	}
 
-	/**
-	 * An item factory that declares no type for its row parameter leaves the ROW class unknown, and a
-	 * replicator with an unknown row class resolves to the replicator itself, not to a row type over
-	 * an invented class. The walk used to call that class `mixed` and hand it to FormShapeType, so the
-	 * row came out as `mixed{a: *UNKNOWN*}` - an object type over a class that does not exist, which
-	 * core reads literally and reports class.notFound against on every later member access, the same
-	 * defect g1_23() removed from the slot channel.
-	 *
-	 * The degrade is the replicator's own recorded class, so the int offset below falls to that class's
-	 * own ArrayAccess<string, IComponent> - byte-identical to the IComponent ContainerModel's leaf arm
-	 * has always answered for this shape (ReplicatorUntypedParamStaysIComponent), which declines an
-	 * unusable inner shape before it ever asks the projector for a type.
-	 */
+	// An item factory that declares no type for its row parameter runs on the configured default container class.
 	public function g1_26(): void
 	{
 		$form = new ApplicationForm();
@@ -281,8 +269,8 @@ final class Offset
 			$row->addText('a');
 		});
 
-		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer', $form['d']);
-		assertType('Nette\ComponentModel\IComponent', $form['d'][0]);
+		assertType('array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>', $form['d']);
+		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}', $form['d'][0]);
 	}
 
 	/**

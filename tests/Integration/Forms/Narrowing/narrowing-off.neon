@@ -1,9 +1,0 @@
-includes:
-	- narrowing.neon
-
-parameters:
-	orisai:
-		nette:
-			forms:
-				internals:
-					tracedShapes: false

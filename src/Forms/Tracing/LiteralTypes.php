@@ -2,17 +2,21 @@
 
 namespace OriPhpstan\Nette\Forms\Tracing;
 
+use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\UnaryMinus;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Float_;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
+use PHPStan\Analyser\OutOfClassScope;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantBooleanType;
@@ -27,16 +31,21 @@ use function strtolower;
 
 /**
  * The type of an argument written as a literal - a scalar, `true`, `false`, `null`, a class constant, an array of
- * them - without a scope, as the trace has none; null for anything else, which a reader takes as unknown.
+ * them, a static call whose declared return type is one constant value - without a scope, as the trace has none; null
+ * for anything else, which a reader takes as unknown. The files declaring a constant read (its initialiser's too) and
+ * the class of a static call are recorded as what the answer depends on.
  */
 final class LiteralTypes
 {
 
 	private ReflectionProvider $reflectionProvider;
 
-	public function __construct(ReflectionProvider $reflectionProvider)
+	private ?ExpressionDependencies $dependencies;
+
+	public function __construct(ReflectionProvider $reflectionProvider, ?ExpressionDependencies $dependencies = null)
 	{
 		$this->reflectionProvider = $reflectionProvider;
+		$this->dependencies = $dependencies;
 	}
 
 	public function of(Expr $expr, Frame $frame): ?Type
@@ -69,23 +78,39 @@ final class LiteralTypes
 		}
 
 		if ($expr instanceof ClassConstFetch && $expr->class instanceof Name && $expr->name instanceof Identifier) {
-			$class = strtolower($expr->class->toString());
 			if ($expr->name->toLowerString() === 'class') {
 				$reflection = $this->classOf($expr->class, $frame);
 
 				return $reflection === null ? null : new ConstantStringType($reflection, true);
 			}
 
-			$owner = in_array($class, ['self', 'static'], true)
-				? $frame->getLexicalClass()
-				: ($this->reflectionProvider->hasClass($expr->class->toString())
-					? $this->reflectionProvider->getClass($expr->class->toString())
-					: null);
+			$owner = $this->owner($expr->class, $frame);
 			if ($owner === null || !$owner->hasConstant($expr->name->toString())) {
 				return null;
 			}
 
-			return $owner->getConstant($expr->name->toString())->getValueType();
+			$constant = $owner->getConstant($expr->name->toString());
+			if ($this->dependencies !== null) {
+				$this->dependencies->recordConstant($constant);
+			}
+
+			return $constant->getValueType();
+		}
+
+		if ($expr instanceof StaticCall && $expr->class instanceof Name && $expr->name instanceof Identifier) {
+			$owner = $this->owner($expr->class, $frame);
+			if ($owner === null || !$owner->hasMethod($expr->name->toString())) {
+				return null;
+			}
+
+			if ($this->dependencies !== null) {
+				$this->dependencies->recordHierarchy($owner);
+			}
+
+			$variants = $owner->getMethod($expr->name->toString(), new OutOfClassScope())->getVariants();
+			$returned = count($variants) === 1 ? $variants[0]->getReturnType() : null;
+
+			return $returned !== null && $returned->isConstantScalarValue()->yes() ? $returned : null;
 		}
 
 		if ($expr instanceof Array_) {
@@ -117,6 +142,23 @@ final class LiteralTypes
 		$strings = $type === null ? [] : $type->getConstantStrings();
 
 		return count($strings) === 1 ? $strings[0]->getValue() : null;
+	}
+
+	private function owner(Name $name, Frame $frame): ?ClassReflection
+	{
+		if (in_array(strtolower($name->toString()), ['self', 'static'], true)) {
+			return $frame->getLexicalClass();
+		}
+
+		if (!$this->reflectionProvider->hasClass($name->toString())) {
+			if ($this->dependencies !== null) {
+				$this->dependencies->recordClass($name->toString());
+			}
+
+			return null;
+		}
+
+		return $this->reflectionProvider->getClass($name->toString());
 	}
 
 	private function classOf(Name $name, Frame $frame): ?string

@@ -101,9 +101,9 @@ final class MUnfollowableCalleeKeepsShapeOpen extends Control
 	{
 		dumpType($this['foreignReceiver']->getValues(true)); // => array{known: string, fromTweaker: string}
 		dumpType($this['openCallee']->getValues(true)); // => array{known: string, fromHelper: string, ...<string, mixed>}
-		dumpType($this['removingCallee']->getValues(true)); // => array{known?: string, ...<string, mixed>}
-		dumpType($this['unsettingCallee']->getValues(true)); // => array{known?: string, ...<string, mixed>}
-		dumpType($this['disablingCallee']->getValues(true)); // => array{known: string, ...<string, mixed>}
+		dumpType($this['removingCallee']->getValues(true)); // => array{}
+		dumpType($this['unsettingCallee']->getValues(true)); // => array{}
+		dumpType($this['disablingCallee']->getValues(true)); // => array{}
 	}
 
 }

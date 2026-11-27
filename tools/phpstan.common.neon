@@ -8,6 +8,14 @@ includes:
 parameters:
 	level: 8
 
+	# The paths are given on the command line, which %paths% (the default of the first-party paths) does not hold.
+	orisai:
+		nette:
+			latte:
+				firstPartyPaths:
+					- %currentWorkingDirectory%/src
+					- %currentWorkingDirectory%/tests
+
 	# The benchmarks' Tally lives in a Composer project of its own (make update-tally).
 	scanDirectories:
 		- ../tools/tally/vendor/phpstan/tally/src

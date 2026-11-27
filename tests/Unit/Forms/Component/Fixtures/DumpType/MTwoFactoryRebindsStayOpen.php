@@ -12,7 +12,8 @@ use function PHPStan\dumpType;
  * Rebinds of EVERY family count toward the ambiguity — factory-then-factory,
  * factory-then-property, factory-then-foreach and factory-then-by-ref stay open (the
  * marker survives), factory-then-new is a clean reset to the fresh form's own fields with
- * no phantom 'a' merged over it.
+ * no phantom 'a' merged over it. After the foreach the form is the factory's (an empty list, 'a' possibly there) or the
+ * last element of a list the analysis does not know, open for both; the add after the loop is not kept on that join.
  */
 class FactoryA_MTwoFactoryRebinds
 {
@@ -125,7 +126,7 @@ final class MFactoryThenForeachRebindStaysOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{loop: string|null, local: string, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{a: string|null, ...<mixed>}
 	}
 
 	/**

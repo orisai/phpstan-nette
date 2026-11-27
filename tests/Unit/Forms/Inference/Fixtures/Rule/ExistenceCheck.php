@@ -337,9 +337,7 @@ final class ExistenceCheck
 		$form['nope'];
 	}
 
-	// EC-32: possiblyNoSuchComponent — the safe floor by USE: the same leaf handle handed to a callee. What the
-	// callee does with it is not read, so the form may gain a field through it and nothing on the
-	// shape is provably absent.
+	// EC-32: noSuchComponent — the leaf handle handed to a first-party callee, which only disables it
 	public function ec32(): void
 	{
 		$form = new ApplicationForm();
@@ -349,8 +347,7 @@ final class ExistenceCheck
 		$form['nope'];
 	}
 
-	// EC-33: possiblyNoSuchComponent — the safe floor by TYPE: a CONTAINER pulled into a local. It can gain fields
-	// whatever is called on it, so the read opens the shape exactly as it always has.
+	// EC-33: noSuchComponent — a container pulled into a local and written defaults, which add no component
 	public function ec33(): void
 	{
 		$form = new ApplicationForm();

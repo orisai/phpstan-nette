@@ -55,23 +55,14 @@ final class FormAdds
 			OUTPUT);
 	}
 
-	/**
-	 * The boundary, pinned where it now is: a declaration under a name the component-affecting pass
-	 * does not mark still resolves no NAME — that pass gates on the name alone, deliberately, since
-	 * its node ids are the walk's cache key — but it no longer proves the component ABSENT. The shape
-	 * OPENS instead, on the strength of the declaration, so `$form['ghost']` degrades rather than
-	 * reporting that a component the author declared does not exist.
-	 *
-	 * Naming the helper add* is still what makes it resolve precisely, and is still what the tag is
-	 * written for.
-	 */
-	public function aDeclarationUnderAnUntaggedNameOpensRatherThanClosing(): void
+	// An add method under a name no tag covers is read from its body.
+	public function anUntaggedAddMethodIsReadFromItsBody(): void
 	{
 		$form = new FormAddsForm();
 		$form->attachThing('ghost');
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormAddsForm{
-			  ...<IComponent>,
+			  ghost: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -88,37 +79,26 @@ final class FormAdds
 			OUTPUT);
 	}
 
-	/**
-	 * Presence no longer follows the declared return type alone. A void return says nothing about what
-	 * was registered, and the body says one component under argument 0 — so the component is present,
-	 * with no value type, exactly as an add* helper declaring no return type at all resolves. Before
-	 * this, writing `: void` — the MORE informative declaration — dropped the name from a shape that
-	 * then closed and proved the component missing.
-	 */
+	// A registrar declaring `: void` adds what its body adds.
 	public function anUnannotatedVoidRegistrarIsPresent(): void
 	{
 		$form = new FormAddsForm();
 		$form->addByOffset('slot');
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormAddsForm{
-			  slot: *mixed*<*any*, *unknown*>,
-			  ...<IComponent>,
+			  slot: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
 
-	/**
-	 * The same body registering under a name argument 0 does not carry. Argument 0 is the label, and
-	 * registering the label would prove the real component absent, so nothing is recorded and the
-	 * shape opens. The tag is what resolves it; the body only ever disproves.
-	 */
-	public function aVoidRegistrarNamingSomethingElseDegrades(): void
+	// The same body registering under a name argument 0 does not carry: the body adds under the name it is handed.
+	public function aVoidRegistrarAddsUnderTheNameItIsHanded(): void
 	{
 		$form = new FormAddsForm();
 		$form->addLabelledByOffset('Label', 'city');
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormAddsForm{
-			  ...<IComponent>,
+			  city: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}

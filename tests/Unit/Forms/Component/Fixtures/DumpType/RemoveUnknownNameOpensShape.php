@@ -23,7 +23,7 @@ final class RemoveVariableComponentOpensShape extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{present: string, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{present: string|null}
 	}
 
 }
@@ -48,7 +48,7 @@ final class UnsetDynamicKeyOpensShape extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{present: string, ...<mixed>}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{present: string|null}
 	}
 
 }

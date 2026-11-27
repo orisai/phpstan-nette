@@ -25,7 +25,7 @@ final class MReassignInsideBranchJoins extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{x: string|null, y: string|null}
+		dumpType($this['form']->getValues()); // => Nette\Utils\ArrayHash{y: string|null, x: string|null}
 	}
 
 }
