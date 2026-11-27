@@ -724,6 +724,35 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   the trace sees no caller of it. The fold keeps the old engine's boundary (direct adds folded, the rest left to the
   instance judgement) until the shape carries the adder per maybe-name and the trace knows the DI-configured callers.
 
+- **A local's read takes the trace's form at the read** (coordinator's default, owner to confirm; 2026-11-27). The old
+  engine answers a local form for the whole body; the trace answers it at the read (the join of the paths reaching the
+  innermost statement or call holding it). Where the trace's form where the body returns is at least as precise as the
+  old engine's body answer, equal included, the read takes the trace's form at the read, so a name the body adds later
+  is not there yet (`TracedLocalFormPositions`); otherwise the old engine's answer by the rule of the other reads. A
+  certain name of the old engine is given up there for that reason only: the add has not run on any path reaching
+  the read.
+
+- **A template pairs with a closed traced form alone** (coordinator's default, owner to confirm; 2026-11-27).
+  `FormPairing` takes the trace's persisted answer of a component where it is closed and skips the indexed walk and the
+  index's mutation question; an open or missing traced form keeps the selection's answer. It differs from the
+  selection only where the old engine and the trace contradict or the old engine is more precise on a value.
+
+- **Folding the owner's other methods' hand-overs and element writes, the marking proposal** (D1, coordinator's
+  default, owner to confirm; 2026-11-27): the fold marks each name added only from outside the builder (one flag per
+  slot, container and replicator entry, carried through `FormShape`'s joins, `TypeCanonicalizer` and the store format);
+  `getValues()` and Latte read a marked name as possibly present; an existence read of a marked name stays pending for
+  the instance judgement, so `FormInstanceExistenceSpawnTest` passes unchanged (the acceptance criterion). Not built
+  in the round of 2026-11-27 (follow-ups.md, 8j D1): the default stands for the next round.
+
+- **`$form->values` is `getValues()`** (D2, coordinator's default, owner to confirm; 2026-11-27): the trace runs
+  SmartObject's `values` of a form or container as `getValues()` and its write as `setValues()`, pinned on the
+  installed nette/forms by `ValuesPropertyModelTest` per supported line.
+
+- **Kdyby's replicator code changes rows only** (D3, coordinator's default, owner to confirm; 2026-11-27): what
+  Kdyby's own frames, and the vendor frames they call, hand to code the trace does not read opens nothing, resting on
+  the claim `KdybyReplicatorModelTest` pins against the real package (v2.0 and v3.0); a first-party override of
+  `attached()` keeps the opening. Kept as built.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,
