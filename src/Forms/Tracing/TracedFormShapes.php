@@ -18,6 +18,7 @@ use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\InterproceduralShapeKey;
 use OriPhpstan\Nette\Forms\Index\RegistrationFact;
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
+use OriPhpstan\Nette\Forms\Index\SubclassUniverse;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
@@ -140,6 +141,8 @@ final class TracedFormShapes implements FormShapes
 
 	private RegistrationIndex $index;
 
+	private SubclassUniverse $subclasses;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -151,6 +154,7 @@ final class TracedFormShapes implements FormShapes
 		FormShapeCache $cache,
 		Parser $parser,
 		RegistrationIndex $index,
+		SubclassUniverse $subclasses,
 		array $firstPartyPaths,
 		array $earlyTerminatingMethodCalls = []
 	)
@@ -161,6 +165,7 @@ final class TracedFormShapes implements FormShapes
 		$this->cache = $cache;
 		$this->parser = $parser;
 		$this->index = $index;
+		$this->subclasses = $subclasses;
 		$this->calls = new CallResolver();
 		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->nette = new NetteModel($earlyTerminatingMethodCalls);
@@ -932,11 +937,22 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		// An abstract class is traced through its concrete subclasses: the hook methods it calls on itself have no body.
-		if (!$class->is(IContainer::class) || $class->isAbstract()) {
+		if (!$class->is(IContainer::class)) {
 			return [null, $files, []];
 		}
 
+		return $class->isAbstract()
+			? $this->computeAbstract($class, $path, $segments, $files)
+			: $this->computeTraced($class, $segments, $files);
+	}
+
+	/**
+	 * @param list<string> $segments
+	 * @param list<string> $files
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function computeTraced(ClassReflection $class, array $segments, array $files): array
+	{
 		$trace = $this->trace($class, $segments);
 		if ($trace === null) {
 			return [null, $files, []];
@@ -986,6 +1002,66 @@ final class TracedFormShapes implements FormShapes
 			$read,
 			[],
 		];
+	}
+
+	// A first-party abstract class holds what one of its concrete subclasses holds: the join of what the first-party ones hold,
+	// each traced with the hook methods it implements, and of what the class's own builder holds without them. Its own
+	// trace runs no abstract method, so a class declaring one is open for what a subclass the analysis does not read
+	// adds there. The answer depends on the set of subclasses (SubclassUniverse::fingerprint()).
+
+	/**
+	 * @param list<string> $segments
+	 * @param list<string> $files
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function computeAbstract(ClassReflection $class, string $path, array $segments, array $files): array
+	{
+		$file = $class->getFileName();
+		if ($file === null || !$this->boundary->isFirstParty($file)) {
+			return [null, $files, []];
+		}
+
+		$this->cache->recorder()->recordFingerprint(
+			SubclassUniverse::key($class->getName()),
+			$this->subclasses->fingerprint($class->getName()),
+		);
+		$shape = null;
+		$read = $files;
+		$absent = [];
+		foreach ([$this->computeTraced($class, $segments, []), ...$this->subclassAnswers(
+			$class,
+			$path,
+		)] as [$one, $oneRead, $oneAbsent]) {
+			$read = array_merge($read, $oneRead);
+			$absent = array_merge($absent, $oneAbsent);
+			if ($one !== null) {
+				$shape = $shape === null ? $one : $shape->joinBranch($one);
+			}
+		}
+
+		$abstractMethods = false;
+		foreach ($class->getNativeReflection()->getMethods() as $method) {
+			$abstractMethods = $abstractMethods || $method->isAbstract();
+		}
+
+		return [
+			$shape !== null && $abstractMethods ? $shape->withUnknownReason(UnknownReason::UNFOLLOWED_CALL) : $shape,
+			$read,
+			$absent,
+		];
+	}
+
+	/**
+	 * @return list<array{FormShape|null, list<string>, list<string>}>
+	 */
+	private function subclassAnswers(ClassReflection $class, string $path): array
+	{
+		$answers = [];
+		foreach ($this->subclasses->concreteSubclassesOf($class->getName()) as $subclass) {
+			$answers[] = $this->compute($subclass, $path);
+		}
+
+		return $answers;
 	}
 
 	/**

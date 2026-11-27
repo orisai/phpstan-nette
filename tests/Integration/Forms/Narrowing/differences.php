@@ -13,6 +13,11 @@ return array (
     0 => 'narrower: the trace reads the add the indexed shape opens for',
     1 => '- Dumped type: array{a: string, ...<string, mixed>} ; + Dumped type: array{a: string}',
   ),
+  'dump Unit/Forms/Component/Fixtures/DumpType/MAbstractHookBaseStaysOpen.php:25' => 
+  array (
+    0 => 'narrower: an abstract class holds what its concrete subclasses hold, its own builder open where it calls an abstract hook',
+    1 => '- Dumped type: array{baseField: string, ...<string, mixed>} ; + Dumped type: array{baseField: string, childField?: string, ...<string, mixed>}',
+  ),
   'dump Unit/Forms/Component/Fixtures/DumpType/MAliasedFormStaysOpen.php:24' => 
   array (
     0 => 'narrower: an alias of the form',
@@ -392,6 +397,11 @@ return array (
   array (
     0 => 'narrower: the helper is handed what its calls on $this hand it',
     1 => 'Nette\\ComponentModel\\IComponent -> TextInput',
+  ),
+  'read Unit/Forms/Component/Fixtures/DumpType/MAbstractHookBaseStaysOpen.php:25:getvalues:596-628' => 
+  array (
+    0 => 'narrower: an abstract class holds what its concrete subclasses hold, its own builder open where it calls an abstract hook',
+    1 => 'array{baseField: string, ...<string, mixed>} -> array{baseField: string, childField?: string, ...<string, mixed>}',
   ),
   'read Unit/Forms/Component/Fixtures/DumpType/MAliasedFormStaysOpen.php:24:getvalues:513-538' => 
   array (

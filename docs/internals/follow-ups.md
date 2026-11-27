@@ -192,9 +192,17 @@ The allowed directions and the rules pinning them are in the [architecture overv
       as the old engine reads it), and a scoped button added under a name the trace does not know counts for a container
       open for a dynamic name (`DynamicForm:34`, now "traced"). `MFormValidationScopeReplicator:17` is equal on the
       scopes; its remaining difference is the replicator's own children the trace opens (below, F);
-    - G5, abstract owners (4): `MAbstractClassFormShapeResolves:13`, `MAbstractHookBaseStaysOpen:12`,
-      `MHookEarlyReturnKeepsOptional:12`, `Support/AbstractHookBaseControl:11` — `compute()` returns no answer for an
-      abstract class; a join over the concrete subclasses needs the subclass universe (the instance rules have one);
+    - G5, abstract owners — built 2026-11-27 (4 → 0): a concrete subclass is traced as itself (its hook
+      implementations known); a first-party abstract class answers the join of its own builder's trace and the traces
+      of its concrete first-party subclasses (`SubclassUniverse`, over the classes the component side's add index reads
+      the first-party files to declare), opened for `UNFOLLOWED_CALL` when the class has an abstract method (its own
+      trace runs none, `Composer::dispatch()` running an abstract method of an abstract entry as no call); the answer
+      records the subclass set's fingerprint (`RegistrationIndex::currentFingerprint()` answers `SubclassUniverse`'s
+      keys), so a subclass appearing or leaving moves it (`AbstractOwnerInvalidationTest`, cold = warm). A vendor
+      abstract class (`Nette\Application\UI\Control`) keeps no traced answer. `MAbstractClassFormShapeResolves` is
+      equal, `MAbstractHookBaseStaysOpen` and `MHookEarlyReturnKeepsOptional` traced (the subclasses' names possibly
+      there), `AbstractHookBaseControl` "old wrong" (a subclass overriding `buildFooter()` adds no `footer`, which the
+      old engine claims certain);
     - G6, forms held in properties (3): `MParentRebindOffsetReadStaysOpen:41` and `:51`,
       `MTwoFactoryRebindsStayOpen:72` — the projection does not keep a form stored in a field of the traced object;
     - G7, owner that is no container (1): `Integration:31` — its factory is called, not read lazily, and `compute()`

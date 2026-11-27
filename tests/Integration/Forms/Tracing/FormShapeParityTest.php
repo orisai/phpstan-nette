@@ -62,9 +62,9 @@ final class FormShapeParityTest extends BaseTestCase
 	// the two are equal or the trace is less precise, their opened join where they contradict.
 	private const VERDICTS = [
 		ShapePrecision::CONTRADICTS => 4,
-		ShapePrecision::EQUAL => 228,
-		ShapePrecision::INDEXED => 53,
-		ShapePrecision::TRACED => 136,
+		ShapePrecision::EQUAL => 229,
+		ShapePrecision::INDEXED => 50,
+		ShapePrecision::TRACED => 138,
 	];
 
 	private const CAUSES = [
@@ -84,10 +84,7 @@ final class FormShapeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackInvocationTiming.php:43:builder:createComponentLater' => [self::TRACED_LESS_PRECISE, 'a callback proven to run later is a maybe arm of the trace, the builder\'s shape leaves it out (8g)'],
 		'Unit/Forms/Component/Fixtures/DumpType/MInheritedHelperReplicatorResolves.php:18:builder:createComponentForm' => [self::TRACED_LESS_PRECISE, 'the replicator\'s own children are open where the trace hands the container to code it does not read'],
 		'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:35:builder:createComponentMutated' => [self::BOTH_OPEN, 'a child the trace holds where the old engine closes the container: their join, opened'],
-		'Unit/Forms/Component/Fixtures/DumpType/MAbstractClassFormShapeResolves.php:13:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
-		'Unit/Forms/Component/Fixtures/DumpType/MAbstractHookBaseStaysOpen.php:12:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
-		'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:12:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
-		'Unit/Forms/Component/Fixtures/DumpType/Support/AbstractHookBaseControl.php:11:builder:createComponentForm' => [self::TRACED_UNKNOWN, 'an abstract class is traced through its concrete subclasses and has no traced answer of its own'],
+		'Unit/Forms/Component/Fixtures/DumpType/Support/AbstractHookBaseControl.php:11:builder:createComponentForm' => [self::OLD_WRONG, 'a subclass overrides a hook the abstract builder calls and adds no `footer` there (MAbstractHookOverrideFollowedDeeper::buildFooter()): the trace joins the concrete subclasses, the old engine claims the base\'s add certain'],
 		'Unit/Forms/Component/Fixtures/DumpType/MLocalNameSets.php:40:builder:createComponentWritten' => [self::TRACED_UNKNOWN, 'a local a function writes through a by-reference argument (settype()) has no literal name for the trace; the old engine reads the scope'],
 		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:42:handler#0:joined' => [self::OLD_WRONG, 'a method handed different forms by its calls on $this may miss a name one of them lacks; the old engine claims every name of every call'],
 		'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:47:handler#0:exposed' => [self::OLD_WRONG, 'a method that is not private may be called by other classes with forms the trace does not read; the old engine closes the form its class\'s calls hand it'],

@@ -150,6 +150,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 			$container->getService('formShapeCache'),
 			$parser,
 			$container->getService('registrationIndex'),
+			$container->getService('orisai.nette.forms.subclasses'),
 			[__DIR__ . '/Fixtures', dirname(__DIR__, 3) . '/Doubles'],
 		);
 	}
