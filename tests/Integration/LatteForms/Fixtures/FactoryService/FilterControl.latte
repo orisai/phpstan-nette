@@ -1,0 +1,9 @@
+{form reservationsForm}
+	{formContainer reservation}<input n:name="name">{/formContainer}
+	<fieldset n:ifset="$form[filter]">
+		<div n:foreach="$form[filter]->getComponents() as $id => $filter" n:formContainer="filter">
+			<label n:name="$id">{$filter->label->getText()}</label>
+		</div>
+	</fieldset>
+	{input send}
+{/form}

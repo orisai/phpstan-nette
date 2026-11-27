@@ -1,0 +1,25 @@
+{templateType Tests\OriPhpstan\Nette\Integration\LatteForms\Fixtures\FactoryService\CooperationTemplate}
+{form form}
+	{do \PHPStan\dumpType($form['phone']['number'])}
+	{do \PHPStan\dumpType($form['ico'])}
+	{input type}
+	<div n:class="'group', $form[ico]->hasErrors() ? 'has-error'">
+		{label ico/}
+		{input ico}
+	</div>
+	<div n:class="'group', $form[person][name]->hasErrors() ? 'has-error'">
+		{label person-name/}
+		{input person-name}
+	</div>
+	<div n:ifset="$form[born_place]">{input born_place}</div>
+	<div n:class="'group', $form[phone][number]->hasErrors() ? 'has-error'">
+		{formContainer phone}
+			{input prefix}
+			{label number/}
+			{input number}
+		{/formContainer}
+	</div>
+	<div n:ifset="$form[business_name]">{input business_name}</div>
+	{input address-city}
+	{input send}
+{/form}

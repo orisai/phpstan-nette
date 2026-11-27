@@ -31,6 +31,7 @@ use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Unset_;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\Php\PhpPropertyReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
@@ -164,6 +165,13 @@ final class DeclaredClasses
 		) {
 			$owner = $this->classOf($expr->var, $frame, $depth + 1);
 			$name = $expr->name->toString();
+			$private = $owner === null ? null : $this->ownPrivate($expr->var, $name, $frame);
+			if ($owner !== null && $private !== null) {
+				$this->read($private->getDeclaringClass());
+
+				return $this->single($private->getReadableType(), $owner);
+			}
+
 			if ($owner === null || !$owner->hasInstanceProperty($name)) {
 				return null;
 			}
@@ -390,6 +398,23 @@ final class DeclaredClasses
 		}
 
 		return false;
+	}
+
+	// `$this->x` in a body of a class declaring a private `x` is that property, whichever subclass runs the body.
+	private function ownPrivate(Expr $var, string $name, Frame $frame): ?PhpPropertyReflection
+	{
+		if (!$var instanceof Variable || $var->name !== 'this' || $frame->isFree()) {
+			return null;
+		}
+
+		$lexical = $frame->getLexicalClass();
+		if (!$lexical->hasNativeProperty($name)) {
+			return null;
+		}
+
+		$property = $lexical->getNativeProperty($name);
+
+		return $property->isPrivate() && !$property->isStatic() ? $property : null;
 	}
 
 	private function nameOf(Name $name, Frame $frame): ?ClassReflection
