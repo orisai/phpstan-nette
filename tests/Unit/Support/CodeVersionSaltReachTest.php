@@ -3,7 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Support;
 
 use Nette\Utils\Finder;
-use OriPhpstan\Nette\Component\Tracing\Events\EventAppendsCodeVersion;
+use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Forms\Cache\FormsCodeVersion;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\LatteForms\LatteFormsCodeVersion;
@@ -36,9 +36,9 @@ final class CodeVersionSaltReachTest extends BaseTestCase
 			LatteCodeVersion::class => ['Latte', static fn (): string => LatteCodeVersion::filesDigest()],
 			FormsCodeVersion::class => ['Forms', static fn (): string => FormsCodeVersion::filesDigest()],
 			LatteFormsCodeVersion::class => ['LatteForms', static fn (): string => LatteFormsCodeVersion::filesDigest()],
-			EventAppendsCodeVersion::class => [
+			ComponentTracingCodeVersion::class => [
 				'Component/Tracing',
-				static fn (): string => EventAppendsCodeVersion::filesDigest(),
+				static fn (): string => ComponentTracingCodeVersion::filesDigest(),
 			],
 		];
 	}

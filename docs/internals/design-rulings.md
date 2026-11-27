@@ -753,6 +753,28 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   the claim `KdybyReplicatorModelTest` pins against the real package (v2.0 and v3.0); a first-party override of
   `attached()` keeps the opening. Kept as built.
 
+## The profile of 2026-11-27, owner's answers
+
+- **Optimisations approved** (owner, 2026-11-27: "I agree with your optimization recommendations"): the decorators'
+  early return, persisted component-tree answers and tested models of the hot vendor bodies
+  ([profile](profile-2026-11-27.md), its recommended steps 1 and 2).
+- **A model replaces the trace of a body, as a public extension point** (owner, 2026-11-27: "it would make sense to
+  model replicator instead of tracing it. Do we support it in a way, where a model is added and the tracing just
+  stops? It would allow users to model their custom replicators, form wizards and other extensions."). When the trace
+  is about to enter a method a model is registered for (matched by declaring class and method, covering subclasses
+  that do not override it), the model is applied and the body is not entered. The contract is framework-neutral, in
+  the tracing core, expressed against the core's values and frames, and the domains' hooks see its effects exactly as
+  if the body had been traced. The built-in Kdyby and nette/forms models are its first consumers, not beside it. A
+  model is trusted input: a wrong model gives wrong answers; users get the switch to trace the modelled bodies in full
+  for comparing, and the installed model set salts every store. A model of a method a first-party subclass overrides
+  does not apply to the override unless it says so. Supplied as a tagged service first; a model derived from the
+  forms catalog's declarative tags (`@form-replicator`) is the next form.
+- **For later rounds, the profile's open questions 1–4 as it recommends** (owner, 2026-11-27; no code yet): tree
+  answers may be projected from the forms trace; a memo may ignore the path variables a body's hooks do not read (each
+  hook declares what it reads); a memo hit is charged the vendor budget its first computation cost, so answers stay
+  identical; the first step of a two-step build may compute answers nobody asks. The merged walk of one trace per
+  owner (questions 5 and 6) comes back only as the very last step.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

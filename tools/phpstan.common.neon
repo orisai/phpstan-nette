@@ -245,6 +245,9 @@ parameters:
 			identifier: phpstanApi.method
 			path: ../src/Component/Tracing/Events/ResolvedAppendStore.php
 		-
+			identifier: phpstanApi.method
+			path: ../src/Component/Tracing/ChildAnswerStore.php
+		-
 			identifiers: [phpstanApi.class, phpstanApi.classConstant, phpstanApi.constructor]
 			path: ../tests/Unit/Component/Events/CrossClassEventHandlersTest.php
 		-

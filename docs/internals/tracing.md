@@ -837,7 +837,7 @@ from — the tree answer's read files, and the files declaring each class it ref
 receivers of the calls whose declared results it read, each class named) with their ancestors and traits and the classes
 they import PHPDoc types from — and the classes it found absent; it is valid while each file has its hash and each
 absent class is still absent, and its key's variable part is `ResolvedAppendStore::FORMAT_VERSION`, the code
-version of the areas the resolution can load (`EventAppendsCodeVersion`: `Component`, `Configuration`, `NetteTracing`,
+version of the areas the resolution can load (`ComponentTracingCodeVersion`: `Component`, `Configuration`, `NetteTracing`,
 `Support`, `Tracing`) and the PHPStan configuration salt (`Support\PhpstanConfigSalt`, the installed packages
 included). A validation of unchanged facts so hashes files — once per run for every kept answer, `Support\FileHashes`,
 shared with the facts' read sets — and reflects and traces nothing; a changed file resolves again only the appends
