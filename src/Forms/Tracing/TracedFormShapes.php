@@ -91,7 +91,7 @@ use function ucfirst;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 6;
+	private const FORMAT_VERSION = 7;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
