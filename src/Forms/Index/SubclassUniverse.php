@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Index;
 
 use OriPhpstan\Nette\Component\Adds\AddFacts;
+use OriPhpstan\Nette\Component\Adds\DeclaredHierarchy;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_keys;
 use function implode;
@@ -24,8 +25,7 @@ final class SubclassUniverse
 
 	private ReflectionProvider $reflectionProvider;
 
-	/** @var list<string>|null */
-	private ?array $classes = null;
+	private ?DeclaredHierarchy $hierarchy = null;
 
 	/** @var array<string, list<string>> */
 	private array $subclasses = [];
@@ -62,16 +62,10 @@ final class SubclassUniverse
 		}
 
 		$ancestor = $this->reflectionProvider->getClass($class);
-		if ($this->classes === null) {
-			$this->classes = [];
-			foreach ($this->declarations->subclassCandidates() as [$name]) {
-				$this->classes[] = $name;
-			}
-		}
-
+		$this->hierarchy ??= new DeclaredHierarchy($this->reflectionProvider, $this->declarations->declarations());
 		$found = [];
-		foreach ($this->classes as $name) {
-			if (!$this->reflectionProvider->hasClass($name)) {
+		foreach ($this->hierarchy->classes() as $name) {
+			if (!$this->hierarchy->mayDerive($name, $ancestor) || !$this->reflectionProvider->hasClass($name)) {
 				continue;
 			}
 
