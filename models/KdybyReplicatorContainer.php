@@ -12,7 +12,7 @@ final class KdybyReplicatorContainer
 	public function createOne(?string $name = null): \Nette\Forms\Container
 	{
 		if ($name === null) {
-			$name = (string) \mt_rand();
+			$name = \OriPhpstan\Nette\Tracing\Model\anyName();
 		}
 
 		return $this[$name];
@@ -30,7 +30,7 @@ final class KdybyReplicatorContainer
 				$this->createOne((string) $key);
 			}
 		} elseif ($this->forceDefault) {
-			while (\mt_rand() === 0) {
+			while (\OriPhpstan\Nette\Tracing\Model\maybe()) {
 				$this->createOne();
 			}
 		}

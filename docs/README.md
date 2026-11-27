@@ -1332,15 +1332,18 @@ services:
 <?php declare(strict_types = 1);
 
 // phpstan/models/RowsContainer.php: models of App\Forms\RowsContainer, a replicator-like container adding rows on attach
+use function OriPhpstan\Nette\Tracing\Model\anyName;
+use function OriPhpstan\Nette\Tracing\Model\maybe;
+
 final class RowsContainerModel
 {
 
 	// Attached, the container runs its row factory on a new row, any number of times: one row stands for them all.
 	protected function attached(Nette\ComponentModel\IComponent $obj): void
 	{
-		if ($obj instanceof Nette\Forms\Form && mt_rand() === 0) {
+		if ($obj instanceof Nette\Forms\Form && maybe()) {
 			$row = new App\Forms\RowContainer();
-			$this[(string) mt_rand()] = $row;
+			$this[anyName()] = $row;
 			($this->factory)($row);
 		}
 	}
@@ -1357,9 +1360,14 @@ final class RowsContainerModel
 - A model covers the method of the modelled class and every subclass inheriting it; a subclass overriding the method
   keeps its own body, unless the model's method has `@trace-model-overrides` in its PHPDoc.
 - Write what the body does to what it is handed: the children it adds or removes (`$this['name'] = …`,
-  `removeComponent()`), the objects it creates and returns, the callables it calls on which arguments (a call in an
-  `if` on something unknown, such as `mt_rand()`, may happen; a loop may run any number of times), the properties it
-  sets. An empty method does nothing.
+  `removeComponent()`), the objects it creates and returns, the callables it calls on which arguments, the properties
+  it sets. An empty method does nothing.
+- Say what plain PHP cannot say well with the functions of `OriPhpstan\Nette\Tracing\Model` (declared for PHPStan
+  and your IDE; the analysis recognises them by name and never runs them):
+  - `maybe(): bool` – a condition the analysis does not know: `if (maybe()) { … }` may run, `while (maybe()) { … }`
+    runs zero or more times;
+  - `anyName(): string` – a name no analysis knows: `$this[anyName()] = $row` adds a child under a dynamic name;
+  - `unread(...$values)` – the values are handed to code the analysis does not read, which may change them.
 - Code the model calls is traced as usual (or modelled). A model stands in for the body it replaces: a model of a
   method of your code is your code (what it leaves out is certainly missing, and the body it replaces no longer counts
   anywhere), a model of a vendor method is vendor code. Say what is uncertain with the functions below.
