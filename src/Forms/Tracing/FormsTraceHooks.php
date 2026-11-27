@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Tracing;
 
 use Kdyby\Replicator\Container as KdybyReplicatorContainer;
+use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\MultiChoiceControl;
@@ -205,6 +206,59 @@ final class FormsTraceHooks implements TraceHooks
 		return [...$this->tree->getReadFiles(), ...$this->typedFiles];
 	}
 
+	// An object of unknown origin added under a literal name in first-party code is at least the class PHPStan declares
+	// it as (a parameter typed BaseControl).
+	private function declaredChild(Expr $parent, Expr $name, Expr $value, Frame $frame, PathState $state): PathState
+	{
+		$domain = $state->getDomain();
+		$literal = $this->literals->stringOf($name, $frame);
+		if (
+			!$domain instanceof FormsTraceState
+			|| $literal === null
+			|| $this->types === null
+			|| $this->boundary === null
+			|| !$this->boundary->isFirstParty($frame->getStandingFile())
+		) {
+			return $state;
+		}
+
+		$tree = $domain->getComponentTree();
+		$children = [];
+		foreach (Values::of($parent, $frame, $state, $this) as $id => $_) {
+			$child = ComponentTree::childId($id, $literal);
+			if ($child !== null && isset($tree->held($id, $literal)[$child])) {
+				$children[] = $child;
+			}
+		}
+
+		if ($children === []) {
+			return $state;
+		}
+
+		$read = [];
+		$classes = $this->types->typeOf($value, $frame, $read)->getObjectClassNames();
+		foreach ($read as $file) {
+			$this->typedFiles[] = $file;
+		}
+
+		if (
+			count($classes) !== 1
+			|| !$this->reflectionProvider->hasClass($classes[0])
+			|| !$this->reflectionProvider->getClass($classes[0])->is(IComponent::class)
+		) {
+			return $state;
+		}
+
+		foreach ($children as $child) {
+			$domain = $domain->withRecord(
+				$child,
+				($domain->record($child) ?? new FieldRecord())->withDeclaredClass($classes[0]),
+			);
+		}
+
+		return $state->withDomain($domain);
+	}
+
 	// A written value: its literal type, or PHPStan's type of it where it is written in first-party code (null for
 	// anything else, any value a control accepts).
 	private function written(Expr $value, Frame $frame): ?Type
@@ -239,13 +293,17 @@ final class FormsTraceHooks implements TraceHooks
 			return $this->heldIn($target->name, $stmt->expr->expr, $frame, $state);
 		}
 
+		if ($target instanceof ArrayDimFetch && $target->dim !== null) {
+			return $this->declaredChild($target->var, $target->dim, $stmt->expr->expr, $frame, $state);
+		}
+
 		$handlers = [$stmt->expr->expr];
 		if ($target instanceof PropertyFetch && $stmt->expr->expr instanceof Array_) {
 			$handlers = [];
 			foreach ($stmt->expr->expr->items as $item) {
 				$handlers[] = $item->value;
 			}
-		} elseif ($target instanceof ArrayDimFetch && $target->dim === null) {
+		} elseif ($target instanceof ArrayDimFetch) {
 			$target = $target->var;
 		} else {
 			return $state;

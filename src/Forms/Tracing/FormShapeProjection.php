@@ -290,8 +290,8 @@ final class FormShapeProjection
 			}
 
 			foreach ($held === [] ? ['' => true] : $held as $child => $__) {
-				$childClass = $child === '' ? null : $this->classOf($child);
 				$record = $child === '' ? null : $state->record($child);
+				$childClass = $child === '' ? null : $this->classOf($child) ?? $this->declaredClassOf($record);
 				if (
 					$childClass !== null
 					&& $this->reflectionProvider->getClass($childClass)->is(
@@ -427,6 +427,15 @@ final class FormShapeProjection
 		}
 
 		return count($kinds);
+	}
+
+	private function declaredClassOf(?FieldRecord $record): ?string
+	{
+		$class = $record === null ? null : $record->getDeclaredClass();
+
+		return $class !== null && $this->reflectionProvider->hasClass($class)
+			? $this->reflectionProvider->getClass($class)->getName()
+			: null;
 	}
 
 	private function classOf(string $id): ?string

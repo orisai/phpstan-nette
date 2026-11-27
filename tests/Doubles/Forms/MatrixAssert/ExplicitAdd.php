@@ -53,7 +53,9 @@ final class ExplicitAdd
 		$form['a'] = $paramContainer;
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: *mixed*<*any*, *unknown*>,
+			  a: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			    ...<IComponent>,
+			  },
 			}
 			OUTPUT);
 	}

@@ -57,6 +57,8 @@ final class FieldRecord
 
 	private ?string $mappedType = null;
 
+	private ?string $declaredClass = null;
+
 	/** @var array<string, Certainty::*>|null */
 	private ?array $scope = null;
 
@@ -420,6 +422,21 @@ final class FieldRecord
 
 	// Another method called on the control, unconditionally, with its first argument's literal string (a modifier a
 	// catalog declares, `@form-modifier`, or one reading its type by an argument); null for none or an unknown one.
+	// The class an object of unknown origin added under the name is declared as where it is added (a parameter typed
+	// BaseControl): the floor of what the child is.
+	public function withDeclaredClass(string $class): self
+	{
+		$copy = clone $this;
+		$copy->declaredClass = $class;
+
+		return $copy;
+	}
+
+	public function getDeclaredClass(): ?string
+	{
+		return $this->declaredClass;
+	}
+
 	public function withCall(string $method, ?string $argument): self
 	{
 		$copy = clone $this;
@@ -478,6 +495,7 @@ final class FieldRecord
 
 		$joined->enums = $this->enums + $other->enums;
 		$joined->mappedType = $this->mappedType ?? $other->mappedType;
+		$joined->declaredClass = $this->declaredClass === $other->declaredClass ? $this->declaredClass : null;
 		$joined->scopeUnknown = $this->scopeUnknown || $other->scopeUnknown;
 		$joined->scopePartial = $this->scopePartial || $other->scopePartial || (($this->scope === null) !== ($other->scope === null));
 		$joined->scopeLine = $this->scopeLine ?? $other->scopeLine;
