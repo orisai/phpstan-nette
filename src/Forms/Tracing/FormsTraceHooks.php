@@ -181,9 +181,11 @@ final class FormsTraceHooks implements TraceHooks
 	/**
 	 * @return array{Expr, ClassReflection, string, ClassReflection}|null
 	 */
-	public function rowFactory(string $replicator, string $parent, string $name): ?array
+	public function rowFactory(string $replicator, string $parent, string $name, ?string $replaced = null): ?array
 	{
-		return $this->rowFactories[$parent . "\0" . $name] ?? $this->rowFactories[$replicator] ?? null;
+		return $replaced !== null
+			? $this->rowFactories["\0setFactory\0" . $replaced] ?? null
+			: $this->rowFactories[$parent . "\0" . $name] ?? $this->rowFactories[$replicator] ?? null;
 	}
 
 	// What each call of the probed method on the traced object is handed as the probed argument, with the state there.
@@ -735,13 +737,15 @@ final class FormsTraceHooks implements TraceHooks
 
 		if (!isset(self::MODIFIERS[$method])) {
 			$argument = $call->getArgs()[0]->value ?? null;
+			$literal = $argument === null ? null : (
+				$method === 'setfactory'
+					? $this->keepReplacedRowFactory($argument, $frame)
+					: $this->literals->stringOf($argument, $frame)
+			);
 			foreach ($receivers as $id => $_) {
 				$record = $domain->record($id);
 				if ($record !== null) {
-					$record = $record->withCall(
-						$method,
-						$argument === null ? null : $this->literals->stringOf($argument, $frame),
-					);
+					$record = $record->withCall($method, $literal);
 					$domain = $domain->withRecord($id, isset(self::REPLICATOR_CLICKS[$method])
 						? $this->replicatorClick($record, $method, $call, $frame)
 						: $record);
@@ -1077,6 +1081,25 @@ final class FormsTraceHooks implements TraceHooks
 				];
 			}
 		}
+	}
+
+	// Kdyby's setFactory() replaces the row factory: the replacement is kept under a key the replicator's record holds as
+	// the call's argument, so the factory of each path is the last one called on it.
+	private function keepReplacedRowFactory(Expr $factory, Frame $frame): string
+	{
+		if (!self::isRowFactory($factory)) {
+			return "\0unknown";
+		}
+
+		$key = $frame->getFile() . ':' . $factory->getStartFilePos() . ':' . $frame->getEntryClass()->getName();
+		$this->rowFactories["\0setFactory\0" . $key] = [
+			$factory,
+			$frame->getLexicalClass(),
+			$frame->getFile(),
+			$frame->getEntryClass(),
+		];
+
+		return $key;
 	}
 
 	private function replicatorPosition(string $class): ?int

@@ -2190,8 +2190,8 @@ final class TracedFormShapes implements FormShapes
 			$this->catalog,
 			$this->values(),
 			$this->handlerEnds ??= new HandlerEnds($this->reflectionProvider, $this->parser, $this->cache->recorder()),
-			function (string $replicator, string $name, string $parent) use ($hooks, &$projection): ?array {
-				return $this->row($hooks, $replicator, $name, $parent, $projection);
+			function (string $replicator, string $name, string $parent, ?string $replaced) use ($hooks, &$projection): ?array {
+				return $this->row($hooks, $replicator, $name, $parent, $projection, $replaced);
 			},
 		);
 
@@ -2211,10 +2211,11 @@ final class TracedFormShapes implements FormShapes
 		string $replicator,
 		string $name,
 		string $parent,
-		?FormShapeProjection $projection
+		?FormShapeProjection $projection,
+		?string $replaced = null
 	): ?array
 	{
-		$factory = $hooks->rowFactory($replicator, $parent, $name);
+		$factory = $hooks->rowFactory($replicator, $parent, $name, $replaced);
 		if ($factory === null || $projection === null) {
 			return null;
 		}

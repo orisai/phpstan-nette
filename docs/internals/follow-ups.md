@@ -691,6 +691,13 @@ first, a cold and a warm run on a generated application. Its items and their sta
       abstract factory stays its subclasses' answer, `MAbstractOwnerReadThroughConcrete`). Guard:
       `TracedFormShapesTest::testAFormOfUnknownOriginIsOpen()`. Parity: two "new-none, old empty" sites equal now
       (`OpaqueChainShape:28`, `UndecidableStaysIComponent:27`).
+    - T2, `ReplicatorSetFactoryReplacesRowFactory:30`, `:45` — fixed: the trace did not read Kdyby's `setFactory()` and
+      built the rows with the factory the replicator was created with. Now the call keeps its factory under a key the
+      replicator's record holds as the call's argument (`FormsTraceHooks::keepReplacedRowFactory()`, an argument that
+      is no row factory `"\0unknown"`), and the projection builds the rows with the one set last on every path, else
+      joins the created one with each set on some path (`FormShapeProjection::rowFactories()`). `:30` is
+      `{third: …}` on the trace, `:45` `{first?: string, second?: string}` (the selected answer joins the old engine's
+      open one: `{first?, second?, …+unknown}`, the fixture updated).
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and

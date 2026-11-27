@@ -42,7 +42,7 @@ final class ReplicatorSetFactoryReplacesRowFactory
 			});
 		}
 
-		dumpType($form['rep'][0]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{first?: string, …+unknown(container_reference)}
+		dumpType($form['rep'][0]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{first?: string, second?: string, …+unknown(container_reference)}
 	}
 
 }
