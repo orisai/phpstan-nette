@@ -359,6 +359,21 @@ The allowed directions and the rules pinning them are in the [architecture overv
       `ctor:`. Visible: `ConstantFactInvalidationTest` loses a duplicate `method.notFound` on a read of a component the
       form certainly lacks (`noSuchComponent` stays).
 
+    - W3, the class of a handler's form parameter and the button-handler form — wired:
+      `IndexShapeResolver::resolveMethodParamClass()` (`HandlerParamFormTypeResolver`) ends in
+      `ShapeSelection::handlerClass()`, the class of the traced `handlerParam()` answer where it is the old engine's
+      class or a subclass of it or the old engine has none, never for a traced form of unknown origin
+      (`UNRESOLVED_ORIGIN`); the form and its class share one ask of the trace (`ShapeSelection` keeps the answer for
+      the process, `TracedShapeCostTest` unchanged). `resolveButtonHandlerForm()` (`bf:`, `$button->getForm()` in a
+      handler a button's `onClick` holds) asks `FormShapes::buttonForm()` through `ShapeSelection::button()`: the form
+      each `createComponent<Name>()` factory of the class builds, where a button below it holds the method on
+      `onClick` (`TracedFormShapes::computeButton()`, outside adds folded as for a component); a button a method that
+      is no factory builds, or a closure on `onClick`, keeps the old engine's answer. Parity: 83 class sites (44
+      equal, 38 only the trace knows a class — a method handed the form by calls, which the old engine's
+      registration sites do not cover —, 1 kept: `MParentRebindOffsetReadStaysOpen:51`, a form of unknown origin) and
+      2 button sites, both equal (`MButtonGetFormInClickHandler`). Visible: six method parameters typed as the class
+      the calls hand them (`HelperParamOwnAdds::addsAlways()` is given an `ApplicationForm`).
+
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {

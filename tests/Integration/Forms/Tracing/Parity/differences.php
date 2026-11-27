@@ -118,6 +118,11 @@ return array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
   ),
+  'Unit/Forms/Component/Fixtures/DumpType/MParentRebindOffsetReadStaysOpen.php:51:class#0:process' => 
+  array (
+    0 => 'both open, for another reason: no form the old engine knows a child of',
+    1 => 'new-none, old empty',
+  ),
   'Unit/Forms/Component/Fixtures/DumpType/MPassiveReaderHelperKeepsShapeClosed.php:20:builder:createComponentForm' => 
   array (
     0 => 'old wrong: setRequired() inside a condition requires nothing unconditionally (FormValuesParityTest::testTheModifiersTheFormsDomainModels)',

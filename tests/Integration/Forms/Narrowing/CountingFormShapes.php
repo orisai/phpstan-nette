@@ -38,6 +38,11 @@ final class CountingFormShapes implements FormShapes
 		return $this->traced->handlerParam($class, $method, $index);
 	}
 
+	public function buttonForm(string $class, string $method): ShapeAnswer
+	{
+		return $this->traced->buttonForm($class, $method);
+	}
+
 	public function local(string $class, string $method, string $variable, int $at): LocalAnswer
 	{
 		$this->localReads++;

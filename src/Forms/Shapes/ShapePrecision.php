@@ -208,6 +208,12 @@ final class ShapePrecision
 		return $precise && self::reasonsWithin($a, $b);
 	}
 
+	// Whether the first class is the second or extends it.
+	public function classAtLeastAsPrecise(?string $a, ?string $b): bool
+	{
+		return $this->classPrecision($a, $b) === true;
+	}
+
 	// True where the first class is the second or extends it, false where it is less known, null where neither extends
 	// the other.
 	private function classPrecision(?string $a, ?string $b): ?bool

@@ -296,7 +296,7 @@ final class IndexShapeResolver
 					$result = $result === null ? $siteShape : $result->merge($siteShape);
 				}
 
-				return $result;
+				return $this->selection->button($class, $method, $result);
 			});
 		} finally {
 			unset($this->resolving[$key]);
@@ -357,6 +357,8 @@ final class IndexShapeResolver
 
 				$resolved = $edgeClass;
 			}
+
+			$resolved = $this->selection->handlerClass($class, $method, $paramIdx, $resolved);
 		} finally {
 			unset($this->resolvingClass[$key]);
 			$dependencies = $this->cache->recorder()->endFrame();

@@ -224,6 +224,14 @@ final class TracedFormShapes implements FormShapes
 		);
 	}
 
+	public function buttonForm(string $class, string $method): ShapeAnswer
+	{
+		return $this->answer(
+			"button\0" . $class . "\0" . $method,
+			fn (): array => $this->computeButton($class, $method),
+		);
+	}
+
 	public function computedAnswers(): int
 	{
 		return $this->computed;
@@ -772,6 +780,69 @@ final class TracedFormShapes implements FormShapes
 		if ($shape === null) {
 			[$shape, $read] = $this->handedByCall($reflection, $method, $index);
 			$files = array_merge($files, $read);
+		}
+
+		return [$shape, $files, []];
+	}
+
+	// The form of each createComponent<Name>() factory of the class holding a button whose `onClick` the method is
+	// appended to, joined; null where no factory's form holds one (a button a method that is no factory builds keeps the
+	// old engine's answer).
+
+	/**
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function computeButton(string $class, string $method): array
+	{
+		if (!$this->reflectionProvider->hasClass($class)) {
+			return [null, [], [$class]];
+		}
+
+		$reflection = $this->reflectionProvider->getClass($class);
+		$files = self::ancestry($reflection);
+		if ($reflection->isAbstract() || !$reflection->is(IContainer::class)) {
+			return [null, $files, []];
+		}
+
+		$shape = null;
+		foreach ($this->registering($reflection, $method) as $registering) {
+			$factory = lcfirst(substr($registering->getName(), 15));
+			if (
+				strncmp($registering->getName(), 'createComponent', 15) !== 0
+				|| !ComponentPath::isValidSegment($factory)
+			) {
+				continue;
+			}
+
+			$trace = $this->trace($reflection, [$factory]);
+			if ($trace === null) {
+				continue;
+			}
+
+			[$state, $hooks, $read] = $trace;
+			$clicked = false;
+			foreach ($state->getRecords() as $record) {
+				$clicked = $clicked || isset($record->getHandlers()['onClick'][$method]);
+			}
+
+			$forms = [];
+			foreach ($state->getComponentTree()->held(ValueId::ENTRY, $factory) as $id => $_) {
+				if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Form::class)) {
+					$forms[$id] = true;
+				}
+			}
+
+			if (!$clicked || $forms === []) {
+				continue;
+			}
+
+			[$form, $outside] = $this->withOutsideAdds(
+				$reflection,
+				$factory,
+				$this->projection($hooks)->project($state, $forms, $reflection->getName()),
+			);
+			$shape = $shape === null ? $form : $shape->merge($form);
+			$files = array_merge($files, $read, $outside, $this->takeRowFiles());
 		}
 
 		return [$shape, $files, []];

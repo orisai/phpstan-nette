@@ -7,6 +7,9 @@ use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use PHPStan\Reflection\ReflectionProvider;
+use function assert;
+use function in_array;
+use function ltrim;
 
 /**
  * The one point a form read takes its answer at (docs/internals/forms.md#which-answer-a-read-takes): the indexed shape
@@ -25,6 +28,9 @@ final class ShapeSelection
 	private ShapePrecision $precision;
 
 	private DependencyRecorder $recorder;
+
+	/** @var array<string, ShapeAnswer> */
+	private array $handlers = [];
 
 	public function __construct(
 		bool $enabled,
@@ -53,7 +59,31 @@ final class ShapeSelection
 			return $indexed;
 		}
 
-		return $this->select($this->traced->handlerParam($class, $method, $index), $indexed);
+		return $this->select($this->handlerParam($class, $method, $index), $indexed);
+	}
+
+	// The class of the form a handler method is given at a parameter: the trace's where it is the old engine's class or
+	// a subclass of it, or the old engine has none; a form the trace does not know the origin of keeps the old answer.
+	public function handlerClass(string $class, string $method, int $index, ?string $indexed): ?string
+	{
+		if ($this->traced === null) {
+			return $indexed;
+		}
+
+		$answer = $this->handlerParam($class, $method, $index);
+		$this->recorder->replay($answer->getDependencies());
+
+		return self::tracedClass($answer->getShape(), $indexed, $this->precision);
+	}
+
+	// The form a method stored on a button's `onClick` is handed through `$button->getForm()`.
+	public function button(string $class, string $method, ?FormShape $indexed): ?FormShape
+	{
+		if ($this->traced === null) {
+			return $indexed;
+		}
+
+		return $this->select($this->traced->buttonForm($class, $method), $indexed);
 	}
 
 	// A local of a method holding a form: the old engine answers for the whole body, the trace for the read. Where the
@@ -96,6 +126,37 @@ final class ShapeSelection
 		return self::closed($indexed)
 			? $this->precision->withPossiblyAdded($indexed, $traced)
 			: $this->precision->select($indexed, $traced);
+	}
+
+	// The class of a traced form a read may take, null where the trace does not know where the form comes from.
+	public static function tracedClassOf(?FormShape $traced): ?string
+	{
+		$class = $traced === null ? null : $traced->getClassName();
+
+		return $traced === null
+			|| $class === null
+			|| in_array(UnknownReason::UNRESOLVED_ORIGIN, $traced->getUnknown()->getReasons(), true)
+			? null
+			: ltrim($class, '\\');
+	}
+
+	// The form and its class are two read paths of one answer: the trace is asked once.
+	private function handlerParam(string $class, string $method, int $index): ShapeAnswer
+	{
+		assert($this->traced !== null);
+
+		return $this->handlers[$class . "\0" . $method . "\0" . $index]
+			??= $this->traced->handlerParam($class, $method, $index);
+	}
+
+	private static function tracedClass(?FormShape $traced, ?string $indexed, ShapePrecision $precision): ?string
+	{
+		$class = self::tracedClassOf($traced);
+		if ($class === null) {
+			return $indexed;
+		}
+
+		return $indexed === null || $precision->classAtLeastAsPrecise($class, $indexed) ? $class : $indexed;
 	}
 
 	private static function closed(?FormShape $shape): bool

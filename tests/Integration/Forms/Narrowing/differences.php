@@ -908,6 +908,11 @@ return array (
     0 => 'narrower: the class of a replicator\'s own children',
     1 => '~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>+own{…+unknown(container_reference)}} -> ~Doubles\\Forms\\Form\\FormContainer{rep: array<int, ~Doubles\\Forms\\Form\\FormContainer{x: string}>}',
   ),
+  'read Unit/Forms/Inference/Fixtures/DynamicForm.php:185:param:form:5412-5421' => 
+  array (
+    0 => 'narrower: the class of a method\'s form parameter is the trace\'s (W3)',
+    1 => 'Nette\\Forms\\Form -> ~Doubles\\Forms\\Form\\ApplicationForm',
+  ),
   'read Unit/Forms/Inference/Fixtures/DynamicForm.php:91:getvalues:2778-2795' => 
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
@@ -917,6 +922,11 @@ return array (
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
     1 => 'array{title?: bool|float|int|string|Stringable, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>} -> array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Integration.php:594:param:container:17644-17663' => 
+  array (
+    0 => 'narrower: the class of a method\'s form parameter is the trace\'s (W3)',
+    1 => 'Nette\\Forms\\Container -> ~Doubles\\Forms\\Form\\FormContainer',
   ),
   'read Unit/Forms/Inference/Fixtures/InvalidCode.php:40:getvalues:926-943' => 
   array (
@@ -1058,6 +1068,16 @@ return array (
     0 => 'narrower: the handler\'s form built by a static factory has its full shape',
     1 => 'Nette\\ComponentModel\\IComponent -> SubmitButton',
   ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:124:param:container:3421-3440' => 
+  array (
+    0 => 'narrower: the class of a method\'s form parameter is the trace\'s (W3)',
+    1 => 'Nette\\Forms\\Container -> ~Doubles\\Forms\\Form\\ApplicationForm',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:133:param:container:3595-3614' => 
+  array (
+    0 => 'narrower: the class of a method\'s form parameter is the trace\'s (W3)',
+    1 => 'Nette\\Forms\\Container -> ~Doubles\\Forms\\Form\\ApplicationForm',
+  ),
   'read Unit/Forms/Inference/Fixtures/Rule/HelperParamOwnAdds.php:145:offset:3786-3802' => 
   array (
     0 => 'narrower: the container holds the child a private method writes into it',
@@ -1133,6 +1153,11 @@ return array (
     0 => 'opened where the two answers contradict: the name is a container on one path and a control on the other, the old engine drops the control',
     1 => '~Doubles\\Forms\\Form\\FormContainer{inner: string} -> TextInput|~Doubles\\Forms\\Form\\FormContainer{inner: string}',
   ),
+  'read Unit/Forms/Inference/Fixtures/Type/CollidingChannelsOffset.php:28:param:c:1413-1429' => 
+  array (
+    0 => 'narrower: the class of a method\'s form parameter is the trace\'s (W3)',
+    1 => 'Nette\\Forms\\Container -> ~Doubles\\Forms\\Form\\FormContainer',
+  ),
   'read Unit/Forms/Inference/Fixtures/Type/CollidingChannelsOffset.php:92:offset:3338-3349' => 
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
@@ -1152,6 +1177,11 @@ return array (
   array (
     0 => 'narrower: the trace\'s form at the read of a local (W1)',
     1 => '~Doubles\\Forms\\Form\\CustomReplicatorContainer -> array<int, ~Doubles\\Forms\\Form\\FormContainer{a: string}>',
+  ),
+  'read Unit/Forms/Inference/Fixtures/Type/UnusableInnerShapeOffset.php:31:param:c:1356-1372' => 
+  array (
+    0 => 'narrower: the class of a method\'s form parameter is the trace\'s (W3)',
+    1 => 'Nette\\Forms\\Container -> ~Doubles\\Forms\\Form\\FormContainer',
   ),
   'read Unit/Forms/Inference/Fixtures/Type/UnusableInnerShapeOffset.php:46:offset:1902-1913' => 
   array (

@@ -3,10 +3,12 @@
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Parity;
 
 use Nette\Forms\Container;
+use Nette\Forms\Controls\Button;
 use OriPhpstan\Nette\Forms\Index\IndexShapeResolver;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Shapes\ShapePrecision;
+use OriPhpstan\Nette\Forms\Shapes\ShapeSelection;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassMethodNode;
@@ -16,6 +18,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use function lcfirst;
+use function ltrim;
 use function str_replace;
 use function strlen;
 use function strncmp;
@@ -71,8 +74,28 @@ final class FormShapeParityRule implements Rule
 		}
 
 		foreach ($node->getMethodReflection()->getVariants()[0]->getParameters() as $index => $parameter) {
+			if ($index === 0 && (new ObjectType(Button::class))->isSuperTypeOf($parameter->getType())->yes()) {
+				$old = $this->old->resolveButtonHandlerForm($owner, $method);
+				$new = $this->traced->buttonForm($owner, $method);
+				if ($old !== null || $new->getShape() !== null) {
+					$errors[] = $this->line('button', $method, $old, $new->getShape());
+				}
+			}
+
 			if (!(new ObjectType(Container::class))->isSuperTypeOf($parameter->getType())->yes()) {
 				continue;
+			}
+
+			$oldClass = $this->old->resolveMethodParamClass($owner, $method, $index);
+			$traced = $this->traced->handlerParam($owner, $method, $index)->getShape();
+			$newClass = ShapeSelection::tracedClassOf($traced);
+			if ($oldClass !== null || $newClass !== null) {
+				$errors[] = $this->line(
+					'class#' . $index,
+					$method,
+					$oldClass === null ? null : FormShape::empty(ltrim($oldClass, '\\')),
+					$newClass === null ? null : FormShape::empty($newClass),
+				);
 			}
 
 			$old = $this->old->resolveMethodParam($owner, $method, $index);
