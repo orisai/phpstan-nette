@@ -738,6 +738,10 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   selection only where the old engine and the trace contradict or the old engine is more precise on a value.
   Extended to open traced forms (2026-11-27, fourth round, with the replicator row rule and B1 in): a template pairs
   with the trace's persisted answer whatever its openness; the selection's answer only where the trace has no form.
+  Narrowed again the same day (the consumer regression of the fourth round: an open, empty traced form of unknown
+  origin replaced the old engine's closed one, 62 false findings): an open traced form is taken only where it is at
+  least as precise as the indexed one (`ShapePrecision`, equal included) or there is none; otherwise the selection's
+  rule, as for the PHP reads (`ShapeSelection::paired()`). A closed traced form is still taken without the indexed walk.
 
 - **Folding the owner's other methods' hand-overs and element writes, the marking proposal** (D1, coordinator's
   default, owner to confirm; 2026-11-27): the fold marks each name added only from outside the builder (one flag per

@@ -222,4 +222,119 @@ final class ShapeSelectionTest extends PHPStanTestCase
 		));
 	}
 
+	// The pairing takes a closed traced form without the indexed walk, an open one only where it is at least as precise
+	// as the indexed one: never a name the indexed form certainly holds given up for the trace's open, empty form.
+	public function testThePairingNeverTakesATracedFormLessPreciseThanTheIndexedOne(): void
+	{
+		$a = new ComponentSlot('a', new StringType(), Certainty::HAPPENS, [], TextInput::class);
+		$b = new ComponentSlot('b', new StringType(), Certainty::MAYBE, [], TextInput::class);
+		$closed = FormShape::empty(Form::class)->withSlotsAndContainers(['a' => $a], []);
+		$unresolved = FormShape::empty(Form::class)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
+		$openWithA = $closed->withUnknownReason(UnknownReason::UNFOLLOWED_CALL);
+		$answers = [
+			'closed' => $closed,
+			'unresolved' => $unresolved,
+			'unresolvedNoIndexed' => $unresolved,
+			'openPrecise' => $openWithA->withSlotsAndContainers(['a' => $a, 'b' => $b], []),
+			'none' => null,
+		];
+		$traced = new class ($answers) implements FormShapes {
+
+			/** @var array<string, FormShape|null> */
+			private array $answers;
+
+			/**
+			 * @param array<string, FormShape|null> $answers
+			 */
+			public function __construct(array $answers)
+			{
+				$this->answers = $answers;
+			}
+
+			public function shapeOf(string $ownerClass, string $path): ShapeAnswer
+			{
+				return new ShapeAnswer($this->answers[$path], [], ['/traced.php' => 'hash']);
+			}
+
+			public function handlerParam(string $class, string $method, int $index): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
+			public function property(string $class, string $property): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
+			public function factoryMethod(string $class, string $method): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
+			public function buttonForm(string $class, string $method): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
+			public function script(string $file, string $variable, int $at): LocalAnswer
+			{
+				return new LocalAnswer(null, null, []);
+			}
+
+			public function local(string $class, string $method, string $variable, int $at): LocalAnswer
+			{
+				return new LocalAnswer(null, null, []);
+			}
+
+			/**
+			 * @return non-empty-list<string>|null
+			 */
+			public function handlerFactories(string $class, string $method): ?array
+			{
+				return null;
+			}
+
+		};
+		$recorder = new DependencyRecorder();
+		$selection = new ShapeSelection(true, $traced, self::createReflectionProvider(), $recorder);
+		$walks = 0;
+		$indexed = static function () use (&$walks, $openWithA): FormShape {
+			$walks++;
+
+			return $openWithA;
+		};
+		$indexedClosed = static function () use (&$walks, $closed): FormShape {
+			$walks++;
+
+			return $closed;
+		};
+
+		[$paired, $dependencies] = $recorder->capture(static fn (): array => [
+			'closed' => $selection->paired('Owner', 'closed', $indexed),
+			'unresolved' => $selection->paired('Owner', 'unresolved', $indexedClosed),
+			'unresolvedNoIndexed' => $selection->paired(
+				'Owner',
+				'unresolvedNoIndexed',
+				static fn (): ?FormShape => null,
+			),
+			'openPrecise' => $selection->paired('Owner', 'openPrecise', $indexed),
+			'none' => $selection->paired('Owner', 'none', $indexed),
+		]);
+		self::assertSame([$closed, true], $paired['closed']);
+		self::assertSame([$closed, false], $paired['unresolved'], 'the closed indexed form keeps the certain `a`');
+		self::assertSame([$unresolved, true], $paired['unresolvedNoIndexed']);
+		self::assertSame([$answers['openPrecise'], true], $paired['openPrecise']);
+		self::assertSame([$openWithA, false], $paired['none']);
+		self::assertSame(3, $walks, 'the indexed walk runs only for an open or missing traced form');
+		self::assertSame(['/traced.php' => 'hash'], $dependencies);
+		self::assertSame(
+			[$closed, false],
+			(new ShapeSelection(false, $traced, self::createReflectionProvider(), $recorder))->paired(
+				'Owner',
+				'closed',
+				$indexedClosed,
+			),
+		);
+	}
+
 }

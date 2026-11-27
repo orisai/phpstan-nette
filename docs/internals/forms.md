@@ -2466,8 +2466,10 @@ EC-33 is certain), `MScriptFormAtRead`, `TracedShapeCostTest` and the parity's `
 **The class reads, the button form, the pairing.** `ComponentClassResolver` takes the selected shape's class,
 `resolveMethodParamClass()` the traced handler form's class where it is the old engine's or a subclass
 (`ShapeSelection::handlerClass()`), `resolveButtonHandlerForm()` the selection between the indexed form and
-`FormShapes::buttonForm()`; `FormPairing` takes the traced form alone, open or closed
-(`IndexShapeResolver::pairedComponentShape()`), and the selection's answer where the trace has no form.
+`FormShapes::buttonForm()`; `FormPairing` (`IndexShapeResolver::pairedComponentShape()`, `ShapeSelection::paired()`)
+takes a closed traced form alone, without the indexed walk, an open one where it is at least as precise as the indexed
+form (equal included) or there is none, and otherwise the selection's answer (`ShapePrecision`, as the PHP reads); the
+index's mutation question is asked only where the indexed form is taken.
 
 **What the trace does not answer, and stays on the old engine:** an abstract owner's hooks without a body (traced
 through its concrete subclasses); property roots, factory methods of non-component classes, vendor `createComponent`
