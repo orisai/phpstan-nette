@@ -203,8 +203,15 @@ The allowed directions and the rules pinning them are in the [architecture overv
       equal, `MAbstractHookBaseStaysOpen` and `MHookEarlyReturnKeepsOptional` traced (the subclasses' names possibly
       there), `AbstractHookBaseControl` "old wrong" (a subclass overriding `buildFooter()` adds no `footer`, which the
       old engine claims certain);
-    - G6, forms held in properties (3): `MParentRebindOffsetReadStaysOpen:41` and `:51`,
-      `MTwoFactoryRebindsStayOpen:72` — the projection does not keep a form stored in a field of the traced object;
+    - G6, forms held in properties — built 2026-11-27 (3 → 0): a container read from a property of the traced object
+      the trace saw no write to (`$form = $this->prebuilt`, assigned by a constructor, an injection or code it does not
+      read) is one object per class and property (`FormsTraceHooks::heldInProperties()`, an allocation of the
+      property's declared class named for the property), created where the trace does not read (open,
+      `UNREAD_CREATOR` → `UNRESOLVED_ORIGIN`): the same in the builder and in every method a trace of the class reads,
+      holding what the traced code adds. `MParentRebindOffsetReadStaysOpen:41`, `:51` (the handler) and
+      `MTwoFactoryRebindsStayOpen:72` are equal (both open, `{local}`), `Integration:646` (`createComponentPrebuilt`)
+      too. A property written by the traced code keeps what was written; a rebind between an add and a read is the
+      rebinding write, whose value is what the trace knows of it;
     - G7, owner that is no container (1): `Integration:31` — its factory is called, not read lazily, and `compute()`
       answers `IContainer` owners only;
     - G1 residue (1): `MFormUnknownInputTrackedAsMixed:12` — an undeclared `add*('rating')` (an extension method): the

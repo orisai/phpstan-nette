@@ -2,11 +2,13 @@
 
 namespace OriPhpstan\Nette\Forms\Tracing;
 
+use Nette\Forms\Container;
 use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\MultiChoiceControl;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
@@ -40,6 +42,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use ReflectionMethod;
+use function assert;
 use function count;
 use function explode;
 use function in_array;
@@ -177,7 +180,7 @@ final class FormsTraceHooks implements TraceHooks
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
-		$state = $this->tree->leaf($stmt, $frame, $state);
+		$state = $this->tree->leaf($stmt, $frame, $this->heldInProperties($stmt, $frame, $state));
 		if (!$stmt instanceof Expression || !$stmt->expr instanceof Assign) {
 			return $state;
 		}
@@ -235,6 +238,79 @@ final class FormsTraceHooks implements TraceHooks
 		}
 
 		return $state->withDomain($domain);
+	}
+
+	// A container read from a property of the traced object the trace saw no write to (assigned by a constructor, an
+	// injection or code the trace does not read) is one object of the property's declared class, created where the
+	// trace does not read: the same in every method of the class, holding what the code the trace reads adds to it and
+	// open for the rest.
+	private function heldInProperties(Node $node, Frame $frame, PathState $state): PathState
+	{
+		if ($frame->isForeign() || $frame->isFree()) {
+			return $state;
+		}
+
+		$domain = $state->getDomain();
+		if (!$domain instanceof FormsTraceState) {
+			return $state;
+		}
+
+		$searched = [$node];
+		if ($node instanceof CallLike) {
+			$searched = $node->getRawArgs();
+			if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
+				$searched[] = $node->var;
+			}
+		}
+
+		$fetches = (new NodeFinder())->find(
+			$searched,
+			static fn (Node $inner): bool => $inner instanceof PropertyFetch
+				&& $inner->var instanceof Variable
+				&& $inner->var->name === 'this'
+				&& $inner->name instanceof Identifier,
+		);
+		foreach ($fetches as $fetch) {
+			assert($fetch instanceof PropertyFetch && $fetch->name instanceof Identifier);
+			$name = $fetch->name->toString();
+			if ($state->field(ValueId::ENTRY, $name) !== []) {
+				continue;
+			}
+
+			$id = $this->propertyHolder($frame->getEntryClass(), $name);
+			if ($id === null) {
+				continue;
+			}
+
+			$tree = $domain->getComponentTree();
+			if (!$tree->tracks($id)) {
+				$domain = $domain->withComponentTree($tree->withParent($id, ComponentTreeState::UNREAD_CREATOR));
+			}
+
+			$state = $state->withDomain($domain)->withField(ValueId::ENTRY, $name, [$id => true]);
+		}
+
+		return $state;
+	}
+
+	private function propertyHolder(ClassReflection $class, string $name): ?string
+	{
+		if (!$class->hasNativeProperty($name)) {
+			return null;
+		}
+
+		$property = $class->getNativeProperty($name);
+		$names = $property->getReadableType()->getObjectClassNames();
+		if (count($names) !== 1 || !$this->reflectionProvider->hasClass($names[0])) {
+			return null;
+		}
+
+		$held = $this->reflectionProvider->getClass($names[0]);
+		$file = $property->getDeclaringClass()->getFileName();
+
+		return $held->is(Container::class) && $file !== null
+			? ValueId::allocation($held->getName(), $file . '::$' . $name, 0)
+			: null;
 	}
 
 	// The locals a control is assigned to: a scoped button is named by them where its submission is tested
@@ -425,7 +501,7 @@ final class FormsTraceHooks implements TraceHooks
 
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
 	{
-		$state = $this->tree->beforeCall($call, $frame, $state);
+		$state = $this->tree->beforeCall($call, $frame, $this->heldInProperties($call, $frame, $state));
 		if (
 			!($call instanceof MethodCall || $call instanceof NullsafeMethodCall)
 			|| !$call->name instanceof Identifier
