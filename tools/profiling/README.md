@@ -6,7 +6,9 @@ gate, static analysis or coding standard run.
 - `generate.php <out dir> <lib dir> [presenters] [formControls] [grids] [scripts] [models]` writes a Nette application
   shaped like the reference consumer (proportions, not code; `mt_srand(42)`, so the same sizes give the same app) with
   its `phpstan.neon` and a compiled DI container; `vendor` is a symlink to `<lib dir>/vendor`. The profiled size is
-  `120 200 60 120 2000` (2,795 PHP files, 622 templates).
+  `120 200 60 120 2000` (2,795 PHP files, 622 templates; since 2026-11-27 also `max(2, formControls / 10)` controls
+  whose form a factory service in a private property of an abstract base creates, `Coop*Control`, 2,836 PHP files and
+  642 templates).
 - `run.sh <app dir> <out prefix> <plain|tp|tpc|sample|spx> [phpstan args]` runs `phpstan analyse --debug` in one
   process with the settings PHPStan's restart applies (OPcache, turbo extension, `PHPSTAN_RESTART=manual`,
   `zend.assertions=-1`) and writes wall time, CPU, peak memory and the load before and after to `<out prefix>.meta`.
