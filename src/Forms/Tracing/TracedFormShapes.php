@@ -698,12 +698,22 @@ final class TracedFormShapes implements FormShapes
 	/**
 	 * @return array{FormsTraceState, FormsTraceHooks, list<string>}|null
 	 */
-	private function traceMethod(ClassReflection $class, ReflectionMethod $method, bool $leaving = false): ?array
+	private function traceMethod(
+		ClassReflection $class,
+		ReflectionMethod $method,
+		bool $leaving = false,
+		?string $built = null
+	): ?array
 	{
-		$key = $class->getName() . "\0::" . $method->getName() . ($leaving ? "\0throwing" : '');
+		$key = $class->getName() . "\0::" . $method->getName() . ($leaving ? "\0throwing" : '')
+			. ($built === null ? '' : "\0built:" . $built);
 		if (isset($this->traces[$key])) {
 			return $this->traces[$key] === false ? null : $this->traces[$key];
 		}
+
+		// A method run on an instance whose component the trace built starts with it built: its read of the component
+		// does not run the factory again.
+		$seed = $built === null ? null : $this->trace($class, [$built]);
 
 		$hooks = new FormsTraceHooks($this->reflectionProvider, $this->nette, $this->catalog);
 		$composer = new Composer(
@@ -716,7 +726,12 @@ final class TracedFormShapes implements FormShapes
 		);
 		$flow = $composer->invoke(
 			$method,
-			[new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY)))],
+			[new PathState(
+				[],
+				$seed === null
+					? new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY))
+					: $seed[0],
+			)],
 		);
 		$left = [];
 		foreach ($leaving ? $flow->buckets() : [Flow::NEXT, Flow::RETURN] as $bucket) {
@@ -726,7 +741,7 @@ final class TracedFormShapes implements FormShapes
 		$joined = self::joined($left);
 		$this->traces[$key] = $joined === null
 			? false
-			: [$joined, $hooks, [...$composer->getReadFiles(), ...$hooks->getReadFiles()]];
+			: [$joined, $hooks, [...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...($seed[2] ?? [])]];
 
 		return $this->traces[$key] === false ? null : $this->traces[$key];
 	}
@@ -802,7 +817,7 @@ final class TracedFormShapes implements FormShapes
 				continue;
 			}
 
-			$trace = $this->traceMethod($on, $method, true);
+			$trace = $this->traceMethod($on, $method, true, $on === $class ? $name : null);
 			if ($trace === null) {
 				continue;
 			}
