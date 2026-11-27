@@ -54,6 +54,7 @@ use function assert;
 use function count;
 use function explode;
 use function in_array;
+use function is_a;
 use function is_string;
 use function max;
 use function strlen;
@@ -149,6 +150,9 @@ final class FormsTraceHooks implements TraceHooks
 
 	/** @var array<string, bool> */
 	private array $attaching = [];
+
+	/** @var array<string, array<string, class-string>> */
+	private array $tags = [];
 
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -259,6 +263,48 @@ final class FormsTraceHooks implements TraceHooks
 		return $state->withDomain($domain);
 	}
 
+	/**
+	 * @param class-string $class
+	 */
+	private function taggedChild(Expr $parent, Expr $name, string $class, Frame $frame, PathState $state): PathState
+	{
+		$domain = $state->getDomain();
+		$literal = $this->boundString($name, $frame);
+		if (!$domain instanceof FormsTraceState || $literal === null) {
+			return $state;
+		}
+
+		$tree = $domain->getComponentTree();
+		foreach (Values::of($parent, $frame, $state, $this) as $id => $_) {
+			foreach ($tree->held($id, $literal) as $child => $__) {
+				if (ValueId::isAllocation($child) && is_a(ValueId::allocatedClass($child), $class, true)) {
+					continue;
+				}
+
+				$domain = $domain->withRecord(
+					$child,
+					($domain->record($child) ?? new FieldRecord())->withTaggedClass($class),
+				);
+			}
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	private function boundString(Expr $expr, Frame $frame): ?string
+	{
+		for ($depth = 0; $expr instanceof Variable && is_string($expr->name) && $depth < 8; $depth++) {
+			$bound = $frame->boundParameter($expr->name);
+			if ($bound === null) {
+				break;
+			}
+
+			[$expr, $frame] = $bound;
+		}
+
+		return $this->literals->stringOf($expr, $frame);
+	}
+
 	// A written value: its literal type, or PHPStan's type of it where it is written in first-party code (null for
 	// anything else, any value a control accepts).
 	private function written(Expr $value, Frame $frame): ?Type
@@ -294,7 +340,11 @@ final class FormsTraceHooks implements TraceHooks
 		}
 
 		if ($target instanceof ArrayDimFetch && $target->dim !== null) {
-			return $this->declaredChild($target->var, $target->dim, $stmt->expr->expr, $frame, $state);
+			$tagged = $this->taggedName($target->dim, $frame);
+
+			return $tagged === null
+				? $this->declaredChild($target->var, $target->dim, $stmt->expr->expr, $frame, $state)
+				: $this->taggedChild($target->var, $target->dim, $tagged, $frame, $state);
 		}
 
 		$handlers = [$stmt->expr->expr];
@@ -487,10 +537,8 @@ final class FormsTraceHooks implements TraceHooks
 
 		$method = $class->getNativeMethod($target->getName());
 
-		return (
-			count($this->catalog->addsSpecsForMethod($method)) === 1
-			|| $this->catalog->replicatorMetaForMethod($method) !== null
-		) && $this->factories->factoryOf($class, $target->getName(), $target) !== null;
+		return $this->catalog->replicatorMetaForMethod($method) !== null
+			&& $this->factories->factoryOf($class, $target->getName(), $target) !== null;
 	}
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
@@ -916,11 +964,84 @@ final class FormsTraceHooks implements TraceHooks
 				? ($call->getArgs()[2]->value ?? null)
 				: null;
 			$record = FieldRecord::created($factory, $items, $frame->getLexicalClass()->getName());
+			$tagged = $this->taggedClass($call, $frame);
+			if ($tagged !== null && !is_a($class, $tagged, true)) {
+				$record = $record->withTaggedClass($tagged);
+			}
+
 			$existing = $domain->record($id);
 			$domain = $domain->withRecord($id, $existing === null ? $record : $existing->joinedWith($record));
 		}
 
 		return $state->withDomain($domain);
+	}
+
+	// A child added under the value of a parameter a `@form-adds $name Class` tag names, in the tagged body or a body it
+	// hands the parameter to, is of the tag's class; the body still decides its modifiers.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return class-string|null
+	 */
+	private function taggedClass($call, Frame $frame): ?string
+	{
+		foreach ($call->getArgs() as $position => $arg) {
+			if ($arg->name !== null ? $arg->name->toString() === 'name' : $position === 0) {
+				return $this->taggedName($arg->value, $frame);
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @return class-string|null
+	 */
+	private function taggedName(Expr $expr, Frame $frame): ?string
+	{
+		for ($depth = 0; $expr instanceof Variable && is_string($expr->name) && $depth < 8; $depth++) {
+			$class = $this->tagsOf($frame)[$expr->name] ?? null;
+			if ($class !== null) {
+				return $class;
+			}
+
+			$bound = $frame->boundParameter($expr->name);
+			if ($bound === null) {
+				return null;
+			}
+
+			[$expr, $frame] = $bound;
+		}
+
+		return null;
+	}
+
+	/**
+	 * @return array<string, class-string>
+	 */
+	private function tagsOf(Frame $frame): array
+	{
+		$class = $frame->getLexicalClass();
+		$key = $class->getName() . '::' . $frame->getMethodName();
+		if (isset($this->tags[$key])) {
+			return $this->tags[$key];
+		}
+
+		$tags = [];
+		if ($frame->getMethodName() !== '' && $class->hasNativeMethod($frame->getMethodName())) {
+			foreach ($this->catalog->addsSpecsForMethod($class->getNativeMethod($frame->getMethodName())) as $spec) {
+				$tagged = $spec->getControlClass();
+				if (
+					$tagged !== null
+					&& ComponentClassName::isComponent($tagged)
+					&& $this->reflectionProvider->hasClass($tagged)
+				) {
+					$tags[$spec->getParameterName()] = $this->reflectionProvider->getClass($tagged)->getName();
+				}
+			}
+		}
+
+		return $this->tags[$key] = $tags;
 	}
 
 	/**

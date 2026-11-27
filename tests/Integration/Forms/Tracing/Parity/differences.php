@@ -93,6 +93,11 @@ return array (
     0 => 'both open, for another reason: no form the old engine knows a child of',
     1 => 'new-none, old empty',
   ),
+  'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:67:builder:createComponentForm' => 
+  array (
+    0 => 'old wrong: a `@form-adds` body\'s `setNullable()` runs (the old engine takes the tag alone), and the trace reads the names the abstract hook adds in the concrete subclass',
+    1 => 'name-new-only:note ; name-new-only:one ; name-new-only:two ; _token_:slot-kind ; _token_:type:CsrfProtection/happens-> ; nick:value:string->non-empty-string|null ; nick:validated:string->non-empty-string|null ; nick:flags:onever->Nonever',
+  ),
   'Unit/Forms/Component/Fixtures/DumpType/MHelperFormParamCallers.php:42:handler#0:joined' => 
   array (
     0 => 'old wrong: a method handed different forms by its calls on $this may miss a name one of them lacks; the old engine claims every name of every call',
@@ -347,11 +352,6 @@ return array (
   array (
     0 => 'unclassified: flags-omission,open-old',
     1 => 'open-old:container_reference ; a:flags:onever->ohappens',
-  ),
-  'Unit/Forms/Inference/Fixtures/Rule/FormAdds.php:81:local$form:repeatedTagAddsBoth' => 
-  array (
-    0 => 'unclassified: other',
-    1 => 'two:value:int|string|null->string ; two:validated:int|string|null->string ; two:class:Nette\\Forms\\Controls\\SelectBox->Nette\\Forms\\Controls\\TextInput',
   ),
   'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:127:handler#0:process' => 
   array (

@@ -6,8 +6,8 @@ use Nette\Forms\Controls\TextArea;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 
-// Add methods whose tags say what they add (on the method, or on the replicator class it returns): the trace takes the
-// tag, not the body.
+// Add methods whose tags say what they add (on the method, or on the replicator class it returns): a replicator is its
+// tag; a `@form-adds` child is of the tag's class, with the modifiers the body calls, beside what else the body adds.
 final class TracedTaggedForm extends Form
 {
 
@@ -27,6 +27,24 @@ final class TracedTaggedForm extends Form
 	{
 		$this[$name] = new TextInput();
 		$this['sneaky'] = new TextArea();
+	}
+
+	/**
+	 * @form-adds $name
+	 */
+	public function addNick(string $name): TextInput
+	{
+		return $this->addText($name)->setNullable();
+	}
+
+	/**
+	 * @form-adds $first Nette\Forms\Controls\TextArea
+	 * @form-adds $second Nette\Forms\Controls\SelectBox
+	 */
+	public function addPair(string $first, string $second): void
+	{
+		$this->addText($first)->setRequired();
+		$this->addText($second);
 	}
 
 }

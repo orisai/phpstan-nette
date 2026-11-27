@@ -115,6 +115,8 @@ final class TracedOwner extends Control
 			$row->addText('x');
 		});
 		$form->addNote('note');
+		$form->addNick('nick');
+		$form->addPair('one', 'two');
 
 		return $form;
 	}
