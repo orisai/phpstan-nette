@@ -463,7 +463,7 @@ final class Values
 	 * The items an array value keeps by key with its marker: of an array literal, of a local keeping them, of a call
 	 * whose body returned such an array; null for any other value.
 	 *
-	 * @return array{array<string, true>, array<string, array<string, true>>}|null
+	 * @return array{array<string, true>, array<array-key, array<string, true>>}|null
 	 */
 	public static function items(Expr $expr, Frame $frame, PathState $state, TraceHooks $hooks): ?array
 	{
@@ -489,7 +489,7 @@ final class Values
 	}
 
 	/**
-	 * @return array{array<string, true>, array<string, array<string, true>>}|null
+	 * @return array{array<string, true>, array<array-key, array<string, true>>}|null
 	 */
 	public static function itemsOf(string $name, string $activation, PathState $state): ?array
 	{
@@ -500,8 +500,8 @@ final class Values
 
 		$items = [];
 		foreach ($state->locals($activation) as $local => $held) {
-			if (ArrayLocals::isItemOf((string) $local, $name)) {
-				$items[ArrayLocals::itemKey((string) $local, $name)] = $held;
+			if (ArrayLocals::isItemOf($local, $name)) {
+				$items[ArrayLocals::itemKey($local, $name)] = $held;
 			}
 		}
 
@@ -509,13 +509,13 @@ final class Values
 	}
 
 	/**
-	 * @param array{array<string, true>, array<string, array<string, true>>} $items
+	 * @param array{array<string, true>, array<array-key, array<string, true>>} $items
 	 */
 	public static function withItems(string $name, array $items, string $activation, PathState $state): PathState
 	{
 		foreach ($state->locals($activation) as $local => $_) {
-			if (ArrayLocals::isItemOf((string) $local, $name)) {
-				$state = $state->withLocal($activation, (string) $local, []);
+			if (ArrayLocals::isItemOf($local, $name)) {
+				$state = $state->withLocal($activation, $local, []);
 			}
 		}
 
