@@ -32,7 +32,8 @@ first, a cold and a warm run on a generated application. Its items and their sta
   (`LatteProvenanceTipRule::tipOf()` by `TemplateComponentExistenceRule`, each pinned by its own tests) and the cost
   left per call is a method call each;
 - component-tree answers persisted (3i): done 2026-11-27 (`ChildAnswerStore`, [component.md](component.md#the-component-tree));
-- tested models of the Kdyby replicator's attach chain and the nette/forms control constructors (4b);
+- tested models of the Kdyby replicator's attach chain and the nette/forms control constructors (4b): done
+  2026-11-27 as the public `BodyModels` contract (8l A2 below);
 - deleting the old forms engine (8i under Forms);
 - a per-process memo of traced bodies, one trace per owner, persisting below the answer, the two-step parallel build
   and the warm coordinator (its proposals 1, 2, 3ii, 3iii, 5, and its open questions for the owner): not started.
@@ -615,6 +616,50 @@ first, a cold and a warm run on a generated application. Its items and their sta
       `MatrixAssert` Receivers r07 (a local assigned in two branches is the trace's open `Nette\Forms\Form{...}`);
       `InferenceTracedLocalFormRuleTest` and `CertainMissingComponentGuardTest` list the two certain findings
       (TRACED: a local at the read).
+    - A2, models replacing vendor bodies — built as the public contract the owner asked for (`BodyModels`,
+      [tracing.md](tracing.md#body-models)), its first consumers the library's models: Kdyby's `createOne()`,
+      `createDefault()`, `getContainers()` and the constructor of nette/forms controls. Not modelled:
+      `SubmitButton::setValidationScope()` (the validated values read the scope it keeps, and 3.1 throws on a name 3.2
+      reads), Kdyby's `attached()` and `loadHttpData()` (their bodies are cheap once the calls they make are modelled).
+      Differential: every suite green with the models on (the fixtures pin the full trace), and on the generated app
+      the 50,380 findings are identical with `traceModelledBodies` on and off; one site differed during the work and
+      the model was corrected to the full trace: the constructor without `new Rules($this)` lost the attachment tip
+      "handed to code the analysis does not read" (`UnattachedParentAccessSoundnessTest`), which the full trace gives
+      because it does not read the `Rules` constructor (the full trace is the less precise one there, the control is
+      never attached by `Rules`; kept identical). Measured (as A1, before = c33da05, after = 1fb4dee, load 1.9–6.0):
+      first run 39.0–39.9 s → 38.3–38.9 s wall, user 181–184 s → 176–177 s (the bodies traced in full on the same
+      commit: 184.8 s), cold 18.5–19.2 s → 18.6–19.3 s, user 115.7–120.4 s → 117.1–121.5 s (no trace runs on a cold
+      run; the 1 s is within the spread), warm 4.0–4.1 s both, peak unchanged. Next: models derived from the forms
+      catalog's `@form-replicator` (a custom replicator annotated today stops being traced through), and, if a pattern
+      shows on applications, `@form-wizard` steps and `Multiplier` rows as derived models.
+    - B4, the sites of no established cause — established: `FormAdds:36`, `:83` (the trace follows the first-party
+      body of a method tagged `@form-adds $name TextArea`/`SelectBox` that adds a `TextInput`; the old engine takes the
+      tag, which the guide says wins over every body read; a fix is a model derived from `@form-adds`, the same step as
+      `@form-replicator`), `OpaqueChainShape:41` (traced wrong: `$this->factory->create()->setLabel()->setPresenter()
+      ->create()` — the interface factory's object, a method declared `mixed` and the last `create()` — gives a closed
+      empty `ApplicationForm{}` where the body builds `title` and `rank`; the old engine's open answer is the safe one,
+      and the deletion needs the trace to open a form whose origin it did not read), `OpenShapeNoFalsePositive:37`,
+      `:46` (not a false finding: after `removeComponent($this->widget)` or `unset($form[$key])` the trace says
+      `getValues()->anythingGoes` certainly missing, which is right, a removal adds nothing; the old engine opens on any
+      removal), `RuleCast:271` (traced right and more precise: `setNullable()` in the helper makes the value
+      `non-empty-string|null`, the old engine opens for the handed control), `OpaqueSlotOffset:65` (traced less
+      precise: a control written to an offset from a parameter is `mixed`, the old engine takes the parameter's declared
+      `BaseControl`), `Asymmetry:82`, `:106`, `:114`, `:138` (R4 b, unchanged). None fixed this round.
+    - Oracle (every `ShapeSelection` answer the traced one alone, against the selected answers, both fixture trees,
+      2026-11-27 third round): 31 sites, 33 before (TP-01 and TP-04 now take the trace). By class: order of a values
+      shape's keys only 5 (`MClosureLocalFactoryDoesNotPollute:91`, `MFactoryNewCtorFieldsResolves:49`,
+      `MParentCreateComponentGetValuesAggregates:28`, `MReassignInsideBranchJoins:28`,
+      `MTwoHopFactoryInnerUnresolvableStaysOpen:56`); old wrong or traced more precise 13 (`MEventStoredCallbackSpellings:148`,
+      `MHelperFormParamCallers:44`, `:49`, `MUnfollowableCalleeKeepsShapeOpen:104`–`106`, `RemoveUnknownNameOpensShape:26`,
+      `:51`, `MPassiveReaderHelperKeepsShapeClosed:68`, `ExistenceCheck:349`, `OpenShapeNoFalsePositive:37`, `:46`,
+      `RuleCast:271`); deliberate 1 (`MLocalNameSets:54`); both open 2 (`MTraitFactoryAsAlias:37`,
+      `MTwoFactoryRebindsStayOpen:128`); contradicting 2 (`ReplicatorSetFactoryReplacesRowFactory:30`, `:45`, a row
+      factory replaced: the trace is wrong there); traced less precise 5 (`Asymmetry:82`, `:106`, `:114`, `:138`,
+      `OpaqueSlotOffset:65`); traced wrong 1 (`OpaqueChainShape:41`); the tag not honoured 2 (`FormAdds:36`, `:83`).
+    - Deletion verdict (2026-11-27, third round): not yet. Left before the old engine can go: the trace wrong at
+      `OpaqueChainShape:41` and `ReplicatorSetFactoryReplacesRowFactory:30`/`:45`, `@form-adds` on followed
+      first-party bodies (`FormAdds`), the less precise sites (`Asymmetry`, `OpaqueSlotOffset:65`), `vm:` through a
+      component of a component and the bare receivers (W6), the open forms of the Latte pairing (B2, waits for B1), D1.
 
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
