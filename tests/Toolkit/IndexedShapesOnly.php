@@ -32,6 +32,11 @@ final class IndexedShapesOnly implements FormShapes
 		return new ShapeAnswer(null, [], []);
 	}
 
+	public function buttonForm(string $class, string $method): ShapeAnswer
+	{
+		return new ShapeAnswer(null, [], []);
+	}
+
 	public function local(string $class, string $method, string $variable, int $at): LocalAnswer
 	{
 		return new LocalAnswer(null, null, []);

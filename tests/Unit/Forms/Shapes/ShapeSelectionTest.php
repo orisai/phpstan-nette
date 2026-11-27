@@ -55,6 +55,11 @@ final class ShapeSelectionTest extends PHPStanTestCase
 				return new ShapeAnswer(null, [], []);
 			}
 
+			public function buttonForm(string $class, string $method): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
 			public function local(string $class, string $method, string $variable, int $at): LocalAnswer
 			{
 				return new LocalAnswer(null, null, []);
@@ -144,6 +149,11 @@ final class ShapeSelectionTest extends PHPStanTestCase
 			}
 
 			public function handlerParam(string $class, string $method, int $index): ShapeAnswer
+			{
+				return new ShapeAnswer(null, [], []);
+			}
+
+			public function buttonForm(string $class, string $method): ShapeAnswer
 			{
 				return new ShapeAnswer(null, [], []);
 			}

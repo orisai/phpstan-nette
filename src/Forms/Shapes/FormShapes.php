@@ -12,6 +12,10 @@ interface FormShapes
 
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer;
 
+	// The form a method a button's `onClick` holds is handed through `$button->getForm()`: the forms holding the buttons
+	// the class's createComponent<Name>() factories append it to, joined.
+	public function buttonForm(string $class, string $method): ShapeAnswer;
+
 	// The form a local of a method holds at a read (a file offset inside the method's body) and where the body is left.
 	public function local(string $class, string $method, string $variable, int $at): LocalAnswer;
 
