@@ -34,7 +34,6 @@ final class TracedShapeCostTest extends BaseTestCase
 
 	private const ASKED_AGAIN = [
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::editSucceeded()#0' => 1,
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::owned' => 1,
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::searchSucceeded()#0' => 1,
 	];
 

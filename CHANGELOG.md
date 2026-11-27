@@ -66,7 +66,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a `foreach` over an array literal of up to eight items whose body leaves early nowhere and writes neither loop
   variable adds each for certain, also through a helper it calls), and a
   method handed the form by calls on `$this` gets what the calls hand it, with what may be added until the calling
-  method ends (one that is not private open for names they do not hold); every read asks the trace, a closed indexed
+  method ends (one that is not private open for names they do not hold); a control read through a property, a call's
+  result or a parameter (`$presenter->control()['form']['x']`) is the form of its class, and a control an interface
+  factory creates is of the class `create()` declares; every read asks the trace, a closed indexed
   shape taking from it only the names it says may be there (a callback a public method may run makes its add possibly
   there instead of certainly missing), and its answers are kept in the shape store, so a warm run traces nothing; a name a form holds on some paths only is
   possibly missing where it is read, unless an add that certainly ran before the read (also in every arm of an
@@ -235,7 +237,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   open form where a factory returns a value of unknown origin, reads Kdyby's `setFactory()`, a string written to a
   nullable text control back non-empty and the declared class of an object of unknown origin a write adds; a
   first-party method tagged `@form-adds` is traced through its body, the child added under a tagged parameter taking
-  the tag's class and the body's modifiers
+  the tag's class and the body's modifiers; the trace answers a component that is no form with its class (open), a
+  path through one with that class's answer, and omits `Form::addProtection()`'s token from the values
 - Tracing: `TraceHooks::replaces()` answers a first-party method in place of its body (the forms domain for a
   method returning a `@form-replicator` only); a model's frame keeps the
   standing of the body it replaces (`Frame::getStandingFile()`); the add index reads a first-party class's model

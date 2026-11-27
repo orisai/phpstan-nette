@@ -105,7 +105,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 17;
+	private const FORMAT_VERSION = 18;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -1589,13 +1589,31 @@ final class TracedFormShapes implements FormShapes
 		[$state, $hooks, $read] = $trace;
 		$tree = $state->getComponentTree();
 		$ids = [ValueId::ENTRY => true];
-		foreach ($segments as $segment) {
+		$holderClass = $class->getName();
+		$parentClass = null;
+		foreach ($segments as $position => $segment) {
+			$parentClass = $holderClass;
 			$next = [];
 			foreach ($ids as $id => $_) {
 				$next += $tree->held($id, $segment);
 			}
 
 			$ids = $next;
+			$holder = $position < count($segments) - 1
+				? $this->componentClassOf($ids) ?? $this->declaredComponentClass($holderClass, $segment, $ids)
+				: null;
+			if ($holder !== null) {
+				[$shape, $holderRead, $absent] = $this->compute(
+					$holder,
+					implode('-', array_slice($segments, $position + 1)),
+				);
+
+				return [$shape, array_merge($read, $holderRead), $absent];
+			}
+
+			$holderClass = count($ids) === 1 && ValueId::isAllocation((string) array_key_first($ids))
+				? ValueId::allocatedClass((string) array_key_first($ids))
+				: null;
 		}
 
 		$forms = [];
@@ -1611,6 +1629,17 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		if ($forms === []) {
+			$holder = $segments === []
+				? null
+				: $this->componentClassOf($ids) ?? $this->declaredComponentClass(
+					$parentClass,
+					$segments[count($segments) - 1],
+					$ids,
+				);
+			if ($holder !== null) {
+				return [FormShape::empty($holder)->withUnknownReason(UnknownReason::UNFOLLOWED_CALL), $read, []];
+			}
+
 			return [
 				$unknown && count($segments) === 1
 					? $this->unresolvedForm($class, 'createComponent' . ucfirst($segments[0]))
@@ -1636,6 +1665,66 @@ final class TracedFormShapes implements FormShapes
 			$read,
 			[],
 		];
+	}
+
+	// The one class of the components a path reaches that are no form (a control the owner creates, by `new` or by an
+	// interface factory): what is below them is that class's answer.
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	private function componentClassOf(array $ids): ?string
+	{
+		$class = null;
+		foreach ($ids as $id => $_) {
+			$one = ValueId::isAllocation($id) ? ValueId::allocatedClass($id) : null;
+			if (
+				$one === null
+				|| ($class !== null && $class !== $one)
+				|| !$this->isA($one, IContainer::class)
+				|| $this->isA($one, Container::class)
+			) {
+				return null;
+			}
+
+			$class = $one;
+		}
+
+		return $class;
+	}
+
+	// A component of unknown origin (a property never assigned in code the trace reads) is of the one component holder
+	// class that is no form its factory declares.
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	private function declaredComponentClass(?string $holderClass, string $segment, array $ids): ?string
+	{
+		foreach ($ids as $id => $_) {
+			if (ValueId::isAllocation($id)) {
+				return null;
+			}
+		}
+
+		$factory = 'createComponent' . ucfirst($segment);
+		if (
+			$holderClass === null
+			|| !$this->reflectionProvider->hasClass($holderClass)
+			|| !$this->reflectionProvider->getClass($holderClass)->hasNativeMethod($factory)
+		) {
+			return null;
+		}
+
+		$classes = TypeCombinator::removeNull(
+			$this->reflectionProvider->getClass($holderClass)->getNativeMethod(
+				$factory,
+			)->getVariants()[0]->getReturnType(),
+		)->getObjectClassReflections();
+
+		return count($classes) === 1 && $classes[0]->is(IContainer::class) && !$classes[0]->is(Container::class)
+			? $classes[0]->getName()
+			: null;
 	}
 
 	// A class that is no container holds no component: its factory of the name is a method code calls directly
