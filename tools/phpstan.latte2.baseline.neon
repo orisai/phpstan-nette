@@ -20,12 +20,6 @@ parameters:
 			path: ../src/Forms/Cache/TypeCanonicalizer.php
 
 		-
-			rawMessage: 'Cannot call method getParentClass() on PHPStan\Reflection\ClassReflection|null.'
-			identifier: method.nonObject
-			count: 1
-			path: ../src/Forms/Component/ContainerModel.php
-
-		-
 			rawMessage: 'Calling PHPStan\Type\VerbosityLevel::isCache() is not covered by backward compatibility promise. The method might change in a minor PHPStan version.'
 			identifier: phpstanApi.method
 			count: 1
