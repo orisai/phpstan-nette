@@ -215,7 +215,7 @@ final class FormReplicatorType extends ObjectType
 				. sha1($this->own->describe(VerbosityLevel::precise(), true)) . '>';
 		}
 
-		return 'array<int, ' . $this->innerRow->describe($level) . '>';
+		return 'array<int|string, ' . $this->innerRow->describe($level) . '>';
 	}
 
 }

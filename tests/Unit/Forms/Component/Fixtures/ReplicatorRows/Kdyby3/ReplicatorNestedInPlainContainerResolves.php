@@ -23,8 +23,8 @@ final class ReplicatorNestedInPlainContainerResolves extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']['outer']['rep']); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
-		dumpType($this['form']['outer']['rep']->getContainers()); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+		dumpType($this['form']['outer']['rep']); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+		dumpType($this['form']['outer']['rep']->getContainers()); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 	}
 
 }

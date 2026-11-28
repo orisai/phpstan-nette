@@ -146,7 +146,7 @@ final class Offset
 	{
 		$form = new ApplicationForm();
 		$form->addDynamic('d', fn (FormContainer $c) => $c->addText('a'));
-		assertType('array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>', $form['d']);
+		assertType('array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>', $form['d']);
 	}
 
 	public function g1_18(): void
@@ -252,11 +252,11 @@ final class Offset
 		}
 
 		assertType(
-			'array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>',
+			'array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>',
 			$form['d'],
 		);
 		assertType(
-			'array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>|null',
+			'array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>|null',
 			$form['d'] ?? null,
 		);
 	}
@@ -269,7 +269,7 @@ final class Offset
 			$row->addText('a');
 		});
 
-		assertType('array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>', $form['d']);
+		assertType('array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>', $form['d']);
 		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}', $form['d'][0]);
 	}
 
@@ -316,7 +316,7 @@ final class Offset
 		}
 
 		assertType(
-			'array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>|null',
+			'array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>|null',
 			$form['d'] ?? null,
 		);
 		assertType('bool', isset($form['d']));

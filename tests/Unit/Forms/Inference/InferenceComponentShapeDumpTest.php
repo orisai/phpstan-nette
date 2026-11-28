@@ -57,7 +57,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 		self::assertSame(
 			<<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    label: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  }>>,
 			}
@@ -184,7 +184,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 			<<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  address: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{ … },
-			  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{ … }>>,
+			  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{ … }>>,
 			  name: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT,
@@ -200,7 +200,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 			  address: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    city: Nette\Forms\Controls\TextInput,
 			  },
-			  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    label: Nette\Forms\Controls\TextInput,
 			  }>>,
 			  name: Nette\Forms\Controls\TextInput,
@@ -217,7 +217,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 		  addr: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 		    city: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 		  },
-		  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+		  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 		    label: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 		  }>>,
 		  name: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,

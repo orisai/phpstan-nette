@@ -22,7 +22,7 @@ final class CtReplicatorContainerResolves extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']['rep']); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+		dumpType($this['form']['rep']); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 	}
 
 }

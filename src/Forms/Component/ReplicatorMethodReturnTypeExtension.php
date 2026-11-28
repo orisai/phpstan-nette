@@ -14,7 +14,9 @@ use PHPStan\Type\ArrayType;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
+use PHPStan\Type\UnionType;
 use ReflectionNamedType;
 
 final class ReplicatorMethodReturnTypeExtension implements DynamicMethodReturnTypeExtension
@@ -89,11 +91,12 @@ final class ReplicatorMethodReturnTypeExtension implements DynamicMethodReturnTy
 			return $innerType;
 		}
 
+		$key = new UnionType([new IntegerType(), new StringType()]);
 		if ($this->rowsAreArray($methodReflection->getDeclaringClass())) {
-			return new ArrayType(new IntegerType(), $innerType);
+			return new ArrayType($key, $innerType);
 		}
 
-		return new GenericObjectType(Iterator::class, [new IntegerType(), $innerType]);
+		return new GenericObjectType(Iterator::class, [$key, $innerType]);
 	}
 
 	/**
