@@ -1314,8 +1314,8 @@ The analysis follows calls into the bodies of your code and of vendor code it is
 for some packages costs more than the answer is worth (a replicator re-running its row loops on every form). A model
 replaces such a body: where the trace would enter the method, it runs the model's method of the same name instead, on
 the same object and arguments, and everything after it sees the model's effects as if the body had run. Kdyby's
-replicator (`createOne()`, `createDefault()`, `getContainers()`) and the constructor of nette/forms controls are
-modelled out of the box.
+replicator (`createOne()`, `createDefault()`, `getContainers()`, `attached()`, `loadHttpData()`) and the constructor
+of nette/forms controls are modelled out of the box.
 
 A model is a PHP file with one class whose methods are the models; it is parsed, never loaded or instantiated, so
 `$this` is the modelled object and private members of the modelled class are in reach. Register it for the class

@@ -18,6 +18,31 @@ final class KdybyReplicatorContainer
 		return $this[$name];
 	}
 
+	// Attached to a form, or to a presenter where the form is an application form, the rows the submitted data names,
+	// then the default ones.
+	protected function attached(\Nette\ComponentModel\IComponent $obj): void
+	{
+		if (!$obj instanceof \Nette\Application\UI\Presenter && $this->getForm() instanceof \Nette\Application\UI\Form) {
+			return;
+		}
+
+		$this->loadHttpData();
+		$this->createDefault();
+	}
+
+	// On a submitted form a row of each name the submitted data holds an array under and no child has: names the
+	// analysis does not know.
+	protected function loadHttpData(): void
+	{
+		if (!$this->getForm()->isSubmitted()) {
+			return;
+		}
+
+		while (\OriPhpstan\Nette\Tracing\Model\maybe()) {
+			$this->createOne(\OriPhpstan\Nette\Tracing\Model\anyName());
+		}
+	}
+
 	// The rows the default count asks for, or while forced on a submitted form one more as long as fewer exist.
 	protected function createDefault(): void
 	{
