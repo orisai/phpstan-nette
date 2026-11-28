@@ -62,6 +62,32 @@ final class TokenFactsStoreTest extends BaseTestCase
 		self::assertSame(1, $store->tokenisedFiles());
 	}
 
+	public function testAFileMentionsTheNamesItsCodeAndItsNameLikeStringsSpell(): void
+	{
+		$file = $this->dir . '/src/Mentions.php';
+		FileSystem::write($file, <<<'PHP'
+<?php
+namespace App;
+use Lib\Used;
+// comment_only()
+call_user_func('spx_profiler_stop');
+$c = '\\Dom\\Unstubbed';
+$t = 'not a name';
+new \Foo\Bar();
+echo PHP_EOL;
+
+PHP);
+		$store = new TokenFactsStore();
+
+		foreach (['spx_profiler_stop', 'dom\\unstubbed', 'unstubbed', 'foo\\bar', 'bar', 'lib\\used', 'used', 'php_eol', 'app'] as $name) {
+			self::assertTrue($store->mentions($file, $name), $name);
+		}
+
+		foreach (['comment_only', 'not a name', 'not', 'spx'] as $name) {
+			self::assertFalse($store->mentions($file, $name), $name);
+		}
+	}
+
 	public function testAnEditedFileIsTokenisedAgainAndAnswersLikeAColdRun(): void
 	{
 		$this->analysisRun();
