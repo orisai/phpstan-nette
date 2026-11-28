@@ -9,6 +9,24 @@ framework support lives outside and implements them. `src/NetteTracing/` adds th
 vendor calls it models, and a domain (the Latte render contexts, `src/Latte/Bridge/Tracing/`) says which statements
 are effects on its objects.
 
+## Direction
+
+The core is to move into a repository of its own, `phpstan-trace`, which this library and phpstan-spaghetti both
+depend on (owner, 2026-11-28: "When we are completely done with phpstan-nette and phpstan-spaghetti, it will become
+time to separate tracing into new repository phpstan-trace so both can depend on the shared core."), and a later
+domain — a query builder's SQL, "something like staabm/phpstan-dba with our tracing and cache invalidation mechanics"
+— may collect its data on the same run as the others ("we already walk the legacy files and components that build the
+queries, so we might as well collect data for these queries at the same time"). What follows for the code, in the
+coordinator's reading ([design rulings](design-rulings.md#the-profile-of-2026-11-27-owners-answers)):
+
+- nothing under `src/Tracing/` names Nette, forms or Latte; a new neutral contract is added there, domain behaviour
+  stays in the hooks;
+- a new core interface or store does not assume one domain per walk: per-domain state keyed by domain and a per-domain
+  "opaque here" answer, so several domains' states can ride one walk later, even while each domain runs its own;
+- a store of traced results below a finished answer is keyed by owner or body, never by a domain's question;
+- the merged owner walk is the last step of the [profile's sequence](profile-2026-11-27.md#recommended-sequence),
+  expected, not optional.
+
 ## Extending the tracer
 
 A tracer extension is the code driving a `Composer` over a class, with the hooks it needs:
