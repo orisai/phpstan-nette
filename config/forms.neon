@@ -484,6 +484,7 @@ services:
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			types: @latteScopeValueTyper
+			questions: @orisai.nette.tracing.openQuestions
 		autowired: false
 
 	# The concrete first-party subclasses of a class, which an abstract class's traced form joins.

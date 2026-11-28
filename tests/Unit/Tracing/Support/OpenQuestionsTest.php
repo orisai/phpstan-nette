@@ -1,0 +1,79 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Tracing\Support;
+
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
+use PHPUnit\Framework\TestCase;
+
+final class OpenQuestionsTest extends TestCase
+{
+
+	public function testAQuestionAskingItselfIsCutAndItsAnswerKept(): void
+	{
+		$questions = new OpenQuestions();
+		self::assertFalse($questions->ask('a'));
+		$questions->enter('a');
+		self::assertTrue($questions->ask('a'));
+		self::assertSame([true, ['a' => true]], $questions->leave());
+		self::assertSame(1, $questions->cuts());
+		self::assertSame(1, $questions->generation());
+		self::assertFalse($questions->ask('a'));
+	}
+
+	/**
+	 * @return iterable<string, array{list<string>}>
+	 */
+	public static function provideOrders(): iterable
+	{
+		yield 'a first' => [['a', 'b']];
+		yield 'b first' => [['b', 'a']];
+	}
+
+	/**
+	 * @param list<string> $order
+	 *
+	 * @dataProvider provideOrders
+	 */
+	public function testTwoQuestionsAskingEachOtherAreCutForEachOtherWhicheverIsAskedFirst(array $order): void
+	{
+		[$first, $second] = $order;
+		$questions = new OpenQuestions();
+
+		// The first round finds the cycle: both answers are provisional, and so is their asker.
+		$questions->enter('outer');
+		$questions->enter($first);
+		self::assertFalse($questions->ask($second));
+		$questions->enter($second);
+		self::assertTrue($questions->ask($first));
+		self::assertSame([false, [$first => true]], $questions->leave());
+		self::assertSame([false, [$second => false]], $questions->leave());
+		self::assertFalse($questions->leave()[0]);
+
+		// Asked again in any order, each is computed with the other cut, and the answers are kept.
+		foreach (['a', 'b'] as $key) {
+			$other = $key === 'a' ? 'b' : 'a';
+			self::assertFalse($questions->ask($key));
+			$questions->enter($key);
+			self::assertTrue($questions->ask($other));
+			self::assertSame([true, [$other => true]], $questions->leave());
+		}
+
+		self::assertFalse($questions->isCut('a'));
+		self::assertFalse($questions->isCut('b'));
+	}
+
+	public function testAComputationThatIsNoQuestionIsNeverCutAndRecordsWhatItConsulted(): void
+	{
+		$questions = new OpenQuestions();
+		$questions->enter('form');
+		$questions->enter('pass', false);
+		self::assertFalse($questions->ask('pass'));
+		self::assertTrue($questions->ask('form'));
+		self::assertFalse($questions->ask('other'));
+		self::assertSame([true, ['pass' => false, 'form' => true, 'other' => false]], $questions->leave());
+		self::assertTrue($questions->isCut('form'));
+		self::assertSame([true, []], $questions->leave());
+		self::assertFalse($questions->isCut('form'));
+	}
+
+}

@@ -955,6 +955,21 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   merged over what is on disk, without the paths that no longer exist. A lost update between two workers only costs a
   later tokenisation.
 
+## No answer depends on which ran first, 2026-11-28
+
+- **Order never decides an answer** (owner, 2026-11-28, on the order-dependences left after the first-run fix: "These
+  all sound like race conditions, 'whichever process ran first'. Do what you need to fix."): no answer, stored entry or
+  finding may depend on which process or which question ran first.
+- **Questions of a cycle are unknown to each other** (coordinator's default, the owner delegated the choice): two
+  questions asking each other (a form whose trace reads a sibling form reading the first) are each computed with the
+  other cut, whichever is asked first; what was computed before the cycle was known is provisional and asked again; no
+  fixpoint. The stores share the bookkeeping (`Tracing\Support\OpenQuestions`): forms answers, local bodies,
+  component-tree answers and scope passes.
+- **A scope pass is valid where the questions it consulted are cut as they were** (2026-11-28): a pass that consulted
+  no cut question is kept and stored with the questions it consulted, and used only where none of them is cut; one that
+  consulted a cut question is kept only within one generation of the open questions, where the same ones are cut, and
+  never stored.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

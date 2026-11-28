@@ -430,6 +430,7 @@ services:
 			valueDependencies: @latteValueDependencyLog
 			cache: @latteAnalysisCache
 			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+			questions: @orisai.nette.tracing.openQuestions
 		autowired: false
 
 	# The values extensions declare while a template value is typed, recorded into the envelope being computed.
