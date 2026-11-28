@@ -100,7 +100,7 @@ final class Composer
 		'getclosure',
 	];
 
-	// PHPStan's functions for its own tests, which run nothing.
+	// PHPStan's functions for its own tests and dumpTrace(), which run nothing, found or not.
 	private const ANALYSIS_ONLY_FUNCTIONS = [
 		'phpstan\\dumptype',
 		'phpstan\\dumpnativetype',
@@ -109,6 +109,7 @@ final class Composer
 		'phpstan\\testing\\assertnativetype',
 		'phpstan\\testing\\assertsupertype',
 		'phpstan\\testing\\assertvariablecertainty',
+		'oriphpstan\\nette\\tracing\\testing\\dumptrace',
 	];
 
 	private const BREAK_PREFIX = 'break:';
@@ -193,6 +194,8 @@ final class Composer
 
 	private ?PathObserver $observer = null;
 
+	private ?TraceRecorder $recorder = null;
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
@@ -213,6 +216,11 @@ final class Composer
 	public function observe(?PathObserver $observer): void
 	{
 		$this->observer = $observer;
+	}
+
+	public function record(?TraceRecorder $recorder): void
+	{
+		$this->recorder = $recorder;
 	}
 
 	public function getEntryClass(): ClassReflection
@@ -2039,6 +2047,10 @@ final class Composer
 		}
 
 		if (in_array($key, $this->stack, true)) {
+			if ($this->recorder !== null) {
+				$this->recorder->recursionCut(self::methodLabel($target), $call);
+			}
+
 			return Flow::of($states);
 		}
 
@@ -2089,6 +2101,10 @@ final class Composer
 			null,
 			$standing,
 		);
+		if ($this->recorder !== null) {
+			$this->recorder->entered($frame, $model === null ? null : $file);
+		}
+
 		$entering = $this->bound($frame, $caller, $receiver, $states);
 		foreach ($parameters as $position => $ids) {
 			$param = $node->params[$position] ?? null;
@@ -2551,7 +2567,11 @@ final class Composer
 		}
 
 		$function = $this->resolveFunction($call);
-		if ($function !== null && in_array(strtolower($function->getName()), self::ANALYSIS_ONLY_FUNCTIONS, true)) {
+		if (in_array(
+			strtolower($function === null ? $call->name->toString() : $function->getName()),
+			self::ANALYSIS_ONLY_FUNCTIONS,
+			true,
+		)) {
 			return Flow::of($states);
 		}
 
@@ -2770,6 +2790,10 @@ final class Composer
 	{
 		$key = $file . ':' . $node->getStartLine();
 		if (in_array($key, $this->stack, true)) {
+			if ($this->recorder !== null) {
+				$this->recorder->recursionCut($name . '()', $call);
+			}
+
 			return Flow::of($states);
 		}
 
@@ -2800,6 +2824,10 @@ final class Composer
 		$this->readFiles[$file] = true;
 		$free = self::freeClass($this->reflectionProvider);
 		$frame = new Frame($free, $free, $name, $file, $key, $node, $caller, $call, $name . '()');
+		if ($this->recorder !== null) {
+			$this->recorder->entered($frame, null);
+		}
+
 		$flow = $this->leaving(
 			$this->body($frame, $key, $vendor, $this->bound($frame, $caller, null, $states)),
 			$frame,
@@ -2851,7 +2879,7 @@ final class Composer
 
 		$testing = $states;
 		$carry = [];
-		foreach ($node->getArms() as $arm) {
+		foreach ($node->getArms() as $index => $arm) {
 			$entry = $carry;
 			$carry = [];
 			if ($arm->getTest() !== [] && $testing !== []) {
@@ -2880,7 +2908,10 @@ final class Composer
 				continue;
 			}
 
-			$flow = $this->program($arm->getBody(), $frame, $entry);
+			$flow = $this->recorder !== null
+				? $this->recorded($node, $index, $frame, $entry, $arm->getBody())
+				: $this->program($arm->getBody(), $frame, $entry);
+
 			foreach ($flow->buckets() as $bucket) {
 				$armStates = $flow->states($bucket);
 				if ($bucket === Flow::NEXT && $arm->fallsThrough()) {
@@ -2896,6 +2927,25 @@ final class Composer
 		$out->addAll(Flow::NEXT, $carry, $reason);
 
 		return $out;
+	}
+
+	// The arm of a branch or the body of a loop run with the recorder told of each path entering and leaving it.
+
+	/**
+	 * @param list<PathState> $states
+	 * @param list<Node> $program
+	 */
+	private function recorded(Node $node, ?int $arm, Frame $frame, array $states, array $program): Flow
+	{
+		$recorder = $this->recorder;
+		assert($recorder !== null);
+		$entering = [];
+		foreach ($states as $state) {
+			$entering[] = $recorder->block($node, $arm, true, $frame, $state);
+		}
+
+		return $this->program($program, $frame, $entering)
+			->mapped(static fn (PathState $state): PathState => $recorder->block($node, $arm, false, $frame, $state));
 	}
 
 	private static function leavingSwitch(string $bucket): string
@@ -2920,7 +2970,9 @@ final class Composer
 		$entry = $states;
 		$grew = false;
 		do {
-			$body = $this->program($node->getBody(), $frame, $this->iterating($node, $frame, $entry));
+			$body = $this->recorder !== null
+				? $this->recorded($node, null, $frame, $this->iterating($node, $frame, $entry), $node->getBody())
+				: $this->program($node->getBody(), $frame, $this->iterating($node, $frame, $entry));
 			$entry = self::carried($body, $frame, $entry, $node->getAssigned(), $grew);
 		} while ($grew);
 
