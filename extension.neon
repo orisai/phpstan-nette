@@ -17,8 +17,6 @@ parameters:
 			testPaths: null
 			tracing:
 				traceModelledBodies: false
-	scanFiles:
-		- src/Tracing/Testing/dumpTrace.php
 
 parametersSchema:
 	orisai: arrayOf(array(), string())
