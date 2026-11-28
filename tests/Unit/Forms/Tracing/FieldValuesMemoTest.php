@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Forms\Tracing\FieldRecord;
 use OriPhpstan\Nette\Forms\Tracing\FieldValues;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionMethod;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
 /**
  * The projections of one body's read positions resolve each distinct record once (a builder of N controls read by
@@ -15,6 +16,8 @@ use ReflectionMethod;
  */
 final class FieldValuesMemoTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	/** @return list<string> */
 	public static function getAdditionalConfigFiles(): array

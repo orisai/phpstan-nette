@@ -145,7 +145,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		self::assertNotNull($answer->getShape());
 		self::assertSame(
 			'Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedTaggedForm{note: string, sneaky: string, '
-			. 'nick: non-empty-string|null, one: string, two: int|string|null, rows: array<int, '
+			. 'nick: non-empty-string|null, one: string, two: int|string|null, rows: array<int|string, '
 			. 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>}',
 			$answer->getShape()->getClassName() . $answer->getShape()->describe(VerbosityLevel::precise()),
 		);
