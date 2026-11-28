@@ -25,10 +25,10 @@ final class MFormValidationScopeReplicator extends BaseFormControl
 		$rows->addSubmit('add')->setValidationScope([])->addCreateOnClick(true);
 		$form->addSubmit('save');
 		$form->onSuccess[] = static function (Form $form): void {
-			dumpType($form->getValues('array')); // => array{name: string, rows: array<int, array{label: string}>}
+			dumpType($form->getValues('array')); // => array{name: string, rows: array<int|string, array{label: string}>}
 		};
 		$form->onSubmit[] = static function (Form $form): void {
-			dumpType($form->getValues('array')); // => array{name?: string, rows: array<int, array{label: string}>}
+			dumpType($form->getValues('array')); // => array{name?: string, rows: array<int|string, array{label: string}>}
 		};
 
 		return $form;

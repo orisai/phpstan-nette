@@ -26,8 +26,8 @@ final class MInheritedHelperReplicatorResolves extends InheritedFilterControl
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues(true)); // => array{name: string, question_filter: array<int, array{id: string|null, value: string}>}
-		dumpType($this['form']['question_filter']); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{id: string|null, value: string}>
+		dumpType($this['form']->getValues(true)); // => array{name: string, question_filter: array<int|string, array{id: string|null, value: string}>}
+		dumpType($this['form']['question_filter']); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{id: string|null, value: string}>
 	}
 
 }

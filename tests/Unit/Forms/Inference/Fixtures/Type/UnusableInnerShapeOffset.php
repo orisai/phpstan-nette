@@ -39,7 +39,7 @@ final class UnusableInnerShapeOffset
 		$form = new ApplicationForm();
 		$form->addDynamic('rep', [$this, 'fillRow']);
 
-		assertType('array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>', $form['rep']);
+		assertType('array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>', $form['rep']);
 		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}', $form['rep'][0]);
 	}
 
@@ -77,7 +77,7 @@ final class UnusableInnerShapeOffset
 		});
 
 		assertType(
-			'array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>',
+			'array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>',
 			$form['rep'],
 		);
 	}

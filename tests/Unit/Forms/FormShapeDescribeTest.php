@@ -74,7 +74,7 @@ final class FormShapeDescribeTest extends BaseTestCase
 			[],
 		);
 		$d = $shape->describe(VerbosityLevel::precise());
-		self::assertStringEndsWith('{c: Form{x: string}, d: array<int, Form{x: string}>}', $d);
+		self::assertStringEndsWith('{c: Form{x: string}, d: array<int|string, Form{x: string}>}', $d);
 	}
 
 	/**
@@ -111,7 +111,7 @@ final class FormShapeDescribeTest extends BaseTestCase
 			[],
 		);
 		$d = $shape->describe(VerbosityLevel::precise());
-		self::assertStringEndsWith('{d: array<int, Form{x: string}>+own{addNode: string}}', $d);
+		self::assertStringEndsWith('{d: array<int|string, Form{x: string}>+own{addNode: string}}', $d);
 	}
 
 }

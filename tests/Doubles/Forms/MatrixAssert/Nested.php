@@ -46,7 +46,7 @@ final class Nested
 		$form->addDynamic('d', fn (FormContainer $c) => $c->addText('a'));
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  }>>,
 			}
@@ -85,7 +85,7 @@ final class Nested
 		$form->addDynamic('d', $factory);
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Kdyby\Replicator\Container{
+			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int|string, Kdyby\Replicator\Container{
 			    ...<IComponent>,
 			  }>>,
 			}

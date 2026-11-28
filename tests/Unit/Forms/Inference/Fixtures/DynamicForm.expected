@@ -121,7 +121,7 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:63:getValues() always throws
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:84:Parameter #1 $scope of method Nette\Forms\Controls\SubmitButton::setValidationScope() expects iterable<Nette\Forms\Container|Nette\Forms\Control|string>|null, array<int, Nette\ComponentModel\IComponent> given.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:86:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:91:Dumped type: Nette\Utils\ArrayHash{title: string|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:92:Dumped type: array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:92:Dumped type: array{title?: string, extra: array<string, mixed>, lines: array<int|string, array<string, mixed>>, ...<string, mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:93:Dumped type: Nette\Forms\Controls\TextInput
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:94:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:95:Dumped type: Nette\ComponentModel\IComponent

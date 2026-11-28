@@ -28,8 +28,10 @@ use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeTraverser;
 use PHPStan\Type\UnionType;
 use Stringable;
+use Throwable;
 use function count;
 use function in_array;
+use function serialize;
 
 /**
  * The value a control reads, from its class or the vendor factory that created it and what its record says the
@@ -50,6 +52,11 @@ final class FieldValues
 
 	private ReflectionProvider $reflectionProvider;
 
+	/** @var array<string, array{FieldRecord, ControlValueResolution}>|null */
+	private ?array $memo = null;
+
+	private int $resolved = 0;
+
 	public function __construct(
 		ControlAnnotationValueTypeReader $catalog,
 		NetteEffectiveControlValueTypeResolver $resolver,
@@ -62,8 +69,56 @@ final class FieldValues
 		$this->items = new ChoiceItemKeyResolver($reflectionProvider);
 	}
 
+	// Runs the callback with each resolution remembered by its record, which is immutable: the projections of one body's
+	// positions share the records of the controls a position did not change, so each is resolved once.
+
+	/**
+	 * @template T
+	 * @param callable(): T $callback
+	 * @return T
+	 */
+	public function remembering(callable $callback)
+	{
+		$outer = $this->memo;
+		$this->memo ??= [];
+		try {
+			return $callback();
+		} finally {
+			$this->memo = $outer;
+		}
+	}
+
+	// How many resolutions were computed, remembered ones left out.
+	public function resolved(): int
+	{
+		return $this->resolved;
+	}
+
 	public function resolution(string $class, ?FieldRecord $record): ControlValueResolution
 	{
+		if ($this->memo === null || $record === null) {
+			return $this->resolve($class, $record);
+		}
+
+		try {
+			$key = $class . "\0" . serialize($record);
+		} catch (Throwable $e) {
+			return $this->resolve($class, $record);
+		}
+
+		if (isset($this->memo[$key])) {
+			return $this->memo[$key][1];
+		}
+
+		$resolution = $this->resolve($class, $record);
+		$this->memo[$key] = [$record, $resolution];
+
+		return $resolution;
+	}
+
+	private function resolve(string $class, ?FieldRecord $record): ControlValueResolution
+	{
+		$this->resolved++;
 		$resolution = $this->initial($class, $record);
 		if ($record === null) {
 			return $resolution;

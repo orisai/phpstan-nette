@@ -50,7 +50,7 @@ final class GetValuesArray
 	{
 		$form = new ApplicationForm();
 		$form->addDynamic('d', fn (FormContainer $c) => $c->addText('a'));
-		assertType('array{d: array<int, array{a: string}>}', $form->getValues(true));
+		assertType('array{d: array<int|string, array{a: string}>}', $form->getValues(true));
 	}
 
 	public function g4_07(bool $c): void

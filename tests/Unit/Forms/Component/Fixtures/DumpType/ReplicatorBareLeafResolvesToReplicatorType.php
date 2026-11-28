@@ -22,7 +22,7 @@ final class ReplicatorBareLeafResolvesToReplicatorType extends Control
 
 	public function go(int $i): void
 	{
-		dumpType($this['form']['rows']); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+		dumpType($this['form']['rows']); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 		dumpType($this['form']['rows'][$i]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
 	}
 

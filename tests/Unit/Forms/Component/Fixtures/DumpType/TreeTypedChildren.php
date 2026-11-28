@@ -91,7 +91,7 @@ class TreeTypedChildren extends Control
 		dumpType($this['eitherForm']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{application?: string, raw?: string}|Tests\OriPhpstan\Nette\Doubles\Forms\Form\RawForm{application?: string, raw?: string}
 		dumpType($this['eitherForm']['raw']); // => Nette\Forms\Controls\TextInput
 		dumpType($this['chosen']); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\TreeTypedLeaf|Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\TreeTypedOtherLeaf
-		dumpType($this['form']['box']['rows']); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{name: string}>
+		dumpType($this['form']['box']['rows']); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{name: string}>
 	}
 
 }
