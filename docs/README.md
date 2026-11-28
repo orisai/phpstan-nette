@@ -383,7 +383,8 @@ parameters:
 - `templateFactoryContainerLoader` – PHP file returning your containers, read for the presenter mapping, the template
   factory's default template class and the variables it provides (`$user`, `$baseUrl`, `$basePath`, `$flashes`); it
   may be the same file as `orisai.nette.dic.containerLoader`
-- `firstPartyPaths` – classes and templates checked by the template-linking rules; code outside is used, never reported
+- `firstPartyPaths` – classes and templates checked by the template-linking rules, and the code whose forms are
+  traced (a form built outside them keeps its declared types); code outside is used, never reported
 - `templateTypeRequired` – reports a linked template without `{templateType}` whose renderer uses the default template
   class
 - `includeIsolation` – analyses file includes with explicit arguments only; a local measurement aid, not a gate. Latte

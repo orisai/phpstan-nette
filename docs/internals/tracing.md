@@ -98,7 +98,7 @@ function's.
 
 `SharedRichParser` (`orisai.nette.tracing.sharedRichParser`) is the one rich parse of a file per process for every
 consumer reading bodies: the summaries above and Forms (`formShapeRecordingRichParser`, through which
-`CalleeShapeResolver`, `FileFactIndex`, `TraitAwareMethodLocator`, `ContainerModel` and `IndexShapeResolver` parse).
+`CalleeShapeResolver`, `FileFactIndex` and `ContainerModel` parse).
 What it returns, for any file, first-party or not:
 
 - the AST `currentPhpVersionRichParser` returns: the configured PHP version's grammar, names resolved, every

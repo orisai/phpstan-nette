@@ -93,11 +93,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   lack is a row it creates (never a missing component), and an `addDynamic()` override declaring a subclass creates it; a form held in a property
   (`$this->form`) is what the methods binding it leave there with what the class's other methods reading it may add, a
   container class's own form (`$this['x']` of a form whose constructor adds `x`) and a form a first-party method
-  returns to a caller (`$form = $builder->createForm()`) are traced, and a local of a method is the trace's where the old
-  walk tracked none (holding a form the body created, a rebound local the object its last assignment gave it) and,
-  read by a closure capturing it or as the target of an assignment, the form where the body is left; a read of a form
-  the body created before the add of the name, which throws on every path, reports the name as not existing
-  (`forms.internals.tracedShapes`, on)
+  returns to a caller (`$form = $builder->createForm()`) are traced, and a local of a method, a function or a script
+  PHPStan types as a form is the trace's at the read in any file (a form from `$this->formFactory->createForm()` in a
+  file with no `new Form()` included) and, read by a closure capturing it or as the target of an assignment, the form
+  where the body is left; a read of a form the body created before the add of the name, which throws on every path,
+  reports the name as not existing; the trace reads only `latte.firstPartyPaths`, so a form built outside them keeps
+  its declared types
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
@@ -282,11 +283,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a
   digest of their shape, so carriers of different classes or shapes no longer share a cached `isSuperTypeOf()` answer
-- Forms: form shapes are traced on the tracing core (`Forms\Tracing`, answered by `Forms\Shapes\FormShapes`) and a
-  read takes the traced shape at one selection point (`Forms\Shapes\ShapeSelection`, the rule `ShapePrecision`, the
-  read files recorded as the answer's dependencies, the store salted by the switch, the traced answers kept in the shape
-  store with what they were read from, `FormShapeCache::rememberValidated()`); `FormReadNarrowingTest` guards
-  that the switch only narrows reads and `FormShapeParityTest` pins the sites staying on the old engine: per control
+- Forms: form shapes are traced on the tracing core (`Forms\Tracing`, answered by `Forms\Shapes\FormShapes`, with
+  `functionLocal()` for a local of a function) and every read takes the traced shape; the in-file walk, the indexed
+  shapes and their selection are gone (`Forms\Analyzer`'s walk, `Forms\Graph`'s summaries, `IndexShapeResolver`,
+  `FormFileIndex`, the store keys `prop:`/`file:`/`fm:`/`vm:`/`mp:`/`ctor:`/`bf:`); the read files are recorded as the
+  answer's dependencies, the traced answers kept in the shape store with what they were read from
+  (`FormShapeCache::rememberValidated()`); `FormReadNarrowingTest` guards that no finding downgrades an add the read's
+  own code proves; per control
   and container the records of the modelled calls (`FieldRecord`), the Forms catalog's container factories
   (`NetteTracing\ComponentTree\ContainerFactories`) and the projection to `FormShape`; the tracing core offers a
   method without a body and an undeclared method to the hooks' model (`TraceHooks::undeclaredCall()`), lets a model
@@ -296,8 +299,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   array or an unkept property out of sight, keep an unknown child apart through a join and read `offsetGet()` as a
   child read; the Forms salt covers the tracing; the trace answers a component with the adds the registration index
   records outside its builder (`TracedFormShapes::withOutsideAdds()`) and fires the events of the traced forms
-  (`TracedFormShapes::fired()`), so `ShapePrecision` no longer refuses it for `EXTERNAL_MUTATION_UNMODELLED` or
-  `CALLBACK_TIMING`; `Composer::invokeBound()` enters a method with parameters bound by position; the projection builds
+  (`TracedFormShapes::fired()`); `Composer::invokeBound()` enters a method with parameters bound by position; the projection builds
   a `ScopedSubmitter` per traced scoped button (`HandlerEnds::ofHandlerOf()` judging a handler without a scope), an
   abstract owner's answer records the fingerprint of its subclass set (`Forms\Index\SubclassUniverse`, validated by
   `RegistrationIndex::currentFingerprint()`, reflecting only the declared classes that may derive from it), a callable parameter the body never writes runs certainly where it is
