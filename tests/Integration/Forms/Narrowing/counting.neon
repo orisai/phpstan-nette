@@ -12,6 +12,7 @@ services:
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			types: @latteScopeValueTyper
+			questions: @orisai.nette.tracing.openQuestions
 		autowired: false
 
 	orisai.nette.forms.tracedShapes!:

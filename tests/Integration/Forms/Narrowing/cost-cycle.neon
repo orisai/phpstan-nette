@@ -1,0 +1,12 @@
+includes:
+	- ../../../Unit/Forms/Component/component-real.neon
+	- counting.neon
+
+parameters:
+	paths!:
+		- CostCycle
+	orisai:
+		nette:
+			latte:
+				firstPartyPaths:
+					- %currentWorkingDirectory%/tests

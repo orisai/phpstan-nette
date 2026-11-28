@@ -76,4 +76,33 @@ final class OpenQuestionsTest extends BaseTestCase
 		self::assertFalse($questions->isCut('form'));
 	}
 
+	public function testTheCutsBeneathAFrameLeaveOutAQuestionCutOnlyInsideItself(): void
+	{
+		$questions = new OpenQuestions();
+		$questions->enter('outer');
+		$questions->enter('self');
+		self::assertTrue($questions->ask('self'));
+		$questions->leave();
+		self::assertSame(['self'], $questions->lastCut());
+		$questions->reuse(['earlier']);
+		$questions->leave();
+		self::assertSame(['earlier'], $questions->lastCut());
+		self::assertTrue($questions->isIdle());
+		self::assertSame(['self'], $questions->cycleMembers('self'));
+	}
+
+	public function testTheMembersOfACycle(): void
+	{
+		$questions = new OpenQuestions();
+		$questions->enter('a');
+		$questions->enter('b');
+		self::assertTrue($questions->ask('a'));
+		$questions->leave();
+		self::assertSame(['a'], $questions->lastCut());
+		$questions->leave();
+		self::assertSame(['a'], $questions->lastCut());
+		self::assertSame(['a', 'b'], $questions->cycleMembers('b'));
+		self::assertSame(['a', 'b'], $questions->cycleMembers('a'));
+	}
+
 }

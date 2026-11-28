@@ -145,10 +145,32 @@ first, a cold and a warm run on a generated application. Its items and their sta
     only by their own tests since the deletion: the trace records only the component-mutation and subclass-set
     fingerprints;
   - the prose of about 40 fixture and test docblocks still explains a case against the old engine's behaviour.
-- **Order-independence, what is left** (round of 2026-11-28): a CLI test running one project in two orders and worker
-  counts comparing findings and store contents is not built; the audit of the other memos and stores (Latte facts,
-  parallel build merge, token facts, DI) was not done in that round; a cut cross-form read yields the open shape
-  without a reason naming the cycle.
+- **Order-independence, what is left** (rounds of 2026-11-28). Done: `AnswerOrderSpawnTest` (one process and workers,
+  both file orders, a warm run after each, a cycle of two forms and a handler's helper: identical), the `cycle` reason
+  of a cut form, and the storage of answers that were never stored: an answer cut only by itself (a local body whose
+  scope pass asks the body again) is stored at once, the members of a cycle together, each valid while every member's
+  files are (`TracedFormShapes::persist()`, `TracedShapeCostTest::testTheAnswersOfACycleAreStored()`; a frame reusing
+  an answer computed with cuts inherits them, `OpenQuestions::reuse()`). The audit of the other memos and stores
+  (static reading, no reproducing test yet), by severity:
+  - a provisional or cut-dependent answer reused from a process memo still leaves its asker settled in that process's
+    memo (`TracedFormShapes::$answers`, `TracedComponentChildren::childOf()`); since the reuse passes the cuts on, the
+    asker is no longer stored, but within one process a later asker may still see it. Fix: recompute a provisional
+    answer at once when its cycle becomes known (the retry `completeCycles()` uses), then drop the provisional memos;
+  - `TracedFormShapes::$traces`, `$returned`, `$seeds`, `$rows` keep a trace computed while a question was cut (its
+    hooks type values by scope passes) for the whole process; fix: key them by the cut set like ScopeValueTyper's
+    contextual passes, valid within one generation;
+  - `LatteForms\FormPairing::$memo` keeps a provisional `shapeOf()` for the run (no `isProvisional()` check);
+  - `Latte\Bridge\PhpFactsCache::rememberUnlessDeferred()` writes an envelope with no cut check: a facts pass under
+    which a forms cycle is found stores facts typed by a contextual pass; fix: run it in an `OpenQuestions` frame
+    (`enter(…, false)`) and store only when nothing was cut beneath it;
+  - `ContainerModel`'s re-entry guards (`eventCallbackShapesComputing`, `buttonFormComputing`) return null on
+    re-entry without recording a cut (probable, needs a test); fix: ask them through `OpenQuestions`;
+  - through the above only: the parallel build (workers' memos depend on which units each took), `ResolvedAppendStore`
+    (may store a top-level provisional tree answer), `ComponentReadTypeResolver::$fromMixed`;
+  - order-independent: `TokenFactsStore` (content-hashed; concurrent flushes may lose entries, a cache miss only),
+    `ComponentAddIndex`, `RegistrationIndex` (sorted fold over content-addressed facts), the DI value caches
+    (`MultiContainerRegistry`, `ContainerInjections`, `CallInjectsIndex`, `ContainerEventHandlers`), `ContainerModel`'s
+    parse caches, `TracedFormShapes::$factories` and `$absentNamed`, `ChildAnswerStore`, `DeclarationMemo`.
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {

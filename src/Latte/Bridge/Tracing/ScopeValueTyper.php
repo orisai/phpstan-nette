@@ -115,10 +115,13 @@ final class ScopeValueTyper implements ExpressionTypes
 	/** @var array<string, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
 	private array $bodies = [];
 
-	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}}>> */
+	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}, list<string>}>> */
 	private array $contextual = [];
 
 	private OpenQuestions $questions;
+
+	/** @var array<string, list<string>> */
+	private array $cutBeneath = [];
 
 	/** @var array<string, Type> */
 	private array $parsed = [];
@@ -308,11 +311,15 @@ final class ScopeValueTyper implements ExpressionTypes
 			array_key_exists($memoKey, $this->bodies)
 			&& $this->answersHere($this->bodies[$memoKey]['consulted'] ?? [])
 		) {
+			$this->questions->reuse($this->cutBeneath[$memoKey] ?? []);
+
 			return $this->bodies[$memoKey];
 		}
 
-		foreach ($this->contextual[$memoKey] ?? [] as [$generation, $consulted, $variant]) {
+		foreach ($this->contextual[$memoKey] ?? [] as [$generation, $consulted, $variant, $cut]) {
 			if ($generation === $this->questions->generation() && $this->matchesHere($consulted)) {
+				$this->questions->reuse($cut);
+
 				return $variant;
 			}
 		}
@@ -366,9 +373,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		[$settled, $consulted] = $this->questions->leave();
+		$cut = $this->questions->lastCut();
 
 		if ($computed !== null && (!$settled || in_array(true, $consulted, true))) {
-			$this->contextual[$memoKey][] = [$generation, $consulted, $computed];
+			$this->contextual[$memoKey][] = [$generation, $consulted, $computed, $cut];
 
 			return $computed;
 		}
@@ -388,6 +396,10 @@ final class ScopeValueTyper implements ExpressionTypes
 				'values' => $computed['values'],
 				'consulted' => array_keys($consulted),
 			]);
+		}
+
+		if ($cut !== []) {
+			$this->cutBeneath[$memoKey] = $cut;
 		}
 
 		return $this->bodies[$memoKey] = $computed + ['consulted' => array_keys($consulted)];

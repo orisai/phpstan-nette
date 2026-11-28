@@ -219,6 +219,18 @@ final class FormShapeCache
 	 * @param callable(): array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>} $compute
 	 * @return array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>}
 	 */
+
+	/**
+	 * A value rememberValidated() computed but did not store, stored once its validation is known.
+	 *
+	 * @param mixed $value
+	 * @param array<string, string> $dependencies
+	 */
+	public function storeValidated(string $key, $value, array $dependencies): void
+	{
+		$this->writeEntry(sha1('validated|' . $key), $value, $dependencies);
+	}
+
 	public function rememberRegistrationIndex(string $manifest, callable $compute): array
 	{
 		$key = sha1('regidx|' . $manifest);

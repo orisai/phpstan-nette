@@ -34,6 +34,12 @@ final class OpenQuestions
 	/** @var array<string, list<string>> */
 	private array $cycles = [];
 
+	/** @var array<int, array<string, true>> */
+	private array $cutBeneath = [];
+
+	/** @var array<string, true> */
+	private array $lastCut = [];
+
 	private int $cuts = 0;
 
 	private int $generation = 0;
@@ -52,6 +58,10 @@ final class OpenQuestions
 		}
 
 		$this->cuts++;
+		if ($top >= 0) {
+			$this->cutBeneath[$top][$key] = true;
+		}
+
 		$members = [$key => true];
 		for ($i = $at; $i <= $top; $i++) {
 			if ($this->questions[$i]) {
@@ -85,6 +95,7 @@ final class OpenQuestions
 		$this->questions[$at] = $question;
 		$this->tainted[$at] = false;
 		$this->consulted[$at] = [];
+		$this->cutBeneath[$at] = [];
 	}
 
 	/**
@@ -102,6 +113,17 @@ final class OpenQuestions
 
 		$tainted = $this->tainted[$top];
 		$consulted = $this->consulted[$top];
+		$this->lastCut = $this->cutBeneath[$top];
+		unset($this->cutBeneath[$top]);
+		if ($top > 0) {
+			$up = $this->lastCut;
+			if ($this->questions[$top]) {
+				unset($up[$this->keys[$top]]);
+			}
+
+			$this->cutBeneath[$top - 1] += $up;
+		}
+
 		if ($this->questions[$top]) {
 			unset($this->open[$this->keys[$top]]);
 		}
@@ -116,7 +138,53 @@ final class OpenQuestions
 		return [!$tainted, $consulted];
 	}
 
-	// How many questions were cut so far: an answer computed while the count moved is not persisted.
+	// The questions cut inside the frame left last, its nested frames included (a nested question cut only inside its own
+	// frame left out).
+
+	/**
+	 * @return list<string>
+	 */
+	public function lastCut(): array
+	{
+		return array_keys($this->lastCut);
+	}
+
+	// An answer computed earlier with these questions cut, reused by the open frame: the frame depends on them as if it
+	// had cut them itself.
+
+	/**
+	 * @param list<string> $cut
+	 */
+	public function reuse(array $cut): void
+	{
+		$top = count($this->keys) - 1;
+		if ($top < 0) {
+			return;
+		}
+
+		foreach ($cut as $key) {
+			$this->cutBeneath[$top][$key] = true;
+		}
+	}
+
+	// The questions of the question's cycle, itself included.
+
+	/**
+	 * @return list<string>
+	 */
+	public function cycleMembers(string $key): array
+	{
+		$cycle = $this->cycleOf[$key] ?? null;
+
+		return $cycle === null ? [$key] : $this->cycles[$cycle];
+	}
+
+	public function isIdle(): bool
+	{
+		return $this->keys === [];
+	}
+
+	// How many questions were cut so far.
 	public function cuts(): int
 	{
 		return $this->cuts;
