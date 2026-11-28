@@ -156,9 +156,11 @@ first, a cold and a warm run on a generated application. Its items and their sta
     memo (`TracedFormShapes::$answers`, `TracedComponentChildren::childOf()`); since the reuse passes the cuts on, the
     asker is no longer stored, but within one process a later asker may still see it. Fix: recompute a provisional
     answer at once when its cycle becomes known (the retry `completeCycles()` uses), then drop the provisional memos;
-  - `TracedFormShapes::$traces`, `$returned`, `$seeds`, `$rows` keep a trace computed while a question was cut (its
-    hooks type values by scope passes) for the whole process; fix: key them by the cut set like ScopeValueTyper's
-    contextual passes, valid within one generation;
+  - fixed: `TracedFormShapes::$traces` and `$seeds` kept a trace computed while a question was cut (its hooks type
+    values by scope passes) for the whole process, which `AnswerOrderSpawnTest` caught on the lowest profile (the first
+    one-process run of one file order lacked two `missingValue` findings its warm run reported); such a trace is now
+    valid within one generation of the open questions and passes its cuts on (`TracedFormShapes::contextual()`).
+    `$rows` is left: a row trace computed under a cut is still kept for the process;
   - `LatteForms\FormPairing::$memo` keeps a provisional `shapeOf()` for the run (no `isProvisional()` check);
   - `Latte\Bridge\PhpFactsCache::rememberUnlessDeferred()` writes an envelope with no cut check: a facts pass under
     which a forms cycle is found stores facts typed by a contextual pass; fix: run it in an `OpenQuestions` frame

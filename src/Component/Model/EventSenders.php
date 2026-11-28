@@ -7,6 +7,7 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\Empty_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Isset_;
@@ -30,7 +31,7 @@ use function strtolower;
 // Which arguments of an `on*` event are the object the handler was registered on (its sender). Read from the code
 // firing the event: every `$this->onFoo(…)` (SmartObject's magic call) and `Arrays::invoke($this->onFoo, …)` in the
 // object's class and its ancestors up to the class declaring the property, their traits included, passes `$this` at the
-// same positions, and the property is read nowhere else but by `count()`, `isset()`, `empty()` and writes. The events
+// same positions, and the property is read nowhere else but by `count()`, `isset()`, `empty()`, `??` and writes. The events
 // nette/forms dispatches by the handler's parameter types (Container::resolveHandlerArguments()) are a table:
 // `onSuccess` and `onValidate` give the form to the first parameter, on nette/forms 3.3 to either of the first two
 // whose type the form is; `onClick` and `onInvalidClick` give the button to the first.
@@ -246,6 +247,8 @@ final class EventSenders
 			} elseif ($node instanceof Assign) {
 				$target = $node->var instanceof ArrayDimFetch ? $node->var->var : $node->var;
 				$allowed[spl_object_id($target)] = true;
+			} elseif ($node instanceof Coalesce) {
+				$allowed[spl_object_id($node->left)] = true;
 			} elseif ($node instanceof Isset_ || $node instanceof Empty_) {
 				foreach ($node instanceof Isset_ ? $node->vars : [$node->expr] as $inner) {
 					$allowed[spl_object_id($inner)] = true;

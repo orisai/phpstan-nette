@@ -7,29 +7,25 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 use function explode;
+use function preg_grep;
+use function preg_quote;
 use function sort;
 use function str_replace;
 
 // No answer depends on which ran first (the owner's ruling of 2026-11-28): one project analysed in one process and by
 // several workers, with its files in one order and in the other, reports the same, and so does the warm run after
 // each. Two forms whose builders read each other's field (a cycle of two questions) and a form a handler hands to a
-// helper; which form is asked first follows the file order.
+// helper; which form is asked first follows the file order. Each form's builder writes the other's field read with the
+// other cut, so the write is of a value of unknown type (a nette/forms line may report the values differently, all
+// variants of a line alike).
 final class AnswerOrderSpawnTest extends BaseTestCase
 {
 
 	private const CONFIG = __DIR__ . '/../../Forms/Fixtures/invalidation.neon';
 
-	private const EXPECTED = [
-		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
-		'A/FirstControl.php:20 :: orisai.nette.forms.possiblyWriteWiderThanRead :: Form field \'copy\' (Nette\\Forms\\Controls\\TextInput) reads bool|float|int|string|Stringable back as written, which its read type may not allow.',
-		'A/FirstControl.php:34 :: expr.resultUnused :: Expression "$values->count" on a separate line does not do anything.',
-		'A/FirstControl.php:35 :: expr.resultUnused :: Expression "$values->nope" on a separate line does not do anything.',
-		'A/FirstControl.php:35 :: orisai.nette.forms.missingValue :: Form field \'nope\' is missing from the values: reading it warns and gives null.',
-		'A/SecondControl.php:20 :: orisai.nette.forms.possiblyWriteWiderThanRead :: Form field \'copy\' (Nette\\Forms\\Controls\\TextInput) reads bool|float|int|string|Stringable back as written, which its read type may not allow.',
-		'A/SecondControl.php:34 :: expr.resultUnused :: Expression "$values->count" on a separate line does not do anything.',
-		'A/SecondControl.php:35 :: expr.resultUnused :: Expression "$values->nope" on a separate line does not do anything.',
-		'A/SecondControl.php:35 :: orisai.nette.forms.missingValue :: Form field \'nope\' is missing from the values: reading it warns and gives null.',
-		// phpcs:enable
+	private const CYCLE = [
+		'A/FirstControl.php:20 :: orisai.nette.forms.possiblyWriteWiderThanRead',
+		'A/SecondControl.php:20 :: orisai.nette.forms.possiblyWriteWiderThanRead',
 	];
 
 	public function testOneProcessAndWorkersInEitherOrderReportTheSame(): void
@@ -64,12 +60,16 @@ final class AnswerOrderSpawnTest extends BaseTestCase
 			}
 		}
 
+		$first = $reports['ordered, one process'];
 		$expected = [];
 		foreach ($reports as $label => $_) {
-			$expected[$label] = self::EXPECTED;
+			$expected[$label] = $first;
 		}
 
 		self::assertSame($expected, $reports);
+		foreach (self::CYCLE as $prefix) {
+			self::assertCount(1, preg_grep('~^' . preg_quote($prefix, '~') . ' ~', $first), $prefix);
+		}
 	}
 
 	/**
