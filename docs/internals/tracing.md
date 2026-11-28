@@ -799,7 +799,10 @@ class, an allocation positioned at the method name for the core, open (`UNREAD_C
 
 The hooks (`NetteTracing\ComponentTree\ComponentTreeTraceHooks`) type a receiver without a scope through the core's
 `Tracing\Dispatch\DeclaredClasses` (`$this`, a `new`, a parameter by its declaration, a local assigned once, a
-property, a method or static call by its declared result), follow a static call and a call on a local or a parameter
+property, a method or static call by its declared result; in the forms domain, a local of a script or function in
+first-party code it declares no class for is the class PHPStan's scope gives it at the read, `ExpressionTypes`, so a
+service an included bootstrap's container gives — `$f = $container->getByType(F::class); $f->create()->createForm()`
+— is followed), follow a static call and a call on a local or a parameter
 that may create a container, construct the product of a generated factory (an interface declaring only `create()`
 returning a class: a body-less method the core offers to `models()`, whose construction `callsBack()` names as a `new`
 with an empty method name), and decide a parameter's null check where its binding is a literal (`new Form()`). A

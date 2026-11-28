@@ -2254,8 +2254,10 @@ that answered before (an in-file walk and indexed shapes) was deleted on 2026-11
 - **The domain.** `FormsTraceHooks` runs over the component tree's hooks (`NetteTracing\ComponentTree\
   ComponentTreeTraceHooks`): the tree adds, removes and reads the children; the domain state (`FormsTraceState`) carries
   the tree and, by the tree's identities, a `FieldRecord` per control and container. Before a call, a method call on a
-  traced object changes its record: `setRequired()` (not inside a condition), `addRule(Form::Filled)`, `setNullable()`,
-  `setDisabled()`, `setOmitted()`, `setDefaultValue()`/`setValue()` (the literal type written, else PHPStan's type of the
+  traced object changes its record: `setRequired()` (not inside a condition; a message PHPStan types a string in
+  first-party code, `setRequired(t('…'))`, is taken as not empty and makes it required), `addRule(Form::Filled)`,
+  `setNullable()`, `setDisabled()` (handed an array, a choice control disables those items and stays enabled),
+  `setOmitted()`, `setDefaultValue()`/`setValue()` (the literal type written, else PHPStan's type of the
   expression in first-party code through `Tracing\Compose\ExpressionTypes`, `ScopeValueTyper`'s per-body scope pass,
   else unknown),
   `setItems()`, `checkDefaultValue()`, `addRule()` with a cast rule or `:enum` (inside a condition chain the rules are
@@ -2428,7 +2430,18 @@ of an assignment take the form where the body is left (`LocalAnswer::isCreated()
 
 **What the trace does not answer:** a method named only as a callable, or reached only through one; a property code
 outside the class may write; bare receivers (`$owner['form']` of a parameter); a form built in code outside
-`latte.firstPartyPaths`. Those reads keep the declared types. The projection holds a name held as children of several
+`latte.firstPartyPaths`. Those reads keep the declared types, except a literal child read of a forms container the
+add of which certainly ran before it on the same receiver (`ReadPoint::addedBefore()`, or the statements of the closure
+holding the read): `$container->addSelect('x'); … $container['x']` (or `getComponent('x')`) is the join of the classes
+the adds of the name on that receiver in the enclosing method, function or script declare (`Forms\Inference\
+VisibleAdds`, the add method's declared return on the receiver's class, else a forms container's), also where the
+trace's shape is open and lacks the name. Without such an add the read stays any component: an add on another
+receiver, in another method or after the read is no proof (`MCertainAddTypesUnestablishedRead`).
+
+**A value read again under a condition on it.** PHPStan asks an expression type resolver before the type a condition
+specified for the expression, so `FormAccessExpressionTypeResolver` intersects a `getValue()`/`getValues()` answer
+with the scope's specified type where the scope holds one: `if ($c['x']->getValue() && isset($items[$c['x']->
+getValue()]))` reads the second call without `null` (`MValueNarrowedByCondition`). The projection holds a name held as children of several
 kinds (a container on one path, a control on another) as possibly present per kind.
 
 **A name held on some paths only, at the read.** It is `possiblyNoSuchComponent` where it is read
