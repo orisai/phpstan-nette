@@ -1,0 +1,5 @@
+parameters:
+	customRulesetUsed: true
+
+includes:
+	- ../../../extension.neon

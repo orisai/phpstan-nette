@@ -2,14 +2,11 @@
 
 namespace OriPhpstan\Nette\Support;
 
-use function file_get_contents;
 use function implode;
 use function is_array;
-use function is_file;
 use function preg_replace;
 use function sha1;
 use function strncmp;
-use function token_get_all;
 use const T_COMMENT;
 use const T_DOC_COMMENT;
 use const T_WHITESPACE;
@@ -18,25 +15,19 @@ use const T_WHITESPACE;
 final class SourceTokenDigest
 {
 
-	/** @var array<string, string> */
-	private array $digests = [];
+	public const MISSING = 'missing';
 
-	public function of(string $file): string
+	private function __construct()
 	{
-		$source = is_file($file) ? @file_get_contents($file) : false;
-		if ($source === false) {
-			return 'missing';
-		}
+	}
 
-		$contentHash = sha1($source);
-		if (isset($this->digests[$contentHash])) {
-			return $this->digests[$contentHash];
-		}
-
-		// Silenced: a fixture written for a newer PHP than the one running the analysis must not
-		// print tokeniser notices; it is digested as whatever tokens it yields.
+	/**
+	 * @param array<int, array{0: int, 1: string, 2: int}|string> $tokens
+	 */
+	public static function ofTokens(array $tokens): string
+	{
 		$parts = [];
-		foreach (@token_get_all($source) as $token) {
+		foreach ($tokens as $token) {
 			$id = is_array($token) ? $token[0] : -1;
 			$text = is_array($token) ? $token[1] : $token;
 
@@ -53,7 +44,7 @@ final class SourceTokenDigest
 			$parts[] = $id . "\x1f" . $text;
 		}
 
-		return $this->digests[$contentHash] = sha1(implode("\x1e", $parts));
+		return sha1(implode("\x1e", $parts));
 	}
 
 }

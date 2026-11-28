@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Support\FirstPartyFileReader;
+use OriPhpstan\Nette\Support\TokenFactsStore;
 use PHPStan\File\FileExcluder;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
@@ -66,7 +67,8 @@ final class PreAnalysisIndexBuilder
 		LatteUniverse $universe,
 		?FileExcluder $fileExcluder = null,
 		int $keptFiles = 0,
-		array $readers = []
+		array $readers = [],
+		?TokenFactsStore $tokenFacts = null
 	)
 	{
 		$this->paths = $paths;
@@ -75,7 +77,7 @@ final class PreAnalysisIndexBuilder
 		$this->reflectionProvider = $reflectionProvider;
 		$this->universe = $universe;
 		$this->fileExcluder = $fileExcluder;
-		$this->scanner = new FileClassScanner();
+		$this->scanner = new FileClassScanner($tokenFacts);
 		$this->keptFiles = $keptFiles;
 		$this->readers = $readers;
 	}

@@ -102,6 +102,14 @@ services:
 		class: OriPhpstan\Nette\Support\FileHashes
 		autowired: false
 
+	# What each file's tokens say, kept across runs by content hash (TokenFactsStore).
+	orisai.nette.tokenFacts:
+		class: OriPhpstan\Nette\Support\TokenFactsStore
+		arguments:
+			directory: %tmpDir%/orisai-nette/token-facts
+			fileHashes: @orisai.nette.fileHashes
+		autowired: false
+
 	# Which installed packages relate to nette/component-model, from the project's installed.json (ComponentModelPackages).
 	orisai.nette.componentModelPackages:
 		factory: OriPhpstan\Nette\Support\ComponentModelPackages::fromProject()
