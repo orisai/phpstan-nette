@@ -179,7 +179,15 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener
 		$this->catalog = $catalog;
 		$this->probe = $probedMethod === null ? null : [strtolower($probedMethod), $probedIndex];
 		$this->factories = new CatalogContainerFactories($catalog);
-		$this->tree = new ComponentTreeTraceHooks($reflectionProvider, $nette, [$this->factories]);
+		$this->tree = new ComponentTreeTraceHooks(
+			$reflectionProvider,
+			$nette,
+			[$this->factories],
+			null,
+			null,
+			$this->types,
+			$boundary,
+		);
 		$this->literals = new LiteralTypes($reflectionProvider, $dependencies);
 	}
 

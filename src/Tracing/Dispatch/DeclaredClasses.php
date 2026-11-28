@@ -2,8 +2,10 @@
 
 namespace OriPhpstan\Nette\Tracing\Dispatch;
 
+use OriPhpstan\Nette\Tracing\Compose\ExpressionTypes;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -65,10 +67,21 @@ final class DeclaredClasses
 
 	private DeclarationMemo $memo;
 
-	public function __construct(ReflectionProvider $reflectionProvider, ?DeclarationMemo $memo = null)
+	private ?ExpressionTypes $types;
+
+	private ?VendorBoundary $boundary;
+
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		?DeclarationMemo $memo = null,
+		?ExpressionTypes $types = null,
+		?VendorBoundary $boundary = null
+	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->memo = $memo ?? new DeclarationMemo();
+		$this->types = $boundary === null ? null : $types;
+		$this->boundary = $boundary;
 	}
 
 	public function classOf(Expr $expr, Frame $frame, int $depth = 0): ?ClassReflection
@@ -153,7 +166,7 @@ final class DeclaredClasses
 		}
 
 		if ($expr instanceof Variable && is_string($expr->name)) {
-			return $this->variable($expr->name, $frame, $depth);
+			return $this->variable($expr->name, $frame, $depth) ?? $this->typed($expr, $frame);
 		}
 
 		if (
@@ -415,6 +428,30 @@ final class DeclaredClasses
 		$property = $lexical->getNativeProperty($name);
 
 		return $property->isPrivate() && !$property->isStatic() ? $property : null;
+	}
+
+	// A local of a script or function whose body declares no class for it (one an included file defines, a `@var` of the
+	// assignment, a generic factory's result) is the class PHPStan's scope gives it at the read.
+	private function typed(Variable $expr, Frame $frame): ?ClassReflection
+	{
+		if (
+			$this->types === null
+			|| $this->boundary === null
+			|| !$frame->isFree()
+			|| !$this->boundary->isFirstParty($frame->getStandingFile())
+		) {
+			return null;
+		}
+
+		$read = [];
+		$type = TypeCombinator::removeNull($this->types->typeOf($expr, $frame, $read));
+		foreach ($read as $file) {
+			$this->readFile($file);
+		}
+
+		$classes = $type->getObjectClassReflections();
+
+		return count($classes) === 1 ? $this->named($classes[0]) : null;
 	}
 
 	private function nameOf(Name $name, Frame $frame): ?ClassReflection

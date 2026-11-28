@@ -68,15 +68,15 @@ use const SORT_STRING;
 
 // The type of a value PHP code assigns to a template, as PHPStan's own scope gives it at the expression: a per-body
 // scope pass over the method, function or script holding it, entered for the class declaring it, projected through
-// describe(). Every assigned value, array item and argument of the body is typed in the one pass and kept under a key
-// of the body's source and the PHPStan configuration; the entry is valid while the files PHPStan records the pass
-// depends on, the rest of the file (but the other bodies) and the values extensions declared through
-// DependencyTracker stay the same. A description is turned back into a type, so a trace reading a kept entry and one
+// describe(). Every assigned value, array item, argument and variable a method is called on of the body is typed in
+// the one pass and kept under a key of the body's source and the PHPStan configuration; the entry is valid while the
+// files PHPStan records the pass depends on, the rest of the file (but the other bodies) and the values extensions
+// declared through DependencyTracker stay the same. A description is turned back into a type, so a trace reading a kept entry and one
 // computing it agree.
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 2;
+	private const FORMAT_VERSION = 3;
 
 	private const NODE_PREFIX = 'scope-values|';
 
@@ -680,8 +680,15 @@ final class ScopeValueTyper implements ExpressionTypes
 			|| $node instanceof Expr\AssignOp
 			|| $node instanceof Expr\AssignRef
 			|| $node instanceof Node\ArrayItem
-			|| $node instanceof Node\Arg) as $holder) {
-			if ($holder instanceof Node\ArrayItem || $holder instanceof Node\Arg) {
+			|| $node instanceof Node\Arg
+			|| (
+				($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall)
+				&& $node->var instanceof Expr\Variable
+				&& $node->var->name !== 'this'
+			)) as $holder) {
+			if ($holder instanceof Expr\MethodCall || $holder instanceof Expr\NullsafeMethodCall) {
+				$value = $holder->var;
+			} elseif ($holder instanceof Node\ArrayItem || $holder instanceof Node\Arg) {
 				$value = $holder->value;
 			} elseif (
 				$holder instanceof Expr\Assign
