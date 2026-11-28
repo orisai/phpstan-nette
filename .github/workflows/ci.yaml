@@ -32,6 +32,7 @@ jobs:
       || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
 
     strategy:
+      fail-fast: false
       matrix:
         include:
           - operating-system: "ubuntu-latest"
@@ -68,6 +69,7 @@ jobs:
 
     # src/ must parse on the oldest supported PHP, except the Latte 3 adapter: Latte 3 needs PHP 8; and on the newest ones.
     strategy:
+      fail-fast: false
       matrix:
         include:
           - operating-system: "ubuntu-latest"
@@ -100,6 +102,7 @@ jobs:
 
     # The newest dependency set on the highest supported PHP; tools/phpstan.neon fixes phpVersion to 8.4.
     strategy:
+      fail-fast: false
       matrix:
         include:
           - operating-system: "ubuntu-latest"
@@ -136,6 +139,7 @@ jobs:
 
     # Each profile on its highest compatible PHP; the Latte 2 profiles analyse with tools/phpstan.latte2.neon.
     strategy:
+      fail-fast: false
       matrix:
         include:
           - operating-system: "ubuntu-latest"
@@ -184,6 +188,7 @@ jobs:
 
     # The newest dependency set; the lowest set and the other profiles run in tests-profile.
     strategy:
+      fail-fast: false
       matrix:
         operating-system: [ "ubuntu-latest" ]
         php-version: [ "8.3", "8.4" ]
@@ -236,6 +241,7 @@ jobs:
     # lowest: composer.json's lowest dependencies (--prefer-lowest --prefer-stable) on the lowest PHP; php74: the newest set
     # PHP 7.4 resolves.
     strategy:
+      fail-fast: false
       matrix:
         include:
           - operating-system: "ubuntu-latest"
@@ -306,6 +312,7 @@ jobs:
 
     # Installs exactly the versions each committed manifest header records.
     strategy:
+      fail-fast: false
       matrix:
         include:
           - operating-system: "ubuntu-latest"
@@ -352,6 +359,7 @@ jobs:
       || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
 
     strategy:
+      fail-fast: false
       matrix:
         include:
           - operating-system: "ubuntu-latest"
