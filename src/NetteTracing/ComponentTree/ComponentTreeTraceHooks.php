@@ -7,6 +7,7 @@ use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\ArrayLocals;
+use OriPhpstan\Nette\Tracing\Compose\ExpressionTypes;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
@@ -16,6 +17,7 @@ use OriPhpstan\Nette\Tracing\Compose\Values;
 use OriPhpstan\Nette\Tracing\Dispatch\DeclarationMemo;
 use OriPhpstan\Nette\Tracing\Dispatch\DeclaredClasses;
 use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
+use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -88,13 +90,15 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		NetteModel $nette,
 		array $factories = [],
 		?ComponentTreeModel $tree = null,
-		?DeclarationMemo $memo = null
+		?DeclarationMemo $memo = null,
+		?ExpressionTypes $types = null,
+		?VendorBoundary $boundary = null
 	)
 	{
 		$this->nette = $nette;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->tree = $tree ?? new ComponentTreeModel($reflectionProvider);
-		$this->declared = new DeclaredClasses($reflectionProvider, $memo);
+		$this->declared = new DeclaredClasses($reflectionProvider, $memo, $types, $boundary);
 		$this->factories = $factories;
 	}
 
