@@ -777,6 +777,23 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   for comparing, and the installed model set salts every store. A model of a method a first-party subclass overrides
   does not apply to the override unless it says so. Supplied as a tagged service first; a model derived from the
   forms catalog's declarative tags (`@form-replicator`) is the next form.
+- **The tracing core becomes a repository of its own; several domains may share one run** (owner, 2026-11-28): "When
+  we are completely done with phpstan-nette and phpstan-spaghetti, it will become time to separate tracing into new
+  repository phpstan-trace so both can depend on the shared core." On sharing the tracing run and not only the core:
+  "currently traced features barely overlap. But I do see potential of traces in some features that we might build
+  later that will overlap. Like SQL builders. Something like staabm/phpstan-dba with our tracing and cache
+  invalidation mechanics … we already walk the legacy files and components that build the queries, so we might as
+  well collect data for these queries at the same time". The coordinator's reading, as design constraints for
+  everything built from now on:
+  1. the neutral core (`src/Tracing/…`) stays free of Nette, forms and Latte knowledge: a new neutral contract goes
+     there, domain behaviour stays in hooks;
+  2. a contract added to the core does not assume one domain per walk: where a new interface or store is designed, its
+     shape lets several domains' states ride one walk later (per-domain state keyed by domain, a per-domain "opaque
+     here" answer), even while each domain still runs its own walk;
+  3. a store of traced results below a finished answer is keyed by owner or body, never by a domain's question, so a
+     later domain can read it;
+  4. the merged owner walk stays the last step of the sequence ("only bring back the 5th (merged walk) as very last"),
+     but it is expected, not optional.
 - **For later rounds, the profile's open questions 1–4 as it recommends** (owner, 2026-11-27; no code yet): tree
   answers may be projected from the forms trace; a memo may ignore the path variables a body's hooks do not read (each
   hook declares what it reads); a memo hit is charged the vendor budget its first computation cost, so answers stay
