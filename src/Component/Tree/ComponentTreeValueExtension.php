@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
-use OriPhpstan\Nette\Support\SourceTokenDigest;
+use OriPhpstan\Nette\Support\TokenFactsStore;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function rtrim;
 use function strlen;
@@ -16,17 +16,17 @@ final class ComponentTreeValueExtension implements ResultCacheValueExtension
 
 	private string $projectRoot;
 
-	private SourceTokenDigest $digest;
+	private TokenFactsStore $tokenFacts;
 
-	public function __construct(string $projectRoot)
+	public function __construct(string $projectRoot, ?TokenFactsStore $tokenFacts = null)
 	{
 		$this->projectRoot = rtrim($projectRoot, '/\\') . DIRECTORY_SEPARATOR;
-		$this->digest = new SourceTokenDigest();
+		$this->tokenFacts = $tokenFacts ?? new TokenFactsStore();
 	}
 
 	public function getValue(string $key): string
 	{
-		return $this->digest->of($key);
+		return $this->tokenFacts->digestOf($key);
 	}
 
 	public function keyToResultCache(string $key): string

@@ -563,6 +563,7 @@ services:
 			keptFiles: %cache.nodesByStringCountMax%
 			# The areas reading every first-party file in the build's pass ahead of the walks (FirstPartyFileReader).
 			readers: tagged(orisai.nette.firstPartyFileReader)
+			tokenFacts: @orisai.nette.tokenFacts
 		autowired: false
 
 	# Container is autowired by type (RichAttributeDecorator precedent); the record source is

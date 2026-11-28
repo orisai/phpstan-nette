@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Forms\Cache;
 
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Support\PhpstanRuntimeStubs;
-use OriPhpstan\Nette\Support\SourceTokenDigest;
+use OriPhpstan\Nette\Support\TokenFactsStore;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function rtrim;
 use function strlen;
@@ -23,12 +23,16 @@ final class FormsValueExtension implements ResultCacheValueExtension
 
 	private string $projectRoot;
 
-	private SourceTokenDigest $digest;
+	private TokenFactsStore $tokenFacts;
 
-	public function __construct(RegistrationIndex $registrationIndex, string $projectRoot)
+	public function __construct(
+		RegistrationIndex $registrationIndex,
+		string $projectRoot,
+		?TokenFactsStore $tokenFacts = null
+	)
 	{
 		$this->registrationIndex = $registrationIndex;
-		$this->digest = new SourceTokenDigest();
+		$this->tokenFacts = $tokenFacts ?? new TokenFactsStore();
 		$this->projectRoot = rtrim($projectRoot, '/\\') . DIRECTORY_SEPARATOR;
 	}
 
@@ -51,7 +55,7 @@ final class FormsValueExtension implements ResultCacheValueExtension
 		PhpstanRuntimeStubs::ensureLoaded();
 
 		if (self::hasPrefix($key, self::SOURCE_PREFIX)) {
-			return $this->digest->of(substr($key, strlen(self::SOURCE_PREFIX)));
+			return $this->tokenFacts->digestOf(substr($key, strlen(self::SOURCE_PREFIX)));
 		}
 
 		if (self::hasPrefix($key, self::CONTRIBUTORS_PREFIX)) {

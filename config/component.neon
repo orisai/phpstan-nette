@@ -238,6 +238,7 @@ services:
 		class: OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension
 		arguments:
 			projectRoot: %currentWorkingDirectory%
+			tokenFacts: @orisai.nette.tokenFacts
 		tags:
 			- phpstan.resultCacheValueExtension
 

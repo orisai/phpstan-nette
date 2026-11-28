@@ -76,6 +76,7 @@ services:
 		arguments:
 			registrationIndex: @registrationIndex
 			projectRoot: %currentWorkingDirectory%
+			tokenFacts: @orisai.nette.tokenFacts
 		tags:
 			- phpstan.resultCacheValueExtension
 

@@ -108,14 +108,13 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 	public function testAShapeSourceIsValuedByItsTokensNotItsLayout(): void
 	{
 		$file = $this->dir() . '/Builder.php';
-		$extension = $this->extension();
 		$key = FormsValueExtension::sourceKey($file);
 
 		FileSystem::write(
 			$file,
 			"<?php\n/**\n * @form-adds \$name\n */\nfunction a(\$form) { \$form->addText('x'); }\n",
 		);
-		$original = $extension->getValue($key);
+		$original = $this->extension()->getValue($key);
 
 		FileSystem::write(
 			$file,
@@ -123,7 +122,7 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 		);
 		self::assertSame(
 			$original,
-			$extension->getValue($key),
+			$this->extension()->getValue($key),
 			'comments, whitespace and docblock layout carry no shape',
 		);
 
@@ -131,16 +130,16 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 			$file,
 			"<?php\n/**\n * @form-adds \$name\n */\nfunction a(\$form) { \$form->addText('y'); }\n",
 		);
-		self::assertNotSame($original, $extension->getValue($key));
+		self::assertNotSame($original, $this->extension()->getValue($key));
 
 		FileSystem::write(
 			$file,
 			"<?php\n/**\n * @form-adds \$label\n */\nfunction a(\$form) { \$form->addText('x'); }\n",
 		);
-		self::assertNotSame($original, $extension->getValue($key), 'a doc comment tag is shape content');
+		self::assertNotSame($original, $this->extension()->getValue($key), 'a doc comment tag is shape content');
 
 		FileSystem::delete($file);
-		self::assertSame('missing', $extension->getValue($key));
+		self::assertSame('missing', $this->extension()->getValue($key));
 	}
 
 	public function testAShapeSourceUnderTheProjectRootIsStoredRelative(): void
