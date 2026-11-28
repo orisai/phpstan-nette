@@ -267,6 +267,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   nette/forms dispatches by parameter types; `Component\Tree\HandlerSenders` maps a handler's parameter to a path from
   `$this`; the forms trace starts a handler of the call graph with its sender parameters bound
   (`TracedFormShapes::handlerSeeds()`), and a handler on several objects joins them instead of merging
+- Forms: a form asked for while an answer it is part of is computed (forms whose traces read each other) is an open,
+  empty form with the reason `cycle` (`UnknownReason::CYCLE`) instead of no form; `AnswerOrderSpawnTest` runs one
+  project in one process and on workers, in both file orders, and a warm run after each
 - Forms: the Latte pairing reads the traced form of a component whether it is open or closed; the trace answers an
   open form where a factory returns a value of unknown origin, reads Kdyby's `setFactory()`, a string written to a
   nullable text control back non-empty and the declared class of an object of unknown origin a write adds; a

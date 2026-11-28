@@ -103,9 +103,12 @@ final class ComponentShapeRenderer
 		}
 
 		if ($shape->getUnknown()->hasUnknown()) {
-			$members[] = in_array(UnknownReason::TRACE_BUDGET, $shape->getUnknown()->getReasons(), true)
+			$reasons = $shape->getUnknown()->getReasons();
+			$members[] = in_array(UnknownReason::TRACE_BUDGET, $reasons, true)
 				? '...<IComponent> (the trace spent its budget)'
-				: '...<IComponent>';
+				: (in_array(UnknownReason::CYCLE, $reasons, true)
+					? '...<IComponent> (forms whose traces read each other)'
+					: '...<IComponent>');
 		}
 
 		return $this->block($header, $members, $depth);
