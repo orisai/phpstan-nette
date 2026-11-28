@@ -130,12 +130,9 @@ final class PulledChildHandle
 	}
 
 	/**
-	 * The safe floor by USE, second half, and the reason every hop of a chain is checked rather than
-	 * only the first: the receiver of a later hop is whatever the earlier one returned, and
-	 * `getForm()` returns the tracked form itself. `late` is registered under a receiver the walk
-	 * cannot attribute, so it is neither listed nor claimed absent.
+	 * `getForm()` of a child the trace holds returns the form holding it, so `late` is the form's.
 	 */
-	public function aRegisteringHopThroughTheHandleOpens(): void
+	public function aRegisteringHopThroughTheHandleAddsToTheForm(): void
 	{
 		$form = new ApplicationForm();
 		$form->addText('a');
@@ -145,6 +142,7 @@ final class PulledChildHandle
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  late: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
