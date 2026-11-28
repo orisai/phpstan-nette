@@ -1218,6 +1218,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener
 	// A switch method's argument (`setRequired($value = true)`): happens or never by its literal, unknown otherwise; a
 	// call that may be on another object too is maybe. `checkDefaultValue(false)` switches the check off. A message
 	// PHPStan types a string in first-party code (`setRequired(t('…'))`) switches it on: a message is taken as not empty.
+	// A flag PHPStan types true or false there (a local holding a literal, a constant expression) switches by it.
 
 	/**
 	 * @return Certainty::*
@@ -1229,8 +1230,15 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener
 		} else {
 			$type = $this->literals->of($arg, $frame);
 			if ($type === null) {
-				$typed = $inverted ? null : $this->written($arg, $frame);
-				if ($typed === null || !$typed->isString()->yes()) {
+				$typed = $this->written($arg, $frame);
+				if (
+					$typed === null
+					|| !(
+						(!$inverted && $typed->isString()->yes())
+						|| $typed->isTrue()->yes()
+						|| $typed->isFalse()->yes()
+					)
+				) {
 					return Certainty::UNKNOWN;
 				}
 

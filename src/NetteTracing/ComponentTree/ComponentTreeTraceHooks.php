@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\FormFactories;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\ArrayLocals;
 use OriPhpstan\Nette\Tracing\Compose\ExpressionTypes;
@@ -38,6 +39,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
@@ -434,6 +436,16 @@ final class ComponentTreeTraceHooks implements TraceHooks
 			return $decided;
 		}
 
+		$called = self::isNull($condition->right) ? $condition->left : $condition->right;
+		if (
+			($called instanceof MethodCall || $called instanceof NullsafeMethodCall)
+			&& (self::isNull($condition->left) || self::isNull($condition->right))
+		) {
+			$null = $this->returnsNull($called, $frame, $state);
+
+			return $null === null ? null : ($condition instanceof Identical ? $null : !$null);
+		}
+
 		$variable = $condition->left instanceof Variable ? $condition->left : $condition->right;
 		$other = $variable === $condition->left ? $condition->right : $condition->left;
 		if (
@@ -447,6 +459,66 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		$null = $this->tree->boundToNull($variable, $frame);
 
 		return $null === null ? null : ($condition instanceof Identical ? $null : !$null);
+	}
+
+	private static function isNull(Expr $expr): bool
+	{
+		return $expr instanceof ConstFetch && strtolower($expr->name->toString()) === 'null';
+	}
+
+	// False when a call on objects the trace knows cannot have returned null: the method every receiver's class resolves
+	// it to declares a return type without null, or it is getComponent($name, false) of a name every receiver certainly
+	// holds; null when the path does not decide it.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private function returnsNull($call, Frame $frame, PathState $state): ?bool
+	{
+		if (!$call->name instanceof Identifier || $call->isPartialFunctionApplication()) {
+			return null;
+		}
+
+		$receivers = Values::of($call->var, $frame, $state, $this);
+		if ($receivers === [] || isset($receivers[ValueId::UNKNOWN])) {
+			return null;
+		}
+
+		$method = $call->name->toString();
+		$tree = ComponentTreeModel::tree($state);
+		$args = $call->getArgs();
+		$name = $args[0]->value ?? null;
+		$throw = $args[1]->value ?? null;
+		$lookup = strtolower($method) === 'getcomponent'
+			&& $name instanceof String_
+			&& $throw instanceof ConstFetch
+			&& strtolower($throw->name->toString()) === 'false';
+		$presences = [];
+		foreach ($receivers as $id => $_) {
+			$class = $id === ValueId::ENTRY
+				? $frame->getEntryClass()
+				: (ValueId::isAllocation($id) && $this->reflectionProvider->hasClass(ValueId::allocatedClass($id))
+					? $this->reflectionProvider->getClass(ValueId::allocatedClass($id))
+					: null);
+			if ($class === null || !$class->hasNativeMethod($method)) {
+				return null;
+			}
+
+			if ($lookup && $class->is(IContainer::class)) {
+				$presences[$tree->presence($id, $name->value)] = true;
+
+				continue;
+			}
+
+			$type = $class->getNativeReflection()->getMethod($method)->getReturnType();
+			if ($type === null || $type->allowsNull()) {
+				return null;
+			}
+
+			$presences[Certainty::HAPPENS] = true;
+		}
+
+		return $presences === [Certainty::HAPPENS => true] ? false : null;
 	}
 
 	public function allocation(
