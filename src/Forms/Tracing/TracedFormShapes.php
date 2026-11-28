@@ -1006,7 +1006,7 @@ final class TracedFormShapes implements FormShapes
 		$reflection = $this->reflectionProvider->getClass($class);
 		$files = self::ancestry($reflection);
 		if ($reflection->isAbstract()) {
-			return [null, $files, []];
+			return $this->abstractHandler($reflection, $method, $index, $files);
 		}
 
 		$shape = null;
@@ -2132,6 +2132,38 @@ final class TracedFormShapes implements FormShapes
 			$read,
 			$absent,
 		];
+	}
+
+	// An abstract class's handler is given what it is given on each of its concrete subclasses, joined.
+
+	/**
+	 * @param list<string> $files
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function abstractHandler(ClassReflection $class, string $method, int $index, array $files): array
+	{
+		$file = $class->getFileName();
+		if ($file === null || !$this->boundary->isFirstParty($file)) {
+			return [null, $files, []];
+		}
+
+		$this->cache->recorder()->recordFingerprint(
+			SubclassUniverse::key($class->getName()),
+			$this->subclasses->fingerprint($class->getName()),
+		);
+		$shape = null;
+		$read = $files;
+		$absent = [];
+		foreach ($this->subclasses->concreteSubclassesOf($class->getName()) as $subclass) {
+			[$one, $oneRead, $oneAbsent] = $this->computeHandler($subclass, $method, $index);
+			$read = array_merge($read, $oneRead);
+			$absent = array_merge($absent, $oneAbsent);
+			if ($one !== null) {
+				$shape = $shape === null ? $one : $shape->joinBranch($one);
+			}
+		}
+
+		return [$shape, $read, $absent];
 	}
 
 	/**
