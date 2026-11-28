@@ -3,9 +3,9 @@
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Support;
 
 use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
-use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
-final class OpenQuestionsTest extends TestCase
+final class OpenQuestionsTest extends BaseTestCase
 {
 
 	public function testAQuestionAskingItselfIsCutAndItsAnswerKept(): void
