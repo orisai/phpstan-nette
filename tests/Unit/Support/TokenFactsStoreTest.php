@@ -14,6 +14,7 @@ use function glob;
 use function sys_get_temp_dir;
 use function touch;
 use function uniqid;
+use const PHP_VERSION_ID;
 
 final class TokenFactsStoreTest extends BaseTestCase
 {
@@ -79,8 +80,14 @@ echo PHP_EOL;
 PHP);
 		$store = new TokenFactsStore();
 
-		foreach (['spx_profiler_stop', 'dom\\unstubbed', 'unstubbed', 'foo\\bar', 'bar', 'lib\\used', 'used', 'php_eol', 'app'] as $name) {
+		foreach (['spx_profiler_stop', 'dom\\unstubbed', 'unstubbed', 'bar', 'used', 'php_eol', 'app'] as $name) {
 			self::assertTrue($store->mentions($file, $name), $name);
+		}
+
+		// PHP 7.4 lexes a qualified name in code as its segments.
+		if (PHP_VERSION_ID >= 8_00_00) {
+			self::assertTrue($store->mentions($file, 'foo\\bar'));
+			self::assertTrue($store->mentions($file, 'lib\\used'));
 		}
 
 		foreach (['comment_only', 'not a name', 'not', 'spx'] as $name) {
