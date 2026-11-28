@@ -81,7 +81,7 @@ use const PHP_VERSION_ID;
  * @phpstan-type Passed array{string, list<string>}
  * @phpstan-type Passes array{'=', string, array<int, array<string, Value|null>>}|array{'static', string}|array{'any'}
  * @phpstan-type Ref array{string, int, string, string, list<string>}
- * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true, 12?: true, 13?: list<string>}
+ * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true, 12?: true, 13?: list<string>, 14?: true}
  * @phpstan-type PendingProfile array{Profile, bool, list<string>, array<string, MethodSummary>}
  * @phpstan-type SubclassProfile array{list<string>, list<string>, bool}
  * @phpstan-type FluentOverrides array{list<string>, list<string>}
@@ -142,6 +142,8 @@ final class ComponentAdds implements ChildAdds
 
 	private ComponentModelPackages $packages;
 
+	private MethodImplementations $implementations;
+
 	private Parser $parser;
 
 	/** @var array<string, bool> */
@@ -173,6 +175,11 @@ final class ComponentAdds implements ChildAdds
 
 	/** @var array<string, list<array{string, list<ParameterReflection>|null}>> */
 	private array $callees = [];
+
+	/** @var array<string, true> the calls whose receiver's declared type does not declare the method */
+	private array $implemented = [];
+
+	private int $enumerations = 0;
 
 	/** @var array<string, array{list<string>, string}> */
 	private array $answers = [];
@@ -257,6 +264,7 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		$this->root = rtrim($projectRoot, '/\\') . DIRECTORY_SEPARATOR;
+		$this->implementations = new MethodImplementations($packages, $this->paths);
 		$this->statistics = new JudgementStatistics();
 	}
 
@@ -286,6 +294,7 @@ final class ComponentAdds implements ChildAdds
 		$adds->read = false;
 		$adds->originTypes = [];
 		$adds->callees = [];
+		$adds->implemented = [];
 		$adds->answers = [];
 		$adds->passed = [];
 		$adds->local = false;
@@ -447,6 +456,9 @@ final class ComponentAdds implements ChildAdds
 			}
 
 			$resolved[5] = $targets;
+			if ($this->decides($add)) {
+				$resolved[14] = true;
+			}
 		} catch (NeedsEveryFile $e) {
 			$resolved[5] = null;
 		}
@@ -1659,7 +1671,9 @@ final class ComponentAdds implements ChildAdds
 			throw new NeedsReflection();
 		}
 
-		foreach ($this->resolvedCallees($index, $at, $add, $callees, $className, $profile) as $targets) {
+		foreach (
+			$this->resolvedCallees($index, $at, $add, $callees, isset($resolved[14]), $className, $profile) as $targets
+		) {
 			$reason = $this->resolvedHandedTo($add, $resolved, $targets, $name, $className, $profile, $methods);
 			if ($reason !== null) {
 				return $known || $this->resolvedMayBe($resolved, $className, $profile) ? $reason : null;
@@ -1936,6 +1950,7 @@ final class ComponentAdds implements ChildAdds
 		int $at,
 		ComponentAdd $add,
 		array $callees,
+		bool $implemented,
 		string $className,
 		array $profile
 	): array
@@ -1945,7 +1960,7 @@ final class ComponentAdds implements ChildAdds
 			return [$callees];
 		}
 
-		$untyped = $add->getCallee()[0] === 'method' && self::typedReceiverDecides($callees);
+		$untyped = $add->getCallee()[0] === 'method' && ($implemented || self::typedReceiverDecides($callees));
 		$lists = [];
 		foreach ($sites as $site) {
 			$targets = $callees;
@@ -2443,7 +2458,7 @@ final class ComponentAdds implements ChildAdds
 			return [[$callees], true];
 		}
 
-		$untyped = $add->getCallee()[0] === 'method' && self::typedReceiverDecides($callees);
+		$untyped = $add->getCallee()[0] === 'method' && ($this->decides($add) || self::typedReceiverDecides($callees));
 		$lists = [];
 		$complete = true;
 		foreach ($sites as $site) {
@@ -2758,6 +2773,15 @@ final class ComponentAdds implements ChildAdds
 	// outside nette/*, a call the index cannot resolve, and nette/application's form constructor, which adds the form
 	// to its first argument.
 
+	// Whether the call's receiver was typed as a class not declaring the method, whose implementations callees() names:
+	// the classes PHPStan types a site as decide among them, as for a receiver the syntax cannot type.
+	private function decides(ComponentAdd $add): bool
+	{
+		$key = $this->traitUser . "\2" . $add->getClass() . "\0" . implode("\1", $add->getCallee());
+
+		return isset($this->implemented[$key]);
+	}
+
 	/**
 	 * @return list<array{string, list<ParameterReflection>|null}>
 	 */
@@ -2770,6 +2794,7 @@ final class ComponentAdds implements ChildAdds
 
 		$callee = $add->getCallee();
 		$targets = [];
+		$enumerations = $this->enumerations;
 		try {
 			switch ($callee[0] ?? '') {
 				case 'new':
@@ -2818,6 +2843,10 @@ final class ComponentAdds implements ChildAdds
 			throw $e;
 		} catch (Throwable $e) {
 			$targets = [['a call the analysis cannot resolve', null]];
+		}
+
+		if ($this->enumerations !== $enumerations) {
+			$this->implemented[$key] = true;
 		}
 
 		return $this->callees[$key] = $targets;
@@ -2871,6 +2900,10 @@ final class ComponentAdds implements ChildAdds
 		$native = $class->getNativeReflection();
 		if (!$native->hasMethod($method)) {
 			$call = $native->hasMethod('__call') ? $native->getMethod('__call') : null;
+			if ($call === null && !self::runsCode('Reflection', $method)) {
+				return $this->implementationsOf($class, $method);
+			}
+
 			$callFile = $call === null ? false : $call->getFileName();
 
 			return $call !== null
@@ -2881,7 +2914,15 @@ final class ComponentAdds implements ChildAdds
 				: [[sprintf('%s::%s()', $className, $method), null]];
 		}
 
-		$reflection = $native->getMethod($method);
+		return $this->declaredMethod($class, $method);
+	}
+
+	/**
+	 * @return list<array{string, list<ParameterReflection>|null}>
+	 */
+	private function declaredMethod(ClassReflection $class, string $method): array
+	{
+		$reflection = $class->getNativeReflection()->getMethod($method);
 		$declaring = self::declarer($reflection);
 		$file = $reflection->getFileName();
 		if (
@@ -2896,6 +2937,73 @@ final class ComponentAdds implements ChildAdds
 			sprintf('%s::%s()', $declaring, $reflection->getName()),
 			$class->getNativeMethod($method)->getVariants()[0]->getParameters(),
 		]];
+	}
+
+	// A method the receiver's type does not declare, nor `__call()`, runs on an object of a subtype declaring it: a
+	// final class has none, a class only subclasses declaring the method or using a trait that does, an interface also
+	// any class an implementing subclass may inherit it from. First-party ones are read, the others are found among the
+	// files the autoloaders load outside first-party code (MethodImplementations).
+
+	/**
+	 * @return list<array{string, list<ParameterReflection>|null}>
+	 */
+	private function implementationsOf(ClassReflection $receiver, string $method): array
+	{
+		$this->enumerations++;
+		$native = $receiver->getNativeReflection();
+		if ($native->isFinal() || $receiver->isEnum()) {
+			return [];
+		}
+
+		$targets = [];
+		foreach ($this->implementations->filesDeclaring($method) as $file) {
+			foreach ($this->implementations->classesIn($file) as $name) {
+				if (!$this->reflectionProvider->hasClass($name)) {
+					continue;
+				}
+
+				$candidate = $this->reflectionProvider->getClass($name);
+				$candidateNative = $candidate->getNativeReflection();
+				if (
+					$candidate->isInterface()
+					|| !(
+						$candidate->isTrait()
+						|| $candidate->is($receiver->getName())
+						|| ($receiver->isInterface() && !$candidateNative->isFinal())
+					)
+				) {
+					continue;
+				}
+
+				$declared = $candidateNative->hasMethod($method) ? $candidateNative->getMethod($method) : null;
+				if ($declared === null && $candidateNative->hasMethod('__call')) {
+					$call = $candidateNative->getMethod('__call');
+					if (
+						$call->getFileName() === $file
+						&& !$call->isAbstract()
+						&& !self::addsNothing(self::declarer($call))
+						&& $this->packages->mayAdd($file)
+						&& !$this->isFirstParty($file)
+					) {
+						$targets[] = [sprintf('%s::%s()', $name, $method), null];
+					}
+
+					continue;
+				}
+
+				if ($declared === null || $declared->getFileName() !== $file || $declared->isAbstract()) {
+					continue;
+				}
+
+				foreach ($this->declaredMethod($candidate, $method) as $target) {
+					if (!in_array($target, $targets, true)) {
+						$targets[] = $target;
+					}
+				}
+			}
+		}
+
+		return $targets;
 	}
 
 	/**

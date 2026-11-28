@@ -728,6 +728,101 @@ PHP;
 		}
 	}
 
+	// A call of a method the receiver's type does not declare (`$this['form'][$key]->setItems($items)` on the `IComponent`
+	// a computed name reads) runs the methods of that name the classes and traits outside first-party code may give a
+	// receiver of the type: nette/* adds nothing, a first-party method is read, a parameter that takes no object takes
+	// nothing, and a vendor method that may take the value hands it on. Both tiers.
+	public function testACallOfAMethodTheReceiversTypeDoesNotDeclareRunsItsImplementations(): void
+	{
+		$this->project->writeCalls('src/calls.php', ['SelectPresenter' => ['handleCity']]);
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/FirstPartyPicker.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FirstPartyPicker extends Nette\Forms\Controls\BaseControl
+{
+
+	/**
+	 * @param object|array<mixed> $items
+	 */
+	public function firstItems($items): self
+	{
+		return $this;
+	}
+
+}
+
+PHP);
+		$presenter = static fn (string $method): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class SelectPresenter extends Nette\\Application\\UI\\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		\$this['regzec']->getName();
+	}
+
+	public function handleCity(): void
+	{
+		\$this->invalidateAddressSelect(['street' => static fn (\$value): array => [\$value => \$value]]);
+	}
+
+	protected function createComponentProfileForm(): Nette\\Application\\UI\\Form
+	{
+		\$form = new Nette\\Application\\UI\\Form();
+		\$form->addSelect('street', 'Street');
+
+		return \$form;
+	}
+
+	/**
+	 * @param array<mixed>|null \$forwardEl
+	 */
+	private function invalidateAddressSelect(\$forwardEl = null): void
+	{
+		foreach (\$forwardEl ?? [] as \$key => \$element) {
+			if (\$element instanceof Closure) {
+				\$tmpArr = \$element(1);
+				\$this['profileForm'][\$key]->{$method}(\$tmpArr);
+			}
+		}
+	}
+
+}
+
+PHP;
+		$certain = "SelectPresenter.php:8 Component 'regzec' does not exist on SelectPresenter. | No path holds it here,"
+			. ' and SelectPresenter declares no createComponentRegzec().';
+		$possibly = "SelectPresenter.php:8 Component 'regzec' may not exist on SelectPresenter. | The container may"
+			. ' hold children the analysis does not name: SelectPresenter::invalidateAddressSelect() hands it to'
+			. ' Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorPicker::pickItems(), which the analysis does not'
+			. " read. Check isset(\$container['regzec']) before reading it.";
+		$cases = [
+			['setItems', $certain],
+			['firstItems', $certain],
+			['pickList', $certain],
+			['nothingDeclaresIt', $certain],
+			['pickItems', $possibly],
+		];
+		foreach ($cases as [$method, $expected]) {
+			$this->project->write('src/SelectPresenter.php', $presenter($method));
+			foreach ([[], [$this->project->path('src/SelectPresenter.php')]] as $only) {
+				self::assertSame([$expected], $this->findings($only), $method);
+			}
+		}
+	}
+
 	// A variable depending on itself through element reads and iterations (`$values = $values['filter']`) is any number
 	// of them applied to its other origins (ruling 2026-11-26), so the values of a form stay data however deep; one
 	// depending on itself through a call (`$x = $x->getParent()`) stays unknown, a reason in a component class. Both tiers.
