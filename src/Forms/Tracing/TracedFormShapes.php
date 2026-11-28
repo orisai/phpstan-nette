@@ -7,6 +7,7 @@ use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
+use OriPhpstan\Nette\Component\Model\EventSenders;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
@@ -107,7 +108,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 25;
+	private const FORMAT_VERSION = 26;
 
 	private const QUESTION = "forms\0";
 
@@ -129,6 +130,8 @@ final class TracedFormShapes implements FormShapes
 
 	private Parser $parser;
 
+	private EventSenders $senders;
+
 	private ?FieldValues $values = null;
 
 	/** @var array<string, array{FormsTraceState, FormsTraceHooks, list<string>}|false> */
@@ -142,6 +145,9 @@ final class TracedFormShapes implements FormShapes
 
 	/** @var array<string, array{non-empty-list<string>|null}> */
 	private array $factories = [];
+
+	/** @var array<string, array{list<array{FormsTraceState, FormsTraceHooks, list<string>, array<int, array<string, true>>, string|null}>, bool}> */
+	private array $seeds = [];
 
 	private OpenQuestions $questions;
 
@@ -202,6 +208,7 @@ final class TracedFormShapes implements FormShapes
 		$this->catalog = $catalog;
 		$this->cache = $cache;
 		$this->parser = $parser;
+		$this->senders = new EventSenders($reflectionProvider, $parser);
 		$this->index = $index;
 		$this->subclasses = $subclasses;
 		$this->calls = new CallResolver();
@@ -1060,26 +1067,16 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$shape = null;
-		foreach ($index === 0 ? $this->registering($reflection, $method) : [] as $registering) {
-			$factory = strncmp($registering->getName(), 'createComponent', 15) === 0 && $reflection->is(
-				IContainer::class,
-			)
-				? lcfirst(substr($registering->getName(), 15))
-				: null;
-			$trace = $factory !== null && ComponentPath::isValidSegment($factory)
-				? $this->trace($reflection, [$factory])
-				: $this->traceMethod($reflection, $registering);
-			if ($trace === null) {
-				continue;
-			}
-
-			[$state, $hooks, $read] = $trace;
+		foreach ($this->handlerSeeds($reflection, $method)[0] as [$state, $hooks, $read, $bound, $factory]) {
 			$registered = [];
-			foreach ($state->getRecords() as $id => $record) {
-				foreach ($record->getHandlers() as $event => $handlers) {
-					if (in_array($event, self::FORM_EVENTS, true) && isset($handlers[$method])) {
-						$registered[$id] = true;
-					}
+			foreach ($bound[$index] ?? [] as $id => $_) {
+				if (
+					$id === ValueId::UNKNOWN
+					|| ($id === ValueId::ENTRY ? $reflection->is(Container::class) : (
+						ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)
+					))
+				) {
+					$registered[$id] = true;
 				}
 			}
 
@@ -1105,7 +1102,7 @@ final class TracedFormShapes implements FormShapes
 				$files = array_merge($files, $outside);
 			}
 
-			$shape = $shape === null ? $form : $shape->merge($form);
+			$shape = $shape === null ? $form : $shape->joinBranch($form);
 			$files = array_merge($files, $read, $this->takeRowFiles());
 		}
 
@@ -1115,6 +1112,127 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		return [$shape, $files, []];
+	}
+
+	// Each method of the class appending the method to an event (`[$this, 'm']`, `$this->m(...)`) traced - a component
+	// factory as the read of its component, any other method on its own -, with the objects it is appended to per
+	// parameter position that receives the object it was registered on (EventSenders; an object the trace does not know
+	// for the form events' first parameter), and the factory's component name; whether every method naming it appends
+	// it to an event the trace sees.
+
+	/**
+	 * @return array{list<array{FormsTraceState, FormsTraceHooks, list<string>, array<int, array<string, true>>, string|null}>, bool}
+	 */
+	private function handlerSeeds(ClassReflection $reflection, string $method): array
+	{
+		return $this->seeds[$reflection->getName() . "\0" . $method] ??= $this->computeSeeds($reflection, $method);
+	}
+
+	/**
+	 * @return array{list<array{FormsTraceState, FormsTraceHooks, list<string>, array<int, array<string, true>>, string|null}>, bool}
+	 */
+	private function computeSeeds(ClassReflection $reflection, string $method): array
+	{
+		$seeds = [];
+		$complete = true;
+		foreach ($this->registering($reflection, $method) as $registering) {
+			$factory = strncmp($registering->getName(), 'createComponent', 15) === 0 && $reflection->is(
+				IContainer::class,
+			)
+				? lcfirst(substr($registering->getName(), 15))
+				: null;
+			$factory = $factory !== null && ComponentPath::isValidSegment($factory) ? $factory : null;
+			$trace = $factory !== null
+				? $this->trace($reflection, [$factory])
+				: $this->traceMethod($reflection, $registering);
+			if ($trace === null) {
+				$complete = false;
+
+				continue;
+			}
+
+			[$state, $hooks, $read] = $trace;
+			$bound = [];
+			foreach ($state->getRecords() as $id => $record) {
+				foreach ($record->getHandlers() as $event => $handlers) {
+					if (!isset($handlers[$method])) {
+						continue;
+					}
+
+					if ($id === ValueId::UNKNOWN) {
+						$positions = in_array($event, self::FORM_EVENTS, true) ? [0] : [];
+					} else {
+						$class = $id === ValueId::ENTRY
+							? $reflection->getName()
+							: (ValueId::isAllocation($id) ? ValueId::allocatedClass($id) : null);
+						$positions = $class === null ? [] : $this->senders->positions($class, $event);
+						if ($class !== null) {
+							$read = array_merge($read, $this->senders->readFiles($class, $event));
+							if ($this->senders->dispatchesByType($class, $event)) {
+								$positions = $this->typedFor($reflection, $method, $class, $positions);
+							}
+						}
+					}
+
+					foreach ($positions as $position) {
+						$bound[$position][$id] = true;
+					}
+				}
+			}
+
+			if ($bound === []) {
+				$complete = false;
+
+				continue;
+			}
+
+			ksort($bound);
+			$seeds[] = [$state, $hooks, $read, $bound, $factory];
+		}
+
+		return [$seeds, $complete];
+	}
+
+	// The positions among those whose parameter nette/forms gives the object by its declared type: the first one when
+	// untyped, any whose type the object is an instance of.
+
+	/**
+	 * @param list<int> $positions
+	 * @return list<int>
+	 */
+	private function typedFor(ClassReflection $owner, string $method, string $class, array $positions): array
+	{
+		$native = $owner->getNativeReflection();
+		if (!$native->hasMethod($method)) {
+			return [];
+		}
+
+		$parameters = $native->getMethod($method)->getParameters();
+		$typed = [];
+		foreach ($positions as $position) {
+			$type = isset($parameters[$position]) ? $parameters[$position]->getType() : null;
+			if (!isset($parameters[$position])) {
+				continue;
+			}
+
+			if ($type === null) {
+				if ($position === 0) {
+					$typed[] = $position;
+				}
+
+				continue;
+			}
+
+			if (
+				$type instanceof ReflectionNamedType
+				&& !$type->isBuiltin()
+				&& $this->isA($class, $type->getName())
+			) {
+				$typed[] = $position;
+			}
+		}
+
+		return $typed;
 	}
 
 	// The form of each createComponent<Name>() factory of the class holding a button whose `onClick` the method is
@@ -1173,7 +1291,7 @@ final class TracedFormShapes implements FormShapes
 				$factory,
 				$this->projection($hooks)->project($state, $forms, $reflection->getName()),
 			);
-			$shape = $shape === null ? $form : $shape->merge($form);
+			$shape = $shape === null ? $form : $shape->joinBranch($form);
 			$files = array_merge($files, $read, $outside, $this->takeRowFiles());
 		}
 
@@ -1216,8 +1334,21 @@ final class TracedFormShapes implements FormShapes
 				}
 
 				$seen[$caller] = true;
+				if (!$private[$caller] || isset($named[$caller])) {
+					[$seeds, $complete] = $this->handlerSeeds(
+						$class,
+						$class->getNativeReflection()->getMethod($caller)->getName(),
+					);
+					if ($seeds !== [] && ($complete || !$private[$caller])) {
+						$roots[] = [$caller, $seeds, !$complete];
+						$queue[] = $caller;
+
+						continue;
+					}
+				}
+
 				if (!$private[$caller]) {
-					$roots[] = $caller;
+					$roots[] = [$caller, [], true];
 
 					continue;
 				}
@@ -1232,13 +1363,20 @@ final class TracedFormShapes implements FormShapes
 
 		$shape = null;
 		$files = [];
-		foreach ($roots as $root) {
-			[$probed, $ends, $hooks, $read] = $this->probe(
-				$class,
-				$class->getNativeReflection()->getMethod($root),
-				$method,
-				$index,
-			);
+		$probes = [];
+		foreach ($roots as [$root, $seeds, $unbound]) {
+			$reflection = $class->getNativeReflection()->getMethod($root);
+			if ($unbound) {
+				$probes[] = [$this->probe($class, $reflection, $method, $index), false];
+			}
+
+			foreach ($seeds as [$seed, , $seedRead, $bound, $factory]) {
+				$files = array_merge($files, $seedRead);
+				$probes[] = [$this->probe($class, $reflection, $method, $index, $seed, $bound), $factory === null];
+			}
+		}
+
+		foreach ($probes as [[$probed, $ends, $hooks, $read], $outsideFactory]) {
 			$files = array_merge($files, $read);
 			foreach ($probed as [$state, $ids]) {
 				$forms = [];
@@ -1280,6 +1418,10 @@ final class TracedFormShapes implements FormShapes
 					$form = $form->joinBranch(
 						FormShape::empty($form->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
 					);
+				}
+
+				if ($outsideFactory) {
+					$form = $form->withNameReason(UnknownReason::REGISTERED_OUTSIDE_FACTORY);
 				}
 
 				$shape = $shape === null ? $form : $shape->joinBranch($form);
@@ -1357,9 +1499,17 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
+	 * @param array<int, array<string, true>> $bound
 	 * @return array{list<array{FormsTraceState, array<string, true>}>, list<FormsTraceState>, FormsTraceHooks, list<string>}
 	 */
-	private function probe(ClassReflection $class, ReflectionMethod $root, string $method, int $index): array
+	private function probe(
+		ClassReflection $class,
+		ReflectionMethod $root,
+		string $method,
+		int $index,
+		?FormsTraceState $seed = null,
+		array $bound = []
+	): array
 	{
 		$hooks = $this->hooks($method, $index);
 		$composer = new Composer(
@@ -1370,6 +1520,17 @@ final class TracedFormShapes implements FormShapes
 			$hooks,
 			$class,
 		);
+		if ($seed !== null) {
+			$flow = $composer->invokeBound($root, $bound, [new PathState([], $seed)]);
+
+			return [
+				$flow === null ? [] : $hooks->getProbed(),
+				$flow === null ? [] : self::endsOf($flow),
+				$hooks,
+				[...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry($class)],
+			];
+		}
+
 		$states = [new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY)))];
 		$constructor = $class->getNativeReflection()->getConstructor();
 		if ($constructor !== null && $constructor->getName() !== $root->getName()) {
@@ -1388,6 +1549,20 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$flow = $composer->invoke($root, $later);
+
+		return [
+			$hooks->getProbed(),
+			self::endsOf($flow),
+			$hooks,
+			[...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry($class)],
+		];
+	}
+
+	/**
+	 * @return list<FormsTraceState>
+	 */
+	private static function endsOf(Flow $flow): array
+	{
 		$ends = [];
 		foreach ($flow->buckets() as $bucket) {
 			foreach ($flow->states($bucket) as $end) {
@@ -1398,12 +1573,7 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		return [
-			$hooks->getProbed(),
-			$ends,
-			$hooks,
-			[...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry($class)],
-		];
+		return $ends;
 	}
 
 	/**

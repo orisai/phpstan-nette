@@ -2250,9 +2250,12 @@ and every read of a form takes the traced shape ([Which answer a read takes](#wh
 that answered before (an in-file walk and indexed shapes) was deleted on 2026-11-28.
 
 - **The answer.** `Forms\Shapes\FormShapes` names no tracing type: `shapeOf(class, path)` is the form an object of the
-  class holds at the component path after its constructor and a read of the path, `handlerParam(class, method, 0)` the
-  form a method appended to `onSuccess`, `onSubmit`, `onError` or `onValidate` is given, joined over the methods of the
-  class appending it (a method that is no component factory hands the form on: `REGISTERED_OUTSIDE_FACTORY`, a name
+  class holds at the component path after its constructor and a read of the path, `handlerParam(class, method, index)` the
+  form a method appended to an event of a form or container is given at a position the event passes its object at
+  (`onSuccess`, `onSubmit`, `onError`, `onValidate`, `onRender`, an application form's `onAnchor`, a first-party form's
+  own `$this->onSelect($this, …)`; [event senders](component.md#event-senders)), joined over the methods of the class
+  appending it and over the objects (one form or another, a handler on two forms reads a name only one holds as
+  possible) (a method that is no component factory hands the form on: `REGISTERED_OUTSIDE_FACTORY`, a name
   reason, and the return lets it out of sight; appended to an object the trace does not know, the handler is given a
   form open with `UNRESOLVED_ORIGIN`). The answer (`ShapeAnswer`) is a `FormShape` with the first-party files
   it was read from. `Forms\Tracing\TracedFormShapes` traces per class as `TracedComponentChildren` does, keeps answers
@@ -2265,7 +2268,13 @@ that answered before (an in-file walk and indexed shapes) was deleted on 2026-11
   method that is not private reaching the call through private callers, after the constructor, `FormsTraceHooks`
   probing the call) with what may be added to it until that method ends, each possibly there
   (`FormShape::withLaterAdds()`: what the form held at the call keeps its presence, so a removal after the call does not
-  weaken it), joined over the calls. A method that is not private may also be called by other classes, whose forms the
+  weaken it), joined over the calls. A method the call graph starts from that the class's factories register as a handler
+  (owner's ruling of 2026-11-28: a handler receives the object it was registered on) starts with its sender parameters
+  bound to the objects it was appended to (`Composer::invokeBound()`, from the state the factory's trace leaves), so a
+  helper it hands its form to — `formSuccess(Form $form)` calling `$this->importByIds($form)` calling
+  `$this->import($form, …)` — is given that form with the tier of the handler's own reads; the handler's own callers in
+  the class are followed as a private method's, and one the class also names where the trace sees no append runs
+  unbound too. A method that is not private may also be called by other classes, whose forms the
   trace does not read: it is given the same join over its own class's calls, opened (`UNRESOLVED_ORIGIN`) for names it
   does not hold while what every known call hands it stays as certain as it is (the first version joined it with an
   open form, which made every name of a public helper possible, a regression on a consumer application; follow-ups.md

@@ -41,6 +41,10 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 	// a local of a method at the read (the form the paths reaching the read hold).
 	private const TRACED = 'traced';
 
+	// A handler's parameter is the object it was registered on, at a position the event passes it at, and so is what the
+	// handler hands to the helpers it calls (the owner's ruling of 2026-11-28).
+	private const HANDLER_SENDER = 'handler sender';
+
 	// A read on a presenter or control of a name nothing can add to an object of its class (Component\Adds), a child
 	// read never being a presenter (ruling of 2026-11-25).
 	private const NO_OUTSIDE_ADD = 'no outside add';
@@ -105,6 +109,15 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:67' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ExistenceCheck.php:75' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php:264' => self::FACTORY_HANDLER,
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerHelperForm.php:180' => self::HANDLER_SENDER,
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerHelperForm.php:191' => self::HANDLER_SENDER,
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerHelperForm.php:43' => self::HANDLER_SENDER,
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerHelperForm.php:80' => self::HANDLER_SENDER,
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerSenderEvents.php:30' => self::HANDLER_SENDER,
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerSenderEvents.php:35' => self::HANDLER_SENDER,
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerSenderEvents.php:40' => self::HANDLER_SENDER,
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerSenderEvents.php:45' => self::HANDLER_SENDER,
+		'Unit/Forms/Inference/Fixtures/Rule/HandlerSenderEvents.php:80' => self::HANDLER_SENDER,
 		'Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:53' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:15' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:59' => self::TRACED,

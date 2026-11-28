@@ -24,6 +24,7 @@ use PHPStan\Type\TypeCombinator;
 use function array_unshift;
 use function count;
 use function implode;
+use function is_string;
 use function spl_object_id;
 use function strtolower;
 
@@ -44,6 +45,8 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 
 	private ReadNarrowing $narrowing;
 
+	private ?HandlerSenders $senders;
+
 	/** @var array<string, true> */
 	private array $resolving = [];
 
@@ -57,9 +60,11 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		ConfigurationGuard $guard,
 		bool $enabled,
 		ComponentChildren $children,
-		array $narrowings
+		array $narrowings,
+		?HandlerSenders $senders = null
 	)
 	{
+		$this->senders = $senders;
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->children = $children;
@@ -94,7 +99,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 	private function resolve(Expr $expr, Expr $receiver, Expr $name, Scope $scope): ?Type
 	{
 		$class = $scope->getClassReflection();
-		$prefix = $class !== null && $class->is(IContainer::class) ? self::pathFromThis($receiver, $scope) : null;
+		$prefix = $class !== null && $class->is(IContainer::class) ? $this->pathFromThis($receiver, $scope) : null;
 		$receiverType = $scope->getType($receiver);
 		if ($prefix === null && !(new ObjectType(IContainer::class))->isSuperTypeOf($receiverType)->yes()) {
 			return null;
@@ -271,6 +276,17 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		return [$known ? TypeCombinator::union(...$types) : null, $certain];
 	}
 
+	private function senderPath(string $variable, Scope $scope): ?string
+	{
+		$class = $scope->getClassReflection();
+		$method = $scope->getFunctionName();
+		if ($this->senders === null || $class === null || $method === null || $scope->isInAnonymousFunction()) {
+			return null;
+		}
+
+		return $this->senders->pathOf($class->getName(), $method, $variable);
+	}
+
 	/**
 	 * @return array{Expr, Expr, bool}|null
 	 */
@@ -301,13 +317,23 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		return [$expr->var, $args[0]->value, isset($args[1])];
 	}
 
-	// The path of literal names a receiver reads from `$this` ('' for `$this` itself), or null.
-	private static function pathFromThis(Expr $receiver, Scope $scope): ?string
+	// The path of literal names a receiver reads from `$this` ('' for `$this` itself), or null. A handler's parameter
+	// that is the object the handler was registered on reads from that object's path (HandlerSenders).
+	private function pathFromThis(Expr $receiver, Scope $scope): ?string
 	{
 		$segments = [];
 		while (true) {
 			if ($receiver instanceof Variable && $receiver->name === 'this') {
 				return implode('-', $segments);
+			}
+
+			if ($receiver instanceof Variable && is_string($receiver->name)) {
+				$sender = $this->senderPath($receiver->name, $scope);
+				if ($sender === null) {
+					return null;
+				}
+
+				return implode('-', $sender === '' ? $segments : [$sender, ...$segments]);
 			}
 
 			$read = self::read($receiver);
