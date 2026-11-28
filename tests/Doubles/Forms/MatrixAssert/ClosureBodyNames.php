@@ -88,7 +88,7 @@ final class ClosureBodyNames
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
 			  outer: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  rep: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			  rep: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    inner1?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			    inner2?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  }>>,
@@ -172,7 +172,7 @@ final class ClosureBodyNames
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
 			  sub: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			    rep: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			    rep: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      t: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			    }>>,
 			  },

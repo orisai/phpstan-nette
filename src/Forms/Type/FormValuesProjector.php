@@ -18,6 +18,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\UnionType;
 use stdClass;
 
 /**
@@ -129,7 +130,10 @@ final class FormValuesProjector
 		foreach ($shape->getReplicators() as $name => $replicator) {
 			$builder->setOffsetValueType(
 				new ConstantStringType($name),
-				new ArrayType(new IntegerType(), self::replicatorItemType($replicator, false, $filled)),
+				new ArrayType(
+					new UnionType([new IntegerType(), new StringType()]),
+					self::replicatorItemType($replicator, false, $filled),
+				),
 				($shape->getReplicatorPresence()[$name] ?? Certainty::HAPPENS) === Certainty::MAYBE,
 			);
 		}
@@ -204,7 +208,7 @@ final class FormValuesProjector
 
 	// getValues() returns a replicator's replica collection as a Nette\Utils\ArrayHash (a nested
 	// container mapped through getUntrustedValues), so it is Countable and offset-accessible — not
-	// the plain array<int, …> the array view (projectArray, getValues(Form::Array)) keeps.
+	// the plain array<int|string, …> the array view (projectArray, getValues(Form::Array)) keeps.
 	private static function replicatorObjectCollection(ReplicatorShape $replicator, bool $filled): Type
 	{
 		return new GenericObjectType(ArrayHash::class, [self::replicatorItemType($replicator, true, $filled)]);

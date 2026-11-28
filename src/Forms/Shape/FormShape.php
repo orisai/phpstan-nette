@@ -730,7 +730,7 @@ final class FormShape
 			$ownSuffix = self::isTrivialOwn($repOwn)
 				? ''
 				: '+own' . $repOwn->getClassName() . $repOwn->describe($level, $withValidated);
-			$parts[] = $name . $optionalMarker . ': array<int, ' . $repInner->getClassName() . $repInner->describe(
+			$parts[] = $name . $optionalMarker . ': array<int|string, ' . $repInner->getClassName() . $repInner->describe(
 				$level,
 				$withValidated,
 			) . '>' . $ownSuffix;

@@ -63,7 +63,7 @@ final class ScopeFreeConcreteLabelsResolve extends Control
 		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm
 		dumpType($form['filter']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{note: string}
 		dumpType($form['send']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton
-		dumpType($form['rep']); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+		dumpType($form['rep']); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 	}
 
 	public function onOkDerived(AppForm $form): void
@@ -71,15 +71,15 @@ final class ScopeFreeConcreteLabelsResolve extends Control
 		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm
 		dumpType($form['filter']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{note: string}
 		dumpType($form['send']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton
-		dumpType($form['rep']); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+		dumpType($form['rep']); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 	}
 
 	public function go(): void
 	{
-		dumpType($this['form']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{filter: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{note: string}, rep: array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>}
+		dumpType($this['form']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{filter: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{note: string}, rep: array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>}
 		dumpType($this['form']['filter']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{note: string}
 		dumpType($this['form']['send']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton
-		dumpType($this['form']['rep']); // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+		dumpType($this['form']['rep']); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 		dumpType($this['declaredBase']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{a: string}
 		dumpType($this['baseForm']['grp']); // => Nette\Forms\Container{b: string}
 	}
