@@ -2939,10 +2939,11 @@ final class ComponentAdds implements ChildAdds
 		]];
 	}
 
-	// A method the receiver's type does not declare, nor `__call()`, runs on an object of a subtype declaring it: a
-	// final class has none, a class only subclasses declaring the method or using a trait that does, an interface also
-	// any class an implementing subclass may inherit it from. First-party ones are read, the others are found among the
-	// files the autoloaders load outside first-party code (MethodImplementations).
+	// A method the receiver's type does not declare, nor `__call()`, runs on an object of a subtype declaring it or using
+	// a trait that does: a final class has none. First-party ones are read, the others are found among the files the
+	// autoloaders load outside first-party code (MethodImplementations). A class implementing an interface receiver that
+	// inherits the method from an ancestor not implementing it is not seen (an assumption, as no file declaring the
+	// method names the interface).
 
 	/**
 	 * @return list<array{string, list<ParameterReflection>|null}>
@@ -2966,11 +2967,7 @@ final class ComponentAdds implements ChildAdds
 				$candidateNative = $candidate->getNativeReflection();
 				if (
 					$candidate->isInterface()
-					|| !(
-						$candidate->isTrait()
-						|| $candidate->is($receiver->getName())
-						|| ($receiver->isInterface() && !$candidateNative->isFinal())
-					)
+					|| !($candidate->isTrait() || $candidate->is($receiver->getName()))
 				) {
 					continue;
 				}
