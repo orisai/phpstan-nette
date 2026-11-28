@@ -539,8 +539,7 @@ And from the type checks in particular:
   cross-extension method: they read the same `FormShape` accessors the absence check already read,
   plus the public `UnknownReason::LOST_FIELD_UNKNOWN_REASONS` constant.
   Its cross-extension reach is eight methods on four services and one collector's collected data —
-  `DiscoveryStore::recordsForTemplate()`; `IndexShapeResolver`'s `bindScope()`,
-  `classComponentShape()` and `componentMayBeMutatedExternally()`; `LatteUniverse`'s `files()`,
+  `DiscoveryStore::recordsForTemplate()`; `FormShapes::shapeOf()` and `FormShapeCache::recorder()`; `LatteUniverse`'s `files()`,
   `relativePath()` and `projectRoot()`; `LatteAnalysisCache::rememberContentAddressed()`; and
   `LatteAnalyzedFileMarkerCollector`'s per-file markers for the reportable template set — and nothing
   else of either extension. Keep it that way: it is what keeps both extensions independently
@@ -548,7 +547,7 @@ And from the type checks in particular:
   `LayeringTest` phpat rules allow exactly these. Latte: `DiscoveryStore`, `ScriptUnit`,
   `LatteAnalysisCache`, `LatteUniverse`, `LatteAnalyzedFileMarkerCollector`, `LatteVersionAdapterAccessor` (the
   adapter's `ExtractedFacts::getFormSites()`), the site values `FormSite` and `ControlReference`, the eliminator's
-  call target `Runtime\Helpers` and `TemplatePath`. Forms: `IndexShapeResolver`, `FormShape`, `UnknownReason`,
+  call target `Runtime\Helpers` and `TemplatePath`. Forms: `FormShapes`, `FormShapeCache`, `FormShape`, `UnknownReason`,
   `FormShapeType`, `FormReplicatorType`, `FormShapeProjector` and `ReturnShapeSupport`. Components: `Certainty` and
   `ComponentPath`. A new reach is a new extension point: add it to the rule deliberately. The bridge salts its own
   `LatteAnalysisCache` entries (`LatteFormsCodeVersion`, the digest of every area the bridge can load, in

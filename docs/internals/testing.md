@@ -21,7 +21,7 @@ How to write tests that do not lie. The test layout, the profiles and the gates 
 A test asserting a form or component shape compares the whole rendered block (`assertComponent($x, <<<'OUTPUT' …
 OUTPUT)`, `describe()`, `ShapeSnapshotAssertions`), as the `MatrixAssert` fixtures do. Piecemeal probes hid wrong
 shapes for a long time: a receiver fixture asserted one control of a constructor that adds three more, and when the
-`IndexShapeResolverTest` probes were migrated, nine rows turned out to resolve open where no probe looked — one of them
+probes of the old engine were migrated, nine rows turned out to resolve open where no probe looked — one of them
 a test whose name claims the shape is closed.
 
 - Write the heredoc empty first, fill it from the real analysis output, then prove it by mutation: revert the source

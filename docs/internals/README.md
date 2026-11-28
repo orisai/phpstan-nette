@@ -119,7 +119,7 @@ recorded value moved are analysed again:
 | DI: compiled container files by profile (`ContainerResultCacheMetaExtension`) | per question | `ContainerValueExtension`, one key per registry query and its arguments, valued by the answer |
 | DI dead code: the classes the containers construct | per class | `DicUsageValueExtension`, the called method names |
 | Forms: `FormFactSalt` over the form-fact-bearing subset | per shape source | `FormsValueExtension` `source`: the normalised token digest of every file a shape read (`DependencyRecorder::track()`) |
-| Forms: contributor sets of interprocedural keys (handler, pass-through, external component mutation) | per key | `FormsValueExtension` `contributors`: `RegistrationIndex::fingerprint()` |
+| Forms: contributor sets of the external component mutations and of an abstract owner's subclasses | per key | `FormsValueExtension` `contributors`: `RegistrationIndex::fingerprint()` |
 | Forms: `CatalogIdentity` | per shape source | the catalog class files, recorded by `ControlAnnotationValueTypeReader` |
 | Latte: edge topology | per connected component | `LatteTemplateValueExtension` `neighbourhood`: `TemplateNeighbourhood::digest()` |
 | Latte: discovery store template set / content | per connected component | the same digest folds every member's records, discovery edges and auto-layout ancestors |
@@ -134,8 +134,8 @@ recorded value moved are analysed again:
 coordinator before any file is parsed, the one moment the discovery store can be built (`PreAnalysisIndexBuilder`), and
 PHPStan 2.3 has no other pre-analysis hook. Its hash is a constant, so it never discards the cache.
 
-Every `Rule<CollectedDataNode>` of the library (`LatteTemplateGraphRule`, `LatteFormsRule`, `LatteSiteScopeWriterRule`,
-`ShadowDivergenceRule`) reads stores, indexes or files besides its collected data, and the writer writes the narrowing
+Every `Rule<CollectedDataNode>` of the library (`LatteTemplateGraphRule`, `LatteFormsRule`, `LatteSiteScopeWriterRule`)
+reads stores, indexes or files besides its collected data, and the writer writes the narrowing
 store. Each tracks `RerunValueExtension` (a value no two runs share), so `reuseCollectedDataRuleErrors` never replays
 their errors or skips the writer.
 

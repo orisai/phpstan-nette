@@ -86,7 +86,7 @@ with the code.
 
 ### `CollectedDataNode` rules must never be reused
 
-- **Does.** `LatteTemplateGraphRule`, `LatteFormsRule`, `LatteSiteScopeWriterRule` and `ShadowDivergenceRule` track
+- **Does.** `LatteTemplateGraphRule`, `LatteFormsRule` and `LatteSiteScopeWriterRule` track
   `RerunValueExtension` (`src/Support/`), whose value is a random token per process. The writer also tracks the slice
   directory before writing and one written or removed slice file after
   ([the committed store](latte.md#the-committed-store)).

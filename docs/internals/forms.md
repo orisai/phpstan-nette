@@ -65,7 +65,7 @@ $form->getValues(); // => Nette\Utils\ArrayHash{a: string|null, b: string|null, 
 
 The same holds for a helper the form is handed to inside such an arm (`if ($c) { $this->addFields($form); }`): what
 it adds is maybe-present. A compound statement contributes only the calls in its own header; the calls inside its arms
-are absorbed by the arm's own walk (`FormShapeAnalyzer::trackedArgumentCalls()`).
+are maybe-present with the arm.
 
 A modifier **chained onto** such an add still shapes the same maybe-present slot (`$c && $form->addText('a')->setRequired()`),
 and so does an unconditional later-statement modifier through a bound variable — modifying the control never proves the
@@ -214,8 +214,8 @@ constructor exists. Every certain finding of the fixtures is pinned with its rea
 `$form['x']` is resolved by two independent pieces of machinery, and which one answers is not a property of the
 expression:
 
-- **the shape projector**, for a form held in a *tracked local variable* in a file that builds a form — `$form = new
-  ApplicationForm(); …; $form['x']`;
+- **the shape projector**, for a form held in a local PHPStan types as a form — `$form = new ApplicationForm(); …;
+  $form['x']`, `$form = $this->formFactory->createForm(); …; $form['x']`;
 - **the component-access walk**, for everything else — every `.latte`, every presenter or control that only consumes a
   form, and any `$this['xxxForm'][…]` access even inside a builder.
 
@@ -549,37 +549,27 @@ final class EmployerControl extends Control
 `RegistrationIndex` already records every such site (the *mutation surface* in
 [latte-forms.md](latte-forms.md#the-mutation-surface)); each `componentMutation` fact also carries the mutating
 method and whether the site spells the access directly (`via`: the access is the receiver of an `add*` call or the
-target of an offset write) or reaches it some other way. `IndexShapeResolver::foldExternalMutations()` folds the sites
-of the queried `(owner class, component name)` into the shape. It runs in `registeredFormShapeFor()` for a
-`createComponentX()` whose returned form is the one asked about — so `$this['employerForm']` reads, `[$this, 'saved']`
-handler parameters and template pairing all see it — and in `ContainerModel::eventAssignFormShape()` for a closure
-registered on the returned form inside its own builder.
+target of an offset write) or reaches it some other way. `TracedFormShapes::withOutsideAdds()` folds the sites of the
+queried `(owner class, component name)` into the traced answer, so `$this['employerForm']` reads, `[$this, 'saved']`
+handler parameters and template pairing all see it.
 
 - **Which sites belong.** A site's owner is the class the fact names (`$this['x']`), the class of the component it
   hops through (`$this['ctrl']['x']`), or, for a local root (`$control['x']`), the class `LocalVariableClassTracker`
   proves the local holds in the mutating method. It belongs when it matches the queried class up or down the
-  hierarchy (`ownerMatches()`, the same rule the bridge's mutation gate uses); a site of an unrelated class is
-  ignored.
-- **What it adds.** The mutating method is cloned with every matching access rewritten to one synthetic variable
-  (`ExternalComponentAccess`, the counterpart of `PropertyFormAccess`) and walked as a container parameter
-  (`FormShapeAnalyzer::analyzeExternalContribution()`), so `add*` classes, modifiers and conditional adds are read as in
-  a builder.
+  hierarchy, the same rule the bridge's mutation gate uses; a site of an unrelated class is ignored.
+- **What it adds.** Each site is traced on the instance the builder's trace built, so `add*` classes, modifiers and
+  conditional adds are read as in a builder.
 - **Always maybe-present.** Nothing proves the mutating code runs for every instance — another creator of the control
   adds nothing, a signal fires on some requests only — so every name a site adds is joined against an empty branch:
   optional in arrays (`extra?: int|null`), nullable in a crate, and never proven absent.
-- **Otherwise open.** A belonging site the fold cannot read precisely opens the shape with
-  `external_mutation_unmodelled`, a lost-field reason: an owner it cannot name (a root that is not a local, a local of
-  unknown class — such a site belongs to every class), a local copy (`$f = $ctrl['form']; $f->addText()`), a
-  `setParent()`, a getter hop, a hand-over to a registering callee, an access inside a closure, a removal, a
-  `setMappedType()`, or a walk that itself comes back with an unknown.
+- **Otherwise open.** A belonging site the fold cannot read opens the shape with `external_mutation_unmodelled`, a
+  lost-field reason, whose reads the instance judgement decides.
 
-On the trace (`TracedFormShapes::withOutsideAdds()`) a hand-over (`$this->fill($this['form'])`) and an element write
+A hand-over (`$this->fill($this['form'])`) and an element write
 (`$this['form']['x'] = $control`) are traced like the direct adds, and the names only they add are marked
 (`FormShape::getOutsideNames()`): the shape stays open with `external_mutation_unmodelled`, the values never list a
 marked name (`FormShape::withoutOutsideNames()` in `FormValuesProjector`), and a read of a marked name, or of a name a
-shape with marked names lacks, is judged by the instance judgement. Where the old engine's closed answer is selected,
-the marked maybe-names reach it through `ShapePrecision::withPossiblyAdded()`, so those reads are judged too instead of
-"does not exist" (follow-ups.md, 8n N3).
+shape with marked names lacks, is judged by the instance judgement.
 
 The fold records the `mut:<name>` contributor fingerprint and every mutating file it read, so adding or editing a site
 re-analyses the shape's readers (`ExternalMutationInvalidationTest`). A nested container mutated from outside
@@ -1600,7 +1590,7 @@ rejects throws. A tagged replicator is held to the same rule: the tag declares r
 
 Kdyby's `setFactory()` replaces the row factory: on a replicator captured in a variable, the factory of the last
 `setFactory()` statement after it builds the rows; one called only on some path (inside an `if`, a loop, …) makes the
-rows unknown on the old engine, and on the trace the join of the rows of each factory that may be the last one.
+rows the join of the rows of each factory that may be the last one.
 
 `getContainers()` follows the installed kdyby/forms-replicator: version 2 declares `getContainers(): Iterator` and
 gets `Iterator<int, Row>`, version 3 declares `: array` and gets `array<int, Row>`
@@ -2235,11 +2225,9 @@ Add the component through a real mechanism instead, so there is no magic method 
 
 # The forms domain on the tracing core
 
-Slices 8d and 8e of "forms on core" (ruling "One tracing engine", 2026-11-16): the form shapes are traced on the
-shared core, and a read of a form in another method, a handler or a template takes the traced shape where it is more
-precise than the one of the engine described above (`ContainerModel`, the registration index, `FormShapeAnalyzer`),
-which stays the fallback ([Which answer a read takes](#which-answer-a-read-takes)). `FormShapeParityTest` compares the
-two.
+"Forms on core" (ruling "One tracing engine", 2026-11-16, slices 8a–8n): the form shapes are traced on the shared core,
+and every read of a form takes the traced shape ([Which answer a read takes](#which-answer-a-read-takes)). The engine
+that answered before (an in-file walk and indexed shapes) was deleted on 2026-11-28.
 
 - **The answer.** `Forms\Shapes\FormShapes` names no tracing type: `shapeOf(class, path)` is the form an object of the
   class holds at the component path after its constructor and a read of the path, `handlerParam(class, method, 0)` the
@@ -2261,8 +2249,7 @@ two.
   trace does not read: it is given the same join over its own class's calls, opened (`UNRESOLVED_ORIGIN`) for names it
   does not hold while what every known call hands it stays as certain as it is (the first version joined it with an
   open form, which made every name of a public helper possible, a regression on a consumer application; follow-ups.md
-  names the alternative for the owner). One named as a callable, or reached only through one, has no traced answer and
-  keeps the old engine's. The method's own adds are not in the answer at the read; the read's code proves them
+  names the alternative for the owner). One named as a callable, or reached only through one, has no traced answer. The method's own adds are not in the answer at the read; the read's code proves them
   (`ReadPoint`, below).
 - **The domain.** `FormsTraceHooks` runs over the component tree's hooks (`NetteTracing\ComponentTree\
   ComponentTreeTraceHooks`): the tree adds, removes and reads the children; the domain state (`FormsTraceState`) carries
@@ -2309,21 +2296,6 @@ two.
   (`DYNAMIC_NAME`, `UNFOLLOWED_CALL` for a container handed to unread code, `UNRESOLVED_ORIGIN` for one created by
   unread code or a child whose object the trace does not know).
 
-The parity (`tests/Integration/Forms/Tracing/Parity/differences.php`, every builder, form parameter (its shape and its
-class), button handler and local the in-file walk types as a form of the `DumpType` and inference fixtures, 1,442
-sites since 2026-11-27, 425 builder and handler sites before) classifies each site by the answer a read takes: 329 take
-the traced shape, 997 are equal, 96 stay on the indexed shape because the trace is not more precise, 20 take the opened
-join of two contradicting answers. Only the sites staying on the old engine are pinned, by cause (the table counts the
-builder and handler sites; the local sites are summarised in follow-ups.md, 8j W1):
-
-| class | sites | examples |
-|---|---:|---|
-| traced does not know | 1 | a local written by reference (deliberate: the trace opens the form for a dynamic name, claiming less) |
-| both open, another reason | 23 | a child that is no form (the old engine's empty open shape against none), a replicator's own children of a helper, a callback run as a maybe arm, a handler's form the trace opens for an unfollowed call |
-| traced less precise | 0 | |
-| traced more precise, kept | 7 | an omission the trace reads that the old engine does not (flags are taken only where both agree), a removal under a dynamic name making children possibly absent where the old engine claims them, a callee removing a control (2), the scoping buttons of an owner that is no container (a slot's scope flags keep the old engine's) |
-| old wrong | 7 | `setRequired()` inside a condition taken as required; a builder whose helper reads a name its container never holds, so the component can never be created (the old engine gives its shape); a method handed different forms by its calls claims every name of every call; a method that is not private closes the form its class's calls hand it; a handler read off a property closes the form; a subclass overriding a hook the abstract builder calls; a value a helper the builder calls writes, read back as written |
-
 The core keeps the items of an array literal by key where the array is destructured where it is written, held in a
 local only read by a literal key, destructured or returned, or returned to a call consuming it so
 (`Tracing\Compose\ArrayLocals`); any other use of such an array lets its items out of sight as before. Kdyby's
@@ -2335,22 +2307,16 @@ The trace's answer of a component (`TracedFormShapes`) holds, beyond the builder
 with the owner as `$this` (`row()`, every spelling of the row factory); the adds the registration index records outside
 the builder spelled on the component itself, each site traced on its own and joined as possibly present, the other
 sites opening it for `EXTERNAL_MUTATION_UNMODELLED`, whose reads the instance judgement decides
-(`withOutsideAdds()`, the old engine's fold boundary); and the callbacks stored on the events of its forms and
+(`withOutsideAdds()`); and the callbacks stored on the events of its forms and
 containers, fired once after the builder as arms the path may skip, a handler stored on a control or one the trace
 cannot run that may add a component opening it for `CALLBACK_TIMING` (`fired()`). See follow-ups.md, 8g, for what each
 leaves.
 
-The user-visible changes are pinned by `FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`): every form read of
-the Forms fixtures (`$form['x']`, `getComponent()`, `offsetGet()`, `getValues()` and its siblings, a method's form
-parameter, the dumped types) and every finding, analysed with the switch on and off, each difference classified (267
-since the reads of locals, 2026-11-27: 194 narrower reads, 3 names possibly there by the trace, 5 reads opened where the
-two answers contradict, 30 findings of correct code gone, 33 findings proven by the trace, 2 possible findings where the
-trace does not know; a read only the trace types counts as narrower), and the template reads through the Latte
-bridge, where `nope` on forms built by a static and a generated factory becomes certain. A less precise read, a
-certain finding of no proven class and an unclassified difference fail it.
+`FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`) analyses every form read of the Forms fixtures and pins
+that no finding downgrades an add the read's own code proves, and the template reads through the Latte bridge.
 
-**The cost.** Two things keep it to the old engine's: the trace is asked only where the indexed shape is open
-([below](#which-answer-a-read-takes)), and its answers are kept in the shape store, so a warm run, an ordinary cold run
+**The cost** (measured while the old engine still answered first). The trace's answers are kept in the shape store,
+so a warm run, an ordinary cold run
 (the result cache deleted, the store kept) and the coordinator's end-of-run `LatteFormsRule` read them instead of
 tracing. A generated application of 150 presenters and 150 grid controls (450 templates paired with their forms through
 `{form}`/`{input}`, forms from generated factories, traits, static factories and parent helpers, conditional fields
@@ -2401,11 +2367,11 @@ method of a concrete class returns is `factoryMethod(class, method)` (the factor
 calls a `createComponent<Name>()` of a class that is no container). A local of a method the in-file walk does not track
 is the trace's at the read where the method assigns it once and the trace holds a form the body created that no
 container holds there (`LocalAnswer::isCreated()`); a read by a closure capturing the local and the target of an
-assignment take the form where the body is left. Each is selected against the old engine's answer like the others.
+assignment take the form where the body is left.
 
 **Persistence.** `TracedFormShapes` keeps each answer — `shapeOf(class, path)` and `handlerParam(class, method,
 index)`, the "no form there" answer included — in the shape store (`FormShapeCache::rememberValidated()`, key
-`TracedFormShapes::FORMAT_VERSION` and the question; the version directory carries the switch and the code). An entry
+`TracedFormShapes::FORMAT_VERSION` and the question; the version directory carries the code). An entry
 is valid while every file the trace and the value resolution read — first-party and vendor — has its recorded content,
 every class a read first-party file names in a `new`, a static call, a constant or property fetch or an `instanceof` and
 the reflection did not know is still absent, and each recorded contributor fingerprint is unchanged; its value is the
@@ -2419,75 +2385,40 @@ byte-identical entries.
 
 ## Which answer a read takes
 
-**The switch point.** `Forms\Shapes\ShapeSelection` is the one point: `IndexShapeResolver::classComponentShape()` (which
-`ContainerModel::classComponentShape()`, its `walk()`/`descendShape()`/`classHop()` hops, the inherited and pass-through
-compensations and `LatteForms\FormPairing` all reach) asks it with the indexed shape of the (class, component) answer,
-and `IndexShapeResolver::resolveMethodParam()` with the indexed handler parameter, inside its memoised capture. The
-traced answer is asked per single segment (`FormShapes::shapeOf()`), deeper paths descend the selected shape as before.
-`ComponentAccessTypeResolver` takes the class-only resolver and needs nothing; `FormValueReadRule` and
-`GetValuesOnInvalidFormRule` read the shape off `FormShapeType`. The files the traced answer was read from are recorded
-into the enclosing recorder frame (`DependencyRecorder::record()`) whichever answer is taken, so the interprocedural
-store's dependency map and the result cache's source keys (`FormsValueExtension`) cover them
-(`TracedShapeInvalidationTest`: a body edit of a trait, a static factory, a parent's helper or a generated factory's
-product re-analyses the reader and moves its shape, a comment edit re-analyses the edited file only; without the
-recording the settled state is stale). The store's version directory carries the switch, `latte.firstPartyPaths` and
-`earlyTerminatingMethodCalls` (`FormShapeCache`, `AnalysedPathsIdentityTest`); the traced answers persist in it
-([above](#the-forms-domain-on-the-tracing-core)). `forms.internals.tracedShapes` (on) switches it off.
+**One engine.** Every form read takes the traced answer (`Forms\Shapes\FormShapes`, the DI service
+`orisai.nette.forms.tracedShapes`); the in-file walk, the indexed shapes and the selection between them were deleted
+(slice 8i, 2026-11-28). `ContainerModel` asks `shapeOf()` for a component of `$this` or of a variable holding a
+component owner (never of a form: a form's components are its own shape), `property()` for a form held in a property,
+`handlerParam()` for a handler's form parameter (its class from the answer where the trace knows the form's origin),
+`buttonForm()` for a button handler, `factoryMethod()` for a wizard's step and `local()` for a local of a method;
+`ComponentAccessTypeResolver` and `LatteForms\FormPairing` ask `shapeOf()`. Each consumer keeps the answers it asked
+for the process and replays their dependencies into the reader's frame (`DependencyRecorder::replay()`), so the
+result cache's source keys (`FormsValueExtension`) cover every file the answer was read from
+(`TracedShapeInvalidationTest`). Each read path asks the trace once per process, and an answer the store holds is never
+computed again (`TracedShapeCostTest`). The store's version directory carries `latte.firstPartyPaths` and
+`earlyTerminatingMethodCalls` (`FormShapeCache`, `AnalysedPathsIdentityTest`).
 
-**Every answer asks the trace.** A closed indexed shape — no unknown reason on either axis, in the shape and in every
-container and replicator in it — takes from the traced answer only the names it says may be there and the closed shape
-claims absent (`ShapePrecision::withPossiblyAdded()`, `ShapeSelectionTest`, the coordinator's default of 2026-11-27 in
-[design rulings](design-rulings.md)): a callback a public method may run (`MCallbackInvocationTiming::later()`) makes
-its add possibly there instead of certainly missing; everything else the closed shape holds stays, so where the old
-engine closes a shape wrongly in another way, the trace does not correct it. An open or missing indexed shape takes the
-rule below. Each read path asks the trace once per process, and an answer the store holds is never computed again
-(`TracedShapeCostTest`).
+**First-party only.** The trace reads the code under `latte.firstPartyPaths` (default `%paths%`) and nothing else; a
+form built only in vendor code, or in code outside those paths, has no answer and its reads keep the declared types.
 
-**The rule** (`Forms\Shapes\ShapePrecision`, `ShapePrecisionTest`), per (class, path) answer, not per read: the traced
-shape is taken when it is more precise than the indexed one — its class the same or a subclass, every name the indexed
-shape has also present in the traced one with a presence at least as certain (a name the indexed shape may hold is
-never given up), every value-less child's class the same or a subclass, each slot's value and validated type a subtype,
-its control class the same or a subclass and its required, nullable, omission and validation-scope flags the same (an
-omission the indexed shape cannot read excepted), every nested container and replicator likewise, the mapped type
-kept, its unknown reasons none, among the indexed ones, or (both open) no more of them, and the indexed shape open for
-nothing the trace does not read (`PROPERTY_WRITE_UNMODELLED`; the trace carries `CALLBACK_TIMING` and
-`EXTERNAL_MUTATION_UNMODELLED` itself where it cannot run a stored callback or fold an outside add). A
-name a closed shape lacks counts as certainly absent. Where the two contradict each other — a name one certainly holds
-the other certainly does not, or two closed shapes of classes neither of which extends the other (the class of an open
-shape may be a guess, such as the declared class of a row factory neither reads) — neither is taken: their join
-(`FormShape::joinBranch()`, every name one side lacks possibly present), opened with `UNRESOLVED_ORIGIN`. Equal answers
-and every other case keep the indexed shape, and the indexed shape is the answer where the trace has none.
+**A local's read.** `FormAccessExpressionTypeResolver` types a variable read where PHPStan types the variable as a
+`Nette\Forms\Container` that is no replicator (one lookup in the scope, nothing on any other variable): the method's,
+function's or script's statements traced on their own once (`FormShapes::local()`, `functionLocal()`, `script()`), the
+paths reaching each statement and call observed (`Tracing\Compose\PathObserver`, `Forms\Tracing\BodyPositions`), and
+the form each read of each local holds there kept per body in the shape store (`TracedFormShapes::bodyAnswer()`). A
+method's parameter is the handler's or helper's answer instead. A read by a closure capturing the local and the target
+of an assignment take the form where the body is left (`LocalAnswer::isCreated()`). Pinned by
+`InferenceTracedLocalFormRuleTest`, `MScriptFormAtRead`, `MNoLocalFormInFile` (a form from
+`$this->formFactory->createForm()` in a file with no `new Form()`, parameters, properties and a script) and
+`TracedShapeCostTest`.
 
-**A local's read.** A local of a method the old engine's in-file walk types as a form, and a variable the plain-file
-arm of `ContainerModel` reads (a method's local the walk does not track, a top-level script's), asks
-`FormShapes::local()`/`script()`: the method's or script's statements traced on their own once, the paths reaching each
-statement and call observed (`Tracing\Compose\PathObserver`, `Forms\Tracing\BodyPositions`), and the form each read
-of each local holds there kept per body in the shape store with the form where the body returns
-(`TracedFormShapes::bodyAnswer()`). `ShapeSelection::local()` takes the form at the read where the trace's form at the
-body's end is at least as precise as the old engine's body answer (coordinator's default of 2026-11-27,
-design-rulings.md); otherwise the rule above. Left to the old engine on purpose: a read inside a closure (the trace runs a
-stored callback where it is stored), an assignment target, a component read by a call on a form whose
-`createComponent()` is first-party; the form at `setMappedType()` is the one where the body returns. Pinned by
-`InferenceTracedLocalFormRuleTest` (EC-21/23/24 and the alias sites of `AliasedFormOpen` report nothing on the trace,
-EC-33 is certain), `MScriptFormAtRead`, `TracedShapeCostTest` and the parity's `local$<name>` sites.
-
-**The class reads, the button form, the pairing.** `ComponentClassResolver` takes the selected shape's class,
-`resolveMethodParamClass()` the traced handler form's class where it is the old engine's or a subclass
-(`ShapeSelection::handlerClass()`), `resolveButtonHandlerForm()` the selection between the indexed form and
-`FormShapes::buttonForm()`; `FormPairing` (`IndexShapeResolver::pairedComponentShape()`, `ShapeSelection::paired()`)
-takes a closed traced form alone, without the indexed walk, an open one where it is at least as precise as the indexed
-form (equal included) or there is none, and otherwise the selection's answer (`ShapePrecision`, as the PHP reads); the
-index's mutation question is asked only where the indexed form is taken.
-
-**What the trace does not answer, and stays on the old engine:** an abstract owner's hooks without a body (traced
-through its concrete subclasses); property roots, factory methods of non-component classes, vendor `createComponent`
-methods, constructor-built forms and methods handed the form by other classes (`ContainerModel`'s `prop:`, `fm:`, `vm:`,
-`ctor:`, `mp:`); bare receivers (`$owner['form']` of a parameter, which neither engine resolves); everything the parity
-pins under "traced does not know" (follow-ups.md, 8i and 8j). The projection holds a name held as children
-of several kinds (a container on one path, a control on another) as possibly present per kind.
+**What the trace does not answer:** a method named only as a callable, or reached only through one; a property code
+outside the class may write; bare receivers (`$owner['form']` of a parameter); a form built in code outside
+`latte.firstPartyPaths`. Those reads keep the declared types. The projection holds a name held as children of several
+kinds (a container on one path, a control on another) as possibly present per kind.
 
 **A name held on some paths only, at the read.** It is `possiblyNoSuchComponent` where it is read
-(`FormShapeUnknownAccessRule`, ruling 2026-11-22), which the old engine's open shapes reported only for being open. A
+(`FormShapeUnknownAccessRule`, ruling 2026-11-22). A
 shape is the form's on every path, not at the read, so the rule also asks the read's own code
 (`Forms\Rule\ReadPoint`, `InferenceReadPointRuleTest`), reading the statements that certainly ran before the read —
 the statement lists enclosing it (function body, branch arm, loop or closure body) and in each the statements before
@@ -2557,7 +2488,7 @@ Invariants the code alone does not make obvious; each has cost a debugging cycle
 before a shape is cached or served. A new field it does not pass is right in a freshly analysed shape and silently lost
 after a round trip through the store, and clearing the cache does not show it. Thread the field through
 `ComponentSlot::mergeDuplicate()`, `FormShape::merge()` and `FormShape::empty()`, every `with*()` clone helper and
-every construction site (`CompositionState`, `ConstructorFormShapeResolver`, …). To debug a lost field, log in the
+every construction site (`FormShapeProjection`, …). To debug a lost field, log in the
 constructor to prove the slot was created with the value; the loss is downstream.
 
 ## The shape store
@@ -2584,12 +2515,13 @@ probe each. "Empty and open" is the uninformative answer, "empty and closed" a p
 
 [Which machinery answers](#which-machinery-answers) describes the two channels from the outside. Inside:
 
-- `FormAccessExpressionTypeResolver` returns early unless `hasAnyTrackedForm()` holds for the scope file. In a file
-  building a form the access goes through `FormShapeProjector::offsetPath()` to `childType()`/`offset()`; in every
-  other file, every `.latte` included, it goes through a synthesised `offsetGet()` call to
-  `ComponentModelAccessDynamicReturnTypeExtension` and the leaf arm of `ContainerModel::walk()`.
-- The file gate is necessary, not sufficient: the root of the expression decides. In a `createComponentForm()` that
-  builds a tracked local, `$form['bag']` takes the projector and `$this['form']['bag']` in the same class the walk.
+- `FormAccessExpressionTypeResolver` answers a read whose root is a local PHPStan types as a forms container (one
+  scope lookup, nothing on any other variable): the access goes through `FormShapeProjector::offsetPath()` to
+  `childType()`/`offset()` on the trace's form at the read. Every other access, every `.latte` included, goes through a
+  synthesised `offsetGet()` call to `ComponentModelAccessDynamicReturnTypeExtension` and the leaf arm of
+  `ContainerModel::walk()`.
+- The root of the expression decides: in a `createComponentForm()` building a local, `$form['bag']` takes the
+  projector and `$this['form']['bag']` in the same class the walk.
 - The two must not be merged. `walk()` answers a component-tree lookup that throws, `offset()` a shape lookup that
   models absence; they diverge deliberately on four axes documented in the leaf arm of `walk()` (the container and
   slot union, the `isUsableInnerShape()` gate, `classHop()`, which the projector lacks, and the root reason). A merge
@@ -2600,10 +2532,6 @@ probe each. "Empty and open" is the uninformative answer, "empty and closed" a p
   come from `hasOffsetValueType()`. Offset and existence answers are honest on the positive side only: `Yes` when
   proven, otherwise the parent's answer, never `No`, which would make core report what
   `FormShapeUnknownAccessRule` already reports.
-- An application's findings barely see the projector. Poisoning the whole slot arm of `FormShapeProjector::offset()`
-  to `mixed` changed no finding of a large application, and poisoning it to a nonexistent class changed two. A
-  projector change is proven by fixtures and mutation, not by an application run; the run still catches an accidental
-  hit on the walk channel, which carries nearly all the volume.
 
 ## Landmines
 
@@ -2621,8 +2549,7 @@ Preserve exactly:
   every caller (once per helper call and trait lookup, up to 17 times a file before the shared parse) and crashes on a
   file it cannot parse, where the shared parse answers no statements; recording stays above the shared parse so a read
   served from memory is still a dependency;
-- `TraitAwareMethodLocator`, which matches trait bodies by start line;
-- the skip list of the debugging functions (`dumpComponent()`, `assertComponent()`, …) in `FormShapeAnalyzer`.
+
 
 ## Rule gates
 
@@ -2744,7 +2671,7 @@ following changes (`FormsCodeVersion`):
   concrete type can't be resolved from the call site.
 - The declared `paths` (`FormsCodeVersion::pathsDigest()`: resolved, deduplicated, sorted). `AnalysedPaths::isAnalysed()`
   decides which files count as project code — `ContainerModel`'s vendor-method gates, the registrar convention check in
-  `NetteEffectiveControlValueTypeResolver` and `IndexShapeResolver`'s containment gate branch on it — and the shapes
+  `NetteEffectiveControlValueTypeResolver` branch on it — and the shapes
   derived under one answer persist under content-only keys, so a directory moving in or out of `paths` over unchanged
   files would otherwise be served stale. A respelling of the same universe keeps the store.
 - The installed `phpstan/phpstan` version — its serialized `Type` layout can change across releases.
@@ -2793,8 +2720,7 @@ input is gone and swallow real errors — typically `Call to an undefined method
 Nette\ComponentModel\IComponent::setRequired()` on a field that no longer exists.
 
 Every consumer that reads a shape therefore runs inside `DependencyRecorder::track()` (through
-`FormShapeCache::trackDependencies()`, `ContainerModel::trackDependencies()`, `IndexShapeResolver::trackDependencies()`
-or `ControlAnnotationValueTypeReader::trackDependencies()`): the type extensions, the dump/assert describers, the
+`FormShapeCache::trackDependencies()`, `ContainerModel::trackDependencies()` or `ControlAnnotationValueTypeReader::trackDependencies()`): the type extensions, the dump/assert describers, the
 mapped-type, `@form-adds` and registrar rules, and the bridge's form-macro typing. `track()` opens a recorder frame,
 and every file recorded into it becomes a value dependency of the analysed file:
 
@@ -2818,13 +2744,11 @@ file; a file the pass does not reach (a `.latte` file of the universe) is read b
 The records are the same ones the shape store validates its entries by, so a reader depends on exactly what the store
 would recompute a shape for. Two conditions keep that complete across files. First, every in-process memo serving a
 shape to more than one file replays what its first computation read: the store entries always did, and the
-`IndexShapeResolver`, `FormPairing` and `NetteEffectiveControlValueTypeResolver` (registrar body) memos capture their
-computation with `DependencyRecorder::capture()` and replay it on every hit. A builder chain
-(`BuilderChainDetector`) is always resolved by its reader rather than served from the factory-method entry another
-reader stored: that entry's producer joins every return arm, the chain readers compute their own way, so serving it
-made the answer depend on which file ran first. Memos keyed by the analysed file (`ContainerModel`'s per-file caches, `FormFileIndex`) need not, since a later hit is the same file. Second, a cached class or AST lookup records its
-file on every read, not only on a miss (`CalleeShapeResolver::fileClasses()`, `ContainerModel::richFileClasses()`,
-`TraitAwareMethodLocator`).
+`FormPairing` and `NetteEffectiveControlValueTypeResolver` (registrar body) memos capture their computation with
+`DependencyRecorder::capture()` and replay it on every hit, and `ContainerModel` and `ComponentAccessTypeResolver`
+replay the traced answer's dependencies on every hit. Memos keyed by the analysed file (`ContainerModel`'s per-file
+caches) need not, since a later hit is the same file. Second, a cached class or AST lookup records its
+file on every read, not only on a miss (`CalleeShapeResolver::fileClasses()`, `ContainerModel::richFileClasses()`).
 
 A shape PHPStan itself infers outside the analysed file's walk — a private untyped property's type taken from a
 constructor in another file — is declared through the scope without a node callback, which PHPStan records against the
@@ -2878,27 +2802,12 @@ What still reads the asking scope is listed under [Known limitations](#known-lim
 ### The asking class is a key, the asking scope is not
 
 `$this->hook($form)` in a base-class builder means a different body for every subclass: an abstract hook has none on
-the base, an overridable one is replaced by the override. So a walk asked on behalf of a class (the registering class
-`IndexShapeResolver::registeredFormShapeFor()` reads a scope-free shape for) resolves `$this->` calls against that
-**receiver** class, not against the class lexically enclosing the builder (`FormShapeAnalyzer::walkReceiver()`):
-
-- Only the receiver moves. Component names (`self::X`, `static::X`), the expression dependencies and the nested
-  container classes stay on the lexical class (`walkOwnerClass`); `$this->m()`, `[$this, 'm']`, `static` callables
-  and the invocation timing of a callee's parameters use `walkReceiverClass`.
-- The receiver is the asking class only when it is a proper subclass of the lexical class and the walked body names
-  `$this` at all; otherwise it is the lexical class and the entry key is unchanged. A receiver that differs adds
-  `@<receiver>` to the walk's store key, so the base's own entry (the abstract hook unfollowed, the shape open) and
-  each subclass's entry are separate, and a builder that never touches `$this` keeps one entry for all subclasses.
-- A followed callee inherits the receiver: `calleeContribution()` passes it to the nested
-  `analyzeContainerParam()`, which keys its own entry the same way, so a hook reached through a non-abstract helper
-  (`$this->buildExtra($form)` calling `$this->buildFooter($form)`) also resolves to the deepest override.
-- A walk under a foreign receiver records every ancestor file of the receiver, so a subclass adding or dropping an
-  override invalidates the entry even though the walked body did not move; the override's own body is recorded by
-  `CalleeShapeResolver` like any other followed callee, and becomes a dependency of every reader of the shape
-  (`HookOverrideInvalidationTest`).
-
-The receiver is a class name, a property of the request and not of the consumer's variables, so shapes stay
-independent of which file asks first.
+the base, an overridable one is replaced by the override. The trace runs an object of the class asked about, so
+`$this->m()`, `[$this, 'm']` and `static` callables dispatch on that class and reach the deepest override; an abstract
+owner's answer is the join of its concrete subclasses' (`SubclassUniverse`, its fingerprint recorded), and a builder
+calling an abstract method of `$this` the trace cannot enter opens every shape of the body with `UNFOLLOWED_CALL`.
+The class is a property of the question, not of the consumer's variables, so shapes stay independent of which file
+asks first (`HookOverrideInvalidationTest`).
 
 # What's checked
 
@@ -3070,7 +2979,7 @@ wizards; DTO mapping; forms held in an object property (`$this->form`); generic 
 | An **integer runtime index** on a **plain container** (never resolved to `FormReplicatorType`) reports a native, vendor-level false positive | `$c[$i]` is genuinely how an index-named child is read, but a plain container's type doesn't override PHPStan's own offset-existence check, which falls back to the wrapped class's declared `ArrayAccess::offsetSet()` parameter type; that check can decide an int key "does not exist" independently of anything this extension infers. Pre-existing and unrelated to any container shape defect — reproduces on a bare, natively-typed `Nette\Forms\Container` parameter with no Forms-bridge involvement at all. `FormReplicatorType` (a genuine `addDynamic`/`addMultiplier`/tagged replicator) closed this for an **integer** offset — see `hasOffsetValueType()`, which answers `isInteger()->or(parent::hasOffsetValueType())`: Yes for an int, and for anything else exactly what the wrapped class alone would have answered (Maybe for a string matching the stub's declared key type — silent, never reported — since the core check doesn't report a Maybe on a non-array `ArrayAccess` receiver). A **string** offset on a bare replicator leaf (e.g. `$form['rep']['addNode']`, a control added straight onto the replicator holder) now resolves to that control's own type and is classified for existence the same as any other container child (see [Replicators](#replicators)) — closed by a later increment, not by this integer-offset fix. A container populated by, say, `addContainer($i)` inside a hand-written loop never becomes a `FormReplicatorType` at all (dynamic/non-literal names aren't tracked, per the row above), so it stays on the vendor-level fallback regardless of offset type. | Baseline it. Closing it for real needs recognising a manually-built, dynamically-indexed container as replicator-like, which isn't done. |
 | A replicator's own child added on a **discarded or fluently-chained** `addDynamic()`/`addMultiplier()` return value | Only a directly-assigned capture of the add call (`$rep = $form->addDynamic(…)`) is tracked for further own-child additions. Chaining straight off the call (`$form->addDynamic('rep', fn)->addSubmit('addNode', …);`), or discarding the return value and reaching the holder later through an offset (`$form['rep']->addSubmit('addNode', …);`), leaves the replicator's own shape **open** rather than closed-and-empty — a closed empty shape would tell the rule a genuinely-added own child does not exist, which is exactly the false positive an earlier draft of this fix produced. Open means the rule degrades (reports nothing) for every name reached through that holder, not just the one actually added — a real typo on such a holder goes uncaught. | Capture the return value in a variable before adding to it. |
 | **Offset presence is not answered on a form reached in the SAME expression** | `$this['form']['x'] ?? null` keeps a null arm even for an unconditionally added control, and `isset($this['form']['x'])` stays `bool`. The Maybe does not come from the form: it comes from `$this`'s OWN offset, a `Control`, which phpstan-nette's `Container` stub answers `Maybe` for - and PHPStan asks the outer question of the whole chain. Bind the form first and the shape answers: `$form = $this['form']; $form['x'] ?? null` is non-nullable and reports *always exists*, which is the `{var $form = $control['form']}` every template already writes. TYPE resolution is unaffected in both spellings. | Bind the form to a variable before offsetting it. |
-| A value-less control accessed with `??`/`isset()` in a builder answers **Yes** only when the presence axis proves it | `componentTypes` - the sole record of a submit-like control - carries a presence axis (`FormShape::componentTypePresence()`), met by `CompositionState::joinComponentTypes()`/`foldComponentTypes()` and `FormShape::joinBranch()`/`merge()` exactly as the shaped channels are, and read by `ShapePath::hasDefiniteChild()` as its LAST arm so that a name a shaped channel also holds is answered by that channel instead. An unconditionally added `addSubmit('save', …)` therefore drops the null arm from `$form['save'] ?? null`; a conditionally added one (an `if`, a loop body, one arm of a `return`) keeps it. Both ends are pinned by `ComponentTypesOnlyOffset`, including the path (`$form['outer-save']`) and replicator-own-child (`$form['rows-addNode']`) spellings, and the MAYBE cases are the guard against closing this the naive way - answering off the mere EXISTENCE of a `componentTypes` entry flips the conditional cases too and misinforms core's `issetCheck()`. A key with no presence recorded reads as `MAYBE`, the opposite default from `getContainerPresence()`, because a wrong `Yes` has no `|null` redundancy behind it. `FormShapeUnknownAccessRule` deliberately still reads `componentTypes` for EXISTENCE only and ignores the axis - staying silent is the safe direction there. | None. `ConstructorFormShapeResolver` records no `componentTypes` entry for a value-less control at all, so a constructor-built form answers nothing about its submit on either axis - a separate gap, not this one. |
+| A value-less control accessed with `??`/`isset()` in a builder answers **Yes** only when the presence axis proves it | `componentTypes` - the sole record of a submit-like control - carries a presence axis (`FormShape::componentTypePresence()`), met by `FormShape::joinBranch()`/`merge()` exactly as the shaped channels are, and read by `ShapePath::hasDefiniteChild()` as its LAST arm so that a name a shaped channel also holds is answered by that channel instead. An unconditionally added `addSubmit('save', …)` therefore drops the null arm from `$form['save'] ?? null`; a conditionally added one (an `if`, a loop body, one arm of a `return`) keeps it. Both ends are pinned by `ComponentTypesOnlyOffset`, including the path (`$form['outer-save']`) and replicator-own-child (`$form['rows-addNode']`) spellings, and the MAYBE cases are the guard against closing this the naive way - answering off the mere EXISTENCE of a `componentTypes` entry flips the conditional cases too and misinforms core's `issetCheck()`. A key with no presence recorded reads as `MAYBE`, the opposite default from `getContainerPresence()`, because a wrong `Yes` has no `|null` redundancy behind it. `FormShapeUnknownAccessRule` deliberately still reads `componentTypes` for EXISTENCE only and ignores the axis - staying silent is the safe direction there. | None. `ConstructorFormShapeResolver` records no `componentTypes` entry for a value-less control at all, so a constructor-built form answers nothing about its submit on either axis - a separate gap, not this one. |
 | A component path whose intermediate segment **exists but is not a container** | The shared walk descends containers and replicators; a segment that is a control, or a value-less component known only by class, stops it and everything past that point degrades (reports nothing, resolves to the native stub's `IComponent`). Nette throws `Component with name 'a' is not container and cannot have 'x' component` for a component that really is not a container, but the shape carries no reflection to prove a control class is not itself an `IContainer` — so the walk declines rather than condemn. (A **missing** intermediate segment, by contrast, IS reported on a closed shape, and an **invalid** one — an empty segment from a stray separator — is reported even on an open one; see [Component paths](#component-paths-a-b).) | None — a typo whose first segment happens to name a real control goes uncaught; this is the accepted false-negative direction. |
 | A component path reaching **past** a replicator's own child | `$form['rep-addNode-x']` stops at `addNode` (a control, not a container) by the row above. A path whose remainder is neither a decimal row key nor a resolvable own-child path degrades. | None needed — the runtime lookup throws, but proving it needs the own child's class. |
 | The **shape** still records an invalid literal name as a real child | The registration is now REPORTED (see [What's checked](#whats-checked)), but the walk itself is unchanged: `$form->addText('a-b')` is still recorded as a slot named `a-b`, a shape no form can actually have, and everything downstream (values, DTO mapping, path resolution) reasons over a field that cannot exist. Since the code also carries a `orisai.nette.forms.invalidComponentName` error at the registration line, the downstream noise is attached to an already-failing build rather than to a silently-wrong one. | Fix the name; the diagnostic points at the exact registration. |
@@ -3078,7 +2987,6 @@ wizards; DTO mapping; forms held in an object property (`$this->form`); generic 
 | A declaration under a name the tagging pass does not mark resolves **no name** | Which nodes are component-affecting is decided by a syntactic pass (`ComponentAffectingNodeVisitor::tagsMethodName()`: `add*`, `removeComponent`, offset write/unset) that reads no types and no reflection — deliberately, because the node ids it mints are the walk's cache key and an id that moved with a type would let one consumer poison another's entry. A container method named otherwise therefore has no tagged node for its `@form-adds` to be resolved against, however valid the tag is. What the tag still does there is stop the shape CLOSING: `$form->attachThing('ghost')` opens the shape with `declared_add_unread` rather than proving `ghost` absent. | Name an annotated helper `add*`; then the name and class both resolve. |
 | An **unannotated** registrar returning no component opens the whole form | Step 3 of [Whether a call registers a component at all](#whether-a-call-registers-a-component-at-all) records the component but has no value type and no control class to give it, and a field of unknown type opens the shape the same way an `add*` helper with no declared return type does. So one such call costs the whole form its absence reporting: every other `$form['typo']` degrades to *may not exist*. | Annotate it — `orisai.nette.forms.unannotatedRegistrar` already asks — or return the control. |
 | A registration the body detector does not recognise, in a method returning no component, reads as **no registration** | The body is read syntactically: `$this[$name] = …`, `$this->addComponent(…, $name)` and an `add*` call on `$this`, with closure interiors excluded. A method declared `: void` that registers through a property write, a helper of its own or `setParent()` reads as registering nothing, so the shape stays **closed** and the component is proven absent — the same accepted cost the vendor-convention read carries, now reachable inside the analysed paths too. | Annotate it with `@form-adds`, which beats every body read. |
-| A constructor-built form's **value-less** controls are missing from an otherwise closed shape | `ConstructorFormShapeResolver` drops a control whose value resolution is `KIND_OMITTED` (a submit, a `setOmitted()`/`setDisabled()` one) without recording it on the `componentTypes` axis either, so a form whose constructor is otherwise fully read closes over the rest and `$form['send']` is reported absent. The same shape answers the same way through every spelling that reaches the resolver — a `return new X()` factory arm, a `createComponent*` child, a plain local. It is the constructor resolver's own gap (see the `componentTypes` row above), not the walk's. | Add the submit outside the constructor, or read it as `$form->getComponent('send')`. |
 | A `getComponent()` read the state cannot prove inert **opens** the form | The descent is refused only where the vendor body's own two conditions prove nothing is attached: the child is already there, or the receiver declares no `createComponent<Ucname>` for it. A read under a name the call does not spell literally, on a class reflection cannot resolve, or of a child a factory really could create is followed instead, and `Container::getComponent()`'s body registers under a parameter name — so the shape opens and the whole form stops reporting absence. That is the honest answer for a read that may create, but it is coarse: nothing records WHICH child was created. | Read with a literal name; a name Nette can have no factory for (already capitalised) is proven inert outright. |
 | A build method called on the tracked form that only **delegates** is not followed | The descent is gated on the callee's own body registering a component on `$this`, so `$form->build();` where `build()` does nothing but call `$this->fillContact()` folds in nothing and the shape stays closed — the controls the inner hop registers are reported absent. The gate is deliberately not transitive: `$this`-rooted reachability drags in vendor readers (`Container::getComponent()` registers through `createComponent()`) whose walk would open the shape at every call site. Inside a descent the same rule applies again, so only the ENTRY hop is affected. | Register in the method the caller names, or pass the form as an argument. |
 | A `@form-adds` tag is **not checked against the body** | Validation judges the tag against the signature (the parameter exists, the class exists, is an `IComponent` and does not contradict the declared return) and stops there — nothing verifies that the method really registers that class, or registers anything. An annotation is taken as a declaration, exactly like a declared return type, so a tag that lies produces a confidently wrong shape rather than a diagnostic. | Keep the tag next to the registration it describes. |
