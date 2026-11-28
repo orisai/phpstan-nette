@@ -35,6 +35,7 @@ use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
@@ -123,7 +124,14 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				true,
 			)
 		) {
-			return $this->cache->trackDependencies($scope, fn (): ?Type => $this->methodCallType($expr, $scope));
+			$key = 'narrowed|' . $scope->getFile() . '|' . spl_object_id($expr);
+			if (isset($this->resolving[$key])) {
+				return null;
+			}
+
+			$type = $this->cache->trackDependencies($scope, fn (): ?Type => $this->methodCallType($expr, $scope));
+
+			return $type === null ? null : $this->narrowed($expr, $type, $scope, $key);
 		}
 
 		if (
@@ -135,6 +143,24 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		}
 
 		return null;
+	}
+
+	// PHPStan asks the extension before the type a condition specified for the expression, so a read under
+	// `if ($form['x']->getValue())` keeps that narrowing only through the intersection.
+	private function narrowed(Expr $expr, Type $type, Scope $scope, string $key): Type
+	{
+		if (!$scope->hasExpressionType($expr)->yes()) {
+			return $type;
+		}
+
+		$this->resolving[$key] = true;
+		try {
+			$narrowed = TypeCombinator::intersect($type, $scope->getType($expr));
+		} finally {
+			unset($this->resolving[$key]);
+		}
+
+		return $narrowed instanceof NeverType ? $type : $narrowed;
 	}
 
 	// A local the trace holds a form in at the read: one the body created and no container holds (a form read through a
