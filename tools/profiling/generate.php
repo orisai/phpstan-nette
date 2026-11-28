@@ -1004,6 +1004,34 @@ for ($i = 0; $i < $L; $i++) {
 	w("$out/scripts/legacy$i.php", $code);
 }
 
+// ---------------------------------------------------------------- legacy scripts reading a form a control's method builds
+// The control comes from a generated factory the scripts take from the DI container their bootstrap defines.
+$SV = max(2, intdiv($L, 4));
+w("$out/scripts/bootstrap.php", "<?php declare(strict_types = 1);\n\n/** @var array{app: \\Nette\\DI\\Container} \$loaded */\n\$loaded = require __DIR__ . '/../container-loader.php';\n\$container = \$loaded['app'];\n");
+for ($k = 0; $k < $SV; $k++) {
+	$fields = [];
+	$reads = [];
+	for ($f = 0; $f < 30; $f++) {
+		switch ($f % 3) {
+			case 0:
+				$fields[] = "\t\t\$form->addText('t{$k}x$f', 'Text $f')\n\t\t\t->setHtmlAttribute('class', 'wide')\n\t\t\t->setRequired('Fill text $f.');";
+				$reads[] = "<td><?php echo \$form['t{$k}x$f']->getControlPart(); ?></td><td><?php echo \$form['t{$k}x$f']->getLabelPart()->addClass('title'); ?></td>";
+				break;
+			case 1:
+				$fields[] = "\t\t\$form->addCheckbox('c{$k}x$f', 'Flag $f')\n\t\t\t->addCondition(\$form::Equal, true)\n\t\t\t->toggle('box-$f');";
+				$reads[] = "<td><?php echo \$form['c{$k}x$f']->control; ?></td>";
+				break;
+			default:
+				$fields[] = "\t\t\$form->addSelect('s{$k}x$f', 'Pick $f')\n\t\t\t->setPrompt('-')\n\t\t\t->addConditionOn(\$form['c{$k}x" . ($f - 1) . "'], \$form::Equal, true)\n\t\t\t->setRequired('Pick $f.');";
+				$reads[] = "<?php \$form['s{$k}x$f']->setItems(['a' => 'A', 'b' => 'B']); ?>";
+		}
+	}
+
+	w("$a/Control/Scripts/Edit{$k}Control.php", "<?php declare(strict_types = 1);\n\nnamespace Gen\\Control\\Scripts;\n\nuse Gen\\Forms\\AppForm;\nuse Gen\\Forms\\FormFactory;\nuse Nette\\Application\\UI\\Control;\n\nfinal class Edit{$k}Control extends Control\n{\n\n\tprivate FormFactory \$formFactory;\n\n\tpublic function __construct(FormFactory \$formFactory)\n\t{\n\t\t\$this->formFactory = \$formFactory;\n\t}\n\n\tpublic function createForm(?int \$id): AppForm\n\t{\n\t\t\$form = \$this->formFactory->create();\n\t\t\$form->addHidden('id', \$id === null ? null : (string) \$id);\n\t\t\$form->addHidden('action', \$id === null ? 'add' : 'edit');\n" . implode("\n", $fields) . "\n\t\tif (\$id !== null) {\n\t\t\t\$form->addSubmit('delete', 'Delete');\n\t\t}\n\n\t\t\$form->addSubmit('save', 'Save');\n\n\t\treturn \$form;\n\t}\n\n}\n");
+	w("$a/Control/Scripts/Edit{$k}ControlFactory.php", "<?php declare(strict_types = 1);\n\nnamespace Gen\\Control\\Scripts;\n\ninterface Edit{$k}ControlFactory\n{\n\n\tpublic function create(): Edit{$k}Control;\n\n}\n");
+	w("$out/scripts/service$k.php", "<?php declare(strict_types = 1);\n\nuse Gen\\Control\\Scripts\\Edit{$k}ControlFactory;\n\nrequire_once __DIR__ . '/bootstrap.php';\n\n/**\n * Dependencies from bootstrap\n *\n * @var \\Nette\\DI\\Container \$container\n */\n\n/** @var Edit{$k}ControlFactory \$editFactory */\n\$editFactory = \$container->getByType(Edit{$k}ControlFactory::class);\n\$form = \$editFactory->create()\n\t->createForm(isset(\$_GET['id']) ? (int) \$_GET['id'] : null);\n\nif (\$form->isSuccess()) {\n\t\$values = \$form->getValues('array');\n\techo htmlspecialchars((string) \$values['t{$k}x0']);\n\texit;\n}\n\n\$form->render('begin');\n?>\n<table>\n<tr>" . implode("\n", $reads) . "</tr>\n</table>\n<?php\necho \$form['action']->getControl();\necho \$form['save']->getControl();\n\$form->render('end');\n");
+}
+
 // ---------------------------------------------------------------- DI container loader
 $services = ["- Gen\\Forms\\FormFactory", "presenterFactory: Nette\\Application\\PresenterFactory\n\t\tsetup:\n\t\t\t- setMapping([Gen: 'Gen\\Presenters\\*Presenter'])"];
 $neon = "services:\n\thttp.request: Nette\\Http\\Request(Nette\\Http\\UrlScript('http://localhost/'))\n\thttp.response: Nette\\Http\\Response\n\t- Gen\\Forms\\FormFactory\n\tpresenterFactory:\n\t\tfactory: Nette\\Application\\PresenterFactory\n\t\tsetup:\n\t\t\t- setMapping(['*': 'Gen\\Presenters\\*Presenter'])\n";
@@ -1025,6 +1053,10 @@ for ($i = 0; $i < $DG; $i++) {
 
 for ($i = 0; $i < $C; $i++) {
 	$neon .= "\t- implement: Gen\\Control\\Forms\\Coop{$i}ControlFactory\n";
+}
+
+for ($k = 0; $k < $SV; $k++) {
+	$neon .= "\t- implement: Gen\\Control\\Scripts\\Edit{$k}ControlFactory\n";
 }
 
 for ($i = 0; $i < $P; $i++) {
