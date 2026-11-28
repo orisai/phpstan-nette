@@ -10,7 +10,9 @@ gate, static analysis or coding standard run.
   whose form a factory service in a private property of an abstract base creates, `Coop*Control`, 2,836 PHP files and
   642 templates; since 2026-11-28 also a vendor-like data grid in `lib/datagrid` (scanned, outside the analysed paths)
   building its inner form in branches and loops, and `max(2, grids / 2)` controls registering twelve columns on it and
-  reading its form in a local, `DataGrid*Control`, 2,869 PHP files).
+  reading its form in a local, `DataGrid*Control`, 2,869 PHP files; since 2026-11-28, second, also `max(2, scripts / 4)`
+  legacy scripts including a bootstrap that defines the DI container, reading a form a control's method builds, the
+  control from a generated factory the container gives, `scripts/service*.php` and `Edit*Control`, 2,960 PHP files).
 - `run.sh <app dir> <out prefix> <plain|tp|tpc|sample|spx> [phpstan args]` runs `phpstan analyse --debug` in one
   process with the settings PHPStan's restart applies (OPcache, turbo extension, `PHPSTAN_RESTART=manual`,
   `zend.assertions=-1`) and writes wall time, CPU, peak memory and the load before and after to `<out prefix>.meta`.
