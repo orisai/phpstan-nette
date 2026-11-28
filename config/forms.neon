@@ -96,6 +96,7 @@ services:
 			catalogReader: @formControlValueTypeReader
 			model: @containerModel
 			shapes: @orisai.nette.forms.tracedShapes
+			visible: @orisai.nette.forms.visibleAdds
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 
@@ -304,6 +305,7 @@ services:
 			guard: @orisai.nette.configurationGuard
 			enabled: @orisai.nette.configuration::get(forms.enabled)
 			model: @containerModel
+			visible: @orisai.nette.forms.visibleAdds
 		tags:
 			- phpstan.broker.dynamicMethodReturnTypeExtension
 
@@ -458,6 +460,13 @@ services:
 			index: @registrationIndex
 		tags:
 			- orisai.nette.firstPartyFileReader
+		autowired: false
+
+	# The children the code holding a read adds under a name, for a read on a container the trace cannot establish.
+	orisai.nette.forms.visibleAdds:
+		class: OriPhpstan\Nette\Forms\Inference\VisibleAdds
+		arguments:
+			parser: @formShapeRecordingParser
 		autowired: false
 
 	# The form shapes on the tracing core, asked for every form read (docs/internals/forms.md).

@@ -6,9 +6,11 @@ use Iterator;
 use Nette\Application\UI\Component as UiComponent;
 use Nette\ComponentModel\Container as ComponentModelContainer;
 use Nette\ComponentModel\IComponent;
+use Nette\Forms\Container as FormsContainer;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Type\DynamicChildRead;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Inference\VisibleAdds;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use PhpParser\Node\Arg;
@@ -48,8 +50,11 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 	/** @var array<string, string|null> */
 	private array $declaredReturnTypeNames = [];
 
-	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
+	private VisibleAdds $visible;
+
+	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model, VisibleAdds $visible)
 	{
+		$this->visible = $visible;
 		// PHPStan builds type extensions with the container, before the reflection provider knows the
 		// analysed paths (and in the stub validator's container too), so validate on first use.
 		$this->guard = $guard;
@@ -131,7 +136,13 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		if ($receiverType instanceof FormShapeType) {
 			$primary = $this->model->resolveFromFormShapeReceiver($receiverType, $methodCall, $scope);
 			if ($primary !== null) {
-				return self::withPresence($receiverType, $name, $methodCall, $primary, $scope);
+				return self::withPresence(
+					$receiverType,
+					$name,
+					$methodCall,
+					$this->visible($primary, $receiverType, $methodCall, $scope) ?? $primary,
+					$scope,
+				);
 			}
 		}
 
@@ -140,7 +151,31 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			return $resolved;
 		}
 
-		return $this->createComponentFallback($methodReflection, $methodCall, $scope);
+		$fallback = $this->createComponentFallback($methodReflection, $methodCall, $scope);
+
+		return $this->visible($fallback ?? new ObjectType(IComponent::class), $receiverType, $methodCall, $scope)
+			?? $fallback;
+	}
+
+	// A child the type leaves any component, of a forms container, is what the add that certainly made it exist added.
+	private function visible(Type $type, Type $receiverType, MethodCall $methodCall, Scope $scope): ?Type
+	{
+		$args = $methodCall->getArgs();
+		$component = new ObjectType(IComponent::class);
+		if (
+			!isset($args[0])
+			|| !$component->equals(TypeCombinator::removeNull($type))
+			|| !(new ObjectType(FormsContainer::class))->isSuperTypeOf($receiverType)->yes()
+		) {
+			return null;
+		}
+
+		$names = $scope->getType($args[0]->value)->getConstantStrings();
+		$visible = count($names) === 1
+			? $this->visible->typeOf($methodCall, $methodCall->var, $names[0]->getValue(), $receiverType, $scope)
+			: null;
+
+		return $visible === null || !TypeCombinator::containsNull($type) ? $visible : TypeCombinator::addNull($visible);
 	}
 
 	// `getComponent('x', false)` of a child the shape holds on some paths only is null on the others.
