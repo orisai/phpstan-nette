@@ -823,6 +823,90 @@ PHP;
 		}
 	}
 
+	// func_get_args() holds a function-like's parameters and, beyond them, what its callers pass, which counts as an
+	// untyped parameter does: only where the body shows component evidence (ruling of 2026-11-25). A grid's condition
+	// callback forwarding its arguments to another callable unpacked is then no reason; a value unpacked from anything
+	// else stays unknown. Both tiers.
+	public function testTheArgumentsOfAFunctionLikeAreItsUntypedParameters(): void
+	{
+		$this->project->writeCalls('src/calls.php', ['ForwardingGridControl' => ['prepare']]);
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/ForwardedPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ForwardedPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['regzec']->getName();
+	}
+
+}
+
+PHP);
+		$grid = static fn (string $forward): string => <<<PHP
+<?php declare(strict_types = 1);
+
+use Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet;
+
+abstract class ForwardingGridControl extends Nette\\Application\\UI\\Control
+{
+
+	public function prepare(VendorSheet \$sheet): void
+	{
+		\$sheet->each(static function (array \$filters) use (\$sheet): void {
+			foreach (\$filters as \$cb) {
+				\$sheet->each(function () use (\$cb): void {
+					\$args = func_get_args();
+					if (is_numeric(\$args[1] ?? null)) {
+						\$args[1] = (int) \$args[1];
+					}
+
+					{$forward}
+				});
+			}
+		});
+	}
+
+	/**
+	 * @return list<mixed>
+	 */
+	abstract protected function others(): array;
+
+}
+
+PHP;
+		$certain = "ForwardedPresenter.php:8 Component 'regzec' does not exist on ForwardedPresenter. | No path holds it"
+			. ' here, and ForwardedPresenter declares no createComponentRegzec().';
+		$possibly = "ForwardedPresenter.php:8 Component 'regzec' may not exist on ForwardedPresenter. | The container may"
+			. ' hold children the analysis does not name: a closure in ForwardingGridControl::prepare{closure}() hands it'
+			. ' to a call the analysis cannot resolve, which the analysis does not read. Check'
+			. " isset(\$container['regzec']) before reading it.";
+		$cases = [
+			['$cb(...$args);', $certain],
+			['$cb(func_get_arg(0));', $certain],
+			['$cb(...func_get_args());', $certain],
+			['$args[] = new Nette\\Application\\UI\\Form(); $cb(...$args);', $possibly],
+			['$cb(...$this->others());', $possibly],
+		];
+		foreach ($cases as [$forward, $expected]) {
+			$this->project->write('src/ForwardingGridControl.php', $grid($forward));
+			foreach ([[], [$this->project->path('src/ForwardedPresenter.php')]] as $only) {
+				self::assertSame([$expected], $this->findings($only), $forward);
+			}
+		}
+	}
+
 	// A variable depending on itself through element reads and iterations (`$values = $values['filter']`) is any number
 	// of them applied to its other origins (ruling 2026-11-26), so the values of a form stay data however deep; one
 	// depending on itself through a call (`$x = $x->getParent()`) stays unknown, a reason in a component class. Both tiers.
