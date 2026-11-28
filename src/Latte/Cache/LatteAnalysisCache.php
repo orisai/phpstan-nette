@@ -7,13 +7,16 @@ use Throwable;
 use function fclose;
 use function flock;
 use function fopen;
+use function getmypid;
 use function glob;
 use function is_array;
 use function is_dir;
 use function is_file;
+use function rename;
 use function serialize;
 use function sha1;
 use function uniqid;
+use function unlink;
 use function unserialize;
 use const GLOB_ONLYDIR;
 use const LOCK_EX;
@@ -151,13 +154,17 @@ final class LatteAnalysisCache
 	private function writeAtomic(string $key, string $serialized): void
 	{
 		$path = $this->directory . '/' . $key . '.ser';
-		$tmp = $this->directory . '/' . $key . '.' . uniqid('', true) . '.tmp';
+		$tmp = $this->directory . '/' . $key . '.' . getmypid() . '.' . uniqid('', true) . '.tmp';
 
 		try {
 			FileSystem::write($tmp, $serialized);
-			FileSystem::rename($tmp, $path);
 		} catch (Throwable $e) {
-			// concurrent workers share the directory; tolerate a racing write/rename
+			return;
+		}
+
+		// rename() replaces an entry another process wrote at once; FileSystem::rename() deletes it first and loses the race.
+		if (!@rename($tmp, $path)) {
+			@unlink($tmp);
 		}
 	}
 

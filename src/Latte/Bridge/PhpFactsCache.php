@@ -162,21 +162,12 @@ final class PhpFactsCache
 	 */
 	public function rememberUnlessDeferred(string $className, callable $compute): ?PhpRenderFacts
 	{
-		if (array_key_exists($className, $this->inProcessCache)) {
-			return $this->inProcessCache[$className];
+		$cached = $this->cached($className);
+		if ($cached !== null) {
+			return $cached;
 		}
 
 		$nodeId = self::NAMESPACE_PREFIX . $className;
-		$stored = $this->cache->readContentAddressed(self::ENVELOPE_HASH, $nodeId);
-
-		if ($stored !== null && $this->isFresh($stored)) {
-			/** @var array<mixed> $factsData */
-			$factsData = $stored['facts'];
-
-			/** @var FactsArrayShape $factsData */
-			return $this->inProcessCache[$className] = PhpRenderFacts::fromArray($factsData);
-		}
-
 		if ($this->absentClassLog !== null) {
 			$this->absentClassLog->begin();
 		}
@@ -218,6 +209,25 @@ final class PhpFactsCache
 		}
 
 		return $this->inProcessCache[$className] = $facts;
+	}
+
+	// The facts this process holds or the store keeps fresh, without computing them.
+	public function cached(string $className): ?PhpRenderFacts
+	{
+		if (array_key_exists($className, $this->inProcessCache)) {
+			return $this->inProcessCache[$className];
+		}
+
+		$stored = $this->cache->readContentAddressed(self::ENVELOPE_HASH, self::NAMESPACE_PREFIX . $className);
+		if ($stored === null || !$this->isFresh($stored)) {
+			return null;
+		}
+
+		/** @var array<mixed> $factsData */
+		$factsData = $stored['facts'];
+
+		/** @var FactsArrayShape $factsData */
+		return $this->inProcessCache[$className] = PhpRenderFacts::fromArray($factsData);
 	}
 
 	/**
