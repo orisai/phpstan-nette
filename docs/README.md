@@ -292,11 +292,14 @@ parameters:
 		nette:
 			tracing:
 				traceModelledBodies: false
+				buildWorkers: null
 ```
 
 - `traceModelledBodies` – trace the bodies a model replaces in full instead of running the models
   ([Modelling vendor and custom extensions](#modelling-vendor-and-custom-extensions)); compare the findings of a run
   with it on and off to check a model
+- `buildWorkers` – how many processes the build before the analysis forks on a first run; `null` takes as many as
+  PHPStan's own parallel analysis would
 
 ### DI options
 

@@ -5,9 +5,12 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Support\FirstPartyFileReader;
+use OriPhpstan\Nette\Tracing\Support\ForkedRunner;
 use PHPStan\File\FileExcluder;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
+use function array_keys;
+use function count;
 use function is_dir;
 use function is_file;
 use function is_readable;
@@ -34,6 +37,9 @@ use const SORT_STRING;
 final class PreAnalysisIndexBuilder
 {
 
+	// Below this many units to compute per worker, a fork costs more than it saves.
+	private const UNITS_PER_WORKER = 16;
+
 	/** @var list<string> */
 	private array $paths;
 
@@ -54,6 +60,8 @@ final class PreAnalysisIndexBuilder
 	/** @var list<FirstPartyFileReader> */
 	private array $readers;
 
+	private ?ForkedRunner $runner;
+
 	/**
 	 * @param list<string> $paths
 	 * @param list<FirstPartyFileReader> $readers
@@ -66,7 +74,8 @@ final class PreAnalysisIndexBuilder
 		LatteUniverse $universe,
 		?FileExcluder $fileExcluder = null,
 		int $keptFiles = 0,
-		array $readers = []
+		array $readers = [],
+		?ForkedRunner $runner = null
 	)
 	{
 		$this->paths = $paths;
@@ -78,6 +87,7 @@ final class PreAnalysisIndexBuilder
 		$this->scanner = new FileClassScanner();
 		$this->keptFiles = $keptFiles;
 		$this->readers = $readers;
+		$this->runner = $runner;
 	}
 
 	public function build(): void
@@ -86,7 +96,10 @@ final class PreAnalysisIndexBuilder
 		$linkedClasses = [];
 		$files = $this->phpFiles();
 		$classNames = $this->universe($files);
-		$this->readAhead($files, $classNames);
+		$scriptFiles = $this->scriptFiles($files);
+		$readersDone = $this->computeAhead($this->readAheadUnits($files, $classNames), $files);
+		$this->readAhead($files, $classNames, $readersDone);
+		$this->computeAhead($this->walkUnits($classNames, $scriptFiles), null);
 
 		foreach ($classNames as $className => $declaredAsClass) {
 			// Discovery describes render-side CLASSES, and a trait's or an interface's body only ever
@@ -114,7 +127,7 @@ final class PreAnalysisIndexBuilder
 
 		// A file declaring no class-like may be a script: its top-level statements and functions render as a renderer
 		// of their own, named by its path.
-		foreach ($this->scriptFiles($files) as $file) {
+		foreach ($scriptFiles as $file) {
 			$name = $this->recordSource->scriptName($file);
 			$facts = $this->recordSource->factsFor($name);
 			$this->recordSource->release($this->keptFiles);
@@ -147,12 +160,14 @@ final class PreAnalysisIndexBuilder
 	 * @param list<string> $files
 	 * @param array<string, bool|null> $classNames
 	 */
-	private function readAhead(array $files, array $classNames): void
+	private function readAhead(array $files, array $classNames, bool $readersDone): void
 	{
 		sort($files);
 		foreach ($files as $file) {
-			foreach ($this->readers as $reader) {
-				$reader->read($file);
+			if (!$readersDone) {
+				foreach ($this->readers as $reader) {
+					$reader->read($file);
+				}
 			}
 
 			$declarations = $this->scanner->declarationsIn($file);
@@ -172,6 +187,118 @@ final class PreAnalysisIndexBuilder
 		foreach ($this->readers as $reader) {
 			$reader->finish();
 		}
+	}
+
+	// The first step of a parallel build: forked workers compute and store the facts of the units the store does not
+	// answer, and the serial build after them reads them. Workers fork from the state the serial build has at that
+	// point; the read-ahead's workers fork before the readers run, which this process runs meanwhile, because the facts
+	// found without a walk read nothing of theirs. Returns whether the readers ran.
+
+	/**
+	 * @param list<string> $units
+	 * @param list<string>|null $readerFiles
+	 */
+	private function computeAhead(array $units, ?array $readerFiles): bool
+	{
+		$runner = $this->runner;
+		if ($runner === null) {
+			return false;
+		}
+
+		$pending = [];
+		foreach ($units as $unit) {
+			if ($this->recordSource->cachedFactsFor($unit) === null) {
+				$pending[] = $unit;
+			}
+		}
+
+		$workers = $runner->workersFor(count($pending), self::UNITS_PER_WORKER);
+		if ($workers < 2) {
+			return false;
+		}
+
+		$recordSource = $this->recordSource;
+		$keptFiles = $this->keptFiles;
+		$walk = $readerFiles === null;
+		$runner->run(
+			$pending,
+			static function (string $unit) use ($recordSource, $keptFiles, $walk): bool {
+				if ($walk) {
+					$recordSource->factsFor($unit);
+				} else {
+					$recordSource->nonRenderingFactsFor($unit);
+				}
+
+				$recordSource->release($keptFiles);
+
+				return true;
+			},
+			$workers,
+			$readerFiles === null ? null : function () use ($readerFiles): void {
+				$this->readAll($readerFiles);
+			},
+		);
+
+		return $readerFiles !== null;
+	}
+
+	/**
+	 * @param list<string> $files
+	 */
+	private function readAll(array $files): void
+	{
+		sort($files);
+		foreach ($files as $file) {
+			foreach ($this->readers as $reader) {
+				$reader->read($file);
+			}
+		}
+	}
+
+	/**
+	 * @param list<string> $files
+	 * @param array<string, bool|null> $classNames
+	 * @return list<string>
+	 */
+	private function readAheadUnits(array $files, array $classNames): array
+	{
+		sort($files);
+		$units = [];
+		foreach ($files as $file) {
+			$declarations = $this->scanner->declarationsIn($file);
+			foreach ($declarations as [$className]) {
+				if ($this->isRenderSideClass($className, $classNames[$className] ?? null)) {
+					$units[$className] = true;
+				}
+			}
+
+			if ($declarations === [] && is_readable($file)) {
+				$units[$this->recordSource->scriptName($file)] = true;
+			}
+		}
+
+		return array_keys($units);
+	}
+
+	/**
+	 * @param array<string, bool|null> $classNames
+	 * @param list<string> $scriptFiles
+	 * @return list<string>
+	 */
+	private function walkUnits(array $classNames, array $scriptFiles): array
+	{
+		$units = [];
+		foreach ($classNames as $className => $declaredAsClass) {
+			if ($this->isRenderSideClass($className, $declaredAsClass)) {
+				$units[] = $className;
+			}
+		}
+
+		foreach ($scriptFiles as $file) {
+			$units[] = $this->recordSource->scriptName($file);
+		}
+
+		return $units;
 	}
 
 	// The materialization set the aggregate writer took from LatteAnalyzedFileMarkerCollector - one

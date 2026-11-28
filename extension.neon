@@ -17,11 +17,25 @@ parameters:
 			testPaths: null
 			tracing:
 				traceModelledBodies: false
+				buildWorkers: null
+	# How many processes compute the stores changes nothing they hold.
+	parametersNotInvalidatingCache:
+		- [parameters, orisai, nette, tracing, buildWorkers]
 
 parametersSchema:
 	orisai: arrayOf(array(), string())
 
 services:
+	# The forked workers of the pre-analysis build (PreAnalysisIndexBuilder::computeAhead()).
+	orisai.nette.tracing.forkedRunner:
+		class: OriPhpstan\Nette\Tracing\Support\ForkedRunner
+		arguments:
+			workers: @orisai.nette.configuration::get(tracing.buildWorkers)
+			maximumProcesses: %parallel.maximumNumberOfProcesses%
+			directory: %tmpDir%/orisai-nette/workers
+			label: orisai/phpstan-nette
+		autowired: false
+
 	orisai.nette.installedVersions:
 		factory: OriPhpstan\Nette\Support\ProjectInstalledVersions::get()
 		autowired: false

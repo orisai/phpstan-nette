@@ -144,7 +144,7 @@ final class TestGuard
 				'reportAnyTypeWideningInVarType' => true,
 			],
 			'dic' => ['containerLoader' => null],
-			'tracing' => ['traceModelledBodies' => false],
+			'tracing' => ['traceModelledBodies' => false, 'buildWorkers' => null],
 			'packageType' => null,
 			'testPaths' => null,
 		];
