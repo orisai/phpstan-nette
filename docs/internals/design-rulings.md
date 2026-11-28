@@ -834,6 +834,14 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
 - **`isset($replicator['anything'])` stays unjudged** (coordinator's default): a name a replicator's own children lack
   is a row (the owner's ruling below), so its `isset()` is neither always true nor always false.
 
+- **A row is read by any non-constant name** (2026-11-28, applying the replicator row rule): `$replicator[$k]` and its
+  `getComponent($k)` with a non-constant key PHPStan types as `int`, `string` or their union (the `int|string` key
+  `getContainers()` gives) is the row shape. Rows are keyed `int|string` because Kdyby creates a row for every name its
+  defaults, a read or the submitted data give. The key is not joined with the replicator's own non-row children (an
+  `addSubmit('add')`), though a string could name one: a join would type every `$replicator[$id]['name']` as a button or
+  a row and report the offset on the button, the regression this ruling removes; an integer offset could always name a
+  numeric own child too and was always the row. A constant name keeps resolving an own child first.
+
 - **A bare receiver is read by its class** (coordinator's default, owner to confirm): `$owner['form']` where
   `$owner` is not `$this` (a parameter, a property, a call's result) and PHPStan types it as one component-holder class
   that is no form is that class's answer for the component: an abstract class the join over its known concrete

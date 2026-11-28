@@ -7,8 +7,11 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use PHPStan\TrinaryLogic;
 use PHPStan\Type\ErrorType;
+use PHPStan\Type\IntegerType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
+use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
 use function array_slice;
 use function count;
@@ -90,7 +93,16 @@ final class FormReplicatorType extends ObjectType
 		// annotation. The no-constant gate keeps every offset that HAS a constant with the
 		// split()/isRowKey() arm above; see ShapePath::isRowKeyType() for why the segment-string
 		// and offset-type predicates must not be merged into one.
-		if ($strings === [] && ShapePath::isRowKeyType($offsetType)->yes()) {
+		// Any other name a component may have is a row too (the replicator row rule of 2026-11-27): a row key from
+		// getContainers() is int|string, and a string offset that could also name an own child is taken as the row,
+		// as an integer offset always was.
+		if (
+			$strings === []
+			&& (
+				ShapePath::isRowKeyType($offsetType)->yes()
+				|| (new UnionType([new IntegerType(), new StringType()]))->isSuperTypeOf($offsetType)->yes()
+			)
+		) {
 			return $this->innerRow;
 		}
 
