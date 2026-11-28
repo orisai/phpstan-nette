@@ -18,10 +18,12 @@ use function is_string;
 use function ksort;
 use function ltrim;
 use function mkdir;
+use function preg_match;
 use function random_bytes;
 use function rename;
 use function serialize;
 use function sha1;
+use function str_replace;
 use function strpos;
 use function strrpos;
 use function strtolower;
@@ -31,6 +33,7 @@ use function unlink;
 use function unserialize;
 use const PHP_VERSION_ID;
 use const SORT_STRING;
+use const T_CONSTANT_ENCAPSED_STRING;
 use const T_NAME_FULLY_QUALIFIED;
 use const T_NAME_QUALIFIED;
 use const T_NAME_RELATIVE;
@@ -222,17 +225,39 @@ final class TokenFactsStore
 		// PHP 7.4 lexes a qualified name as T_STRING pieces.
 		if (defined('T_NAME_QUALIFIED')) {
 			$kinds[T_NAME_QUALIFIED] = true;
+		}
+
+		if (defined('T_NAME_FULLY_QUALIFIED')) {
 			$kinds[T_NAME_FULLY_QUALIFIED] = true;
+		}
+
+		if (defined('T_NAME_RELATIVE')) {
 			$kinds[T_NAME_RELATIVE] = true;
 		}
 
 		$names = [];
 		foreach ($tokens as $token) {
-			if (!is_array($token) || !isset($kinds[$token[0]])) {
+			if (!is_array($token)) {
 				continue;
 			}
 
-			$name = strtolower(ltrim($token[1], '\\'));
+			if (isset($kinds[$token[0]])) {
+				$name = $token[1];
+			} elseif (
+				// A string callable or class name reaches reflection too.
+				$token[0] === T_CONSTANT_ENCAPSED_STRING
+				&& preg_match(
+					'~^([\'"])\\\\?([a-z_\\x80-\\xff][\\w\\x80-\\xff\\\\]*)\\1$~i',
+					str_replace('\\\\', '\\', $token[1]),
+					$match,
+				) === 1
+			) {
+				$name = $match[2];
+			} else {
+				continue;
+			}
+
+			$name = strtolower(ltrim($name, '\\'));
 			$names[$name] = true;
 			$separator = strrpos($name, '\\');
 			if ($separator !== false) {
