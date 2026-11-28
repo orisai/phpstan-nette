@@ -114,11 +114,20 @@ services:
 			saltFiles: @orisai.nette.tracing.bodyModels::files()
 			saltDigests:
 				- @orisai.nette.tracing.includeResolvers::digest()
+			tokenFacts: @orisai.nette.tokenFacts
 		autowired: false
 
 	# The content hash of each file a kept answer depends on, read once per run (FileHashes).
 	orisai.nette.fileHashes:
 		class: OriPhpstan\Nette\Support\FileHashes
+		autowired: false
+
+	# What each file's tokens say, kept across runs by content hash (TokenFactsStore).
+	orisai.nette.tokenFacts:
+		class: OriPhpstan\Nette\Support\TokenFactsStore
+		arguments:
+			directory: %tmpDir%/orisai-nette/token-facts
+			fileHashes: @orisai.nette.fileHashes
 		autowired: false
 
 	# Which installed packages relate to nette/component-model, from the project's installed.json (ComponentModelPackages).

@@ -2,11 +2,19 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Support;
 
+use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Support\PhpstanConfigSalt;
+use OriPhpstan\Nette\Support\RuntimeOnlySymbols;
+use OriPhpstan\Nette\Support\TokenFactsStore;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Php\PhpVersion;
+use PHPStan\Reflection\BetterReflection\SourceStubber\ExtensionVersionProvider;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function function_exists;
+use function getmypid;
+use function sys_get_temp_dir;
+use function uniqid;
 
 // A parameter parametersNotInvalidatingCache names, at any depth, is no part of the salt; any other one is.
 final class PhpstanConfigSaltTest extends PHPStanTestCase
@@ -23,19 +31,81 @@ final class PhpstanConfigSaltTest extends PHPStanTestCase
 		self::assertNotSame($base, $this->salt(['custom' => ['editor' => 'a', 'level' => 2], 'top' => 'x']));
 	}
 
+	public function testASymbolMissingFromTheStubsCountsOnlyWhereTheConfiguredPathsMentionIt(): void
+	{
+		$dir = sys_get_temp_dir() . '/phpstan-config-salt-' . getmypid() . '-' . uniqid();
+		FileSystem::write(
+			$dir . '/src/Profiled.php',
+			"<?php\nnamespace App;\nfinal class Profiled { public function stop(): void { spx_profiler_stop(); } }\n",
+		);
+		FileSystem::write($dir . '/src/Plain.php', "<?php\nnamespace App;\nfinal class Plain {}\n");
+
+		try {
+			$without = $this->salt([], [$dir . '/src'], []);
+
+			self::assertSame(
+				$without,
+				$this->salt([], [$dir . '/src'], ['excimer_set_timeout']),
+				'an unmentioned symbol',
+			);
+			self::assertNotSame(
+				$without,
+				$this->salt([], [$dir . '/src'], ['spx_profiler_stop']),
+				'a mentioned function',
+			);
+
+			FileSystem::write(
+				$dir . '/src/Plain.php',
+				"<?php\nnamespace App;\nfinal class Plain extends \\Dom\\Unstubbed {}\n",
+			);
+			self::assertNotSame(
+				$this->salt([], [$dir . '/src'], ['excimer_set_timeout']),
+				$this->salt([], [$dir . '/src'], ['excimer_set_timeout', 'dom\\unstubbed']),
+				'a mentioned namespaced class',
+			);
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	public function testTheRunningPhpLacksStubsOnlyForFewSymbols(): void
+	{
+		$names = (new RuntimeOnlySymbols())->names();
+
+		self::assertNotContains('strlen', $names);
+		self::assertNotContains('arrayaccess', $names);
+		self::assertNotContains('php_eol', $names);
+		if (function_exists('spx_profiler_stop')) {
+			self::assertContains('spx_profiler_stop', $names);
+		}
+	}
+
 	/**
 	 * @param array<string, mixed> $parameters
+	 * @param list<string> $paths
+	 * @param list<string> $runtimeOnlySymbols
 	 */
-	private function salt(array $parameters): string
+	private function salt(array $parameters, array $paths = [], array $runtimeOnlySymbols = []): string
 	{
 		$parameters['parametersNotInvalidatingCache'] = [['parameters', 'custom', 'editor'], ['parameters', 'top']];
 		$container = $this->createStub(Container::class);
 		$container->method('getParameters')->willReturn($parameters);
-		$container->method('getParameter')->willReturn([]);
+		$container->method('getParameter')->willReturnCallback(
+			static fn (string $name): array => $name === 'paths' ? $paths : [],
+		);
 		$container->method('getServicesByTag')->willReturn([]);
-		$container->method('getByType')->willReturn(self::getContainer()->getByType(PhpVersion::class));
+		$container->method('getByType')->willReturnMap([
+			[PhpVersion::class, self::getContainer()->getByType(PhpVersion::class)],
+			// @phpstan-ignore phpstanApi.classConstant, phpstanApi.classConstant (the salt reads it)
+			[ExtensionVersionProvider::class, self::getContainer()->getByType(ExtensionVersionProvider::class)],
+		]);
 
-		return (new PhpstanConfigSalt($container))->get();
+		return (new PhpstanConfigSalt(
+			$container,
+			[],
+			new TokenFactsStore(),
+			new RuntimeOnlySymbols($runtimeOnlySymbols),
+		))->get();
 	}
 
 }
