@@ -321,73 +321,6 @@ final class FormShape
 		);
 	}
 
-	public function merge(self $other): self
-	{
-		$slots = $this->slots;
-		foreach ($other->slots as $name => $slot) {
-			$slots[$name] = isset($slots[$name]) ? $slots[$name]->mergeDuplicate($slot) : $slot;
-		}
-
-		$containers = $this->containers;
-		foreach ($other->containers as $name => $child) {
-			$containers[$name] = isset($containers[$name]) ? $containers[$name]->merge($child) : $child;
-		}
-
-		$replicators = $this->replicators;
-		foreach ($other->replicators as $name => $rep) {
-			$replicators[$name] = isset($replicators[$name])
-				? new ReplicatorShape(
-					$replicators[$name]->getInner()->merge($rep->getInner()),
-					$replicators[$name]->getOwn()->merge($rep->getOwn()),
-				)
-				: $rep;
-		}
-
-		$containerPresence = self::mergePresence(
-			array_keys($containers),
-			$this->containerPresence,
-			$other->containerPresence,
-			$this->containers,
-			$other->containers,
-		);
-		$replicatorPresence = self::mergePresence(
-			array_keys($replicators),
-			$this->replicatorPresence,
-			$other->replicatorPresence,
-			$this->replicators,
-			$other->replicators,
-		);
-
-		$componentTypes = $this->componentTypes;
-		foreach ($other->componentTypes as $name => $fqcn) {
-			$componentTypes[$name] ??= $fqcn;
-		}
-
-		$componentTypePresence = self::mergePresence(
-			array_keys($componentTypes),
-			$this->componentTypePresence,
-			$other->componentTypePresence,
-			$this->componentTypes,
-			$other->componentTypes,
-			Certainty::MAYBE,
-		);
-
-		return new self(
-			$this->mergeClassName($other->className),
-			$slots,
-			$containers,
-			$replicators,
-			$this->unknown->merge($other->unknown),
-			array_values(array_unique([...$this->originNodeIds, ...$other->originNodeIds])),
-			$containerPresence,
-			$replicatorPresence,
-			$componentTypes,
-			$componentTypePresence,
-			$this->mappedType ?? $other->mappedType,
-			$this->joinOutside($other),
-		);
-	}
-
 	/**
 	 * This shape with what $later holds and it does not, each possibly there: the form a method is handed, with what
 	 * may be added to it before the method returns. What this shape holds keeps its presence, flags and types, a
@@ -619,41 +552,6 @@ final class FormShape
 	 * HAPPENS for containers and replicators, whose every producer records presence, and MAYBE for
 	 * componentTypes, whose axis is younger and carries no |null redundancy behind it - see
 	 * componentTypePresence().
-	 *
-	 * @param list<string> $names
-	 * @param array<string, string> $presenceA
-	 * @param array<string, string> $presenceB
-	 * @param array<string, mixed> $childrenA
-	 * @param array<string, mixed> $childrenB
-	 * @return array<string, string>
-	 */
-	private static function mergePresence(
-		array $names,
-		array $presenceA,
-		array $presenceB,
-		array $childrenA,
-		array $childrenB,
-		string $unrecorded = Certainty::HAPPENS
-	): array
-	{
-		$result = $presenceA;
-		foreach ($names as $name) {
-			$a = $presenceA[$name] ?? (isset($childrenA[$name]) ? $unrecorded : null);
-			$b = $presenceB[$name] ?? (isset($childrenB[$name]) ? $unrecorded : null);
-			if ($a === null && $b === null) {
-				continue;
-			}
-
-			$result[$name] = $a === null
-				? $b
-				: ($b === null ? $a : Certainty::join($a, $b));
-		}
-
-		return $result;
-	}
-
-	/**
-	 * $unrecorded as in mergePresence().
 	 *
 	 * @param array<string> $names
 	 * @param array<string, string> $presenceA
