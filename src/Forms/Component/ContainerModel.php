@@ -147,7 +147,11 @@ final class ContainerModel
 	 */
 	private function answer(string $key, callable $ask): ShapeAnswer
 	{
-		$answer = $this->answers[$key] ??= $ask();
+		$answer = $this->answers[$key] ?? $ask();
+		if (!$answer->isProvisional()) {
+			$this->answers[$key] = $answer;
+		}
+
 		$this->cache->recorder()->replay($answer->getDependencies());
 
 		return $answer;

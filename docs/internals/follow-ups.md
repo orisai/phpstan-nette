@@ -149,6 +149,18 @@ first, a cold and a warm run on a generated application. Its items and their sta
     only by their own tests since the deletion: the trace records only the component-mutation and subclass-set
     fingerprints;
   - the prose of about 40 fixture and test docblocks still explains a case against the old engine's behaviour.
+- **First-run determinism, what is left** (round of 2026-11-28, [forms.md](forms.md#the-forms-domain-on-the-tracing-core)): the provisional
+  answers of `TracedFormShapes` close the reproduced case (a cut answer kept by `ContainerModel`); still order-dependent:
+  - a scope pass (`ScopeValueTyper`, kept per body) computed inside a form's trace types a read of that form as the cut
+    (the declared class), one computed outside it (the Latte build) with its shape, and the store keeps whichever was
+    written first, so a value the form's own trace types from its own shape (`$form['a']->setDefaultValue(
+    $form['b']->getValue())`) may read back otherwise on a later run; storing a pass with the open questions it
+    consulted, valid only where the same ones are open, would make it exact;
+  - two questions asking each other (a form whose trace reads a sibling form that reads the first) answer by which
+    was asked first, as a cut of each other; a fixpoint over such a pair would be needed;
+  - `TracedComponentChildren` keeps an answer computed while a forms question was cut short (its `cuts` count only
+    its own cuts), in the process and in `ChildAnswerStore`; the same open-question bookkeeping shared by both stores
+    would close it. No consumer finding is known to depend on these.
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {

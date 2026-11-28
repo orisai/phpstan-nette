@@ -76,6 +76,7 @@ use Throwable;
 use function array_intersect_key;
 use function array_key_exists;
 use function array_key_first;
+use function array_keys;
 use function array_merge;
 use function array_pop;
 use function array_slice;
@@ -106,7 +107,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 23;
+	private const FORMAT_VERSION = 24;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -140,10 +141,16 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, array{non-empty-list<string>|null}> */
 	private array $factories = [];
 
-	/** @var array<string, true> */
+	/** @var array<string, array<string, true>> */
 	private array $resolving = [];
 
 	private int $cuts = 0;
+
+	/** @var array<string, ShapeAnswer> */
+	private array $provisional = [];
+
+	/** @var array<string, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}> */
+	private array $provisionalBodies = [];
 
 	private int $computed = 0;
 
@@ -331,18 +338,54 @@ final class TracedFormShapes implements FormShapes
 			return $this->bodies[$key];
 		}
 
+		if (isset($this->provisionalBodies[$key])) {
+			return $this->provisionalBodies[$key];
+		}
+
 		if (isset($this->resolving[$key])) {
-			$this->cuts++;
+			$this->cut($key);
 
 			return ['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []];
 		}
 
-		$this->resolving[$key] = true;
+		$this->resolving[$key] = [];
 		try {
-			return $this->bodies[$key] = $this->rememberedBody($class, $method);
+			$body = $this->rememberedBody($class, $method);
 		} finally {
-			unset($this->resolving[$key]);
+			$settled = $this->settle($key);
 		}
+
+		if ($settled) {
+			$this->bodies[$key] = $body;
+		} else {
+			$this->provisionalBodies[$key] = $body;
+		}
+
+		return $body;
+	}
+
+	// The open questions record that the question was asked again: each of them is computed without its answer.
+	private function cut(string $key): void
+	{
+		$this->cuts++;
+		foreach (array_keys($this->resolving) as $open) {
+			$this->resolving[$open][$key] = true;
+		}
+	}
+
+	// Whether the answer of the question, just computed, is one any asker gets: no question it asked was open but
+	// itself. One computed while an outer question was open depends on that question being open, so it is kept only
+	// until the outermost question is answered, and asked again after it.
+	private function settle(string $key): bool
+	{
+		$cut = $this->resolving[$key];
+		unset($this->resolving[$key], $cut[$key]);
+		if ($this->resolving === []) {
+			$this->provisional = [];
+			$this->provisionalBodies = [];
+		}
+
+		return $cut === [];
 	}
 
 	/**
@@ -897,13 +940,17 @@ final class TracedFormShapes implements FormShapes
 			return $this->answers[$key];
 		}
 
-		if (isset($this->resolving[$key])) {
-			$this->cuts++;
-
-			return new ShapeAnswer(null, [], []);
+		if (isset($this->provisional[$key])) {
+			return $this->provisional[$key];
 		}
 
-		$this->resolving[$key] = true;
+		if (isset($this->resolving[$key])) {
+			$this->cut($key);
+
+			return new ShapeAnswer(null, [], [], true);
+		}
+
+		$this->resolving[$key] = [];
 		try {
 			$answer = $this->cache->rememberValidated(
 				self::FORMAT_VERSION . "\0" . $key,
@@ -917,12 +964,15 @@ final class TracedFormShapes implements FormShapes
 				},
 			);
 		} finally {
-			unset($this->resolving[$key]);
+			$settled = $this->settle($key);
 		}
 
 		assert($answer instanceof ShapeAnswer);
+		if ($settled) {
+			return $this->answers[$key] = $answer;
+		}
 
-		return $this->answers[$key] = $answer;
+		return $this->provisional[$key] = $answer->asProvisional();
 	}
 
 	/**

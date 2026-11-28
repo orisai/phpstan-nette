@@ -15,15 +15,30 @@ final class ShapeAnswer
 	/** @var array<string, string> */
 	private array $dependencies;
 
+	private bool $provisional;
+
 	/**
 	 * @param list<string> $readFiles
 	 * @param array<string, string> $dependencies
 	 */
-	public function __construct(?FormShape $shape, array $readFiles, array $dependencies)
+	public function __construct(?FormShape $shape, array $readFiles, array $dependencies, bool $provisional = false)
 	{
 		$this->shape = $shape;
 		$this->readFiles = $readFiles;
 		$this->dependencies = $dependencies;
+		$this->provisional = $provisional;
+	}
+
+	public function asProvisional(): self
+	{
+		return new self($this->shape, $this->readFiles, $this->dependencies, true);
+	}
+
+	// An answer to a question asked again while it was open (no answer), or computed while a question it asked was
+	// open: it depends on what asked first, so it is kept only until the outermost question is answered.
+	public function isProvisional(): bool
+	{
+		return $this->provisional;
 	}
 
 	// Null where the trace knows no form there.
