@@ -36,6 +36,7 @@ final class TokenFactsWiringTest extends PHPStanTestCase
 			self::property($container->getByType(FormsValueExtension::class), 'tokenFacts'),
 			self::property($container->getByType(ComponentTreeValueExtension::class), 'tokenFacts'),
 			self::property($scanner, 'facts'),
+			self::property($container->getService('orisai.nette.phpstanConfigSalt'), 'tokenFacts'),
 		];
 		foreach ($users as $used) {
 			self::assertSame($store, $used);

@@ -3,17 +3,18 @@
 namespace OriPhpstan\Nette\Support;
 
 use Composer\InstalledVersions;
+use Nette\Utils\Finder;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Php\PhpVersion;
+use PHPStan\Reflection\BetterReflection\SourceStubber\ExtensionVersionProvider;
 use ReflectionClass;
 use Throwable;
-use function array_diff;
 use function array_key_exists;
 use function array_shift;
 use function array_slice;
 use function count;
-use function get_loaded_extensions;
 use function is_array;
+use function is_dir;
 use function is_file;
 use function is_int;
 use function is_string;
@@ -21,20 +22,21 @@ use function ksort;
 use function serialize;
 use function sha1;
 use function sha1_file;
-use function sort;
 use function str_starts_with;
+use function strrpos;
+use function substr;
 use const PHP_VERSION_ID;
 use const SORT_STRING;
 
 // What PHPStan's own result-cache metadata (ResultCacheManager::getMeta()) holds about the configuration types depend
 // on, without what names one run (the analysed paths, the environment, the level of output) and without the meta
 // extensions, the library's own pre-analysis build among them: the PHPStan and PHP versions, the PHP version analysed
-// for, the loaded PHP extensions, the parameters minus parametersNotInvalidatingCache, the installed packages, the
-// bootstrap, stub and scanned files, and the files of the type extensions the configuration registers.
+// for, the parameters minus parametersNotInvalidatingCache, the installed packages, the bootstrap, stub and scanned
+// files, and the files of the type extensions the configuration registers. Of the loaded PHP extensions only what
+// changes a reflection: the extension versions selecting PHPStan's stubs, and the symbols missing from the stubs that
+// the configured paths mention (RuntimeOnlySymbols) - a profiler loaded for one run keeps the stores.
 final class PhpstanConfigSalt
 {
-
-	private const EXTENSIONS_NOT_INVALIDATING = ['xdebug', 'blackfire', 'phpstan_turbo', 'pcov', 'tally_hooks'];
 
 	private const RUN_PARAMETERS = [
 		'analysedPaths',
@@ -81,13 +83,24 @@ final class PhpstanConfigSalt
 	/** @var list<string> */
 	private array $saltFiles;
 
+	private TokenFactsStore $tokenFacts;
+
+	private RuntimeOnlySymbols $runtimeOnlySymbols;
+
 	/**
 	 * @param list<string> $saltFiles files outside the configuration types depend on (the models of traced bodies)
 	 */
-	public function __construct(Container $container, array $saltFiles = [])
+	public function __construct(
+		Container $container,
+		array $saltFiles = [],
+		?TokenFactsStore $tokenFacts = null,
+		?RuntimeOnlySymbols $runtimeOnlySymbols = null
+	)
 	{
 		$this->container = $container;
 		$this->saltFiles = $saltFiles;
+		$this->tokenFacts = $tokenFacts ?? new TokenFactsStore();
+		$this->runtimeOnlySymbols = $runtimeOnlySymbols ?? new RuntimeOnlySymbols();
 	}
 
 	public function get(): string
@@ -100,9 +113,6 @@ final class PhpstanConfigSalt
 	 */
 	private function components(): array
 	{
-		$extensions = array_diff(get_loaded_extensions(), self::EXTENSIONS_NOT_INVALIDATING);
-		sort($extensions, SORT_STRING);
-
 		$parameters = $this->container->getParameters();
 		foreach (self::RUN_PARAMETERS as $name) {
 			unset($parameters[$name]);
@@ -134,13 +144,57 @@ final class PhpstanConfigSalt
 		return [
 			'php' => PHP_VERSION_ID,
 			'phpVersionForAnalysis' => $this->container->getByType(PhpVersion::class)->getVersionId(),
-			'phpExtensions' => $extensions,
+			// @phpstan-ignore phpstanApi.classConstant, phpstanApi.method (the versions selecting the stubs PHPStan reflects internal symbols from)
+			'stubExtensionVersions' => $this->container->getByType(ExtensionVersionProvider::class)->getCacheKey(),
+			'mentionedRuntimeOnlySymbols' => $this->mentionedRuntimeOnlySymbols(),
 			'parameters' => $parameters,
 			'installed' => self::installed(),
 			'files' => $files,
 			'extensionFiles' => $this->extensionFiles(),
 			'saltFiles' => self::hashed($this->saltFiles),
 		];
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function mentionedRuntimeOnlySymbols(): array
+	{
+		$symbols = $this->runtimeOnlySymbols->names();
+		if ($symbols === []) {
+			return [];
+		}
+
+		$files = [];
+		foreach ($this->container->getParameter('paths') as $path) {
+			if (!is_string($path)) {
+				continue;
+			}
+
+			if (is_file($path)) {
+				$files[] = $path;
+			} elseif (is_dir($path)) {
+				foreach (Finder::findFiles('*.php')->from($path) as $file => $_) {
+					$files[] = $file;
+				}
+			}
+		}
+
+		$mentioned = [];
+		foreach ($symbols as $symbol) {
+			// PHP 7.4 lexes a qualified name in pieces, so a namespaced symbol is looked for by its last one.
+			$separator = strrpos($symbol, '\\');
+			$name = $separator === false ? $symbol : substr($symbol, $separator + 1);
+			foreach ($files as $file) {
+				if ($this->tokenFacts->mentions($file, $name)) {
+					$mentioned[] = $symbol;
+
+					break;
+				}
+			}
+		}
+
+		return $mentioned;
 	}
 
 	/**

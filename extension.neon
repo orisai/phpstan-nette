@@ -95,6 +95,7 @@ services:
 		class: OriPhpstan\Nette\Support\PhpstanConfigSalt
 		arguments:
 			saltFiles: @orisai.nette.tracing.bodyModels::files()
+			tokenFacts: @orisai.nette.tokenFacts
 		autowired: false
 
 	# The content hash of each file a kept answer depends on, read once per run (FileHashes).
