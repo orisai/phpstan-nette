@@ -443,7 +443,16 @@ code it is handed (a dynamic call, `Arrays::invoke()`) must be one the model was
 adding one fails. `TemplateApiParityTest` runs the claimed template methods.
 
 Following is bounded: at most `Composer::MAX_VENDOR_DEPTH` (8) vendor bodies nested in one another and
-`Composer::MAX_VENDOR_ENTRIES` (512) vendor bodies entered by one trace; past either, the call is opaque (`limit`). A
+`Composer::MAX_VENDOR_ENTRIES` (512) vendor bodies entered by one trace; past either, the call is opaque (`limit`).
+Every trace is bounded too: past `Composer::MAX_BODY_ENTRIES` (4,096) bodies entered, closures included, the trace is
+spent (`getSpent()` says why): every further call is opaque (`limit`), a closure unread, and hooks implementing
+`BudgetListener` are told once. A domain answers a spent trace open, never certain: the forms projection opens every
+container for `ComponentTreeState::BUDGET` (`UnknownReason::TRACE_BUDGET`, one of the reasons a listed name may mean
+something else, which `dumpComponent()` names), `TracedComponentChildren` opens every container of the tree, the
+attachment and template domains keep the opaque calls' answers. `TraceBoundsTest` pins a fixture entering more than the
+budget (`TracedFormShapes::spentTraces()` counts the spent traces). The cap is a guard, not a tuning knob: the largest
+legitimate traces enter 1,371 bodies (the Forms inference fixtures) and 151 (a generated application with a vendor data
+grid per two grid controls); a runaway used to grow until PHP died. A
 followed body's file joins the facts' read set like any entered body (`getReadFiles()`), so a vendor update recomputes
 the facts and a warm run over unchanged files re-reads nothing; declarations a typed expression reads in vendor (a
 return type) are not in the read set. Vendor files are parsed and summarised by the same `MethodSummaries` as first-party

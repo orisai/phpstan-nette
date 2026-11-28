@@ -25,6 +25,8 @@ final class ComponentTreeState implements ComponentTreeHolder
 
 	public const UNREAD_CREATOR = 'the container is created by code the trace does not read';
 
+	public const BUDGET = 'the trace spent its budget, so it did not read all code that may add a child';
+
 	/** @var array<string, array<int|string, array{Certainty::*, array<string, true>}>> */
 	private array $children;
 
@@ -301,6 +303,17 @@ final class ComponentTreeState implements ComponentTreeHolder
 		}
 
 		return new self($children, $open);
+	}
+
+	// Every container the path follows open for the reason.
+	public function withEveryOpened(string $reason): self
+	{
+		$tree = $this;
+		foreach (array_keys($this->open) as $parent) {
+			$tree = $tree->withOpened($parent, $reason);
+		}
+
+		return $tree;
 	}
 
 	public function joinedWith(DomainState $other, string $reason): DomainState

@@ -399,7 +399,9 @@ final class TracedComponentChildren implements ComponentChildren
 			$files[$file] = true;
 		}
 
-		return $tree;
+		return $tree !== null && $composer->getSpent() !== null
+			? $tree->withEveryOpened(ComponentTreeState::BUDGET)
+			: $tree;
 	}
 
 	// The classes the factory the name reads declares it returns, its PHPDoc included, resolved on the class asking.

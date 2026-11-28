@@ -1379,6 +1379,55 @@ final class RowsContainerModel
 - Implement `OriPhpstan\Nette\Tracing\Model\BodyModels` for a service of your own that names the files
   (`modelFiles(): array<class-string, string>`), tagged the same way.
 
+A vendor data grid is a typical candidate. It is a component, not a form, and builds an inner form for its filters,
+page size and inline editing: each column adds a filter control in a branch, and rendering writes the remembered
+filter in loops. The analysis reads all of that code on every read of the grid's form. The work per trace is bounded
+(see [Forms limitations](#forms-limitations)), but a model keeps the form precise and costs little. Model the
+methods that build or change the form, and leave the rest (data sources, rendering, sorting) to the trace or
+hand it to `unread()`:
+
+```php
+<?php declare(strict_types = 1);
+
+// phpstan/models/DataGrid.php: models of Vendor\Grid\DataGrid
+use function OriPhpstan\Nette\Tracing\Model\anyName;
+use function OriPhpstan\Nette\Tracing\Model\maybe;
+use function OriPhpstan\Nette\Tracing\Model\unread;
+
+final class DataGridModel
+{
+
+	// The inner form: the buttons, the page size and a container of filters, one control per column under its name.
+	protected function createComponentForm(): Nette\Forms\Form
+	{
+		$form = new Nette\Forms\Form();
+		$buttons = $form->addContainer('buttons');
+		$buttons->addSubmit('search');
+		$buttons->addSubmit('reset');
+		$form->addSelect('count');
+		$filters = $form->addContainer('filters');
+		if (maybe()) {
+			$filters[anyName()] = new Nette\Forms\Controls\TextInput();
+		}
+
+		return $form;
+	}
+
+	// A column only records itself; its filter control is the one the form's model adds.
+	public function addColumnText(string $name, string $label): Vendor\Grid\Column
+	{
+		return new Vendor\Grid\Column($this, $name);
+	}
+
+	// Rendering writes the remembered filter into the form: values the analysis need not know.
+	public function render(): void
+	{
+		unread($this->getComponent('form'));
+	}
+
+}
+```
+
 ### Rules with fixes
 
 Writing your own PHPStan rule which offers a fix (`fixNode()`)? Code analysed from a `.latte` file has no source to
@@ -1631,6 +1680,12 @@ throwing rather than certainly.
 - `$button->getForm()` is typed only in an `onClick` handler registered on a button added to a form in the same
   method (a closure) or in a `createComponent*()` of the same class (`[$this, 'method']`), with the button as its first,
   `SubmitButton`-typed parameter.
+- One trace of a form enters at most 4,096 method and closure bodies. Past that it reads no further call, and the form
+  it built is open: no name is reported missing and its values are not narrowed. `dumpComponent()` then ends the form
+  with `...<IComponent> (the trace spent its budget)`. A vendor component with a lot of code behind its form (a data grid)
+  can reach this; [model it](#modelling-vendor-and-custom-extensions).
+- A control written with more than eight different values (`setValue()`, `setDefaultValue()`, `setDefaults()`) is read
+  back as any value it accepts, as if the values were unknown.
 
 ### Latte features
 

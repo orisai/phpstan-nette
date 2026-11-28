@@ -11,6 +11,7 @@ use function array_map;
 use function array_unique;
 use function array_values;
 use function implode;
+use function in_array;
 use function ltrim;
 use function sort;
 use function str_repeat;
@@ -102,7 +103,9 @@ final class ComponentShapeRenderer
 		}
 
 		if ($shape->getUnknown()->hasUnknown()) {
-			$members[] = '...<IComponent>';
+			$members[] = in_array(UnknownReason::TRACE_BUDGET, $shape->getUnknown()->getReasons(), true)
+				? '...<IComponent> (the trace spent its budget)'
+				: '...<IComponent>';
 		}
 
 		return $this->block($header, $members, $depth);

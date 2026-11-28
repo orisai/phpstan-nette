@@ -16,6 +16,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Tracing\Compose\BudgetListener;
 use OriPhpstan\Nette\Tracing\Compose\ExpressionTypes;
 use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
@@ -73,7 +74,7 @@ use function substr;
  * a container (the writes the trace sees, a literal array key by key), and the handlers appended to a form's events.
  * A replicator's row factory is kept by its container and name, to be run with a row.
  */
-final class FormsTraceHooks implements TraceHooks
+final class FormsTraceHooks implements TraceHooks, BudgetListener
 {
 
 	public const RULES_PREFIX = 'rules:';
@@ -156,6 +157,11 @@ final class FormsTraceHooks implements TraceHooks
 	/** @var array<string, array<string, class-string>> */
 	private array $tags = [];
 
+	private ?string $spent = null;
+
+	/** @var (callable(string): void)|null */
+	private $whenSpent = null;
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		NetteModel $nette,
@@ -175,6 +181,31 @@ final class FormsTraceHooks implements TraceHooks
 		$this->factories = new CatalogContainerFactories($catalog);
 		$this->tree = new ComponentTreeTraceHooks($reflectionProvider, $nette, [$this->factories]);
 		$this->literals = new LiteralTypes($reflectionProvider, $dependencies);
+	}
+
+	/**
+	 * @param callable(string): void $whenSpent
+	 */
+	public function whenSpent(callable $whenSpent): void
+	{
+		$this->whenSpent = $whenSpent;
+	}
+
+	public function budgetSpent(string $reason): void
+	{
+		if ($this->spent !== null) {
+			return;
+		}
+
+		$this->spent = $reason;
+		if ($this->whenSpent !== null) {
+			($this->whenSpent)($reason);
+		}
+	}
+
+	public function isSpent(): bool
+	{
+		return $this->spent !== null;
 	}
 
 	public function keepProperty(string $name): void

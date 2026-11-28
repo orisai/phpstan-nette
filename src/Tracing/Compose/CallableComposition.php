@@ -1260,7 +1260,7 @@ trait CallableComposition
 			}
 		}
 
-		if ($this->summaries->of($closure)->jumps()) {
+		if ($this->summaries->of($closure)->jumps() || !$this->withinEntries()) {
 			return Flow::of($this->unreadClosure($closureFrame, $entering));
 		}
 
