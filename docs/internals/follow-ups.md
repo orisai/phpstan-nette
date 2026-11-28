@@ -86,8 +86,13 @@ first, a cold and a warm run on a generated application. Its items and their sta
   - the cost of the first run: the tagged bodies (`@form-adds`) are entered on every call — Kdyby's `addDynamic()`
     (6.6 s of 188 s CPU single-process on the profile's generator: its constructor 6.1, `attached()` 4.3,
     `loadHttpData()` 1.8, `createDefault()` 1.2) and `addSubmit()` (2.3 s, 1,703 entries: the button constructors and
-    the `BaseControl` model 1.1). Candidates: a model of Kdyby's `loadHttpData()`, a per-process memo of the vendor
-    constructors' effects, or a model derived from the tag alone; not built;
+    the `BaseControl` model 1.1). Kdyby's `attached()` and `loadHttpData()` are modelled since 2026-11-28 (one
+    process, instrumented: `addDynamic()` 5.45 → 3.24 s inclusive, bodies entered 95,249 → 86,135, findings of the
+    generated app identical); left: the Kdyby constructor's own 1.1 s (the two `monitor()` registrations and
+    `Closure::fromCallable()`), `createDefault()`'s rows (the row factories run per row), `addSubmit()` 2.1 s (the
+    button constructor and the `BaseControl` model with its monitor closure, 2,616 entries), for which a per-process
+    memo of vendor constructor effects (keyed by body, entry class and projected input, the owner's two memo rulings)
+    is the candidate; a model derived from the tag alone would lose the body's modifiers;
   - `RegistrationIndex`'s handler and pass-through folds (`handlerSites()`, `passThroughEdgesInto()`), the facts
     `FileFactIndex` keeps for them and `InterproceduralShapeKey::forMethodParam()`/`forButtonHandlerForm()` are used
     only by their own tests since the deletion: the trace records only the component-mutation and subclass-set

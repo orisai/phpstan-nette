@@ -589,8 +589,10 @@ code version takes `BodyModelRegistry::digest()`, and `BodyModelsMetaExtension` 
 meta, so a changed, added or removed model re-analyses the project (`BodyModelSpawnTest`).
 
 The library's own models are the contract's first consumers (`NetteTracing\Model\NetteBodyModels`, files under
-`models/`): Kdyby's replicator (`createOne()`, `createDefault()`, `getContainers()`: the next free index `anyName()`, the
-forced rows of a submitted form a `while (maybe())` loop, the rows by the package's own filter), pinned against
+`models/`): Kdyby's replicator (`createOne()`, `createDefault()`, `getContainers()`, `attached()`, `loadHttpData()`:
+the next free index `anyName()`, the forced rows of a submitted form a `while (maybe())` loop, the rows by the
+package's own filter, the attach guard of an application form as the body has it with `getForm()` for the
+SmartObject `$this->form`, the rows the submitted data names a `while (maybe())` loop of `anyName()` rows), pinned against
 the package on 2.0 and 3.0 by `KdybyReplicatorBodyModelTest`; the constructor of nette/forms controls (caption, rules,
 value and the monitor loading the submitted value, without the `Html` elements), pinned per nette/forms line by
 `NetteFormsBodyModelTest`. `SubmitButton::setValidationScope()` is not modelled: the scope it keeps is what the

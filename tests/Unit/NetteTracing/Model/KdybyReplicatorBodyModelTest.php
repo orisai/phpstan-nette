@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\NetteTracing\Model;
 
 use Kdyby\Replicator\Container as ReplicatorContainer;
+use Nette\Application\UI\Form as ApplicationForm;
 use Nette\Forms\Container;
 use Nette\Forms\Form;
 use OriPhpstan\Nette\NetteTracing\Model\NetteBodyModels;
@@ -19,8 +20,9 @@ use function sort;
 /**
  * What models/KdybyReplicatorContainer.php claims of the real package (kdyby/forms-replicator 2.0 and 3.0): attached to
  * a form, the replicator builds each row with its factory on a new container, the rows the default count asks for on a
- * form not submitted, the rows the submitted data names, and on a submitted form while forced one more as long as fewer
- * exist; createOne() without a name takes the next free index; getContainers() gives the rows, never the own children.
+ * form not submitted, the rows the submitted data names (an array under a name no child has), and on a submitted form
+ * while forced one more as long as fewer exist; an application form builds nothing before it reaches a presenter;
+ * createOne() without a name takes the next free index; getContainers() gives the rows, never the own children.
  */
 final class KdybyReplicatorBodyModelTest extends BaseTestCase
 {
@@ -39,7 +41,7 @@ final class KdybyReplicatorBodyModelTest extends BaseTestCase
 		}
 
 		sort($methods);
-		self::assertSame(['createDefault', 'createOne', 'getContainers'], $methods);
+		self::assertSame(['attached', 'createDefault', 'createOne', 'getContainers', 'loadHttpData'], $methods);
 	}
 
 	public function testNoDefaultRowsOnAFormNotSubmitted(): void
@@ -62,6 +64,24 @@ final class KdybyReplicatorBodyModelTest extends BaseTestCase
 		[$replicator, $built] = self::attached(self::submitted(['a' => ['x' => '1'], 'b' => ['x' => '2']]), 3);
 		self::assertSame(['a', 'b'], self::rows($replicator));
 		self::assertSame(2, $built());
+	}
+
+	public function testOnlyAnArrayUnderANameNoChildHasIsASubmittedRow(): void
+	{
+		[$replicator, $built] = self::attached(self::submitted([
+			'a' => ['x' => '1'],
+			'scalar' => '1',
+			'addNode' => ['x' => '1'],
+		]), 0);
+		self::assertSame(['a'], self::rows($replicator));
+		self::assertSame(1, $built());
+	}
+
+	public function testAnApplicationFormBuildsNoRowBeforeAPresenter(): void
+	{
+		[$replicator, $built] = self::attached(new ApplicationForm(), 2);
+		self::assertSame([], self::rows($replicator));
+		self::assertSame(0, $built());
 	}
 
 	public function testForcedDefaultRowsOnASubmittedForm(): void

@@ -227,8 +227,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 - Tracing: models replacing the trace of method bodies (`OriPhpstan\Nette\Tracing\Model\BodyModels`, services
   tagged `orisai.nette.tracing.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom
-  extensions the trace would follow at a cost; the library models Kdyby's replicator and the constructor of nette/forms
-  controls through them; `orisai.nette.tracing.traceModelledBodies` traces the bodies in full to compare; a model
+  extensions the trace would follow at a cost; the library models Kdyby's replicator (its attach chain included) and
+  the constructor of nette/forms controls through them; `orisai.nette.tracing.traceModelledBodies` traces the bodies
+  in full to compare; a model
   stands in for the body it replaces (a model of your method is your code, the replaced body no longer counts) and
   states what is uncertain with `maybe()`, `anyName()` and `unread()` of `OriPhpstan\Nette\Tracing\Model`; an add
   method tagged `@form-adds` or `@form-replicator` (or returning a tagged replicator class) is read as its tag says
