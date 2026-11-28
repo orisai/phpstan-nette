@@ -75,6 +75,7 @@ services:
 				fileHashes: @orisai.nette.fileHashes
 				configSalt: @orisai.nette.phpstanConfigSalt
 			)
+			questions: @orisai.nette.tracing.openQuestions
 		autowired: false
 
 	# Handlers first-party code appends to an event of an object of another class, read ahead per file and kept per

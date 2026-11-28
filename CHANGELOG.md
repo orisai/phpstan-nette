@@ -443,4 +443,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   control record once per body (200 controls: 15.5 s → 4.5 s)
 - Forms: the answer to a question asked again while it is open, and an answer computed while an outer question was
   open, are kept only until the outermost question is answered and never by a reader (`ShapeAnswer::isProvisional()`),
-  so a first run with empty stores reports what a cold and a warm run report (`TracedFormShapes::FORMAT_VERSION` 24)
+  so a first run with empty stores reports what a cold and a warm run report; questions asking each other are cut for
+  each other whichever is asked first, the forms, component-tree and scope-pass stores share that bookkeeping
+  (`Tracing\Support\OpenQuestions`), and a scope pass is kept and stored with the questions it consulted, used only
+  where they are cut as they were (`TracedFormShapes::FORMAT_VERSION` 25, `ScopeValueTyper::FORMAT_VERSION` 4)

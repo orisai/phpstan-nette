@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Support\BootstrapFilesLoader;
 use OriPhpstan\Nette\Support\PhpstanConfigSalt;
 use OriPhpstan\Nette\Tracing\Compose\ExpressionTypes;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use PhpParser\Modifiers;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -50,6 +51,7 @@ use function assert;
 use function count;
 use function file_get_contents;
 use function get_class;
+use function in_array;
 use function is_array;
 use function is_file;
 use function is_int;
@@ -76,7 +78,7 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 3;
+	private const FORMAT_VERSION = 4;
 
 	private const NODE_PREFIX = 'scope-values|';
 
@@ -110,8 +112,13 @@ final class ScopeValueTyper implements ExpressionTypes
 
 	private ?BootstrapFilesLoader $bootstrapFilesLoader;
 
-	/** @var array<string, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}> */
+	/** @var array<string, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
 	private array $bodies = [];
+
+	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}}>> */
+	private array $contextual = [];
+
+	private OpenQuestions $questions;
 
 	/** @var array<string, Type> */
 	private array $parsed = [];
@@ -130,9 +137,11 @@ final class ScopeValueTyper implements ExpressionTypes
 		PhpstanConfigSalt $salt,
 		ValueDependencyLog $valueDependencies,
 		?LatteAnalysisCache $cache = null,
-		?BootstrapFilesLoader $bootstrapFilesLoader = null
+		?BootstrapFilesLoader $bootstrapFilesLoader = null,
+		?OpenQuestions $questions = null
 	)
 	{
+		$this->questions = $questions ?? new OpenQuestions();
 		$this->nodeScopeResolver = $nodeScopeResolver;
 		$this->scopeFactory = $scopeFactory;
 		$this->reflectionProvider = $reflectionProvider;
@@ -264,7 +273,7 @@ final class ScopeValueTyper implements ExpressionTypes
 	}
 
 	/**
-	 * @return array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}|null
+	 * @return array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}|null
 	 */
 	private function body(string $file, int $start, int $end, Frame $frame): ?array
 	{
@@ -295,8 +304,17 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		$topStart = $top === null ? 0 : (int) $top->getAttribute('startFilePos');
 		$memoKey = $file . "\0" . $kind . "\0" . $topStart . "\0" . $scopeClass . "\0" . $usingClass;
-		if (array_key_exists($memoKey, $this->bodies)) {
+		if (
+			array_key_exists($memoKey, $this->bodies)
+			&& $this->answersHere($this->bodies[$memoKey]['consulted'] ?? [])
+		) {
 			return $this->bodies[$memoKey];
+		}
+
+		foreach ($this->contextual[$memoKey] ?? [] as [$generation, $consulted, $variant]) {
+			if ($generation === $this->questions->generation() && $this->matchesHere($consulted)) {
+				return $variant;
+			}
 		}
 
 		$source = file_get_contents($file);
@@ -324,18 +342,37 @@ final class ScopeValueTyper implements ExpressionTypes
 				$cacheKey,
 				self::NODE_PREFIX . $file,
 			);
-		if ($stored !== null && $this->isFresh($stored, $context)) {
+		if ($stored !== null && $this->isFresh($stored, $context) && $this->answersHere($stored['consulted'] ?? [])) {
 			/** @var array<string, string> $types */
 			$types = $stored['types'];
 			/** @var array<string, string> $files */
 			$files = $stored['files'];
 			/** @var list<array{string, string, string}> $values */
 			$values = $stored['values'];
+			/** @var list<string> $consulted */
+			$consulted = $stored['consulted'];
 
-			return $this->bodies[$memoKey] = ['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => $values];
+			return $this->bodies[$memoKey] = ['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => $values, 'consulted' => $consulted];
 		}
 
-		$computed = $this->compute($file, $ast, $kind, $classLike, $top, $scopeClass, $usingClass, $topStart);
+		$generation = $this->questions->generation();
+		$this->questions->enter("pass\0" . $memoKey, false);
+		try {
+			$computed = $this->compute($file, $ast, $kind, $classLike, $top, $scopeClass, $usingClass, $topStart);
+		} catch (Throwable $e) {
+			$this->questions->leave();
+
+			throw $e;
+		}
+
+		[$settled, $consulted] = $this->questions->leave();
+
+		if ($computed !== null && (!$settled || in_array(true, $consulted, true))) {
+			$this->contextual[$memoKey][] = [$generation, $consulted, $computed];
+
+			return $computed;
+		}
+
 		if ($computed === null) {
 			return $this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file => self::hash(
 				$file,
@@ -349,10 +386,43 @@ final class ScopeValueTyper implements ExpressionTypes
 				'types' => $computed['types'],
 				'files' => $computed['files'],
 				'values' => $computed['values'],
+				'consulted' => array_keys($consulted),
 			]);
 		}
 
-		return $this->bodies[$memoKey] = $computed;
+		return $this->bodies[$memoKey] = $computed + ['consulted' => array_keys($consulted)];
+	}
+
+	// A pass consulting a question cut where it ran is kept only where the same questions are cut, within one
+	// generation of the open questions, and never stored. A pass that consulted no cut question is valid where none of the questions it consulted is cut, as it would
+	// answer otherwise there.
+
+	/**
+	 * @param array<mixed> $consulted
+	 */
+	private function answersHere(array $consulted): bool
+	{
+		foreach ($consulted as $key) {
+			if (!is_string($key) || $this->questions->isCut($key)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * @param array<string, bool> $consulted
+	 */
+	private function matchesHere(array $consulted): bool
+	{
+		foreach ($consulted as $key => $cut) {
+			if ($this->questions->isCut($key) !== $cut) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
@@ -365,6 +435,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			|| ($stored['context'] ?? null) !== $context
 			|| !is_array($stored['types'] ?? null)
 			|| !is_array($stored['files'] ?? null)
+			|| !is_array($stored['consulted'] ?? null)
 		) {
 			return false;
 		}

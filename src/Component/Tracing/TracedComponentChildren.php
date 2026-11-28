@@ -22,6 +22,7 @@ use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Dispatch\DeclarationMemo;
 use OriPhpstan\Nette\Tracing\Ir\CallSite;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\ConstFetch;
@@ -68,15 +69,15 @@ final class TracedComponentChildren implements ComponentChildren
 	/** @var array<string, ChildAnswer|false> */
 	private array $answers = [];
 
-	/** @var array<string, true> */
-	private array $resolving = [];
+	/** @var array<string, array{int, ChildAnswer|null}> */
+	private array $provisional = [];
+
+	private OpenQuestions $questions;
 
 	private ?ChildAnswerStore $store;
 
 	/** @var array<string, array{array<string, true>, array<string, true>}> */
 	private array $dependencies = [];
-
-	private int $cuts = 0;
 
 	/** @var list<string> */
 	private array $traced = [];
@@ -90,9 +91,11 @@ final class TracedComponentChildren implements ComponentChildren
 		MethodSummaries $summaries,
 		array $firstPartyPaths,
 		array $earlyTerminatingMethodCalls = [],
-		?ChildAnswerStore $store = null
+		?ChildAnswerStore $store = null,
+		?OpenQuestions $questions = null
 	)
 	{
+		$this->questions = $questions ?? new OpenQuestions();
 		$this->reflectionProvider = $reflectionProvider;
 		$this->store = $store;
 		$this->summaries = $summaries;
@@ -106,14 +109,17 @@ final class TracedComponentChildren implements ComponentChildren
 	public function childOf(string $ownerClass, string $path): ?ChildAnswer
 	{
 		$key = $ownerClass . "\0" . $path;
+		if ($this->questions->ask("tree\0" . $key)) {
+			return null;
+		}
+
 		if (isset($this->answers[$key])) {
 			return $this->answers[$key] === false ? null : $this->answers[$key];
 		}
 
-		if (isset($this->resolving[$key])) {
-			$this->cuts++;
-
-			return null;
+		$generation = $this->questions->generation();
+		if (isset($this->provisional[$key]) && $this->provisional[$key][0] === $generation) {
+			return $this->provisional[$key][1];
 		}
 
 		$stored = $this->store !== null ? $this->store->load($key) : null;
@@ -123,19 +129,25 @@ final class TracedComponentChildren implements ComponentChildren
 			return $this->answers[$key] = $stored[0];
 		}
 
-		$this->resolving[$key] = true;
-		$cuts = $this->cuts;
+		$this->questions->enter("tree\0" . $key);
+		$cuts = $this->questions->cuts();
 		$files = [];
 		$absent = [];
 		try {
 			$answer = $this->compute($ownerClass, $path, $files, $absent);
 		} finally {
-			unset($this->resolving[$key]);
+			[$settled] = $this->questions->leave();
+		}
+
+		$this->dependencies[$key] = [$files, $absent];
+		if (!$settled) {
+			$this->provisional[$key] = [$generation, $answer];
+
+			return $answer;
 		}
 
 		$this->answers[$key] = $answer ?? false;
-		$this->dependencies[$key] = [$files, $absent];
-		if ($answer !== null && $this->store !== null && $cuts === $this->cuts) {
+		if ($answer !== null && $this->store !== null && $cuts === $this->questions->cuts()) {
 			$this->store->save($key, $answer, $files, $absent);
 		}
 

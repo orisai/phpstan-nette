@@ -2436,6 +2436,10 @@ Seen on a consumer as a missing `writeWiderThanRead` on a first run only: a temp
 first, the form's trace typed the closure on `onSuccess` by a scope pass whose `$form->getValues()` asked for the same
 form again, and the empty answer of that cut was kept for the rest of the process; a cold run read the pass from its
 store and asked nothing again (`FirstRunDeterminismSpawnTest`).
+The bookkeeping is `Tracing\Support\OpenQuestions`, shared with the component tree's answers and the scope passes
+(2026-11-28): a question asked while another question of its cycle is open is cut too, so the questions of a cycle are
+computed with each other unknown whichever is asked first, and a scope pass records the questions it consulted, valid
+only where they are cut as they were when it ran.
 `TracedShapeInvalidationTest` pins an edit of a traced file with the store kept and the result cache gone, with both
 kept and with both gone, and that the coordinator alone (`--debug`), forked workers and spawned workers store
 byte-identical entries.

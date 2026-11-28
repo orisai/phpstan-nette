@@ -136,6 +136,11 @@ services:
 		class: OriPhpstan\Nette\Support\FileHashes
 		autowired: false
 
+	# The questions the stores of one analysis are computing, shared by them (OpenQuestions).
+	orisai.nette.tracing.openQuestions:
+		class: OriPhpstan\Nette\Tracing\Support\OpenQuestions
+		autowired: false
+
 	# What each file's tokens say, kept across runs by content hash (TokenFactsStore).
 	orisai.nette.tokenFacts:
 		class: OriPhpstan\Nette\Support\TokenFactsStore
