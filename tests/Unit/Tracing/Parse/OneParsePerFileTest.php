@@ -29,7 +29,13 @@ final class OneParsePerFileTest extends BaseTestCase
 		$root = dirname(__DIR__, 4);
 		$corpus = realpath(__DIR__ . '/../../LatteForms/Fixtures');
 		self::assertNotFalse($corpus);
-		$isolated = IsolatedPhpstanConfig::create(__DIR__ . '/parse-count.neon');
+		// The parses of one process: a worker of the pre-analysis build parses the files of its units again.
+		$isolated = IsolatedPhpstanConfig::create(
+			__DIR__ . '/parse-count.neon',
+			[],
+			null,
+			['orisai.nette.tracing.buildWorkers' => 1],
+		);
 
 		try {
 			$process = new Process(
