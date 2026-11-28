@@ -2447,7 +2447,8 @@ form again, and the empty answer of that cut was kept for the rest of the proces
 store and asked nothing again (`FirstRunDeterminismSpawnTest`).
 The bookkeeping is `Tracing\Support\OpenQuestions`, shared with the component tree's answers and the scope passes
 (2026-11-28): a question asked while another question of its cycle is open is cut too, so the questions of a cycle are
-computed with each other unknown whichever is asked first, and a scope pass records the questions it consulted, valid
+computed with each other unknown whichever is asked first (a cut form is an open, empty form with the reason `cycle`,
+`UnknownReason::CYCLE`, so a read of it says why), and a scope pass records the questions it consulted, valid
 only where they are cut as they were when it ran.
 `TracedShapeInvalidationTest` pins an edit of a traced file with the store kept and the result cache gone, with both
 kept and with both gone, and that the coordinator alone (`--debug`), forked workers and spawned workers store

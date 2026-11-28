@@ -78,6 +78,10 @@ final class UnknownReason
 	// it holds there is no complete list, and a name it lists may have been removed or replaced by code it did not read.
 	public const TRACE_BUDGET = 'trace_budget';
 
+	// The form was asked for while computing an answer it is itself part of (forms whose traces read each other): the
+	// questions of a cycle are unknown to each other, whichever is asked first, so the asker reads an open, empty form.
+	public const CYCLE = 'cycle';
+
 	public const LOST_FIELD_UNKNOWN_REASONS = [
 		self::CONTAINER_REFERENCE,
 		self::CONSTRUCTOR_BUILD,

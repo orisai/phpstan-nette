@@ -108,7 +108,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 26;
+	private const FORMAT_VERSION = 27;
 
 	private const QUESTION = "forms\0";
 
@@ -920,7 +920,7 @@ final class TracedFormShapes implements FormShapes
 	private function answer(string $key, callable $compute): ShapeAnswer
 	{
 		if ($this->questions->ask(self::QUESTION . $key)) {
-			return new ShapeAnswer(null, [], [], true);
+			return new ShapeAnswer(FormShape::empty(null)->withUnknownReason(UnknownReason::CYCLE), [], [], true);
 		}
 
 		if (isset($this->answers[$key])) {
