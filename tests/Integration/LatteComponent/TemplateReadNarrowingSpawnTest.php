@@ -47,6 +47,12 @@ final class TemplateReadNarrowingSpawnTest extends BaseTestCase
 		$with = $this->types(false);
 		$without = $this->types(true);
 		self::assertNotSame([], $with);
+		// A row read by the key getContainers() gives (int|string) is the row (the replicator row rule of 2026-11-27).
+		self::assertSame(
+			'Tests\\OriPhpstan\\Nette\\Doubles\\Forms\\Form\\FormContainer{question: string}',
+			$with['form.latte:19'],
+		);
+		self::assertSame('Nette\\Forms\\Controls\\TextInput', $with['form.latte:20']);
 		self::assertSame(array_keys($without), array_keys($with));
 
 		$differences = [];
@@ -215,6 +221,11 @@ PHP);
 {do \PHPStan\dumpType($control->getComponent('form')['questions'])}
 {do \PHPStan\dumpType($control->getComponent('form', false))}
 {do \PHPStan\dumpType($control->offsetGet('form')['send'])}
+{var $form = $control['form']}
+{foreach $form['questions']->getContainers() as $id => $row}
+{do \PHPStan\dumpType($form['questions'][$id])}
+{do \PHPStan\dumpType($form['questions'][$id]['question'])}
+{/foreach}
 
 LATTE);
 		$project->write('src/SharedChild.php', self::childSource('SharedChild'));

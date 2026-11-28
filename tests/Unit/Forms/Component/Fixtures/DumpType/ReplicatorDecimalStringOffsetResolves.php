@@ -11,10 +11,8 @@ use function PHPStan\dumpType;
  * decimal-integer string - the same on-demand row an integer offset names. `(string) $i` reaches that
  * type with no annotation at all.
  *
- * The negative cases pin that the row arm is not over-eager: a plain string, a numeric-string (which
- * covers '1.5' and so may be neither a row nor a name), and a string PHPStan proves can NOT collapse
- * to an int key all stay at the wrapped class's own IComponent answer, because none of them yields a
- * NAME to look up in the replicator's own children.
+ * Any other string offset names a row too (the replicator row rule of 2026-11-27: any valid name creates a row,
+ * an invalid one throws): a plain string, a numeric-string and a string that can not collapse to an int key.
  */
 final class ReplicatorDecimalStringOffsetResolves
 {
@@ -39,23 +37,23 @@ final class ReplicatorDecimalStringOffsetResolves
 	}
 
 	/** @param numeric-string $k */
-	public function numericStringStaysUnresolved(string $k): void
+	public function numericStringIsARow(string $k): void
 	{
 		$form = $this->form();
-		dumpType($form['rep'][$k]); // => Nette\ComponentModel\IComponent
+		dumpType($form['rep'][$k]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}
 	}
 
 	/** @param non-decimal-int-string $k */
-	public function provenNonRowStaysUnresolved(string $k): void
+	public function provenNonRowIsARow(string $k): void
 	{
 		$form = $this->form();
-		dumpType($form['rep'][$k]); // => Nette\ComponentModel\IComponent
+		dumpType($form['rep'][$k]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}
 	}
 
-	public function plainStringStaysUnresolved(string $k): void
+	public function plainStringIsARow(string $k): void
 	{
 		$form = $this->form();
-		dumpType($form['rep'][$k]); // => Nette\ComponentModel\IComponent
+		dumpType($form['rep'][$k]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}
 	}
 
 	// The trace names the replicator by the subclass the double's addDynamic() declares, so the own child is the button
