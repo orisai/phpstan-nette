@@ -987,7 +987,11 @@ class and its ancestors up to the class declaring the property, their traits inc
 positions, the property read nowhere else but by `count()`, `isset()`, `empty()`, `??` and writes (a `foreach` over it, or two
 sites passing `$this` at different positions, give none). The events nette/forms dispatches by the handler's
 parameter types (`Container::resolveHandlerArguments()` on 3.3, `Form::invokeHandlers()` and `Container::validate()`
-before) are a table. Vendor code is read like first-party code; a vendor event its code fires in another way has no
+before) are a table, and of such an event a handler's parameter receives the object only where the dispatch gives it
+to it (`EventSenders::handlerPositions()`, one decision for the forms trace and the component tree): an untyped first
+parameter or one whose declared class the object is; any other gets the values (`array $values`, an `ArrayHash`, a
+mapped class, an untyped second parameter), pinned by `HandlerSenderValues` and `HandlerSenderFormSecond33`. Vendor
+code is read like first-party code; a vendor event its code fires in another way has no
 sender, and a body model (`models/`) of the firing method that spells `Arrays::invoke($this->onFoo, $this, …)` is how a
 model declares one. Pinned against the installed packages by `EventSendersTest`, the type dispatch by running it.
 

@@ -41,6 +41,10 @@ final class ComponentDumpTypeTest extends BatchedDumpTypeTestCase
 			return InstalledVersionsGuard::unmetReason('nette/forms', '<3.2');
 		}
 
+		if ($fixture === 'HandlerSenderFormSecond33.php') {
+			return InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
+		}
+
 		if ($fixture === 'MFormEnumRuleNarrows33.php') {
 			return InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
 		}
