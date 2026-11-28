@@ -17,7 +17,7 @@
 
 - `Composer::record(?TraceRecorder)`: a recorder told of entered bodies, recursion cuts and the paths entering and
   leaving arms and loops, called only behind `if ($this->recorder !== null)`; only a dump attaches one.
-- `dumpTrace()` is an analysis-only function of the core (`Composer::ANALYSIS_ONLY_FUNCTIONS`): a trace runs nothing
+- `dumpTrace()` is declared in `config/component.neon`'s `scanFiles` (a copied `extension.neon` keeps the config includes absolute). It is an analysis-only function of the core (`Composer::ANALYSIS_ONLY_FUNCTIONS`): a trace runs nothing
   for it, found or not, so a dump changes no other answer (pinned by `TraceDumpNeutralityTest`).
 
 ## User guide: "Debugging the analysis"
