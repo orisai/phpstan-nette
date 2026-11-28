@@ -984,7 +984,7 @@ A handler receives the object it was registered on (owner's ruling of 2026-11-28
 `Component\Model\EventSenders` answers at which argument positions an event passes that object: read from the code
 firing it, every `$this->onFoo(…)` (SmartObject's magic call) and `Arrays::invoke($this->onFoo, …)` in the object's
 class and its ancestors up to the class declaring the property, their traits included, passing `$this` at the same
-positions, the property read nowhere else but by `count()`, `isset()`, `empty()` and writes (a `foreach` over it, or two
+positions, the property read nowhere else but by `count()`, `isset()`, `empty()`, `??` and writes (a `foreach` over it, or two
 sites passing `$this` at different positions, give none). The events nette/forms dispatches by the handler's
 parameter types (`Container::resolveHandlerArguments()` on 3.3, `Form::invokeHandlers()` and `Container::validate()`
 before) are a table. Vendor code is read like first-party code; a vendor event its code fires in another way has no

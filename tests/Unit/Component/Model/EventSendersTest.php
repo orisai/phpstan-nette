@@ -35,6 +35,7 @@ final class EventSendersTest extends PHPStanTestCase
 	public static function provideEvents(): iterable
 	{
 		$resolving = (new ReflectionClass(Container::class))->hasMethod('resolveHandlerArguments');
+		$session = (new ReflectionClass(Session::class))->hasProperty('onStart') ? [0] : [];
 
 		yield 'form onSuccess' => [Form::class, 'onSuccess', $resolving ? [0, 1] : [0]];
 		yield 'form onError' => [Form::class, 'onError', [0]];
@@ -58,8 +59,8 @@ final class EventSendersTest extends PHPStanTestCase
 		yield 'application onError' => [Application::class, 'onError', [0]];
 		yield 'user onLoggedIn' => [User::class, 'onLoggedIn', [0]];
 		yield 'user onLoggedOut' => [User::class, 'onLoggedOut', [0]];
-		yield 'session onStart' => [Session::class, 'onStart', [0]];
-		yield 'session onBeforeWrite' => [Session::class, 'onBeforeWrite', [0]];
+		yield 'session onStart' => [Session::class, 'onStart', $session];
+		yield 'session onBeforeWrite' => [Session::class, 'onBeforeWrite', $session];
 		yield 'template factory onCreate gives the template' => [TemplateFactory::class, 'onCreate', []];
 		yield 'no such event' => [Form::class, 'onNothing', []];
 		yield 'fired with $this' => [EventSendersProbe::class, 'onFirst', [0]];

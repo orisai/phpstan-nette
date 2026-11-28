@@ -171,6 +171,9 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, list<string>> */
 	private array $cutOf = [];
 
+	/** @var array<string, array{int, list<string>}> */
+	private array $traceCuts = [];
+
 	/** @var array<string, list<string>> */
 	private array $absentNamed = [];
 
@@ -1040,6 +1043,49 @@ final class TracedFormShapes implements FormShapes
 		}
 	}
 
+	// A trace kept for the process is one computed with no question cut beneath it; one that saw a cut (a question of a
+	// cycle its scope passes asked) holds only within the generation of the open questions it was computed in, and a
+	// frame reusing it depends on the same cuts.
+	private function stillCurrent(string $key): bool
+	{
+		if (!isset($this->traceCuts[$key])) {
+			return true;
+		}
+
+		[$generation, $cut] = $this->traceCuts[$key];
+		if ($generation !== $this->questions->generation()) {
+			return false;
+		}
+
+		$this->questions->reuse($cut);
+
+		return true;
+	}
+
+	/**
+	 * @template T
+	 * @param callable(): T $compute
+	 * @return T
+	 */
+	private function contextual(string $key, callable $compute)
+	{
+		unset($this->traceCuts[$key]);
+		$generation = $this->questions->generation();
+		$this->questions->enter("\0trace\0" . $key, false);
+		try {
+			$value = $compute();
+		} finally {
+			[$settled] = $this->questions->leave();
+		}
+
+		$cut = $this->questions->lastCut();
+		if ($cut !== [] || !$settled) {
+			$this->traceCuts[$key] = [$generation, $cut];
+		}
+
+		return $value;
+	}
+
 	// What the question's answer was computed with cut, other than itself, for the frames reusing it.
 	private function noteCut(string $question): void
 	{
@@ -1264,7 +1310,12 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function handlerSeeds(ClassReflection $reflection, string $method): array
 	{
-		return $this->seeds[$reflection->getName() . "\0" . $method] ??= $this->computeSeeds($reflection, $method);
+		$key = "\0seeds\0" . $reflection->getName() . "\0" . $method;
+		if (isset($this->seeds[$key]) && $this->stillCurrent($key)) {
+			return $this->seeds[$key];
+		}
+
+		return $this->seeds[$key] = $this->contextual($key, fn (): array => $this->computeSeeds($reflection, $method));
 	}
 
 	/**
@@ -1766,10 +1817,24 @@ final class TracedFormShapes implements FormShapes
 	{
 		$key = $class->getName() . "\0::" . $method->getName() . ($leaving ? "\0throwing" : '')
 			. ($built === null ? '' : "\0built:" . $built);
-		if (isset($this->traces[$key])) {
+		if (isset($this->traces[$key]) && $this->stillCurrent($key)) {
 			return $this->traces[$key] === false ? null : $this->traces[$key];
 		}
 
+		return $this->contextual($key, fn (): ?array => $this->traceMethodNow($class, $method, $leaving, $built, $key));
+	}
+
+	/**
+	 * @return array{FormsTraceState, FormsTraceHooks, list<string>}|null
+	 */
+	private function traceMethodNow(
+		ClassReflection $class,
+		ReflectionMethod $method,
+		bool $leaving,
+		?string $built,
+		string $key
+	): ?array
+	{
 		// A method run on an instance whose component the trace built starts with it built: its read of the component
 		// does not run the factory again.
 		$seed = $built === null ? null : $this->trace($class, [$built]);
@@ -2545,10 +2610,19 @@ final class TracedFormShapes implements FormShapes
 	private function trace(ClassReflection $class, array $segments, ?string $factory = null): ?array
 	{
 		$key = $class->getName() . "\0" . implode('-', $segments) . ($factory === null ? '' : "\0direct");
-		if (isset($this->traces[$key])) {
+		if (isset($this->traces[$key]) && $this->stillCurrent($key)) {
 			return $this->traces[$key] === false ? null : $this->traces[$key];
 		}
 
+		return $this->contextual($key, fn (): ?array => $this->traceNow($class, $segments, $factory, $key));
+	}
+
+	/**
+	 * @param list<string> $segments
+	 * @return array{FormsTraceState, FormsTraceHooks, list<string>}|null
+	 */
+	private function traceNow(ClassReflection $class, array $segments, ?string $factory, string $key): ?array
+	{
 		$hooks = $this->hooks();
 		$composer = new Composer(
 			$this->reflectionProvider,
