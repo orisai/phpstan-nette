@@ -978,6 +978,65 @@ presenter is an append to the class the tree answers for the presenter's `grid`,
 `refresh()` where it fires `onReload` ([tracing.md](tracing.md#handlers-other-classes-append),
 `Component\Tracing\Events`, which reads the tree only through `ComponentChildren`, a phpat rule pins it).
 
+### Event senders
+
+A handler receives the object it was registered on (owner's ruling of 2026-11-28, [design rulings](design-rulings.md)).
+`Component\Model\EventSenders` answers at which argument positions an event passes that object: read from the code
+firing it, every `$this->onFoo(…)` (SmartObject's magic call) and `Arrays::invoke($this->onFoo, …)` in the object's
+class and its ancestors up to the class declaring the property, their traits included, passing `$this` at the same
+positions, the property read nowhere else but by `count()`, `isset()`, `empty()` and writes (a `foreach` over it, or two
+sites passing `$this` at different positions, give none). The events nette/forms dispatches by the handler's
+parameter types (`Container::resolveHandlerArguments()` on 3.3, `Form::invokeHandlers()` and `Container::validate()`
+before) are a table. Vendor code is read like first-party code; a vendor event its code fires in another way has no
+sender, and a body model (`models/`) of the firing method that spells `Arrays::invoke($this->onFoo, $this, …)` is how a
+model declares one. Pinned against the installed packages by `EventSendersTest`, the type dispatch by running it.
+
+The inventory, read from the vendor source of the supported lines (nette/forms 3.1.15, 3.2.10, 3.3.1; nette/application
+3.1.15, 3.2.13, 3.3.1; nette/component-model 3.x, 4.0.2; nette/security, nette/http, Latte 2.11/3.0/3.1,
+kdyby/forms-replicator 2.0/3.0). nette/database and nette/mail are not dependencies and not installed; Ublaboo's
+datagrid is not in the catalog.
+
+| Event | Fired by | Arguments | Sender | Tracked |
+|---|---|---|---|---|
+| `Form::onSuccess` | `Form::fireEvents()` → `invokeHandlers()` | by parameter type: an untyped first parameter or one the form is an instance of gets the form (3.3: either of the first two), a button-typed one the button, any other the values (`getValues($type)`); 3.1/3.2: second parameter always the values | form, position 0 (3.3: 0 or 1 by type) | forms |
+| `Form::onError` | `fireEvents()`, `Arrays::invoke($this->onError, $this)` | form | 0 | forms |
+| `Form::onSubmit` | `fireEvents()`, `Arrays::invoke($this->onSubmit, $this)` | form | 0 | forms |
+| `Form::onRender` | `fireRenderEvents()`, `Arrays::invoke($this->onRender, $this)` | form | 0 | forms |
+| `Container::onValidate` | `Container::validate()`, by parameter type as `onSuccess` with the untrusted values | container (a form included) | 0 (3.3: 0 or 1 by type) | forms |
+| `SubmitButton::onClick` | `Form::fireEvents()` → `invokeHandlers(onClick, $button)`; `click()`, `Arrays::invoke($this->onClick, $this)` | button for an untyped or button-typed first parameter; the form for a form-typed one (`invokeHandlers()` only; `click()` passes the button); values otherwise | button, 0 | forms (`buttonForm`) |
+| `SubmitButton::onInvalidClick` | `fireEvents()`, `Arrays::invoke($button->onInvalidClick, $button)` | button | 0 | forms |
+| `UI\Form::onAnchor` | the presenter monitor in the constructor, `Arrays::invoke($this->onAnchor, $this)` | form | 0 | forms, component tree |
+| `UI\Component::onAnchor` | the presenter monitor in the constructor, `Arrays::invoke($this->onAnchor, $this)` | component | 0 | component tree |
+| `Presenter::onStartup` | `run()`, `Arrays::invoke($this->onStartup, $this)` | presenter | 0 | component tree |
+| `Presenter::onRender` | `run()` before the render, `Arrays::invoke($this->onRender, $this)` | presenter | 0 | component tree |
+| `Presenter::onShutdown` | `run()` at the end, `Arrays::invoke($this->onShutdown, $this, $this->response)` | presenter, the response | 0 | component tree |
+| `Application::onStartup/onShutdown/onError/onRequest/onPresenter/onResponse` | `run()`, `processRequest()` | application, then null/the exception/the request/the presenter/the response | 0 | no (inventory only) |
+| `User::onLoggedIn/onLoggedOut` | `login()`, `logout()` | user | 0 | no |
+| `Session::onStart/onBeforeWrite` | `start()`, `clean()` before the session is written | session | 0 | no |
+| `TemplateFactory::onCreate` | `createTemplate()` | the template | none | no |
+| `Schema\Processor::onNewContext` | `createContext()` | the context | none | no |
+| `Latte\Engine::onCompile` (Latte 2) | `compile()`, `foreach` calling `$cb($this)` | engine | none (not an invocation the rule reads) | no |
+| `Component::monitor($type, $attached, $detached)` | `attached`/`detached` of the ancestor chain, `$attached($found[0])` | the monitored ancestor of `$type`, not the monitoring component | none | no |
+
+kdyby/forms-replicator declares no event (its `attached()` empties `onSuccess`, `monitor()`s the form and the
+presenter); the models need no sender declaration.
+
+What uses the senders:
+
+- the forms domain: a handler's own form parameter (`FormShapes::handlerParam()`) at any position an event of the
+  object passes it at (`onRender`, `onAnchor`, a first-party form's own events), the type dispatch applied to the
+  handler's declared parameter types; and the call graph a helper is handed the form by
+  (`TracedFormShapes::handedByCall()`): a method of the class the factories register as a handler starts the trace
+  with its sender parameters bound to the objects it was appended to, after the factory, as its own reads take them
+  (a handler on a non-factory method keeps `REGISTERED_OUTSIDE_FACTORY`); its in-class callers are followed as a
+  private method's are; a method named anywhere the trace does not see an append also runs unbound;
+- the component tree's read typing (`Component\Tree\HandlerSenders`, `ComponentReadTypeResolver`): a handler's
+  parameter is read as the path of the object it was appended to (`$this`, a child read by literal names, the local a
+  `createComponent<Name>()` assigns once and returns), where every append in the class is on one path, the method is
+  private or its class final (a subclass's registrations are not read), the class names it nowhere else (no direct
+  call, no callable handed elsewhere) and the method writes the parameter nowhere. A parameter passed by reference to
+  a callee taking it by reference is not seen as written.
+
 ### Known limitations
 
 - A static call in a factory (`return Maker::make()`) is not followed for what it returns: the child is of the class

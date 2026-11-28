@@ -53,6 +53,9 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:195:6844-6883' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:53:1341-1379' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf|null',
+		// A handler's parameter read as the path of the object it was registered on.
+		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:61:1387-1401' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderOtherLeaf',
+		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:66:1568-1585' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:23:772-805' => 'Nette\\ComponentModel\\IComponent|null -> TextInput|null',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:88:2149-2165' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedLeaf|~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedOtherLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:91:2506-2524' => 'Nette\\Forms\\Form{application?: string, raw?: string} -> ~Doubles\\Forms\\Form\\ApplicationForm{application?: string, raw?: string}|~Doubles\\Forms\\Form\\RawForm{application?: string, raw?: string}',

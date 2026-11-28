@@ -229,6 +229,10 @@ services:
 			enabled: @orisai.nette.configuration::get(component.enabled)
 			children: @orisai.nette.component.children
 			narrowings: tagged(orisai.nette.component.typeNarrowing)
+			senders: OriPhpstan\Nette\Component\Tree\HandlerSenders(
+				parser: @currentPhpVersionSimpleDirectParser
+				children: @orisai.nette.component.children
+			)
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 

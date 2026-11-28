@@ -970,6 +970,22 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   consulted a cut question is kept only within one generation of the open questions, where the same ones are cut, and
   never stored.
 
+## Event handlers receive their object, 2026-11-28
+
+- **A handler receives the object it was registered on** (owner, 2026-11-28): "All the form handlers are in reality
+  private (might be protected in more complex cases) and are defined public just so we don't have to wrap them in
+  another anonymous function. […] handler attached to $form->onValidate[] will always receive that specific form as
+  first argument (same applies to containers and their onValidate). This is common pattern in Nette's callback handler
+  and while the argument says 'self', we should really treat them all as '$this'", and "Please check also other on*
+  handler from Nette that we use - they are not just in forms". So a handler's parameter at a position the event
+  passes its object at is that object, also in the helpers the handler hands it to, at the tier and openness of the
+  handler's own reads: its public visibility is no reason to take it as called with anything else. A handler
+  registered on several objects joins them; a helper also called from a path that is no handler joins that path's
+  object; a parameter written before the call holds what was written. Which position an event passes its object at
+  is read from the code firing it — `$this->onFoo(…)` and `Arrays::invoke($this->onFoo, …)` — and, for the events
+  nette/forms dispatches by the parameter types, from a table (inventory in
+  [component.md](component.md#event-senders)).
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

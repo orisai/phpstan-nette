@@ -124,16 +124,12 @@ first, a cold and a warm run on a generated application. Its items and their sta
     (`VisibleAdds`, `ReadPoint::addedBefore()`) does not apply: the add is in the row factory, another closure, on
     another receiver. The Benchmark grids read a child of the grid's filter or inline form in a grid callback; those
     forms are Ublaboo's (L1's modelling question), so the class of the visible add is not available either. Not built;
-  - **L3**, a private helper of a handler probed without the handler's form (`UserProfileFilterEmailControl.php:334`
-    ×2, `:372`, `WidgetProjectControl.php:499/506` of a consumer). The methods handed the form by a call
-    (`TracedFormShapes::handedByCall()`) trace the class's call graph from each non-private method with that method's
-    own parameters unknown; `formSuccess(Form $form)` is public (registered as `[$this, 'formSuccess']`), so the `$form`
-    it hands `importUsersToForm($form, …)` is an unknown object, and the helper's form is open. The sound recovery:
-    when the non-private method the call graph starts from is itself a handler the class's factories register
-    (`FormShapes::handlerParam()` answers it), bind its form parameter to that answer for the trace of its calls, while
-    the parameter is unwritten before the call (as the handler read itself requires); a public method may also be
-    called by other classes, so the helper's answer stays opened for names the handler's form does not hold
-    (`UNRESOLVED_ORIGIN`), as a public helper's is. Not built (a change of `handedByCall()`'s seeding in the hot file);
+  - **L3**, a private helper of a handler probed without the handler's form: done 2026-11-28 (owner's ruling "a handler
+    receives the object it was registered on"; `TracedFormShapes::handlerSeeds()`, `InferenceHandlerHelperFormRuleTest`).
+    Left: `fired()` hands every stored handler the object at position 0 whatever position the event passes it at (an
+    event fired as `$this->onPick($value, $this)` binds the handler's first parameter to the form in the builder's
+    trace); the component tree's sender path (`HandlerSenders`) needs a private method or a final class, and the
+    existence rule of the component tree does not read it (types only);
   - the cost of the first run: the tagged bodies (`@form-adds`) are entered on every call — Kdyby's `addDynamic()`
     (6.6 s of 188 s CPU single-process on the profile's generator: its constructor 6.1, `attached()` 4.3,
     `loadHttpData()` 1.8, `createDefault()` 1.2) and `addSubmit()` (2.3 s, 1,703 entries: the button constructors and

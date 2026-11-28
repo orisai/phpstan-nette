@@ -62,7 +62,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: forms read in another method, a handler or a template, and a form a method or a top-level script builds in a
   local, are answered from shapes traced on the tracing core where they are more precise than the indexed ones (a
   local as it is at the read: a name the body adds later is not there yet; the class of a component read, of a
-  handler's form parameter and of `$button->getForm()` in a button's handler too; `$form->values` read as
+  handler's form parameter and of `$button->getForm()` in a button's handler too; a handler receives the object it was
+  registered on, also in the helpers it hands it to, at any position the event passes it at — `onRender`, `onAnchor`,
+  a container's `onValidate`, a button's `onClick`, a first-party event fired as `$this->onSelect($this, …)`, and a
+  component's or presenter's handler parameter read as the path of the object it was appended to; `$form->values` read as
   `getValues()`; a modifier read by its argument, `setFormat()`, called on some paths only widens the value): a form built by a trait method, a helper, a static factory or a
   generated factory's product has its full shape, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
   removal under a dynamic name, custom button classes and names held in locals (a literal, a class constant or a
@@ -259,6 +262,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- Components: `Component\Model\EventSenders` answers at which argument positions an event passes the object it is
+  fired on, read from the firing code (`$this->onFoo(…)`, `Arrays::invoke($this->onFoo, …)`) and a table of the events
+  nette/forms dispatches by parameter types; `Component\Tree\HandlerSenders` maps a handler's parameter to a path from
+  `$this`; the forms trace starts a handler of the call graph with its sender parameters bound
+  (`TracedFormShapes::handlerSeeds()`), and a handler on several objects joins them instead of merging
 - Forms: the Latte pairing reads the traced form of a component whether it is open or closed; the trace answers an
   open form where a factory returns a value of unknown origin, reads Kdyby's `setFactory()`, a string written to a
   nullable text control back non-empty and the declared class of an object of unknown origin a write adds; a
