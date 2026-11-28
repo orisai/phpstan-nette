@@ -1355,12 +1355,12 @@ final class TracedFormShapes implements FormShapes
 						$class = $id === ValueId::ENTRY
 							? $reflection->getName()
 							: (ValueId::isAllocation($id) ? ValueId::allocatedClass($id) : null);
-						$positions = $class === null ? [] : $this->senders->positions($class, $event);
+						$native = $reflection->getNativeReflection();
+						$positions = $class === null || !$native->hasMethod($method)
+							? []
+							: $this->senders->handlerPositions($class, $event, $native->getMethod($method));
 						if ($class !== null) {
 							$read = array_merge($read, $this->senders->readFiles($class, $event));
-							if ($this->senders->dispatchesByType($class, $event)) {
-								$positions = $this->typedFor($reflection, $method, $class, $positions);
-							}
 						}
 					}
 
@@ -1381,48 +1381,6 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		return [$seeds, $complete];
-	}
-
-	// The positions among those whose parameter nette/forms gives the object by its declared type: the first one when
-	// untyped, any whose type the object is an instance of.
-
-	/**
-	 * @param list<int> $positions
-	 * @return list<int>
-	 */
-	private function typedFor(ClassReflection $owner, string $method, string $class, array $positions): array
-	{
-		$native = $owner->getNativeReflection();
-		if (!$native->hasMethod($method)) {
-			return [];
-		}
-
-		$parameters = $native->getMethod($method)->getParameters();
-		$typed = [];
-		foreach ($positions as $position) {
-			$type = isset($parameters[$position]) ? $parameters[$position]->getType() : null;
-			if (!isset($parameters[$position])) {
-				continue;
-			}
-
-			if ($type === null) {
-				if ($position === 0) {
-					$typed[] = $position;
-				}
-
-				continue;
-			}
-
-			if (
-				$type instanceof ReflectionNamedType
-				&& !$type->isBuiltin()
-				&& $this->isA($class, $type->getName())
-			) {
-				$typed[] = $position;
-			}
-		}
-
-		return $typed;
 	}
 
 	// The form of each createComponent<Name>() factory of the class holding a button whose `onClick` the method is

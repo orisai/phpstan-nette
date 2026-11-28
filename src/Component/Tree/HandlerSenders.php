@@ -170,7 +170,7 @@ final class HandlerSenders
 			}
 
 			foreach ($holders as $holder) {
-				if (!in_array($position, $this->senders->positions($holder, $event), true)) {
+				if (!in_array($position, $this->senders->handlerPositions($holder, $event, $method), true)) {
 					return null;
 				}
 			}

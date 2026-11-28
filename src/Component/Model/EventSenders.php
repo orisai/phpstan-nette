@@ -22,6 +22,8 @@ use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionClass;
+use ReflectionFunctionAbstract;
+use ReflectionNamedType;
 use Throwable;
 use function array_values;
 use function ksort;
@@ -73,6 +75,49 @@ final class EventSenders
 		}
 
 		return $this->positions[$key];
+	}
+
+	// The positions of the handler's parameters that receive the object: those the event passes it at, and of an event
+	// nette/forms dispatches by the parameter types only those Container::resolveHandlerArguments() gives it to - an
+	// untyped first parameter or one whose declared class the object is an instance of; any other gets the values.
+
+	/**
+	 * @return list<int>
+	 */
+	public function handlerPositions(string $class, string $event, ReflectionFunctionAbstract $handler): array
+	{
+		$positions = $this->positions($class, $event);
+		if (!$this->dispatchesByType($class, $event)) {
+			return $positions;
+		}
+
+		$parameters = $handler->getParameters();
+		$typed = [];
+		foreach ($positions as $position) {
+			if (!isset($parameters[$position])) {
+				continue;
+			}
+
+			$type = $parameters[$position]->getType();
+			if ($type === null) {
+				if ($position === 0) {
+					$typed[] = $position;
+				}
+
+				continue;
+			}
+
+			if (
+				$type instanceof ReflectionNamedType
+				&& !$type->isBuiltin()
+				&& $this->reflectionProvider->hasClass($class)
+				&& $this->reflectionProvider->getClass($class)->is($type->getName())
+			) {
+				$typed[] = $position;
+			}
+		}
+
+		return $typed;
 	}
 
 	// Whether nette/forms gives the object to a parameter by its declared type (resolveHandlerArguments()): an untyped
