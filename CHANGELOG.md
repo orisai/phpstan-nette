@@ -232,6 +232,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   stands in for the body it replaces (a model of your method is your code, the replaced body no longer counts) and
   states what is uncertain with `maybe()`, `anyName()` and `unread()` of `OriPhpstan\Nette\Tracing\Model`; an add
   method tagged `@form-adds` or `@form-replicator` (or returning a tagged replicator class) is read as its tag says
+- Tracing: what an `include` reaches of the including scope comes from services tagged
+  `orisai.nette.tracing.includeResolver` (`OriPhpstan\Nette\Tracing\Includes\IncludeResolver`): an include whose
+  answer names neither a local nor `$this` leaves the forms, component trees and templates they hold closed; without
+  an answer it opens them, as before
 
 ### Internal
 

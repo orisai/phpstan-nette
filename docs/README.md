@@ -36,6 +36,7 @@ PHPStan understands Nette DI containers, Nette Forms, Latte templates and how th
 	- [Latte discovery formulas](#latte-discovery-formulas)
 	- [Bridges extension points](#bridges-extension-points)
 	- [Modelling vendor and custom extensions](#modelling-vendor-and-custom-extensions)
+	- [What an include reaches](#what-an-include-reaches)
 	- [Rules with fixes](#rules-with-fixes)
 - [Features](#features)
 	- [DI features](#di-features)
@@ -1427,6 +1428,24 @@ final class DataGridModel
 
 }
 ```
+
+### What an include reaches
+
+An `include` or `require` runs the included file in the including scope, so the analysis does not know what it does
+to the locals: after it, every form, component tree and template a local or `$this` holds is open, and a wrong name
+read there is only "may not exist". A package that knows the included files — phpstan-spaghetti for legacy scripts —
+tells the analysis what each include may reach through `OriPhpstan\Nette\Tracing\Includes\IncludeResolver`, a service
+tagged `orisai.nette.tracing.includeResolver`:
+
+- `resolve(IncludeSite $site): ?IncludeAnswer` – for the include at `$site` (its file, line, byte offset, kind and
+  whether it is in the file's top-level code), the files it may run and the locals they may read or write
+  (`IncludeAnswer::of($targets, $variables, $dependencies)`, `this` naming `$this`, null for "any"); null leaves the
+  site to the next resolver, and with no answer the include reaches everything, as without a resolver;
+- `fingerprint(): string` – what the answers depend on besides the files they name, constant for a run.
+
+After an include whose answer names neither `$form` nor `$this`, `$form` keeps its shape: a name it lacks is reported
+as not existing. A resolver is trusted: a variable it leaves out that the included code does touch gives wrong
+findings. Changing, adding or removing a resolver re-analyses the project.
 
 ### Rules with fixes
 

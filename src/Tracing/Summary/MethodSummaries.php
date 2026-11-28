@@ -2,6 +2,9 @@
 
 namespace OriPhpstan\Nette\Tracing\Summary;
 
+use OriPhpstan\Nette\Tracing\Includes\IncludeAnswer;
+use OriPhpstan\Nette\Tracing\Includes\IncludeResolvers;
+use OriPhpstan\Nette\Tracing\Includes\IncludeSite;
 use OriPhpstan\Nette\Tracing\Model\BodyModelRegistry;
 use OriPhpstan\Nette\Tracing\Parse\RetainingParser;
 use PhpParser\Node;
@@ -91,6 +94,8 @@ final class MethodSummaries
 	/** @var array<string, array{string, ClassMethod}|null> */
 	private array $modelOf = [];
 
+	private IncludeResolvers $includes;
+
 	/**
 	 * @param list<string> $analysedPaths
 	 */
@@ -98,11 +103,13 @@ final class MethodSummaries
 		Parser $parser,
 		?Parser $foreignParser = null,
 		array $analysedPaths = [],
-		?BodyModelRegistry $models = null
+		?BodyModelRegistry $models = null,
+		?IncludeResolvers $includes = null
 	)
 	{
 		$this->parser = $parser;
 		$this->models = $models;
+		$this->includes = $includes ?? new IncludeResolvers();
 		$this->foreignParser = $foreignParser ?? $parser;
 		foreach ($analysedPaths as $path) {
 			$real = realpath($path);
@@ -181,6 +188,12 @@ final class MethodSummaries
 			['params' => $params, 'stmts' => $body, 'byRef' => $hook->byRef],
 			$hook->getAttributes(),
 		);
+	}
+
+	// What an include site may reach of the including scope (IncludeResolver).
+	public function includeAnswer(IncludeSite $site): IncludeAnswer
+	{
+		return $this->includes->answer($site);
 	}
 
 	// The model replacing the body of the method (BodyModels): the file and the model's method, null where the trace

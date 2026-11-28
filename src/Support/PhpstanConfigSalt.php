@@ -81,13 +81,18 @@ final class PhpstanConfigSalt
 	/** @var list<string> */
 	private array $saltFiles;
 
+	/** @var list<string> */
+	private array $saltDigests;
+
 	/**
 	 * @param list<string> $saltFiles files outside the configuration types depend on (the models of traced bodies)
+	 * @param list<string> $saltDigests digests of other inputs outside the configuration (the include resolvers)
 	 */
-	public function __construct(Container $container, array $saltFiles = [])
+	public function __construct(Container $container, array $saltFiles = [], array $saltDigests = [])
 	{
 		$this->container = $container;
 		$this->saltFiles = $saltFiles;
+		$this->saltDigests = $saltDigests;
 	}
 
 	public function get(): string
@@ -140,6 +145,7 @@ final class PhpstanConfigSalt
 			'files' => $files,
 			'extensionFiles' => $this->extensionFiles(),
 			'saltFiles' => self::hashed($this->saltFiles),
+			'saltDigests' => $this->saltDigests,
 		];
 	}
 

@@ -80,6 +80,8 @@ final class StatementMentions
 
 	private bool $allLocals = false;
 
+	private bool $includes = false;
+
 	/** @var array<int, true> */
 	private array $conditional = [];
 
@@ -92,7 +94,9 @@ final class StatementMentions
 	public static function of(Stmt $stmt): self
 	{
 		$read = new self();
-		$read->allLocals = ScopeAccess::of($stmt) !== 0;
+		$access = ScopeAccess::of($stmt);
+		$read->allLocals = ($access & (ScopeAccess::LOCALS | ScopeAccess::THIS)) !== 0;
+		$read->includes = ($access & ScopeAccess::INCLUDE) !== 0;
 		if ($stmt instanceof Expression) {
 			$read->walk($stmt->expr, false, false);
 		} elseif ($stmt instanceof Return_) {
@@ -176,10 +180,16 @@ final class StatementMentions
 		return $this->poisoned;
 	}
 
-	// The statement may read or write any local: a variable variable, extract(), compact(), an include.
+	// The statement may read or write any local: a variable variable, extract(), compact(), eval().
 	public function reachesAllLocals(): bool
 	{
 		return $this->allLocals;
+	}
+
+	// The statement includes a file, which reaches the locals its IncludeReach names.
+	public function includes(): bool
+	{
+		return $this->includes;
 	}
 
 	// An assignment the statement may skip: in a short-circuited operand, a ternary or match arm.
@@ -280,7 +290,12 @@ final class StatementMentions
 
 		if ($node instanceof Include_ || $node instanceof Expr\Eval_) {
 			$this->calls = true;
-			$this->allLocals = true;
+			if ($node instanceof Include_) {
+				$this->includes = true;
+			} else {
+				$this->allLocals = true;
+			}
+
 			$this->walk($node->expr, true, $conditional);
 
 			return;

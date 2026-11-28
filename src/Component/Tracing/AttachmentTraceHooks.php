@@ -20,7 +20,10 @@ use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
 use OriPhpstan\Nette\Tracing\Compose\ValueId;
 use OriPhpstan\Nette\Tracing\Compose\Values;
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Includes\IncludeAnswer;
+use OriPhpstan\Nette\Tracing\Includes\IncludeReach;
 use OriPhpstan\Nette\Tracing\Ir\Leaf;
+use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -96,6 +99,11 @@ final class AttachmentTraceHooks implements TraceHooks
 
 	private VendorBoundary $boundary;
 
+	private MethodSummaries $summaries;
+
+	/** @var array<int, IncludeReach> */
+	private array $includeReaches = [];
+
 	private string $entryFile;
 
 	private int $entryPosition;
@@ -123,6 +131,7 @@ final class AttachmentTraceHooks implements TraceHooks
 		NetteModel $nette,
 		CallResolver $calls,
 		VendorBoundary $boundary,
+		MethodSummaries $summaries,
 		string $entryFile,
 		int $entryPosition,
 		array $callStatements
@@ -132,6 +141,7 @@ final class AttachmentTraceHooks implements TraceHooks
 		$this->nette = $nette;
 		$this->calls = $calls;
 		$this->boundary = $boundary;
+		$this->summaries = $summaries;
 		$this->entryFile = $entryFile;
 		$this->entryPosition = $entryPosition;
 		$this->callStatements = $callStatements;
@@ -172,6 +182,17 @@ final class AttachmentTraceHooks implements TraceHooks
 
 		if ($mentions->reachesAllLocals()) {
 			$domain = $domain->withPoisoned($activation, null);
+		} elseif ($mentions->includes()) {
+			$reach = $this->includeReaches[spl_object_id($stmt)] ??= IncludeReach::of($stmt, $frame, $this->summaries);
+			if ($reach->reachesEverything()) {
+				$domain = $domain->withPoisoned($activation, null);
+			} else {
+				foreach ($reach->getVariables() as $name) {
+					if ($name !== IncludeAnswer::THIS) {
+						$domain = $domain->withPoisoned($activation, $name);
+					}
+				}
+			}
 		}
 
 		foreach ($mentions->getStores() as [$kind, $target, $value]) {

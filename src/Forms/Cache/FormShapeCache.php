@@ -66,7 +66,8 @@ final class FormShapeCache
 		array $analysedPaths = [],
 		array $tracedFirstPartyPaths = [],
 		array $earlyTerminatingMethodCalls = [],
-		string $bodyModels = ''
+		string $bodyModels = '',
+		string $includeResolvers = ''
 	)
 	{
 		// The wiring supplies recorder + shapeDependencies; codeVersion defaults to the real
@@ -83,7 +84,8 @@ final class FormShapeCache
 			. '-t' . substr(sha1(
 				FormsCodeVersion::pathsDigest($tracedFirstPartyPaths) . serialize($earlyTerminatingMethodCalls),
 			), 0, 16)
-			. ($bodyModels === '' ? '' : '-m' . substr($bodyModels, 0, 16));
+			. ($bodyModels === '' ? '' : '-m' . substr($bodyModels, 0, 16))
+			. ($includeResolvers === '' ? '' : '-i' . substr($includeResolvers, 0, 16));
 		$this->versionedDirectory = $baseDirectory . '/v' . $this->codeVersion;
 		$this->catalogIdentity = $catalogIdentity;
 		$this->rememberCache = new BoundedMap(self::REMEMBER_CACHE_LIMIT);

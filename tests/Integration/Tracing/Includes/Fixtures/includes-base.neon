@@ -1,0 +1,15 @@
+includes:
+	- ../../../../Unit/Forms/Component/component-real.neon
+
+parameters:
+	fileExtensions: [php, latte]
+	orisai:
+		nette:
+			latte:
+				enabled: true
+	ignoreErrors:
+		- identifier: shipmonk.deadMethod
+	paths!:
+		- Scripts
+		- Classes
+

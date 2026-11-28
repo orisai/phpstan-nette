@@ -3,8 +3,8 @@ Maintainer documentation; the user-facing guide is ../README.md.
 # Path tracing
 
 `src/Tracing/` reads what first-party PHP code does to an object across methods and files, in the order it runs. The
-core (`Ir`, `Summary`, `Dispatch`, `Compose`, `Parse`, `VendorBoundary`) knows control flow, calls and the identity
-of objects, nothing of a framework: it offers extension points ([Extending the tracer](#extending-the-tracer)), and
+core (`Ir`, `Summary`, `Dispatch`, `Compose`, `Parse`, `Model`, `Includes`, `VendorBoundary`) knows control flow,
+calls and the identity of objects, nothing of a framework: it offers extension points ([Extending the tracer](#extending-the-tracer)), and
 framework support lives outside and implements them. `src/NetteTracing/` adds the nette/application lifecycle and the
 vendor calls it models, and a domain (the Latte render contexts, `src/Latte/Bridge/Tracing/`) says which statements
 are effects on its objects.
@@ -349,10 +349,65 @@ container or a field as a child identity of its form the same way.
 ## Scope access
 
 A statement reaching the locals of its body by other means than their names (`ScopeAccess`) — a variable variable
-(`$$name`), `extract()`, `compact()`, `get_defined_vars()`, `parse_str()`, an `include`/`require` or `eval()`, the last
-two reaching `$this` too — is handed what every local holds, and what an array literal it passes to such a function
-holds: the hooks' `exposed()` lets it out of sight (the Latte domain opens it, by `include` for an included file or
-evaluated code, as stored otherwise; the attachment domain as escaped). A local it may replace keeps what it held.
+(`$$name`), `extract()`, `compact()`, `get_defined_vars()`, `parse_str()` or `eval()`, the last reaching `$this` too —
+is handed what every local holds, and what an array literal it passes to such a function holds: the hooks' `exposed()`
+lets it out of sight (the Latte domain opens it, by `include` for an included file or evaluated code, as stored
+otherwise; the attachment domain as escaped). An `include`/`require` is handed what its answer names
+([below](#includes)), every local and `$this` without one. A local it may replace keeps what it held; the attachment
+domain takes it as possibly replaced (poisoned), each one the include's answer names.
+
+## Includes
+
+An outside party tells the trace what an include site may reach of the including scope
+(`Tracing\Includes\IncludeResolver`, services tagged `orisai.nette.tracing.includeResolver`, asked in order through
+`IncludeResolvers`, service `orisai.nette.tracing.includeResolvers`, the first answer deciding; `MethodSummaries::
+includeAnswer()` is the seam, as `modelOf()` is for models). The contract, all framework-neutral:
+
+```php
+interface IncludeResolver
+{
+	public function resolve(IncludeSite $site): ?IncludeAnswer; // null: no answer here
+	public function fingerprint(): string; // the answers' inputs besides their files, constant for a run
+}
+
+// file, line, byte offset of the include expression (getStartFilePos()), Include_::TYPE_*, top-level code or not
+new IncludeSite(string $file, int $line, int $position, int $type, bool $topLevel);
+
+// targets: the files it may run (null unknown, [] none); variables: the locals the targets may read or write,
+// transitively over what they include into the same scope, 'this' for $this (null: any); dependencies: the files the
+// answer depends on, the targets added
+IncludeAnswer::of(?array $targets, ?array $variables, array $dependencies = []);
+IncludeAnswer::unknown();
+```
+
+What the trace does with an answer (`IncludeReach`, the union over the includes of one statement, computed once per
+statement and trace):
+
+- variables null, or no resolver answering: today's exposure, every local and `$this`;
+- a list: only the locals named there are handed to `exposed()` (and with them whatever they reach: the hooks open
+  what is reachable from a handed value), `$this` only where `this` is named; a local not named keeps its value and
+  stays closed. An include in a method shares the method's `$this` with the included file, as PHP does, so a
+  resolver names `this` where a target mentions `$this` (or `self::`/`static::`/`parent::` calling an instance method,
+  or a closure binding `$this`);
+- the dependencies join the trace's read files (`getReadFiles()`), so every stored answer of every domain records
+  them with their content hashes and is recomputed when one changes, and a reader in another file depends on them
+  as on any traced body. A dependency PHPStan does not analyse (a `.html` target, a file outside the paths) is not
+  seen by PHPStan's result cache: the resolver's `fingerprint()` must cover its content. The registry's digest
+  (class and fingerprint of every resolver) salts the stores (`PhpstanConfigSalt`'s `saltDigests`, `FormShapeCache`'s
+  code version) and the result cache (`IncludeResolversMetaExtension`); a warm run asks no resolver, it reads
+  persisted answers.
+
+The exposure is in the core, so every domain follows it: the forms trace (a local form, a `createComponent<Name>()`
+form), the component tree (`$this` exposed in a constructor opens the tree), the Latte domain (`$this` reaches the
+renderer's own template) and the component attachment domain (its poisoning of locals). Pinned by
+`IncludeResolverSpawnTest` with a fixture resolver (targets named by a comment on the include's line, variables those
+the targets spell), one fixture per domain, and `IncludeAnswerInvalidationSpawnTest` (an edit of a target changing
+the answer reaches the warm run as the cold one, a target PHPStan analyses and one it does not).
+
+Not built yet (phpstan-spaghetti's design, `docs/internals/forms-bridge.md` there, step 2): running the targets'
+code in the including frame, which needs the targets only and so no change of this contract; the answer of an
+included file's own reads from the traces of its includers would come through a separate contract (the bodies
+running a file), not through this one.
 
 A clone (`clone $holder`, `clone($holder, [...])` with properties in PHP 8.5) of an object whose fields the trace keeps
 is followed as that object, as a clone shares what its fields hold; properties a clone with is given are stored into

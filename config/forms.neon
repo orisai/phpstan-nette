@@ -70,6 +70,7 @@ services:
 			tracedFirstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			bodyModels: @orisai.nette.tracing.bodyModels::digest()
+			includeResolvers: @orisai.nette.tracing.includeResolvers::digest()
 
 	-
 		class: OriPhpstan\Nette\Forms\Cache\FormsValueExtension

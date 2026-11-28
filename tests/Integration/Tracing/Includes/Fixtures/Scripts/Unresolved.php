@@ -1,0 +1,10 @@
+<?php declare(strict_types = 1);
+
+use Nette\Forms\Form;
+use function PHPStan\dumpType;
+
+$form = new Form();
+$form->addText('email');
+include __DIR__ . '/../parts/banner.html';
+dumpType($form->getValues('array'));
+dumpType($form['nope']);
