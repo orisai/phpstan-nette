@@ -9,6 +9,8 @@ parameters:
 		- ../src/Component/Testing/dumpComponentAdds.php
 		# The words of a model file (BodyModels), for PHPStan reading one.
 		- ../src/Tracing/Model/functions.php
+		# dumpTrace() of the tracing core (src/Tracing/Debug).
+		- ../src/Tracing/Testing/dumpTrace.php
 
 services:
 	# Tags expressions that are compared to null with === or !==, so rules can fold
@@ -315,3 +317,9 @@ services:
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
 			- phpstan.rules.rule
+
+	-
+		class: OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceLabeller
+		tags:
+			- orisai.nette.tracing.traceLabeller
+		autowired: false
