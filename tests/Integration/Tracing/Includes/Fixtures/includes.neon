@@ -1,0 +1,10 @@
+includes:
+	- includes-base.neon
+
+services:
+	-
+		class: Tests\OriPhpstan\Nette\Integration\Tracing\Includes\FixtureIncludeResolver
+		arguments:
+			directory: %currentWorkingDirectory%/tests/Integration/Tracing/Includes/Fixtures/parts
+		tags:
+			- orisai.nette.tracing.includeResolver

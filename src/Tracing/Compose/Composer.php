@@ -3,6 +3,8 @@
 namespace OriPhpstan\Nette\Tracing\Compose;
 
 use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
+use OriPhpstan\Nette\Tracing\Includes\IncludeAnswer;
+use OriPhpstan\Nette\Tracing\Includes\IncludeReach;
 use OriPhpstan\Nette\Tracing\Ir\Branch;
 use OriPhpstan\Nette\Tracing\Ir\CallSite;
 use OriPhpstan\Nette\Tracing\Ir\Jump;
@@ -184,6 +186,9 @@ final class Composer
 
 	/** @var array<int, int> */
 	private array $scopeAccess = [];
+
+	/** @var array<int, IncludeReach> */
+	private array $includeReaches = [];
 
 	/** @var array<string, MagicCall> */
 	private array $magicAccesses = [];
@@ -1582,17 +1587,20 @@ final class Composer
 	}
 
 	// A statement reaching the scope is handed what every local holds, what the arrays it passes to a scope function
-	// hold, and `$this` when it is an included file or evaluated code.
+	// hold, and `$this` when it is evaluated code; an included file is handed what its resolver's answer names, every
+	// local and `$this` where the answer is unknown.
 	private function exposedScope(Stmt $stmt, int $access, Frame $frame, PathState $state): PathState
 	{
+		$every = ($access & ScopeAccess::LOCALS) !== 0;
+		$reach = ($access & ScopeAccess::INCLUDE) !== 0 ? $this->includeReach($stmt, $frame) : null;
 		$ids = [];
 		foreach ($state->locals($frame->activation()) as $name => $held) {
-			if (strncmp($name, "\0", 1) !== 0) {
+			if (strncmp($name, "\0", 1) !== 0 && ($every || ($reach !== null && $reach->reaches($name)))) {
 				$ids += $held;
 			}
 		}
 
-		if (($access & ScopeAccess::THIS) !== 0) {
+		if (($access & ScopeAccess::THIS) !== 0 || ($reach !== null && $reach->reaches(IncludeAnswer::THIS))) {
 			$ids += Values::thisOf($frame, $state);
 		}
 
@@ -1614,6 +1622,22 @@ final class Composer
 		}
 
 		return $ids === [] ? $state : $this->hooks->exposed($ids, $stmt, $frame, $state);
+	}
+
+	// What the includes of the statement reach, whose dependencies the trace reads.
+	private function includeReach(Stmt $stmt, Frame $frame): IncludeReach
+	{
+		$id = spl_object_id($stmt);
+		if (isset($this->includeReaches[$id])) {
+			return $this->includeReaches[$id];
+		}
+
+		$reach = IncludeReach::of($stmt, $frame, $this->summaries);
+		foreach ($reach->getDependencies() as $file) {
+			$this->readFiles[$file] = true;
+		}
+
+		return $this->includeReaches[$id] = $reach;
 	}
 
 	// The objects a value holds, an array literal's items included.

@@ -14,15 +14,17 @@ use function is_string;
 use function strtolower;
 
 // A statement reaching the locals of its body by other means than their names: a variable variable, a function reading
-// or writing the scope (`extract()`, `compact()`, `get_defined_vars()`), a file included or code evaluated in it, which
-// also reaches `$this`. What any local holds is handed to it; a local it may replace keeps what it held, which the
-// statement was handed.
+// or writing the scope (`extract()`, `compact()`, `get_defined_vars()`), code evaluated in it, which also reaches
+// `$this`, and a file included in it, which reaches what its IncludeResolver answer says. What it reaches is handed to
+// it; a local it may replace keeps what it held, which the statement was handed.
 final class ScopeAccess
 {
 
 	public const LOCALS = 1;
 
 	public const THIS = 2;
+
+	public const INCLUDE = 4;
 
 	public const FUNCTIONS = ['extract', 'compact', 'get_defined_vars', 'parse_str'];
 
@@ -36,7 +38,9 @@ final class ScopeAccess
 		foreach (BodyNodes::find([$stmt], static fn (Node $node): bool => true, true) as $node) {
 			if ($node instanceof Variable && !is_string($node->name)) {
 				$access |= self::LOCALS;
-			} elseif ($node instanceof Include_ || $node instanceof Eval_) {
+			} elseif ($node instanceof Include_) {
+				$access |= self::INCLUDE;
+			} elseif ($node instanceof Eval_) {
 				$access |= self::LOCALS | self::THIS;
 			} elseif (
 				$node instanceof FuncCall
@@ -48,6 +52,21 @@ final class ScopeAccess
 		}
 
 		return $access;
+	}
+
+	/**
+	 * @return list<Include_>
+	 */
+	public static function includes(Stmt $stmt): array
+	{
+		$includes = [];
+		foreach (BodyNodes::find([$stmt], static fn (Node $node): bool => $node instanceof Include_, true) as $node) {
+			if ($node instanceof Include_) {
+				$includes[] = $node;
+			}
+		}
+
+		return $includes;
 	}
 
 }

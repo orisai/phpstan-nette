@@ -734,6 +734,20 @@ every top-level statement must carry a source position (a rewritten body's are s
 statement list is believed only when the source between the method's own braces really is empty. A body it cannot
 vouch for is left unfollowed, i.e. the shape opens exactly as before.
 
+### An include
+
+An `include`/`require` exposes the locals its `IncludeResolver` answer names, every local and `$this` without an
+answer ([tracing.md](tracing.md#includes)); a form no named local reaches stays closed after it, so a name it lacks is
+a certain `noSuchComponent` and `getValues()` stays closed:
+
+```php
+$form = new Form();
+$form->addText('email');
+include __DIR__ . '/banner.html'; // a resolver answers: no variables
+$form->getValues('array'); // => array{email: string}
+$form['nope']; // Form component 'nope' does not exist.
+```
+
 ## Callback invocation timing
 
 A closure handed to a call, capturing the form and mutating it, raises a question the shape cannot dodge: has it run by

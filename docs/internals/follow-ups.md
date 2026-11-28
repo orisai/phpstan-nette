@@ -307,6 +307,11 @@ Next, in order:
 
 ## Tracing
 
+- **Includes, step 2** ([tracing.md](tracing.md#includes), phpstan-spaghetti's `docs/internals/forms-bridge.md`):
+  the trace runs a resolved target's top level in the including frame (`Frame::including()`, `_once` path flags, the
+  observer's `left()`), and an included file's reads take the join of the traces of its includers through a contract
+  naming the bodies that run a file; both wait for the owner's answers to the design's open questions. The exposure
+  of step 1 stays the fallback where a target is not run.
 - **Handlers other classes append** (A1, shipped over-approximated, [tracing.md](tracing.md#handlers-other-classes-append)):
   - every append runs at every fire, a never-called appending method included; a call index (below) would keep only
     the appends of methods that run, and of the instance that fires;

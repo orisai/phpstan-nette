@@ -50,6 +50,7 @@ parameters:
 			- ../tests/Integration/Component/Tree/Fixtures
 			- ../tests/Integration/Forms/Parity/Fixtures
 			- ../tests/Integration/Forms/Tracing/Fixtures
+			- ../tests/Integration/Tracing/Includes/Fixtures
 			- ../tests/Integration/Forms/Tracing/Vendor
 			- ../tests/Integration/Forms/Vocabulary/Fixtures
 			- ../tests/Integration/Latte/Locator
@@ -278,6 +279,13 @@ parameters:
 			identifier: shipmonk.deadMethod
 			path: ../src/Latte/Locator/LocatorCall.php
 			reportUnmatched: false
+
+		# An include site and its answer are read by the resolvers of other packages.
+		-
+			identifier: shipmonk.deadMethod
+			paths:
+				- ../src/Tracing/Includes/IncludeSite.php
+				- ../src/Tracing/Includes/IncludeAnswer.php
 
 		# The salt of the stores takes the models' files from the DI configuration (extension.neon).
 		-

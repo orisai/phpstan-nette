@@ -166,6 +166,7 @@ final class AttachmentTracer
 			$this->nette,
 			$this->calls,
 			$this->boundary,
+			$this->summaries,
 			$entryFile,
 			$node->getStartFilePos(),
 			self::statementsOfCalls(

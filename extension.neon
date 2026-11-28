@@ -56,6 +56,23 @@ services:
 			foreignParser: @php8Parser
 			analysedPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			models: @orisai.nette.tracing.bodyModels
+			includes: @orisai.nette.tracing.includeResolvers
+		autowired: false
+
+	# What each include site may reach of the including scope, from every service tagged
+	# orisai.nette.tracing.includeResolver; none answering keeps the whole scope reached (docs/internals/tracing.md#includes).
+	orisai.nette.tracing.includeResolvers:
+		class: OriPhpstan\Nette\Tracing\Includes\IncludeResolvers
+		arguments:
+			resolvers: tagged(orisai.nette.tracing.includeResolver)
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Tracing\Includes\IncludeResolversMetaExtension
+		arguments:
+			resolvers: @orisai.nette.tracing.includeResolvers
+		tags:
+			- phpstan.resultCacheMetaExtension
 		autowired: false
 
 	# The models replacing the trace of method bodies, from every service tagged orisai.nette.tracing.bodyModels
@@ -95,6 +112,8 @@ services:
 		class: OriPhpstan\Nette\Support\PhpstanConfigSalt
 		arguments:
 			saltFiles: @orisai.nette.tracing.bodyModels::files()
+			saltDigests:
+				- @orisai.nette.tracing.includeResolvers::digest()
 		autowired: false
 
 	# The content hash of each file a kept answer depends on, read once per run (FileHashes).
