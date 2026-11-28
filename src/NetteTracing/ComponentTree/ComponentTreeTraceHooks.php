@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\ArrayLocals;
 use OriPhpstan\Nette\Tracing\Compose\ExpressionTypes;
+use OriPhpstan\Nette\Tracing\Compose\Flow;
 use OriPhpstan\Nette\Tracing\Compose\Frame;
 use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
 use OriPhpstan\Nette\Tracing\Compose\PathState;
@@ -61,6 +62,8 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	private NetteModel $nette;
 
+	private ?VendorBoundary $boundary;
+
 	private ComponentTreeModel $tree;
 
 	private ReflectionProvider $reflectionProvider;
@@ -99,6 +102,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		$this->reflectionProvider = $reflectionProvider;
 		$this->tree = $tree ?? new ComponentTreeModel($reflectionProvider);
 		$this->declared = new DeclaredClasses($reflectionProvider, $memo, $types, $boundary);
+		$this->boundary = $boundary;
 		$this->factories = $factories;
 	}
 
@@ -259,6 +263,13 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	{
 		if ($this->generated($target) !== null) {
 			return null;
+		}
+
+		$ancestor = $this->boundary !== null && $this->boundary->isFirstParty($frame->getStandingFile())
+			? $this->tree->ancestorCall($target, $call, $frame, $state, $this)
+			: null;
+		if ($ancestor !== null) {
+			return [Flow::NEXT, $ancestor];
 		}
 
 		if (
