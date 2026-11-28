@@ -6,9 +6,11 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use PhpParser\Node\Expr;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\VerbosityLevel;
 use function array_key_exists;
 use function array_keys;
 use function array_values;
+use function count;
 use function in_array;
 use function spl_object_id;
 
@@ -20,6 +22,10 @@ use function spl_object_id;
  */
 final class FieldRecord
 {
+
+	// The most distinct values a record keeps written; one more and it is written with something the analysis does not
+	// know, as by an argument it cannot read.
+	public const MAX_WRITTEN = 8;
 
 	/** @var array<string, true> */
 	private array $factories = [];
@@ -36,7 +42,7 @@ final class FieldRecord
 	/** @var Certainty::*|null */
 	private ?string $omitted = null;
 
-	/** @var list<Type> */
+	/** @var array<string, Type> */
 	private array $written = [];
 
 	private bool $writtenUnknown = false;
@@ -185,14 +191,28 @@ final class FieldRecord
 
 	public function withWritten(?Type $type): self
 	{
+		if ($this->writtenUnknown) {
+			return $this;
+		}
+
 		$copy = clone $this;
 		if ($type === null) {
 			$copy->writtenUnknown = true;
+			$copy->written = [];
 		} else {
-			$copy->written[] = $type;
+			$copy->written[$type->describe(VerbosityLevel::cache())] = $type;
+			$copy->boundWritten();
 		}
 
 		return $copy;
+	}
+
+	/**
+	 * @return list<Type>
+	 */
+	public function getWritten(): array
+	{
+		return array_values($this->written);
 	}
 
 	public function isWrittenUnknown(): bool
@@ -499,8 +519,9 @@ final class FieldRecord
 		$joined->omitted = $this->omitted === null && $other->omitted === null
 			? null
 			: self::join($this->omitted ?? Certainty::NEVER, $other->omitted ?? Certainty::NEVER);
-		$joined->written = [...$this->written, ...$other->written];
 		$joined->writtenUnknown = $this->writtenUnknown || $other->writtenUnknown;
+		$joined->written = $joined->writtenUnknown ? [] : $this->written + $other->written;
+		$joined->boundWritten();
 		$joined->items = $this->items + $other->items;
 		$joined->itemsUnknown = $this->itemsUnknown || $other->itemsUnknown;
 		$joined->unchecked = self::join($this->unchecked, $other->unchecked);
@@ -557,7 +578,15 @@ final class FieldRecord
 
 	public function writtenType(): ?Type
 	{
-		return $this->written === [] ? null : TypeCombinator::union(...$this->written);
+		return $this->written === [] ? null : TypeCombinator::union(...array_values($this->written));
+	}
+
+	private function boundWritten(): void
+	{
+		if (count($this->written) > self::MAX_WRITTEN) {
+			$this->writtenUnknown = true;
+			$this->written = [];
+		}
 	}
 
 	/**

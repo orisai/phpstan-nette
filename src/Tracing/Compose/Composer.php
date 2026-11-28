@@ -83,6 +83,10 @@ final class Composer
 
 	public const MAX_VENDOR_ENTRIES = 512;
 
+	// The bodies one trace enters, closures included: past it the trace is spent, every further call is opaque and the
+	// hooks hear why (BudgetListener), so no runaway grows until the process dies.
+	public const MAX_BODY_ENTRIES = 4_096;
+
 	private const REFLECTION_WRITES = [
 		'setvalue',
 		'setstaticpropertyvalue',
@@ -137,6 +141,10 @@ final class Composer
 	private int $vendorEntries = 0;
 
 	private int $bodiesEntered = 0;
+
+	private int $bodyEntries = 0;
+
+	private ?string $spent = null;
 
 	/** @var array<string, true> */
 	private array $entered = [];
@@ -2427,6 +2435,7 @@ final class Composer
 		$this->stack[] = $key;
 		$this->vendorStack[] = $vendor;
 		$this->bodiesEntered += count($states);
+		$this->bodyEntries++;
 		$activation = $frame->activation();
 		$this->live[$activation] = ($this->live[$activation] ?? 0) + 1;
 		if ($vendor) {
@@ -2447,7 +2456,7 @@ final class Composer
 
 	private function withinBudget(bool $vendor): bool
 	{
-		if (count($this->stack) >= self::MAX_DEPTH) {
+		if (count($this->stack) >= self::MAX_DEPTH || !$this->withinEntries()) {
 			return false;
 		}
 
@@ -2461,6 +2470,28 @@ final class Composer
 		}
 
 		return $depth < self::MAX_VENDOR_DEPTH && $this->vendorEntries < self::MAX_VENDOR_ENTRIES;
+	}
+
+	private function withinEntries(): bool
+	{
+		if ($this->bodyEntries < self::MAX_BODY_ENTRIES) {
+			return true;
+		}
+
+		if ($this->spent === null) {
+			$this->spent = sprintf('the trace entered %d bodies', self::MAX_BODY_ENTRIES);
+			if ($this->hooks instanceof BudgetListener) {
+				$this->hooks->budgetSpent($this->spent);
+			}
+		}
+
+		return false;
+	}
+
+	// Why the trace stopped following calls before its end, null while it follows them.
+	public function getSpent(): ?string
+	{
+		return $this->spent;
 	}
 
 	// What the entered body cannot see of its arguments may have changed when it returns.

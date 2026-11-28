@@ -106,7 +106,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 22;
+	private const FORMAT_VERSION = 23;
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -169,6 +169,8 @@ final class TracedFormShapes implements FormShapes
 
 	private int $bodiesTraced = 0;
 
+	private int $spentTraces = 0;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -201,7 +203,7 @@ final class TracedFormShapes implements FormShapes
 
 	private function hooks(?string $probedMethod = null, int $probedIndex = 0): FormsTraceHooks
 	{
-		return new FormsTraceHooks(
+		$hooks = new FormsTraceHooks(
 			$this->reflectionProvider,
 			$this->nette,
 			$this->catalog,
@@ -211,6 +213,11 @@ final class TracedFormShapes implements FormShapes
 			$this->boundary,
 			new ExpressionDependencies($this->reflectionProvider, $this->cache->recorder()),
 		);
+		$hooks->whenSpent(function (): void {
+			$this->spentTraces++;
+		});
+
+		return $hooks;
 	}
 
 	public function shapeOf(string $ownerClass, string $path): ShapeAnswer
@@ -259,6 +266,12 @@ final class TracedFormShapes implements FormShapes
 	public function computedAnswers(): int
 	{
 		return $this->computed;
+	}
+
+	// How many traces of this process spent their budget (Composer::MAX_BODY_ENTRIES), their answers open for it.
+	public function spentTraces(): int
+	{
+		return $this->spentTraces;
 	}
 
 	// How many bodies local() traced in this process.
@@ -2455,6 +2468,7 @@ final class TracedFormShapes implements FormShapes
 			function (string $replicator, string $name, string $parent, ?string $replaced) use ($hooks, &$projection): ?array {
 				return $this->row($hooks, $replicator, $name, $parent, $projection, $replaced);
 			},
+			$hooks->isSpent(),
 		);
 
 		return $projection;

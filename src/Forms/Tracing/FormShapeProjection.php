@@ -45,6 +45,7 @@ final class FormShapeProjection
 		ComponentTreeState::ESCAPED => UnknownReason::UNFOLLOWED_CALL,
 		ComponentTreeState::OVERRIDE => UnknownReason::UNFOLLOWED_CALL,
 		ComponentTreeState::UNREAD_CREATOR => UnknownReason::UNRESOLVED_ORIGIN,
+		ComponentTreeState::BUDGET => UnknownReason::TRACE_BUDGET,
 	];
 
 	private ReflectionProvider $reflectionProvider;
@@ -54,6 +55,8 @@ final class FormShapeProjection
 	private FieldValues $values;
 
 	private HandlerEnds $ends;
+
+	private bool $spent;
 
 	/** @var callable(string, string, string, string|null): (array{FormShape, list<ScopedSubmitter>}|null) */
 	private $rows;
@@ -71,9 +74,11 @@ final class FormShapeProjection
 		ControlAnnotationValueTypeReader $catalog,
 		FieldValues $values,
 		HandlerEnds $ends,
-		callable $rows
+		callable $rows,
+		bool $spent = false
 	)
 	{
+		$this->spent = $spent;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->catalog = $catalog;
 		$this->values = $values;
@@ -86,6 +91,7 @@ final class FormShapeProjection
 	 */
 	public function project(FormsTraceState $state, array $ids, string $entryClass): FormShape
 	{
+		$state = $this->opened($state);
 		$shape = null;
 		foreach ($ids as $id => $_) {
 			$this->rowSubmitters = [];
@@ -108,6 +114,7 @@ final class FormShapeProjection
 	 */
 	public function projectRow(FormsTraceState $state, string $id, string $class): array
 	{
+		$state = $this->opened($state);
 		$this->rowSubmitters = [];
 		$shape = $this->container($state, $id, $class, 0);
 		$submitters = [];
@@ -116,6 +123,14 @@ final class FormShapeProjection
 		}
 
 		return [TypeCanonicalizer::canonicalizeShape($shape), $submitters];
+	}
+
+	// A trace that spent its budget holds every container open for it.
+	private function opened(FormsTraceState $state): FormsTraceState
+	{
+		return $this->spent
+			? $state->withComponentTree($state->getComponentTree()->withEveryOpened(ComponentTreeState::BUDGET))
+			: $state;
 	}
 
 	// Each button below the container with a validation scope (ScopedSubmitter, as ValidationScopes builds it), with the

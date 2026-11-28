@@ -74,6 +74,10 @@ final class UnknownReason
 	// although the shape itself records no unknown.
 	public const UNPROVEN_COMPLETE = 'unproven_complete';
 
+	// The trace building the shape spent its work budget (Composer::MAX_BODY_ENTRIES) and read no further call: what
+	// it holds there is no complete list, and a name it lists may have been removed or replaced by code it did not read.
+	public const TRACE_BUDGET = 'trace_budget';
+
 	public const LOST_FIELD_UNKNOWN_REASONS = [
 		self::CONTAINER_REFERENCE,
 		self::CONSTRUCTOR_BUILD,
@@ -89,6 +93,7 @@ final class UnknownReason
 		self::PROPERTY_WRITE_UNMODELLED,
 		self::EXTERNAL_MUTATION_UNMODELLED,
 		self::UNPROVEN_COMPLETE,
+		self::TRACE_BUDGET,
 	];
 
 	private function __construct()

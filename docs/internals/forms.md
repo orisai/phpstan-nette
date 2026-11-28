@@ -2340,6 +2340,20 @@ result cache gone computes no answer) and `SubclassUniverseTest` (an abstract ow
 declared classes that may derive from it). Where the time of a first, cold and warm run goes on an application:
 [the profile of 2026-11-27](profile-2026-11-27.md).
 
+**What bounds a record** (round of 2026-11-28). A path joins a path that went on from it wherever a branch changes a
+control on one side (`if ($flag) { $control->setDisabled(); }`): both sides hold the record's values written before the
+branch. `FieldRecord::$written` was a list concatenated on join, so it doubled on each such join, and a vendor data grid
+building its inner form in many branches (a filter control per column, the remembered filter written in loops, the page
+size set on render) took a worker to 4 GB in one allocation (`FieldRecord.php` line 502, 3b809e6). The values are a set
+keyed by the type's description (`VerbosityLevel::cache()`), and past `FieldRecord::MAX_WRITTEN` (8) distinct values
+the record is written with something the analysis does not know (`writtenUnknown`), as an argument it cannot read: the
+read type widens to what the control accepts, nothing becomes more certain. The other facets of a record are keyed by
+what the code names (factories, rules, enums, called methods and their literal arguments, the item and click handler
+expressions, the scope's paths), the tree's children by name and abstract identity (`ValueId`), so every join of the
+domain is a union of finite sets. `FieldRecordTest` counts the values after ten joins with a descendant;
+`TraceBoundsTest` traces a builder of 28 such branches and the inner form of a vendor-like grid (`Vendor/`), which
+before the fix held one value 36 times. A trace past its budget ends open (tracing.md, "Following is bounded").
+
 **Abstract owners, the cost** (round of 2026-11-27, regressed and fixed the same day). An abstract owner's answer is
 the join of its concrete subclasses' and depends on the subclass set, a value PHPStan computes again on every warm run
 (`FormsValueExtension`, in the coordinator's restore) and every reader of the answer validates. Two things made that
