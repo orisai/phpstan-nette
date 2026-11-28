@@ -2427,7 +2427,15 @@ the reflection did not know is still absent, and each recorded contributor finge
 answer's shape (`TypeCanonicalizer::canonicalizeShape()`, fresh and stored alike) with what a reader depends on (the
 first-party read files, what the value resolution recorded, the absent classes), replayed into the reader's frame
 whichever answer is taken. The value is a function of the key and those dependencies only, never of the process that
-computed it: an answer computed while a question re-entering itself was cut short is not stored.
+computed it: an answer computed while a question re-entering itself was cut short is not stored. Within a process the
+same holds for the memo (2026-11-28): the answer to a question asked again while it is open (no answer) and an answer
+computed while a question it asked was open, other than itself, depend on who asked first, so they are provisional
+(`ShapeAnswer::isProvisional()`): kept only until the outermost open question is answered, then asked again, and never
+kept by a reader (`ContainerModel::answer()`); an answer whose only cut question was itself is kept for the process.
+Seen on a consumer as a missing `writeWiderThanRead` on a first run only: a template's `{form}` asked for the form
+first, the form's trace typed the closure on `onSuccess` by a scope pass whose `$form->getValues()` asked for the same
+form again, and the empty answer of that cut was kept for the rest of the process; a cold run read the pass from its
+store and asked nothing again (`FirstRunDeterminismSpawnTest`).
 `TracedShapeInvalidationTest` pins an edit of a traced file with the store kept and the result cache gone, with both
 kept and with both gone, and that the coordinator alone (`--debug`), forked workers and spawned workers store
 byte-identical entries.

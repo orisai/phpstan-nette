@@ -441,3 +441,6 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   no entry
 - Forms: a builder reading the form many times (`addConditionOn($form['x'], …)` per control) resolves each distinct
   control record once per body (200 controls: 15.5 s → 4.5 s)
+- Forms: the answer to a question asked again while it is open, and an answer computed while an outer question was
+  open, are kept only until the outermost question is answered and never by a reader (`ShapeAnswer::isProvisional()`),
+  so a first run with empty stores reports what a cold and a warm run report (`TracedFormShapes::FORMAT_VERSION` 24)
