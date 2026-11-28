@@ -1117,6 +1117,12 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener
 			case 'setnullable':
 				return $record->withNullable($this->switched($first, $frame, $exact));
 			case 'setdisabled':
+				// A choice control handed an array disables those items and enables itself.
+				$items = $first === null ? null : $this->written($first, $frame);
+				if ($items !== null && $items->isArray()->yes()) {
+					return $exact ? $record->withDisabled(Certainty::NEVER) : $record;
+				}
+
 				return $record->withDisabled($this->switched($first, $frame, $exact));
 			case 'setomitted':
 				return $record->withOmitted($this->switched($first, $frame, $exact));
