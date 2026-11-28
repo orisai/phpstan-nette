@@ -648,6 +648,30 @@ parameters like a method (`Frame::boundParameter()`); entered from outside (`inv
 `getEntered()` lists the bodies of the traced object entered (a function as `function <name>`), `getReadFiles()` the files
 of every body entered or followed (added to the facts' read set).
 
+### Recording a trace
+
+`Composer::record(?TraceRecorder)` attaches a `TraceRecorder` next to the `PathObserver` (`observe()`); the default is
+none and every call to it sits behind a single `if ($this->recorder !== null)`, so a trace nobody records does no work
+for it. A recorder is told three things: `entered(Frame, ?string $model)` for each body entered (method, function,
+model; the frame carries the call and its caller), `recursionCut(string $callee, ?CallLike)` for a call of a body
+already on the stack, and `block(Node, ?int $arm, bool $entering, Frame, PathState): PathState` for each path entering
+and leaving an arm of a `Branch` or the body of a `Loop` (arm null) — the only call that may change a path, which a
+recorder uses to keep the arms a path is inside on the path itself. Everything else a recorder learns through the
+ordinary hooks: `Debug\TraceRecording` is a `TraceHooks` domain of its own (history in `Debug\TraceHistory`, a
+`DomainState` whose join keeps an event certain only when both paths have it, so "on every path" falls out of the
+composer's ordinary joins), a `BudgetListener` and the `PathObserver` reading the paths reaching the dump call.
+
+Rules: a recording is made on demand, by `Debug\TraceDump` for one `dumpTrace()` call (`Debug\TraceDumpRule`,
+`orisai.nette.tracing.traceDump`), with its own composer; its results are returned as the dump's text and stored
+nowhere (no shape or answer store); domains label calls through `Debug\TraceLabeller` services (tag
+`orisai.nette.tracing.traceLabeller`: `Forms\Tracing\FormsTraceLabeller`, `NetteTracing\ComponentTree\
+ComponentTreeTraceLabeller`), which see only the call and the method the trace resolved it to, never a domain's state.
+`dumpTrace()` is declared in `config/component.neon`'s `scanFiles` and listed in `Composer::ANALYSIS_ONLY_FUNCTIONS`,
+so the domains' own traces run nothing for it and a file with dumps gives every other rule the same findings
+(`TraceDumpNeutralityTest`). The dump traces the body holding the call again; it follows first-party bodies and the
+library's models of vendor bodies and reads no other vendor body, and only methods bind their parameters
+(`invokeFunction()` binds none).
+
 ## The Nette lifecycle
 
 `NetteModel` (verified against nette/application 3.1, 3.2 and 3.3 — `Presenter::run()`, `Component`, `Presenter`)

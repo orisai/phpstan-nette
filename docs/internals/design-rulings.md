@@ -879,6 +879,82 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   of a vendor method as vendor code; uncertainty is what the model states, through a small vocabulary of functions the
   trace recognises by name, not something attached to being a model.
 
+## Outside adds, the call index: coordinator's defaults of 2026-11-28 (owner to confirm)
+
+- **A method the receiver's type does not declare runs its implementations** (coordinator's default, owner to
+  confirm). The candidates are the subtypes of the type and the traits outside first-party code whose files declare
+  the method or `__call()`, among the files the Composer autoloaders load; first-party ones are read; nette/*, the
+  library and packages that do not relate add nothing; a final class has none. Assumptions: a class only a
+  non-Composer autoloader or a bootstrap file loads is not enumerated; a class implementing an interface receiver that
+  inherits the method from an ancestor not implementing it (`class Picker extends Vendor\Base implements IComponent`,
+  `Base::setItems()`) is not seen. Counting every non-final class declaring the method or `__call()` instead keeps
+  such calls reasons on a consumer application (gettext-latte's `MagicObject` and grido's `DataSources\Model` declare
+  `__call()`). Both tiers: the typed receiver decides among them as for an untyped receiver
+  ([component.md](component.md#outside-adds), rule 10).
+- **`func_get_args()` is the parameters** (coordinator's default instead of the briefed reading of every callable
+  reaching a call with unknown arguments, owner to confirm): its elements are the function-like's parameters' current
+  values and the untyped values its callers pass beyond them, which count only with the body's component evidence
+  (ruling 2026-11-25). Example: `function () use ($cb) { $args = func_get_args(); $cb(...$args); }` passed to a vendor
+  grid's `setCondition()` gives no reason; with `$args[] = new Form()` in the body it does. A variadic or by-reference
+  parameter keeps the old unknown.
+
+## Forms precision, 2026-11-28
+
+- **An ancestor of a held child is the container holding it.** `getParent()`, `lookup(X::class)` and the forms
+  `getForm()` of an object the tree holds as a child return the container holding it (the nearest of class X), joined
+  with an unknown object where the child is held on some paths only or the slot may hold another object; a `lookup()`
+  the trace cannot read opens every ancestor (`ESCAPED`). Only calls in first-party code: a vendor body the trace
+  follows keeps the model "changes no child" (pinned by the model parity tests). Rests on "a certain finding is never
+  wrong" (an add on a value the trace types unknown was dropped, closing a shape it changed) and on the component
+  tree's existing identities (`ComponentTreeState::$children` held sets).
+- **A switch flag typed by PHPStan.** A switch method's argument (`setRequired`, `setNullable`, `setDisabled`,
+  `setOmitted`, `checkDefaultValue`) that is no literal is read by PHPStan's type of it in first-party code
+  (`ExpressionTypes`, as `setDefaultValue()` already is): constant `true`/`false` switches by it, anything else stays
+  unknown. Rests on the existing ruling that a message PHPStan types a string switches `setRequired()` on.
+- **A call that cannot return null.** The condition `$call !== null` of a nullsafe hop (and `=== null`) is decided
+  false-null when every receiver the trace holds resolves the method to a native return type without null, or when the
+  call is `getComponent($name, false)` of a literal name every receiver certainly holds. Never decided "is null": a
+  replicator or a component factory creates any name on read. Rests on PHP's enforced native return types and the
+  tree's presence.
+- **Replicator row keys are `int|string`** (applying the replicator row rule of 2026-11-27, "any valid name creates a
+  row"). "Only integer keys where every visible row creation is integer-keyed" never holds for Kdyby: `attached()`
+  runs `loadHttpData()`, which creates a row for every key of the submitted data
+  (`KdybyReplicatorRowKeysTest::testTheSubmittedDataNamesRows`). How a row is read by such a key: "A row is read by any
+  non-constant name" above.
+
+## Debugging dumps, 2026-11-28
+
+- **A dump is a debugging aid**: it records on demand, stores nothing, and a file with dumps gives every other rule the
+  same findings as without them (`TraceDumpNeutralityTest`); `dumpTrace()` runs nothing in any trace.
+- **The trace core owns the recording; domains only label** (one line per call, from the call and the resolved method,
+  never a domain's state) ([tracing.md](tracing.md#recording-a-trace)).
+
+## The parallel build, 2026-11-28
+
+- **Step 1 computes answers nobody asks** (applying the owner's answer of 2026-11-27 to the profile's question 5): the
+  build's workers compute the facts of every render-side class and script, also those no template pairs.
+- **A parallel build's stores equal the serial build's** byte for byte except the recorded value dependencies, where a
+  parallel entry may record more, never fewer ([phpstan-engine.md](phpstan-engine.md#result-cache)).
+
+## Store salts and token facts, 2026-11-28
+
+- **Loaded PHP extensions in store salts** (owner, 2026-11-28, on reading PHPStan's internals for it: "Agreed"): an
+  extension changes a stored answer only through a reflection. PHPStan reflects an internal symbol from phpstorm-stubs
+  where they have it (in the version `ExtensionVersionProvider` selects) and from the running PHP otherwise. So the
+  salt holds the running PHP version, the stub extension versions (`ExtensionVersionProvider::getCacheKey()`) and the
+  internal symbols the running PHP defines, the stubs lack and the analysed paths' files mention (by token,
+  case-insensitively, a namespaced one by its last segment; `RuntimeOnlySymbols`, the scoped `PhpStormStubsMap`);
+  never the list of loaded extensions. On the maintainer's machine the stubs lack `pcntl_setns`, `Dom\DOMException`,
+  four `AI_IDN*` constants and Core's `TRUE`/`FALSE`/`NULL`; with spx loaded also its three functions.
+- **Vendor files are not scanned for extension-only symbols** (owner, 2026-11-28: "No, this is what Composer does and
+  I'd only document as a limitation"): a vendor body naming an unstubbed extension symbol is a documented limitation
+  (README, "Result cache"), not a salt input.
+- **Token facts are kept per file path under the content hash they were read from**, never under (size, mtime): a
+  content change keeping both is seen (`TokenFactsStoreTest::testAContentChangeKeepingSizeAndMtimeIsSeen`). One file
+  per PHP version (token ids differ between versions), written atomically by any process that tokenised something,
+  merged over what is on disk, without the paths that no longer exist. A lost update between two workers only costs a
+  later tokenisation.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

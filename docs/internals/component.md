@@ -288,7 +288,8 @@ counting as declaring anything), and only a candidate is reflected:
   code on its own, and the facts of constructor calls are kept for this however a judgement treats them;
 - an object that may be of C handed to code the index does not read: a constructor, method or function outside
   first-party code and outside nette/* whose parameter accepts C, a call it cannot resolve (a dynamic call, a method a
-  class does not declare), and nette/application's form constructor, which adds the form to the container it is
+  class does not declare where neither a subtype nor a trait outside first-party code declares it,
+  `MethodImplementations`, rule 10 below), and nette/application's form constructor, which adds the form to the container it is
   given under the name it is given (`new Form($this, 'name')`). Code of an installed package that does not relate to
   the component model takes nothing either (ruling 2026-11-25, [below](#packages-that-cannot-work-with-components)). PHP's own functions and classes add nothing, but a
   closure bound to the object (`Closure`) and the reflection methods that may run any code or write the object
@@ -534,6 +535,26 @@ both tiers). The trade-off: an untyped parameter of a
    Each argument is judged by its own type, as for any call the analysis cannot resolve; a declared signature
    (`callable(A, B): void`, `Closure(A, B): void`) does not narrow it, since a callee compatible with it accepts at
    least the declared parameter types, so a parameter declared `IContainer` still takes a presenter.
+10. A call of a method the receiver's type does not declare, nor `__call()`, runs the methods of that name the subtypes
+    of the type and the traits outside first-party code declare (`ComponentAdds::implementationsOf()`): the files the
+    registered Composer autoloaders load — class map, PSR-4, PSR-0 and fallback directories — less first-party paths,
+    packages that do not relate to the component model and the `Nette\`/library prefixes, read once per process by a
+    plain search for the names they declare (`MethodImplementations`; 731 files and 33 ms on a consumer application);
+    a final class has none. The worker marks such a call (`Resolved`'s index 14), so a typed receiver decides among them
+    as for an untyped receiver (`typedReceiverDecides()`), and the typed facts stay a subset of the syntactic ones: an
+    implementation of a subtype is one of the supertype. Not seen: a class only a non-Composer autoloader or a
+    bootstrap file loads, and a class implementing an interface receiver that inherits the method from an ancestor not
+    implementing it (`class Picker extends Vendor\Base implements IComponent`, `Base::setItems()`).
+11. `func_get_args()` in a function-like is an array of its parameters' current values and of what its callers pass
+    beyond them (`['untyped', E]`, the body's evidence); an element read, an iteration and an unpacked argument give
+    those values, the array itself is no object (`ComponentAddExtractor::argumentOrigins()`); `func_get_arg()` gives
+    them directly. A variadic or by-reference parameter keeps them unknown.
+
+Cost of 10 and 11 (2026-11-28, profiling generator `120 200 60 120 2000`, 2,960 PHP files, 8 processes, interleaved
+three rounds under load 14–120): cold and warm walls equal within noise (warm 5.4 s both), result cache +0.6 kB,
+findings identical. The generated application has no call reaching the enumeration, so its cost there is the extra
+check per unresolved call only; `ComponentAddsWorkerResolvedTest` pins that the end-of-run judgement records no class
+lookup for the new shapes.
 
 A variable whose assignments read the variable itself (`$values = $values['filter']`, a loop reassigning it) is no
 longer followed around its cycle until the six assignments run out (ruling 2026-11-26,

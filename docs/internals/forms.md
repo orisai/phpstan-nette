@@ -267,7 +267,7 @@ have declined.
 **An unresolvable container or replicator degrades identically on both.** A row factory the analysis cannot enumerate
 (`addDynamic('rep', [$this, 'fillRow'])`) or a container whose reference escapes into a callee leaves a child shape with
 no children *and* no way to learn any, and neither channel wraps that: the answer is the bare component class, never
-`FormContainer{}` / `array<int, FormContainer{}>`. An empty shape says "this component owns nothing", which is a claim
+`FormContainer{}` / `array<int|string, FormContainer{}>`. An empty shape says "this component owns nothing", which is a claim
 only a **closed** shape has earned — `$form->addContainer('sub');` as a whole statement really does own nothing, keeps
 its `FormContainer{}`, and is what lets `$form['sub']['nope']` be reported.
 
@@ -644,7 +644,8 @@ Two things have to hold, and they are proofs rather than absences of evidence:
   itself, so `addRule`/`addCondition`/`addFilter` are inert and `addText` is not, **plus** `getComponent`, which that
   vocabulary passes (it names a read) while the container method of that name creates and attaches whatever it does not
   find. Every hop is checked rather than only the first, because the receiver of a later hop is whatever the earlier one
-  returned and `$probe->getForm()->addText('late')` registers on the form.
+  returned and `$probe->getForm()->addText('late')` registers on the form; the trace adds `late` to the form since
+  2026-11-28 (`getForm()` of a held child is the form, `PulledChildHandle::aRegisteringHopThroughTheHandleAddsToTheForm`).
 
 The second condition used to be paired with a third — that the resolved class be no `Nette\Forms\Container` — a
 hardcoded pair of class names whose only job was to keep the `getComponent` hole above out of reach. The hole is closed
@@ -1588,12 +1589,17 @@ $form->addDynamic('rep', static function (FormContainer $c): void {
     $c->addText('x');
 });
 
-$form['rep'];                  // => array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+$form['rep'];                  // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 $form['rep'][0];               // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
 $form['rep']->createOne();     // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
-$form['rep']->getContainers(); // => Iterator<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
-$form->getValues()->rep;       // => array<int, Nette\Utils\ArrayHash{x: string}>
+$form['rep']->getContainers(); // => Iterator<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+$form->getValues()->rep;       // => array<int|string, Nette\Utils\ArrayHash{x: string}>
 ```
+
+Rows are keyed `int|string` (2026-11-28): Kdyby creates a row under any name its defaults, a read or the submitted
+data give — `attached()` runs `loadHttpData()`, which creates a row for every key of the submitted data
+(`KdybyReplicatorRowKeysTest`) — and only `createOne()` keys by integer. The dumps spell a replicator
+`ReplicatorClass<array<int|string, Row{…}>>`.
 
 A name the replicator's own children lack is a row (owner's ruling of 2026-11-27, [design rulings](design-rulings.md)):
 Kdyby's `createComponent()` creates a row for every valid name it does not hold, attached or not, so
@@ -1607,7 +1613,7 @@ Kdyby's `setFactory()` replaces the row factory: on a replicator captured in a v
 rows the join of the rows of each factory that may be the last one.
 
 `getContainers()` follows the installed kdyby/forms-replicator: version 2 declares `getContainers(): Iterator` and
-gets `Iterator<int, Row>`, version 3 declares `: array` and gets `array<int, Row>`
+gets `Iterator<int|string, Row>`, version 3 declares `: array` and gets `array<int|string, Row>`
 (`ReplicatorMethodReturnTypeExtension` reads the native return type of the `Kdyby\Replicator\Container` ancestor
 through PHPStan's reflection, memoised; any other declared type falls back to `Iterator`).
 
@@ -1623,7 +1629,7 @@ $form['rep'][0]; // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x
 
 A **bare replicator leaf** — the expression ending at the replicator itself, nothing chained after
 it (`$form['rep']`, not `$form['rep'][0]`) — types as the replicator's own class wrapping the item
-shape, not as the item shape directly (that is the `array<int, …>` rendering above). That distinction
+shape, not as the item shape directly (that is the `array<int|string, …>` rendering above). That distinction
 is what keeps `createOne()`/`getContainers()` callable on the bare expression, and it is also why a
 runtime int index off that same expression still answers with the item shape: the replicator type
 carries an "any offset answers with the item shape" override that a plain item-shape type does not —
@@ -1888,7 +1894,7 @@ $form->addMultiplier('rep', static function (Container $c): void {
     $c->addText('x');
 });
 $form['rep'][$i];        // => Nette\Forms\Container{x: string}
-$form->getValues();      // => Nette\Utils\ArrayHash{rep: array<int, Nette\Utils\ArrayHash{x: string}>}
+$form->getValues();      // => Nette\Utils\ArrayHash{rep: array<int|string, Nette\Utils\ArrayHash{x: string}>}
 ```
 
 **`@form-wizard [stepPrefix]`** — marks a component as a forms-wizard; its `createStep1()`, `createStep2()`, … methods
@@ -2266,7 +2272,13 @@ that answered before (an in-file walk and indexed shapes) was deleted on 2026-11
   names the alternative for the owner). One named as a callable, or reached only through one, has no traced answer. The method's own adds are not in the answer at the read; the read's code proves them
   (`ReadPoint`, below).
 - **The domain.** `FormsTraceHooks` runs over the component tree's hooks (`NetteTracing\ComponentTree\
-  ComponentTreeTraceHooks`): the tree adds, removes and reads the children; the domain state (`FormsTraceState`) carries
+  ComponentTreeTraceHooks`): the tree adds, removes and reads the children; `getParent()`, `lookup(X::class)` and
+  `getForm()` of a held child return the container holding it, joined with an unknown object where the child is held
+  on some paths only (`ComponentTreeModel::ancestorCall()`, first-party calls only; a `lookup()` the trace cannot read
+  opens every ancestor); the condition of a nullsafe hop, `$call !== null`, is decided where the call cannot return
+  null — every receiver resolves the method to a native return type without null, or `getComponent($name, false)` of
+  a literal name every receiver certainly holds (`ComponentTreeTraceHooks::returnsNull()`), never as "is null"; the
+  domain state (`FormsTraceState`) carries
   the tree and, by the tree's identities, a `FieldRecord` per control and container. Before a call, a method call on a
   traced object changes its record: `setRequired()` (not inside a condition; a message PHPStan types a string in
   first-party code, `setRequired(t('…'))`, is taken as not empty and makes it required), `addRule(Form::Filled)`,
@@ -2278,7 +2290,9 @@ that answered before (an in-file walk and indexed shapes) was deleted on 2026-11
   held as `rules:<depth>:<control>`), `setMappedType()`, `setValidationScope()` (projected per scoped button into a `ScopedSubmitter`),
   `setDefaults()`/`setValues()` on a container (a literal array key by key, each value typed as a `setValue()` argument,
   nested arrays into containers, anything else writes an unknown value to every control below), a `@form-disabler` method (every control below disabled), and
-  any other call with its literal first argument (the catalog's `@form-modifier` and read-by-argument methods). A
+  any other call with its literal first argument (the catalog's `@form-modifier` and read-by-argument methods); a switch
+  argument (`setRequired()`, `setNullable()`, `setDisabled()`, `setOmitted()`, `checkDefaultValue()`) PHPStan types
+  `true` or `false` in first-party code switches by it, anything else that is no literal stays unknown. A
   factory's record keeps the factory's name, whose catalog entry types the value, and a choice factory's items. Paths
   join facet by facet: a call on some paths only is maybe, an argument the trace cannot read unknown. Reading the
   values (`getValues()` and its siblings) is taken as changing no child. The modelled methods are pinned on the real
@@ -2369,6 +2383,11 @@ expressions, the scope's paths), the tree's children by name and abstract identi
 domain is a union of finite sets. `FieldRecordTest` counts the values after ten joins with a descendant;
 `TraceBoundsTest` traces a builder of 28 such branches and the inner form of a vendor-like grid (`Vendor/`), which
 before the fix held one value 36 times. A trace past its budget ends open (tracing.md, "Following is bounded").
+
+**Reads of a large builder** (round of 2026-11-28). A builder reading the form many times (`addConditionOn($form['x'],
+…)` per control) resolved every control again at every read position. `TracedFormShapes::positionAnswers()` runs
+inside `FieldValues::remembering()`, so each distinct (class, record) is resolved once per body (`FieldValuesMemoTest`
+counts `FieldValues::resolved()`, the resolutions computed): 200 controls 15.5 s → 4.5 s under load 28.
 
 **Abstract owners, the cost** (round of 2026-11-27, regressed and fixed the same day). An abstract owner's answer is
 the join of its concrete subclasses' and depends on the subclass set, a value PHPStan computes again on every warm run
@@ -2619,7 +2638,7 @@ access to see what the engine resolved.
 `dumpComponent($component, ?int $depth = null, bool $formValues = true)` prints the **component shape** of any component
 — a control containing a form, a container, a replicator, or a wizard — as a PHPStan-shape block: a form/container is
 `ClassName{ field: …, … }`, an input is `ControlClass<write-type, read-type>`, a replicator is
-`ReplicatorClass<array<int, item>>`, and an open shape carries a trailing `...<IComponent>`. Optional children get a `?`.
+`ReplicatorClass<array<int|string, item>>`, and an open shape carries a trailing `...<IComponent>`. Optional children get a `?`.
 
 Two parameters tame deep trees: `$depth` limits nesting (`null` = unlimited; `0` = the root only; a node whose children
 are cut off renders as `ClassName{ … }`), and `$formValues = false` drops the `<write, read>` generics, leaving just the
@@ -2645,7 +2664,7 @@ A replicator (its container class with the item list as a generic):
 
 ```
 Tests\OriPhpstan\Nette\Doubles\Forms\Form\RawForm{
-  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+  items: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
     label: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
   }>>,
 }

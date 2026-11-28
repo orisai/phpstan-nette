@@ -62,7 +62,19 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
 - A `ResultCacheValueExtension::getValue()` runs in the coordinator's `restore()` on every warm run, before anything
   is reflected there: each class it reflects is located and parsed then. A value over a set of classes reflects only
   the candidates the stored facts already narrow to (`SubclassUniverse` reflecting every first-party class cost a warm
-  run 0.5 s and 170 MB on 3,000 classes).
+  run 0.5 s and 170 MB on 3,000 classes). A `getValue()` that needs a file's tokens reads them from
+  `Support\TokenFactsStore` (`%tmpDir%/orisai-nette/token-facts`, per path under the content hash they were read from,
+  one file per PHP version, written atomically by any process that tokenised something, merged over what is on disk),
+  never tokenises an unchanged file again; `Support\FileHashes` is the per-process hash memo they share.
+- The pre-analysis build forks inside `ResultCacheManager::restore()` (the meta extension), before PHPStan starts its
+  own workers; no event loop or server socket exists yet. A forked child ends with SIGKILL to itself after writing its
+  result, so the coordinator's shutdown functions and destructors never run twice.
+- What a process records as value dependencies of an entry (`ValueDependencyCollector`) depends on what the process
+  looked up before: PHPStan answers a repeated lookup from its own caches and records nothing. An entry computed in a
+  fresh worker therefore records a superset of what the same entry records when computed after other units in one
+  process (seen: `ClassResultCacheValueExtension` `Nette\Application\UI\never` `missing`). Stub file paths and the
+  stat in PHPStan's own source-locator cache entries vary the same way. The serial build had this order dependence
+  already (a first run against a cold run).
 - `Composer\InstalledVersions` can answer with the phar's bundled packages once a container boots in-process. Versions
   are read from the project's own install data (`ProjectInstalledVersions`).
 

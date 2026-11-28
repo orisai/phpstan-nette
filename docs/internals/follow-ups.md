@@ -35,8 +35,35 @@ first, a cold and a warm run on a generated application. Its items and their sta
 - tested models of the Kdyby replicator's attach chain and the nette/forms control constructors (4b): done
   2026-11-27 as the public `BodyModels` contract (8l A2 below);
 - deleting the old forms engine: done 2026-11-28;
-- a per-process memo of traced bodies, one trace per owner, persisting below the answer, the two-step parallel build
-  and the warm coordinator (its proposals 1, 2, 3ii, 3iii, 5, and its open questions for the owner): not started.
+- the two-step parallel build (3iii), step 1 for the Latte facts: done 2026-11-28 (`buildWorkers`,
+  [latte.md](latte.md#template-file-discovery)); step 1 for the component-tree and forms answers was evaluated and not
+  built: partitioned per owner class (518 factories, 628 form creation sites in the profiling app), it would ask every
+  top-level answer, also of forms no template pairs, and still miss the deeper paths and the answers only a read site's
+  narrowing asks; those answers are computed in PHPStan's workers in parallel already, so it would save only the
+  duplication between workers (≈0.5 s CPU) and the one-run lag of cut answers (1.6 s once): under 1 s of first-run wall;
+- the warm coordinator: a warm run tokenises no unchanged file (`TokenFactsStore`) and a profiler keeps the stores,
+  done 2026-11-28; what is left (generated app `120 200 60 120 2000`, 8 processes, sampled at 1 ms, warm coordinator
+  ≈2.8 s of samples, library ≈1.2 s):
+  - PHPStan's `ClassResultCacheValueExtension` in `AnalyserResultFinalizer` → `getCollectedDataRuleValues()` parses
+    files through `LatteRoutingParser` for the classes the `CollectedDataNode` rules that always rerun reflected
+    (`LatteFormsRule` among them): 0.20–0.27 s on every warm run, the largest remaining item. A rule that reruns by
+    `RerunValueExtension` still gets every found symbol's value computed after it ran, which nothing reads back;
+  - the same files are hashed up to five times per run by separate memos: `RegistrationIndex::contentHash()` (twice
+    per file, prime and build), `DependencyRecorder::hash()`, `ComponentAddIndex::entryOf()`, `SubclassUniverse` and
+    `FileHashes`, ≈0.10–0.15 s of `sha1_file`/`is_file` per warm run; handing them the shared `orisai.nette.fileHashes`
+    would leave one hash per file;
+  - the `PhpFactsCache` envelope read path of the pre-analysis build, ≈0.18 s: reading and unserialising the ≈3,000
+    envelopes is only ≈35 ms, the rest one-time loads (the DI container for the factory default, ≈20 ms) and the
+    recorded value dependencies (`ValueDependencyLog::isCurrent()`, PHPStan's own class values and
+    `EventHandlerValues` ≈60 ms), which `restore()` evaluates again with PHPStan's extension instances; an index of
+    envelope digests would save at most the 35 ms;
+  - `LatteFormsRule` (finalizer, stored forms shapes through `TracedFormShapes::shapeOf()`) ≈0.1 s and the DIC value
+    extensions (`DicUsageValueExtension` ≈0.1 s, `InjectionValueExtension` ≈0.09 s);
+  - `ComponentAddIndex::runtime()` still salts with `get_loaded_extensions()`: a profiler run discards the component
+    adds index. It reflects PHP's own functions for by-reference parameters, so the `RuntimeOnlySymbols` salt (or the
+    list of functions it reflects) would do;
+- a per-process memo of traced bodies, one trace per owner, persisting below the answer (its proposals 1, 2, 3ii, 5,
+  and its open questions for the owner): not started.
 
 ## Forms
 
@@ -73,16 +100,40 @@ first, a cold and a warm run on a generated application. Its items and their sta
 - **Forms on core** (slices 8a–8n, closed 2026-11-28): the form shapes are traced on the tracing core and every read
   takes the traced answer; the old engine (the in-file walk, the indexed shapes, the selection, the parity, the switch
   `forms.internals.tracedShapes`) is deleted. The record of the slices is in the history before the deletion (commit
-  3b5cf5a, this file's section of that name). Left after it:
-  - precision the old engine had and the trace does not: a nullsafe add chain (`$form?->addText('x')->setRequired()`)
-    loses `setRequired()`; `setNullable($flag)` with a local literal is not read (`ClosureBodyNames` c05/c07 give
-    `string|null`); a local rebound to a value the trace does not know (by reference, a destructuring, a `catch`
-    variable) is untyped (`RebindForms`); two factories rebinding one local in a `foreach` lose the `local` name
-    (`MTwoFactoryRebindsStayOpen`); an unknown row class of a replicator shows `Kdyby\Replicator\Container` (`x05`);
-    a form mutated two offsets deep from a parent, or through a mutation keyed to a base or a subclass, is open
-    (the removed `FormPairingTest` rows);
+  3b5cf5a, this file's section of that name). Done 2026-11-28: `$probe->getForm()->addText('late')` (the closed false
+  absence), the nullsafe add chain losing `setRequired()`, `setNullable($flag)` with a local literal (`ClosureBodyNames`
+  c05/c07 read the flag). Left after it:
+  - precision the old engine had and the trace does not: a local rebound to a value the trace does not know (by
+    reference, a destructuring, a `catch` variable) is untyped (`RebindForms`); two factories rebinding one local in a
+    `foreach` lose the `local` name (`MTwoFactoryRebindsStayOpen`); an unknown row class of a replicator shows
+    `Kdyby\Replicator\Container` (`x05`); a form mutated two offsets deep from a parent, or through a mutation keyed
+    to a base or a subclass, is open (the removed `FormPairingTest` rows);
   - the values shape's keys come in the trace's insertion order (5 fixture sites), not the old engine's;
-  - `$probe->getForm()->addText('late')` stays a closed false absence (as before the deletion);
+  - the rule side of a large builder is still superlinear: each read runs `ReadPoint::aliasOf()`/`writesOf()` (a
+    `NodeFinder` walk of the whole function per read) and `EventContextLocator::innermostEnclosingHandler()` (a walk to
+    the read per read); a memo per function node and variable would make them linear. After the record memo of
+    2026-11-28 they are the largest items of a 200-control builder (with `positionAnswers`' per-position projection and
+    `serialize()`, O(controls) per read by design: one shape per read position);
+  - **L2**, a field added in one callback and read in another on the same form (`LinkAccessForm.php:146/153` of a
+    consumer, its Benchmark grids ×4): the read is `$container['question']` where `$container` iterates
+    `$containers->getComponents(false, Container::class)` of a Kdyby replicator inside an `onAnchor` closure. The
+    iteration types each element `Container` (the component model's declared type), not the replicator's row; the
+    recoverable rule is "iterating a catalog replicator's `getComponents(false, Container::class)` / `getContainers()`
+    yields its row shape joined with its own container children" (`ComponentModelAccessDynamicReturnTypeExtension`, as
+    `getContainers()` already does through `ReplicatorMethodReturnTypeExtension`). The "visible adds" rule
+    (`VisibleAdds`, `ReadPoint::addedBefore()`) does not apply: the add is in the row factory, another closure, on
+    another receiver. The Benchmark grids read a child of the grid's filter or inline form in a grid callback; those
+    forms are Ublaboo's (L1's modelling question), so the class of the visible add is not available either. Not built;
+  - **L3**, a private helper of a handler probed without the handler's form (`UserProfileFilterEmailControl.php:334`
+    ×2, `:372`, `WidgetProjectControl.php:499/506` of a consumer). The methods handed the form by a call
+    (`TracedFormShapes::handedByCall()`) trace the class's call graph from each non-private method with that method's
+    own parameters unknown; `formSuccess(Form $form)` is public (registered as `[$this, 'formSuccess']`), so the `$form`
+    it hands `importUsersToForm($form, …)` is an unknown object, and the helper's form is open. The sound recovery:
+    when the non-private method the call graph starts from is itself a handler the class's factories register
+    (`FormShapes::handlerParam()` answers it), bind its form parameter to that answer for the trace of its calls, while
+    the parameter is unwritten before the call (as the handler read itself requires); a public method may also be
+    called by other classes, so the helper's answer stays opened for names the handler's form does not hold
+    (`UNRESOLVED_ORIGIN`), as a public helper's is. Not built (a change of `handedByCall()`'s seeding in the hot file);
   - the cost of the first run: the tagged bodies (`@form-adds`) are entered on every call — Kdyby's `addDynamic()`
     (6.6 s of 188 s CPU single-process on the profile's generator: its constructor 6.1, `attached()` 4.3,
     `loadHttpData()` 1.8, `createDefault()` 1.2) and `addSubmit()` (2.3 s, 1,703 entries: the button constructors and
@@ -250,51 +301,32 @@ Next, in order:
     (under Tracing), would name the objects passed. An object reaching unread code through an array or another
     object's property, a by-reference write and reflection-free dynamic invocations beyond `Closure`/`Reflection*` are
     not followed; a path of more than one name and an anonymous class keep the open answer;
-  - *outside adds, the openers of a consumer application* (2026-11-26, classified from the application's sources with
-    the extractor of the rulings of 2026-11-26 run standalone over the files, and from the collected data of its last
-    full run; the judgement was not replayed, since the workers' resolutions changed with B1–B5). Of the 9 reasons each
-    presenter pair kept after 2026-11-25, these go: the grid closure `function ($item, Html $el) use ($condition, …)
-    { $condition($item); … }` of a static grid helper (its dynamic call is no evidence, and its captured `$presenter` is
-    the helper's `Presenter` parameter, whose `link()` gives a string), the two static calls `$grid::create…($parent,
-    …)` on a variable PHPStan types as the final first-party grid class (resolved to its static method, whose own
-    facts then give only `setConfirm($confirm)` of a parameter PHPStan types `null`, no object), and the values of a
-    nested `foreach` over `$values = $values['filter']` handed to the grid's `saveSessionData()` (now element reads of
-    `getValues()`, data). What stays, each right under the rulings, with the rule that could remove it (proposals):
-    - `$callback($replicator, $parent)` of a `callable` parameter in a submit button helper (`$parent` is
-      `$button->getParent()` of the `SubmitButton` the click handler gets) and `Kdyby\Replicator\Container::remove()`,
-      the same `$parent` handed to the replicator's vendor method — dropped by the ruling that the parent of a form
-      control is a form container (2026-11-26, [design rulings](design-rulings.md#guards-and-outside-adds-settled));
-      `$replicator->remove($submitButton->parent, true)` of a filter form control is the magic `->parent` and goes too;
-    - a grid callback forwarding unpacked unknown arguments to a dynamic call — genuinely dynamic; none without the
-      grid's callback types;
-    - `IComponent::setItems($tmpArr)` on `$this['form'][$key]`, `$tmpArr` a `Closure` call's result — the receiver's
-      class is unknown; the receiver is a form part (ruling of 2026-11-26), so a model of the form parts' methods, or
-      `$tmpArr` read as an array because the body passes it to `array_keys()` before (flow-sensitive), would drop it;
-    - `$form['users']->setOption(…)` handed to `renderPair()` in a template — not removed by B1: the template's fact
-      is `call setOption` on `dim` of `Helpers::form()`, whose receiver the syntax types as the `IComponent`
-      `offsetGet()` declares, so the method does not resolve; the compiled template is an untyped scope (it calls
-      `extract()`), so no types refine it. Refining facts of compiled templates whose expressions read no extracted
-      variable (`Helpers::form('x')['users']` reads none) would type the value as the shape's control and drop it, as
-      would a `dim` origin keeping its literal name for the tree.
-    That leaves 5 per presenter pair (`UserPresenter` regzecForm and emailGroupHistory,
-    `CommunicationPresenter::emailGroupMailsHistory`, the `@layout.latte` reads on `GuestPresenter`), so the reads stay
-    `possiblyNoSuchComponent`. For `ProjectTestControl::projectFilterForm` (17 before) the same four go; of the nine
-    template reasons on form children some are now form parts (ruling of 2026-11-26) where their origin is a child read
-    from a form container: those of `Helpers::form()` reads (`$form['x']` in `{form}`, `Helpers::form()` declaring
-    `UI\Form`) are, so they should go; the
-    `setOption()` hand and the reasons above stay. The expectation for a fresh run: the same five per presenter pair
-    and fewer on the control, no certain finding newly; to be confirmed by the coordinator's run. The untyped
-    parameters counting only because of a `self`/`static`/`$this` return (B6): one before, `setLang($value)` of a
-    profile control (`@return $this`, its value handed to `Strings::lower()`), none after; it gave no reason to any
-    pair. The round of 2026-11-26 (a known override of a fluent method checked, the callable's arguments by their
-    types) removes none of the five and adds none: the application declares no first-party override of a fluent
-    nette method (no `clone $this` return in a component class; its `setRequired()`, `setItems()` and `setDisabled()`
-    declare no fluent parent method), so the same five per presenter pair, and on `ProjectTestControl::projectFilterForm`
-    the `setOption()` hand and the four above, are expected. With the parent of a form control a form container
-    (2026-11-26) two of the five go, the callable's `$parent` and the replicator's `remove()` it is handed to, so three
-    are expected per presenter pair: the grid callback forwarding unpacked unknown arguments, `IComponent::setItems()`
-    on a form child and the template's `setOption()` hand; the reads stay `possiblyNoSuchComponent`. Not replayed
-    here; to be confirmed by the coordinator's run.
+  - *outside adds, the openers of a consumer application*: the three reasons left per presenter pair after the rounds
+    of 2026-11-26 go with the call index round of 2026-11-28 (classified from the application's sources, not
+    replayed):
+    - `$cb(...$args)` with `$args = func_get_args()` in the condition callback of a data grid base control: the
+      closure's arguments are untyped parameters, and its body shows no component evidence (`new ReflectionFunction`,
+      `Closure::fromCallable()`, `getParameters()`, `getType()`, `Validators::isNumericInt()`, the dynamic call);
+    - `$this['baseProfileForm'][$key]->setItems($tmpArr)`: the receiver is the `IComponent` of a computed name;
+      outside nette/* and first-party code no file the autoloaders load declares `setItems()` (nette's
+      `ChoiceControl`/`MultiChoiceControl` add nothing);
+    - `$form->getRenderer()->renderPair(…)`/`renderPairMulti(…)` in form templates: `FormRenderer` declares neither;
+      nette's `DefaultFormRenderer` and a first-party renderer are the only declarations.
+    Expected: `UserPresenter` `regzecForm` and `emailGroupHistory`, `CommunicationPresenter::emailGroupMailsHistory`
+    and `ProjectTestControl::projectFilterForm` (all four final) become certain `noSuchComponent`; the `@layout.latte`
+    reads of `menu`, `crumbNavigation` and `projectBar` stay `possiblyNoSuchComponent` on `GuestPresenter` because 50
+    renderers extending `BasePresenter` hold them (the renderer join, not the adds), and their tip loses the outside
+    adds. To be confirmed by the coordinator's run;
+  - *outside adds, not built in the call index round*: the callables that can reach a call of a value with unknown
+    arguments (a `$callback(...$x)` whose `$x` is not `func_get_args()`, `call_user_func_array()`), whose arguments
+    stay unknown; typing the facts of compiled templates that read no extracted variable — after the call index none
+    of the four pairs needs it (the template's reason was the callee), and a fixture of the consumer's shape (`{form}`
+    + `renderPair($form['users']->setOption(…))`) was certain before and after on Latte 2 and Latte 3, so no fixture
+    pins what it would change; it waits for a reason that needs it;
+  - *outside adds, implementations*: a class implementing an interface receiver that inherits the method from an
+    ancestor not implementing it (`class Picker extends Vendor\Base implements IComponent`, `Base::setItems()`) is not
+    seen; counting every non-final class declaring the method or `__call()` instead would keep such calls reasons on
+    the consumer ([design rulings](design-rulings.md#outside-adds-the-call-index-coordinators-defaults-of-2026-11-28-owner-to-confirm));
   - *outside adds, the zero-reflection judgement on that application*: seven facts of one constructor calling methods
     on another constructor parameter (`$param->select()->from()->where($value)`) have no callees in the worker (the
     parameter's classes are what the constructor's calls pass), so the judgement reflects one class per pair there and
@@ -352,6 +384,33 @@ Next, in order:
   (`FormValuesObjectShapeType`, `FormMappedValuesType`) or the last assignment from `getValues()`, guards are PHPStan's
   own narrowing (`hasExpressionType()`, the narrowed array type) plus `SubmitterContext`.
 
+- **`dumpTrace()`** ([tracing.md](tracing.md#recording-a-trace)):
+  - domain-faithful replay: the dump runs its own neutral domain, so a vendor call reads "vendor, not read by the dump"
+    and a domain's label, not what the forms trace itself did (its `boundaryCall()` models, the `@form-*` tags, its open
+    reasons). Next step: let a domain run its trace of the body with the recorder attached (`TracedFormShapes` would
+    build its composer for the owner as `local()` does and call `record()`; the history then rides beside the domain's
+    state, e.g. a `PathState` slot for the recorder); needs a small hook in `TracedFormShapes` (hot) and a `PathState`
+    field (core);
+  - Latte would need a labeller (`setFile()`, template assignments) and, for domain-faithful output, the same replay
+    hook in `RenderContextTracer`;
+  - a branch join or a loop widening shows only through the events it makes uncertain (`only when …`), not as a line of
+    its own; reads of a field holding the object are not events (stores are); a callable value's call
+    (`$extend($form)`) reads "runs the callables the trace knows the value to be", as closure bodies have no
+    `entered()` (`invokeClosure()`), and the events inside them are listed with `(in …{closure}())`; in a function a
+    parameter's object is of unknown origin (`invokeFunction()` binds no parameters).
+- **The forked build** (`Tracing\Support\ForkedRunner`, [latte.md](latte.md#template-file-discovery)):
+  - the sibling `orisai/phpstan-spaghetti`'s `Summary\WalkRunner` should be replaced by `ForkedRunner` once it moves
+    to `phpstan-trace` (same design: queue, results through files, redo in the main process, OPcache off, SIGKILL;
+    neutral: jobs are strings, results any serialisable value, the worker count injected);
+  - the readers of the read-ahead (Forms registration facts, event appends, ≈3.2 s on the profiling app) still run in
+    the main process, overlapped with the read-ahead's workers; splitting them needs `RegistrationIndex` to prime one
+    file instead of its universe's prefix, and the first of two files with equal content to be the one recording the
+    shared entry's dependencies in every partition;
+  - the value dependencies recorded per entry depend on the process's history
+    ([phpstan-engine.md](phpstan-engine.md#result-cache)); recording every lookup made while an entry is computed,
+    memoised or not, would make them exact and byte-identical across worker counts;
+  - `ResolvedAppendStore` stores a stub's path as reflection names it (`…/SourceStubber/../../…` or normalised);
+    `realpath`-normalised paths would make its entries byte-identical across processes.
 - The Latte domain keeps its own first-party boundary (`Latte\Includes\FirstPartyPaths`); `VendorBoundary::ofPaths()`
   is the same containment for the core.
 - The Latte domain does not ask for the `ConvergingState` loop fixpoint and `catch` widening: its observations are

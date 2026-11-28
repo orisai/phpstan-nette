@@ -69,7 +69,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   concatenation of them in every write of the local, an iterated array literal; several names each possibly added, while
   a `foreach` over an array literal of up to eight items whose body leaves early nowhere and writes neither loop
   variable adds each for certain, also through a helper it calls), and a
-  method handed the form by calls on `$this` gets what the calls hand it, with what may be added until the calling
+  method handed the form by calls on `$this` gets what the calls hand it, an add through `getForm()`, `getParent()` or
+  `lookup(X::class)` of a child the trace holds (`$form['a']->getForm()->addText('late')`) is the form's, a switch flag
+  (`setRequired($flag)`, `setNullable()`, `setDisabled()`, `setOmitted()`, `checkDefaultValue()`) PHPStan types `true`
+  or `false` switches by it, a nullsafe call that cannot return null (`$form->addText('a')?->setRequired()`) runs on
+  every path, with what may be added until the calling
   method ends (one that is not private open for names they do not hold); a control read through a property, a call's
   result or a parameter (`$presenter->control()['form']['x']`) is the form of its class, and a control an interface
   factory creates is of the class `create()` declares; every read asks the trace, a closed indexed
@@ -108,6 +112,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
+- Tracing: debugging function `dumpTrace($value)` (`orisai.nette.tracing.traceDump`), the objects the value holds at
+  the call, where each came from, every call made on them or handed them on the paths reaching the call (how the trace
+  resolved it, on every path or under which arms and loops) and every point where the trace lost sight of them; the
+  forms and component-model domains label the calls in their words, your own domains through
+  `OriPhpstan\Nette\Tracing\Debug\TraceLabeller` services (tag `orisai.nette.tracing.traceLabeller`)
 - Components: what test code adds counts as `component.adds.fromTests` says, by default in a library and not in a
   project, test code being `testPaths` or the root package's `autoload-dev` paths
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
@@ -157,7 +166,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   handed), not what is added to another instance of its class, and in a project a method nothing calls adds nothing
   (a method a DI configuration may call counts as called: what the compiled containers call with `dic.containerLoader`,
   every identifier of a `.neon` file under the analysed and first-party paths without it); in the component tree too a
-  `foreach` over a few literal items adds each for certain
+  `foreach` over a few literal items adds each for certain; a call of a method the receiver's type does not declare
+  (nor `__call()`), such as `$form[$name]->setItems($items)` on the `IComponent` a computed name reads, runs the methods
+  of that name the subtypes of the type and the traits outside first-party code declare, found in the files the
+  Composer autoloaders load (a final class has none), and `func_get_args()`/`func_get_arg()` hold a function's
+  parameters and, beyond them, what its callers pass, judged as an untyped parameter
 - Components: a direct call of a `createComponent<Name>()` factory, which creates a component its container does not
   hold while a read of the component creates another one, is reported (`orisai.nette.component.directFactoryCall`);
   the attachment trace keeps the object such a call returns apart from the one a later read creates
@@ -236,6 +249,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   stands in for the body it replaces (a model of your method is your code, the replaced body no longer counts) and
   states what is uncertain with `maybe()`, `anyName()` and `unread()` of `OriPhpstan\Nette\Tracing\Model`; an add
   method tagged `@form-adds` or `@form-replicator` (or returning a tagged replicator class) is read as its tag says
+- Tracing: the build before the analysis computes the Latte facts of a first run in forked workers
+  (`orisai.nette.tracing.buildWorkers`, as many as PHPStan's parallel analysis by default; one process without
+  `pcntl`/`posix`)
 - Tracing: what an `include` reaches of the including scope comes from services tagged
   `orisai.nette.tracing.includeResolver` (`OriPhpstan\Nette\Tracing\Includes\IncludeResolver`): an include whose
   answer names neither a local nor `$this` leaves the forms, component trees and templates they hold closed; without
@@ -286,7 +302,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   analysing a file again (a test) judges it without reflection; a template read is reported once per analysis of its
   template, not once per process
 - Support: the configuration salt of the library's caches leaves out a parameter `parametersNotInvalidatingCache` names
-  at any depth, not only a top-level one
+  at any depth, not only a top-level one, and of the loaded PHP extensions holds only the extension versions selecting
+  PHPStan's stubs and the internal symbols missing from the stubs that the configured paths mention, so loading a
+  profiler or a debugger no longer discards the library's stores
 - Components: the attachment domain reads nette/forms from the tested model (`Component\Model\FormFactories`) as the
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a
@@ -409,3 +427,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   once ahead of its walks, finding there the facts of what renders nothing and Forms' registration facts, so a fold of
   the registration index during the build no longer parses every file again; validating the kept facts and the kept
   classes of event appends hashes each file once per run (`Support\FileHashes`)
+- A warm run no longer tokenises unchanged files: what a file's tokens say (the layout-free token digest the forms and
+  component tree values compare, the class-likes it declares for the Latte discovery build, the names it mentions) is
+  kept in `%tmpDir%/orisai-nette/token-facts` under the file's content hash (`Support\TokenFactsStore`)
+- Tracing: `Composer::record(?TraceRecorder)` attaches a recorder told of entered bodies, recursion cuts and the paths
+  entering and leaving arms and loops, called only behind `if ($this->recorder !== null)`; only a dump attaches one;
+  `dumpTrace()` is an analysis-only function (`Composer::ANALYSIS_ONLY_FUNCTIONS`), so a dump changes no other answer
+  (`TraceDumpNeutralityTest`)
+- Tracing: `Tracing\Support\ForkedRunner` runs jobs in forked workers taking the next job of a shared queue (results
+  through files, a failed worker's jobs again in the main process, OPcache off, workers ending with SIGKILL to
+  themselves); `LatteAnalysisCache` and `FormShapeCache` replace an entry with `rename()` under a temporary name
+  carrying the process id, so two processes writing one entry at once no longer leave a `.tmp` file and, for a moment,
+  no entry
+- Forms: a builder reading the form many times (`addConditionOn($form['x'], …)` per control) resolves each distinct
+  control record once per body (200 controls: 15.5 s → 4.5 s)

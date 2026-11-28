@@ -100,8 +100,11 @@ pins the phar service definitions per version. Diff in the phar:
   resolveFileDependencies()`, `ResolvedDependencies`, `ValueDependencyCollector::startFile()`, `finishFile()`,
   `noteClassDependency()`, `getExtension()` and its private `analysedFile`, `values`, `dependents`,
   `dependedOnClasses` and `collectedDataRuleValues`, `PhpDoc\TypeStringResolver::resolve()`, and
-  `ResultCacheManager::getMeta()` with `parametersNotInvalidatingCache` and `EXTENSIONS_NOT_INVALIDATING_CACHE`, which
-  `PhpstanConfigSalt` mirrors (`ScopeValueTyperTest::testThePhpstanInternalsThePassReachesExist`);
+  `ResultCacheManager::getMeta()` with `parametersNotInvalidatingCache`, which `PhpstanConfigSalt` mirrors, and for the
+  loaded extensions `ExtensionVersionProvider::getCacheKey()` and the scoped `PhpStormStubsMap`, found through the `use`
+  statement of `ExtensionVersionProvider`'s file (`Support\RuntimeOnlySymbols`; if not found, every internal symbol
+  counts; `PhpstanConfigSaltTest::testTheRunningPhpLacksStubsOnlyForFewSymbols`)
+  (`ScopeValueTyperTest::testThePhpstanInternalsThePassReachesExist`);
 - `Rules\Rule`, `MultipleNodeTypesRule`, `Registry`, `LazyRegistry`, `FixableNodeRuleError`, `NodeFix`,
   `Rules\PhpDoc\VarTagTypeRuleHelper` and `WrongVariableNameInVarTagRule` (ported);
 - `Reflection\BetterReflection\BetterReflectionSourceLocatorFactory`, `OptimizedSingleFileSourceLocator`,
