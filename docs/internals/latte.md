@@ -1872,14 +1872,35 @@ artifact a previous run left behind. Deleting the directory costs nothing but th
   is what makes a path-narrowing spawn derive the same index a full run does. An excluded template
   gains no store file even when an analysed template includes it; a template whose findings are all
   silenced by `ignoreErrors` is analysed normally and still gets one.
-- **Classes are told from interfaces and traits by their declaration** (`FileClassScanner`), not by
-  reflection: the build runs in the coordinator on every run, where reflecting each class parses
+- **Classes are told from interfaces and traits by their declaration** (`Support\ClassLikeDeclarations` over the
+  tokens `Support\TokenFactsStore` keeps; `FileClassScanner` only asks it), not by reflection: the build runs in the coordinator on every run, where reflecting each class parses
   every analysed file (seconds on an application). A name declared more than once is left to
   reflection, and a class reflection cannot find still gets no discovery from the walk. On a warm run
   the facts come from the `PhpFactsCache` envelopes, so the build reflects only what changed.
 - **A pass over the files runs ahead of the walks** (`readAhead()`, [parses](tracing.md#parses)): the facts of every
   class and script that renders nothing are found there, and the areas reading every first-party file (Forms'
   registration facts) read it from the same parse; the renderers are walked afterwards in class-name order, as before.
+- **A first run computes the facts in forked workers** (2026-11-28, `orisai.nette.tracing.buildWorkers`,
+  `Tracing\Support\ForkedRunner`). `PreAnalysisIndexBuilder::computeAhead()` runs twice when a runner is wired: before
+  the read-ahead (units: the render-side classes and scripts of every file, `nonRenderingFactsFor()`), and between the
+  read-ahead and the walks (`factsFor()`). A unit is pending when `PhpFactsCache::cached()` (the in-process memo or a
+  fresh envelope, nothing computed) has no facts; below 16 pending units per worker nothing forks, so a cold or warm
+  run with kept stores forks nothing and walks nothing (`PreAnalysisParallelBuildTest`). The read-ahead's workers fork
+  before the `FirstPartyFileReader`s run, and this process runs the readers meanwhile in the serial order
+  (`RegistrationIndex` primes the prefix of its own universe, so it cannot be split per file without per-file
+  priming); the facts found without a walk read nothing of the readers. The walks' workers fork after the read-ahead,
+  so they inherit the primed registration index exactly as the serial walks see it. The serial build then runs
+  unchanged and reads every unit from the memo or the store; a unit a dead worker left uncomputed (or one with an
+  empty read set, never stored) is computed there. The discovery store is written by this process only
+  (`replaceWith()`). Workers inherit no per-unit state that changes a result beyond what the serial build already
+  carries from one unit to the next (the walk's summaries, reflection, the probe memo): a unit's facts are a function
+  of the files they read, checked by the cold-run invariant and the differential test. The runner: workers take the
+  next job of a shared queue, results go through files, a failed worker's jobs run again in the main process, OPcache
+  is off in every worker, a worker ends with SIGKILL to itself (no shutdown functions, no destructors), every worker
+  is reaped; without `pcntl`/`posix` (or with `pcntl_fork` disabled) the build stays in one process. Measured on the
+  profiling application (`120 200 60 120 2000`, 8 processes, load 12–60): the build of a first run 14.8–21.5 s →
+  7.4–9.4 s wall, the main process's CPU 14.0–20.4 s → 5.9–7.4 s and its peak 1,229 → 961 MB; cold and warm runs
+  unchanged; findings identical.
 - What a template reads from the store is tracked per template: its `neighbourhood` value (below)
   folds the records, discovery edges and auto-layout ancestors of every template it is connected to,
   so a record change re-analyses exactly those templates on the same run, wherever the store lives.
@@ -2460,7 +2481,8 @@ order the renders do not decide; a description PHPStan cannot read is joined as 
 
 - **Kept per body.** The descriptions of a body are kept in the Latte analysis cache under a key of the body's source,
   its file, the class it is entered for and `PhpstanConfigSalt` (what PHPStan's own result-cache metadata holds about
-  types: the PHPStan and PHP versions, the PHP version analysed for, the PHP extensions, the parameters minus
+  types: the PHPStan and PHP versions, the PHP version analysed for, the extension versions selecting PHPStan's stubs and the internal symbols missing
+  from them that the configured paths mention, the parameters minus
   `parametersNotInvalidatingCache` at any depth (`[parameters, orisai, nette, x]` included), the installed packages, the bootstrap, stub and scanned files and the files of the
   registered type extensions). An entry is valid while its file — without the bodies of its other methods and
   functions, a constructor's aside — every file PHPStan records the pass depends on and every value an extension

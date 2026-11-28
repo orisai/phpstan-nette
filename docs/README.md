@@ -26,6 +26,7 @@ PHPStan understands Nette DI containers, Nette Forms, Latte templates and how th
 	- [Forms debugging](#forms-debugging)
 	- [Latte debugging](#latte-debugging)
 	- [Component debugging](#component-debugging)
+	- [Trace debugging](#trace-debugging)
 - [Custom code support](#custom-code-support)
 	- [DI loader contract](#di-loader-contract)
 	- [Forms annotations](#forms-annotations)
@@ -605,6 +606,12 @@ code, and the next run analyses it again only when that changed:
 Config parameters (`orisai.nette.*`) are part of PHPStan's own result-cache metadata: changing one discards the whole
 cache. The discovery store is still rebuilt before every run.
 
+Loading or unloading a PHP extension that changes no reflection (a profiler, a debugger) keeps the library's stores:
+they depend only on the extension versions that select PHPStan's stubs and on the internal symbols missing from the
+stubs that the files of your analysed `paths` mention. Vendor files are not searched for such mentions (installed
+packages count by their versions): where a vendor body uses a symbol of an extension PHPStan has no stub of, clear
+`%tmpDir%` after loading or unloading that extension.
+
 With PHPStan's `reuseCollectedDataRuleErrors` feature toggle (part of bleeding edge), the extension's whole-project
 rules - template reachability, `{templateType}` checks, the form-macro checks and the narrowing store writer - always
 run, because they read the stores and files on disk besides the collected data.
@@ -616,6 +623,19 @@ reports — the same way PHPStan's own `\PHPStan\dumpType()` reports `Dumped typ
 
 The functions do not exist at runtime; PHPStan reports every leftover call with a non-ignorable error, so a forgotten
 call never stays in the code.
+
+| Function                                                  | Shows                                                                                        | Identifier                                |
+|-----------------------------------------------------------|----------------------------------------------------------------------------------------------|-------------------------------------------|
+| `Forms\Testing\dumpComponent($form)`                      | the component tree inferred for the expression, with control value types                     | `orisai.nette.forms.componentShapeDump`   |
+| `Forms\Testing\dumpFormValues($form)`                     | what `getValues()` returns                                                                   | `orisai.nette.forms.formValuesDump`       |
+| `Forms\Testing\assertComponent($form, '…')`               | a mismatch only, against the `dumpComponent()` text (for tests)                              | `orisai.nette.forms.componentShapeAssert` |
+| `Forms\Testing\assertFormValues($form, '…')`              | a mismatch only, against the `dumpFormValues()` text                                         | `orisai.nette.forms.formValuesAssert`     |
+| `Component\Testing\dumpComponentAdds(Foo::class, 'name')` | everything that may add a child of the name to an object of the class                        | `orisai.nette.component.addsDump`         |
+| `Latte\Testing\dumpLatteIncluders()` and the other `dumpLatte*()` | the includes, variable origins, customs, render facts, pairing and discovery of a template or a class | `orisai.nette.latte.debugDump` |
+| `Tracing\Testing\dumpTrace($value)`                       | the history of the value: where it came from, what happened to it, where knowledge was lost | `orisai.nette.tracing.traceDump`          |
+
+The namespaces are under `OriPhpstan\Nette\`. The other dumps show results; `dumpTrace()` shows how the trace came to
+them, so a construct it misreads (a condition it ignored, a call it did not follow) is visible.
 
 ### Forms debugging
 
@@ -726,6 +746,62 @@ shape cannot read, or where such code adds by handing the form to a helper (`$th
 writing an element (`$this['form']['x'] = $control`) in a signal handler or another method: a name nothing may add to
 that form is certain, otherwise possible with the code that may add it named in the tip. The values of such a form
 (`getValues()`) may hold any further key.
+
+### Trace debugging
+
+```php
+use function OriPhpstan\Nette\Tracing\Testing\dumpTrace;
+
+$qb = new QueryBuilder();
+$qb->select('a');
+if ($onlyActive) {
+	$qb->where('x');
+}
+
+foreach ($columns as $column) {
+	$qb->orderBy($column);
+}
+
+dumpTrace($qb);
+```
+
+```
+dumpTrace($qb):
+Origin: created at line 17 (App\QueryBuilder)
+Events:
+  line 18: $qb->select('a') -> entered App\QueryBuilder::select(); on every path
+  line 20: $qb->where('x') -> entered App\QueryBuilder::where(); only when `$onlyActive`
+  line 24: $qb->orderBy($column) -> entered App\QueryBuilder::orderBy(); only in a loop (body at line 24), zero or more times
+Knowledge lost: nowhere
+```
+
+For a form, the calls carry what the forms domain makes of them:
+
+```
+  line 21: $form->addText('name', 'Name') [adds child 'name' (TextInput)] -> vendor, not read by the dump: Nette\Forms\Container::addText(); on every path
+  line 23: $form->addEmail('email') [adds child 'email' (TextInput)] -> vendor, not read by the dump: Nette\Forms\Container::addEmail(); only when `$withEmail`
+Knowledge lost:
+  line 35: handed to `unknownFunction($form)`, not followed (the callee is not resolved: no such method or function, a dynamic name or a receiver of unknown class); on every path
+```
+
+- `Origin` – each object the value may be: `created at line N (Class)`, `arrived as parameter #N $name of
+  Class::method()`, `read from property Class::$name`, a call's result whose body the trace did not read, or unknown;
+  `or an object of unknown origin` when a path brings one.
+- `Events` – each call made on the object (and a store of it into a property) and each call it is handed to, in the
+  order the trace met them, with how the call resolved (`entered Class::method()`, a model, `vendor, not read by the
+  dump`, `not followed (<reason>)`), the domain's label in brackets, and `on every path` or `only when `<condition>``,
+  `only when not `<condition>``, `only in a loop (…), zero or more times`, `only on some paths`. A call made in
+  another body says `(in Class::method())`.
+- `Knowledge lost` – each point where the trace stopped knowing what happens to the object: handed to a call it does
+  not follow (with the reason), exposed to code reaching the scope (`include`, `extract()`, …), and a spent budget.
+  These are what make an answer "possibly".
+- At most 20 lines per section, then `… N more`.
+
+The dump traces the body holding the call again for the dump only; it follows first-party bodies and the library's
+models of vendor bodies and reads no other vendor body (a domain answers those by its own models, which the bracketed
+label says). Only methods bind their parameters: in a function a parameter's object is of unknown origin. A dump
+changes no other finding. Your own tracing domains label calls for it with a service implementing
+`OriPhpstan\Nette\Tracing\Debug\TraceLabeller`, tagged `orisai.nette.tracing.traceLabeller`.
 
 ## Custom code support
 
@@ -1561,7 +1637,9 @@ The shape of a form — its children, their classes and values — is inferred w
 - upload controls – typed as the installed nette/forms returns them: once submitted (`onSuccess`, after
   `isValid()`) `FileUpload` and a `list<FileUpload>`; before, nette/forms 3.1 gives `null`, 3.2+ one empty `FileUpload`
   (also for a multi-upload) or `null` with `setNullable()`
-- containers, replicators (including kdyby/forms-replicator and its `setFactory()`), wizards
+- containers, replicators (including kdyby/forms-replicator and its `setFactory()`), wizards; a replicator's rows are
+  keyed `int|string`, as Kdyby creates a row under any name its defaults, a read or the submitted data give: compare a
+  row key with a string where rows are named (defaults, `$replicator['red']`)
 - `setMappedType(Dto::class)` and `getValues(Dto::class)` – the DTO, also from `getUntrustedValues()` on nette/forms 3.2+
 - `addProtection()` – the `_token_` control
 - `getPresenter()`, `getForm()`, `lookupPath()` – not nullable when called with the default `$throw`
