@@ -2,7 +2,8 @@
 
 // Runs Latte's discovery build of a config in a process of its own and prints, as JSON, the
 // files the renderers it linked read: argv[1] the config, argv[2] its tmpDir, argv[3] the analysed path, argv[4] a fault
-// of the build's forked workers ('kill' ends the first worker at its first unit), with the counts of the build's work.
+// of the build's forked workers ('kill' ends the worker computing argv[5], a unit of both steps), with the counts of the
+// build's work.
 
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
@@ -16,6 +17,7 @@ require __DIR__ . '/../../../../autoload.php';
 
 [, $config, $tmpDir, $path] = $argv;
 $fault = $argv[4] ?? 'none';
+$faultUnit = $argv[5] ?? '';
 $root = (string) realpath(__DIR__ . '/../../../../..');
 $factory = new ContainerFactory($root);
 $container = $factory->create(
@@ -35,8 +37,8 @@ assert($runner instanceof ForkedRunner);
 $runner->notifyWith(static function (string $message): void {
 });
 if ($fault === 'kill') {
-	$runner->injectWorkerFault(static function (string $unit, int $worker): void {
-		if ($worker === 1) {
+	$runner->injectWorkerFault(static function (string $unit) use ($faultUnit): void {
+		if ($unit === $faultUnit) {
 			posix_kill((int) getmypid(), SIGKILL);
 		}
 	});

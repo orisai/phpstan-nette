@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Tracing\Support\ForkedRunner;
 use PHPStan\Process\CpuCoreCounter;
 use PHPStan\Testing\PHPStanTestCase;
 use RuntimeException;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_keys;
 use function array_unique;
 use function array_values;
@@ -16,6 +17,7 @@ use function getmypid;
 use function ini_get;
 use function min;
 use function posix_kill;
+use function preg_quote;
 use function range;
 use function sys_get_temp_dir;
 use function uniqid;
@@ -23,6 +25,8 @@ use const SIGKILL;
 
 final class ForkedRunnerTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	private string $directory;
 
@@ -144,39 +148,39 @@ final class ForkedRunnerTest extends PHPStanTestCase
 	{
 		yield 'killed by a signal' => [
 			static function (string $job, int $worker): void {
-				if ($worker === 1) {
+				if ($job === 'job1') {
 					posix_kill((int) getmypid(), SIGKILL);
 				}
 			},
-			'worker 1 was killed by signal 9 without a result',
+			'~^worker \\d+ was killed by signal 9 without a result$~',
 		];
 
 		yield 'exited' => [
 			static function (string $job, int $worker): void {
-				if ($worker === 1) {
+				if ($job === 'job1') {
 					exit(3);
 				}
 			},
-			'worker 1 exited with status 3 without a result',
+			'~^worker \\d+ exited with status 3 without a result$~',
 		];
 
 		yield 'thrown' => [
 			static function (string $job, int $worker): void {
-				if ($worker === 1) {
+				if ($job === 'job1') {
 					throw new RuntimeException('broken');
 				}
 			},
-			'worker 1: RuntimeException: broken in ' . __FILE__,
+			'~^worker \\d+: RuntimeException: broken in ' . preg_quote(__FILE__, '~') . '~',
 		];
 
 		yield 'truncated result' => [
 			static function (string $job, int $worker, string $resultFile): void {
-				if ($worker === 1) {
+				if ($job === 'job1') {
 					file_put_contents($resultFile, 'a:1:{s:7:"results";a:9');
 					posix_kill((int) getmypid(), SIGKILL);
 				}
 			},
-			'worker 1 was killed by signal 9 without a result',
+			'~^worker \\d+ was killed by signal 9 without a result$~',
 		];
 	}
 
@@ -200,7 +204,7 @@ final class ForkedRunnerTest extends PHPStanTestCase
 
 		self::assertGreaterThan(0, $runner->getRedone());
 		self::assertCount(1, $runner->getWorkerFailures());
-		self::assertStringStartsWith($failure, $runner->getWorkerFailures()[0]);
+		self::assertMatchesRegularExpression($failure, $runner->getWorkerFailures()[0]);
 		self::assertCount(1, $this->notices);
 	}
 

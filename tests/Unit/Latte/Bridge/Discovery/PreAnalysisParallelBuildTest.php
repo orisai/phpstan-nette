@@ -9,6 +9,7 @@ use Nette\Utils\Json;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryStoreLinkedControl;
 use function array_diff;
 use function array_keys;
 use function array_values;
@@ -95,7 +96,11 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		[$serial] = $this->build(self::CONFIG, $path, 1);
 		[$parallel, $counts] = $this->build(self::CONFIG, $path, 3, 'kill');
 
-		self::assertSame(2, $counts['failures'], 'the first worker dies in the read-ahead and in the walks');
+		self::assertSame(
+			2,
+			$counts['failures'],
+			'the worker computing the renderer dies in the read-ahead and in the walks',
+		);
 		self::assertGreaterThan(0, $counts['redone']);
 		self::assertSameStores($serial, $parallel);
 	}
@@ -149,7 +154,15 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			['orisai.nette.tracing.buildWorkers' => $workers],
 		);
 		$process = new Process(
-			[PHP_BINARY, __DIR__ . '/discovery-build.php', $isolated->getConfigPath(), $tmpDir, $path, $fault],
+			[
+				PHP_BINARY,
+				__DIR__ . '/discovery-build.php',
+				$isolated->getConfigPath(),
+				$tmpDir,
+				$path,
+				$fault,
+				DiscoveryStoreLinkedControl::class,
+			],
 		);
 		$process->setTimeout(600.0);
 		$process->run();
@@ -177,7 +190,12 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		$stores = [];
 		foreach (Finder::findFiles('*')->from($tmpDir) as $file => $info) {
 			$relative = substr($file, strlen($tmpDir) + 1);
-			if (strpos($relative, 'cache/nette.configurator/') === 0 || $relative === 'wrapper.neon') {
+			// The container, and PHPStan's listing of the directories it scanned in the order the process asked.
+			if (
+				strpos($relative, 'cache/nette.configurator/') === 0
+				|| $relative === 'cache/directory-listings.bin'
+				|| $relative === 'wrapper.neon'
+			) {
 				continue;
 			}
 
@@ -204,12 +222,10 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			$content = (string) preg_replace('~i:1;s:\d+:"\d+:\d+:\d+:\d+:\d+";~', 'i:1;N;', $content);
 
 			// A stub file is named by a path with `..` segments where reflection's stubber located it itself.
-			if (strpos($content, '/../') !== false) {
-				$content = (string) preg_replace('~s:\d+:"~', 's:"', $content);
-				do {
-					$content = (string) preg_replace('~/(?!\.\./)[^/"]+/\.\./~', '/', $content, -1, $replaced);
-				} while ($replaced > 0);
-			}
+			$content = (string) preg_replace('~s:\d+:"~', 's:"', $content);
+			do {
+				$content = (string) preg_replace('~/(?!\.\./)[^/"]+/\.\./~', '/', $content, -1, $replaced);
+			} while ($replaced > 0);
 
 			$stores[$relative] = [sha1($content), $values];
 		}
