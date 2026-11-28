@@ -69,6 +69,7 @@ final class TypedAddsParityTest extends RuleTestCase
 		$control = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\TypedAdds\\TypedAddsControl';
 		$handler = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\TypedAdds\\TypedAddsHandler';
 		$sheet = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet::setValue()';
+		$picker = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorPicker::pickItems()';
 		$presenter = TypedAddsPresenter::class;
 		$component = IComponent::class;
 		$unread = ', which the analysis does not read';
@@ -88,15 +89,15 @@ final class TypedAddsParityTest extends RuleTestCase
 			[$children, -1],
 			[$children, -1],
 			[$dataGetters, -1],
-			["removed: $handler::narrowedReceiver() hands it to $component::setOption()$unread at TypedAddsHandler.php "
+			["removed: $handler::narrowedReceiver() hands it to $picker$unread at TypedAddsHandler.php "
 				. '["hand","' . self::json($handler) . '","narrowedReceiver",[["type","' . self::json($presenter)
-				. '","#0"]],[],["method","setOption","type","' . self::json($component) . '","#1"],1,[],null,[]]', -1],
+				. '","#0"]],[],["method","pickItems","type","' . self::json($component) . '","#1"],0,[],null,[]]', -1],
 			["syntactic: $control::addThroughUntyped() adds it", -1],
 			["syntactic: $control::attachChild() adds it", -1],
 			["syntactic: $control::attachTo() adds it", -1],
 			["syntactic: $control::attachWith() adds it", -1],
 			[$dataGetters, -1],
-			["syntactic: $handler::narrowedReceiver() hands it to $component::setOption()$unread", -1],
+			["syntactic: $handler::narrowedReceiver() hands it to $picker$unread", -1],
 			["syntactic: $handler::packaged() hands it to $related$unread", -1],
 			["syntactic: $handler::reflected() hands it to ReflectionProperty::setValue()$unread", -1],
 			["syntactic: $handler::serviceChain() hands it to an object the analysis cannot type$unread", -1],

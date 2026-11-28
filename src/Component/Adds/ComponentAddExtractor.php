@@ -96,6 +96,9 @@ final class ComponentAddExtractor
 
 	private const MAX_ORIGIN = 32;
 
+	// A marker of func_get_args()'s array, whose elements are what follows it; never part of a fact.
+	private const ARGUMENTS = 'args';
+
 	// The origins a value may have; beyond them it is unknown, which keeps a value reassigned in a loop of calls from
 	// growing a set of chains of every length.
 	private const MAX_ORIGINS = 16;
@@ -967,6 +970,10 @@ final class ComponentAddExtractor
 	 */
 	private function fact(array $fact, AddContext $context, array $site): void
 	{
+		$origins = array_values(
+			array_filter($fact[3], static fn (array $origin): bool => $origin[0] !== self::ARGUMENTS),
+		);
+		$fact[3] = $origins === [] ? [['none']] : $origins;
 		$key = serialize($fact);
 		if (!isset($this->seen[$key])) {
 			$this->seen[$key] = count($this->adds);
@@ -1029,7 +1036,9 @@ final class ComponentAddExtractor
 				continue;
 			}
 
-			$origins = $arg->unpack ? [['unknown']] : $this->origins($arg->value, $context, 0);
+			$origins = $arg->unpack
+				? $this->unpackedOrigins($arg->value, $context)
+				: $this->origins($arg->value, $context, 0);
 			if ($origins === [['none']]) {
 				continue;
 			}
@@ -1047,6 +1056,23 @@ final class ComponentAddExtractor
 				[],
 			], $context, ['a' => $arg->unpack ? null : $arg->value, $receiverKind => $receiver]);
 		}
+	}
+
+	// The values an unpacked argument spreads: those of func_get_args() where it is all the array may be, else unknown.
+
+	/**
+	 * @return list<list<string>>
+	 */
+	private function unpackedOrigins(Expr $value, AddContext $context): array
+	{
+		$origins = $this->origins($value, $context, 0);
+		foreach ($origins as $origin) {
+			if ($origin[0] !== self::ARGUMENTS) {
+				return [['unknown']];
+			}
+		}
+
+		return self::wrapped('iter', [], $origins);
 	}
 
 	// The names a call's arguments spell matter only to a constructor, which may be nette/application's form's.
@@ -1202,6 +1228,14 @@ final class ComponentAddExtractor
 		}
 
 		if ($expr instanceof FuncCall && $expr->name instanceof Name) {
+			$name = strtolower(self::functionName($expr->name));
+			if ($name === 'func_get_args' || $name === 'func_get_arg') {
+				$arguments = $this->argumentOrigins($context, $depth);
+				if ($arguments !== null) {
+					return $name === 'func_get_arg' ? $arguments : self::wrapped(self::ARGUMENTS, [], $arguments);
+				}
+			}
+
 			return [['func', self::functionName($expr->name)]];
 		}
 
@@ -1466,6 +1500,37 @@ final class ComponentAddExtractor
 	// scalar or null); `*` where a declared type cannot be read (a dynamic class created, a
 	// receiver the syntax lost, `object`, a closure's doc comment, more than MAX_EVIDENCE of them). A dynamic call is no
 	// evidence.
+	// The values func_get_args() holds in a function-like: its parameters' current values and, beyond them, what its
+	// callers pass, which counts as an untyped parameter does (ruling of 2026-11-25). Null where a variadic or a
+	// by-reference parameter makes them unknown.
+
+	/**
+	 * @return list<list<string>>|null
+	 */
+	private function argumentOrigins(AddContext $context, int $depth): ?array
+	{
+		$function = $context->getFunction();
+		if ($function === null) {
+			return null;
+		}
+
+		$origins = [$this->evidencing ? ['untyped'] : ['untyped', $this->evidenceOf($context)]];
+		foreach ($function->getParams() as $param) {
+			if (
+				$param->variadic
+				|| $param->byRef
+				|| !$param->var instanceof Variable
+				|| !is_string($param->var->name)
+			) {
+				return null;
+			}
+
+			$origins = self::union($origins, $this->variableOrigins($param->var->name, $context, $depth + 1));
+		}
+
+		return $origins;
+	}
+
 	private function evidenceOf(AddContext $context): string
 	{
 		$id = spl_object_id($context);
@@ -1908,6 +1973,18 @@ final class ComponentAddExtractor
 		$wrapped = [];
 		foreach ($inner as $origin) {
 			if ($origin === ['none']) {
+				continue;
+			}
+
+			if ($origin[0] === self::ARGUMENTS && $kind !== self::ARGUMENTS) {
+				// An element of the arguments array is an argument; the array itself is no object.
+				if ($kind === 'dim' || $kind === 'iter') {
+					$element = array_slice($origin, 1);
+					if (!in_array($element, $wrapped, true)) {
+						$wrapped[] = $element;
+					}
+				}
+
 				continue;
 			}
 

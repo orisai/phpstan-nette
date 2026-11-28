@@ -162,7 +162,7 @@ final class TypedAddsCollector implements Collector
 			if (
 				($callee[0] ?? '') === 'method'
 				&& $resolution[5] !== null
-				&& ComponentAdds::typedReceiverDecides($resolution[5])
+				&& (isset($resolution[14]) || ComponentAdds::typedReceiverDecides($resolution[5]))
 			) {
 				foreach ($sites[$at] as $site) {
 					foreach ($site as $siteKey) {
