@@ -25,6 +25,34 @@ final class PrecisionSwitches extends Control
 		assertType('array{a: string, b: non-empty-string|null, c: non-empty-string|null}', $form->getValues('array'));
 	}
 
+	public function closureBodyFlags(): void
+	{
+		$form = new ApplicationForm();
+		$nullable = false;
+		$form->addText('a')->setNullable($nullable);
+		(function () use (&$form): void {
+			$disabled = true;
+			$form->addText('b')->setDisabled($disabled);
+		})();
+		$late = true;
+		$cb = function () use (&$form, $late): void {
+			$form->addText('c')->setNullable($late);
+		};
+		$late = false;
+		$cb();
+		assertType('Nette\\Utils\\ArrayHash{a: string, c: non-empty-string|null}', $form->getValues());
+	}
+
+	public function aDisabledOnlyControl(): void
+	{
+		$form = new ApplicationForm();
+		(function () use (&$form): void {
+			$disabled = true;
+			$form->addText('b')->setDisabled($disabled);
+		})();
+		assertType('Nette\\Utils\\ArrayHash{}', $form->getValues());
+	}
+
 	public function aNullableFlagOfUnknownValueStaysUnknown(bool $flag): void
 	{
 		$form = new ApplicationForm();

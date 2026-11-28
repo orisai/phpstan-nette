@@ -107,7 +107,7 @@ final class ClosureBodyNames
 		})();
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string|null>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string|null>,
 			}
 			OUTPUT);
@@ -139,7 +139,7 @@ final class ClosureBodyNames
 		$cb();
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string|null>,
+			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -246,14 +246,13 @@ final class ClosureBodyNames
 			$disabled = true;
 			$form->addText('b')->setDisabled($disabled);
 		})();
-		// The disable flag is body-bound, so whether 'b' is omitted is unknown: the control
-		// type is kept (component stays definite), and getValues() widens 'b' to nullable.
+		// The closure's own flag is true, so 'b' is disabled and left out of the values.
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
-		assertFormValues($form, 'Nette\Utils\ArrayHash{b: string|null}');
+		assertFormValues($form, 'Nette\Utils\ArrayHash{}');
 	}
 
 }
