@@ -204,7 +204,10 @@ clear_caches() {
 		case "$path" in
 			'' | /* | *..*) echo "Refusing to clear \"$path\", paths are relative to the repository." >&2; exit 1 ;;
 		esac
-		rm -rf -- "${root:?}/$path"
+		if ! rm -rf -- "${root:?}/$path"; then
+			echo "Could not clear \"$path\": a process may still be writing there." >&2
+			exit 1
+		fi
 	done
 	mkdir -p "$root/$tmpdir"
 }
