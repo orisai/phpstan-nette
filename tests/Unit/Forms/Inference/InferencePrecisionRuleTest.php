@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use function dirname;
 
 /**
  * @extends InferenceRuleTest<FormShapeUnknownAccessRule>
