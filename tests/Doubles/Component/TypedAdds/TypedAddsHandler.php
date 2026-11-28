@@ -118,7 +118,7 @@ final class TypedAddsHandler
 	public function narrowedReceiver(TypedAddsPresenter $presenter, IComponent $select): void
 	{
 		if ($select instanceof SelectBox) {
-			$select->setOption('presenter', $presenter);
+			$select->pickItems($presenter);
 		}
 	}
 

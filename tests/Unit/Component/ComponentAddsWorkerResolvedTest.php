@@ -90,6 +90,11 @@ final class ComponentAddsWorkerResolvedTest extends RuleTestCase
 					. "does not read; a subclass may declare its factory. Check isset(\$container['called']) before reading it.",
 			],
 			[
+				"Component 'conditioned' does not exist on " . self::NS . 'ConditionPresenter.',
+				12,
+				'No path holds it here, and ' . self::NS . 'ConditionPresenter declares no createComponentConditioned().',
+			],
+			[
 				"Component 'handed' may not exist on " . self::NS . 'HandingPresenter.',
 				12,
 				$open . self::NS . 'ForwardingGrid::__construct() hands it to ' . self::VENDOR . 'ParentTakingGrid::__construct(), '
@@ -110,6 +115,11 @@ final class ComponentAddsWorkerResolvedTest extends RuleTestCase
 				"Component 'refreshed' does not exist on " . self::NS . 'RefreshedPresenter.',
 				12,
 				'No path holds it here, and ' . self::NS . 'RefreshedPresenter declares no createComponentRefreshed().',
+			],
+			[
+				"Component 'selected' does not exist on " . self::NS . 'SelectingPresenter.',
+				14,
+				'No path holds it here, and ' . self::NS . 'SelectingPresenter declares no createComponentSelected().',
 			],
 			[
 				"Component 'saved' does not exist on " . self::NS . 'SavingControl.',

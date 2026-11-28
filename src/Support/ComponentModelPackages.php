@@ -148,6 +148,21 @@ final class ComponentModelPackages
 		return $this->files[$file] = $found;
 	}
 
+	/**
+	 * @return list<string>
+	 */
+	public function unrelatedRoots(): array
+	{
+		$roots = [];
+		foreach ($this->roots as $package => $root) {
+			if (!$this->relates($package)) {
+				$roots[] = $root;
+			}
+		}
+
+		return $roots;
+	}
+
 	// The packages that do not relate, which a judgement depends on.
 	public function digest(): string
 	{
