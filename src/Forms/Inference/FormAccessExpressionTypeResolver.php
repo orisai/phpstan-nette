@@ -67,6 +67,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private ControlAnnotationValueTypeReader $catalog;
 
+	private VisibleAdds $visible;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		bool $enabled,
@@ -74,7 +76,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
 		ContainerModel $model,
-		FormShapes $shapes
+		FormShapes $shapes,
+		VisibleAdds $visible
 	)
 	{
 		$this->catalog = $catalogReader;
@@ -87,6 +90,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		$this->cache = $cache;
 		$this->parser = $parser;
 		$this->container = new ObjectType(NetteContainer::class);
+		$this->visible = $visible;
 	}
 
 	/**
@@ -294,11 +298,16 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				return $baseType->getOffsetValueType($scope->getType($expr->dim));
 			}
 
+			$strings = $scope->getType($expr->dim)->getConstantStrings();
 			if (!$baseType instanceof FormShapeType) {
-				return null;
+				return count($strings) === 1
+					&& $baseType->getObjectClassNames() !== []
+					&& $this->container->isSuperTypeOf($baseType)->yes()
+					&& $this->catalog->replicatorMetaForContainerType($baseType) === null
+					? $this->visible->typeOf($expr, $expr->var, $strings[0]->getValue(), $baseType, $scope)
+					: null;
 			}
 
-			$strings = $scope->getType($expr->dim)->getConstantStrings();
 			if ($strings === []) {
 				return null;
 			}
@@ -314,7 +323,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 					ComponentPath::split($strings[0]->getValue()),
 				);
 
-				// A name an open shape does not know is any component, as Nette's offsetGet() declares it.
+				// A name an open shape does not know is what the add that certainly made it exist added, else any component,
+				// as Nette's offsetGet() declares it.
 				$shape = $baseType->getFormShape();
 				$name = $strings[0]->getValue();
 				$known = isset($shape->getSlots()[$name])
@@ -324,7 +334,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 				$open = $shape->getUnknown()->hasUnknown() || $shape->getUnknown()->hasNameUnknown();
 
-				return $type instanceof MixedType && !$known && $open ? new ObjectType(IComponent::class) : $type;
+				return $type instanceof MixedType && !$known && $open
+					? $this->visible->typeOf($expr, $expr->var, $name, $baseType, $scope)
+						?? new ObjectType(IComponent::class)
+					: $type;
 			}
 
 			$types = [];
