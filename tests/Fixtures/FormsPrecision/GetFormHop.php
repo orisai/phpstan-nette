@@ -1,24 +1,23 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
+namespace Tests\OriPhpstan\Nette\Fixtures\FormsPrecision;
 
 use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
-use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 
-final class PrecisionGetFormHop
+final class GetFormHop
 {
 
 	public function control(): void
 	{
-		$form = new ApplicationForm();
+		$form = new GetFormHopForm();
 		$form->addText('a');
 		$form['nope'];
 	}
 
 	public function controlHandle(): void
 	{
-		$form = new ApplicationForm();
+		$form = new GetFormHopForm();
 		$form->addText('a');
 		$probe = $form['a'];
 		$probe->getForm()->addText('late');
@@ -28,7 +27,7 @@ final class PrecisionGetFormHop
 
 	public function chainedOntoTheAdd(): void
 	{
-		$form = new ApplicationForm();
+		$form = new GetFormHopForm();
 		$form->addText('a')->getForm()->addText('late');
 		$form['late'];
 		$form['nope'];
@@ -36,7 +35,7 @@ final class PrecisionGetFormHop
 
 	public function buttonHandle(): void
 	{
-		$form = new ApplicationForm();
+		$form = new GetFormHopForm();
 		$button = $form->addSubmit('send');
 		$button->getForm()->addText('late');
 		$form['late'];
@@ -45,7 +44,7 @@ final class PrecisionGetFormHop
 
 	public function parentHop(): void
 	{
-		$form = new ApplicationForm();
+		$form = new GetFormHopForm();
 		$form->addText('a');
 		$form['a']->getParent()->addText('late');
 		$form['late'];
@@ -54,7 +53,7 @@ final class PrecisionGetFormHop
 
 	public function handedChild(): void
 	{
-		$form = new ApplicationForm();
+		$form = new GetFormHopForm();
 		$form->addText('a');
 		$this->addThrough($form['a']);
 		$form['late'];
@@ -63,7 +62,7 @@ final class PrecisionGetFormHop
 
 	public function lookupOfAClass(): void
 	{
-		$form = new ApplicationForm();
+		$form = new GetFormHopForm();
 		$form->addText('a');
 		$form['a']->lookup(Form::class)->addText('late');
 		$form['late'];
@@ -75,7 +74,7 @@ final class PrecisionGetFormHop
 	 */
 	public function lookupOfAnUnreadClass(string $type): void
 	{
-		$form = new ApplicationForm();
+		$form = new GetFormHopForm();
 		$form->addText('a');
 		$form['a']->lookup($type)->addText('late');
 		$form['late'];
@@ -83,7 +82,7 @@ final class PrecisionGetFormHop
 
 	public function aChildAddedOnSomePaths(bool $flag): void
 	{
-		$form = new ApplicationForm();
+		$form = new GetFormHopForm();
 		if ($flag) {
 			$form->addText('a');
 		}
@@ -95,7 +94,7 @@ final class PrecisionGetFormHop
 
 	public function aContainerChild(): void
 	{
-		$form = new ApplicationForm();
+		$form = new GetFormHopForm();
 		$box = $form->addContainer('box');
 		$box->addText('a');
 		$box['a']->getForm()->addText('late');

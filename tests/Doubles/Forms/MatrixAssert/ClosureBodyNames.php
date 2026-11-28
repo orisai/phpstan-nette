@@ -108,7 +108,7 @@ final class ClosureBodyNames
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
 			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string|null>,
+			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, non-empty-string|null>,
 			}
 			OUTPUT);
 	}
@@ -124,7 +124,7 @@ final class ClosureBodyNames
 		$cb();
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string|null>,
+			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, non-empty-string|null>,
 			}
 			OUTPUT);
 	}

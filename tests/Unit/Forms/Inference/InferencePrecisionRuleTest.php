@@ -34,20 +34,20 @@ final class InferencePrecisionRuleTest extends InferenceRuleTest
 	public function testAnAddThroughAnAncestorOfAChild(): void
 	{
 		$this->analyse(
-			[__DIR__ . '/Fixtures/Rule/PrecisionGetFormHop.php'],
+			[dirname(__DIR__, 3) . '/Fixtures/FormsPrecision/GetFormHop.php'],
 			[
-				["Form component 'nope' does not exist.", 16],
-				["Form component 'nope' does not exist.", 26],
-				["Form component 'nope' does not exist.", 34],
-				["Form component 'nope' does not exist.", 43],
-				["Form component 'nope' does not exist.", 52],
-				["Form component 'nope' does not exist.", 61],
-				["Form component 'nope' does not exist.", 70],
-				["Form component 'late' may not exist.", 81, self::OPEN],
-				["Form component 'a' may not exist.", 91, self::SOME_PATHS],
-				["Form component 'late' may not exist.", 92, self::OPEN],
-				["Form component 'nope' may not exist.", 93, self::OPEN],
-				["Form component 'inBox' does not exist.", 105],
+				["Form component 'nope' does not exist.", 15],
+				["Form component 'nope' does not exist.", 25],
+				["Form component 'nope' does not exist.", 33],
+				["Form component 'nope' does not exist.", 42],
+				["Form component 'nope' does not exist.", 51],
+				["Form component 'nope' does not exist.", 60],
+				["Form component 'nope' does not exist.", 69],
+				["Form component 'late' may not exist.", 80, self::OPEN],
+				["Form component 'a' may not exist.", 90, self::SOME_PATHS],
+				["Form component 'late' may not exist.", 91, self::OPEN],
+				["Form component 'nope' may not exist.", 92, self::OPEN],
+				["Form component 'inBox' does not exist.", 104],
 			],
 		);
 	}
