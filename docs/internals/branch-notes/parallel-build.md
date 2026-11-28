@@ -27,6 +27,50 @@ reads them.
   first, so two processes writing one entry at once left a `.tmp` file behind and, for a moment, no entry. Temporary
   names carry the process id (forked siblings share the state `uniqid()` draws from).
 
+## measurements
+
+Profiling application `120 200 60 120 2000` (2,960 PHP files), `parallel.maximumNumberOfProcesses: 8`, PHPStan's
+restart settings (`tools/profiling/run.sh`), 31ff0ca0 against the branch, interleaved A, B ×3. The machine was shared:
+1-minute load 12–60 on 32 cores during the runs, so walls carry noise; the build's own time and the main process's CPU
+are the reliable numbers. Findings identical in every run (51,071 lines, same digest).
+
+| run | 31ff0ca0 | branch (auto = 8 workers) |
+|---|---|---|
+| first: pre-analysis build, wall | 21.5 / 14.8 / 17.8 s | 7.5 / 7.4 / 9.4 s |
+| first: pre-analysis build, main-process CPU | 20.4 / 14.0 / 17.0 s | 6.0 / 5.9 / 7.4 s |
+| first: wall | 70.3 / 53.7 / 69.6 s | 42.3 / 59.8 / 61.0 s |
+| first: main-process user CPU | 27.7 / 20.5 / 25.3 s | 12.0 / 14.1 / 15.0 s |
+| first: main-process peak | 1,229 MB | 961 MB |
+| first: user CPU, all processes | 339 / 272 / 343 s | 257 / 372 / 361 s |
+| cold (stores kept): build wall | 0.65 / 0.65 / 1.29 s | 0.68 / 0.83 / 0.74 s |
+| cold: wall | 26.7 / 22.8 / 39.6 s | 30.1 / 31.8 / 36.4 s |
+| warm: build wall | 0.66 / 0.67 / 0.75 s | 0.67 / 0.70 / 0.76 s |
+| warm: wall | 5.6 / 5.7 / 6.2 s | 5.5 / 5.9 / 6.3 s |
+
+Build workers on a first run (one run each, load 17–32): 1 → build 22.5 s, wall 65.3 s (the serial build); 4 → build
+7.5 s, wall 41.1 s; 8 → build 6.8 s, wall 39.0 s. The build without workers spent 10.3 s in the read-ahead (3.2 s of
+it the readers, 7.1 s the facts found without a walk, mostly reflection of the 2,000 model classes) and 5.1 s in the
+walks; with workers the main process keeps the readers (3.2 s, overlapped with the read-ahead's workers), reading the
+stored facts back and writing the discovery store. Cold and warm runs fork nothing (counted in
+`PreAnalysisParallelBuildTest`). The differential test passed on PHP 8.4 and once on PHP 7.4 locally.
+
+## evaluated, not built: step 1 for the component-tree and forms answers
+
+- **Partitioning:** per owner class (presenter, control, form factory owner), asking every top-level child path
+  (`createComponent*`, 518 factories in the profiling app) for the tree and every form a factory or method builds (628
+  creation sites) for forms, at top level so nothing is cut.
+- **Answers nobody asks:** the profile counted 763 tree traces and 1,246 forms answers asked in one process; a
+  top-level enumeration asks every factory of every owner and every form, also of the 60 grids' filter forms no template
+  pairs, and still misses the deeper paths and the answers only a read site's narrowing asks, which step 2 would
+  compute anyway.
+- **Wall-time effect:** these answers are computed in PHPStan's workers already, in parallel; moving them into step 1
+  saves only the duplication between workers (892 tree traces over 8 workers against 763 in one process, ≈0.5 s CPU
+  before persisted tree answers, less since) and the one-run lag of cut answers (1.6 s once, on the second run). The
+  −10 s of the profile was the serial Latte build, which this branch takes off. Estimated effect on the first-run wall:
+  under 1 s, against enumerating every question the forms extension layer may ask (its keys live in
+  `TracedFormShapes` and the read sites) — not worth building now. The remaining serial part of the build is the
+  readers (3.2 s), see follow-ups.
+
 ## user guide
 
 The README edit is in the branch (hot-file touch, needed by `ConfigReferenceCoverageTest`): `buildWorkers: null` in
