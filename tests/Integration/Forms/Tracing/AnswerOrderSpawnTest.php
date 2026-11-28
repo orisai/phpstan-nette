@@ -68,7 +68,7 @@ final class AnswerOrderSpawnTest extends BaseTestCase
 
 		self::assertSame($expected, $reports);
 		foreach (self::CYCLE as $prefix) {
-			self::assertCount(1, preg_grep('~^' . preg_quote($prefix, '~') . ' ~', $first), $prefix);
+			self::assertCount(1, (array) preg_grep('~^' . preg_quote($prefix, '~') . ' ~', $first), $prefix);
 		}
 	}
 
