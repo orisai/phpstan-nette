@@ -1,17 +1,23 @@
 <?php declare(strict_types = 1);
 
 // Runs Latte's discovery build of a config in a process of its own and prints, as JSON, the
-// files the renderers it linked read: argv[1] the config, argv[2] its tmpDir, argv[3] the analysed path.
+// files the renderers it linked read: argv[1] the config, argv[2] its tmpDir, argv[3] the analysed path, argv[4] a fault
+// of the build's forked workers ('kill' ends the worker computing argv[5], a unit of both steps), with the counts of the
+// build's work.
 
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Nette\Tracing\Support\ForkedRunner;
 use PHPStan\DependencyInjection\ContainerFactory;
 
 require __DIR__ . '/../../../../autoload.php';
 
 [, $config, $tmpDir, $path] = $argv;
+$fault = $argv[4] ?? 'none';
+$faultUnit = $argv[5] ?? '';
 $root = (string) realpath(__DIR__ . '/../../../../..');
 $factory = new ContainerFactory($root);
 $container = $factory->create(
@@ -26,7 +32,22 @@ $container = $factory->create(
 PhpstanRuntimeStubs::ensureLoaded();
 $builder = $container->getService('latteDiscoveryPreAnalysisIndexBuilder');
 assert($builder instanceof PreAnalysisIndexBuilder);
+$runner = $container->getService('orisai.nette.tracing.forkedRunner');
+assert($runner instanceof ForkedRunner);
+$runner->notifyWith(static function (string $message): void {
+});
+if ($fault === 'kill') {
+	$runner->injectWorkerFault(static function (string $unit) use ($faultUnit): void {
+		if ($unit === $faultUnit) {
+			posix_kill((int) getmypid(), SIGKILL);
+		}
+	});
+}
+
 $builder->build();
+$assembler = $container->getService('latteRenderFactsAssembler');
+assert($assembler instanceof RenderFactsAssembler);
+$bodiesEntered = $assembler->getBodiesEntered();
 
 $store = $container->getService('latteDiscoveryStore');
 assert($store instanceof DiscoveryStore);
@@ -40,4 +61,11 @@ foreach ($store->linkedClasses() as $renderer) {
 	}
 }
 
-echo json_encode(['linked' => count($store->linkedClasses()), 'read' => array_keys($read)]);
+echo json_encode([
+	'linked' => count($store->linkedClasses()),
+	'read' => array_keys($read),
+	'forks' => $runner->getForks(),
+	'redone' => $runner->getRedone(),
+	'failures' => count($runner->getWorkerFailures()),
+	'bodiesEntered' => $bodiesEntered,
+]);

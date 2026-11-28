@@ -103,6 +103,7 @@ final class PhpstanConfigSaltTest extends PHPStanTestCase
 		return (new PhpstanConfigSalt(
 			$container,
 			[],
+			[],
 			new TokenFactsStore(),
 			new RuntimeOnlySymbols($runtimeOnlySymbols),
 		))->get();

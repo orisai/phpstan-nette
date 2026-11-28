@@ -51,6 +51,7 @@ final class ConfigReferenceCoverageTest extends BaseTestCase
 		'latte.templateTypeRequired',
 		'packageType',
 		'testPaths',
+		'tracing.buildWorkers',
 		'tracing.traceModelledBodies',
 	];
 

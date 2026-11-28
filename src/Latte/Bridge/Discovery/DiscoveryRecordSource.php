@@ -43,6 +43,11 @@ final class DiscoveryRecordSource
 		);
 	}
 
+	public function cachedFactsFor(string $className): ?PhpRenderFacts
+	{
+		return $this->cache->cached($className);
+	}
+
 	public function factsFor(string $className): PhpRenderFacts
 	{
 		$walk = $this->walk;
