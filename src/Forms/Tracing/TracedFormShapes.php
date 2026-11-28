@@ -550,6 +550,15 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function positionAnswers($node, BodyPositions $positions, FormsTraceHooks $hooks): array
 	{
+		return $this->values()->remembering(fn (): array => $this->eachPositionAnswer($node, $positions, $hooks));
+	}
+
+	/**
+	 * @param ClassMethod|Function_ $node
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 */
+	private function eachPositionAnswer($node, BodyPositions $positions, FormsTraceHooks $hooks): array
+	{
 		$value = ['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []];
 
 		$indexes = [];

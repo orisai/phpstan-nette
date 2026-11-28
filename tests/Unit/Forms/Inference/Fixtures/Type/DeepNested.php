@@ -61,7 +61,7 @@ final class DeepNested
 	{
 		$form = new AppForm();
 		$form->addDynamic('d', fn (FormContainer $c) => $c->addText('a'));
-		assertType('array<int, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>', $form['d']);
+		assertType('array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>', $form['d']);
 	}
 
 	public function g7_07(): void

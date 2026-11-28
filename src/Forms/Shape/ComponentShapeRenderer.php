@@ -19,7 +19,7 @@ use function str_repeat;
 /**
  * Renders a component shape in PHPStan-shape style, multi-line and indented: a form/container
  * is `ClassName{ field: …, … }`; an input is `ControlClass<write-type, read-type>` (or bare
- * `ControlClass` when $formValues is off); a replicator is `ReplicatorClass<array<int, item>>`;
+ * `ControlClass` when $formValues is off); a replicator is `ReplicatorClass<array<int|string, item>>`;
  * an open shape carries a trailing `...<IComponent>` member. $maxDepth truncates deep blocks.
  */
 final class ComponentShapeRenderer
@@ -179,7 +179,7 @@ final class ComponentShapeRenderer
 			? ''
 			: '+own' . $this->renderShape($own, $this->className($own->getClassName()), $depth);
 
-		return $this->className($replicatorClass) . '<array<int, ' . $item . '>>' . $ownSuffix;
+		return $this->className($replicatorClass) . '<array<int|string, ' . $item . '>>' . $ownSuffix;
 	}
 
 	private function isTrivialOwn(FormShape $own): bool

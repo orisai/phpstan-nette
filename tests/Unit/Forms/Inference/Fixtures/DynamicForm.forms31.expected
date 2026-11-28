@@ -119,7 +119,7 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:63:Dumped type: Nette\Utils\
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:63:getValues() always throws Nette\InvalidStateException here.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:86:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:91:Dumped type: Nette\Utils\ArrayHash{title: string|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:92:Dumped type: array{title?: string, extra: array<string, mixed>, lines: array<int, array<string, mixed>>, ...<string, mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:92:Dumped type: array{title?: string, extra: array<string, mixed>, lines: array<int|string, array<string, mixed>>, ...<string, mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:93:Dumped type: Nette\Forms\Controls\TextInput
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:94:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:95:Dumped type: Nette\ComponentModel\IComponent

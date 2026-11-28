@@ -2,8 +2,12 @@
 
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
+use Nette\ComponentModel\Component as ModelComponent;
 use Nette\ComponentModel\Container;
 use Nette\ComponentModel\IContainer;
+use Nette\Forms\Container as FormsContainer;
+use Nette\Forms\Controls\BaseControl;
+use Nette\Forms\Form;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\Component\Shape\Certainty;
@@ -240,6 +244,174 @@ final class ComponentTreeModel
 		}
 
 		return $throwing && $mayThrow ? [Flow::THROW, $changed, $changed] : [Flow::NEXT, $changed];
+	}
+
+	// A method returning an ancestor of its receiver (getParent(), lookup() of a class, a forms getForm()) returns the
+	// container holding a child the tree follows, else an object the trace does not know, and changes no child; null for
+	// any other method or a receiver no followed container holds.
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	public function ancestorCall(
+		ReflectionMethod $target,
+		$call,
+		Frame $frame,
+		PathState $state,
+		TraceHooks $hooks
+	): ?PathState
+	{
+		if ($call->isPartialFunctionApplication()) {
+			return null;
+		}
+
+		$declaring = $target->getDeclaringClass()->getName();
+		$method = strtolower($target->getName());
+		if ($declaring === ModelComponent::class && $method === 'getparent') {
+			$type = false;
+		} elseif ($declaring === ModelComponent::class && $method === 'lookup') {
+			$type = $this->lookedUp($call->getArgs()[0]->value ?? null);
+		} elseif (
+			$method === 'getform'
+			&& in_array($declaring, [BaseControl::class, FormsContainer::class], true)
+		) {
+			$type = Form::class;
+		} else {
+			return null;
+		}
+
+		$receivers = self::receiverIds($call, $frame, $state, $hooks);
+		if ($receivers === []) {
+			return null;
+		}
+
+		$tree = self::tree($state);
+		$up = [];
+		foreach ($tree->parents() as $parent) {
+			foreach ($tree->children($parent) as [$presence, $held]) {
+				if ($presence === Certainty::NEVER) {
+					continue;
+				}
+
+				foreach ($held as $child => $_) {
+					$up[$child][$parent] = true;
+					if ($presence !== Certainty::HAPPENS || count($held) > 1) {
+						$up[$child][ValueId::UNKNOWN] = true;
+					}
+				}
+			}
+		}
+
+		if ($type === '') {
+			$reached = $receivers;
+			for ($at = $receivers; $at !== [];) {
+				$next = [];
+				foreach ($at as $id => $_) {
+					foreach ($up[$id] ?? [] as $parent => $__) {
+						if (!isset($reached[$parent]) && $parent !== ValueId::UNKNOWN) {
+							$reached[$parent] = $next[$parent] = true;
+						}
+					}
+				}
+
+				$at = $next;
+			}
+
+			$opened = $tree;
+			foreach ($reached as $id => $_) {
+				if (!isset($receivers[$id]) && $tree->tracks($id)) {
+					$opened = $opened->withOpened($id, ComponentTreeState::ESCAPED);
+				}
+			}
+
+			return $opened === $tree ? null : self::withTree($state, $opened);
+		}
+
+		$result = [];
+		$known = false;
+		foreach ($receivers as $receiver => $_) {
+			$found = $this->ancestors($receiver, $type, $up, $frame);
+			$known = $known || $found !== [ValueId::UNKNOWN => true];
+			$result += $found;
+		}
+
+		return $known ? self::withResult($call, $frame, $state, $result) : null;
+	}
+
+	/**
+	 * @param class-string|false $type
+	 * @param array<string, array<string, true>> $up
+	 * @return array<string, true>
+	 */
+	private function ancestors(string $id, $type, array $up, Frame $frame): array
+	{
+		$found = [];
+		$visited = [$id => true];
+		$at = $up[$id] ?? [ValueId::UNKNOWN => true];
+		while ($at !== []) {
+			$next = [];
+			foreach ($at as $parent => $_) {
+				if ($parent === ValueId::UNKNOWN) {
+					$found[ValueId::UNKNOWN] = true;
+
+					continue;
+				}
+
+				if ($type === false) {
+					$found[$parent] = true;
+
+					continue;
+				}
+
+				$class = $this->classOf($parent, $frame);
+				if ($class === null) {
+					$found[ValueId::UNKNOWN] = true;
+				} elseif ($class->getName() !== $type && !$class->isSubclassOf($type)) {
+					if (isset($visited[$parent])) {
+						continue;
+					}
+
+					$visited[$parent] = true;
+					$next += $up[$parent] ?? [ValueId::UNKNOWN => true];
+				} else {
+					$found[$parent] = true;
+				}
+			}
+
+			$at = $next;
+		}
+
+		return $found;
+	}
+
+	// The class a lookup() names, '' for the root or one the trace cannot read.
+
+	/**
+	 * @return class-string|''
+	 */
+	private function lookedUp(?Expr $expr): string
+	{
+		if (
+			!$expr instanceof ClassConstFetch
+			|| !$expr->class instanceof Name
+			|| !$expr->name instanceof Identifier
+			|| strtolower($expr->name->toString()) !== 'class'
+		) {
+			return '';
+		}
+
+		$name = strtolower($expr->class->toString());
+		if ($name === 'self' || $name === 'static') {
+			return '';
+		}
+
+		$class = $expr->class->toString();
+
+		if (!$this->reflectionProvider->hasClass($class)) {
+			return '';
+		}
+
+		return $this->reflectionProvider->getClass($class)->getName();
 	}
 
 	// A method of nette/forms: a factory adds a new control of its class under the name and returns it, any other returns
