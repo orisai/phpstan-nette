@@ -26,6 +26,8 @@ parameters:
 			- ../tests/Doubles
 			- ../tests/Unit/Forms/Support
 			- ../tests/Unit/Component/Fixtures
+			- ../tests/Unit/Component/Model/Fixtures
+			- ../tests/Integration/Forms/Narrowing/CostCycle
 			- ../tests/Unit/Forms/Component/Fixtures
 			- ../tests/Unit/Forms/Component/Unit/Support
 			- ../tests/Unit/Forms/Index/Fixtures

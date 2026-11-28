@@ -209,18 +209,6 @@ final class FormShapeCache
 	}
 
 	/**
-	 * The RegistrationIndex's built reverse maps, content-addressed by a universe manifest hash (the
-	 * sorted file => content-hash set the fold reduces). A hit is unconditionally valid: the manifest
-	 * captures every universe file's content and this versioned directory captures the extraction code,
-	 * so no per-dependency validation applies. One process folds and writes under an exclusive lock;
-	 * peers reaching the same manifest while it folds block, then load its result — the whole-universe
-	 * fold runs once per manifest per run instead of once per demanding worker.
-	 *
-	 * @param callable(): array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>} $compute
-	 * @return array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>}
-	 */
-
-	/**
 	 * A value rememberValidated() computed but did not store, stored once its validation is known.
 	 *
 	 * @param mixed $value
@@ -231,6 +219,17 @@ final class FormShapeCache
 		$this->writeEntry(sha1('validated|' . $key), $value, $dependencies);
 	}
 
+	/**
+	 * The RegistrationIndex's built reverse maps, content-addressed by a universe manifest hash (the
+	 * sorted file => content-hash set the fold reduces). A hit is unconditionally valid: the manifest
+	 * captures every universe file's content and this versioned directory captures the extraction code,
+	 * so no per-dependency validation applies. One process folds and writes under an exclusive lock;
+	 * peers reaching the same manifest while it folds block, then load its result — the whole-universe
+	 * fold runs once per manifest per run instead of once per demanding worker.
+	 *
+	 * @param callable(): array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>} $compute
+	 * @return array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>}
+	 */
 	public function rememberRegistrationIndex(string $manifest, callable $compute): array
 	{
 		$key = sha1('regidx|' . $manifest);

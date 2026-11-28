@@ -4,7 +4,6 @@ namespace OriPhpstan\Nette\Component\Tree;
 
 use OriPhpstan\Nette\Component\Model\EventSenders;
 use PhpParser\Node;
-use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -215,8 +214,6 @@ final class HandlerSenders
 	{
 		if ($node instanceof Array_) {
 			return count($node->items) === 2
-				&& $node->items[0] !== null
-				&& $node->items[1] !== null
 				&& $node->items[0]->value instanceof Variable
 				&& $node->items[0]->value->name === 'this'
 				&& $node->items[1]->value instanceof String_
@@ -374,7 +371,7 @@ final class HandlerSenders
 
 				if ($node instanceof MethodCall || $node instanceof FuncCall) {
 					foreach ($node->getArgs() as $arg) {
-						if ($arg instanceof Arg && $is($arg->value) && $arg->byRef) {
+						if ($is($arg->value) && $arg->byRef) {
 							return true;
 						}
 					}

@@ -401,11 +401,8 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
-	 */
-
-	/**
 	 * @param array<string, string>|null $validation
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function rememberedBody(string $class, string $method, ?array &$validation): array
 	{

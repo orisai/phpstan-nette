@@ -16,11 +16,11 @@ use OriPhpstan\Nette\Component\Model\EventSenders;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
+use ReflectionClass;
 use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Component\Model\Fixtures\EventSendersProbe;
 use function assert;
-use function method_exists;
 
 // The positions of the object an event passes to its handlers, read from the installed vendor code: what the
 // inventory in docs/internals/component.md lists for every `on*` event of the supported Nette packages.
@@ -34,7 +34,7 @@ final class EventSendersTest extends PHPStanTestCase
 	 */
 	public static function provideEvents(): iterable
 	{
-		$resolving = method_exists(Container::class, 'resolveHandlerArguments');
+		$resolving = (new ReflectionClass(Container::class))->hasMethod('resolveHandlerArguments');
 
 		yield 'form onSuccess' => [Form::class, 'onSuccess', $resolving ? [0, 1] : [0]];
 		yield 'form onError' => [Form::class, 'onError', [0]];
@@ -94,15 +94,15 @@ final class EventSendersTest extends PHPStanTestCase
 		$invoke->invoke($form, $form->onSuccess);
 		self::assertSame([$form], $seen);
 
-		if (!method_exists(Container::class, 'resolveHandlerArguments')) {
+		if (!(new ReflectionClass(Container::class))->hasMethod('resolveHandlerArguments')) {
 			return;
 		}
 
 		$second = [];
-		$form->onSuccess = [static function (array $values, Form $sender) use (&$second): void {
+		$handlers = [static function (array $values, Form $sender) use (&$second): void {
 			$second[] = $sender;
 		}];
-		$invoke->invoke($form, $form->onSuccess);
+		$invoke->invoke($form, $handlers);
 		self::assertSame([$form], $second);
 	}
 

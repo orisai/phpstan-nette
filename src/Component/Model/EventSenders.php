@@ -138,7 +138,7 @@ final class EventSenders
 		foreach ($classes as $class) {
 			$file = $class->getFileName();
 			if ($file === false) {
-				return [[], $files];
+				return [[], array_values($files)];
 			}
 
 			$files[$file] = $file;
@@ -175,8 +175,8 @@ final class EventSenders
 	}
 
 	/**
-	 * @param ReflectionClass<object> $class
-	 * @param array<string, ReflectionClass<object>> $classes
+	 * @param ReflectionClass<*> $class
+	 * @param array<string, ReflectionClass<*>> $classes
 	 */
 	private static function withTraits(ReflectionClass $class, array &$classes): void
 	{
