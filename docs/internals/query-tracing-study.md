@@ -1537,3 +1537,28 @@ foreach ($parent as $n => $_) {
 }
 foreach ($bases as $b) printf("%-40s %4d classes, %5d @property tags\n", $b, $count[$b], $p[$b]);
 ```
+
+## Owner's decisions (2026-11-28)
+
+Recorded after the study was read. Nothing here is built yet: phpstan-nette and phpstan-spaghetti go first.
+
+- **The schema is read directly from the database.** The per-project `_<id>` tables are excluded by configuration. Support for several databases is an open question and not needed yet.
+- **The same schema knowledge serves `nextras/orm-phpstan`**, for checking entities against the database schema.
+- **The shape, in packages:**
+  1. one repository that understands the database schema, independent of PHPStan; an ORM integration builds on it;
+  2. one PHPStan extension that holds the general logic and implements the native connections and builders (PDO, mysqli);
+  3. one PHPStan extension for Dibi; the consumer application's own safe-SQL rules move there;
+  4. one PHPStan extension for nextras/dbal, with the same logic as the Dibi one.
+- **`orisai/db-audit`** already analyses schema and data and has connection interfaces that may be separated out; it and the schema repository belong together.
+- **A cheaper step taken first in the consumer application:** helper parameters that only ever receive literals are declared `literal-string`, which removes baselined non-literal-SQL findings without any trace.
+
+### A reused variable starts a new query
+
+Owner: "we often reuse one variable, like `$fluent` for another query in the legacy files. That re-assignment is where the trace should likely completely wipe tracing of that variable, so they don't mix".
+
+This is what the tracing core already does for objects, and a query domain must keep it: a local is a name for a traced object, not the object. Assigning the variable binds the name to another object; everything recorded so far stays with the first object and nothing of it carries over. A read after the assignment sees only the second object's history. The forms domain pins this with a rebound form variable (`$form = new A; $form->addText('first'); $form = new A; $form['first']` reports that `first` does not exist).
+
+Two cases need care in a query domain:
+
+- **The same builder object, reset by a call.** `$fluent = $connection->select(...)` creates a new object, so the rule above applies. A builder that is reused through a method that clears it (`$fluent->removeClause('where')`, a `reset()`) is the same object: the domain's model of that method has to say what it removes.
+- **A variable assigned in a branch or a loop.** After `if ($x) { $fluent = $connection->select('a'); }` the name may hold either object; reads see both histories as alternatives, never one merged query. In a loop that assigns the variable at its top, each iteration's object is separate.
