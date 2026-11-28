@@ -497,3 +497,9 @@ services:
 		class: OriPhpstan\Nette\Forms\Type\FormValuesWriteIgnoreExtension
 		tags:
 			- phpstan.ignoreErrorExtension
+
+	-
+		class: OriPhpstan\Nette\Forms\Tracing\FormsTraceLabeller
+		tags:
+			- orisai.nette.tracing.traceLabeller
+		autowired: false

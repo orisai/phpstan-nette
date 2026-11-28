@@ -161,6 +161,22 @@ services:
 			guard: @orisai.nette.configurationGuard
 		tags: [phpstan.rules.rule]
 
+	# dumpTrace(): the trace of the body holding the call, recorded again for the dump only (docs/internals/tracing.md).
+	orisai.nette.tracing.traceDump:
+		class: OriPhpstan\Nette\Tracing\Debug\TraceDump
+		arguments:
+			summaries: @orisai.nette.tracing.methodSummaries
+			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			labellers: tagged(orisai.nette.tracing.traceLabeller)
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Tracing\Debug\TraceDumpRule
+		arguments:
+			dump: @orisai.nette.tracing.traceDump
+		tags:
+			- phpstan.rules.rule
+
 	-
 		class: OriPhpstan\Nette\Support\RerunValueExtension
 		tags:
