@@ -3,24 +3,38 @@
 namespace OriPhpstan\Nette\Support;
 
 use function array_key_exists;
+use function array_keys;
 use function bin2hex;
 use function count;
+use function defined;
 use function file_get_contents;
 use function file_put_contents;
+use function implode;
 use function is_array;
 use function is_bool;
 use function is_dir;
 use function is_file;
 use function is_string;
+use function ksort;
+use function ltrim;
 use function mkdir;
 use function random_bytes;
 use function rename;
 use function serialize;
 use function sha1;
+use function strpos;
+use function strrpos;
+use function strtolower;
+use function substr;
 use function token_get_all;
 use function unlink;
 use function unserialize;
 use const PHP_VERSION_ID;
+use const SORT_STRING;
+use const T_NAME_FULLY_QUALIFIED;
+use const T_NAME_QUALIFIED;
+use const T_NAME_RELATIVE;
+use const T_STRING;
 
 // What a file's tokens say (SourceTokenDigest, ClassLikeDeclarations), kept per file under the hash of the content
 // they were read from: a run tokenises only the files whose content it has not seen. The token ids differ between
@@ -35,13 +49,13 @@ final class TokenFactsStore
 
 	private FileHashes $fileHashes;
 
-	/** @var array<string, array{string, string, list<array{string, bool}>}>|null */
+	/** @var array<string, array{string, string, list<array{string, bool}>, string}>|null */
 	private ?array $stored = null;
 
-	/** @var array<string, array{string, string, list<array{string, bool}>}> */
+	/** @var array<string, array{string, string, list<array{string, bool}>, string}> */
 	private array $computed = [];
 
-	/** @var array<string, array{string, list<array{string, bool}>}> */
+	/** @var array<string, array{string, list<array{string, bool}>, string}> */
 	private array $memo = [];
 
 	private int $tokenisedFiles = 0;
@@ -63,6 +77,13 @@ final class TokenFactsStore
 	public function declarationsIn(string $file): array
 	{
 		return $this->factsOf($file)[1];
+	}
+
+	// Whether the file names the symbol (lowercased) anywhere in its code: an over-approximation, a name in a namespace or
+	// a use statement counts too.
+	public function mentions(string $file, string $lowercaseName): bool
+	{
+		return strpos($this->factsOf($file)[2], "\n" . $lowercaseName . "\n") !== false;
 	}
 
 	public function tokenisedFiles(): int
@@ -101,7 +122,7 @@ final class TokenFactsStore
 	}
 
 	/**
-	 * @return array{string, list<array{string, bool}>}
+	 * @return array{string, list<array{string, bool}>, string}
 	 */
 	private function factsOf(string $file): array
 	{
@@ -111,32 +132,32 @@ final class TokenFactsStore
 
 		$hash = $this->fileHashes->of($file);
 		if ($hash === '') {
-			return $this->memo[$file] = [SourceTokenDigest::MISSING, []];
+			return $this->memo[$file] = [SourceTokenDigest::MISSING, [], "\n"];
 		}
 
 		$this->stored ??= $this->read();
 		$stored = $this->stored[$file] ?? null;
 		if ($stored !== null && $stored[0] === $hash) {
-			return $this->memo[$file] = [$stored[1], $stored[2]];
+			return $this->memo[$file] = [$stored[1], $stored[2], $stored[3]];
 		}
 
 		$source = @file_get_contents($file);
 		if ($source === false) {
-			return $this->memo[$file] = [SourceTokenDigest::MISSING, []];
+			return $this->memo[$file] = [SourceTokenDigest::MISSING, [], "\n"];
 		}
 
 		$this->tokenisedFiles++;
 		// Silenced: a file written for a newer PHP than the one running the analysis must not print tokeniser
 		// notices; it is read as whatever tokens it yields.
 		$tokens = @token_get_all($source);
-		$facts = [SourceTokenDigest::ofTokens($tokens), ClassLikeDeclarations::ofTokens($tokens)];
-		$this->computed[$file] = [sha1($source), $facts[0], $facts[1]];
+		$facts = [SourceTokenDigest::ofTokens($tokens), ClassLikeDeclarations::ofTokens($tokens), self::names($tokens)];
+		$this->computed[$file] = [sha1($source), $facts[0], $facts[1], $facts[2]];
 
 		return $this->memo[$file] = $facts;
 	}
 
 	/**
-	 * @return array<string, array{string, string, list<array{string, bool}>}>
+	 * @return array<string, array{string, string, list<array{string, bool}>, string}>
 	 */
 	private function read(): array
 	{
@@ -162,15 +183,19 @@ final class TokenFactsStore
 
 	/**
 	 * @param mixed $entry
-	 * @phpstan-assert-if-true array{string, string, list<array{string, bool}>} $entry
+	 * @phpstan-assert-if-true array{string, string, list<array{string, bool}>, string} $entry
 	 */
 	private static function isEntry($entry): bool
 	{
-		if (!is_array($entry) || count($entry) !== 3) {
+		if (!is_array($entry) || count($entry) !== 4) {
 			return false;
 		}
 
 		if (!is_string($entry[0] ?? null) || !is_string($entry[1] ?? null) || !is_array($entry[2] ?? null)) {
+			return false;
+		}
+
+		if (!is_string($entry[3] ?? null)) {
 			return false;
 		}
 
@@ -186,6 +211,38 @@ final class TokenFactsStore
 		}
 
 		return true;
+	}
+
+	/**
+	 * @param array<int, array{0: int, 1: string, 2: int}|string> $tokens
+	 */
+	private static function names(array $tokens): string
+	{
+		$kinds = [T_STRING => true];
+		// PHP 7.4 lexes a qualified name as T_STRING pieces.
+		if (defined('T_NAME_QUALIFIED')) {
+			$kinds[T_NAME_QUALIFIED] = true;
+			$kinds[T_NAME_FULLY_QUALIFIED] = true;
+			$kinds[T_NAME_RELATIVE] = true;
+		}
+
+		$names = [];
+		foreach ($tokens as $token) {
+			if (!is_array($token) || !isset($kinds[$token[0]])) {
+				continue;
+			}
+
+			$name = strtolower(ltrim($token[1], '\\'));
+			$names[$name] = true;
+			$separator = strrpos($name, '\\');
+			if ($separator !== false) {
+				$names[substr($name, $separator + 1)] = true;
+			}
+		}
+
+		ksort($names, SORT_STRING);
+
+		return "\n" . implode("\n", array_keys($names)) . "\n";
 	}
 
 	private function path(): string
