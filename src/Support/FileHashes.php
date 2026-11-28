@@ -15,7 +15,7 @@ final class FileHashes
 	// The content hash of the file, '' where there is no file.
 	public function of(string $file): string
 	{
-		return $this->hashes[$file] ??= is_file($file) ? (string) sha1_file($file) : '';
+		return $this->hashes[$file] ??= is_file($file) ? (string) @sha1_file($file) : '';
 	}
 
 }
