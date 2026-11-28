@@ -969,6 +969,10 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   no cut question is kept and stored with the questions it consulted, and used only where none of them is cut; one that
   consulted a cut question is kept only within one generation of the open questions, where the same ones are cut, and
   never stored.
+- **The answers of a cycle are stored together** (coordinator's default, owner to confirm; 2026-11-28): an answer
+  cut only by itself is stored as any other; the members of a cycle, each computed with the others cut, are stored
+  once every member has such an answer, each entry valid while the files of every member are. A warm or cold run with
+  the store kept computes none of them again.
 
 ## Event handlers receive their object, 2026-11-28
 

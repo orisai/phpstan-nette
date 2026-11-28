@@ -2436,7 +2436,9 @@ the reflection did not know is still absent, and each recorded contributor finge
 answer's shape (`TypeCanonicalizer::canonicalizeShape()`, fresh and stored alike) with what a reader depends on (the
 first-party read files, what the value resolution recorded, the absent classes), replayed into the reader's frame
 whichever answer is taken. The value is a function of the key and those dependencies only, never of the process that
-computed it: an answer computed while a question re-entering itself was cut short is not stored. Within a process the
+computed it: an answer computed while a question re-entering itself was cut short is stored only where that does
+not depend on who asked first (`persist()`: cut by itself only, or a member of a cycle stored with the whole cycle,
+each entry valid while the files of every member are; a tree question in the cycle keeps it unstored). Within a process the
 same holds for the memo (2026-11-28): the answer to a question asked again while it is open (no answer) and an answer
 computed while a question it asked was open, other than itself, depend on who asked first, so they are provisional
 (`ShapeAnswer::isProvisional()`): kept only until the outermost open question is answered, then asked again, and never

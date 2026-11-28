@@ -56,6 +56,23 @@ final class TracedShapeCostTest extends BaseTestCase
 		}
 	}
 
+	// Forms whose traces read each other are answered with each other cut whoever asked first, so their answers are
+	// stored with the files of every member of the cycle: a second analysis computes nothing.
+	public function testTheAnswersOfACycleAreStored(): void
+	{
+		$isolated = IsolatedPhpstanConfig::create(__DIR__ . '/cost-cycle.neon');
+		try {
+			[, $computed, $out] = self::analyse($isolated);
+			self::assertGreaterThan(0, $computed, $out);
+
+			[, $computed, $out, $local] = self::analyse($isolated);
+			self::assertSame(0, $computed, $out);
+			self::assertSame(0, $local[1] ?? -1, $out);
+		} finally {
+			$isolated->cleanup();
+		}
+	}
+
 	/**
 	 * @return array{array<string, int>, int, string, list<int>}
 	 */

@@ -78,6 +78,7 @@ use Throwable;
 use function array_intersect_key;
 use function array_key_exists;
 use function array_key_first;
+use function array_keys;
 use function array_merge;
 use function array_pop;
 use function array_slice;
@@ -158,6 +159,17 @@ final class TracedFormShapes implements FormShapes
 	private array $provisionalBodies = [];
 
 	private int $computed = 0;
+
+	/** @var array<string, callable(): mixed> */
+	private array $retries = [];
+
+	/** @var array<string, array{string, mixed, array<string, string>}> */
+	private array $cycleAnswers = [];
+
+	private bool $completing = false;
+
+	/** @var array<string, list<string>> */
+	private array $cutOf = [];
 
 	/** @var array<string, list<string>> */
 	private array $absentNamed = [];
@@ -347,19 +359,36 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		if (isset($this->bodies[$key])) {
+			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
+
 			return $this->bodies[$key];
 		}
 
 		$generation = $this->questions->generation();
 		if (isset($this->provisionalBodies[$key]) && $this->provisionalBodies[$key][0] === $generation) {
+			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
+
 			return $this->provisionalBodies[$key][1];
 		}
 
+		$this->retries[self::QUESTION . $key] = fn (): array => $this->bodyAnswer($class, $method);
 		$this->questions->enter(self::QUESTION . $key);
+		$validation = null;
 		try {
-			$body = $this->rememberedBody($class, $method);
+			$body = $this->rememberedBody($class, $method, $validation);
 		} finally {
 			[$settled] = $this->questions->leave();
+		}
+
+		$this->noteCut(self::QUESTION . $key);
+		if ($validation !== null) {
+			$this->persist(
+				self::QUESTION . $key,
+				self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
+				$body,
+				$validation,
+				$settled,
+			);
 		}
 
 		if ($settled) {
@@ -374,14 +403,17 @@ final class TracedFormShapes implements FormShapes
 	/**
 	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
-	private function rememberedBody(string $class, string $method): array
+
+	/**
+	 * @param array<string, string>|null $validation
+	 */
+	private function rememberedBody(string $class, string $method, ?array &$validation): array
 	{
 		/** @var array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
 		$value = $this->cache->rememberValidated(
 			self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
-			function () use ($class, $method): array {
+			function () use ($class, $method, &$validation): array {
 				$this->computed++;
-				$cuts = $this->questions->cuts();
 				[[$value, $files, $absent], $recorded] = $this->cache->recorder()->capture(
 					function () use ($class, $method): array {
 						if ($class === "\0script") {
@@ -396,7 +428,7 @@ final class TracedFormShapes implements FormShapes
 				[$answer, $validation] = $this->kept(null, $files, $absent, $recorded);
 				$value['dependencies'] = $answer->getDependencies();
 
-				return [$value, $cuts === $this->questions->cuts() ? $validation : null];
+				return [$value, null];
 			},
 		);
 
@@ -924,32 +956,42 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		if (isset($this->answers[$key])) {
+			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
+
 			return $this->answers[$key];
 		}
 
 		$generation = $this->questions->generation();
 		if (isset($this->provisional[$key]) && $this->provisional[$key][0] === $generation) {
+			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
+
 			return $this->provisional[$key][1];
 		}
 
+		$this->retries[self::QUESTION . $key] = fn (): ShapeAnswer => $this->answer($key, $compute);
 		$this->questions->enter(self::QUESTION . $key);
+		$validation = null;
 		try {
 			$answer = $this->cache->rememberValidated(
 				self::FORMAT_VERSION . "\0" . $key,
-				function () use ($compute): array {
+				function () use ($compute, &$validation): array {
 					$this->computed++;
-					$cuts = $this->questions->cuts();
 					[[$shape, $files, $absent], $recorded] = $this->cache->recorder()->capture($compute);
 					[$answer, $validation] = $this->kept($shape, $files, $absent, $recorded);
 
-					return [$answer, $cuts === $this->questions->cuts() ? $validation : null];
+					return [$answer, null];
 				},
 			);
 		} finally {
 			[$settled] = $this->questions->leave();
 		}
 
+		$this->noteCut(self::QUESTION . $key);
 		assert($answer instanceof ShapeAnswer);
+		if ($validation !== null) {
+			$this->persist(self::QUESTION . $key, self::FORMAT_VERSION . "\0" . $key, $answer, $validation, $settled);
+		}
+
 		if ($settled) {
 			return $this->answers[$key] = $answer;
 		}
@@ -958,6 +1000,106 @@ final class TracedFormShapes implements FormShapes
 		$this->provisional[$key] = [$generation, $answer];
 
 		return $answer;
+	}
+
+	// Stores an answer whose value is the same whoever asked first: one computed with no question cut but itself, at once;
+	// one computed with only the other questions of its cycle cut, once every member of the cycle has such an answer,
+	// each valid while every member's files are (a member asked by none of this process's asks is asked here, so the
+	// cycle is complete). A tree question of the cycle has no such answer here, and the cycle is not stored.
+
+	/**
+	 * @param mixed $value
+	 * @param array<string, string> $validation
+	 */
+	private function persist(string $question, string $storeKey, $value, array $validation, bool $settled): void
+	{
+		if (!$settled) {
+			return;
+		}
+
+		$others = [];
+		foreach ($this->questions->lastCut() as $cut) {
+			if ($cut !== $question) {
+				$others[] = $cut;
+			}
+		}
+
+		$members = $this->questions->cycleMembers($question);
+		if ($others === [] && $members === [$question]) {
+			$this->cache->storeValidated($storeKey, $value, $validation);
+
+			return;
+		}
+
+		foreach ($others as $other) {
+			if (!in_array($other, $members, true)) {
+				return;
+			}
+		}
+
+		$this->cycleAnswers[$question] = [$storeKey, $value, $validation];
+		if ($this->questions->isIdle() && !$this->completing) {
+			$this->completeCycles();
+		}
+	}
+
+	// What the question's answer was computed with cut, other than itself, for the frames reusing it.
+	private function noteCut(string $question): void
+	{
+		$cut = [];
+		foreach ($this->questions->lastCut() as $key) {
+			if ($key !== $question) {
+				$cut[] = $key;
+			}
+		}
+
+		if ($cut === []) {
+			unset($this->cutOf[$question]);
+		} else {
+			$this->cutOf[$question] = $cut;
+		}
+
+		$this->questions->reuse($cut);
+	}
+
+	private function completeCycles(): void
+	{
+		$this->completing = true;
+		try {
+			foreach (array_keys($this->cycleAnswers) as $question) {
+				foreach ($this->questions->cycleMembers($question) as $member) {
+					if (!isset($this->cycleAnswers[$member]) && isset($this->retries[$member])) {
+						($this->retries[$member])();
+					}
+				}
+			}
+
+			$done = [];
+			foreach (array_keys($this->cycleAnswers) as $question) {
+				if (isset($done[$question])) {
+					continue;
+				}
+
+				$members = $this->questions->cycleMembers($question);
+				$validation = [];
+				foreach ($members as $member) {
+					if (!isset($this->cycleAnswers[$member])) {
+						continue 2;
+					}
+
+					$validation += $this->cycleAnswers[$member][2];
+				}
+
+				ksort($validation);
+				foreach ($members as $member) {
+					[$storeKey, $value] = $this->cycleAnswers[$member];
+					$this->cache->storeValidated($storeKey, $value, $validation);
+					$done[$member] = true;
+				}
+			}
+		} finally {
+			$this->completing = false;
+		}
 	}
 
 	/**
