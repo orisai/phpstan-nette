@@ -633,6 +633,244 @@ for ($i = 0; $i < $G; $i++) {
 	w("$a/Control/Grids/templates/grid{$i}Control.latte", "<div class=\"grid\">\n\t{form filter}\n\t\t{input q}\n\t\t{foreach \$columns as \$name => \$label}{input \"show_\$name\"}{/foreach}\n\t\t{input filter}\n\t{/form}\n\t<table n:snippet=\"rows\">\n\t\t<tr n:foreach=\"\$rows as \$row\">\n\t\t\t<td n:foreach=\"\$columns as \$name => \$label\">{\$row[\$name] ?? ''}</td>\n\t\t\t<td><a n:href=\"delete!, id: \$iterator->counter\" class=\"ajax\">x</a></td>\n\t\t</tr>\n\t</table>\n\t<a n:href=\"page!, page: \$page + 1\">next</a>\n</div>\n");
 }
 
+// ---------------------------------------------------------------- vendor data grid
+// A data grid outside the analysed paths (lib/, scanned, so vendor code to the trace) building its inner form itself: a
+// filter container with a control per column, values written from the remembered filter in loops and branches. It
+// stands in for a vendor grid package; a real one is larger (translator, data sources, property access, magic
+// accessors) and is read the same way. Each `DataGrid{i}Control` registers twelve columns with closures and reads the
+// inner form in a local, so the trace runs the grid's vendor code.
+w("$out/lib/datagrid/DataGrid.php", <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Vendor\DataGrid;
+
+use Nette\Application\UI\Control;
+use Nette\Forms\Container;
+use Nette\Forms\Controls\SubmitButton;
+use Nette\Forms\Form;
+
+class DataGrid extends Control
+{
+
+	/** @var array<string, Column> */
+	protected array $columns = [];
+
+	/** @var array<string, mixed> */
+	protected array $filter = [];
+
+	/** @var array<string, mixed> */
+	protected array $defaultFilter = [];
+
+	protected int $perPage = 20;
+
+	protected bool $strict = false;
+
+	/** @var array<callable(self): void> */
+	public array $onFetchData = [];
+
+	public function addColumnText(string $name, string $label): Column
+	{
+		$column = new Column($this, $name);
+		$this->columns[$name] = $column;
+		$control = $this->filters()->addText($name, $label);
+		if (isset($this->defaultFilter[$name])) {
+			$control->setDefaultValue($this->defaultFilter[$name]);
+		}
+
+		if ($this->strict) {
+			$control->setRequired();
+		}
+
+		return $column;
+	}
+
+	public function filters(): Container
+	{
+		$form = $this->getForm();
+		$filters = $form->getComponent('filters', false);
+		if (!$filters instanceof Container) {
+			$filters = $form->addContainer('filters');
+		}
+
+		return $filters;
+	}
+
+	public function getForm(): Form
+	{
+		$form = $this->getComponent('form');
+		assert($form instanceof Form);
+
+		return $form;
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	public function getActualFilter(): array
+	{
+		return $this->filter !== [] ? $this->filter : $this->defaultFilter;
+	}
+
+	public function applyFiltering(): void
+	{
+		$filter = $this->getActualFilter();
+		$form = $this->getForm();
+		if ($filter !== []) {
+			$form->setDefaults(['filters' => $filter]);
+			foreach ($filter as $name => $value) {
+				$control = $this->filters()->getComponent($name, false);
+				if ($control !== null && $value !== null) {
+					$form['count']->setValue(1);
+				} elseif ($this->strict) {
+					$form['count']->setDisabled();
+				}
+			}
+		}
+
+		foreach ($this->columns as $column) {
+			if ($column->isEditable()) {
+				$form['count']->setValue(2);
+			}
+		}
+
+		foreach ($this->onFetchData as $handler) {
+			$handler($this);
+		}
+	}
+
+	public function render(): void
+	{
+		$this->applyFiltering();
+		$form = $this->getForm();
+		$form['count']->setValue($this->perPage);
+		if ($this->perPage > 50) {
+			$form['count']->setDisabled();
+		}
+	}
+
+	public function handleFilter(SubmitButton $button): void
+	{
+		$form = $button->getForm();
+		assert($form instanceof Form);
+		foreach ($form->getValues('array')['filters'] ?? [] as $name => $value) {
+			if ($value !== '' && $value !== null) {
+				$this->filter[$name] = $value;
+			} else {
+				unset($this->filter[$name]);
+			}
+		}
+	}
+
+	public function handleReset(SubmitButton $button): void
+	{
+		$this->filter = [];
+		$form = $button->getForm();
+		assert($form instanceof Form);
+		$form->setValues(['filters' => $this->defaultFilter], true);
+	}
+
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		$form->setMethod(Form::GET);
+		$buttons = $form->addContainer('buttons');
+		$buttons->addSubmit('search')->onClick[] = [$this, 'handleFilter'];
+		$buttons->addSubmit('reset')->onClick[] = [$this, 'handleReset'];
+		$form->addSelect('count', 'Count', [10 => '10', 20 => '20', 50 => '50']);
+		if ($this->strict) {
+			$form['count']->setRequired();
+		}
+
+		return $form;
+	}
+
+}
+PHP);
+w("$out/lib/datagrid/Column.php", <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Vendor\DataGrid;
+
+use Nette\Forms\Controls\SelectBox;
+
+class Column
+{
+
+	private DataGrid $grid;
+
+	private string $name;
+
+	/** @var callable|null */
+	private $render = null;
+
+	/** @var callable|null */
+	private $editable = null;
+
+	public function __construct(DataGrid $grid, string $name)
+	{
+		$this->grid = $grid;
+		$this->name = $name;
+	}
+
+	public function setCustomRender(callable $render): self
+	{
+		$this->render = $render;
+
+		return $this;
+	}
+
+	public function setEditableCallback(callable $editable): self
+	{
+		$this->editable = $editable;
+
+		return $this;
+	}
+
+	public function isEditable(): bool
+	{
+		return $this->editable !== null;
+	}
+
+	/**
+	 * @param array<int|string, string> $items
+	 */
+	public function setFilterSelect(array $items): self
+	{
+		$filters = $this->grid->filters();
+		$filters->removeComponent($filters[$this->name]);
+		$select = new SelectBox(null, $items);
+		$filters->addComponent($select, $this->name);
+		foreach ($items as $value => $_) {
+			if ($value === '') {
+				$select->setPrompt('-');
+			}
+		}
+
+		return $this;
+	}
+
+}
+PHP);
+$DG = max(2, intdiv($G, 2));
+for ($i = 0; $i < $DG; $i++) {
+	$repoClass = 'Repo' . ($i % max(1, intdiv($M, 2)));
+	$columns = '';
+	for ($k = 0; $k < 12; $k++) {
+		$columns .= "\t\t\$grid->addColumnText('c{$k}', 'Column {$k}')\n\t\t\t->setCustomRender(fn (\$row): string => (string) (\$row['c{$k}'] ?? ''))";
+		if ($k % 3 === 0) {
+			$columns .= "\n\t\t\t->setEditableCallback(function (\$id, \$value): void {\n\t\t\t\t\$this->repository->save((string) \$value);\n\t\t\t})";
+		}
+
+		if ($k % 4 === 1) {
+			$columns .= "\n\t\t\t->setFilterSelect(['' => '', 'a' => 'A'] + \$this->states)";
+		}
+
+		$columns .= ";\n";
+	}
+
+	w("$a/Control/Grids/DataGrid{$i}Control.php", "<?php declare(strict_types = 1);\n\nnamespace Gen\\Control\\Grids;\n\nuse Gen\\Model\\$repoClass;\nuse Nette\\Application\\UI\\Control;\nuse Vendor\\DataGrid\\DataGrid;\n\nfinal class DataGrid{$i}Control extends Control\n{\n\n\t/** @var array<string, string> */\n\tprivate array \$states = [];\n\n\tprivate $repoClass \$repository;\n\n\tpublic function __construct($repoClass \$repository)\n\t{\n\t\t\$this->repository = \$repository;\n\t}\n\n\tpublic function handleExport(): void\n\t{\n\t\t\$form = \$this['grid']->getForm();\n\t\t\$values = \$form->getValues('array');\n\t\t\$this->repository->save((string) json_encode(\$values));\n\t}\n\n\tprotected function createComponentGrid(): DataGrid\n\t{\n\t\t\$grid = new DataGrid();\n\t\t\$grid->onFetchData[] = function (DataGrid \$grid): void {\n\t\t\t\$this->states = array_map('strval', \$grid->getActualFilter());\n\t\t};\n$columns\t\t\$grid->render();\n\n\t\treturn \$grid;\n\t}\n\n}\n");
+}
+
 // ---------------------------------------------------------------- menu control
 w("$a/Control/MenuControl.php", "<?php declare(strict_types = 1);\n\nnamespace Gen\\Control;\n\nfinal class MenuControl extends BaseControl\n{\n\n\t/** @var array<string, string> */\n\tpublic array \$items = [];\n\n\tpublic function render(): void\n\t{\n\t\t\$this->template->items = \$this->items;\n\t\tparent::render();\n\t}\n\n}\n");
 w("$a/Control/templates/menuControl.latte", "<ul>{foreach \$items as \$link => \$label}<li><a n:href=\"\$link\">{\$label}</a></li>{/foreach}</ul>\n");
@@ -781,6 +1019,10 @@ for ($i = 0; $i < $F; $i++) {
 	$neon .= "\t- implement: Gen\\Control\\Forms\\Form{$i}ControlFactory\n";
 }
 
+for ($i = 0; $i < $DG; $i++) {
+	$neon .= "\t- Gen\\Control\\Grids\\DataGrid{$i}Control\n";
+}
+
 for ($i = 0; $i < $C; $i++) {
 	$neon .= "\t- implement: Gen\\Control\\Forms\\Coop{$i}ControlFactory\n";
 }
@@ -844,6 +1086,8 @@ parameters:
 	paths:
 		- app
 		- scripts
+	scanDirectories:
+		- lib
 	reportUnmatchedIgnoredErrors: false
 NEON);
 
