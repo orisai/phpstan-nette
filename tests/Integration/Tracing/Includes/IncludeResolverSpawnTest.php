@@ -2,18 +2,19 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Tracing\Includes;
 
-use Nette\Utils\Json;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function is_array;
+use function json_decode;
 use function ksort;
 use function str_replace;
 use function strlen;
 use function strpos;
 use function substr;
+use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 
 // An include exposes to the domains only the locals its IncludeResolver answer names (FixtureIncludeResolver: those
@@ -139,7 +140,7 @@ final class IncludeResolverSpawnTest extends BaseTestCase
 			);
 			$process->setTimeout(300.0);
 			$process->run();
-			$report = Json::decode($process->getOutput(), true);
+			$report = json_decode($process->getOutput(), true, 512, JSON_THROW_ON_ERROR);
 		} finally {
 			$isolated->cleanup();
 		}
