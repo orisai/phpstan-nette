@@ -9,9 +9,12 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
 use OriPhpstan\Nette\Support\TokenFactsStore;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionProperty;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
 final class TokenFactsWiringTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	/**
 	 * @return list<string>
