@@ -1024,6 +1024,7 @@ final class RenderContextTracer
 				TemplateEffects::isEngine($observation->getIdentity()),
 				$registry->getCallables(TemplateRegistry::TAG),
 				$observation->getLate(TemplateRegistry::TAG),
+				$observation->getIdentity() === TemplateTraceState::OWN,
 			);
 			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
 		}

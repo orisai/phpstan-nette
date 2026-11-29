@@ -15,7 +15,7 @@ use const SORT_STRING;
  * @phpstan-type FileAlternative array{kind: 'literal'|'pattern'|'unknown', path: string}
  * @phpstan-type Opening array{type: 'filter'|'function'|'tag'|'variable', reason: CallableFact::OPEN_*, method: string}
  * @phpstan-type RegistrationShape array{always: bool, fact: CallableShape, reason: string|null}
- * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool, tags: array<string, RegistrationShape>, lateTags: list<string>}
+ * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool, tags: array<string, RegistrationShape>, lateTags: list<string>, own: bool}
  * @phpstan-import-type CallableShape from CallableFact
  */
 final class RenderContextFact
@@ -61,6 +61,8 @@ final class RenderContextFact
 	/** @var list<string> */
 	private array $lateTags;
 
+	private bool $own;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
@@ -88,9 +90,11 @@ final class RenderContextFact
 		array $alternatives = [],
 		bool $engine = false,
 		array $tags = [],
-		array $lateTags = []
+		array $lateTags = [],
+		bool $own = false
 	)
 	{
+		$this->own = $own;
 		ksort($tags, SORT_STRING);
 		sort($lateTags, SORT_STRING);
 		$this->tags = $tags;
@@ -137,6 +141,7 @@ final class RenderContextFact
 			$data['engine'],
 			self::registrationsFromArray($data['tags']),
 			$data['lateTags'],
+			$data['own'],
 		);
 	}
 
@@ -220,6 +225,12 @@ final class RenderContextFact
 		return $this->engine;
 	}
 
+	// A render of the renderer's own template ($this->template), not of one it created or an engine of its own.
+	public function isOwn(): bool
+	{
+		return $this->own;
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -249,6 +260,7 @@ final class RenderContextFact
 			'engine' => $this->engine,
 			'tags' => self::registrationsToArray($this->tags),
 			'lateTags' => $this->lateTags,
+			'own' => $this->own,
 		];
 	}
 

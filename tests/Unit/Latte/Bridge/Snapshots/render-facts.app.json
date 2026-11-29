@@ -907,7 +907,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "action 'many' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter",
@@ -970,7 +971,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "action 'read' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter",
@@ -998,7 +1000,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "action 'read' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter",
@@ -1026,7 +1029,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -1297,7 +1301,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'edit' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ChangeActionPresenter",
@@ -1325,7 +1330,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ChangeActionPresenter",
@@ -1353,7 +1359,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -1799,7 +1806,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConstructorViewPresenter",
@@ -1816,7 +1824,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -1923,7 +1932,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ControlArgumentDisagreeingControl::render()",
@@ -1946,7 +1956,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -2389,7 +2400,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -2552,7 +2564,8 @@
                 ],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -2732,7 +2745,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -2896,7 +2910,8 @@
                 ],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -3050,7 +3065,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -3163,7 +3179,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -3247,7 +3264,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -3400,7 +3418,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -3558,7 +3577,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -3649,7 +3669,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -3747,7 +3768,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -3845,7 +3867,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -3943,7 +3966,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -4144,7 +4168,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action '404' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryFileViewPresenter",
@@ -4161,7 +4186,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryFileViewPresenter",
@@ -4178,7 +4204,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -4317,7 +4344,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -4470,7 +4498,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -4624,7 +4653,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -4902,7 +4932,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -5099,7 +5130,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -5196,7 +5228,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -5322,7 +5355,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -5461,7 +5495,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -5919,7 +5954,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter",
@@ -5936,7 +5972,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'present' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter",
@@ -5953,7 +5990,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter (view 'ghost')",
@@ -5970,7 +6008,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter (view 'phantom')",
@@ -5987,7 +6026,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter (view 'present')",
@@ -6004,7 +6044,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter (view 'present')",
@@ -6021,7 +6062,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter (view 'methodOnly')",
@@ -6038,7 +6080,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -6230,7 +6273,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryOverwrittenFileControl::renderBranch()",
@@ -6247,7 +6291,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryOverwrittenFileControl::render()",
@@ -6264,7 +6309,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -6361,7 +6407,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -6458,7 +6505,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -6927,7 +6975,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'foo' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoverySetFileActionPresenter",
@@ -6944,7 +6993,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -7106,7 +7156,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoverySetFileBeforeRenderPresenter",
@@ -7123,7 +7174,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -7307,7 +7359,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'foo' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoverySetFileConditionalPresenter",
@@ -7324,7 +7377,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -7484,7 +7538,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -7573,7 +7628,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -7671,7 +7727,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -7770,7 +7827,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -7932,7 +7990,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -8054,7 +8113,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -8152,7 +8212,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -8249,7 +8310,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -8346,7 +8408,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -8480,7 +8543,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryTwoTemplateControl::renderTable()",
@@ -8497,7 +8561,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -8622,7 +8687,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -8736,7 +8802,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -8810,7 +8877,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -9000,7 +9068,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryVendorPresenter",
@@ -9017,7 +9086,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -9178,7 +9248,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -9970,7 +10041,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -10211,7 +10283,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -10433,7 +10506,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -10556,7 +10630,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -10697,7 +10772,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\RenderFileControl::renderFragment()",
@@ -10714,7 +10790,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -10896,7 +10973,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -10986,7 +11064,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -11585,7 +11664,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "an action of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\FormCallbackViewPresenter no method or template names (view 'closureSaved')",
@@ -11602,7 +11682,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -11844,7 +11925,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -12009,7 +12091,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -12219,7 +12302,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -12896,7 +12980,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'detail' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LifecycleViewsPresenter (view 'afterR')",
@@ -12913,7 +12998,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LifecycleViewsPresenter (view 'afterR')",
@@ -12930,7 +13016,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -13214,7 +13301,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -13483,7 +13571,8 @@
                 ],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -13585,7 +13674,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -13764,7 +13854,8 @@
                 ],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -13949,7 +14040,8 @@
                 ],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -14299,7 +14391,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -14903,7 +14996,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderModelled()",
@@ -14920,7 +15014,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderRenderer()",
@@ -14958,7 +15053,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderInterface()",
@@ -14996,7 +15092,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCallableArray()",
@@ -15019,7 +15116,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCallableArray()",
@@ -15042,7 +15140,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderInternalClass()",
@@ -15080,7 +15179,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderUntypedEngine()",
@@ -15118,7 +15218,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderFollowedVendor()",
@@ -15169,7 +15270,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNativeCallback()",
@@ -15192,7 +15294,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderFirstPartyHelper()",
@@ -15238,7 +15341,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderCapturedByReference()",
@@ -15276,7 +15380,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderPlain()",
@@ -15299,7 +15404,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNative()",
@@ -15316,7 +15422,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderNested()",
@@ -15354,7 +15461,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderStored()",
@@ -15392,7 +15500,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderClosure()",
@@ -15415,7 +15524,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderDynamic()",
@@ -15453,7 +15563,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderTooDeep()",
@@ -15491,7 +15602,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHandOverControl::renderUntyped()",
@@ -15529,7 +15641,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -15661,7 +15774,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -15929,7 +16043,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OverwriteOrderViewPresenter (view 'switched')",
@@ -15946,7 +16061,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -16176,7 +16292,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -16295,7 +16412,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -16399,7 +16517,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -16596,7 +16715,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -16844,7 +16964,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -16984,7 +17105,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'restored' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\MayRespondPresenter",
@@ -17007,7 +17129,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'canonical' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\MayRespondPresenter",
@@ -17030,7 +17153,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -17167,7 +17291,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -17321,7 +17446,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\RequiresPresenter",
@@ -17344,7 +17470,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -20530,7 +20657,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a02' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -21114,7 +21242,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a03' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -21698,7 +21827,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a04' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -22282,7 +22412,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a05' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -22866,7 +22997,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a06' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -23450,7 +23582,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a07' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -24034,7 +24167,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a08' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -24618,7 +24752,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a09' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -25202,7 +25337,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a10' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -25786,7 +25922,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a11' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -26370,7 +26507,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a12' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -26954,7 +27092,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a13' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -27538,7 +27677,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a14' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -28122,7 +28262,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a15' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -28706,7 +28847,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a16' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -29290,7 +29432,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a17' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -29874,7 +30017,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a18' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -30458,7 +30602,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a19' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -31042,7 +31187,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a20' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -31626,7 +31772,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a21' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -32210,7 +32357,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a22' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -32794,7 +32942,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a23' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -33378,7 +33527,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a24' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -33962,7 +34112,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a25' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -34546,7 +34697,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a26' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -35130,7 +35282,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a27' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -35714,7 +35867,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a28' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -36298,7 +36452,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a29' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -36882,7 +37037,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a30' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -37466,7 +37622,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a31' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -38050,7 +38207,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a32' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -38634,7 +38792,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a33' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -39218,7 +39377,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a34' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -39802,7 +39962,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a35' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -40386,7 +40547,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a36' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -40970,7 +41132,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a37' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -41554,7 +41717,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a38' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -42138,7 +42302,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a39' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -42722,7 +42887,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'a40' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
@@ -43306,7 +43472,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -43400,7 +43567,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -43621,7 +43789,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -43974,7 +44143,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -44162,7 +44332,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -44439,7 +44610,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionContentControl::render()",
@@ -44491,7 +44663,8 @@
                 ],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -44630,7 +44803,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionContentControl::render()",
@@ -44656,7 +44830,8 @@
                 ],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -44911,7 +45086,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "action 'readDetail' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionDownloadPresenter",
@@ -44958,7 +45134,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -45064,7 +45241,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -45266,7 +45444,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionGridControl::renderForeign()",
@@ -45283,7 +45462,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionGridControl::renderStoredCapture()",
@@ -45321,7 +45501,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionGridControl::render()",
@@ -45354,7 +45535,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -45843,7 +46025,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderAlias()",
@@ -45884,7 +46067,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderStatic()",
@@ -45922,7 +46106,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderCarried()",
@@ -45945,7 +46130,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderGridKept()",
@@ -45983,7 +46169,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderReturned()",
@@ -46011,7 +46198,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderRecursive()",
@@ -46034,7 +46222,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderByReference()",
@@ -46072,7 +46261,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderReturnedOwn()",
@@ -46095,7 +46285,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderRendererAlias()",
@@ -46118,7 +46309,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionIdentityControl::renderUnreadableHolder()",
@@ -46156,7 +46348,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -46580,7 +46773,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'failed' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
@@ -46603,7 +46797,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'vendor' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
@@ -46631,7 +46826,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'stopped' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
@@ -46656,7 +46852,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'stopped' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
@@ -46684,7 +46881,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'override' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
@@ -46712,7 +46910,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -47054,7 +47253,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "action 'mail' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter",
@@ -47082,7 +47282,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "action 'preview' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter",
@@ -47110,7 +47311,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "action 'instruction' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter",
@@ -47138,7 +47340,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -47281,7 +47484,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'keep' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter",
@@ -47304,7 +47508,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'kept' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter",
@@ -47348,7 +47553,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -47773,7 +47979,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionStringRenderControl::renderEchoed()",
@@ -47796,7 +48003,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionStringRenderControl::renderArgument()",
@@ -47819,7 +48027,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionStringRenderControl::renderProperty()",
@@ -47842,7 +48051,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionStringRenderControl::renderReturned()",
@@ -47865,7 +48075,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionStringRenderControl::renderCondition()",
@@ -47888,7 +48099,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionStringRenderControl::renderConcatenated()",
@@ -47911,7 +48123,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionStringRenderControl::renderInterpolated()",
@@ -47934,7 +48147,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": false
             }
         ],
         "renderTargetOpeners": [],
@@ -48090,7 +48304,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -48580,7 +48795,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -48642,7 +48858,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -48719,7 +48936,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -48781,7 +48999,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -49256,7 +49475,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -49677,7 +49897,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -49754,7 +49975,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -49924,7 +50146,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -50220,7 +50443,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SwitchViewsPresenter (view 'other')",
@@ -50237,7 +50461,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SwitchViewsPresenter",
@@ -50254,7 +50479,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -50740,7 +50966,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -50910,7 +51137,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -51214,7 +51442,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -51571,7 +51800,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -52762,7 +52992,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'shown' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnsentSetupPresenter",
@@ -52790,7 +53021,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'rendered' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnsentSetupPresenter",
@@ -52818,7 +53050,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'response' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnsentSetupPresenter",
@@ -52846,7 +53079,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -53017,7 +53251,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -53108,7 +53343,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -53201,7 +53437,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [],
@@ -53602,7 +53839,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter (view 'kept')",
@@ -53619,7 +53857,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             },
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringPresenter",
@@ -53636,7 +53875,8 @@
                 "alternatives": [],
                 "engine": false,
                 "tags": [],
-                "lateTags": []
+                "lateTags": [],
+                "own": true
             }
         ],
         "renderTargetOpeners": [

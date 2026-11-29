@@ -45,6 +45,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 					'orisai.nette.latte.enabled' => true,
 					'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
 					'fileExtensions' => ['php', 'latte'],
+					'checkUninitializedProperties' => true,
 				],
 			)->getConfigPath(),
 		);
@@ -82,6 +83,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 
 			$dump = print_r($report, true);
 			self::assertGreaterThan(0, $report['first']['forms answer'] ?? 0, $dump);
+			self::assertSame(1, $report['first']['template properties'] ?? 0, $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['warm'], $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['again'], $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => null], $report['cold'], $dump);
