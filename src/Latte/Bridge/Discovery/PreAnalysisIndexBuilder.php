@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
-use OriPhpstan\Nette\Support\FirstPartyFileReader;
+use OriPhpstan\Nette\Tracing\Support\FirstPartyFileReader;
 use OriPhpstan\Nette\Tracing\Support\ForkedRunner;
 use OriPhpstan\Nette\Tracing\Support\TokenFactsStore;
 use PHPStan\File\FileExcluder;

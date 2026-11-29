@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tracing\Events;
 
-use OriPhpstan\Nette\Support\FirstPartyFileReader;
+use OriPhpstan\Nette\Tracing\Support\FirstPartyFileReader;
 
 final class EventAppendsReader implements FirstPartyFileReader
 {

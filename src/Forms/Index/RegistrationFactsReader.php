@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Index;
 
-use OriPhpstan\Nette\Support\FirstPartyFileReader;
+use OriPhpstan\Nette\Tracing\Support\FirstPartyFileReader;
 
 final class RegistrationFactsReader implements FirstPartyFileReader
 {
