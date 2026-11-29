@@ -79,9 +79,16 @@ final class ProjectInstalledVersionsTest extends BaseTestCase
 		self::assertNull($versions->packageContaining(__DIR__ . '/does-not-exist.php'));
 	}
 
+	// The root package of the project's own install: PHPStan's phar registers an install of its own first.
 	private static function root(): string
 	{
-		return InstalledVersions::getRootPackage()['name'];
+		foreach (InstalledVersions::getAllRawData() as $install) {
+			if (isset($install['versions'][self::INSTALLED])) {
+				return $install['root']['name'];
+			}
+		}
+
+		self::fail('No install lists ' . self::INSTALLED);
 	}
 
 }
