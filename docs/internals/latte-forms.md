@@ -71,8 +71,13 @@ template rendered by three classes names all three.
 The last three are the **type-aware** half, and they check a different property under a different
 gate: see *Is the macro right for the component* below.
 
-A nested reference prints its full path with dots:
-`Control 'address.street' does not exist on form 'userForm' (UserControl).`
+A nested reference prints its full path with dots, a value in it (a replicator row) as `*`:
+`Control 'address.street' does not exist on form 'userForm' (UserControl).`,
+`Control 'rows.*.nmae' does not exist on form 'orderForm' (OrderControl).`
+
+The three type-aware identifiers are reported for a component handed to a macro as a value too (`{input $row}`):
+`Component App\RowContainer given to a form macro is a container, not a control.` — see *Dynamic names and
+replicator rows*.
 
 `unknownForm` says *is not a form*, never *does not exist*. A component the analyser could not
 resolve is a question it could not answer, not a missing component — see *One unresolvable renderer
@@ -101,10 +106,68 @@ level it is the form component `X`, as `{form X}` is.
 
 **Skip, never guess**, at the granularity where the uncertainty lives:
 
-- `{form $var}`, `{formContainer $var}`, `{input $var}` — that scope or that one reference is
-  skipped; its siblings are still checked.
+- `{form $var}` — that scope is skipped; its siblings are still checked.
+- `{formContainer $var}`, `{input $var}`, `{input rows-{$id}}` — a value in a name is resolved only as a replicator row
+  (*Dynamic names and replicator rows* below); anywhere else that reference, and every reference below such a
+  container, is skipped.
 - A template linked to no renderer is skipped.
 - A template no renderer resolves a form for is skipped.
+
+## Dynamic names and replicator rows
+
+A macro argument is a **name pattern**: the literal name, or a name with values in it. A value — an interpolation
+(`rows-{$id}`, `"rows-$id"`, Latte 2's bare `rows-$id`) or a whole argument that is a value (`{formContainer $id}`,
+`{input $row['name']}`) — is the segment `*` (`ComponentNameSyntax::DYNAMIC_SEGMENT`), and the reference records the
+line and pattern of every macro whose value is in its full path (`ControlReference::getDynamicNames()`), its own and
+those of the `{formContainer}` frames around it. Container paths are split into segments, so `{formContainer
+a-rows-{$id}-inner}{input x}` is the path `a`, `rows`, `*`, `inner`. An argument that is no name pattern — a call, a
+single-quoted `'rows-$id'`, Latte 3's subtraction — is a null name as before, and the frame it opens drops every
+reference below it.
+
+What a value is, only the compiled template knows: the eliminator leaves every reference as a `Helpers` call whose
+argument is the name, so `{formContainer rows-{$id}}` is `Helpers::formContainer("rows-{$id}")`.
+`FormMacroNameCollector` records, per template line and name pattern, whether every value is a **row key** — an int,
+or a string with no constant value, what `$replicator[$key]` reads a row by in PHP. An object is a component handed
+in, a constant string may name an own child of the replicator, and a value of unknown type is neither proven, so
+none of them is a row key. `LatteFormsRule` joins the two: a reference's dynamic segments are proven rows when every
+call with each of its (line, pattern) pairs proves its values row keys. The pattern is part of the key because Latte 2
+compiles `{label}` without a line comment, so its call carries the next macro's line.
+
+`ResolvedForm::lookup()` and `identify()` walk a replicator like a container, with one decision after it
+(`rowAfter()`): a proven `*`, a decimal name or a valid name the closed own children lack is a **row** (the
+replicator row rule of 2026-11-27), and the walk continues in the row shape; a name the own children hold is that own
+child. A `*` anywhere else, or one not proven, is unresolved. A row of a class the analysis did not resolve is not
+followed (`FormShapeProjector::replicatorType()` types none). Completeness inside a row is the container gate: the
+row shape complete and every hop above it complete, so a factory adding a control under a computed name opens the
+row, and a conditionally added row field is present.
+
+```latte
+{form form}
+	{foreach $form['rows']->getContainers() as $id => $row}
+		{formContainer rows-{$id}}
+			{input nmae}             {* Control 'rows.*.nmae' does not exist on form 'form' (X). *}
+			{label remove /}         {* Control 'rows.*.remove' on form 'form' is a ...\SubmitButton, which renders no label (X). *}
+		{/formContainer}
+		{formContainer rowsX-{$id}}  {* Control 'rowsX.*' does not exist on form 'form' (X). *}
+		{/formContainer}
+		{formContainer meta-{$id}}   {* silent: meta is a container, not a replicator *}
+		{/formContainer}
+	{/foreach}
+	{foreach ['a', 'b'] as $key}
+		{formContainer rows-{$key}}  {* silent: a constant may name an own child *}
+		{/formContainer}
+	{/foreach}
+{/form}
+```
+
+The literal prefix of a dynamic name needs no proof: `getComponent()` fails on `rowsX` before it reads the value.
+
+A component handed in as a value is judged by its type instead (`FormMacroValueRule`, per template node): every
+generation of the forms bridge takes an object as the component itself (Latte 2's `is_object($ʟ_tmp = …) ? $ʟ_tmp :`,
+`Runtime::item()` and the 3.3 runtime's `get()`), so a value PHPStan proves a `Nette\Forms\Container` or a
+`BaseControl` is asked of `MacroSuitability` like a named reference. The macro is read off the lexical references
+with a whole value on the call's line; a line holding references of several macros, or following a whole-value
+`{label}` (the Latte 2 line), is skipped.
 
 ## Silence, and what it does not mean
 
@@ -510,9 +573,19 @@ And from the type checks in particular:
   check asks for `getLabel()`'s *declaring* class rather than for ancestry.
 - **`{formContainer X}` on a control with an EMPTY body is inert markup, and is still reported.** The
   macro's only purpose is to scope inner references; nothing legitimate spells it this way.
-- **Containers inside replicator rows get no bridge gate.** They are reached through
-  `FormReplicatorType`, which carries no shape of its own to gate, so neither the completeness gate
-  nor the external-mutation gate applies to them when a template types `$form['items'][0]['x']`.
+- **The typing path gives replicator rows no bridge gate.** A template typing `$form['items'][0]['x']` reaches the row
+  through `FormReplicatorType`, which carries no shape of its own to gate, so neither the completeness gate nor the
+  external-mutation gate applies there. The diagnostics walk rows with the container gate (*Dynamic names and
+  replicator rows*).
+- **A dynamic row is not typed.** `{formContainer rows-{$id}}` keeps `$formContainer` a `Nette\Forms\Container` and the
+  controls inside it `BaseControl`: the row proof is the aggregate rule's join of `FormMacroNameCollector`'s data, which
+  the per-node typing does not have.
+- **A constant value is not resolved as a row.** `{foreach ['a', 'b'] as $k}{formContainer rows-{$k}}` may name an own
+  child of the replicator; its members are not resolved one by one.
+- **Latte 2 compiles `{label}` without a line comment**, so its call carries the next macro's line: a `{label}` with a
+  value in its own name is not checked, nor a value given to a macro on the line after a whole-value `{label}`.
+- **Latte 3's `rows-$id` is a subtraction** (`'rows' - $id`), reported by PHPStan's `binaryOp.invalid`; it is no name, so
+  the row below it is not checked.
 - **A `{define}` block inside `{form a}` that is `{include}`d from `{form b}` is attributed
   lexically to form a.** This was already true of the diagnostics; the typing path now reads the same
   attribution.
@@ -531,11 +604,12 @@ And from the type checks in particular:
 
 ## For maintainers
 
-- **The package's five classes are the whole surface.** `FormMacroCollector` (per-template,
+- **The package's classes are the whole surface.** `FormMacroCollector` (per-template,
   content-addressed shell over the adapter's `FormSite` facts — no PHP class is consulted), `FormPairing` (the join:
   discovery store → renderer classes → Forms shapes), `ResolvedForm` (`lookup()` for existence,
   `identify()` for kind), `MacroSuitability` (vendor's macro semantics, and the only place PHPStan
-  reflection is used) and `LatteFormsRule` (the five diagnostics). The type checks added **no**
+  reflection is used), `LatteFormsRule` (the five diagnostics), `FormMacroNameCollector` (what the values in a dynamic
+  name are, read off the compiled template) and `FormMacroValueRule` (a component handed to a macro as a value). The type checks added **no**
   cross-extension method: they read the same `FormShape` accessors the absence check already read,
   plus the public `UnknownReason::LOST_FIELD_UNKNOWN_REASONS` constant.
   Its cross-extension reach is eight methods on four services and one collector's collected data —
@@ -546,9 +620,11 @@ And from the type checks in particular:
   extractable. The classes it names are the extension points the two areas offer it, and the
   `LayeringTest` phpat rules allow exactly these. Latte: `DiscoveryStore`, `ScriptUnit`,
   `LatteAnalysisCache`, `LatteUniverse`, `LatteAnalyzedFileMarkerCollector`, `LatteVersionAdapterAccessor` (the
-  adapter's `ExtractedFacts::getFormSites()`), the site values `FormSite` and `ControlReference`, the eliminator's
+  adapter's `ExtractedFacts::getFormSites()`), the site values `FormSite` and `ControlReference` with their name syntax
+  `ComponentNameSyntax`, the eliminator's
   call target `Runtime\Helpers` and `TemplatePath`. Forms: `FormShapes`, `FormShapeCache`, `FormShape`, `UnknownReason`,
-  `FormShapeType`, `FormReplicatorType`, `FormShapeProjector` and `ReturnShapeSupport`. Components: `Certainty` and
+  `FormShapeType`, `FormReplicatorType`, `FormShapeProjector`, `ReturnShapeSupport`, and for the walk into rows
+  `ReplicatorShape` and `ShapePath`. Components: `Certainty` and
   `ComponentPath`. A new reach is a new extension point: add it to the rule deliberately. The bridge salts its own
   `LatteAnalysisCache` entries (`LatteFormsCodeVersion`, the digest of every area the bridge can load, in
   `FormMacroCollector`'s node id), so Latte's salt names no bridge directory.
