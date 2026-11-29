@@ -2461,11 +2461,15 @@ first, the form's trace typed the closure on `onSuccess` by a scope pass whose `
 form again, and the empty answer of that cut was kept for the rest of the process; a cold run read the pass from its
 store and asked nothing again (`FirstRunDeterminismSpawnTest`).
 The reader's re-entry guards (`ContainerModel`: an event closure's form parameter, a button's `getForm()`) are guards
-of the same bookkeeping (`OpenQuestions::guard()`, coordinator's decision of 2026-11-29): a guard re-entering itself is
-cut for itself only and joins no cycle, so the builder's form it asks is answered while it is open
-(`MFormSetDefaultsReadBackAsWritten`), and whatever the frames above it computed with it cut is provisional for the
-reason of that guard — not stored, and reused (`OpenQuestions::valid()`) only while the guard is open, where a fresh
-computation would cut it again; the guard's own frame is not provisional for it.
+of the same bookkeeping (`OpenQuestions::guard()`, coordinator's decision of 2026-11-29): a guard re-entering itself
+with no question asked in between (the PHPStan walk typing the closure's calls) is cut for itself only and joins no
+cycle, and whatever the frames above it computed with it cut is provisional for the reason of that guard — not stored,
+and reused (`OpenQuestions::valid()`) only while the guard is open, where a fresh computation would cut it again; the
+guard's own frame is not provisional for it. Re-entered through a question (the builder's form the guard asks, whose
+trace types the closure again), the guard runs again nested, so that question's answer is the one it has where it is
+asked first, its own re-ask cut (`MFormSetDefaultsReadBackAsWritten`); cutting the guard there instead made the
+builder's answer provisional under every guard and traced it again for each (`InferenceDynamicFormSnapshotTest` on
+nette/forms 3.1: 6 s → 62 s).
 The bookkeeping is `Tracing\Support\OpenQuestions`, shared with the component tree's answers and the scope passes
 (2026-11-28): a question asked while another question of its cycle is open is cut too, so the questions of a cycle are
 computed with each other unknown whichever is asked first (a cut form is an open, empty form with the reason `cycle`,
