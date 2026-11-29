@@ -76,10 +76,10 @@ use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use ReflectionNamedType;
 use Throwable;
+use function array_intersect;
 use function array_intersect_key;
 use function array_key_exists;
 use function array_key_first;
-use function array_keys;
 use function array_merge;
 use function array_pop;
 use function array_slice;
@@ -110,7 +110,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 28;
+	private const FORMAT_VERSION = 29;
 
 	private const QUESTION = "forms\0";
 
@@ -160,8 +160,11 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, callable(): mixed> */
 	private array $retries = [];
 
-	/** @var array<string, array{string, mixed, array<string, string>}> */
+	/** @var array<string, array{string, ShapeAnswer|array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, array<string, string>, string}> */
 	private array $cycleAnswers = [];
+
+	/** @var array<string, true> */
+	private array $completed = [];
 
 	private bool $completing = false;
 
@@ -389,17 +392,21 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$taint = $this->questions->lastTaint();
-		$this->noteCut(self::QUESTION . $key);
-		if ($validation !== null) {
+		$cut = $this->questions->lastCut();
+		$raised = $this->questions->lastRaised();
+		if ($validation !== null && $settled) {
 			$this->persist(
 				self::QUESTION . $key,
 				self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
 				$body,
 				$validation,
-				$settled,
+				$cut,
+				$key,
 			);
+			$body = $this->bodies[$key] ?? $body;
 		}
 
+		$this->noteCut(self::QUESTION . $key, $cut, $raised);
 		if ($settled) {
 			$this->bodies[$key] = $body;
 		} else {
@@ -420,6 +427,7 @@ final class TracedFormShapes implements FormShapes
 			self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
 			function () use ($class, $method, &$validation): array {
 				$this->computed++;
+				$this->questions->computing('forms body');
 				[[$value, $files, $absent], $recorded] = $this->cache->recorder()->capture(
 					function () use ($class, $method): array {
 						if ($class === "\0script") {
@@ -996,6 +1004,7 @@ final class TracedFormShapes implements FormShapes
 				self::FORMAT_VERSION . "\0" . $key,
 				function () use ($compute, &$validation): array {
 					$this->computed++;
+					$this->questions->computing('forms answer');
 					[[$shape, $files, $absent], $recorded] = $this->cache->recorder()->capture($compute);
 					[$answer, $validation] = $this->kept($shape, $files, $absent, $recorded);
 
@@ -1007,11 +1016,15 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$taint = $this->questions->lastTaint();
-		$this->noteCut(self::QUESTION . $key);
+		$cut = $this->questions->lastCut();
+		$raised = $this->questions->lastRaised();
 		assert($answer instanceof ShapeAnswer);
-		if ($validation !== null) {
-			$this->persist(self::QUESTION . $key, self::FORMAT_VERSION . "\0" . $key, $answer, $validation, $settled);
+		if ($validation !== null && $settled) {
+			$this->persist(self::QUESTION . $key, self::FORMAT_VERSION . "\0" . $key, $answer, $validation, $cut, $key);
+			$answer = $this->answers[$key] ?? $answer;
 		}
+
+		$this->noteCut(self::QUESTION . $key, $cut, $raised);
 
 		if ($settled) {
 			return [$this->answers[$key] = $answer, false];
@@ -1024,23 +1037,28 @@ final class TracedFormShapes implements FormShapes
 
 	// Stores an answer whose value is the same whoever asked first: one computed with no question cut but itself, at once;
 	// one computed with only the other questions of its cycle cut, once every member of the cycle has such an answer,
-	// each valid while every member's files are (a member asked by none of this process's asks is asked here, so the
-	// cycle is complete). A tree question of the cycle has no such answer here, and the cycle is not stored.
+	// computed here as where it is asked first if this process has none yet (a tree question of the cycle has none, and
+	// the cycle is not stored). Each member is then stored and answers with the dependencies of every member, as the
+	// cycle's answers move together; the frames asking a member do not depend on the cuts of the cycle (absorb()).
 
 	/**
-	 * @param mixed $value
+	 * @param ShapeAnswer|array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value
 	 * @param array<string, string> $validation
+	 * @param list<string> $cut
 	 */
-	private function persist(string $question, string $storeKey, $value, array $validation, bool $settled): void
+	private function persist(
+		string $question,
+		string $storeKey,
+		$value,
+		array $validation,
+		array $cut,
+		string $key
+	): void
 	{
-		if (!$settled) {
-			return;
-		}
-
 		$others = [];
-		foreach ($this->questions->lastCut() as $cut) {
-			if ($cut !== $question) {
-				$others[] = $cut;
+		foreach ($cut as $cutQuestion) {
+			if ($cutQuestion !== $question) {
+				$others[] = $cutQuestion;
 			}
 		}
 
@@ -1057,68 +1075,104 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		$this->cycleAnswers[$question] = [$storeKey, $value, $validation];
-		if ($this->questions->isIdle() && !$this->completing) {
-			$this->completeCycles();
+		$this->cycleAnswers[$question] = [$storeKey, $value, $validation, $key];
+		if (!$this->completing) {
+			$this->completeCycle($question);
 		}
 	}
 
-	// What the question's answer was computed with cut, other than itself, for the frames reusing it.
-	private function noteCut(string $question): void
+	// What the question's answer was computed with cut, other than itself, for the frames reusing it: none for a member of
+	// a completed cycle.
+
+	/**
+	 * @param list<string> $cut
+	 * @param list<string> $raised
+	 */
+	private function noteCut(string $question, array $cut, array $raised): void
 	{
-		$cut = [];
-		foreach ($this->questions->lastCut() as $key) {
+		$others = [];
+		foreach ($cut as $key) {
 			if ($key !== $question) {
-				$cut[] = $key;
+				$others[] = $key;
 			}
 		}
 
-		if ($cut === []) {
+		if (isset($this->completed[$question])) {
+			unset($this->cutOf[$question]);
+			$this->questions->absorb(array_values(array_intersect($others, $raised)));
+
+			return;
+		}
+
+		if ($others === []) {
 			unset($this->cutOf[$question]);
 		} else {
-			$this->cutOf[$question] = $cut;
+			$this->cutOf[$question] = $others;
 		}
 
-		$this->questions->reuse($cut);
+		$this->questions->reuse($others);
 	}
 
-	private function completeCycles(): void
+	private function completeCycle(string $question): void
 	{
 		$this->completing = true;
+		$frames = $this->cache->recorder()->detachFrames();
 		try {
-			foreach (array_keys($this->cycleAnswers) as $question) {
-				foreach ($this->questions->cycleMembers($question) as $member) {
-					if (!isset($this->cycleAnswers[$member]) && isset($this->retries[$member])) {
+			$this->questions->detached(function () use ($question): void {
+				$tried = [];
+				do {
+					$asked = false;
+					foreach ($this->questions->cycleMembers($question) as $member) {
+						if (
+							isset($this->cycleAnswers[$member])
+							|| isset($tried[$member])
+							|| !isset($this->retries[$member])
+						) {
+							continue;
+						}
+
+						$tried[$member] = $asked = true;
 						($this->retries[$member])();
 					}
-				}
-			}
-
-			$done = [];
-			foreach (array_keys($this->cycleAnswers) as $question) {
-				if (isset($done[$question])) {
-					continue;
-				}
-
-				$members = $this->questions->cycleMembers($question);
-				$validation = [];
-				foreach ($members as $member) {
-					if (!isset($this->cycleAnswers[$member])) {
-						continue 2;
-					}
-
-					$validation += $this->cycleAnswers[$member][2];
-				}
-
-				ksort($validation);
-				foreach ($members as $member) {
-					[$storeKey, $value] = $this->cycleAnswers[$member];
-					$this->cache->storeValidated($storeKey, $value, $validation);
-					$done[$member] = true;
-				}
-			}
+				} while ($asked);
+			});
 		} finally {
+			$this->cache->recorder()->restoreFrames($frames);
 			$this->completing = false;
+		}
+
+		$members = $this->questions->cycleMembers($question);
+		$validation = [];
+		$dependencies = [];
+		foreach ($members as $member) {
+			if (!isset($this->cycleAnswers[$member])) {
+				return;
+			}
+
+			$value = $this->cycleAnswers[$member][1];
+			$validation += $this->cycleAnswers[$member][2];
+			$dependencies += $value instanceof ShapeAnswer ? $value->getDependencies() : $value['dependencies'];
+		}
+
+		ksort($validation);
+		ksort($dependencies);
+		foreach ($members as $member) {
+			[$storeKey, $value, , $key] = $this->cycleAnswers[$member];
+			unset($this->cycleAnswers[$member]);
+			if ($value instanceof ShapeAnswer) {
+				$value = $this->answers[$key] = new ShapeAnswer(
+					$value->getShape(),
+					$value->getReadFiles(),
+					$dependencies,
+				);
+			} else {
+				$value['dependencies'] = $dependencies;
+				$this->bodies[$key] = $value;
+			}
+
+			$this->cache->storeValidated($storeKey, $value, $validation);
+			$this->completed[$member] = true;
+			unset($this->cutOf[$member]);
 		}
 	}
 

@@ -8,7 +8,6 @@ use OriPhpstan\Nette\Support\PhpstanConfigSalt;
 use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use PHPStan\Cache\Cache;
 use PHPStan\Reflection\ReflectionProvider;
-use function in_array;
 use function is_array;
 use function is_string;
 use function sha1;
@@ -83,17 +82,18 @@ final class ResolvedAppendStore
 		}
 
 		$this->questions->enter("appends\0" . $key, false);
+		$this->questions->computing('resolved append');
 		try {
 			$resolved = $resolve();
 		} finally {
-			[$settled, $consulted] = $this->questions->leave();
+			[$settled] = $this->questions->leave();
 		}
 
 		if (!$settled) {
 			return [$resolved, true];
 		}
 
-		if ($this->questions->lastCut() !== [] || in_array(true, $consulted, true)) {
+		if (!$this->questions->lastStorable()) {
 			if ($this->questions->isIdle()) {
 				$this->resolved[$key] = $resolved;
 			}

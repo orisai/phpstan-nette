@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Tracing\Support;
 
+use function array_diff_key;
 use function array_keys;
 use function array_pop;
 use function count;
@@ -56,9 +57,29 @@ final class OpenQuestions
 	/** @var array<string, true> */
 	private array $lastCut = [];
 
+	/** @var array<string, true> */
+	private array $lastRaised = [];
+
 	private int $cuts = 0;
 
 	private int $generation = 0;
+
+	/** @var array<string, int> */
+	private array $computations = [];
+
+	// A value no store and no memo served, computed by the store of that kind: a run with every store kept computes none.
+	public function computing(string $kind): void
+	{
+		$this->computations[$kind] = ($this->computations[$kind] ?? 0) + 1;
+	}
+
+	/**
+	 * @return array<string, int>
+	 */
+	public function computations(): array
+	{
+		return $this->computations;
+	}
 
 	// Whether the question is cut here: asked again while it is open, or while a question of its cycle is open.
 	public function ask(string $key): bool
@@ -166,12 +187,14 @@ final class OpenQuestions
 		$this->lastCut = $this->cutBeneath[$top];
 		$this->lastTaint = $tainted;
 		unset($this->cutBeneath[$top]);
+		$this->lastRaised = [];
 		if ($top > 0) {
 			$up = $this->lastCut;
 			if ($own) {
 				unset($up[$this->keys[$top]]);
 			}
 
+			$this->lastRaised = array_diff_key($up, $this->cutBeneath[$top - 1]);
 			$this->cutBeneath[$top - 1] += $up;
 		}
 
@@ -209,6 +232,91 @@ final class OpenQuestions
 	public function lastCut(): array
 	{
 		return array_keys($this->lastCut);
+	}
+
+	// Whether the value of the frame left last is the answer of its key for every asker in every order, so a store may
+	// keep it across runs: it is not provisional, and nothing was cut beneath it but the frame's own question (its cut of
+	// itself is a property of its key). The cuts of a completed cycle beneath it are absorbed by the member answering
+	// with them (absorb()), the dependencies of every member in that answer.
+	public function lastStorable(?string $own = null): bool
+	{
+		if ($this->lastTaint !== []) {
+			return false;
+		}
+
+		foreach ($this->lastCut as $key => $_) {
+			if ($key !== $own) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	// The cuts leaving the frame left last added to the open frame, which it had not met before.
+
+	/**
+	 * @return list<string>
+	 */
+	public function lastRaised(): array
+	{
+		return array_keys($this->lastRaised);
+	}
+
+	// The questions of a completed cycle, cut while a member was computed: its answer is the same whoever asks first, so
+	// for the open frame, which asked that member, they are no cut of its own. The caller passes only what leaving the
+	// member raised (lastRaised()), never a cut the open frame met itself.
+
+	/**
+	 * @param list<string> $keys
+	 */
+	public function absorb(array $keys): void
+	{
+		$top = count($this->keys) - 1;
+		foreach ($top >= 0 ? $keys : [] as $key) {
+			unset($this->cutBeneath[$top][$key]);
+		}
+	}
+
+	// Computes as if no question were open, the cycles known: a member of a cycle asked to complete the cycle is answered
+	// as where it is asked first. The frames open here record nothing of it, and what they computed before is valid for
+	// one generation, which ends here.
+
+	/**
+	 * @template T
+	 * @param callable(): T $compute
+	 * @return T
+	 */
+	public function detached(callable $compute)
+	{
+		$saved = [
+			$this->keys,
+			$this->questions,
+			$this->guards,
+			$this->guardOpen,
+			$this->tainted,
+			$this->consulted,
+			$this->open,
+			$this->cutBeneath,
+		];
+		$this->keys = $this->questions = $this->guards = $this->guardOpen = [];
+		$this->tainted = $this->consulted = $this->open = $this->cutBeneath = [];
+		try {
+			return $compute();
+		} finally {
+			[
+				$this->keys,
+				$this->questions,
+				$this->guards,
+				$this->guardOpen,
+				$this->tainted,
+				$this->consulted,
+				$this->open,
+				$this->cutBeneath,
+			] = $saved;
+			$this->lastCut = $this->lastTaint = $this->lastRaised = [];
+			$this->generation++;
+		}
 	}
 
 	// An answer computed earlier with these questions cut, reused by the open frame: the frame depends on them as if it

@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Tracing\Support;
 
 use function array_key_exists;
+use function explode;
 
 // The in-process memo of values computed in frames of the open questions, so no memo holds a value that depends on which
 // question ran first. A value computed with no question cut beneath it, not provisional, and consulting no question cut
@@ -104,6 +105,7 @@ final class QuestionMemo
 
 		$generation = $this->questions->generation();
 		$this->questions->enter("\0memo\0" . $key, false);
+		$this->questions->computing('memo ' . explode("\0", $key . "\0\0")[1]);
 		try {
 			$value = $compute();
 		} finally {
