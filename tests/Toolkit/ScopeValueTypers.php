@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Toolkit;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
-use OriPhpstan\Nette\Support\PhpstanConfigSalt;
+use OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt;
 use PHPStan\Analyser\NodeScopeResolver;
 use PHPStan\Analyser\ScopeFactory;
 use PHPStan\Analyser\ValueDependencyCollector;

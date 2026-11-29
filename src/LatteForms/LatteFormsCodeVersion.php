@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
-use OriPhpstan\Nette\Support\SourceTreeDigest;
+use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
 use function dirname;
 use function sha1;
 

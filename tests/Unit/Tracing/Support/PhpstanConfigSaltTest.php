@@ -1,11 +1,11 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Support;
+namespace Tests\OriPhpstan\Nette\Unit\Tracing\Support;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Support\PhpstanConfigSalt;
-use OriPhpstan\Nette\Support\RuntimeOnlySymbols;
-use OriPhpstan\Nette\Support\TokenFactsStore;
+use OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt;
+use OriPhpstan\Nette\Tracing\Support\RuntimeOnlySymbols;
+use OriPhpstan\Nette\Tracing\Support\TokenFactsStore;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Php\PhpVersion;
 use PHPStan\Reflection\BetterReflection\SourceStubber\ExtensionVersionProvider;

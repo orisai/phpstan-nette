@@ -1,12 +1,12 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Support;
+namespace Tests\OriPhpstan\Nette\Unit\Tracing\Support;
 
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use OriPhpstan\Nette\Forms\Cache\FormsValueExtension;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\FileClassScanner;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
-use OriPhpstan\Nette\Support\TokenFactsStore;
+use OriPhpstan\Nette\Tracing\Support\TokenFactsStore;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
