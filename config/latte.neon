@@ -587,6 +587,9 @@ services:
 			questions: @orisai.trace.openQuestions
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			tokenFacts: @orisai.trace.tokenFacts
+			parser: @orisai.trace.sharedRichParser
+			testCode: @orisai.nette.component.testCode
+			installedVersions: @orisai.trace.installedVersions
 		autowired: false
 
 	-
