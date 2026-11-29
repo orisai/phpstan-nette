@@ -285,6 +285,12 @@ final class ContainerModel
 		return count($types) === 1 ? $types[0] : TypeCombinator::union(...$types);
 	}
 
+	// The union of the immediate children of a closed shape, null where one cannot be typed or the shape is open.
+	public function immediateChildrenOf(FormShape $shape): ?Type
+	{
+		return $shape->getUnknown()->getReasons() === [] ? $this->immediateChildrenUnion($shape) : null;
+	}
+
 	/**
 	 * The union of every immediate child type for getComponents(). Returns null when any child
 	 * cannot be typed (an untyped slot, a classless container, a replicator with no recorded

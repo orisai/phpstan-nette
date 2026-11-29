@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Component\Type\DynamicChildRead;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Inference\VisibleAdds;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
+use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\MethodCall;
@@ -31,6 +32,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\UnionType;
 use ReflectionNamedType;
 use function array_key_exists;
 use function count;
@@ -105,6 +107,11 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		}
 
 		if ($name === 'getComponents') {
+			$rows = $this->enabled ? $this->replicatorComponents($methodReflection, $methodCall, $scope) : null;
+			if ($rows !== null) {
+				return $rows;
+			}
+
 			// Only the no-argument form maps to "all immediate children"; getComponents($deep,
 			// $filter) changes the set, so leave those to the native return type.
 			if ($methodCall->getArgs() !== []) {
@@ -155,6 +162,79 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 
 		return $this->visible($fallback ?? new ObjectType(IComponent::class), $receiverType, $methodCall, $scope)
 			?? $fallback;
+	}
+
+	// The immediate children of a replicator are its rows and its own children: getComponents() without the deep flag
+	// yields both, those the class filter admits (component-model 3; on 4 any argument throws).
+	private function replicatorComponents(
+		MethodReflection $methodReflection,
+		MethodCall $methodCall,
+		Scope $scope
+	): ?Type
+	{
+		$args = $methodCall->getArgs();
+		if (
+			count($args) > 2
+			|| (isset($args[0]) && !$scope->getType($args[0]->value)->isFalse()->yes())
+			|| ($args !== [] && $this->declaredReturnTypeName($methodReflection) === 'array')
+		) {
+			return null;
+		}
+
+		$filter = null;
+		if (isset($args[1])) {
+			$filterType = $scope->getType($args[1]->value);
+			if (!$filterType->isNull()->yes()) {
+				$classes = $filterType->getConstantStrings();
+				if (count($classes) !== 1) {
+					return null;
+				}
+
+				$filter = new ObjectType($classes[0]->getValue());
+			}
+		}
+
+		$receiverType = $scope->getType($methodCall->var);
+		if ($receiverType instanceof FormReplicatorType) {
+			$row = $receiverType->getOffsetValueType(new IntegerType());
+			$own = $this->model->immediateChildrenOf($receiverType->getOwnFormShape());
+		} else {
+			$inner = $this->model->resolveReplicatorInnerShape($methodCall->var, $scope);
+			$innerClass = $inner === null ? null : $inner->getClassName();
+			if ($inner === null || $innerClass === null) {
+				return null;
+			}
+
+			$row = new FormShapeType($innerClass, $inner);
+			$own = null;
+		}
+
+		$members = [];
+		$candidates = [$row, ...($own === null ? [new ObjectType(IComponent::class)] : self::members($own))];
+		foreach ($candidates as $member) {
+			if ($filter === null) {
+				$members[] = $member;
+
+				continue;
+			}
+
+			$admitted = $filter->isSuperTypeOf($member);
+			if ($admitted->yes()) {
+				$members[] = $member;
+			} elseif ($admitted->maybe()) {
+				$members[] = TypeCombinator::intersect($member, $filter);
+			}
+		}
+
+		return $members === [] ? null : $this->declaredIterable($methodReflection, TypeCombinator::union(...$members));
+	}
+
+	/**
+	 * @return list<Type>
+	 */
+	private static function members(Type $type): array
+	{
+		return $type instanceof UnionType ? $type->getTypes() : [$type];
 	}
 
 	// A child the type leaves any component, of a forms container, is what the add that certainly made it exist added.
