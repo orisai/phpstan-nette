@@ -1,5 +1,9 @@
 Maintainer documentation; the user-facing guide is ../README.md.
 
+> The tracing core moved to [orisai/phpstan-trace](https://github.com/orisai/phpstan-trace) on 2026-11-29; its
+> `docs/internals/tracing.md` is the maintained copy of this text. This file is kept for the anchors the domains'
+> documents link to and describes the core as it was at the move.
+
 # Path tracing
 
 `trace/src/` (`OriPhpstan\Trace`) reads what first-party PHP code does to an object across methods and files, in the order it runs. The

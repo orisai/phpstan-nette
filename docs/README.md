@@ -94,11 +94,14 @@ Supported versions:
 - nette/component-model 3 and 4 (4 installs with nette/application and nette/forms 3.3, on PHP 8.3 or newer).
 - PHP 7.4 to 8.4, as far as the installed Latte line allows.
 
-With [phpstan/extension-installer](https://github.com/phpstan/extension-installer) the extension is registered
-automatically. Otherwise, include it in your PHPStan config:
+With [phpstan/extension-installer](https://github.com/phpstan/extension-installer) the extension and the tracing core
+it is built on, [orisai/phpstan-trace](https://github.com/orisai/phpstan-trace), are registered automatically.
+Otherwise, include both in your PHPStan config (the extension does not include the core itself: PHPStan rejects a file
+included twice, and every extension built on the core needs it):
 
 ```neon
 includes:
+	- vendor/orisai/phpstan-trace/extension.neon
 	- vendor/orisai/phpstan-nette/extension.neon
 ```
 

@@ -119,6 +119,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
+- Tracing: the tracing core is the package orisai/phpstan-trace (`OriPhpstan\Trace\`), which this one requires; without
+  phpstan/extension-installer include `vendor/orisai/phpstan-trace/extension.neon` before this extension's
 - Tracing: the options of the tracing core under `orisai.trace` (`packageType`, `testPaths`, `traceModelledBodies`,
   `buildWorkers`), validated as those under `orisai.nette`; the first-party code of every feature is the configured
   `paths`

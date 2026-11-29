@@ -176,7 +176,7 @@ final class ScratchProject
 
 	public function extensionConfig(): string
 	{
-		return $this->libraryRoot . '/extension.neon';
+		return $this->libraryRoot . '/tests/extension.neon';
 	}
 
 	public function cleanup(): void

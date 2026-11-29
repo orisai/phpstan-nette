@@ -12,7 +12,7 @@ parameters:
 
 includes:
 	- ../../../../%env.COMPOSER_VENDOR_DIR%/phpstan/phpstan-nette/extension.neon
-	- ../../../../extension.neon
+	- ../../../../tests/extension.neon
 
 services:
 	orisai.trace.projectPaths:

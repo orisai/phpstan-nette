@@ -12,7 +12,16 @@ too: the core is `trace/src` (`OriPhpstan\Trace\`), its configuration `trace/ext
 `FileSystem`, `CountingParser`); the domain-driven tests of the checklist stay in `tests/Unit/Tracing`. The salts hash
 the core through `SourceTreeDigest::traceSources()` under the label `Tracing`, `CodeVersionSaltReachTest` and
 `AnswerMemoPropertiesTest` read `trace/src` too, the phpat rules name `OriPhpstan\Trace` (both proven to bite again),
-and `PhpstanConfigSalt` lists files with SPL iterators instead of `Nette\Utils\Finder`. The owner's direction (2026-11-28): "When we are completely done with phpstan-nette and
+and `PhpstanConfigSalt` lists files with SPL iterators instead of `Nette\Utils\Finder`. Steps 6 and 7 are done as well: `git filter-repo` of
+a clone (the paths `git log --follow` lists for every file of `trace/`, renamed `src/Tracing/` → `src/`,
+`tests/Unit/Tracing/` → `tests/Unit/`, `config/trace.neon` → `extension.neon`, `trace/` → root; the five old paths still
+used by phpstan-nette left out) was merged with `--allow-unrelated-histories` into the skeleton of orisai/phpstan-trace,
+whose `v1.x` holds both histories; this package requires `orisai/phpstan-trace: 1.x-dev`. Open question 4 is decided by
+PHPStan: it rejects a configuration file included twice (`DuplicateIncludedFilesException`), so no dependent includes the
+core's `extension.neon`; phpstan/extension-installer includes it (it is a `phpstan-extension`), an application without the
+installer adds it, and this package's own installs ignore it in the installer (`composer.json`) and include it through
+`tests/extension.neon`. Step 8 (the core's runner, salt and validated store replacing phpstan-spaghetti's and the three
+stores here) is the next step. The owner's direction (2026-11-28): "When we are completely done with phpstan-nette and
 phpstan-spaghetti, it will become time to separate tracing into new repository phpstan-trace so both can depend on the
 shared core." Later domains are expected to overlap with today's walks (see
 [query-tracing-study.md](query-tracing-study.md)). The core's contracts must therefore allow several domains on one

@@ -231,7 +231,7 @@ PHP);
 				FileSystem::write($configPath, Neon::encode(
 					[
 						'includes' => [
-							dirname(__DIR__, 4) . '/extension.neon',
+							dirname(__DIR__, 4) . '/tests/extension.neon',
 							dirname(__DIR__, 4) . '/config/dic-dead-code.neon',
 							dirname(__DIR__, 4) . '/config/dead-code.neon',
 						],

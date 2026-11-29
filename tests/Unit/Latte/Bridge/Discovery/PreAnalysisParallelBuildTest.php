@@ -265,7 +265,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 
 		$config = $app . '/discovery-build.neon';
 		FileSystem::write($config, Neon::encode([
-			'includes' => [$root . '/extension.neon'],
+			'includes' => [$root . '/tests/extension.neon'],
 			'parameters' => [
 				'phpVersion' => 80400,
 				'level' => 8,

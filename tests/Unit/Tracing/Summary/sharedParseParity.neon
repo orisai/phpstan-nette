@@ -7,4 +7,4 @@ parameters:
 		- ../../Latte/Bridge/Fixtures/Fleet
 
 includes:
-	- ../../../../extension.neon
+	- ../../../../tests/extension.neon

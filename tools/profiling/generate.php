@@ -1091,7 +1091,7 @@ PHP);
 w("$out/phpstan.neon", <<<NEON
 includes:
 	- $lib/vendor/phpstan/phpstan/conf/bleedingEdge.neon
-	- $lib/extension.neon
+	- $lib/tests/extension.neon
 	- $lib/config/dic-dead-code.neon
 	- $lib/config/dead-code.neon
 

@@ -8,4 +8,4 @@ parameters:
 		- ../../LatteForms/Fixtures
 
 includes:
-	- ../../../../extension.neon
+	- ../../../../tests/extension.neon

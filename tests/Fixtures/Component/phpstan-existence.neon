@@ -6,4 +6,4 @@ parameters:
 		- ../../Doubles/Component/Existence
 
 includes:
-	- ../../../extension.neon
+	- ../../../tests/extension.neon

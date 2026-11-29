@@ -14,7 +14,7 @@ parameters:
 		- ../../Doubles/Component/TypedAdds
 
 includes:
-	- ../../../extension.neon
+	- ../../../tests/extension.neon
 
 services:
 	orisai.nette.componentModelPackages:
