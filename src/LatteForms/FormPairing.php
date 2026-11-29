@@ -8,6 +8,8 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
+use OriPhpstan\Nette\Tracing\Support\QuestionMemo;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Type\ObjectType;
 use function array_keys;
@@ -38,11 +40,16 @@ final class FormPairing
 
 	private FormShapeCache $cache;
 
-	/** @var array<string, array{array{forms: list<ResolvedForm>, notForm: list<string>, unresolved: bool}, array<string, string>}> */
-	private array $memo = [];
+	private QuestionMemo $memo;
 
-	public function __construct(DiscoveryStore $store, FormShapes $shapes, FormShapeCache $cache)
+	public function __construct(
+		DiscoveryStore $store,
+		FormShapes $shapes,
+		FormShapeCache $cache,
+		?OpenQuestions $questions = null
+	)
 	{
+		$this->memo = new QuestionMemo($questions ?? new OpenQuestions());
 		$this->store = $store;
 		$this->shapes = $shapes;
 		$this->cache = $cache;
@@ -100,18 +107,21 @@ final class FormPairing
 	private function resolve(string $templateRelPath, string $formName): array
 	{
 		// A rule asks for the same (template, form) once per reference.
-		$key = $templateRelPath . "\0" . $formName;
-		if (isset($this->memo[$key])) {
-			$this->cache->recorder()->replay($this->memo[$key][1]);
+		$recorder = $this->cache->recorder();
+		$computed = false;
+		[$resolved, $dependencies] = $this->memo->remember(
+			$templateRelPath . "\0" . $formName,
+			function () use ($recorder, $templateRelPath, $formName, &$computed): array {
+				$computed = true;
 
-			return $this->memo[$key][0];
+				return $recorder->capture(fn (): array => $this->compute($templateRelPath, $formName));
+			},
+		);
+		if (!$computed) {
+			$recorder->replay($dependencies);
 		}
 
-		$this->memo[$key] = $this->cache->recorder()->capture(
-			fn (): array => $this->compute($templateRelPath, $formName),
-		);
-
-		return $this->memo[$key][0];
+		return $resolved;
 	}
 
 	/**

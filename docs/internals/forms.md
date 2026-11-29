@@ -2440,9 +2440,18 @@ computed it: an answer computed while a question re-entering itself was cut shor
 not depend on who asked first (`persist()`: cut by itself only, or a member of a cycle stored with the whole cycle,
 each entry valid while the files of every member are; a tree question in the cycle keeps it unstored). Within a process the
 same holds for the memo (2026-11-28): the answer to a question asked again while it is open (no answer) and an answer
-computed while a question it asked was open, other than itself, depend on who asked first, so they are provisional
-(`ShapeAnswer::isProvisional()`): kept only until the outermost open question is answered, then asked again, and never
-kept by a reader (`ContainerModel::answer()`); an answer whose only cut question was itself is kept for the process.
+computed while a question it asked was open, other than itself, depend on who asked first, so they are provisional:
+kept only until the outermost open question is answered, a frame reusing one is
+provisional too (`OpenQuestions::taint()`), and one computed with no question open is computed again at once, the
+cycle known by then, so no reader gets it; an answer whose only cut question was itself is kept for the process. A
+reader keeps no answer of its own (`ContainerModel`): the trace's memo replays what an answer consulted into the frame
+asking it. Every other memo of a value derived from an answer — the traces, a handler's seeds, a replicator's rows,
+`LatteForms\FormPairing` — is a `Tracing\Support\QuestionMemo`: a value computed with nothing cut beneath it and not
+provisional is kept for the process, any other only within its generation and where the questions it consulted are cut
+as they were, and taking it asks those questions again, so the asking frame records the cuts as a fresh computation
+would. A scope pass or a Latte facts envelope (`PhpFactsCache`) computed with a question cut beneath it is not stored.
+`ContainerModel`'s re-entry guards (an event callback's form, a button's form) are questions too, of the
+`OpenQuestions::UNKEPT` kind: a cycle through one is stored without it, since nothing keeps its answer.
 Seen on a consumer as a missing `writeWiderThanRead` on a first run only: a template's `{form}` asked for the form
 first, the form's trace typed the closure on `onSuccess` by a scope pass whose `$form->getValues()` asked for the same
 form again, and the empty answer of that cut was kept for the rest of the process; a cold run read the pass from its

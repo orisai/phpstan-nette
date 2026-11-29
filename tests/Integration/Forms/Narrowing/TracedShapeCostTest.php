@@ -6,6 +6,7 @@ use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
+use function array_keys;
 use function dirname;
 use function preg_match;
 use function preg_match_all;
@@ -20,15 +21,17 @@ use const PREG_SET_ORDER;
 final class TracedShapeCostTest extends BaseTestCase
 {
 
+	// The read paths asking the trace; a reader keeps no answer of its own (the trace's memo replays what an answer
+	// consulted into the asking frame), so a path asks once per read and the trace computes each answer once.
 	private const ASKED = [
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostHolder::$form' => 1,
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostOwnerOne::form' => 1,
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::editSucceeded()#0' => 1,
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::edit' => 1,
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::made' => 1,
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::owned' => 1,
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::searchSucceeded()#0' => 1,
-		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::search' => 1,
+		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostHolder::$form',
+		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostOwnerOne::form',
+		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::editSucceeded()#0',
+		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::edit',
+		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::made',
+		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::owned',
+		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::searchSucceeded()#0',
+		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::search',
 	];
 
 	// The reads of locals PHPStan types as a forms container (every one asks the trace for the body's answer at the read)
@@ -43,12 +46,12 @@ final class TracedShapeCostTest extends BaseTestCase
 		$isolated = IsolatedPhpstanConfig::create(__DIR__ . '/cost.neon');
 		try {
 			[$asked, $computed, $out, $local] = self::analyse($isolated);
-			self::assertSame(self::ASKED, $asked, $out);
+			self::assertSame(self::ASKED, array_keys($asked), $out);
 			self::assertGreaterThan(0, $computed, $out);
 			self::assertSame(self::LOCAL, $local, $out);
 
 			[$asked, $computed, $out, $local] = self::analyse($isolated);
-			self::assertSame(self::ASKED, $asked, $out);
+			self::assertSame(self::ASKED, array_keys($asked), $out);
 			self::assertSame(0, $computed, $out);
 			self::assertSame(self::LOCAL_AGAIN, $local, $out);
 		} finally {

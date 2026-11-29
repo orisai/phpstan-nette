@@ -13,6 +13,9 @@ use function count;
 final class OpenQuestions
 {
 
+	// The prefix of a question no store keeps an answer of (a re-entry guard): a cycle through it is stored without it.
+	public const UNKEPT = "unkept\0";
+
 	/** @var array<int, string> */
 	private array $keys = [];
 
@@ -164,6 +167,15 @@ final class OpenQuestions
 
 		foreach ($cut as $key) {
 			$this->cutBeneath[$top][$key] = true;
+		}
+	}
+
+	// A provisional value reused by the open frame makes what the frame computes provisional too.
+	public function taint(): void
+	{
+		$top = count($this->keys) - 1;
+		if ($top >= 0) {
+			$this->tainted[$top] = true;
 		}
 	}
 
