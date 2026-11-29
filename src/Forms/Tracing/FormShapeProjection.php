@@ -125,6 +125,56 @@ final class FormShapeProjection
 		return [TypeCanonicalizer::canonicalizeShape($shape), $submitters];
 	}
 
+	// The row of the replicators the ids are, as the parents holding them project it under the name they hold it at;
+	// null where one is no replicator or no parent holds it.
+
+	/**
+	 * @param non-empty-array<string, true> $ids
+	 */
+	public function rows(FormsTraceState $state, array $ids): ?FormShape
+	{
+		$replicators = [];
+		foreach ($ids as $id => $_) {
+			$class = $this->classOf($id);
+			$replicator = $class === null
+				? null
+				: $this->catalog->replicatorMetaForContainerType(new ObjectType($class));
+			if ($replicator === null) {
+				return null;
+			}
+
+			$replicators[$id] = $replicator;
+		}
+
+		$state = $this->opened($state);
+		$tree = $state->getComponentTree();
+		$row = null;
+		foreach ($replicators as $id => $replicator) {
+			$holders = 0;
+			foreach ($tree->parents() as $parent) {
+				foreach ($tree->children($parent) as $key => [$presence, $held]) {
+					if ($presence === Certainty::NEVER || !isset($held[$id])) {
+						continue;
+					}
+
+					$holders++;
+					foreach (self::rowFactories($state->record($id)) as $replaced) {
+						$one = (($this->rows)($id, (string) $key, $parent, $replaced))[0]
+							?? FormShape::empty($replicator->getContainerClass())
+								->withUnknownReason(UnknownReason::NON_ENUMERABLE_CLOSURE);
+						$row = $row === null ? $one : $row->joinBranch($one);
+					}
+				}
+			}
+
+			if ($holders === 0) {
+				return null;
+			}
+		}
+
+		return $row === null ? null : TypeCanonicalizer::canonicalizeShape($row);
+	}
+
 	// A trace that spent its budget holds every container open for it.
 	private function opened(FormsTraceState $state): FormsTraceState
 	{

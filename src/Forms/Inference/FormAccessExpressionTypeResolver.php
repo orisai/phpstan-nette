@@ -183,13 +183,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return null;
 		}
 
-		// A replicator's offsets are rows its own children do not list, which a form shape of its own children cannot say.
 		$type = $scope->getVariableType($name);
-		if (
-			$type->getObjectClassNames() === []
-			|| !$this->container->isSuperTypeOf($type)->yes()
-			|| $this->catalog->replicatorMetaForContainerType($type) !== null
-		) {
+		if ($type->getObjectClassNames() === [] || !$this->container->isSuperTypeOf($type)->yes()) {
 			return null;
 		}
 
@@ -201,26 +196,41 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		$this->resolving[$guardKey] = true;
 		try {
 			$this->guard->validate();
-			$shape = $this->cache->trackDependencies(
+			$answer = $this->cache->trackDependencies(
 				$scope,
-				fn (): ?FormShape => $this->tracedLocal($expr, $name, $scope),
+				fn (): ?LocalAnswer => $this->tracedLocal($expr, $name, $scope),
 			);
+			$shape = $answer === null || !$answer->isCreated() ? null : $answer->getShape();
 			$className = $shape === null ? null : $shape->getClassName();
+			if ($shape === null || ReturnShapeSupport::isClassNameUnresolved($className)) {
+				return null;
+			}
 
-			return $shape === null || ReturnShapeSupport::isClassNameUnresolved($className)
+			if ($this->catalog->replicatorMetaForContainerType($type) === null) {
+				return new FormShapeType($className, $shape);
+			}
+
+			// A replicator's offsets are rows its own children do not list: the row its parent builds.
+			$rows = $answer->getRows();
+			$rowClass = $rows === null ? null : $rows->getClassName();
+
+			return $rows === null
+				|| $rowClass === null
+				|| !FormShapeProjector::isUsableInnerShape($rows)
+				|| !$type->isSuperTypeOf(new ObjectType($className))->yes()
 				? null
-				: new FormShapeType($className, $shape);
+				: new FormReplicatorType($className, $rowClass, $rows, $shape);
 		} finally {
 			unset($this->resolving[$guardKey]);
 		}
 	}
 
-	private function tracedLocal(Variable $expr, string $name, Scope $scope): ?FormShape
+	private function tracedLocal(Variable $expr, string $name, Scope $scope): ?LocalAnswer
 	{
 		if (!$scope->isInClass()) {
 			$function = $scope->getFunction();
 			if ($function === null) {
-				return $this->created($this->shapes->script($scope->getFile(), $name, $expr->getStartFilePos()));
+				return $this->replayed($this->shapes->script($scope->getFile(), $name, $expr->getStartFilePos()));
 			}
 
 			foreach ($function->getVariants()[0]->getParameters() as $parameter) {
@@ -229,7 +239,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				}
 			}
 
-			return $this->created(
+			return $this->replayed(
 				$this->shapes->functionLocal($scope->getFile(), $function->getName(), $name, $expr->getStartFilePos()),
 			);
 		}
@@ -246,18 +256,18 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			}
 		}
 
-		return $this->created(
+		return $this->replayed(
 			$this->shapes->local($class->getName(), $function->getName(), $name, $expr->getStartFilePos()),
 		);
 	}
 
-	// The form at the read where the body created it and no container holds it (a form read through a local alias of a
-	// component is the component's, which the local's own type carries).
-	private function created(LocalAnswer $answer): ?FormShape
+	// The object at the read is taken where the body created it or a container it created holds it (an object read
+	// through a local alias of a component is the component's, which the local's own type carries).
+	private function replayed(LocalAnswer $answer): LocalAnswer
 	{
 		$this->cache->recorder()->replay($answer->getDependencies());
 
-		return $answer->isCreated() ? $answer->getShape() : null;
+		return $answer;
 	}
 
 	// PHPStan 2.3 resolves a variable's carrier outside Scope::getType(), while the analyzer's own
