@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
-use OriPhpstan\Nette\Support\PhpstanConfigSalt;
+use OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function is_dir;
