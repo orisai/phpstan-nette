@@ -1,10 +1,10 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Support;
+namespace Tests\OriPhpstan\Nette\Unit\Tracing\Support;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Support\SourceTokenDigest;
-use OriPhpstan\Nette\Support\TokenFactsStore;
+use OriPhpstan\Nette\Tracing\Support\SourceTokenDigest;
+use OriPhpstan\Nette\Tracing\Support\TokenFactsStore;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function clearstatcache;
 use function filemtime;

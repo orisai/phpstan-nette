@@ -255,6 +255,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				],
 				self::INPUT_ONLY,
 			),
+			'Tracing/Support/FileHashes.php' => ['hashes' => self::INPUT_ONLY],
 			'Tracing/Support/ForkedRunner.php' => ['workerFailures' => 'the failures of the parallel workers of one build'],
 			'Tracing/Support/OpenQuestions.php' => array_fill_keys(
 				[
@@ -275,6 +276,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::BOOKKEEPING,
 			) + ['computations' => 'how many values each store computed, a debug count'],
 			'Tracing/Support/QuestionMemo.php' => ['entries' => self::BOOKKEEPING],
+			'Tracing/Support/TokenFactsStore.php' => array_fill_keys(['computed', 'memo'], self::INPUT_ONLY),
 			'Tracing/VendorBoundary.php' => array_fill_keys(['firstParty', 'readable'], self::INPUT_ONLY),
 		];
 	}
