@@ -508,7 +508,9 @@ final class MakerControl extends Control
 
 	public function renderPlain(): void
 	{
-		$this->template->render(__DIR__ . '/factory.latte');
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/factory.latte');
+		$template->render();
 	}
 
 }
