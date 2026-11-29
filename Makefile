@@ -79,6 +79,7 @@ phpstan-baseline: ## Add PHPStan errors to baseline
 
 .PHONY: tests
 tests: ## Run all tests
+	mkdir -p var/tools/PHPUnit
 	$(PROFILE_ENV) $(PRE_PHP) $(PHPUNIT_COMMAND) $(ARGS)
 
 coverage-clover: ## Generate code coverage of the tests and the PHPStan processes they spawn in XML format (var/coverage/clover.xml), needs pcov
