@@ -63,6 +63,8 @@
   on it (`ImpossibleCheckTypeHelper` re-evaluating); each ask is a read of the body's stored answer, nothing computed.
 - `Kdyby2/ReplicatorGetComponentsRows`: `$rows->getComponents(false, Container::class)` on the local was pinned as the
   declared `Iterator<int|string, Nette\Forms\Container>`; now the rows.
+- `DynamicForm.expected` / `.forms31.expected` line 96: `$static = $form->addText('title'); $static->getValue()` is now
+  `string` (the slot's value, as `$form['title']->getValue()`), was the declared `bool|float|int|string|Stringable|null`.
 - `KdybyReplicatorUnknownNameTest:29`, `ControlClassValuesRuntimeParityTest:100`: inline ignores in library tests (see
   follow-ups for the second).
 
@@ -81,6 +83,12 @@
   answered by this rule (the property answer is a form's).
 - A local holding a row (`$row = $form['rows'][0]`) keeps PHPStan's offset type (the row shape); the trace's own view
   of a row is not the body's.
+- Pre-existing, order-dependent (found on the latte2 profile: nette/component-model 3.0, Kdyby 2): a read
+  `$form['rep'][0]['x']` (or `$rows[0]['x']`) in `createComponentForm()`'s closure makes the later
+  `$this['form']['rep']->getComponents(false, Container::class)` in another method of the file `Iterator<int|string,
+  Nette\Forms\Container>` instead of the rows, although `replicatorComponents()` computes the row
+  (`FormContainer{x: string}`) for that call. Not caused by this branch (reproduces through `$form['rep']` alone);
+  the Kdyby 2 fixture leaves that read out. Needs its own investigation (a type cache keyed by a description?).
 - L2 (follow-ups.md) is closed for the consumer's shape: `getComponents(true, …)` (deep) is still not typed.
 
 ## Consumer (LinkAccessForm.php) today vs after

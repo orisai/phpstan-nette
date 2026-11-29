@@ -123,6 +123,6 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:92:Dumped type: array{title?
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:93:Dumped type: Nette\Forms\Controls\TextInput
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:94:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:95:Dumped type: Nette\ComponentModel\IComponent
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:96:Dumped type: bool|float|int|string|Stringable|null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:96:Dumped type: string
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:98:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:98:Form component 'code' may not exist.
