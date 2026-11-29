@@ -17,7 +17,7 @@ use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
-use OriPhpstan\Nette\Support\RuntimeClasses;
+use OriPhpstan\Nette\Tracing\Support\RuntimeClasses;
 use PhpParser\Comment\Doc;
 use PhpParser\Modifiers;
 use PhpParser\Node;

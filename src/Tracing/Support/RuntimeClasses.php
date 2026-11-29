@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Support;
+namespace OriPhpstan\Nette\Tracing\Support;
 
 use Throwable;
 use function class_exists;

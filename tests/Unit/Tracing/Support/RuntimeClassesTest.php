@@ -1,8 +1,8 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Support;
+namespace Tests\OriPhpstan\Nette\Unit\Tracing\Support;
 
-use OriPhpstan\Nette\Support\RuntimeClasses;
+use OriPhpstan\Nette\Tracing\Support\RuntimeClasses;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;

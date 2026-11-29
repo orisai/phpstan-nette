@@ -42,7 +42,7 @@ services:
 
 	# Runs %bootstrapFiles% for a reader the coordinator asks before PHPStan does (see BootstrapFilesLoader).
 	orisai.nette.bootstrapFilesLoader:
-		factory: OriPhpstan\Nette\Support\BootstrapFilesLoader::create
+		factory: OriPhpstan\Nette\Tracing\Support\BootstrapFilesLoader::create
 		arguments:
 			files: %bootstrapFiles%
 		autowired: false
