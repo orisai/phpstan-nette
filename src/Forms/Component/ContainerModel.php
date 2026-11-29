@@ -57,6 +57,7 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\UnionType;
 use ReflectionMethod;
 use function array_keys;
 use function array_merge;
@@ -257,12 +258,17 @@ final class ContainerModel
 
 		$this->evictOnFileChange($scope->getFile());
 
-		$shape = $this->shapeForIterator($receiver, $scope);
-		if ($shape === null) {
-			return null;
+		$types = [];
+		foreach ($this->shapesForIterator($receiver, $scope) ?? [] as $shape) {
+			$children = $this->immediateChildrenUnion($shape);
+			if ($children === null) {
+				return null;
+			}
+
+			$types[] = $children;
 		}
 
-		return $this->immediateChildrenUnion($shape);
+		return $types === [] ? null : TypeCombinator::union(...$types);
 	}
 
 	public function resolveLeafControls(Expr $receiver, Scope $scope): ?Type
@@ -273,13 +279,17 @@ final class ContainerModel
 
 		$this->evictOnFileChange($scope->getFile());
 
-		$shape = $this->shapeForIterator($receiver, $scope);
-		if ($shape === null) {
-			return null;
+		$types = [];
+		foreach ($this->shapesForIterator($receiver, $scope) ?? [] as $shape) {
+			$own = [];
+			if (!$this->collectLeafControls($shape, $own) || $own === []) {
+				return null;
+			}
+
+			$types = [...$types, ...$own];
 		}
 
-		$types = [];
-		if (!$this->collectLeafControls($shape, $types) || $types === []) {
+		if ($types === []) {
 			return null;
 		}
 
@@ -388,20 +398,31 @@ final class ContainerModel
 		return $complete;
 	}
 
+	// The closed shapes behind an iterator-method receiver: resolved from the expression, or carried by a FormShapeType
+	// or a union of them (a form held in a variable, containers getComponents() yielded and instanceof narrowed). One
+	// open shape returns null, so the declared iterator type stands rather than an unsound narrowing.
+
 	/**
-	 * The closed shape behind an iterator-method receiver — resolved from the expression, or
-	 * carried by a FormShapeType (a form held in a variable). Open shapes return null so the
-	 * native broad iterator type stands rather than an unsound narrowing.
+	 * @return non-empty-list<FormShape>|null
 	 */
-	private function shapeForIterator(Expr $receiver, Scope $scope): ?FormShape
+	private function shapesForIterator(Expr $receiver, Scope $scope): ?array
 	{
 		$shape = $this->resolveComponentShape($receiver, $scope);
-		if ($shape === null) {
-			$receiverType = $scope->getType($receiver);
-			$shape = $receiverType instanceof FormShapeType ? $receiverType->getFormShape() : null;
+		if ($shape !== null) {
+			return $shape->getUnknown()->getReasons() === [] ? [$shape] : null;
 		}
 
-		return $shape !== null && $shape->getUnknown()->getReasons() === [] ? $shape : null;
+		$receiverType = $scope->getType($receiver);
+		$shapes = [];
+		foreach ($receiverType instanceof UnionType ? $receiverType->getTypes() : [$receiverType] as $member) {
+			if (!$member instanceof FormShapeType || $member->getFormShape()->getUnknown()->getReasons() !== []) {
+				return null;
+			}
+
+			$shapes[] = $member->getFormShape();
+		}
+
+		return $shapes === [] ? null : $shapes;
 	}
 
 	public function resolveReplicatorInnerObject(Expr $receiver, Scope $scope): ?Type

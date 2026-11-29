@@ -391,9 +391,21 @@ $form->getControls(); // => iterable<int|string, Nette\Forms\Controls\TextInput>
 ```
 
 Both narrow only when the shape is **closed** and reached directly — through `$this[...]`, an `onSuccess` (or other
-callback) form parameter, or a factory return. On an open shape, or on a bare local form variable (whose type is just
-the form class — the same caveat as `getComponent()`), they keep their declared type. The filtered overload
-`getComponents($deep, $filter)` is likewise left to Nette's own typing.
+callback) form parameter, a factory return, or a value PHPStan types as a traced shape. On an open shape, or on a bare
+local form variable (whose type is just the form class — the same caveat as `getComponent()`), they keep their declared
+type: the union of the children joined with the declared `IComponent` is `IComponent`. `getComponents(false, $class)`
+(component-model 3; on 4 any argument throws) yields the children the class filter admits; the deep flag
+(`getComponents(true, …)`) is left to Nette's own typing.
+
+The rule (2026-11-29): `getComponents()` of **any** traced container yields the union of its children, a container as
+its shape. Two containers of one class are two shapes in the union (`FormShapeType::isSuperTypeOf()` answers maybe for
+another shape of its class, as it does for a validated form), so a value narrowed from it by `instanceof Container` is
+the union of the containers, each with its shape, and its own `getComponents()` yields the children of each
+(`ContainerModel::shapesForIterator()` reads a union of shapes). A local's trace never types such a value: an element
+of `getComponents()` may be a control as well as a container, which the trace does not tell apart and PHPStan's
+narrowing does, so a local that may hold a component other than a container on some path keeps PHPStan's type
+(`TracedFormShapes::held()`). Typing it as the join of every child the loop may yield lost the controls of the nested
+loop (`$cmp` became `IComponent`, 213a9953). Pinned by `CmGetComponentsContainers{Iterator,Iterable,Array}`.
 
 The narrowed type keeps the collection type the installed method declares, with the children as its value type:
 `ComponentModelAccessDynamicReturnTypeExtension` reads the native return type of the called `getComponents()` or

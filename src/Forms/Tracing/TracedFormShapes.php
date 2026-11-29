@@ -114,7 +114,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 30;
+	private const FORMAT_VERSION = 31;
 
 	private const QUESTION = "forms\0";
 
@@ -946,8 +946,9 @@ final class TracedFormShapes implements FormShapes
 		return $paths !== [];
 	}
 
-	// The form a local holds on the paths, null where on one of them it holds no container the trace created, with the
-	// row the replicators it holds build where it holds only replicators a parent holds.
+	// The form a local holds on the paths, null where on one of them it holds no container the trace created or may hold
+	// a component that is none, with the row the replicators it holds build where it holds only replicators a parent
+	// holds.
 
 	/**
 	 * @param list<array{string, PathState}> $paths
@@ -965,17 +966,25 @@ final class TracedFormShapes implements FormShapes
 			}
 
 			$held = false;
+			$other = false;
 			foreach ($state->local($activation, $variable) as $id => $_) {
-				if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
+				if (!ValueId::isAllocation($id)) {
+					$unknown = true;
+				} elseif ($this->isA(ValueId::allocatedClass($id), Container::class)) {
 					$forms[$id] = true;
 					$held = true;
 				} else {
-					$unknown = true;
+					$other = true;
 				}
 			}
 
 			if (!$held) {
 				return $forms === [] ? $this->heldControl($hooks, $paths, $variable) : [null, null, null];
+			}
+
+			// An element of getComponents(): which object it is the code tells by instanceof, which PHPStan follows.
+			if ($other) {
+				return [null, null, null];
 			}
 
 			$next = $joined === null ? $domain : $joined->joinedWith($domain, '');
