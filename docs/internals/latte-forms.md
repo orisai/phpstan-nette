@@ -139,7 +139,10 @@ replicator row rule of 2026-11-27), and the walk continues in the row shape; a n
 child. A `*` anywhere else, or one not proven, is unresolved. A row of a class the analysis did not resolve is not
 followed (`FormShapeProjector::replicatorType()` types none). Completeness inside a row is the container gate: the
 row shape complete and every hop above it complete, so a factory adding a control under a computed name opens the
-row, and a conditionally added row field is present.
+row, and a conditionally added row field is present. A literal leaf that is a row carries the own child of a similar name
+(`ComponentIdentity::getSimilarOwnChild()`, Levenshtein at most 2 and below the child's length), and
+`containerAsControl` then says the name is a row of the replicator and names that child, when every linked
+renderer's form names the same one (coordinator's default, [design-rulings.md](design-rulings.md)).
 
 ```latte
 {form form}

@@ -1017,7 +1017,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   method named nowhere else, the parameter never written). A subclass appending the same method to another object is
   not read: unsupported, documented in the user guide.
 
-## Template properties, 2026-11-29 (coordinator's defaults, owner to confirm)
+## Template properties, 2026-11-29
 
 - **A template property is initialised when every render of a template object of its class assigns it** (the owner's
   "feel free to go with tracing which ones are initialized in which paths"). The renders are the render contexts of
@@ -1025,18 +1025,89 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   template it creates at a site, the configured factory default, Nette's `<Name>Template` naming convention); the
   answer is the same for the class declaring the property, so an inherited property is judged over the renderers of
   every subclass.
-- **What cannot be followed stays PHPStan's** (decided on "a certain finding is never wrong"): a template class with a
-  renderer the trace cannot follow, or named by another first-party file, gets no answer at all, neither initialised
-  nor reported; a property whose failing render is not one of the renderer's own template, or depends on runtime
-  state (`$presenter` of a control, the factory's dependencies without the container) is left to PHPStan too. The
-  library never claims initialised without proof and reports only where it can name the render path.
+- **A control's `$presenter` is assigned only where attachment is proved** (owner, 2026-11-29: "If it is proved, then
+  yes. We have some controls that render through templateFactory dependency directly in content/ and are not attached
+  to presenter"). `TemplateFactory` assigns `$presenter` only when `$control->getPresenterIfExists()` /
+  `getPresenter(throw: false)` is non-null (every supported line skips null), so: every first-party creation of the
+  control is a `createComponent<Name>()` of a presenter or of a control proven attached itself (directly, through a
+  factory method declaring the control as its return type, or through a generated factory interface) and no first-party
+  file renders or hands on an object of it otherwise → assigned with that presenter (when the property's type accepts
+  every such presenter); a first-party file calling `render*()` on an object of it → possibly uninitialised, naming that
+  site; anything else (no component factory, the object handed to other code, `X::class`, a static call) → no claim.
+  Test code counts only with `component.adds.fromTests` (the existing test-code convention).
+- **A control attached in the same body before its standalone `render()` counts as attached** (coordinator's default,
+  reported to the owner 2026-11-29 without objection so far): `$c = new X; $presenter->addComponent($c, 'x');
+  $c->render();` — an `addComponent()` of a value of the control is a creation by the receiver (a presenter or an
+  attached control, as for a component factory; a receiver of unknown class is no claim), and a `render*()` of the same
+  variable in the same method or function on a later line is no render outside a presenter (`FileUses` kind `attach`).
+- **The factory's variables follow the installed nette/application line** (owner, 2026-11-29: "take into account these
+  variables might be assigned manually and newer TemplateFactory versions skip them (via try + TypeError catch) when type
+  in Template class does not match, therefore e.g. $user can be an entity instead of nette/security's User class").
+  Since 3.2.7 (nette/application edf6c279) a value the property's native type rejects is skipped: the property is
+  assigned only by the render paths (`public UserEntity $user;` assigned in `beforeRender()` is initialised). Before 3.2.7
+  (3.1.x, 3.2.0–3.2.6) the factory assigns every non-null value of a declared property under strict types, so a
+  rejecting type is a certain runtime error: `orisai.nette.latte.templatePropertyFactoryTypeError` at the renderer.
+- **A write outside the render paths makes a finding possible only where it may write onto the template** (owner's
+  request to narrow the downgrade): a first-party, non-test file outside the render paths assigning `->property` on a
+  value declared (native type or PHPDoc) as the template class or a supertype, on a template the trace knows the call of
+  (`->template`, `getTemplate()`, `createTemplate()`, or a variable assigned from one), or on a value of unknown class in a
+  file naming such a type or `onCreate`. A read, or the name in a comment or another object's property, is no reason.
+- **What another file does to a template class blocks the answer only when it may create, render or hand it on**: `new`,
+  `::class`, a static call, a method call or a pass to a call on a value of the class, a non-private method returning
+  it, or a mention the scan cannot place. Reading its properties (a test asserting `$template->title` after `render()`)
+  does not.
+- **Silence keeps a visible reason**: what the judge cannot follow keeps PHPStan's `property.uninitialized`; a template
+  class chosen dynamically is already `orisai.nette.latte.pairingOpaque` at the class; nothing else the judge declines is
+  a construct of the user's code it could name as not analysable (see follow-ups.md, Latte).
 - **One finding replaces PHPStan's**: a property the library reports is also initialised for PHPStan
   (`TemplatePropertiesExtension`), so the user sees the precise finding only.
-- **Certain means no render path of that renderer assigns it** and no first-party file outside the render paths names
-  the property together with a template; otherwise possibly.
+- **Certain means no render path of that renderer assigns it** and no first-party file outside the render paths may write
+  the property onto the template (below); otherwise possibly.
 - **The answers are computed once per configuration of files**, in the discovery build from the stored render facts,
   keyed by the facts' hashes, every analysed file's token digest and the factory default and wiring; a warm or cold
   run with the store kept computes nothing (`WarmRunCostSpawnTest`, kind `template properties`).
+
+## Owner's rulings of 2026-11-29: template rows and local shapes
+
+- **Form macros in replicator rows and the literal parts of dynamic names are checked** (owner, 2026-11-29: "Add the
+  check. We want these checks in general for errors that we can prove"). A form macro name is split on `-` as
+  `getComponent()` does; literal segments are checked against the shape as before, a non-constant segment directly
+  under a replicator is a row (the replicator row rule of 2026-11-27), any other non-constant segment stays
+  unresolved. A segment is non-constant when the compiled template's type of its value is an int or a string with
+  no constant value (`FormMacroNameCollector`), the same set `$replicator[$key]` reads a row by in PHP ("A row is
+  read by any non-constant name"); an object (a component handed in), a constant string (it may name an own child)
+  and a value of unknown type are not. A literal segment under a replicator names its own child first and a row
+  where `ShapePath::isCertainRowSegment()` holds, as `FormReplicatorType::pathType()` reads it.
+- **A row is checked for completeness like a container** (applying the ruling above). The README excluded rows
+  because the bridge had no hop into them — `ResolvedForm::lookup()` answered a replicator "unresolved" ("out of
+  v1"), and the typing path reaches rows through `FormReplicatorType`, which carries no bridge gate — not because a
+  row is less provable than a container: Kdyby builds every row with the one row factory, a field the factory adds
+  conditionally is a known (maybe) name and never absent, a name the factory cannot enumerate opens the row shape,
+  and the PHP side already reports `$form['rows'][$i]['nope']` as certain. The gate is the container one: the row
+  shape complete (`ResolvedForm::isComplete()`) and every hop above it complete; a row of an unresolved class is not
+  followed, as `FormShapeProjector::replicatorType()` types none. Row adds from outside the factory
+  (`$form['rows'][$i]->addText()`) are the dynamic-offset residual R3 every nested container already has.
+- **A component handed to a form macro as a value is judged by its type** (applying the ruling above): every forms
+  bridge generation takes an object as the component itself, so `{input $row}` on a row container, `{formContainer
+  $row['name']}` on a text input and `{label $row['remove'] /}` on a submit button are certain runtime failures
+  (`FormMacroValueRule`, the identifiers of the named macros).
+- **Latte 3's `rows-$id` gets no finding of its own** (coordinator's default, owner to confirm): it compiles to
+  `'rows' - $id`, which PHPStan's `binaryOp.invalid` already reports on the template line (level 2 and up); a second
+  finding on the same line would only add the fix. The name is no name pattern, so the row below it is not checked.
+- **A row named by a typo of an own child says it is a row** (coordinator's default, reported to the owner 2026-11-29
+  without objection so far): `{input rows-addX}` next to the own child `add` is still `containerAsControl` (Kdyby
+  creates the row `addX`, so the finding is true), and the message says the name is a row of the replicator and names
+  the own child: `Component 'rows.addX' on form 'form' is a row of the replicator 'rows', not a control; the
+  replicator's own child 'add' has a similar name (…).` Similar: a Levenshtein distance of at most 2 (case-insensitive)
+  and below the own child's length, the nearest first; every linked renderer's form must name the same child, otherwise
+  the plain message.
+- **Local answers carry the shape** (owner, 2026-11-29: "local answers in general should carry the shape (and further
+  modifications of it, for referenced objects that are mutable and not clonned)"). Implemented as: a local's answer is
+  the projection of the object identities the local holds at the read (the trace's held sets), not a copy; taken only
+  where every identity is rooted in a container the body created (no component of the traced object, no row of a
+  replicator — a row's children are its factory's, not the body's); a clone is a new identity the trace does not follow.
+- **Loaded extensions are no salt input of `ComponentAddIndex`** (owner, 2026-11-28: "ok"): what can change its facts
+  (PHP's functions writing by reference) is covered by `PhpstanConfigSalt`'s runtime-only-symbols rule.
 
 ## The tracing core's public API, 2026-11-29
 

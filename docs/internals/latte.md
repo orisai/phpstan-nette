@@ -2651,7 +2651,7 @@ members stay for a consumer that turns the `@api` provider off.
 stores its answers beside the discovery store (`TemplatePropertyStore`, `template-properties.ser`) under a key of the
 facts' canonical hashes, the token digests of the universe's PHP files, `LatteCodeVersion` and the factory default and
 wiring; when the key is unchanged nothing is computed (`OpenQuestions::computing('template properties')` counts a
-computation). Rulings: [design-rulings.md](design-rulings.md#template-properties-2026-11-29-coordinators-defaults-owner-to-confirm);
+computation). Rulings: [design-rulings.md](design-rulings.md#template-properties-2026-11-29);
 the user guide: [README](../README.md#latte-typed-template-properties).
 
 - Renderers: non-abstract classes; per renderer the classes it may create its own template of (class-level channels,
@@ -2661,12 +2661,25 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   for both. A renderer is not followed when its class is dynamic, it hands templates on (end contexts), it renders no
   template, a presenter has a per-action template class or no traced lifecycle; a template class with such a renderer
   gets no answer.
-- A template class named by a first-party file that is neither its subclass's nor in a renderer's read set
-  (`TokenFactsStore::mentions()` on the short name) gets no answer.
+- A first-party file outside the render paths mentioning the template class's short name is scanned (`FileUses`: the
+  classes it creates and exposes, each use of a value with its declared classes, a method result as `class::method`
+  resolved by reflection); it blocks the class when it may create it (`new`, `::class`, static call), expose it
+  (non-private return type), call a method on or hand on a value of it, or names it where the scan cannot place it.
+  Test code is skipped unless `component.adds.fromTests` counts it (`orisai.nette.component.testCode`).
 - Per property: assigned (`always` in the context's variables, or written by the factory per
   `factoryAssigns()`), maybe (assigned on some ways, or a variable opening), missing, unknown (factory state the
   analysis cannot see). Unknown, or a failing non-own context, leaves the property to PHPStan; all assigned is
-  `initialised`; otherwise `reported` with one finding per failing renderer.
+  `initialised`; otherwise `reported` with one finding per failing renderer. The factory's value is checked against the
+  property's native type (`fits()`): accepted is assigned, rejected is a mismatch (before nette/application 3.2.7 a
+  `typeError` finding, since then nothing assigned), maybe is unknown. `$presenter` of a control: `attachment()` — every
+  use of the control (and of the classes whose non-component-factory methods return it, one hop per factory) in
+  first-party non-test files: `render*()` called on it is `outside` (the site), unless the same method or function
+  attached the same variable by `addComponent()` on an earlier line (`FileUses` kind `attach`, the receiver a creator);
+  a return in `createComponent*()` names a creator, a pass to a call, a return elsewhere, `::class` or a static call is
+  unknown; creators must be presenters or attached controls (recursive, a cycle is unknown).
+- The parse of outside files happens only when the store key changes (`build()`), through the shared rich parser; the
+  key also holds each file's test-code exclusion and the installed nette/application version.
+  `TemplatePropertyJudge::FORMAT_VERSION` 2 (finding `kind`).
 - `TemplatePropertyRule` (InClassNode) reports the findings at the renderer and tracks
   `TemplatePropertiesValueExtension` (keyed by the class) on every template class, control, presenter and renderer
   with findings, so an answer changing in another file re-analyses the template class (PHPStan's own
