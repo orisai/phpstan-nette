@@ -25,24 +25,12 @@ The allowed directions and the rules pinning them are in the [architecture overv
 ## Profile of 2026-11-27
 
 The [profile of 2026-11-27](profile-2026-11-27.md) (scripts in `tools/profiling/`) ranks the avoidable work of a
-first, a cold and a warm run on a generated application. Its items and their state:
+first, a cold and a warm run on a generated application. Its items still open (the decorators' early return, the
+persisted tree answers, the body models, the old engine's deletion, the Latte facts' parallel build and the warm
+token facts are done; step 1 of the parallel build for tree and forms answers was evaluated and not built, under 1 s
+of first-run wall):
 
-- the two Latte rule decorators around every rule (its cheap fix 1): done 2026-11-27, they return an empty result
-  untouched without asking the scope (`LatteRuleDecoratorsCostTest`); not merged, since both are used apart
-  (`LatteProvenanceTipRule::tipOf()` by `TemplateComponentExistenceRule`, each pinned by its own tests) and the cost
-  left per call is a method call each;
-- component-tree answers persisted (3i): done 2026-11-27 (`ChildAnswerStore`, [component.md](component.md#the-component-tree));
-- tested models of the Kdyby replicator's attach chain and the nette/forms control constructors (4b): done
-  2026-11-27 as the public `BodyModels` contract (8l A2 below);
-- deleting the old forms engine: done 2026-11-28;
-- the two-step parallel build (3iii), step 1 for the Latte facts: done 2026-11-28 (`buildWorkers`,
-  [latte.md](latte.md#template-file-discovery)); step 1 for the component-tree and forms answers was evaluated and not
-  built: partitioned per owner class (518 factories, 628 form creation sites in the profiling app), it would ask every
-  top-level answer, also of forms no template pairs, and still miss the deeper paths and the answers only a read site's
-  narrowing asks; those answers are computed in PHPStan's workers in parallel already, so it would save only the
-  duplication between workers (≈0.5 s CPU) and the one-run lag of cut answers (1.6 s once): under 1 s of first-run wall;
-- the warm coordinator: a warm run tokenises no unchanged file (`TokenFactsStore`) and a profiler keeps the stores,
-  done 2026-11-28; what is left (generated app `120 200 60 120 2000`, 8 processes, sampled at 1 ms, warm coordinator
+- the warm coordinator, what is left (generated app `120 200 60 120 2000`, 8 processes, sampled at 1 ms, warm coordinator
   ≈2.8 s of samples, library ≈1.2 s):
   - PHPStan's `ClassResultCacheValueExtension` in `AnalyserResultFinalizer` → `getCollectedDataRuleValues()` parses
     files through `LatteRoutingParser` for the classes the `CollectedDataNode` rules that always rerun reflected
@@ -66,12 +54,6 @@ first, a cold and a warm run on a generated application. Its items and their sta
   and its open questions for the owner): not started.
 
 ## Forms
-
-- **`setDefaults()`/`setValues()` read back as written** (F10, open, needs a decision): only a `setDefaultValue()`/
-  `setValue()` on the control where the shape is built widens the read type. Options: (a) track writes the shape
-  sees (`setDefaults([...])` with a literal or typed array on the form or a container in the builder) — precise, partial;
-  (b) widen every text control's unvalidated read type by `int|float|bool|Stringable` — sound, noisy on every form;
-  (c) leave it documented. Recommended: (a).
 
 - **Shapes still closing empty.** Each was left for its own reason, and no test pins any of them
   ([why it matters](forms.md#a-closed-empty-shape-is-a-defect-until-proven)):
@@ -124,14 +106,10 @@ first, a cold and a warm run on a generated application. Its items and their sta
     carry the row shape its parent's `ReplicatorShape` holds (a shape kind of its own, threaded through `LocalAnswer`
     and `ContainerModel::heldLocal()`); `getComponents(true, …)` (deep) is not typed. The Benchmark grids read a child
     of Ublaboo's filter or inline form (L1's modelling question);
-  - **L3**, a private helper of a handler probed without the handler's form: done 2026-11-28 (owner's ruling "a handler
-    receives the object it was registered on"; `TracedFormShapes::handlerSeeds()`, `InferenceHandlerHelperFormRuleTest`).
-    `fired()` hands each stored handler the object at the positions the event passes it at since 2026-11-29
-    (`MEventFiredHandlerArguments`); left: a values position is unknown in the builder's trace (the values are no
-    object of the trace; a button's `onClick` hands a form-typed parameter the button's form since 2026-11-29,
-    `MEventFiredButtonForm`); the existence rule of the component tree does not read the
-    tree's sender path (`HandlerSenders`, types only), which since 2026-11-29 binds public handlers of classes that are
-    not final too; a subclass's registrations of an inherited handler are not read (unsupported, user guide);
+  - handlers on the builder's trace (L3 done 2026-11-28): a values position is unknown there (the values are no
+    object of the trace); the existence rule of the component tree does not read the tree's sender path
+    (`HandlerSenders`, types only); a subclass's registrations of an inherited handler are not read (unsupported, user
+    guide);
   - the cost of the first run: the tagged bodies (`@form-adds`) are entered on every call — Kdyby's `addDynamic()`
     (6.6 s of 188 s CPU single-process on the profile's generator: its constructor 6.1, `attached()` 4.3,
     `loadHttpData()` 1.8, `createDefault()` 1.2) and `addSubmit()` (2.3 s, 1,703 entries: the button constructors and
@@ -178,17 +156,6 @@ first, a cold and a warm run on a generated application. Its items and their sta
     with no question open;
     `ComponentReadTypeResolver::$fromMixed` (a mark of the PHPStan walk of one file, set and read within it) and the
     parallel build's merge (a worker's results are now its canonical answers only) were read, not tested;
-  - `TracedShapeInvalidationTest`'s flake of the lowest profile under load: analysed 2026-11-29 — PHPStan names the time a
-    restore took only past 5 s (`Result cache restored in 7.2 seconds. …`), whose decimal point the harness's pattern
-    (`AnalysisRun`, and four Latte discovery tests matching the literal line) did not allow, so a slow restore read as no
-    restore (seen again in a full run at load 25: `ComponentAddsInvalidationTest`, `DeclarationInvalidationTest`); fixed
-    (`AnalysisRun::restoredPattern()`, `AnalysisRunTest`). Ruled out: scenarios share no tmpDir (pid and uniqid per
-    scenario, runs sequential), the stores are validated by content hashes, not mtimes, and `TokenFactsStore`'s flush in
-    `__destruct` is an atomic write of content-addressed facts (a lost entry is a cache miss);
-  - order-independent: `TokenFactsStore` (content-hashed; concurrent flushes may lose entries, a cache miss only),
-    `ComponentAddIndex`, `RegistrationIndex` (sorted fold over content-addressed facts), the DI value caches
-    (`MultiContainerRegistry`, `ContainerInjections`, `CallInjectsIndex`, `ContainerEventHandlers`), `ContainerModel`'s
-    parse caches, `TracedFormShapes::$factories` and `$absentNamed`, `ChildAnswerStore`, `DeclarationMemo`.
 - **Reads under a correlated condition** (ruled 2026-11-26: guard with `isset()`, [design rulings](design-rulings.md)):
   a field added under a condition and read under the same condition — the same property or method in the builder and
   a handler (`if ($this->project->isSk()) { $form->addSelect('admin_sk') }` … `if ($this->project->isSk()) {
