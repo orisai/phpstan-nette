@@ -1,0 +1,19 @@
+parameters:
+	customRulesetUsed: true
+	level: 8
+	checkUninitializedProperties: true
+	reportUnmatchedIgnoredErrors: false
+	bootstrapFiles:
+		- ../../../../tests/autoload.php
+	ignoreErrors:
+		- identifier: shipmonk.deadMethod
+		- identifier: shipmonk.deadProperty.neverRead
+		- identifier: shipmonk.deadProperty.neverWritten
+		- identifier: orisai.nette.latte.orphanTemplate
+	orisai:
+		nette:
+			latte:
+				enabled: true
+
+includes:
+	- ../../../../extension.neon

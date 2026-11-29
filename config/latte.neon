@@ -567,7 +567,46 @@ services:
 			readers: tagged(orisai.nette.firstPartyFileReader)
 			tokenFacts: @orisai.nette.tokenFacts
 			runner: @orisai.nette.tracing.forkedRunner
+			templateProperties: @latteTemplatePropertyJudge
 		autowired: false
+
+	# Which typed template properties every render assigns (docs/internals/latte.md#template-properties).
+	latteTemplatePropertyStore:
+		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyStore
+		arguments:
+			directory: @orisai.nette.configuration::get(latte.discovery.storePath)
+			latteEnabled: @orisai.nette.configuration::get(latte.enabled)
+			discoveryEnabled: @orisai.nette.configuration::get(latte.discovery.enabled)
+			checkUninitializedProperties: %checkUninitializedProperties%
+		autowired: false
+
+	latteTemplatePropertyJudge:
+		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyJudge
+		arguments:
+			store: @latteTemplatePropertyStore
+			templateFactoryDefault: @latteTemplateFactoryDefaultResolver
+			questions: @orisai.nette.tracing.openQuestions
+			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			tokenFacts: @orisai.nette.tokenFacts
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyRule
+		arguments:
+			store: @latteTemplatePropertyStore
+		tags: [phpstan.rules.rule]
+
+	-
+		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertiesExtension
+		arguments:
+			store: @latteTemplatePropertyStore
+		tags: [phpstan.properties.readWriteExtension]
+
+	-
+		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertiesValueExtension
+		arguments:
+			store: @latteTemplatePropertyStore
+		tags: [phpstan.resultCacheValueExtension]
 
 	# Container is autowired by type (RichAttributeDecorator precedent); the record source is
 	# fetched lazily BY NAME at first parse-time use - a constructor-eager walk would chain
