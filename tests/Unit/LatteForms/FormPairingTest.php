@@ -559,9 +559,9 @@ final class FormPairingTest extends FormShapeTestCase
 		}
 	}
 
-	public function testReplicatorNameIsPresentAndItsInteriorIsUnresolved(): void
+	public function testAReplicatorRowIsResolvedAndCheckedLikeAContainer(): void
 	{
-		$inner = self::shape(['line' => Certainty::HAPPENS], [], [], new UnknownInfo());
+		$inner = self::shape(['line' => Certainty::HAPPENS], [], [], new UnknownInfo(), 'App\\Row');
 		$form = new ResolvedForm(
 			ClosedRenderer::class,
 			'form',
@@ -569,13 +569,100 @@ final class FormPairingTest extends FormShapeTestCase
 		);
 
 		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup([], 'rows'));
+		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup(['rows', '0'], 'line'));
+		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup(['rows', '0'], 'nope'));
+		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup(['rows', '*'], 'line', true));
+		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup(['rows', '*'], 'nope', true));
+		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup([], 'rows-*-nope', true));
 		self::assertSame(
 			ResolvedForm::LOOKUP_UNRESOLVED,
-			$form->lookup(['rows'], 'line'),
-			'a replicator is indexed by replica number at runtime, which no static path expresses',
+			$form->lookup(['rows', '*'], 'nope'),
+			'a value the analysis did not prove a row key may be an object or an own child',
 		);
-		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['rows'], 'nope'));
+		self::assertSame(
+			ResolvedForm::LOOKUP_PRESENT,
+			$form->lookup(['rows'], 'line'),
+			'a name the closed own children lack is a row (the replicator row rule)',
+		);
+		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup(['rows'], '*', true));
+		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['rows'], '*'));
 		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup([], 'nope'));
+		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup([], 'nope-*', true));
+		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup([], '*', true));
+	}
+
+	public function testADynamicSegmentOutsideAReplicatorIsUnresolved(): void
+	{
+		$form = new ResolvedForm(
+			ClosedRenderer::class,
+			'form',
+			self::shape(
+				[],
+				['meta' => [self::shape(
+					['note' => Certainty::HAPPENS],
+					[],
+					[],
+					new UnknownInfo(),
+				), Certainty::HAPPENS]],
+				[],
+				new UnknownInfo(),
+			),
+		);
+
+		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['meta', '*'], 'nope', true));
+		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['meta'], '*', true));
+		self::assertNull($form->identify(['meta'], '*', true));
+		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup(['meta'], 'nope', true));
+	}
+
+	public function testTheOwnChildrenOfAReplicatorComeBeforeItsRows(): void
+	{
+		$inner = self::shape(['line' => Certainty::HAPPENS], [], [], new UnknownInfo(), 'App\\Row');
+		$own = self::shape([], [], [], new UnknownInfo(), null, ['add' => 'App\\Button']);
+		$form = new ResolvedForm(
+			ClosedRenderer::class,
+			'form',
+			self::shape([], [], ['rows' => new ReplicatorShape($inner, $own)], new UnknownInfo()),
+		);
+
+		$add = $form->identify(['rows'], 'add');
+		self::assertNotNull($add);
+		self::assertSame(ComponentIdentity::KIND_CONTROL, $add->getKind());
+		$row = $form->identify(['rows'], 'addX');
+		self::assertNotNull($row);
+		self::assertSame(ComponentIdentity::KIND_CONTAINER, $row->getKind());
+		self::assertSame(['App\\Row'], $row->getClasses());
+		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['rows', 'add'], 'line'));
+	}
+
+	public function testTheRowsOfAnOpenRowFactoryOrAnUnknownRowClassReportNothing(): void
+	{
+		$open = self::shape(
+			['line' => Certainty::HAPPENS],
+			[],
+			[],
+			new UnknownInfo([UnknownReason::DYNAMIC_NAME]),
+			'App\\Row',
+		);
+		$classless = self::shape(['line' => Certainty::HAPPENS], [], [], new UnknownInfo(), null);
+		$form = new ResolvedForm(
+			ClosedRenderer::class,
+			'form',
+			self::shape(
+				[],
+				[],
+				[
+					'open' => new ReplicatorShape($open, FormShape::empty()),
+					'classless' => new ReplicatorShape($classless, FormShape::empty()),
+				],
+				new UnknownInfo(),
+			),
+		);
+
+		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup(['open', '*'], 'line', true));
+		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['open', '*'], 'nope', true));
+		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['classless', '*'], 'nope', true));
+		self::assertNull($form->identify(['classless', '*'], 'line', true));
 	}
 
 	// The measured false positive this shape resolution exists to prevent, and the two halves of why
@@ -587,7 +674,7 @@ final class FormPairingTest extends FormShapeTestCase
 	// replicator's interior is indexed by replica number, so the hop is unresolvable by construction.
 	// So the two are alternatives, not a spectrum - either the helper is followed and the name set
 	// really is complete, or it is not followed and the shape stays open.
-	public function testAFollowedReplicatorMakesTheNameUnderItUnresolvableRatherThanAbsent(): void
+	public function testAFollowedReplicatorMakesTheNameUnderItARowRatherThanAbsent(): void
 	{
 		$inner = self::shape(['value' => Certainty::HAPPENS], [], [], new UnknownInfo());
 		$followed = new ResolvedForm(
@@ -603,9 +690,9 @@ final class FormPairingTest extends FormShapeTestCase
 
 		self::assertTrue($followed->isClosed());
 		self::assertSame(
-			ResolvedForm::LOOKUP_UNRESOLVED,
+			ResolvedForm::LOOKUP_PRESENT,
 			$followed->lookup([], 'question_filter-addNode'),
-			'a known replicator hop can never prove what is or is not attached below it',
+			'a name the closed own children of the replicator lack is a row (the replicator row rule)',
 		);
 
 		$unfollowed = new ResolvedForm(
@@ -824,12 +911,15 @@ final class FormPairingTest extends FormShapeTestCase
 	 * @param array<string, string> $slotPresence
 	 * @param array<string, array{FormShape, string}> $containers
 	 * @param array<string, ReplicatorShape> $replicators
+	 * @param array<string, string> $componentTypes
 	 */
 	private static function shape(
 		array $slotPresence,
 		array $containers,
 		array $replicators,
-		UnknownInfo $unknown
+		UnknownInfo $unknown,
+		?string $className = PairingForm::class,
+		array $componentTypes = []
 	): FormShape
 	{
 		$slots = [];
@@ -845,13 +935,15 @@ final class FormPairingTest extends FormShapeTestCase
 		}
 
 		return new FormShape(
-			PairingForm::class,
+			$className,
 			$slots,
 			$childShapes,
 			$replicators,
 			$unknown,
 			[],
 			$childPresence,
+			[],
+			$componentTypes,
 		);
 	}
 

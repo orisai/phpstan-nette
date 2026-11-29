@@ -22,14 +22,16 @@
                     "name": "email",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "container",
                     "name": "address",
                     "containerPath": [],
                     "line": 3,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "inputError",
@@ -38,35 +40,45 @@
                         "address"
                     ],
                     "line": 4,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "inputError",
                     "name": "nested-city",
                     "containerPath": [],
                     "line": 6,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "inputError",
-                    "name": null,
+                    "name": "*",
                     "containerPath": [],
                     "line": 7,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            7,
+                            "*"
+                        ]
+                    ]
                 },
                 {
                     "kind": "inputError",
                     "name": null,
                     "containerPath": [],
                     "line": 8,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
                     "name": "email",
                     "containerPath": [],
                     "line": 9,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

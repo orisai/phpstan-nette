@@ -1,0 +1,18 @@
+{form rowsForm}
+	{foreach $form['rows']->getContainers() as $id => $row}
+		{formContainer rows-{$id}}
+			{input name}
+		{/formContainer}
+		{formContainer "rows-$id"}{label name /}{/formContainer}
+		{input "rows-{$id}-name"}
+		<input n:name="rows-{$id}-name:part">
+		<div n:formContainer="a-rows-{$id}-inner"><input n:name="x"></div>
+		{formContainer rows}
+			{formContainer $id}{inputError name}{/formContainer}
+		{/formContainer}
+		{input $row['name']}
+		{formContainer x{$id}}{input y}{/formContainer}
+		{input 'rows-$id'}
+		{input "rows-{$id}--name"}
+	{/foreach}
+{/form}

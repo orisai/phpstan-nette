@@ -22,35 +22,45 @@
                     "name": "years",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
                     "name": "name",
                     "containerPath": [],
                     "line": 3,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
-                    "name": null,
+                    "name": "*",
                     "containerPath": [],
                     "line": 4,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            4,
+                            "*"
+                        ]
+                    ]
                 },
                 {
                     "kind": "nameAttr",
                     "name": "years",
                     "containerPath": [],
                     "line": 5,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "years",
                     "containerPath": [],
                     "line": 5,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

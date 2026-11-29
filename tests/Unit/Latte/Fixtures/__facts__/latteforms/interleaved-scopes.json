@@ -22,7 +22,8 @@
                     "name": "afterDiv",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         },
@@ -35,7 +36,8 @@
                     "name": "box",
                     "containerPath": [],
                     "line": 5,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
@@ -44,7 +46,8 @@
                         "box"
                     ],
                     "line": 6,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

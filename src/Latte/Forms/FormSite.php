@@ -26,7 +26,7 @@ final class FormSite
 	}
 
 	/**
-	 * @param array{formName: string|null, line: int, references: list<array{kind: ControlReference::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool}>} $data
+	 * @param array{formName: string|null, line: int, references: list<array{kind: ControlReference::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool, dynamicNames: list<array{int, string}>}>} $data
 	 */
 	public static function fromArray(array $data): self
 	{
@@ -39,7 +39,7 @@ final class FormSite
 	}
 
 	/**
-	 * @return array{formName: string|null, line: int, references: list<array{kind: ControlReference::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool}>}
+	 * @return array{formName: string|null, line: int, references: list<array{kind: ControlReference::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool, dynamicNames: list<array{int, string}>}>}
 	 */
 	public function toArray(): array
 	{

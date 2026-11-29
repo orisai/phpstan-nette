@@ -16,7 +16,7 @@ use function sha1;
 final class FormMacroCollector
 {
 
-	private const CACHE_NODE_ID = 'latteforms-macros-v2';
+	private const CACHE_NODE_ID = 'latteforms-macros-v3';
 
 	private LatteUniverse $universe;
 
@@ -92,6 +92,7 @@ final class FormMacroCollector
 		 *         containerPath: list<string>,
 		 *         line: int,
 		 *         guarded: bool,
+		 *         dynamicNames: list<array{int, string}>,
 		 *     }>,
 		 * }>} $entry
 		 */
@@ -111,7 +112,7 @@ final class FormMacroCollector
 	}
 
 	/**
-	 * @return list<array{formName: string|null, line: int, references: list<array{kind: ControlReference::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool}>}>
+	 * @return list<array{formName: string|null, line: int, references: list<array{kind: ControlReference::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool, dynamicNames: list<array{int, string}>}>}>
 	 */
 	private function scanToArrays(string $latteSource, string $templateRelPath): array
 	{
