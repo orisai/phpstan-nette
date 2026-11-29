@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Inference;
 
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container as NetteContainer;
+use Nette\Forms\Controls\BaseControl;
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
@@ -65,6 +66,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private ObjectType $container;
 
+	private ObjectType $control;
+
 	private ControlAnnotationValueTypeReader $catalog;
 
 	private VisibleAdds $visible;
@@ -90,6 +93,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		$this->cache = $cache;
 		$this->parser = $parser;
 		$this->container = new ObjectType(NetteContainer::class);
+		$this->control = new ObjectType(BaseControl::class);
 		$this->visible = $visible;
 	}
 
@@ -184,7 +188,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		}
 
 		$type = $scope->getVariableType($name);
-		if ($type->getObjectClassNames() === [] || !$this->container->isSuperTypeOf($type)->yes()) {
+		if (
+			$type->getObjectClassNames() === []
+			|| (!$this->container->isSuperTypeOf($type)->yes() && !$this->control->isSuperTypeOf($type)->yes())
+		) {
 			return null;
 		}
 
@@ -203,6 +210,17 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			$shape = $answer === null || !$answer->isCreated() ? null : $answer->getShape();
 			$className = $shape === null ? null : $shape->getClassName();
 			if ($shape === null || ReturnShapeSupport::isClassNameUnresolved($className)) {
+				return null;
+			}
+
+			$control = $answer->getControl();
+			if ($control !== null) {
+				$held = FormShapeProjector::offset($shape, $control);
+
+				return $held instanceof FormControlType && $type->isSuperTypeOf($held)->yes() ? $held : null;
+			}
+
+			if (!$this->container->isSuperTypeOf($type)->yes()) {
 				return null;
 			}
 
