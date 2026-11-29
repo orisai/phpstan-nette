@@ -147,7 +147,7 @@ final class TemplatePropertyJudge
 	 */
 	private function answers(array $renderers, array $files): array
 	{
-		/** @var array<string, array<string, true>> $renderersOf */
+		/** @var array<string, array<string, bool>> $renderersOf */
 		$renderersOf = [];
 		/** @var array<string, true> $blocked */
 		$blocked = [];
@@ -161,19 +161,15 @@ final class TemplatePropertyJudge
 				continue;
 			}
 
-			[$creates, $perSite, $followed] = $this->creations($renderer, $facts);
-			foreach ($creates as $created) {
-				foreach ($this->lineage($created) as $templateClass) {
-					$renderersOf[$templateClass][$name] = true;
-					if (!$followed) {
-						$blocked[$templateClass] = true;
+			[$own, $atSites, $followed] = $this->creations($renderer, $facts);
+			foreach ([[$atSites, false], [$own, true]] as [$creates, $isOwn]) {
+				foreach ($creates as $created) {
+					foreach ($this->lineage($created) as $templateClass) {
+						$renderersOf[$templateClass][$name] = ($renderersOf[$templateClass][$name] ?? false) || $isOwn;
+						if (!$followed) {
+							$blocked[$templateClass] = true;
+						}
 					}
-				}
-			}
-
-			foreach ($perSite as $created) {
-				foreach ($this->lineage($created) as $templateClass) {
-					$blocked[$templateClass] = true;
 				}
 			}
 		}
@@ -188,8 +184,8 @@ final class TemplatePropertyJudge
 
 			ksort($names, SORT_STRING);
 			$judged = [];
-			foreach ($names as $name => $_) {
-				$judged[$name] = $renderers[$name];
+			foreach ($names as $name => $own) {
+				$judged[$name] = [$renderers[$name], $own];
 			}
 
 			$allowed = $this->allowedFiles($templateClass, $judged, $files);
@@ -221,7 +217,7 @@ final class TemplatePropertyJudge
 		return ['classes' => $classes, 'findings' => $findings];
 	}
 
-	// The classes a renderer may create its templates of, those it creates at a site of its own, and whether its render
+	// The classes a renderer may create its templates of, its own and those it creates at a site, and whether its render
 	// contexts are every way it renders them.
 
 	/**
@@ -230,7 +226,7 @@ final class TemplatePropertyJudge
 	private function creations(ClassReflection $renderer, PhpRenderFacts $facts): array
 	{
 		$creates = [];
-		$perSite = [];
+		$atSites = [];
 		$followed = $facts->getDiscovery() !== null;
 		$templateClass = $facts->getTemplateClass();
 		$candidates = $facts->getTemplateClassCandidates();
@@ -250,15 +246,19 @@ final class TemplatePropertyJudge
 			$channel = $candidate->getChannel();
 			if (in_array(
 				$channel,
-				[TemplateClassFact::CHANNEL_CREATE_TEMPLATE, TemplateClassFact::CHANNEL_FACTORY_STATIC],
-				true,
-			)) {
-				$perSite[] = $class;
-			} elseif (!in_array(
-				$channel,
 				[TemplateClassFact::CHANNEL_FACTORY_DEFAULT, TemplateClassFact::CHANNEL_TEMPLATE_FLOOR],
 				true,
 			)) {
+				continue;
+			}
+
+			if (in_array(
+				$channel,
+				[TemplateClassFact::CHANNEL_CREATE_TEMPLATE, TemplateClassFact::CHANNEL_FACTORY_STATIC],
+				true,
+			)) {
+				$atSites[] = $class;
+			} else {
 				$creates[] = $class;
 				$named = true;
 			}
@@ -287,26 +287,22 @@ final class TemplatePropertyJudge
 			$creates[] = (string) preg_replace('#Control$#', '', $renderer->getName()) . 'Template';
 		}
 
-		if ($facts->getEndContexts() !== [] || $this->ownContexts($facts) === []) {
+		if ($facts->getEndContexts() !== [] || !self::rendersTemplates($facts)) {
 			$followed = false;
 		}
 
-		return [$creates, $perSite, $followed];
+		return [$creates, $atSites, $followed];
 	}
 
-	/**
-	 * @return list<RenderContextFact>
-	 */
-	private function ownContexts(PhpRenderFacts $facts): array
+	private static function rendersTemplates(PhpRenderFacts $facts): bool
 	{
-		$own = [];
 		foreach ($facts->getRenderContexts() as $context) {
-			if ($context->isOwn() && !$context->isEngine()) {
-				$own[] = $context;
+			if (!$context->isEngine()) {
+				return true;
 			}
 		}
 
-		return $own;
+		return false;
 	}
 
 	// The first-party template classes an object of the class is: the class and its ancestors.
@@ -347,14 +343,14 @@ final class TemplatePropertyJudge
 	// renderers read. Null when another first-party file names it - it may create or render the template elsewhere.
 
 	/**
-	 * @param array<string, PhpRenderFacts> $renderers
+	 * @param array<string, array{PhpRenderFacts, bool}> $renderers
 	 * @param list<string> $files
 	 * @return array<string, true>|null
 	 */
 	private function allowedFiles(string $templateClass, array $renderers, array $files): ?array
 	{
 		$allowed = [];
-		foreach ($renderers as $facts) {
+		foreach ($renderers as [$facts]) {
 			foreach ($facts->getReadSet() as $file) {
 				$allowed[$file] = true;
 			}
@@ -434,7 +430,7 @@ final class TemplatePropertyJudge
 	// whose own renders do not all assign it.
 
 	/**
-	 * @param array<string, PhpRenderFacts> $renderers
+	 * @param array<string, array{PhpRenderFacts, bool}> $renderers
 	 * @param array<string, true> $allowed
 	 * @param list<string> $files
 	 * @return array<string, Finding>|null
@@ -449,12 +445,12 @@ final class TemplatePropertyJudge
 	{
 		$findings = [];
 		$outside = null;
-		foreach ($renderers as $renderer => $facts) {
+		foreach ($renderers as $renderer => [$facts, $own]) {
 			$failing = [];
 			$touched = false;
 			$tip = null;
 			foreach ($facts->getRenderContexts() as $context) {
-				if ($context->isEngine()) {
+				if ($context->isEngine() || ($context->isOwn() && !$own)) {
 					continue;
 				}
 
@@ -524,7 +520,7 @@ final class TemplatePropertyJudge
 			return [self::ASSIGNED, null];
 		}
 
-		if ($context->isOwn()) {
+		if ($context->isOwn() || self::createsOthersThroughTheFactory($facts)) {
 			$factory = $this->factoryAssigns($templateClass, $property, $renderer, $facts);
 			if ($factory !== null) {
 				return [$factory, null];
@@ -548,6 +544,19 @@ final class TemplatePropertyJudge
 		}
 
 		return [self::MISSING, null];
+	}
+
+	// The templates a renderer creates besides its own come from the template factory, unless one comes from a static
+	// create().
+	private static function createsOthersThroughTheFactory(PhpRenderFacts $facts): bool
+	{
+		foreach ($facts->getTemplateClassCandidates() as $candidate) {
+			if ($candidate->getChannel() === TemplateClassFact::CHANNEL_FACTORY_STATIC) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	// What the template factory writes into a template it creates for the renderer (TemplateFactory::createTemplate(),
