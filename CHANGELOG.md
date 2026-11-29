@@ -271,7 +271,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `$this`; the forms trace starts a handler of the call graph with its sender parameters bound
   (`TracedFormShapes::handlerSeeds()`), and a handler on several objects joins them instead of merging; the builder's
   trace fires a stored handler with the arguments `EventSenders` decides for it (`Tracing\Compose\HandlerArguments`,
-  a per-handler argument list of Composer's event dispatch; `TracedFormShapes::FORMAT_VERSION` 28)
+  a per-handler argument list of Composer's event dispatch; `TracedFormShapes::FORMAT_VERSION` 28); a button's
+  `onClick` gives a parameter of a type the form is an instance of the button's form, checked before the button, and on
+  nette/forms 3.3 resolves the first two parameters (`EventSenders::formPositionsFor()`), which the builder's trace
+  hands the nearest form holding the button
 - Forms: a form asked for while an answer it is part of is computed (forms whose traces read each other) is an open,
   empty form with the reason `cycle` (`UnknownReason::CYCLE`) instead of no form; `AnswerOrderSpawnTest` runs one
   project in one process and on workers, in both file orders, and a warm run after each
@@ -322,7 +325,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Support: the configuration salt of the library's caches leaves out a parameter `parametersNotInvalidatingCache` names
   at any depth, not only a top-level one, and of the loaded PHP extensions holds only the extension versions selecting
   PHPStan's stubs and the internal symbols missing from the stubs that the configured paths mention, so loading a
-  profiler or a debugger no longer discards the library's stores
+  profiler or a debugger no longer discards the library's stores; a respelling of the same declared `paths`,
+  `latte.firstPartyPaths` or `testPaths` (order, duplicates, a symlink) keeps the salt
 - Components: the attachment domain reads nette/forms from the tested model (`Component\Model\FormFactories`) as the
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a
