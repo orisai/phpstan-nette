@@ -22,7 +22,8 @@
                     "name": "ghost",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         },
@@ -35,7 +36,8 @@
                     "name": "nope",
                     "containerPath": [],
                     "line": 5,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

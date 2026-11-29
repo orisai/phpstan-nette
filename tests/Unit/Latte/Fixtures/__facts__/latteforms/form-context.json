@@ -22,14 +22,16 @@
                     "name": "outerCtxControl",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
                     "name": "backOnOuter",
                     "containerPath": [],
                     "line": 6,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         },
@@ -42,7 +44,8 @@
                     "name": "otherControl",
                     "containerPath": [],
                     "line": 4,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

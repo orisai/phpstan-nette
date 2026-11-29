@@ -22,14 +22,16 @@
                     "name": "nope",
                     "containerPath": [],
                     "line": 3,
-                    "guarded": true
+                    "guarded": true,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "alsoNope",
                     "containerPath": [],
                     "line": 5,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }
