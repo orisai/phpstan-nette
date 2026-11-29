@@ -488,8 +488,8 @@ final class Hinter
 
 }
 PHP,
-				'FactoryControl' => <<<'PHP'
-final class FactoryControl extends Control
+				'MakerControl' => <<<'PHP'
+final class MakerControl extends Control
 {
 
 	private Nette\Bridges\ApplicationLatte\TemplateFactory $templateFactory;
@@ -519,7 +519,7 @@ final class FactoryTemplate extends Template
 
 	public int $made;
 
-	public FactoryControl $control;
+	public MakerControl $control;
 
 }
 PHP,
