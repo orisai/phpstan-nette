@@ -13,12 +13,14 @@ use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use function array_intersect;
 use function array_key_exists;
 use function array_keys;
+use function array_map;
 use function array_pop;
 use function in_array;
 use function levenshtein;
 use function sort;
 use function strlen;
 use function strtolower;
+use const SORT_STRING;
 
 // One (renderer class, form component) pair a template's {form X} scope resolves to, together with
 // the Forms shape that component builds.
@@ -430,13 +432,15 @@ final class ResolvedForm
 
 	private static function similarName(FormShape $shape, string $name): ?string
 	{
-		$names = [
+		// A decimal name is an int key of the shape's maps.
+		// @phpstan-ignore cast.useless
+		$names = array_map(static fn ($name): string => (string) $name, [
 			...array_keys($shape->getSlots()),
 			...array_keys($shape->getContainers()),
 			...array_keys($shape->getReplicators()),
 			...array_keys($shape->getComponentTypes()),
-		];
-		sort($names);
+		]);
+		sort($names, SORT_STRING);
 		$best = null;
 		$bestDistance = null;
 		foreach ($names as $candidate) {

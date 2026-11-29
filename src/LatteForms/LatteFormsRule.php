@@ -304,7 +304,9 @@ final class LatteFormsRule implements Rule
 			return null;
 		}
 
-		$similarOwnChild = count($similar) === 1 ? array_key_first($similar) : '';
+		// A decimal name is an int key.
+		// @phpstan-ignore cast.useless
+		$similarOwnChild = count($similar) === 1 ? (string) array_key_first($similar) : '';
 
 		return [
 			'kind' => $kind,
