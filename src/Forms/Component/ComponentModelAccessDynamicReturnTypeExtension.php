@@ -107,20 +107,25 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		}
 
 		if ($name === 'getComponents') {
-			$rows = $this->enabled ? $this->replicatorComponents($methodReflection, $methodCall, $scope) : null;
+			$filter = $this->immediateFilter($methodReflection, $methodCall, $scope);
+			$rows = $this->enabled && $filter !== null
+				? $this->replicatorComponents($methodReflection, $methodCall, $scope, $filter[0])
+				: null;
 			if ($rows !== null) {
 				return $rows;
 			}
 
-			// Only the no-argument form maps to "all immediate children"; getComponents($deep,
-			// $filter) changes the set, so leave those to the native return type.
-			if ($methodCall->getArgs() !== []) {
-				return null;
+			// The deep flag adds the descendants, which the union of the immediate children does not list.
+			$children = $this->enabled && $filter !== null
+				? $this->model->resolveImmediateChildren($methodCall->var, $scope)
+				: null;
+			$admitted = $children === null ? null : self::admitted(self::members($children), $filter[0]);
+			if ($admitted !== null) {
+				return $this->declaredIterable($methodReflection, $admitted);
 			}
 
-			$children = $this->enabled ? $this->model->resolveImmediateChildren($methodCall->var, $scope) : null;
-			if ($children !== null) {
-				return $this->declaredIterable($methodReflection, $children);
+			if ($methodCall->getArgs() !== []) {
+				return null;
 			}
 
 			// nette/component-model 4 declares getComponents(): array, where phpstan-nette's
@@ -164,13 +169,14 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			?? $fallback;
 	}
 
-	// The immediate children of a replicator are its rows and its own children: getComponents() without the deep flag
-	// yields both, those the class filter admits (component-model 3; on 4 any argument throws).
-	private function replicatorComponents(
-		MethodReflection $methodReflection,
-		MethodCall $methodCall,
-		Scope $scope
-	): ?Type
+	// What getComponents() without the deep flag admits of the immediate children: a list holding the class filter or
+	// null for none, null where the call is deep, filters by a class the arguments do not name, or passes arguments
+	// component-model 4 throws on.
+
+	/**
+	 * @return array{ObjectType|null}|null
+	 */
+	private function immediateFilter(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): ?array
 	{
 		$args = $methodCall->getArgs();
 		if (
@@ -181,19 +187,29 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			return null;
 		}
 
-		$filter = null;
-		if (isset($args[1])) {
-			$filterType = $scope->getType($args[1]->value);
-			if (!$filterType->isNull()->yes()) {
-				$classes = $filterType->getConstantStrings();
-				if (count($classes) !== 1) {
-					return null;
-				}
-
-				$filter = new ObjectType($classes[0]->getValue());
-			}
+		if (!isset($args[1])) {
+			return [null];
 		}
 
+		$filterType = $scope->getType($args[1]->value);
+		if ($filterType->isNull()->yes()) {
+			return [null];
+		}
+
+		$classes = $filterType->getConstantStrings();
+
+		return count($classes) === 1 ? [new ObjectType($classes[0]->getValue())] : null;
+	}
+
+	// The immediate children of a replicator are its rows and its own children: getComponents() without the deep flag
+	// yields both, those the class filter admits (component-model 3; on 4 any argument throws).
+	private function replicatorComponents(
+		MethodReflection $methodReflection,
+		MethodCall $methodCall,
+		Scope $scope,
+		?ObjectType $filter
+	): ?Type
+	{
 		$receiverType = $scope->getType($methodCall->var);
 		if ($receiverType instanceof FormReplicatorType) {
 			$row = $receiverType->getOffsetValueType(new IntegerType());
@@ -209,8 +225,20 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			$own = null;
 		}
 
+		$admitted = self::admitted(
+			[$row, ...($own === null ? [new ObjectType(IComponent::class)] : self::members($own))],
+			$filter,
+		);
+
+		return $admitted === null ? null : $this->declaredIterable($methodReflection, $admitted);
+	}
+
+	/**
+	 * @param list<Type> $candidates
+	 */
+	private static function admitted(array $candidates, ?ObjectType $filter): ?Type
+	{
 		$members = [];
-		$candidates = [$row, ...($own === null ? [new ObjectType(IComponent::class)] : self::members($own))];
 		foreach ($candidates as $member) {
 			if ($filter === null) {
 				$members[] = $member;
@@ -226,7 +254,7 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			}
 		}
 
-		return $members === [] ? null : $this->declaredIterable($methodReflection, TypeCombinator::union(...$members));
+		return $members === [] ? null : TypeCombinator::union(...$members);
 	}
 
 	/**

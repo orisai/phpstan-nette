@@ -99,14 +99,28 @@ final class FormShapeType extends ObjectType
 		return parent::getOffsetValueType($offsetType);
 	}
 
-	// A form proven validated is a narrower form: a join with one not proven so keeps the latter.
+	// A form proven validated is a narrower form: a join with one not proven so keeps the latter. Two shapes of one class
+	// are two objects: a join keeps both (the containers getComponents() yields).
 	public function isSuperTypeOf(Type $type): IsSuperTypeOfResult
 	{
 		$result = parent::isSuperTypeOf($type);
+		if (!$result->yes()) {
+			return $result;
+		}
 
-		return $this->validated && !($type instanceof self && $type->validated) && $result->yes()
+		return ($this->validated && !($type instanceof self && $type->validated))
+			|| ($type instanceof self && !$this->sameShape($type))
 			? IsSuperTypeOfResult::createMaybe()
 			: $result;
+	}
+
+	private function sameShape(self $type): bool
+	{
+		return $this->shape === $type->shape
+			|| $this->shape->describe(VerbosityLevel::precise(), true) === $type->shape->describe(
+				VerbosityLevel::precise(),
+				true,
+			);
 	}
 
 	public function equals(Type $type): bool

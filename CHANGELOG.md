@@ -117,7 +117,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   container with its children, a control with the value its container's slot holds, a replicator with its own children
   and the rows its row factory builds (`$rows->getContainers()`, `$rows->createOne()`, `$rows[$i]`,
   `$rows->getComponents(false, Container::class)` on component-model 3 and `$rows->getComponents()` on 4 read as
-  through `$form['rows']`); a `clone` of a traced container is another object, so what is added through the clone is
+  through `$form['rows']`), a local that may hold a control too (an element of `getComponents()`) keeping the type
+  PHPStan narrows it to by `instanceof`; `getComponents()` without the deep flag of any traced container, with or
+  without a class filter, yields the union of its children (a container as its shape, two containers of one class as
+  two shapes), and of a container narrowed from such a union by `instanceof` the children of each container it may be;
+  a `clone` of a traced container is another object, so what is added through the clone is
   possibly present on the original only and the clone's shape is open; the trace reads only the configured `paths`, so
   a form built outside them keeps its declared types
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of

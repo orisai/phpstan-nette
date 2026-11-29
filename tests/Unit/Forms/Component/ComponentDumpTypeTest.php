@@ -87,6 +87,18 @@ final class ComponentDumpTypeTest extends BatchedDumpTypeTestCase
 				?? InstalledVersionsGuard::unmetReason('nette/forms', '<3.3');
 		}
 
+		if ($fixture === 'CmGetComponentsContainersIterator.php') {
+			return InstalledVersionsGuard::unmetReason('nette/component-model', '<3.2');
+		}
+
+		if ($fixture === 'CmGetComponentsContainersIterable.php') {
+			return InstalledVersionsGuard::unmetReason('nette/component-model', '~3.2.0');
+		}
+
+		if ($fixture === 'CmGetComponentsContainersArray.php') {
+			return InstalledVersionsGuard::skipReason(['componentModel4']);
+		}
+
 		if ($fixture === 'CmGetComponentsArray.php') {
 			return InstalledVersionsGuard::skipReason(['componentModel4'])
 				?? InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
