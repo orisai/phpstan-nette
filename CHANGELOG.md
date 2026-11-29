@@ -455,8 +455,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: a builder reading the form many times (`addConditionOn($form['x'], …)` per control) resolves each distinct
   control record once per body (200 controls: 15.5 s → 4.5 s)
 - Forms: the answer to a question asked again while it is open, and an answer computed while an outer question was
-  open, are kept only until the outermost question is answered and never by a reader (`ShapeAnswer::isProvisional()`),
+  open, are kept only until the outermost question is answered and never reach a reader,
   so a first run with empty stores reports what a cold and a warm run report; questions asking each other are cut for
   each other whichever is asked first, the forms, component-tree and scope-pass stores share that bookkeeping
   (`Tracing\Support\OpenQuestions`), and a scope pass is kept and stored with the questions it consulted, used only
-  where they are cut as they were (`TracedFormShapes::FORMAT_VERSION` 25, `ScopeValueTyper::FORMAT_VERSION` 4)
+  where they are cut as they were (`TracedFormShapes::FORMAT_VERSION` 25, `ScopeValueTyper::FORMAT_VERSION` 4); every
+  in-process memo of a value derived from such an answer keeps it by the same rule (`Tracing\Support\QuestionMemo`:
+  for the process only when computed with nothing cut and not provisional, otherwise within one generation where its
+  questions are cut as they were, taking it asks them again and a provisional one makes its asker provisional), a
+  provisional answer computed with no question open is computed again at once instead of reaching its reader, a scope
+  pass or a facts envelope computed with a question cut beneath it is not stored, and the forms re-entry guards are
+  questions (`OpenQuestions::UNKEPT`)

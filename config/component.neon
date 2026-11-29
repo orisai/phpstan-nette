@@ -105,6 +105,7 @@ services:
 			store: OriPhpstan\Nette\Component\Tracing\Events\ResolvedAppendStore(
 				fileHashes: @orisai.nette.fileHashes
 				configSalt: @orisai.nette.phpstanConfigSalt
+				questions: @orisai.nette.tracing.openQuestions
 			)
 		tags:
 			- orisai.nette.tracing.eventHandlerSource

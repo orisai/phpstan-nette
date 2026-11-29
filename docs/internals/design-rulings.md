@@ -969,7 +969,8 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   no cut question is kept and stored with the questions it consulted, and used only where none of them is cut; one that
   consulted a cut question is kept only within one generation of the open questions, where the same ones are cut, and
   never stored.
-- **The answers of a cycle are stored together** (coordinator's default, owner to confirm; 2026-11-28): an answer
+- **The answers of a cycle are stored together** (coordinator's default of 2026-11-28, confirmed by the owner on
+  2026-11-29 as built): an answer
   cut only by itself is stored as any other; the members of a cycle, each computed with the others cut, are stored
   once every member has such an answer, each entry valid while the files of every member are. A warm or cold run with
   the store kept computes none of them again.
@@ -989,6 +990,15 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   is read from the code firing it — `$this->onFoo(…)` and `Arrays::invoke($this->onFoo, …)` — and, for the events
   nette/forms dispatches by the parameter types, from a table (inventory in
   [component.md](component.md#event-senders)).
+
+- **A builder firing an event follows the event senders** (owner, 2026-11-29, on the coordinator's recommendation): an
+  event fired in the trace binds each stored handler's parameter at the position the event passes its object at, by the
+  same decision the handler's own answer uses (`EventSenders::handlerPositions()`): `$this->onPick($value, $this)` binds
+  the object at position 1 and leaves position 0 the passed value; an event with no agreed sender position binds nothing.
+- **Public handlers of non-final classes get the sender path too** (owner, 2026-11-29): public visibility is incidental,
+  so the component tree binds them as well, under the other conditions (every append in the class on one path, the
+  method named nowhere else, the parameter never written). A subclass appending the same method to another object is
+  not read: unsupported, documented in the user guide.
 
 ## Compatibility
 

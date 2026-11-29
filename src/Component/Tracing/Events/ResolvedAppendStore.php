@@ -5,8 +5,10 @@ namespace OriPhpstan\Nette\Component\Tracing\Events;
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Support\FileHashes;
 use OriPhpstan\Nette\Support\PhpstanConfigSalt;
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use PHPStan\Cache\Cache;
 use PHPStan\Reflection\ReflectionProvider;
+use function in_array;
 use function is_array;
 use function is_string;
 use function sha1;
@@ -30,6 +32,8 @@ final class ResolvedAppendStore
 
 	private ?PhpstanConfigSalt $configSalt;
 
+	private OpenQuestions $questions;
+
 	private ?string $identity = null;
 
 	/** @var array<string, ResolvedAppend> */
@@ -39,9 +43,11 @@ final class ResolvedAppendStore
 		Cache $cache,
 		ReflectionProvider $reflectionProvider,
 		?FileHashes $fileHashes = null,
-		?PhpstanConfigSalt $configSalt = null
+		?PhpstanConfigSalt $configSalt = null,
+		?OpenQuestions $questions = null
 	)
 	{
+		$this->questions = $questions ?? new OpenQuestions();
 		$this->cache = $cache;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->fileHashes = $fileHashes ?? new FileHashes();
@@ -64,7 +70,17 @@ final class ResolvedAppendStore
 			return $this->resolved[$key] = $kept;
 		}
 
-		$resolved = $resolve();
+		$this->questions->enter("appends\0" . $key, false);
+		try {
+			$resolved = $resolve();
+		} finally {
+			[$settled, $consulted] = $this->questions->leave();
+		}
+
+		if (!$settled || $this->questions->lastCut() !== [] || in_array(true, $consulted, true)) {
+			return $this->questions->isIdle() ? $this->remember($key, $resolve) : $resolved;
+		}
+
 		$hashes = [];
 		foreach ($resolved->getDependencies() as $file) {
 			$hashes[$file] = $this->fileHashes->of($file);
