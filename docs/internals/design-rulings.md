@@ -50,11 +50,11 @@ can supersede it. Read this before designing or reviewing a rule, a finding or a
 ## Tracing
 
 - **One tracing engine** (2026-11-16). All analysis across files, classes and methods runs on the shared core in
-  `src/Tracing`. This covers components in general — the component tree, forms, containers, fields — not only Latte
+  `trace/src`. This covers components in general — the component tree, forms, containers, fields — not only Latte
   templates. A separate per-area walker is a deviation to migrate, not a design to extend. Data from the same paths
   is collected once and shared by the areas that need it; Latte consumes form shapes, so collecting them twice is
   also a performance cost.
-- **The tracing core is framework-neutral** (2026-11-17). `src/Tracing` knows nothing of Nette, Latte, forms or
+- **The tracing core is framework-neutral** (2026-11-17). `trace/src` knows nothing of Nette, Latte, forms or
   components. It offers extension points, and framework support — the Nette lifecycle and models, Latte, forms —
   lives outside it and extends it, never the opposite way. A project can extend the tracer the same way for its own
   concepts that work across methods. Architecture tests (phpat) enforce the direction.
@@ -785,7 +785,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   invalidation mechanics … we already walk the legacy files and components that build the queries, so we might as
   well collect data for these queries at the same time". The coordinator's reading, as design constraints for
   everything built from now on:
-  1. the neutral core (`src/Tracing/…`) stays free of Nette, forms and Latte knowledge: a new neutral contract goes
+  1. the neutral core (`trace/src/…`) stays free of Nette, forms and Latte knowledge: a new neutral contract goes
      there, domain behaviour stays in hooks;
   2. a contract added to the core does not assume one domain per walk: where a new interface or store is designed, its
      shape lets several domains' states ride one walk later (per-domain state keyed by domain, a per-domain "opaque
@@ -1044,8 +1044,8 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   of the core, [trace-extraction.md](trace-extraction.md)): no class outside `Tracing` depends on a core class
   `tests/Architecture/TracingApiTest.php` does not list; the listed classes are those without `@internal`, so a new
   core class is internal until it is added there and a widening is always a deliberate edit of that file. The core's
-  neutral support lives in `Tracing\Support`, which the core rule covers (`Composer\InstalledVersions` allowed,
-  `Nette\Utils\Finder` a recorded leak, [follow-ups.md](follow-ups.md)).
+  neutral support lives in `Tracing\Support`, which the core rule covers (`Composer\InstalledVersions` allowed; since
+  2026-11-29 it lives in `trace/` as `OriPhpstan\Trace` and depends on no Nette package).
 - **Tests of a dependent reading the core's internals use an ignore, not a public test seam** (coordinator's default,
   2026-11-29): a pin over `SummaryBuilder` or `Ir\Node` in phpstan-spaghetti is a test of internals, not API; its
   PHPStan configuration ignores the internal-class use for that test only.

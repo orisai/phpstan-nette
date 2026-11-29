@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
-use OriPhpstan\Nette\Tracing\Support\RuntimeClasses;
+use OriPhpstan\Trace\Support\RuntimeClasses;
 use PHPStan\PhpDoc\TypeStringResolver;
 use ReflectionException;
 use Throwable;

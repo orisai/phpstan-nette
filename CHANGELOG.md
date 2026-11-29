@@ -126,7 +126,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the call, where each came from, every call made on them or handed them on the paths reaching the call (how the trace
   resolved it, on every path or under which arms and loops) and every point where the trace lost sight of them; the
   forms and component-model domains label the calls in their words, your own domains through
-  `OriPhpstan\Nette\Tracing\Debug\TraceLabeller` services (tag `orisai.trace.traceLabeller`)
+  `OriPhpstan\Trace\Debug\TraceLabeller` services (tag `orisai.trace.traceLabeller`)
 - Components: what test code adds counts as `component.adds.fromTests` says, by default in a library and not in a
   project, test code being `orisai.trace.testPaths` or the root package's `autoload-dev` paths
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
@@ -256,7 +256,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   control; unknown controls and forms, containers used as controls and the reverse, and labels of label-less controls
   reported
 
-- Tracing: models replacing the trace of method bodies (`OriPhpstan\Nette\Tracing\Model\BodyModels`, services
+- Tracing: models replacing the trace of method bodies (`OriPhpstan\Trace\Model\BodyModels`, services
   tagged `orisai.trace.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom
   extensions the trace would follow at a cost; the library models Kdyby's replicator (its attach chain included) and
   the constructor of nette/forms controls through them; `orisai.trace.traceModelledBodies` traces the bodies
@@ -268,7 +268,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`orisai.trace.buildWorkers`, as many as PHPStan's parallel analysis by default; one process without
   `pcntl`/`posix`)
 - Tracing: what an `include` reaches of the including scope comes from services tagged
-  `orisai.trace.includeResolver` (`OriPhpstan\Nette\Tracing\Includes\IncludeResolver`): an include whose
+  `orisai.trace.includeResolver` (`OriPhpstan\Trace\Includes\IncludeResolver`): an include whose
   answer names neither a local nor `$this` leaves the forms, component trees and templates they hold closed; without
   an answer it opens them, as before
 
@@ -462,7 +462,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   classes of event appends hashes each file once per run (`Tracing\Support\FileHashes`)
 - A warm run no longer tokenises unchanged files: what a file's tokens say (the layout-free token digest the forms and
   component tree values compare, the class-likes it declares for the Latte discovery build, the names it mentions) is
-  kept in `%tmpDir%/orisai-nette/token-facts` under the file's content hash (`Tracing\Support\TokenFactsStore`)
+  kept in `%tmpDir%/orisai-trace/token-facts` under the file's content hash (`Tracing\Support\TokenFactsStore`)
 - Tracing: `Composer::record(?TraceRecorder)` attaches a recorder told of entered bodies, recursion cuts and the paths
   entering and leaving arms and loops, called only behind `if ($this->recorder !== null)`; only a dump attaches one;
   `dumpTrace()` is an analysis-only function (`Composer::ANALYSIS_ONLY_FUNCTIONS`), so a dump changes no other answer
@@ -526,6 +526,6 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   which made the invalidation scenarios flaky under load
 - Tracing: the tracing core's neutral support (file hashes, token digests and facts, the configuration salt,
   installed versions, package type, test paths, the bootstrap files loader, PHPStan's runtime stubs, the runtime class
-  guard, the first-party reader contract) moved from `OriPhpstan\Nette\Support` to `OriPhpstan\Nette\Tracing\Support`;
+  guard, the first-party reader contract) moved from `OriPhpstan\Nette\Support` to `OriPhpstan\Trace\Support`;
   the core's public API is pinned by an architecture rule (`TracingApiTest`), its internals are `@internal`; stores of
   every area are rebuilt once

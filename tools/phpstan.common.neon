@@ -57,6 +57,7 @@ parameters:
 			- ../tests/Integration/Latte/RuntimeParity/Fixtures
 			- ../tests/Unit/LatteForms/Fixtures
 			- ../tests/Integration/LatteForms/Fixtures
+			- ../trace/tests/Unit/Fixtures
 			- ../tests/Unit/Tracing/Fixtures
 			- ../tests/Unit/NetteTracing/Fixtures
 
@@ -80,7 +81,7 @@ parameters:
 		-
 			identifier: class.notFound
 			paths:
-				- ../tests/Unit/Tracing/SoundnessPhp85Test.php
+				- ../trace/tests/Unit/SoundnessPhp85Test.php
 				- ../tests/Unit/Latte/Bridge/Tracing/SoundnessPhp85Test.php
 		# The analysis runs for PHP 8, the code also runs on PHP 7.4: there substr() returns false where PHP 8
 		# returns '', and ReflectionProperty has no getAttributes().
@@ -284,8 +285,8 @@ parameters:
 		-
 			identifier: shipmonk.deadMethod
 			paths:
-				- ../src/Tracing/Includes/IncludeSite.php
-				- ../src/Tracing/Includes/IncludeAnswer.php
+				- ../trace/src/Includes/IncludeSite.php
+				- ../trace/src/Includes/IncludeAnswer.php
 
 		# The forms shape store takes the scope typer's code version from the DI configuration (config/forms.neon).
 		-
@@ -296,12 +297,12 @@ parameters:
 		-
 			message: '#BodyModelRegistry::files$#'
 			identifier: shipmonk.deadMethod
-			path: ../src/Tracing/Model/BodyModelRegistry.php
+			path: ../trace/src/Model/BodyModelRegistry.php
 		# The services take the first-party paths from the DI configuration (config/trace.neon).
 		-
 			message: '#ProjectPaths::firstParty$#'
 			identifier: shipmonk.deadMethod
-			path: ../src/Tracing/ProjectPaths.php
+			path: ../trace/src/ProjectPaths.php
 
 		# Catalogs are read by reflection only, never called.
 		-
@@ -401,10 +402,10 @@ parameters:
 		# PHPStan's AST cache.
 		-
 			identifier: phpstanApi.method
-			path: ../src/Tracing/Parse/SharedRichParser.php
+			path: ../trace/src/Parse/SharedRichParser.php
 		-
 			identifiers: [phpstanApi.constructor, phpstanApi.method]
-			path: ../tests/Unit/Tracing/Parse/SharedRichParserTest.php
+			path: ../trace/tests/Unit/Parse/SharedRichParserTest.php
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Rule/LatteFixStrippingRegistry.php
@@ -482,18 +483,20 @@ parameters:
 			path: ../tests/Unit/Latte/Rule/LatteDiagnosticRuleTest.php
 		# The tracing core's own tests read its @internal classes, which its domains must not (TracingApiTest).
 		-
-			message: '#internal (class|interface|trait) OriPhpstan\\Nette\\Tracing\\#'
-			path: ../tests/Unit/Tracing/*
+			message: '#internal (class|interface|trait) OriPhpstan\\Trace\\#'
+			paths:
+				- ../trace/tests/*
+				- ../tests/Unit/Tracing/*
 		# The two reaches into the core's internals left before the extraction: the array-locals helpers and the scope
 		# access of a statement are to be offered through public core calls.
 		-
 			identifier: phpat.testTheAreasUseOnlyTheTracingCoresPublicApi
-			message: '#depend on OriPhpstan\\Nette\\Tracing\\Compose\\ArrayLocals$#'
+			message: '#depend on OriPhpstan\\Trace\\Compose\\ArrayLocals$#'
 			count: 3
 			path: ../src/NetteTracing/ComponentTree/ComponentTreeTraceHooks.php
 		-
 			identifier: phpat.testTheAreasUseOnlyTheTracingCoresPublicApi
-			message: '#depend on OriPhpstan\\Nette\\Tracing\\Summary\\ScopeAccess$#'
+			message: '#depend on OriPhpstan\\Trace\\Summary\\ScopeAccess$#'
 			count: 4
 			path: ../src/Component/Tracing/StatementMentions.php
 

@@ -2,7 +2,7 @@ Maintainer documentation; the user-facing guide is ../README.md.
 
 # Path tracing
 
-`src/Tracing/` reads what first-party PHP code does to an object across methods and files, in the order it runs. The
+`trace/src/` (`OriPhpstan\Trace`) reads what first-party PHP code does to an object across methods and files, in the order it runs. The
 core (`Ir`, `Summary`, `Dispatch`, `Compose`, `Parse`, `Model`, `Includes`, `VendorBoundary`) knows control flow,
 calls and the identity of objects, nothing of a framework: it offers extension points ([Extending the tracer](#extending-the-tracer)), and
 framework support lives outside and implements them. `src/NetteTracing/` adds the nette/application lifecycle and the
@@ -19,7 +19,7 @@ domain — a query builder's SQL, "something like staabm/phpstan-dba with our tr
 queries, so we might as well collect data for these queries at the same time"). What follows for the code, in the
 coordinator's reading ([design rulings](design-rulings.md#the-profile-of-2026-11-27-owners-answers)):
 
-- nothing under `src/Tracing/` names Nette, forms or Latte; a new neutral contract is added there, domain behaviour
+- nothing under `trace/src/` (`OriPhpstan\Trace`) names Nette, forms or Latte; a new neutral contract is added there, domain behaviour
   stays in the hooks;
 - a new core interface or store does not assume one domain per walk: per-domain state keyed by domain and a per-domain
   "opaque here" answer, so several domains' states can ride one walk later, even while each domain runs its own;
@@ -567,7 +567,7 @@ read as that class's code (its class named as the modelled one), so an object of
 it may hold what the model adds (`ModelMaker::create() adds it`) and not what the replaced body adds.
 
 A model states what is uncertain with a small vocabulary (`Tracing\Model\ModelVocabulary`, declared in
-`src/Tracing/Model/functions.php`, a `scanFiles` entry so PHPStan reading a model file knows them): `maybe()` (a
+`trace/src/Model/functions.php`, a `scanFiles` entry so PHPStan reading a model file knows them): `maybe()` (a
 condition both arms of which run; `while (maybe())` is the loop of zero or more runs), `anyName()` (a value of no known
 name, so a child added under it opens its container for a dynamic name), `unread(...$values)` (the values handed to
 code the analysis does not read). `Composer::functionCall()` recognises them by name before resolving the function and

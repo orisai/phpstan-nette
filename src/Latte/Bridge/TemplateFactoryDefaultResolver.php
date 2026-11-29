@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Bridge;
 use Nette\Application\UI\TemplateFactory;
 use Nette\Bridges\ApplicationLatte\TemplateFactory as BridgeTemplateFactory;
 use Nette\DI\Container;
-use OriPhpstan\Nette\Tracing\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\BootstrapFilesLoader;
 use ReflectionProperty;
 use Throwable;
 use function get_class;

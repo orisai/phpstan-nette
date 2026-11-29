@@ -8,7 +8,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
-use OriPhpstan\Nette\Tracing\Support\RerunValueExtension;
+use OriPhpstan\Trace\Support\RerunValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;

@@ -6,7 +6,7 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedGridControl;

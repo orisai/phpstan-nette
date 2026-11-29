@@ -4,9 +4,9 @@ namespace OriPhpstan\Nette\Component\Tracing;
 
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeHolder;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
-use OriPhpstan\Nette\Tracing\Compose\ConvergingState;
-use OriPhpstan\Nette\Tracing\Compose\DomainState;
-use OriPhpstan\Nette\Tracing\Compose\ValueId;
+use OriPhpstan\Trace\Compose\ConvergingState;
+use OriPhpstan\Trace\Compose\DomainState;
+use OriPhpstan\Trace\Compose\ValueId;
 use function assert;
 use function ksort;
 use function strlen;

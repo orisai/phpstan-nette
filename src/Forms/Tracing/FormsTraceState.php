@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Forms\Tracing;
 
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeHolder;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
-use OriPhpstan\Nette\Tracing\Compose\DomainState;
+use OriPhpstan\Trace\Compose\DomainState;
 use function assert;
 
 /**

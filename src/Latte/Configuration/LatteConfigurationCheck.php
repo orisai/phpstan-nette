@@ -6,7 +6,7 @@ use Latte\Engine;
 use OriPhpstan\Nette\Configuration\ConfigurationCheck;
 use OriPhpstan\Nette\Configuration\InvalidConfiguration;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use function array_keys;
 use function in_array;
 use function is_array;

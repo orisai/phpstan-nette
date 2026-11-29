@@ -795,7 +795,7 @@ The dump traces the body holding the call again for the dump only; it follows fi
 models of vendor bodies and reads no other vendor body (a domain answers those by its own models, which the bracketed
 label says). Only methods bind their parameters: in a function a parameter's object is of unknown origin. A dump
 changes no other finding. Your own tracing domains label calls for it with a service implementing
-`OriPhpstan\Nette\Tracing\Debug\TraceLabeller`, tagged `orisai.trace.traceLabeller`.
+`OriPhpstan\Trace\Debug\TraceLabeller`, tagged `orisai.trace.traceLabeller`.
 
 ## Custom code support
 
@@ -1454,7 +1454,7 @@ declaring the methods:
 ```neon
 services:
 	-
-		class: OriPhpstan\Nette\Tracing\Model\FileBodyModels
+		class: OriPhpstan\Trace\Model\FileBodyModels
 		arguments:
 			files:
 				App\Forms\RowsContainer: %currentWorkingDirectory%/phpstan/models/RowsContainer.php
@@ -1496,7 +1496,7 @@ final class RowsContainerModel
 - Write what the body does to what it is handed: the children it adds or removes (`$this['name'] = …`,
   `removeComponent()`), the objects it creates and returns, the callables it calls on which arguments, the properties
   it sets. An empty method does nothing.
-- Say what plain PHP cannot say well with the functions of `OriPhpstan\Nette\Tracing\Model` (declared for PHPStan
+- Say what plain PHP cannot say well with the functions of `OriPhpstan\Trace\Model` (declared for PHPStan
   and your IDE; the analysis recognises them by name and never runs them):
   - `maybe(): bool` – a condition the analysis does not know: `if (maybe()) { … }` may run, `while (maybe()) { … }`
     runs zero or more times;
@@ -1507,7 +1507,7 @@ final class RowsContainerModel
   anywhere), a model of a vendor method is vendor code. Say what is uncertain with the functions below.
 - A model is trusted: a wrong model gives wrong findings. Check one by comparing the findings with
   `orisai.trace.traceModelledBodies` on and off. Changing, adding or removing a model re-analyses the project.
-- Implement `OriPhpstan\Nette\Tracing\Model\BodyModels` for a service of your own that names the files
+- Implement `OriPhpstan\Trace\Model\BodyModels` for a service of your own that names the files
   (`modelFiles(): array<class-string, string>`), tagged the same way.
 
 A vendor data grid is a typical candidate. It is a component, not a form, and builds an inner form for its filters,
@@ -1564,7 +1564,7 @@ final class DataGridModel
 An `include` or `require` runs the included file in the including scope, so the analysis does not know what it does
 to the locals: after it, every form, component tree and template a local or `$this` holds is open, and a wrong name
 read there is only "may not exist". A package that knows the included files — phpstan-spaghetti for legacy scripts —
-tells the analysis what each include may reach through `OriPhpstan\Nette\Tracing\Includes\IncludeResolver`, a service
+tells the analysis what each include may reach through `OriPhpstan\Trace\Includes\IncludeResolver`, a service
 tagged `orisai.trace.includeResolver`:
 
 - `resolve(IncludeSite $site): ?IncludeAnswer` – for the include at `$site` (its file, line, byte offset, kind and

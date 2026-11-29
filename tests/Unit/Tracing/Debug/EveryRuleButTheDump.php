@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Debug;
 
-use OriPhpstan\Nette\Tracing\Debug\TraceDumpRule;
+use OriPhpstan\Trace\Debug\TraceDumpRule;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;

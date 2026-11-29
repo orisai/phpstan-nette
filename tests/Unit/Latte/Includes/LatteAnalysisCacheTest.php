@@ -6,6 +6,7 @@ use FilesystemIterator;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use OriPhpstan\Trace\Support\SourceTreeDigest;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -218,12 +219,14 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 		$digest = LatteCodeVersion::filesDigest();
 		$root = dirname(__DIR__, 4) . '/src';
 
-		foreach (['Component/Model', 'Component/Shape', 'Configuration', 'Latte', 'NetteTracing', 'Support', 'Tracing'] as $package) {
-			$files = $this->phpFilesIn($root . '/' . $package);
+		$packages = ['Component/Model', 'Component/Shape', 'Configuration', 'Latte', 'NetteTracing', 'Support', 'Tracing'];
+		foreach ($packages as $package) {
+			$directory = $package === 'Tracing' ? SourceTreeDigest::traceSources() : $root . '/' . $package;
+			$files = $this->phpFilesIn($directory);
 			self::assertNotCount(0, $files, $package . ' must have sources to salt with');
 
 			foreach ($files as $file) {
-				$key = $package . '/' . substr($file, strlen($root . '/' . $package) + 1);
+				$key = $package . '/' . substr($file, strlen($directory) + 1);
 				self::assertStringContainsString(
 					$key . ':' . sha1_file($file) . '|',
 					$digest,

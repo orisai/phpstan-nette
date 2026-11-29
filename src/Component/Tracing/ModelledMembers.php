@@ -3,8 +3,8 @@
 namespace OriPhpstan\Nette\Component\Tracing;
 
 use OriPhpstan\Nette\Component\Adds\ReplacedBodies;
-use OriPhpstan\Nette\Tracing\Model\BodyModelRegistry;
-use OriPhpstan\Nette\Tracing\VendorBoundary;
+use OriPhpstan\Trace\Model\BodyModelRegistry;
+use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Stmt\ClassLike;

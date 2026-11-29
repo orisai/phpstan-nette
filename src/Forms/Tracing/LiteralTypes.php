@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Tracing;
 
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
-use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Trace\Compose\Frame;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ClassConstFetch;

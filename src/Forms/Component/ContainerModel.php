@@ -26,7 +26,7 @@ use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
-use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;

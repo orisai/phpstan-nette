@@ -10,7 +10,7 @@ use OriPhpstan\Nette\Latte\Version\Latte2\Latte2Adapter;
 use OriPhpstan\Nette\Latte\Version\Latte2\Latte2EngineReader;
 use OriPhpstan\Nette\Latte\Version\Latte2\LatteCompiler;
 use OriPhpstan\Nette\Latte\Version\Latte2\TemplateFactExtractor;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use ReflectionMethod;
 
 // The one version switch. It holds nothing but the installed versions and is only ever asked at

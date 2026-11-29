@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\DicTracing;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
 use OriPhpstan\Nette\NetteTracing\AppendedHandlers;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
-use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Trace\Compose\Frame;
 use PhpParser\Error;
 use PhpParser\Node;
 use PhpParser\Node\Expr;

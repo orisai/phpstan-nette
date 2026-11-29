@@ -3,9 +3,9 @@
 namespace Tests\OriPhpstan\Nette\Integration\Tracing\Includes;
 
 use Nette\Utils\Finder;
-use OriPhpstan\Nette\Tracing\Includes\IncludeAnswer;
-use OriPhpstan\Nette\Tracing\Includes\IncludeResolver;
-use OriPhpstan\Nette\Tracing\Includes\IncludeSite;
+use OriPhpstan\Trace\Includes\IncludeAnswer;
+use OriPhpstan\Trace\Includes\IncludeResolver;
+use OriPhpstan\Trace\Includes\IncludeSite;
 use function array_merge;
 use function dirname;
 use function file;

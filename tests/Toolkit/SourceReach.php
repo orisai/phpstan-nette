@@ -42,14 +42,24 @@ final class SourceReach
 		$this->files = $files;
 	}
 
-	public static function of(string $srcDir): self
+	/**
+	 * @param array<string, string> $roots label (prefixing the relative paths, '' none) => source directory
+	 */
+	public static function of(array $roots): self
 	{
 		$parser = (new ParserFactory())->createForNewestSupportedVersion();
 		$fileOf = [];
 		$names = [];
-		foreach (Finder::findFiles('*.php')->from($srcDir) as $file) {
-			$relative = str_replace(DIRECTORY_SEPARATOR, '/', substr((string) $file, strlen($srcDir) + 1));
-			$ast = $parser->parse(FileSystem::read((string) $file));
+		$sources = [];
+		foreach ($roots as $label => $srcDir) {
+			foreach (Finder::findFiles('*.php')->from($srcDir) as $file) {
+				$relative = str_replace(DIRECTORY_SEPARATOR, '/', substr((string) $file, strlen($srcDir) + 1));
+				$sources[$label === '' ? $relative : $label . '/' . $relative] = (string) $file;
+			}
+		}
+
+		foreach ($sources as $relative => $file) {
+			$ast = $parser->parse(FileSystem::read($file));
 			assert($ast !== null);
 
 			$resolver = new NameResolver();
@@ -80,7 +90,11 @@ final class SourceReach
 
 					if (
 						$node instanceof Node\Scalar\String_
-						&& preg_match('~^\\\\?(OriPhpstan\\\\Nette\\\\[\\w\\\\]+)~', $node->value, $match) === 1
+						&& preg_match(
+							'~^\\\\?(OriPhpstan\\\\(?:Nette|Trace)\\\\[\\w\\\\]+)~',
+							$node->value,
+							$match,
+						) === 1
 					) {
 						$this->names[$match[1]] = true;
 					}

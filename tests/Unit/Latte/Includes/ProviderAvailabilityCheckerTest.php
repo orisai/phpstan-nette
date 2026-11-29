@@ -19,7 +19,7 @@ use OriPhpstan\Nette\Latte\Includes\ProviderAvailabilityChecker;
 use OriPhpstan\Nette\Latte\Includes\RenderTimeCustoms;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Postprocess\ProviderMacroScanner;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;

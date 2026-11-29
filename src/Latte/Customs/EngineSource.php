@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Customs;
 use Latte\Engine;
 use Nette\Bridges\ApplicationLatte\ILatteFactory;
 use Nette\DI\Container;
-use OriPhpstan\Nette\Tracing\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\BootstrapFilesLoader;
 use Throwable;
 use function is_array;
 use function is_file;

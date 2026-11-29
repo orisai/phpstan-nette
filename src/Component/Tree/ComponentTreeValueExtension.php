@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
-use OriPhpstan\Nette\Tracing\Support\TokenFactsStore;
+use OriPhpstan\Trace\Support\TokenFactsStore;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function rtrim;
 use function strlen;

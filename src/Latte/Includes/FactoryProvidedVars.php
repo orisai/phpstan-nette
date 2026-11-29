@@ -19,7 +19,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
-use OriPhpstan\Nette\Tracing\Support\RuntimeClasses;
+use OriPhpstan\Trace\Support\RuntimeClasses;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\PhpDoc\TypeStringResolver;
 use ReflectionClass;

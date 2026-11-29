@@ -3,7 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Component\Invalidation;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Tracing\Model\FileBodyModels;
+use OriPhpstan\Trace\Model\FileBodyModels;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;

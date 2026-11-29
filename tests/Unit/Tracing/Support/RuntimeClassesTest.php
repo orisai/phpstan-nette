@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Support;
 
-use OriPhpstan\Nette\Tracing\Support\RuntimeClasses;
+use OriPhpstan\Trace\Support\RuntimeClasses;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
