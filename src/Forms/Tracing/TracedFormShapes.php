@@ -29,6 +29,7 @@ use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Tracing\Compose\Composer;
@@ -2745,27 +2746,40 @@ final class TracedFormShapes implements FormShapes
 		$program = [];
 		$locals = [];
 		$objects = [];
+		$forms = [];
 		foreach ($events as $object => $names) {
 			ksort($names);
 			$local = 'fired' . count($locals);
 			$locals[$local] = [$object => true];
 			$objects[$local] = $object;
 			foreach ($names as $event => $_) {
+				if ($this->senders->givesForm(ValueId::allocatedClass($object), $event)) {
+					$forms[$local] = $local . 'Form';
+				}
+
 				$program[] = new CallSite(
 					new MethodCall(new Variable($local), new Identifier($event), [new Arg(new Variable($local))]),
 				);
 			}
 		}
 
+		$tree = new ComponentTreeModel($this->reflectionProvider);
 		foreach ($states as $index => $state) {
 			foreach ($locals as $local => $ids) {
 				$state = $state->withLocal($frame->activation(), $local, $ids);
+				if (isset($forms[$local])) {
+					$state = $state->withLocal(
+						$frame->activation(),
+						$forms[$local],
+						$tree->ancestorsOfClass($state, $ids, Form::class, $frame),
+					);
+				}
 			}
 
 			$states[$index] = $state;
 		}
 
-		$arguments = new FiredHandlerArguments($this->senders, $this->reflectionProvider, $frame, $objects);
+		$arguments = new FiredHandlerArguments($this->senders, $this->reflectionProvider, $frame, $objects, $forms);
 		$hooks->fireIn($frame);
 		$composer->handArguments($arguments);
 		try {

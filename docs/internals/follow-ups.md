@@ -128,8 +128,8 @@ first, a cold and a warm run on a generated application. Its items and their sta
     receives the object it was registered on"; `TracedFormShapes::handlerSeeds()`, `InferenceHandlerHelperFormRuleTest`).
     `fired()` hands each stored handler the object at the positions the event passes it at since 2026-11-29
     (`MEventFiredHandlerArguments`); left: a values position is unknown in the builder's trace (the values are no
-    object of the trace), a form-typed first parameter of a button's `onClick` too (nette/forms hands it the button's
-    form, which `FiredHandlerArguments` does not derive); the existence rule of the component tree does not read the
+    object of the trace; a button's `onClick` hands a form-typed parameter the button's form since 2026-11-29,
+    `MEventFiredButtonForm`); the existence rule of the component tree does not read the
     tree's sender path (`HandlerSenders`, types only), which since 2026-11-29 binds public handlers of classes that are
     not final too; a subclass's registrations of an inherited handler are not read (unsupported, user guide);
   - the cost of the first run: the tagged bodies (`@form-adds`) are entered on every call — Kdyby's `addDynamic()`

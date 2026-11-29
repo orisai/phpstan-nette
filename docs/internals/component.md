@@ -990,7 +990,10 @@ parameter types (`Container::resolveHandlerArguments()` on 3.3, `Form::invokeHan
 before) are a table, and of such an event a handler's parameter receives the object only where the dispatch gives it
 to it (`EventSenders::handlerPositions()`, one decision for the forms trace and the component tree): an untyped first
 parameter or one whose declared class the object is; any other gets the values (`array $values`, an `ArrayHash`, a
-mapped class, an untyped second parameter), pinned by `HandlerSenderValues` and `HandlerSenderFormSecond33`. Vendor
+mapped class, an untyped second parameter), pinned by `HandlerSenderValues` and `HandlerSenderFormSecond33`. A button's
+`onClick` checks the form first (`Form::invokeHandlers()`): a parameter of a type the form is an instance of, or of a form
+subclass, gets the button's form, never the button (`EventSenders::formPositionsFor()`, `givesForm()`), pinned against
+the running dispatch per line by `EventSendersTest::testNetteFormsGivesAClickHandlerTheFormBeforeTheButton()`. Vendor
 code is read like first-party code; a vendor event its code fires in another way has no
 sender, and a body model (`models/`) of the firing method that spells `Arrays::invoke($this->onFoo, $this, …)` is how a
 model declares one. Pinned against the installed packages by `EventSendersTest`, the type dispatch by running it.
@@ -1007,7 +1010,7 @@ datagrid is not in the catalog.
 | `Form::onSubmit` | `fireEvents()`, `Arrays::invoke($this->onSubmit, $this)` | form | 0 | forms |
 | `Form::onRender` | `fireRenderEvents()`, `Arrays::invoke($this->onRender, $this)` | form | 0 | forms |
 | `Container::onValidate` | `Container::validate()`, by parameter type as `onSuccess` with the untrusted values | container (a form included) | 0 (3.3: 0 or 1 by type) | forms |
-| `SubmitButton::onClick` | `Form::fireEvents()` → `invokeHandlers(onClick, $button)`; `click()`, `Arrays::invoke($this->onClick, $this)` | button for an untyped or button-typed first parameter; the form for a form-typed one (`invokeHandlers()` only; `click()` passes the button); values otherwise | button, 0 | forms (`buttonForm`) |
+| `SubmitButton::onClick` | `Form::fireEvents()` → `invokeHandlers(onClick, $button)`; `click()`, `Arrays::invoke($this->onClick, $this)` | by parameter type, the form checked first: one of a type the form is an instance of (`Form`, `IComponent`, a form subclass) gets the button's form, an untyped first one or one only the button is an instance of the button, any other the values (`invokeHandlers()` only; `click()` passes the button); 3.3: the first two parameters so, 3.1/3.2: the second always the values | button, 0 (3.3: 0 or 1 by type); its form by `formPositionsFor()` | forms (`buttonForm`, the builder's fire) |
 | `SubmitButton::onInvalidClick` | `fireEvents()`, `Arrays::invoke($button->onInvalidClick, $button)` | button | 0 | forms |
 | `UI\Form::onAnchor` | the presenter monitor in the constructor, `Arrays::invoke($this->onAnchor, $this)` | form | 0 | forms, component tree |
 | `UI\Component::onAnchor` | the presenter monitor in the constructor, `Arrays::invoke($this->onAnchor, $this)` | component | 0 | component tree |
@@ -1035,8 +1038,10 @@ What uses the senders:
   (a handler on a non-factory method keeps `REGISTERED_OUTSIDE_FACTORY`); its in-class callers are followed as a
   private method's are; a method named anywhere the trace does not see an append also runs unbound; and the builder's
   trace, firing the events of its forms once after the builder (`TracedFormShapes::fired()`), hands each stored handler
-  the object at the same positions (`FiredHandlerArguments`, a per-handler argument list of Composer's event dispatch)
-  and nothing at the others;
+  the object at the same positions (`FiredHandlerArguments`, a per-handler argument list of Composer's event dispatch),
+  a button's `onClick` handler its form at the positions `formPositionsFor()` names (the nearest form holding the button
+  in the trace's tree, `ComponentTreeModel::ancestorsOfClass()`; `MEventFiredButtonForm`, `MEventFiredButtonSecond33`,
+  `MEventFiredButtonSecond31`), and nothing at the others;
 - the component tree's read typing (`Component\Tree\HandlerSenders`, `ComponentReadTypeResolver`): a handler's
   parameter is read as the path of the object it was appended to (`$this`, a child read by literal names, the local a
   `createComponent<Name>()` assigns once and returns), where every append in the class is on one path, the class names

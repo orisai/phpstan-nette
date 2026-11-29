@@ -286,21 +286,7 @@ final class ComponentTreeModel
 		}
 
 		$tree = self::tree($state);
-		$up = [];
-		foreach ($tree->parents() as $parent) {
-			foreach ($tree->children($parent) as [$presence, $held]) {
-				if ($presence === Certainty::NEVER) {
-					continue;
-				}
-
-				foreach ($held as $child => $_) {
-					$up[$child][$parent] = true;
-					if ($presence !== Certainty::HAPPENS || count($held) > 1) {
-						$up[$child][ValueId::UNKNOWN] = true;
-					}
-				}
-			}
-		}
+		$up = self::up($tree);
 
 		if ($type === '') {
 			$reached = $receivers;
@@ -336,6 +322,49 @@ final class ComponentTreeModel
 		}
 
 		return $known ? self::withResult($call, $frame, $state, $result) : null;
+	}
+
+	// The nearest ancestor of the class of each object, as the state's tree holds it: unknown where an object is held on
+	// some paths only, by a slot that may hold another one, or by nothing the tree follows.
+
+	/**
+	 * @param array<string, true> $ids
+	 * @param class-string $type
+	 * @return array<string, true>
+	 */
+	public function ancestorsOfClass(PathState $state, array $ids, string $type, Frame $frame): array
+	{
+		$up = self::up(self::tree($state));
+		$found = [];
+		foreach ($ids as $id => $_) {
+			$found += $this->ancestors($id, $type, $up, $frame);
+		}
+
+		return $found;
+	}
+
+	/**
+	 * @return array<string, array<string, true>>
+	 */
+	private static function up(ComponentTreeState $tree): array
+	{
+		$up = [];
+		foreach ($tree->parents() as $parent) {
+			foreach ($tree->children($parent) as [$presence, $held]) {
+				if ($presence === Certainty::NEVER) {
+					continue;
+				}
+
+				foreach ($held as $child => $_) {
+					$up[$child][$parent] = true;
+					if ($presence !== Certainty::HAPPENS || count($held) > 1) {
+						$up[$child][ValueId::UNKNOWN] = true;
+					}
+				}
+			}
+		}
+
+		return $up;
 	}
 
 	/**

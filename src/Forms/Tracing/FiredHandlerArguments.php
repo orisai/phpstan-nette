@@ -15,14 +15,16 @@ use PhpParser\Node\NullableType;
 use PhpParser\Node\Param;
 use PhpParser\Node\UnionType;
 use PHPStan\Reflection\ReflectionProvider;
+use function array_keys;
 use function count;
-use function implode;
 use function is_string;
+use function ksort;
 use function max;
 
 // The events TracedFormShapes fires stand for Nette firing them: each handler is handed the object at the positions the
-// event passes it at by EventSenders::handlerPositions(), the decision the handler's own answer uses, and nothing the
-// trace knows elsewhere (a form's values are no object of the trace).
+// event passes it at by EventSenders::handlerPositions(), the decision the handler's own answer uses, the object's form
+// where the event gives it instead (EventSenders::formPositionsFor(), a button's onClick), and nothing the trace knows
+// elsewhere (a form's values are no object of the trace).
 final class FiredHandlerArguments implements HandlerArguments
 {
 
@@ -37,6 +39,9 @@ final class FiredHandlerArguments implements HandlerArguments
 	/** @var array<string, string> */
 	private array $objects;
 
+	/** @var array<string, string> */
+	private array $forms;
+
 	/** @var array<string, list<Arg>> */
 	private array $arguments = [];
 
@@ -45,18 +50,21 @@ final class FiredHandlerArguments implements HandlerArguments
 
 	/**
 	 * @param array<string, string> $objects
+	 * @param array<string, string> $forms the local holding the form of an object's local
 	 */
 	public function __construct(
 		EventSenders $senders,
 		ReflectionProvider $reflectionProvider,
 		Frame $firing,
-		array $objects
+		array $objects,
+		array $forms = []
 	)
 	{
 		$this->senders = $senders;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->firing = $firing;
 		$this->objects = $objects;
+		$this->forms = $forms;
 	}
 
 	public function of(CallableTarget $handler, $event, Frame $frame): ?array
@@ -78,20 +86,29 @@ final class FiredHandlerArguments implements HandlerArguments
 			$this->readFiles[$file] = true;
 		}
 
-		$positions = $this->senders->positionsFor($class, $name, $this->parameters($handler));
-		$key = $local . "\0" . $name . "\0" . implode(',', $positions);
+		$parameters = $this->parameters($handler);
+		$bound = [];
+		foreach ($this->senders->positionsFor($class, $name, $parameters) as $position) {
+			$bound[$position] = $local;
+		}
+
+		foreach ($this->senders->formPositionsFor($class, $name, $parameters) as $position) {
+			$bound[$position] = $this->forms[$local] ?? self::UNKNOWN;
+		}
+
+		ksort($bound);
+		$key = $local . "\0" . $name;
+		foreach ($bound as $position => $value) {
+			$key .= "\0" . $position . '=' . $value;
+		}
+
 		if (isset($this->arguments[$key])) {
 			return $this->arguments[$key];
 		}
 
 		$arguments = [];
-		$bound = [];
-		foreach ($positions as $position) {
-			$bound[$position] = true;
-		}
-
-		for ($position = 0, $count = $positions === [] ? 0 : max($positions) + 1; $position < $count; $position++) {
-			$arguments[] = new Arg(new Variable(isset($bound[$position]) ? $local : self::UNKNOWN));
+		for ($position = 0, $count = $bound === [] ? 0 : max(array_keys($bound)) + 1; $position < $count; $position++) {
+			$arguments[] = new Arg(new Variable($bound[$position] ?? self::UNKNOWN));
 		}
 
 		return $this->arguments[$key] = $arguments;

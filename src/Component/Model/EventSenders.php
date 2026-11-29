@@ -27,6 +27,7 @@ use ReflectionNamedType;
 use Throwable;
 use function array_key_exists;
 use function array_values;
+use function is_string;
 use function ksort;
 use function spl_object_id;
 use function strtolower;
@@ -37,15 +38,21 @@ use function strtolower;
 // same positions, and the property is read nowhere else but by `count()`, `isset()`, `empty()`, `??` and writes. The events
 // nette/forms dispatches by the handler's parameter types (Container::resolveHandlerArguments()) are a table:
 // `onSuccess` and `onValidate` give the form to the first parameter, on nette/forms 3.3 to either of the first two
-// whose type the form is; `onClick` and `onInvalidClick` give the button to the first.
+// whose type the form is; `onClick` gives the button's form to such a parameter of a type the form is, else the button,
+// and `onInvalidClick` the button to the first.
 final class EventSenders
 {
 
 	private const DISPATCHED = [
 		'nette\forms\form' => ['onSuccess' => true],
 		'nette\forms\container' => ['onValidate' => true],
-		'nette\forms\controls\submitbutton' => ['onClick' => false, 'onInvalidClick' => false],
+		'nette\forms\controls\submitbutton' => ['onClick' => true, 'onInvalidClick' => false],
 	];
+
+	// Form::invokeHandlers() checks the form before the button it fires onClick of.
+	private const FORM_FIRST = ['nette\forms\controls\submitbutton' => ['onClick' => true]];
+
+	private const FORM = 'Nette\Forms\Form';
 
 	private const RESOLVING_CONTAINER = 'Nette\Forms\Container';
 
@@ -127,12 +134,38 @@ final class EventSenders
 				$type !== false
 				&& $this->reflectionProvider->hasClass($class)
 				&& $this->reflectionProvider->getClass($class)->is($type)
+				&& !($this->givesForm($class, $event) && $this->isFormType($type))
 			) {
 				$typed[] = $position;
 			}
 		}
 
 		return $typed;
+	}
+
+	// The positions of the handler's parameters that receive the form of the object instead: of an event whose
+	// dispatch checks the form first (a button's onClick through Form::invokeHandlers()), a parameter of a class the
+	// form is an instance of, or a form subclass.
+
+	/**
+	 * @param list<string|false|null>|null $parameters
+	 * @return list<int>
+	 */
+	public function formPositionsFor(string $class, string $event, ?array $parameters): array
+	{
+		if ($parameters === null || !$this->givesForm($class, $event)) {
+			return [];
+		}
+
+		$positions = [];
+		foreach ($this->positions($class, $event) as $position) {
+			$type = $parameters[$position] ?? null;
+			if (is_string($type) && $this->isFormType($type)) {
+				$positions[] = $position;
+			}
+		}
+
+		return $positions;
 	}
 
 	/**
@@ -165,6 +198,31 @@ final class EventSenders
 			&& isset(self::DISPATCHED[strtolower(
 				$native->getProperty($event)->getDeclaringClass()->getName(),
 			)][$event]);
+	}
+
+	// Whether the event gives a parameter the form of the object it is fired on (formPositionsFor()).
+	public function givesForm(string $class, string $event): bool
+	{
+		if (!$this->reflectionProvider->hasClass($class)) {
+			return false;
+		}
+
+		$native = $this->reflectionProvider->getClass($class)->getNativeReflection();
+
+		return $native->hasProperty($event)
+			&& isset(self::FORM_FIRST[strtolower(
+				$native->getProperty($event)->getDeclaringClass()->getName(),
+			)][$event]);
+	}
+
+	private function isFormType(string $type): bool
+	{
+		if (!$this->reflectionProvider->hasClass($type) || !$this->reflectionProvider->hasClass(self::FORM)) {
+			return false;
+		}
+
+		return $this->reflectionProvider->getClass(self::FORM)->is($type)
+			|| $this->reflectionProvider->getClass($type)->is(self::FORM);
 	}
 
 	/**
