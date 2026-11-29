@@ -20,6 +20,8 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 	private const CONFIG = __DIR__ . '/template-properties.neon';
 
 	private const EXPECTED = [
+		'AllTemplate.php:16 :: property.uninitialized :: Class AllTemplate has an uninitialized property $user. Give it'
+			. ' default value or assign it in the constructor.',
 		'ChildBControl.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 			. ' BaseTpl::$common might not be assigned: render path ChildBControl::render() does not always assign it.',
 		'LooseTemplate.php:10 :: property.uninitialized :: Class LooseTemplate has an uninitialized property $loose.'
@@ -27,6 +29,9 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 		'MissPresenter.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 			. " MissTemplate::\$article might not be assigned: render path action 'edit' of MissPresenter does not always"
 			. ' assign it.',
+		'OutsideControl.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+			. ' OutsideTemplate::$hinted might not be assigned: render path OutsideControl::render() does not always assign'
+			. ' it.',
 		'SecondSharedControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 			. ' SharedTemplate::$shared is not assigned on any render path of SecondSharedControl.',
 		'SubPagePresenter.php:7 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
@@ -146,6 +151,8 @@ final class AllTemplate extends Template
 	public int $count;
 
 	public AllControl $control;
+
+	public Nette\Security\User $user;
 
 	public string $withDefault = '';
 
@@ -448,6 +455,74 @@ final class LooseTemplate extends Template
 
 }
 PHP,
+				'OutsideControl' => <<<'PHP'
+/**
+ * @property-read OutsideTemplate $template
+ */
+final class OutsideControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/outside.latte');
+	}
+
+}
+PHP,
+				'OutsideTemplate' => <<<'PHP'
+final class OutsideTemplate extends Template
+{
+
+	public int $hinted;
+
+}
+PHP,
+				'Hinter' => <<<'PHP'
+final class Hinter
+{
+
+	public function hint(OutsideControl $control): void
+	{
+		$control->getTemplate()->hinted = 1;
+	}
+
+}
+PHP,
+				'FactoryControl' => <<<'PHP'
+final class FactoryControl extends Control
+{
+
+	private Nette\Bridges\ApplicationLatte\TemplateFactory $templateFactory;
+
+	public function __construct(Nette\Bridges\ApplicationLatte\TemplateFactory $templateFactory)
+	{
+		$this->templateFactory = $templateFactory;
+	}
+
+	public function render(): void
+	{
+		$template = $this->templateFactory->createTemplate($this, FactoryTemplate::class);
+		$template->made = 1;
+		$template->render(__DIR__ . '/factory.latte');
+	}
+
+	public function renderPlain(): void
+	{
+		$this->template->render(__DIR__ . '/factory.latte');
+	}
+
+}
+PHP,
+				'FactoryTemplate' => <<<'PHP'
+final class FactoryTemplate extends Template
+{
+
+	public int $made;
+
+	public FactoryControl $control;
+
+}
+PHP,
 				'Mailer' => <<<'PHP'
 final class Mailer
 {
@@ -466,7 +541,7 @@ PHP,
 				. "use Nette\\Bridges\\ApplicationLatte\\Template;\n\n" . $body . "\n";
 		}
 
-		foreach (['all', 'params', 'helper', 'shared', 'override', 'child', 'loose'] as $template) {
+		foreach (['all', 'params', 'helper', 'shared', 'override', 'child', 'loose', 'outside', 'factory'] as $template) {
 			$corpus[$template . '.latte'] = "ok\n";
 		}
 
