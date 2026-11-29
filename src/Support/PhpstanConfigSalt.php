@@ -12,6 +12,8 @@ use Throwable;
 use function array_key_exists;
 use function array_shift;
 use function array_slice;
+use function array_unique;
+use function array_values;
 use function count;
 use function is_array;
 use function is_dir;
@@ -19,13 +21,16 @@ use function is_file;
 use function is_int;
 use function is_string;
 use function ksort;
+use function realpath;
 use function serialize;
 use function sha1;
 use function sha1_file;
+use function sort;
 use function str_starts_with;
 use function strrpos;
 use function substr;
 use const PHP_VERSION_ID;
+use const SORT_REGULAR;
 use const SORT_STRING;
 
 // What PHPStan's own result-cache metadata (ResultCacheManager::getMeta()) holds about the configuration types depend
@@ -58,6 +63,13 @@ final class PhpstanConfigSalt
 	];
 
 	private const FILE_PARAMETERS = ['bootstrapFiles', 'stubFiles', 'scanFiles'];
+
+	// Sets of paths: a respelling of the same set (order, duplicates, a symlink) is the same configuration.
+	private const PATH_SET_PARAMETERS = [
+		['paths'],
+		['orisai', 'nette', 'latte', 'firstPartyPaths'],
+		['orisai', 'nette', 'testPaths'],
+	];
 
 	private const EXTENSION_TAGS = [
 		'phpstan.broker.dynamicMethodReturnTypeExtension',
@@ -132,6 +144,10 @@ final class PhpstanConfigSalt
 					self::without($parameters, array_slice($path, 1));
 				}
 			}
+		}
+
+		foreach (self::PATH_SET_PARAMETERS as $path) {
+			self::normalisePaths($parameters, $path);
 		}
 
 		ksort($parameters, SORT_STRING);
@@ -218,6 +234,34 @@ final class PhpstanConfigSalt
 		ksort($hashes);
 
 		return $hashes;
+	}
+
+	/**
+	 * @param array<mixed> $parameters
+	 * @param list<string> $path
+	 */
+	private static function normalisePaths(array &$parameters, array $path): void
+	{
+		$key = array_shift($path);
+		if ($key === null || !isset($parameters[$key]) || !is_array($parameters[$key])) {
+			return;
+		}
+
+		if ($path !== []) {
+			self::normalisePaths($parameters[$key], $path);
+
+			return;
+		}
+
+		$paths = [];
+		foreach ($parameters[$key] as $value) {
+			$real = is_string($value) ? realpath($value) : false;
+			$paths[] = $real === false ? $value : $real;
+		}
+
+		$paths = array_values(array_unique($paths, SORT_REGULAR));
+		sort($paths);
+		$parameters[$key] = $paths;
 	}
 
 	/**
