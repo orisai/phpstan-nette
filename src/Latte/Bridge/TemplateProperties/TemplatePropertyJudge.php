@@ -38,6 +38,7 @@ use function file;
 use function implode;
 use function in_array;
 use function ksort;
+use function min;
 use function preg_match;
 use function preg_quote;
 use function preg_replace;
@@ -458,7 +459,7 @@ final class TemplatePropertyJudge
 
 		foreach ($uses->uses() as $use) {
 			if (
-				in_array($use['kind'], ['call', 'other'], true)
+				in_array($use['kind'], ['call', 'attach', 'other'], true)
 				&& in_array($class, $this->resolved($use['classes']), true)
 			) {
 				return true;
@@ -860,8 +861,9 @@ final class TemplatePropertyJudge
 	}
 
 	// Whether the control is attached to a presenter whenever it renders: every first-party creation of it is a component
-	// factory (createComponent<Name>()) of a presenter or of a control attached itself, and no first-party file renders
-	// or hands on an object of it otherwise. Outside names the site rendering it outside a presenter; test code counts
+	// factory (createComponent<Name>()) of a presenter or of a control attached itself, or an addComponent() of one, and no
+	// first-party file renders or hands on an object of it otherwise; a render() of a variable the same body attached
+	// on an earlier line renders it attached. Outside names the site rendering it outside a presenter; test code counts
 	// only with component.adds.fromTests.
 
 	/**
@@ -926,14 +928,36 @@ final class TemplatePropertyJudge
 					}
 				}
 
+				$attachedAt = [];
 				foreach ($uses->uses() as $use) {
-					if (!in_array($lower, $this->resolved($use['classes']), true)) {
+					if ($use['kind'] !== 'attach' || !in_array($lower, $this->resolved($use['classes']), true)) {
+						continue;
+					}
+
+					$key = $use['class'] . '::' . $use['method'] . '$' . $use['variable'];
+					$attachedAt[$key] = min($attachedAt[$key] ?? $use['line'], $use['line']);
+					foreach ($this->resolved($use['receivers']) as $receiver) {
+						if ($receiver === FileUses::UNKNOWN || $receiver === FileUses::TEMPLATE) {
+							$unknown = true;
+						} else {
+							$creators[$receiver] = true;
+						}
+					}
+				}
+
+				foreach ($uses->uses() as $use) {
+					if ($use['kind'] === 'attach' || !in_array($lower, $this->resolved($use['classes']), true)) {
 						continue;
 					}
 
 					$method = $use['method'] ?? '';
 					if ($use['kind'] === 'call' && strncmp((string) $use['member'], 'render', 6) === 0) {
-						$outside[] = sprintf('%s:%d', basename($file), $use['line']);
+						$attached = $use['variable'] === null
+							? null
+							: $attachedAt[$use['class'] . '::' . $use['method'] . '$' . $use['variable']] ?? null;
+						if ($attached === null || $attached >= $use['line']) {
+							$outside[] = sprintf('%s:%d', basename($file), $use['line']);
+						}
 					} elseif (
 						$use['kind'] === 'return'
 						&& self::isComponentFactory($method)
