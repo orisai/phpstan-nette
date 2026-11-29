@@ -44,6 +44,16 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testFirstClassCallablesOfAddsBeforeTheRead(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/ReadPointFirstClassCallables.php'],
+			[
+				["Form component 'maybe' may not exist.", 29, self::SOME_PATHS],
+			],
+		);
+	}
+
 	public function testAReadInsideATryCatchingWhatAMissingComponentThrows(): void
 	{
 		$this->analyse(
