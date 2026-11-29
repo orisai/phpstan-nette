@@ -48,9 +48,9 @@ use function substr;
 // The object a handler's parameter is, as a path of literal names from `$this`: a method of the class appended only to
 // events of `$this` or of a child read by literal names (`$this['grid']->onAnchor[] = [$this, 'anchored']`), every
 // append on the same path, at a position the event passes its object at (EventSenders), the parameter never written in
-// the method. The method is private or its class final, since a subclass's registrations are not read; a method named
-// anywhere else in the class (a direct call, a callable handed elsewhere) has no path. The owner's ruling of 2026-11-28:
-// a handler receives the object it was registered on, its public visibility is incidental.
+// the method; a method named anywhere else in the class (a direct call, a callable handed elsewhere) has no path. The
+// owner's rulings of 2026-11-28 and 2026-11-29: a handler receives the object it was registered on, its public
+// visibility is incidental, also in a class that is not final (a subclass's registrations are not read).
 final class HandlerSenders
 {
 
@@ -96,11 +96,7 @@ final class HandlerSenders
 
 		$method = $native->getMethod($methodName);
 		$file = $native->getFileName();
-		if (
-			$method->getDeclaringClass()->getName() !== $native->getName()
-			|| $file === false
-			|| (!$native->isFinal() && !$method->isPrivate())
-		) {
+		if ($method->getDeclaringClass()->getName() !== $native->getName() || $file === false) {
 			return null;
 		}
 

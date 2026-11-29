@@ -65,7 +65,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   handler's form parameter and of `$button->getForm()` in a button's handler too; a handler receives the object it was
   registered on, also in the helpers it hands it to, at any position the event passes it at — `onRender`, `onAnchor`,
   a container's `onValidate`, a button's `onClick`, a first-party event fired as `$this->onSelect($this, …)`, and a
-  component's or presenter's handler parameter read as the path of the object it was appended to; what a handler adds
+  component's or presenter's handler parameter read as the path of the object it was appended to, a public handler of
+  a class that is not final included (a subclass appending it elsewhere is not read); what a handler adds
   is part of the form when the handler takes the form at another position than the first, as nette/forms 3.3 gives it
   to `function (array $values, Form $form)`, and never through a parameter given the values; `$form->values` read as
   `getValues()`; a modifier read by its argument, `setFormat()`, called on some paths only widens the value): a form built by a trait method, a helper, a static factory or a

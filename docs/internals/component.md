@@ -1039,9 +1039,10 @@ What uses the senders:
   and nothing at the others;
 - the component tree's read typing (`Component\Tree\HandlerSenders`, `ComponentReadTypeResolver`): a handler's
   parameter is read as the path of the object it was appended to (`$this`, a child read by literal names, the local a
-  `createComponent<Name>()` assigns once and returns), where every append in the class is on one path, the method is
-  private or its class final (a subclass's registrations are not read), the class names it nowhere else (no direct
-  call, no callable handed elsewhere) and the method writes the parameter nowhere. A parameter passed by reference to
+  `createComponent<Name>()` assigns once and returns), where every append in the class is on one path, the class names
+  it nowhere else (no direct call, no callable handed elsewhere) and the method writes the parameter nowhere, whatever
+  its visibility and whether or not its class is final (owner, 2026-11-29: a subclass's registrations are not read,
+  unsupported, [user guide](../README.md)). A parameter passed by reference to
   a callee taking it by reference is not seen as written.
 
 ### Known limitations
