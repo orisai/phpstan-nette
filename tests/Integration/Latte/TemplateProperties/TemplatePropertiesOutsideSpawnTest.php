@@ -493,6 +493,38 @@ final class MismatchControl extends Control
 
 }
 PHP,
+				'UserEntity' => <<<'PHP'
+final class UserEntity
+{
+
+}
+PHP,
+				'AccountPresenter' => <<<'PHP'
+/**
+ * @property-read AccountTemplate $template
+ */
+final class AccountPresenter extends Presenter
+{
+
+	public function actionDefault(): void
+	{
+	}
+
+	protected function beforeRender(): void
+	{
+		$this->template->user = new UserEntity();
+	}
+
+}
+PHP,
+				'AccountTemplate' => <<<'PHP'
+final class AccountTemplate extends Template
+{
+
+	public UserEntity $user;
+
+}
+PHP,
 				'MismatchTemplate' => <<<'PHP'
 final class MismatchTemplate extends Template
 {
@@ -537,6 +569,7 @@ final class ChatControlTest
 }
 PHP);
 
+		$corpus['templates/Account/default.latte'] = "ok\n";
 		foreach (['chat', 'fragment', 'attached', 'nested', 'standalone', 'loose-render', 'headline', 'hinted', 'mismatch'] as $template) {
 			$corpus[$template . '.latte'] = "ok\n";
 		}
