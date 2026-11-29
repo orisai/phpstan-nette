@@ -448,7 +448,7 @@ Uses:
   trait or interface, each inject member it declares itself (not one of a trait) with its status — `none` (creations
   exist, none sets it), `some` (the ones that do not, named), `unseen` — and nothing for a member assumed injected for
   another reason; `InjectInstantiationCollector` sends every first-party `new C` and `createInstance(C::class)` of a
-  concrete class with inject members, with its ancestors, except in test code of a project (`Support\TestCode` with no
+  concrete class with inject members, with its ancestors, except in test code of a project (`Tracing\Support\TestCode` with no
   option of its own: `testPaths`, the project type; ruling 2026-11-26). A `callInjects()` in test code still counts.
 
 | Identifier | When | Example message |

@@ -316,7 +316,7 @@ container it is handed.
 
 The rule asks it where the tree's only reason is `LATER` (`ChildAnswer::getPresenceIfClosed()`, a single name): nothing
 found, the presence is the one the constructor leaves, and the subclass reason stays only for a class that is not final
-in a library (`Support\PackageType`, following the ruling on uncalled public methods: in a project nothing outside
+in a library (`Tracing\Support\PackageType`, following the ruling on uncalled public methods: in a project nothing outside
 first-party code can extend the class); something found, the tip names up to three (class and method, or a function's or
 script's file) and "others". An anonymous class is not asked: it is known only where its declaration is analysed, not at
 the end of the run.
@@ -586,10 +586,10 @@ depend on the relation (`ComponentAddsValueExtension`, a digest of the packages 
 #### Test code
 
 `component.adds.fromTests` (ruling 2026-11-25) decides whether the facts of test code are reasons: `null` reads
-`Support\PackageType` — a project's tests are probes and do not count, a library's exercise its API and do — and
+`Tracing\Support\PackageType` — a project's tests are probes and do not count, a library's exercise its API and do — and
 `true`/`false` overrides. Test code is `testPaths` (shared with the DI area), or by default the `autoload-dev` `psr-4`, `psr-0`,
 `classmap` and `files` paths of the root `composer.json` (the file `COMPOSER` names, beside the install's root path),
-resolved to real directories (`Support\TestCode`). The worker of an excluded test file sends what an empty file
+resolved to real directories (`Tracing\Support\TestCode`). The worker of an excluded test file sends what an empty file
 sends (no facts, no declarations: a subclass or a trait user declared in tests is no candidate either), and the end of
 the run skips the index entry of one it did not analyse, so a run of some files is as certain as a run of all. Each
 worker's facts depend on whether its file is excluded (`ComponentAddsValueExtension`, keyed by the file): a

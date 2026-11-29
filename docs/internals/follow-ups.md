@@ -21,6 +21,14 @@ The allowed directions and the rules pinning them are in the [architecture overv
   area's options and `ConfigurationGuard` answers `isFormsEnabled()`, `isLatteDiscoveryEnabled()`, … by key. Neither
   names an area class; contributing the schema per area means splitting the `NetteConfig` type the checks and
   `TestGuard` read.
+- **The tracing core's leaks before the extraction** ([trace-extraction.md](trace-extraction.md)):
+  - replace `Nette\Utils\Finder` in `Tracing\Support\PhpstanConfigSalt::mentionedRuntimeOnlySymbols()`; then drop
+    `Finder` from `LayeringTest::testTheTracingCoreDependsOnlyOnItselfPhpstanAndPhpParser`;
+  - offer the array-locals helpers and a statement's scope access through public core calls; drop the two baselined
+    `phpat.testTheAreasUseOnlyTheTracingCoresPublicApi` entries of `tools/phpstan.common.neon`
+    (`ComponentTreeTraceHooks` → `ArrayLocals`, `StatementMentions` → `ScopeAccess`);
+  - `ProjectInstalledVersions::PACKAGE` as an argument (step 1 of the extraction);
+  - `TraceRecording::isDebugFunction()`: a contributed list of debug-function prefixes instead of the package prefix.
 
 ## Profile of 2026-11-27
 
@@ -51,7 +59,16 @@ of first-run wall):
     adds index. It reflects PHP's own functions for by-reference parameters, so the `RuntimeOnlySymbols` salt (or the
     list of functions it reflects) would do;
 - a per-process memo of traced bodies, one trace per owner, persisting below the answer (its proposals 1, 2, 3ii, 5,
-  and its open questions for the owner): not started.
+  and its open questions for the owner): measured 2026-11-29, not built ([tracing.md](tracing.md#per-process-reuse-of-traces)):
+  a root-body memo would save about 2–2.5 % of a first run, the constructor prefix about 0.3 %; both are core changes in
+  `Composer.php`. Questions for the owner:
+  1. May a provisional answer be reused in a later generation where every question it consulted is cut as it was?
+     Example: `P19Presenter`'s tree path `grid` is computed 7 times in one first run with the same answer, each time
+     with `grid`'s `onReload` handler's forms question cut; the rule keeps it only within its generation. Today 10 % of
+     the tree's body entries on the generated application.
+  2. Is a forked `Composer` after the constructor an acceptable core contract (`Composer::fork()` with the domain
+     hooks' own copy), so tree and forms traces of one class share the constructor prefix? Example: `AppForm` 253 tree
+     traces each repeating its constructor; ≈7 % of tree and forms entries.
 
 ## Forms
 
@@ -91,11 +108,22 @@ of first-run wall):
     `Kdyby\Replicator\Container` (`x05`); a form mutated two offsets deep from a parent, or through a mutation keyed
     to a base or a subclass, is open (the removed `FormPairingTest` rows);
   - the values shape's keys come in the trace's insertion order (5 fixture sites), not the old engine's;
-  - the rule side of a large builder is still superlinear: each read runs `ReadPoint::aliasOf()`/`writesOf()` (a
-    `NodeFinder` walk of the whole function per read) and `EventContextLocator::innermostEnclosingHandler()` (a walk to
-    the read per read); a memo per function node and variable would make them linear. After the record memo of
-    2026-11-28 they are the largest items of a 200-control builder (with `positionAnswers`' per-position projection and
-    `serialize()`, O(controls) per read by design: one shape per read position);
+  - the rule side of a large builder: the syntax walks per read are memoised (`SyntaxMemo`) and equal slots shared
+    (`SlotInterner`) since 2026-11-29. Left, O(controls) per read by design (one shape per read position), each about
+    1/12 of an 800-control run and 0.05 s at 200 controls (SPX at 800 controls: `FieldRecord::joinedWith` and
+    `FieldValues::resolution` 641.6 K calls each, 1.45 + 1.24 s; `BodyPositions::at` 1.22 s; `FormShape::describe`
+    0.78 s; `TracedFormShapes::createdHere` 0.36 s):
+    - `positionAnswers`' per-position projection (`held()` → `project()`): positions between two writes of the form
+      share one state, so a memo of `held()` keyed by the paths' states would project once per write; in a builder
+      where every statement adds, every position is a write and only an incremental projection (shape k = shape k−1
+      plus the slots of statement k) is linear. Not built: it needs the projection to be split per field record;
+    - `BodyPositions::at()` scans every reached statement per read: positions are nested spans, a sorted index with
+      parent links (as `ReadPoint::spanning()`) makes it O(log n);
+    - `FormShape::describe()` per read (`FormShapeType::describe(cache)`): a description kept per `FormShape` instance
+      would share it between the reads of one position;
+    - `addedBefore()` scans backwards over the statements before the read until it finds the add (O(distance)), and
+      `changedBetween()` filters the function's variable assignments (O(assignments)) per read; linear in a builder
+      whose adds precede their reads closely;
   - **L2**, a field added in one callback and read in another on the same form (`LinkAccessForm.php:146/153` of a
     consumer): `getComponents()` of a replicator yields its rows and own children since 2026-11-29
     (`ComponentModelAccessDynamicReturnTypeExtension::replicatorComponents()`, `ReplicatorGetComponentsRows*`), for a
@@ -424,7 +452,7 @@ Next, in order:
   created per run. A domain state free of run-created objects would let it.
 - A project-wide call index: whether an uncalled public method counts in a project
   ([tracing.md](tracing.md#known-limitations)), and the callers of a body for the attachment rule (above).
-- `Support\PackageType` (the root `composer.json` `type`, `orisai.nette.packageType`) is part of the `PhpFactsCache`
+- `Tracing\Support\PackageType` (the root `composer.json` `type`, `orisai.nette.packageType`) is part of the `PhpFactsCache`
   envelope only: changing the root `type` re-analyses no file on a warm run (verified on a consumer project). That is
   correct while the package type affects no finding, but once the call index uses it the package type must reach the
   PHPStan result cache key too (cold equals warm), with an invalidation test.
@@ -517,6 +545,15 @@ Next, in order:
 - A feature consuming the dead-code detector's verdicts (a template rendered only by dead PHP is orphaned) yields
   little for presenters and controls: the detector's `NetteUsageProvider` marks their convention methods as used by
   name, by design.
+
+- **Typed template properties** ([latte.md](latte.md#template-properties)):
+  - per-action presenter template classes (`formatTemplateClass()` with the action): judge each action's contexts
+    against its own class instead of leaving the presenter's template classes to PHPStan;
+  - `$presenter` on a control's template: a control rendered through `{control}` is attached; decide whether a render
+    path of a control may count as attached (owner question);
+  - a template class configured as the factory's `templateClass` without a container loader (scan of `.neon` files);
+  - map a non-own render context to the class it renders (the trace knows the creation site), so a renderer rendering
+    templates of several classes does not leave them all to PHPStan when one fails.
 
 ## Upstream
 

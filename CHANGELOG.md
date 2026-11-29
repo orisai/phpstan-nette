@@ -238,6 +238,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   grid's `onReload[]` in its factory) is a maybe in the signal, and runs where the object fires the event when the
   trace sees both, with the fired arguments; event handlers a DI container setup appends
   (`'$onStartup[]' = [@handler, method]`, also in a generated factory) run where the created object fires the event
+- Latte: typed template class properties are judged by the render paths of their renderers (with
+  `checkUninitializedProperties: true`): a property every render assigns is initialised for PHPStan, and one a render
+  of its renderer does not assign is reported at the presenter or control as
+  `orisai.nette.latte.templatePropertyUninitialized` / `orisai.nette.latte.templatePropertyPossiblyUninitialized`
+  instead of PHPStan's `property.uninitialized`
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services telling the tracer which template a library call
   renders, with a missing located file reported
 - Latte: debugging functions `dumpLatteIncluders()`, `dumpLatteVarOrigin()`, `dumpLatteCustoms()`,
@@ -380,14 +385,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   template, replacing the collector of always-terminating render methods; an abstract presenter no action names runs
   the path of an action nothing names as a concrete one does, and a path that redirects takes no part in the
   class-wide join of what the renderer registers; the discovery candidates are what each traced path sends (the
-  `setFile()` site whose file a render renders), replacing the per-view winner of the latest proven write
+  `setFile()` site whose file a render renders), replacing the per-view winner of the latest proven write; render
+  contexts record whether they render the renderer's own template (`RenderContextFact::isOwn()`, which the template
+  properties are judged by; `PhpFactsCache::FORMAT_VERSION` 70)
 - Components: the component tree is traced on the tracing core: the component model's operations and lazy read
   (`NetteTracing\ComponentTree`) answer a child path's classes, presence, open reasons and read files per class
   (`Component\Tree\ComponentChildren`), which `Component\Tree\ComponentReadTypeResolver` types reads from, with
   `Component\Type\ComponentTypeNarrowing` for an area's own carriers, `Component\Type\DynamicChildRead` for a read by a
   computed name (also asked by the Forms return type extension, whose union of the known children is gone) and `ComponentTreeValueExtension` for
   invalidation, narrowing the Forms answer, which stays the fallback; the token digest of a source moved
-  to `Support\SourceTokenDigest`; the core keeps the fields of objects a domain names
+  to `Tracing\Support\SourceTokenDigest`; the core keeps the fields of objects a domain names
   (`TraceHooks::holdsFields()`) and runs the calls a model makes per path, with arguments and a result that becomes
   the call's value (`callsBack()`); the vendor facts of nette/component-model moved to `Component\Model`; nette/forms is
   a tested model of the tree (`Component\Model\FormFactories`, pinned on the installed sources and the real forms): a
@@ -396,7 +403,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   of a class overriding one the package calls on itself, so a form factory no longer spends the vendor budget on
   nette/forms' bodies; `TraceHooks::models()` is handed the class of the object the method runs on
 - Components: the appends of handlers to events of other objects are read ahead per project file and kept per content
-  hash (`Component\Tracing\Events`, a `Support\FirstPartyFileReader` and the second `NetteTracing\EventHandlerSource`);
+  hash (`Component\Tracing\Events`, a `Tracing\Support\FirstPartyFileReader` and the second `NetteTracing\EventHandlerSource`);
   a handler of an event source runs with what the variables of its appending frame hold (`TraceHooks::eventHandlers()`);
   every `EventHandlerSource` answers a value of what it may answer (`handlersValue()`), which the facts of a class
   firing the event depend on through `NetteTracing\EventHandlerValues`, so an append appearing, going away or reaching
@@ -419,7 +426,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   moved to `Component\Shape`; a tree answer reads the files of the class's ancestors and traits and those declaring a
   property or method whose declared type names a container on the path; the adds of
   first-party code are read ahead per project file and kept in one cache entry, each file's under its content hash
-  (`Component\Adds`, a `Support\FirstPartyFileReader`, which the pass now tells when every file was read,
+  (`Component\Adds`, a `Tracing\Support\FirstPartyFileReader`, which the pass now tells when every file was read,
   `finish()`), a judgement resolves them only as it reaches them and reflects only the first-party classes whose
   declarations may make them a subclass, a trait user or a holder of the factory it asks for (`DeclaredHierarchy`),
   and it is a value of `ComponentAddValues`; a value's origin follows the hops of one expression to its end and six
@@ -449,10 +456,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a class renders is read off one pass over its file's methods instead of three; the build reads every first-party file
   once ahead of its walks, finding there the facts of what renders nothing and Forms' registration facts, so a fold of
   the registration index during the build no longer parses every file again; validating the kept facts and the kept
-  classes of event appends hashes each file once per run (`Support\FileHashes`)
+  classes of event appends hashes each file once per run (`Tracing\Support\FileHashes`)
 - A warm run no longer tokenises unchanged files: what a file's tokens say (the layout-free token digest the forms and
   component tree values compare, the class-likes it declares for the Latte discovery build, the names it mentions) is
-  kept in `%tmpDir%/orisai-nette/token-facts` under the file's content hash (`Support\TokenFactsStore`)
+  kept in `%tmpDir%/orisai-nette/token-facts` under the file's content hash (`Tracing\Support\TokenFactsStore`)
 - Tracing: `Composer::record(?TraceRecorder)` attaches a recorder told of entered bodies, recursion cuts and the paths
   entering and leaving arms and loops, called only behind `if ($this->recorder !== null)`; only a dump attaches one;
   `dumpTrace()` is an analysis-only function (`Composer::ANALYSIS_ONLY_FUNCTIONS`), so a dump changes no other answer
@@ -463,7 +470,24 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   carrying the process id, so two processes writing one entry at once no longer leave a `.tmp` file and, for a moment,
   no entry
 - Forms: a builder reading the form many times (`addConditionOn($form['x'], …)` per control) resolves each distinct
-  control record once per body (200 controls: 15.5 s → 4.5 s)
+  control record once per body (200 controls: 15.5 s → 4.5 s); a builder of many controls reading each other is
+  analysed in time and store size linear in its controls where both were quadratic (800 such controls: a first run
+  about 9 s instead of 15 s at low load, 1.4 GB instead of 2.1 GB, its stored body answer 14 MB instead of 652 MB, at
+  200 controls 1.3 MB instead of 41 MB, and a cold run with the stores kept 1.9 s instead of 6 s): `ReadPoint` and
+  `EventContextLocator` walk the syntax of a function, statement list and statement once and keep what they found on
+  the parsed nodes (`Forms\Inference\SyntaxMemo`, an attribute of the list's first node, so it lives and goes with the
+  file's AST; a list is recognised by its first and last node and its length): the writes of every variable, the
+  removals, the variable assignments and returns, the statements' positions (a binary search finds the statement
+  spanning a read where the list is in position order, a scan where an extension inserted statements out of order),
+  the closures of a statement and the calls they are handed to, the closures of a file with the assignments and the
+  rule calls taking them, where every read walked the whole function and the whole file (`VisibleAdds::innermostClosure()`
+  the same; `ReadPointCostTest` counts the visited nodes, `SyntaxMemo::visited()`: at most 70 per control and linear
+  between 100 and 200 controls); the shapes of a body answer's read positions keep equal slots as one instance
+  (`Forms\Shape\SlotInterner`, applied where `TracedFormShapes::eachPositionAnswer()` keeps a new shape), so
+  `serialize()` writes each slot once and the unserialised answer shares them again, where the k-th read position held
+  the k slots added before it (`SlotInternerTest`; no format version changes); a first-class callable of an add call
+  before a component read (`$form->addText(...)`) is no add, where `ReadPoint` failed php-parser's assertion with
+  `zend.assertions=1`
 - Forms: the answer to a question asked again while it is open, and an answer computed while an outer question was
   open, are kept only until the outermost question is answered and never reach a reader,
   so a first run with empty stores reports what a cold and a warm run report; questions asking each other are cut for
@@ -493,7 +517,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`SourceTreeDigest` takes a file as a root); the forms shape store is kept under the identity of the scope typer its
   answers are typed by (`ScopeValueTyper::codeVersion()` and the PHPStan configuration salt), the
   `callInjects()` index under the code version of `Dic/Inject` and the parser's PHP version, the token facts under a
-  digest of `Support`, and the template facts and the Latte-forms sites under the harvested engine
+  digest of `Tracing\Support`, and the template facts and the Latte-forms sites under the harvested engine
   (`LatteVersionAdapter::factsSalt()`)
 - Tests: a result cache restore PHPStan reports with its duration (past 5 s, on a loaded machine) is read as a restore,
   which made the invalidation scenarios flaky under load
+- Tracing: the tracing core's neutral support (file hashes, token digests and facts, the configuration salt,
+  installed versions, package type, test paths, the bootstrap files loader, PHPStan's runtime stubs, the runtime class
+  guard, the first-party reader contract) moved from `OriPhpstan\Nette\Support` to `OriPhpstan\Nette\Tracing\Support`;
+  the core's public API is pinned by an architecture rule (`TracingApiTest`), its internals are `@internal`; stores of
+  every area are rebuilt once
