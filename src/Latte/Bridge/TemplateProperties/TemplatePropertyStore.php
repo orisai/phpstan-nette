@@ -18,7 +18,7 @@ use function unserialize;
 // The answers of the build (TemplatePropertyJudge) beside the discovery store, under the key of everything they were
 // computed from: the build writes them once in the coordinator, every process reads them.
 /**
- * @phpstan-type Finding array{template: string, property: string, certain: bool, path: string, others: int, tip: string|null}
+ * @phpstan-type Finding array{kind: TemplatePropertyStore::KIND_*, template: string, property: string, certain: bool, path: string, others: int, tip: string|null}
  * @phpstan-type Answers array{classes: array<string, array<string, TemplatePropertyStore::*>>, findings: array<string, list<Finding>>}
  */
 final class TemplatePropertyStore
@@ -27,6 +27,10 @@ final class TemplatePropertyStore
 	public const INITIALISED = 'initialised';
 
 	public const REPORTED = 'reported';
+
+	public const KIND_UNINITIALIZED = 'uninitialized';
+
+	public const KIND_TYPE_ERROR = 'typeError';
 
 	private const FILE_NAME = 'template-properties.ser';
 

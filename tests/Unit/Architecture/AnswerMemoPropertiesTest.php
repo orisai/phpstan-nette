@@ -153,6 +153,15 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				['inProcessCache', 'probedThisRun'],
 				'facts envelopes, not kept with a question cut beneath them (PhpFactsCache)',
 			),
+			'Latte/Bridge/TemplateProperties/FileUses.php' => array_fill_keys(
+				['named', 'typeNames', 'creations', 'returnTypes', 'uses', 'imports', 'properties', 'methodReturns', 'writeTargets'],
+				self::INPUT_ONLY,
+			),
+			'Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php' => [
+				'files' => self::INPUT_ONLY,
+				'fileUses' => self::INPUT_ONLY,
+				'attachments' => 'the build\'s attachment verdicts over its files, dropped when the build ends',
+			],
 			'Latte/Bridge/Tracing/AssignedValueTyper.php' => array_fill_keys(
 				['resolving', 'provisional', 'locals', 'declared'],
 				self::PER_TRACE,

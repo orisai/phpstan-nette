@@ -14,7 +14,11 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Trace\Support\OpenQuestions;
+use OriPhpstan\Trace\Support\ProjectInstalledVersions;
+use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\Support\TokenFactsStore;
+use PHPStan\Parser\Parser;
+use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
@@ -22,7 +26,10 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\VerbosityLevel;
 use function array_keys;
+use function array_shift;
 use function array_slice;
 use function basename;
 use function class_exists;
@@ -38,11 +45,14 @@ use function serialize;
 use function sha1;
 use function sort;
 use function sprintf;
+use function strncmp;
+use function strpos;
 use function strrpos;
 use function strtolower;
 use function substr;
 use function ucfirst;
 use function usort;
+use function version_compare;
 use const SORT_STRING;
 
 // Which typed properties of a first-party template class are assigned on every way it is rendered (design rulings,
@@ -57,7 +67,10 @@ use const SORT_STRING;
 final class TemplatePropertyJudge
 {
 
-	public const FORMAT_VERSION = 1;
+	public const FORMAT_VERSION = 2;
+
+	// nette/application assigns the factory's variables without catching a TypeError before this version.
+	private const SKIPPING_MISMATCH_SINCE = '3.2.7';
 
 	private const ASSIGNED = 'assigned';
 
@@ -67,8 +80,11 @@ final class TemplatePropertyJudge
 
 	private const UNKNOWN = 'unknown';
 
-	// The names a write onto a template object from outside the render paths spells besides the property.
-	private const TEMPLATE_NAMES = ['template', 'gettemplate', 'oncreate'];
+	private const MISMATCH = 'mismatch';
+
+	private const ATTACHED = 'attached';
+
+	private const OUTSIDE = 'outside';
 
 	private TemplatePropertyStore $store;
 
@@ -82,6 +98,21 @@ final class TemplatePropertyJudge
 
 	private TokenFactsStore $tokenFacts;
 
+	private Parser $parser;
+
+	private TestCode $testCode;
+
+	private ?string $applicationVersion;
+
+	/** @var list<string> */
+	private array $files = [];
+
+	/** @var array<string, FileUses> */
+	private array $fileUses = [];
+
+	/** @var array<string, array{self::ATTACHED|self::OUTSIDE|self::UNKNOWN, string|null, list<string>}> */
+	private array $attachments = [];
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 */
@@ -91,7 +122,10 @@ final class TemplatePropertyJudge
 		TemplateFactoryDefaultResolver $templateFactoryDefault,
 		OpenQuestions $questions,
 		array $firstPartyPaths,
-		TokenFactsStore $tokenFacts
+		TokenFactsStore $tokenFacts,
+		Parser $parser,
+		TestCode $testCode,
+		ProjectInstalledVersions $installedVersions
 	)
 	{
 		$this->store = $store;
@@ -100,6 +134,9 @@ final class TemplatePropertyJudge
 		$this->questions = $questions;
 		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
 		$this->tokenFacts = $tokenFacts;
+		$this->parser = $parser;
+		$this->testCode = $testCode;
+		$this->applicationVersion = $installedVersions->getVersion('nette/application');
 	}
 
 	/**
@@ -121,7 +158,7 @@ final class TemplatePropertyJudge
 
 		$digests = [];
 		foreach ($files as $file) {
-			$digests[$file] = $this->tokenFacts->digestOf($file);
+			$digests[$file] = [$this->tokenFacts->digestOf($file), $this->testCode->isExcluded($file)];
 		}
 
 		$key = sha1(serialize([
@@ -131,13 +168,21 @@ final class TemplatePropertyJudge
 			$digests,
 			$this->templateFactoryDefault->resolve(),
 			$this->templateFactoryDefault->resolveWiring(),
+			$this->applicationVersion,
 		]));
 		if ($this->store->key() === $key) {
 			return;
 		}
 
 		$this->questions->computing('template properties');
-		$this->store->replace($key, $this->answers($renderers, $files));
+		$this->files = $files;
+		try {
+			$this->store->replace($key, $this->answers($renderers, $files));
+		} finally {
+			$this->files = [];
+			$this->fileUses = [];
+			$this->attachments = [];
+		}
 	}
 
 	/**
@@ -340,7 +385,9 @@ final class TemplatePropertyJudge
 	}
 
 	// The files that may name the template class: its own and its subclasses', and the files the traces of its
-	// renderers read. Null when another first-party file names it - it may create or render the template elsewhere.
+	// renderers read. Null when another first-party file may create the template, render it or hand it on; a file only
+	// reading or writing its properties is no reason (a write is namedOutside()'s), and neither is test code unless it
+	// counts (component.adds.fromTests).
 
 	/**
 	 * @param array<string, array{PhpRenderFacts, bool}> $renderers
@@ -362,21 +409,121 @@ final class TemplatePropertyJudge
 				continue;
 			}
 
-			foreach ($this->tokenFacts->declarationsIn($file) as [$declared]) {
-				if (
-					$this->reflectionProvider->hasClass($declared)
-					&& $this->reflectionProvider->getClass($declared)->is($templateClass)
-				) {
-					$allowed[$file] = true;
-				}
+			if ($this->declaresSubclass($file, $templateClass)) {
+				$allowed[$file] = true;
+
+				continue;
 			}
 
-			if (!isset($allowed[$file])) {
+			if (!$this->testCode->isExcluded($file) && $this->mayCreateOrHandOn($this->usesOf($file), $templateClass)) {
 				return null;
 			}
 		}
 
 		return $allowed;
+	}
+
+	private function declaresSubclass(string $file, string $class): bool
+	{
+		foreach ($this->tokenFacts->declarationsIn($file) as [$declared]) {
+			if (
+				$this->reflectionProvider->hasClass($declared)
+				&& $this->reflectionProvider->getClass($declared)->is($class)
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function mayCreateOrHandOn(FileUses $uses, string $class): bool
+	{
+		$class = strtolower($class);
+		if (!$uses->names($class)) {
+			return true;
+		}
+
+		foreach ($uses->creations() as $creation) {
+			if ($creation['class'] === $class) {
+				return true;
+			}
+		}
+
+		foreach ($uses->returnTypes() as $returned) {
+			if ($returned['class'] === $class && !$returned['private']) {
+				return true;
+			}
+		}
+
+		foreach ($uses->uses() as $use) {
+			if (
+				in_array($use['kind'], ['call', 'other'], true)
+				&& in_array($class, $this->resolved($use['classes']), true)
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// The classes a use's value may be, a method's result ("class::method") resolved by its declared return type.
+
+	/**
+	 * @param list<string> $classes
+	 * @return list<string>
+	 */
+	private function resolved(array $classes): array
+	{
+		$resolved = [];
+		foreach ($classes as $class) {
+			$separator = strpos($class, '::');
+			if ($separator === false) {
+				$resolved[] = $class;
+
+				continue;
+			}
+
+			$owner = substr($class, 0, $separator);
+			$method = substr($class, $separator + 2);
+			if (
+				!$this->reflectionProvider->hasClass($owner)
+				|| !$this->reflectionProvider->getClass($owner)->hasNativeMethod($method)
+			) {
+				$resolved[] = FileUses::UNKNOWN;
+
+				continue;
+			}
+
+			$names = [];
+			foreach ($this->reflectionProvider->getClass($owner)->getNativeMethod($method)->getVariants() as $variant) {
+				foreach ($variant->getReturnType()->getObjectClassNames() as $returned) {
+					$names[] = strtolower($returned);
+				}
+			}
+
+			foreach ($names === [] ? [FileUses::UNKNOWN] : $names as $returned) {
+				$resolved[] = $returned;
+			}
+		}
+
+		return $resolved;
+	}
+
+	private function usesOf(string $file): FileUses
+	{
+		if (!isset($this->fileUses[$file])) {
+			try {
+				$ast = $this->parser->parseFile($file);
+			} catch (ParserErrorsException $e) {
+				$ast = [];
+			}
+
+			$this->fileUses[$file] = FileUses::of($ast);
+		}
+
+		return $this->fileUses[$file];
 	}
 
 	// The properties PHPStan reports as uninitialized unless something assigns them: natively typed, without a default,
@@ -427,7 +574,7 @@ final class TemplatePropertyJudge
 	}
 
 	// Null leaves the property to PHPStan, an empty list says it is initialised, otherwise the finding at each renderer
-	// whose own renders do not all assign it.
+	// whose own renders do not all assign it, or whose template factory cannot assign it.
 
 	/**
 	 * @param array<string, array{PhpRenderFacts, bool}> $renderers
@@ -449,6 +596,7 @@ final class TemplatePropertyJudge
 			$failing = [];
 			$touched = false;
 			$tip = null;
+			$mismatch = null;
 			foreach ($facts->getRenderContexts() as $context) {
 				if ($context->isEngine() || ($context->isOwn() && !$own)) {
 					continue;
@@ -459,6 +607,12 @@ final class TemplatePropertyJudge
 					$touched = true;
 
 					continue;
+				}
+
+				if ($state === self::MISMATCH) {
+					$mismatch = $reason;
+
+					break;
 				}
 
 				if ($state === self::UNKNOWN || !$context->isOwn()) {
@@ -473,6 +627,20 @@ final class TemplatePropertyJudge
 				$failing[] = $context->getLabel();
 			}
 
+			if ($mismatch !== null) {
+				$findings[$renderer] = [
+					'kind' => TemplatePropertyStore::KIND_TYPE_ERROR,
+					'template' => $templateClass,
+					'property' => $property,
+					'certain' => true,
+					'path' => '',
+					'others' => 0,
+					'tip' => $mismatch,
+				];
+
+				continue;
+			}
+
 			if ($failing === []) {
 				continue;
 			}
@@ -480,18 +648,19 @@ final class TemplatePropertyJudge
 			sort($failing, SORT_STRING);
 			$certain = !$touched;
 			if ($certain) {
-				$outside ??= $this->namedOutside($templateClass, $property, $allowed, $files);
+				$outside ??= $this->writtenOutside($templateClass, $property, $allowed, $files) ?? false;
 				if ($outside !== false) {
 					$certain = false;
 					$tip = sprintf(
-						'%s, outside the render paths, names $%s and a template.',
-						basename($outside),
+						'%s, outside the render paths, may write $%s on a template.',
+						$outside,
 						$property,
 					);
 				}
 			}
 
 			$findings[$renderer] = [
+				'kind' => TemplatePropertyStore::KIND_UNINITIALIZED,
 				'template' => $templateClass,
 				'property' => $property,
 				'certain' => $certain,
@@ -515,20 +684,28 @@ final class TemplatePropertyJudge
 		RenderContextFact $context
 	): array
 	{
+		$factory = $context->isOwn() || self::createsOthersThroughTheFactory($facts)
+			? $this->factoryAssigns($templateClass, $property, $renderer, $facts)
+			: null;
+		if ($factory !== null && $factory[0] === self::MISMATCH) {
+			if ($this->assignsUnconditionally()) {
+				return $factory;
+			}
+
+			$factory = null;
+		}
+
 		$assignment = $context->getVariables()[$property] ?? null;
 		if ($assignment !== null && $assignment['always']) {
 			return [self::ASSIGNED, null];
 		}
 
-		if ($context->isOwn() || self::createsOthersThroughTheFactory($facts)) {
-			$factory = $this->factoryAssigns($templateClass, $property, $renderer, $facts);
-			if ($factory !== null) {
-				return [$factory, null];
-			}
+		if ($factory !== null && $factory[0] !== self::MAYBE) {
+			return $factory;
 		}
 
 		if ($assignment !== null) {
-			return [self::MAYBE, $assignment['reason'] === null ? null : sprintf(
+			return [self::MAYBE, $assignment['reason'] === null ? $factory[1] ?? null : sprintf(
 				'It is assigned %s.',
 				$assignment['reason'],
 			)];
@@ -543,7 +720,13 @@ final class TemplatePropertyJudge
 			}
 		}
 
-		return [self::MISSING, null];
+		return $factory ?? [self::MISSING, null];
+	}
+
+	private function assignsUnconditionally(): bool
+	{
+		return $this->applicationVersion !== null
+			&& version_compare($this->applicationVersion, self::SKIPPING_MISMATCH_SINCE, '<');
 	}
 
 	// The templates a renderer creates besides its own come from the template factory, unless one comes from a static
@@ -559,19 +742,21 @@ final class TemplatePropertyJudge
 		return true;
 	}
 
-	// What the template factory writes into a template it creates for the renderer (TemplateFactory::createTemplate(),
-	// the same on every supported nette/application line), and Presenter::sendTemplate()'s #[TemplateVariable]
-	// properties: assigned, unknown where it depends on what the analysis cannot see, null where it writes nothing.
+	// What the template factory writes into a template it creates for the renderer (TemplateFactory::createTemplate():
+	// each non-null value of a declared property; before nette/application 3.2.7 a value the property's type rejects
+	// throws a TypeError, since then it is skipped), and Presenter::sendTemplate()'s #[TemplateVariable] properties:
+	// assigned, a mismatch naming the value, maybe with the reason, unknown where it depends on what the analysis cannot
+	// see, null where it writes nothing.
 
 	/**
-	 * @return self::ASSIGNED|self::UNKNOWN|null
+	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MAYBE|self::MISMATCH, string|null}|null
 	 */
 	private function factoryAssigns(
 		string $templateClass,
 		string $property,
 		string $renderer,
 		PhpRenderFacts $facts
-	): ?string
+	): ?array
 	{
 		$rendererReflection = $this->reflectionProvider->getClass($renderer);
 		$presenter = $rendererReflection->is(UiPresenter::class);
@@ -583,7 +768,7 @@ final class TemplatePropertyJudge
 				TemplateVariable::class,
 			) !== []
 		) {
-			return self::ASSIGNED;
+			return [self::ASSIGNED, null];
 		}
 
 		$control = $facts->getCreateTemplateControl();
@@ -594,21 +779,45 @@ final class TemplatePropertyJudge
 		$type = $this->reflectionProvider->getClass($templateClass)->getNativeProperty($property)->getNativeType();
 		switch ($property) {
 			case 'flashes':
-				return self::fits($type, new ArrayType(new MixedType(), new MixedType()));
+				return self::fits($type, new ArrayType(new MixedType(), new MixedType()), $templateClass, $property);
 			case 'control':
-				return $control === PhpRenderFacts::CONTROL_SELF ? self::fits($type, new ObjectType($renderer)) : null;
+				return $control === PhpRenderFacts::CONTROL_SELF
+					? self::fits($type, new ObjectType($renderer), $templateClass, $property)
+					: null;
 			case 'presenter':
 				if ($control !== PhpRenderFacts::CONTROL_SELF) {
 					return null;
 				}
 
-				return $presenter ? self::fits($type, new ObjectType($renderer)) : self::UNKNOWN;
+				if ($presenter) {
+					return self::fits($type, new ObjectType($renderer), $templateClass, $property);
+				}
+
+				[$attachment, $site, $roots] = $this->attachment($renderer);
+				if ($attachment === self::OUTSIDE) {
+					return [self::MAYBE, sprintf(
+						'%s renders %s outside a presenter, where the template factory assigns no $presenter.',
+						$site,
+						$renderer,
+					)];
+				}
+
+				if ($attachment === self::UNKNOWN) {
+					return [self::UNKNOWN, null];
+				}
+
+				$value = [];
+				foreach ($roots as $root) {
+					$value[] = new ObjectType($root);
+				}
+
+				return self::fits($type, TypeCombinator::union(...$value), $templateClass, $property);
 			case 'user':
 			case 'baseUrl':
 			case 'basePath':
 				$wiring = $this->templateFactoryDefault->resolveWiring();
 				if ($wiring === null) {
-					return self::UNKNOWN;
+					return [self::UNKNOWN, null];
 				}
 
 				$wired = $wiring[$property === 'user' ? TemplateFactoryDefaultResolver::KEY_USER : TemplateFactoryDefaultResolver::KEY_HTTP_REQUEST] ?? null;
@@ -616,58 +825,246 @@ final class TemplatePropertyJudge
 					return null;
 				}
 
-				return self::fits($type, $property === 'user' ? new ObjectType($wired) : new StringType());
+				return self::fits(
+					$type,
+					$property === 'user' ? new ObjectType($wired) : new StringType(),
+					$templateClass,
+					$property,
+				);
 			default:
 				return null;
 		}
 	}
 
 	/**
-	 * @return self::ASSIGNED|null
+	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MISMATCH, string|null}
 	 */
-	private static function fits(Type $type, Type $value): ?string
+	private static function fits(Type $type, Type $value, string $templateClass, string $property): array
 	{
-		return $type->isSuperTypeOf($value)->yes() ? self::ASSIGNED : null;
-	}
-
-	// The first file outside the render paths that may write the property onto a template object, false for none: it
-	// names the property and a template.
-
-	/**
-	 * @param array<string, true> $allowed
-	 * @param list<string> $files
-	 * @return string|false
-	 */
-	private function namedOutside(string $templateClass, string $property, array $allowed, array $files)
-	{
-		$names = self::TEMPLATE_NAMES;
-		foreach ($this->reflectionProvider->getClass($templateClass)->getAncestors() as $ancestor) {
-			$names[] = self::shortName($ancestor->getName());
+		$accepts = $type->isSuperTypeOf($value);
+		if ($accepts->yes()) {
+			return [self::ASSIGNED, null];
 		}
 
-		$property = strtolower($property);
+		if ($accepts->maybe()) {
+			return [self::UNKNOWN, null];
+		}
+
+		return [self::MISMATCH, sprintf(
+			'The template factory assigns %s to %s::$%s of type %s.',
+			$value->describe(VerbosityLevel::typeOnly()),
+			$templateClass,
+			$property,
+			$type->describe(VerbosityLevel::typeOnly()),
+		)];
+	}
+
+	// Whether the control is attached to a presenter whenever it renders: every first-party creation of it is a component
+	// factory (createComponent<Name>()) of a presenter or of a control attached itself, and no first-party file renders
+	// or hands on an object of it otherwise. Outside names the site rendering it outside a presenter; test code counts
+	// only with component.adds.fromTests.
+
+	/**
+	 * @return array{self::ATTACHED|self::OUTSIDE|self::UNKNOWN, string|null, list<string>}
+	 */
+	private function attachment(string $control): array
+	{
+		if (isset($this->attachments[$control])) {
+			return $this->attachments[$control];
+		}
+
+		$this->attachments[$control] = [self::UNKNOWN, null, []];
+		$lower = strtolower($control);
+		$creators = [];
+		$unknown = false;
 		$outside = [];
-		foreach ($files as $file) {
-			if (isset($allowed[$file]) || !$this->tokenFacts->mentions($file, $property)) {
+		$queue = [self::shortName($control)];
+		$seen = [];
+		while ($queue !== []) {
+			$name = array_shift($queue);
+			if (isset($seen[$name])) {
 				continue;
 			}
 
-			foreach ($names as $name) {
-				if ($this->tokenFacts->mentions($file, $name)) {
-					$outside[] = $file;
+			$seen[$name] = true;
+			foreach ($this->filesMentioning($name) as $file) {
+				if (
+					$this->testCode->isExcluded($file)
+					|| $this->declaresSubclass($file, $control)
+					&& $name === self::shortName($control)
+				) {
+					continue;
+				}
 
-					break;
+				$uses = $this->usesOf($file);
+				$factories = [];
+				foreach ($uses->returnTypes() as $returned) {
+					if ($returned['class'] !== $lower || self::isComponentFactory($returned['method'])) {
+						continue;
+					}
+
+					if ($returned['inClass'] === null) {
+						$unknown = true;
+
+						continue;
+					}
+
+					$factories[strtolower($returned['inClass']) . '::' . strtolower($returned['method'])] = true;
+					$queue[] = self::shortName($returned['inClass']);
+				}
+
+				foreach ($uses->creations() as $creation) {
+					if (
+						$creation['class'] === $lower
+						&& $creation['kind'] !== 'new'
+						&& !self::isComponentFactory($creation['method'] ?? '')
+						&& !isset($factories[strtolower((string) $creation['inClass']) . '::' . strtolower(
+							(string) $creation['method'],
+						)])
+					) {
+						$unknown = true;
+					}
+				}
+
+				foreach ($uses->uses() as $use) {
+					if (!in_array($lower, $this->resolved($use['classes']), true)) {
+						continue;
+					}
+
+					$method = $use['method'] ?? '';
+					if ($use['kind'] === 'call' && strncmp((string) $use['member'], 'render', 6) === 0) {
+						$outside[] = sprintf('%s:%d', basename($file), $use['line']);
+					} elseif (
+						$use['kind'] === 'return'
+						&& self::isComponentFactory($method)
+						&& $use['class'] !== null
+					) {
+						$creators[$use['class']] = true;
+					} elseif (
+						$use['kind'] === 'other'
+						|| $use['kind'] === 'return'
+						&& !isset($factories[strtolower((string) $use['class']) . '::' . strtolower($method)])
+					) {
+						$unknown = true;
+					}
 				}
 			}
 		}
 
-		if ($outside === []) {
-			return false;
+		if ($outside !== []) {
+			sort($outside, SORT_STRING);
+
+			return $this->attachments[$control] = [self::OUTSIDE, $outside[0], []];
 		}
 
-		usort($outside, static fn (string $a, string $b): int => $a <=> $b);
+		if ($unknown || $creators === []) {
+			return $this->attachments[$control] = [self::UNKNOWN, null, []];
+		}
 
-		return $outside[0];
+		ksort($creators, SORT_STRING);
+		$roots = [];
+		foreach (array_keys($creators) as $creator) {
+			if (!$this->reflectionProvider->hasClass($creator)) {
+				return $this->attachments[$control] = [self::UNKNOWN, null, []];
+			}
+
+			$reflection = $this->reflectionProvider->getClass($creator);
+			if ($reflection->is(UiPresenter::class)) {
+				$roots[] = $reflection->getName();
+
+				continue;
+			}
+
+			if (!$reflection->is(UiControl::class)) {
+				return $this->attachments[$control] = [self::UNKNOWN, null, []];
+			}
+
+			[$state, $site, $parentRoots] = $this->attachment($reflection->getName());
+			if ($state !== self::ATTACHED) {
+				return $this->attachments[$control] = [$state, $site, []];
+			}
+
+			foreach ($parentRoots as $root) {
+				$roots[] = $root;
+			}
+		}
+
+		return $this->attachments[$control] = [self::ATTACHED, null, $roots];
+	}
+
+	private static function isComponentFactory(string $method): bool
+	{
+		return strncmp(strtolower($method), 'createcomponent', 15) === 0;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function filesMentioning(string $lowercaseName): array
+	{
+		$mentioning = [];
+		foreach ($this->files as $file) {
+			if ($this->tokenFacts->mentions($file, $lowercaseName)) {
+				$mentioning[] = $file;
+			}
+		}
+
+		return $mentioning;
+	}
+
+	// The first site outside the render paths that may write the property onto an object of the template class: a
+	// write of `->property` on a value declared as the class or one of its supertypes, a template the trace knows the
+	// call of, or a value of unknown class in a file naming such a type or an onCreate handler.
+
+	/**
+	 * @param array<string, true> $allowed
+	 * @param list<string> $files
+	 */
+	private function writtenOutside(string $templateClass, string $property, array $allowed, array $files): ?string
+	{
+		$types = [FileUses::TEMPLATE => true];
+		foreach ($this->reflectionProvider->getClass($templateClass)->getAncestors() as $ancestor) {
+			$types[strtolower($ancestor->getName())] = true;
+		}
+
+		$sites = [];
+		foreach ($files as $file) {
+			if (
+				isset($allowed[$file])
+				|| $this->testCode->isExcluded($file)
+				|| !$this->tokenFacts->mentions($file, strtolower($property))
+			) {
+				continue;
+			}
+
+			$uses = $this->usesOf($file);
+			$named = $this->tokenFacts->mentions($file, 'oncreate');
+			foreach (array_keys($types) as $type) {
+				$named = $named || $uses->namesInType($type);
+			}
+
+			foreach ($uses->uses() as $use) {
+				if ($use['kind'] !== 'write' || $use['member'] !== $property) {
+					continue;
+				}
+
+				foreach ($this->resolved($use['classes']) as $class) {
+					if (isset($types[$class]) || $class === FileUses::UNKNOWN && $named) {
+						$sites[] = [$file, $use['line']];
+
+						break;
+					}
+				}
+			}
+		}
+
+		if ($sites === []) {
+			return null;
+		}
+
+		usort($sites, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+
+		return sprintf('%s:%d', basename($sites[0][0]), $sites[0][1]);
 	}
 
 	private static function shortName(string $class): string

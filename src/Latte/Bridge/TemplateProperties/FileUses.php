@@ -1,0 +1,568 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
+
+use PhpParser\Comment\Doc;
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Stmt;
+use function array_keys;
+use function in_array;
+use function is_array;
+use function is_string;
+use function ltrim;
+use function preg_match_all;
+use function spl_object_id;
+use function strpos;
+use function strtolower;
+use function substr;
+use const PREG_SET_ORDER;
+
+// What one first-party file outside the render paths does with objects of the classes it names (TemplatePropertyJudge):
+// the classes it creates and exposes, and each use of a value - its receiver classes as far as the file declares them
+// (a native or PHPDoc type, `new`, a template the trace knows the calls of), `?` when it does not.
+/**
+ * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null}
+ * @phpstan-type Creation array{kind: 'new'|'class'|'static', class: string, line: int, inClass: string|null, method: string|null}
+ */
+final class FileUses
+{
+
+	public const TEMPLATE = '#template';
+
+	public const UNKNOWN = '?';
+
+	private const TEMPLATE_GETTERS = ['template', 'gettemplate', 'createtemplate'];
+
+	/** @var array<string, true> */
+	private array $named = [];
+
+	/** @var array<string, true> */
+	private array $typeNames = [];
+
+	/** @var list<Creation> */
+	private array $creations = [];
+
+	/** @var list<array{class: string, inClass: string|null, method: string, private: bool}> */
+	private array $returnTypes = [];
+
+	/** @var list<Use> */
+	private array $uses = [];
+
+	private string $namespace = '';
+
+	/** @var array<string, string> */
+	private array $imports = [];
+
+	/** @var array<string, list<string>> */
+	private array $properties = [];
+
+	/** @var array<string, list<string>> */
+	private array $methodReturns = [];
+
+	/** @var array<int, true> */
+	private array $writeTargets = [];
+
+	/**
+	 * @param array<Node> $ast
+	 */
+	public static function of(array $ast): self
+	{
+		$uses = new self();
+		$uses->statements($ast);
+		$uses->named += $uses->typeNames;
+
+		return $uses;
+	}
+
+	public function names(string $class): bool
+	{
+		return isset($this->named[strtolower($class)]);
+	}
+
+	public function namesInType(string $class): bool
+	{
+		return isset($this->typeNames[strtolower($class)]);
+	}
+
+	/**
+	 * @return list<Creation>
+	 */
+	public function creations(): array
+	{
+		return $this->creations;
+	}
+
+	/**
+	 * @return list<array{class: string, inClass: string|null, method: string, private: bool}>
+	 */
+	public function returnTypes(): array
+	{
+		return $this->returnTypes;
+	}
+
+	/**
+	 * @return list<Use>
+	 */
+	public function uses(): array
+	{
+		return $this->uses;
+	}
+
+	/**
+	 * @param array<Node> $nodes
+	 */
+	private function statements(array $nodes): void
+	{
+		foreach ($nodes as $node) {
+			if ($node instanceof Stmt\Namespace_) {
+				$this->namespace = $node->name === null ? '' : $node->name->toString();
+				$this->imports = [];
+				$this->statements($node->stmts);
+			} elseif ($node instanceof Stmt\Use_ || $node instanceof Stmt\GroupUse) {
+				$prefix = $node instanceof Stmt\GroupUse ? $node->prefix->toString() . '\\' : '';
+				foreach ($node->uses as $use) {
+					$name = $prefix . $use->name->toString();
+					$alias = $use->alias === null ? $use->name->getLast() : $use->alias->toString();
+					$this->imports[strtolower($alias)] = $name;
+				}
+			} elseif ($node instanceof Stmt\ClassLike) {
+				$this->classLike($node);
+			} elseif ($node instanceof Stmt\Function_) {
+				$this->functionLike($node, null, $node->name->toString(), false);
+			} elseif ($node instanceof Node) {
+				$this->body([$node], [], null, null, $node);
+			}
+		}
+	}
+
+	private function classLike(Stmt\ClassLike $node): void
+	{
+		$class = $node->namespacedName === null ? null : $node->namespacedName->toString();
+		$outer = [$this->properties, $this->methodReturns];
+		$this->properties = [];
+		$this->methodReturns = [];
+		foreach ($node->stmts as $stmt) {
+			if ($stmt instanceof Stmt\Property) {
+				$types = $this->typeOf($stmt->type, $stmt->getDocComment(), 'var', null);
+				foreach ($stmt->props as $property) {
+					$this->properties[$property->name->toLowerString()] = $types;
+				}
+			} elseif ($stmt instanceof Stmt\ClassMethod) {
+				$this->methodReturns[$stmt->name->toLowerString()] = $this->typeOf(
+					$stmt->returnType,
+					$stmt->getDocComment(),
+					'return',
+					null,
+				);
+				foreach ($stmt->params as $param) {
+					if ($param->flags !== 0 && $param->var instanceof Expr\Variable && is_string($param->var->name)) {
+						$this->properties[strtolower($param->var->name)] = $this->typeOf(
+							$param->type,
+							null,
+							'var',
+							null,
+						);
+					}
+				}
+			}
+		}
+
+		foreach ($node->stmts as $stmt) {
+			if ($stmt instanceof Stmt\ClassMethod) {
+				$this->functionLike($stmt, $class, $stmt->name->toString(), $stmt->isPrivate());
+			} elseif (!$stmt instanceof Stmt\Property) {
+				$this->body([$stmt], [], $class, null, $stmt);
+			}
+		}
+
+		[$this->properties, $this->methodReturns] = $outer;
+	}
+
+	/**
+	 * @param Stmt\Function_|Stmt\ClassMethod|Expr\Closure|Expr\ArrowFunction $node
+	 * @param array<string, list<string>> $outer
+	 */
+	private function functionLike(
+		FunctionLike $node,
+		?string $class,
+		?string $method,
+		bool $private,
+		array $outer = []
+	): void
+	{
+		$doc = $node->getDocComment();
+		foreach ($this->typeOf($node->getReturnType(), $doc, 'return', null) as $returned) {
+			if ($method !== null) {
+				$this->returnTypes[] = ['class' => $returned, 'inClass' => $class, 'method' => $method, 'private' => $private];
+			}
+		}
+
+		$variables = $node instanceof Expr\ArrowFunction ? $outer : [];
+		if ($node instanceof Expr\Closure) {
+			foreach ($node->uses as $use) {
+				if (is_string($use->var->name) && isset($outer[$use->var->name])) {
+					$variables[$use->var->name] = $outer[$use->var->name];
+				}
+			}
+		}
+
+		foreach ($node->getParams() as $param) {
+			if ($param->var instanceof Expr\Variable && is_string($param->var->name)) {
+				$variables[$param->var->name] = $this->typeOf($param->type, $doc, 'param', $param->var->name);
+			}
+		}
+
+		$statements = $node instanceof Expr\ArrowFunction ? [$node->expr] : ($node->getStmts() ?? []);
+		$this->collectVariables($statements, $variables);
+		$this->body($statements, $variables, $class, $method, $node);
+	}
+
+	// The classes each variable of a body may hold: its declared type, the classes it is assigned from, unknown otherwise.
+
+	/**
+	 * @param array<Node> $nodes
+	 * @param array<string, list<string>> $variables
+	 */
+	private function collectVariables(array $nodes, array &$variables): void
+	{
+		foreach ($nodes as $node) {
+			if ($node instanceof FunctionLike && !$node instanceof Expr\ArrowFunction) {
+				continue;
+			}
+
+			foreach ($node->getComments() as $comment) {
+				if ($comment instanceof Doc) {
+					foreach ($this->docTypes($comment->getText(), 'var') as $name => $types) {
+						$variables[$name] = $types;
+					}
+				}
+			}
+
+			if (
+				($node instanceof Expr\Assign || $node instanceof Expr\AssignRef)
+				&& $node->var instanceof Expr\Variable
+				&& is_string($node->var->name)
+				&& !isset($variables[$node->var->name])
+			) {
+				$classes = $this->classesOf($node->expr, $variables);
+				if ($classes !== [self::UNKNOWN]) {
+					$variables[$node->var->name] = $classes;
+				}
+			}
+
+			$this->collectVariables(self::children($node), $variables);
+		}
+	}
+
+	/**
+	 * @param array<Node> $nodes
+	 * @param array<string, list<string>> $variables
+	 */
+	private function body(array $nodes, array $variables, ?string $class, ?string $method, Node $parent): void
+	{
+		foreach ($nodes as $node) {
+			if ($node instanceof Expr\Closure || $node instanceof Expr\ArrowFunction) {
+				$this->functionLike($node, $class, $method, true, $variables);
+
+				continue;
+			}
+
+			if ($node instanceof Stmt\ClassLike) {
+				$this->classLike($node);
+
+				continue;
+			}
+
+			$this->record($node, $parent, $variables, $class, $method);
+			$this->body(self::children($node), $variables, $class, $method, $node);
+		}
+	}
+
+	/**
+	 * @param array<string, list<string>> $variables
+	 */
+	private function record(Node $node, Node $parent, array $variables, ?string $class, ?string $method): void
+	{
+		if ($node instanceof Name) {
+			$this->named[strtolower($node->toString())] = true;
+		}
+
+		if ($node instanceof Expr\Assign || $node instanceof Expr\AssignRef || $node instanceof Expr\AssignOp) {
+			$this->writeTargets[spl_object_id($node->var)] = true;
+		}
+
+		if ($node instanceof Expr\Instanceof_ && $node->class instanceof Name) {
+			$this->typeNames[strtolower($node->class->toString())] = true;
+		}
+
+		if (
+			($node instanceof Expr\New_ || $node instanceof Expr\StaticCall)
+			&& $node->class instanceof Name
+			|| $node instanceof Expr\ClassConstFetch
+			&& $node->class instanceof Name
+			&& $node->name instanceof Identifier
+			&& $node->name->toLowerString() === 'class'
+		) {
+			$this->creations[] = [
+				'kind' => $node instanceof Expr\New_ ? 'new' : ($node instanceof Expr\StaticCall ? 'static' : 'class'),
+				'class' => strtolower($node->class->toString()),
+				'line' => $node->getStartLine(),
+				'inClass' => $class,
+				'method' => $method,
+			];
+		}
+
+		if (!$node instanceof Expr || !self::isValue($node)) {
+			return;
+		}
+
+		$classes = $this->classesOf($node, $variables);
+		if ($classes === []) {
+			return;
+		}
+
+		$use = $this->useOf($node, $parent);
+		if ($use === null) {
+			return;
+		}
+
+		$this->uses[] = [
+			'kind' => $use[0],
+			'member' => $use[1],
+			'classes' => $classes,
+			'line' => $node->getStartLine(),
+			'class' => $class,
+			'method' => $method,
+		];
+	}
+
+	private static function isValue(Expr $node): bool
+	{
+		return $node instanceof Expr\Variable && is_string($node->name) && $node->name !== 'this'
+			|| $node instanceof Expr\New_
+			|| ($node instanceof Expr\PropertyFetch || $node instanceof Expr\NullsafePropertyFetch)
+				&& $node->name instanceof Identifier
+			|| ($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall || $node instanceof Expr\StaticCall)
+				&& $node->name instanceof Identifier;
+	}
+
+	/**
+	 * @return array{'read'|'write'|'call'|'return'|'other', string|null}|null
+	 */
+	private function useOf(Expr $node, Node $parent): ?array
+	{
+		if (
+			($parent instanceof Expr\PropertyFetch || $parent instanceof Expr\NullsafePropertyFetch)
+			&& $parent->var === $node
+		) {
+			$name = $parent->name instanceof Identifier ? $parent->name->toString() : null;
+
+			return [isset($this->writeTargets[spl_object_id($parent)]) ? 'write' : 'read', $name];
+		}
+
+		if (
+			(
+				$parent instanceof Expr\MethodCall
+				|| $parent instanceof Expr\NullsafeMethodCall
+			)
+			&& $parent->var === $node
+		) {
+			return ['call', $parent->name instanceof Identifier ? $parent->name->toLowerString() : null];
+		}
+
+		if ($parent instanceof Stmt\Return_ || $parent instanceof Expr\ArrowFunction) {
+			return ['return', null];
+		}
+
+		if (
+			$parent instanceof Expr\Instanceof_
+			|| $parent instanceof Expr\Isset_
+			|| $parent instanceof Expr\Empty_
+			|| $parent instanceof Expr\BinaryOp\Identical
+			|| $parent instanceof Expr\BinaryOp\NotIdentical
+			|| $parent instanceof Expr\BinaryOp\Coalesce && $parent->left === $node
+			|| $parent instanceof Stmt\Expression
+			|| ($parent instanceof Expr\Assign || $parent instanceof Expr\AssignRef || $parent instanceof Expr\AssignOp)
+				&& $parent->var === $node
+			|| ($parent instanceof Expr\Assign || $parent instanceof Expr\AssignRef)
+				&& $parent->var instanceof Expr\Variable
+		) {
+			return null;
+		}
+
+		return ['other', null];
+	}
+
+	/**
+	 * @param array<string, list<string>> $variables
+	 * @return list<string>
+	 */
+	private function classesOf(Expr $node, array $variables): array
+	{
+		if ($node instanceof Expr\Variable) {
+			return is_string($node->name) && $node->name !== 'this'
+				? $variables[$node->name] ?? [self::UNKNOWN]
+				: [];
+		}
+
+		if ($node instanceof Expr\New_) {
+			return $node->class instanceof Name ? [strtolower($node->class->toString())] : [self::UNKNOWN];
+		}
+
+		if (
+			!$node instanceof Expr\PropertyFetch
+			&& !$node instanceof Expr\NullsafePropertyFetch
+			&& !$node instanceof Expr\MethodCall
+			&& !$node instanceof Expr\NullsafeMethodCall
+			&& !$node instanceof Expr\StaticCall
+			|| !$node->name instanceof Identifier
+		) {
+			return [self::UNKNOWN];
+		}
+
+		$name = $node->name->toLowerString();
+		$onThis = $node instanceof Expr\StaticCall
+			? $node->class instanceof Name && in_array($node->class->toLowerString(), ['self', 'static'], true)
+			: $node->var instanceof Expr\Variable && $node->var->name === 'this';
+		$declared = !$onThis ? [] : ($node instanceof Expr\PropertyFetch || $node instanceof Expr\NullsafePropertyFetch
+			? $this->properties[$name] ?? []
+			: $this->methodReturns[$name] ?? []);
+		if ($declared !== []) {
+			return $declared;
+		}
+
+		if (in_array($name, self::TEMPLATE_GETTERS, true)) {
+			return [self::TEMPLATE];
+		}
+
+		if (!$onThis) {
+			if ($node instanceof Expr\PropertyFetch || $node instanceof Expr\NullsafePropertyFetch) {
+				return [self::UNKNOWN];
+			}
+
+			$receivers = $node instanceof Expr\StaticCall
+				? ($node->class instanceof Name ? [strtolower($node->class->toString())] : [self::UNKNOWN])
+				: $this->classesOf($node->var, $variables);
+			$results = [];
+			foreach ($receivers as $receiver) {
+				if (in_array($receiver, [self::UNKNOWN, self::TEMPLATE], true) || strpos($receiver, '::') !== false) {
+					return [self::UNKNOWN];
+				}
+
+				$results[] = $receiver . '::' . $name;
+			}
+
+			return $results === [] ? [self::UNKNOWN] : $results;
+		}
+
+		return [self::UNKNOWN];
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function typeOf(?Node $type, ?Doc $doc, string $tag, ?string $variable): array
+	{
+		$types = [];
+		if ($type !== null) {
+			$this->typeNodes($type, $types);
+		}
+
+		if ($doc !== null) {
+			$documented = $this->docTypes($doc->getText(), $tag);
+			foreach ($documented[$variable ?? ''] ?? [] as $class) {
+				$types[$class] = true;
+			}
+		}
+
+		foreach (array_keys($types) as $class) {
+			$this->typeNames[$class] = true;
+		}
+
+		return array_keys($types);
+	}
+
+	/**
+	 * @param array<string, true> $types
+	 */
+	private function typeNodes(Node $type, array &$types): void
+	{
+		if ($type instanceof Name) {
+			$types[strtolower($type->toString())] = true;
+		} elseif ($type instanceof Node\NullableType) {
+			$this->typeNodes($type->type, $types);
+		} elseif ($type instanceof Node\UnionType || $type instanceof Node\IntersectionType) {
+			foreach ($type->types as $member) {
+				$this->typeNodes($member, $types);
+			}
+		}
+	}
+
+	// The classes PHPDoc tags give, keyed by the variable (`''` for a tag without one), resolved by the file's imports.
+
+	/**
+	 * @return array<string, list<string>>
+	 */
+	private function docTypes(string $text, string $tag): array
+	{
+		$types = [];
+		preg_match_all(
+			'~@(?:phpstan-|psalm-)?' . $tag . '\s+((?:[^\s$<({]|<[^>]*>|\([^)]*\)|\{[^}]*\})+)(?:\s+(?:\.\.\.)?\$(\w+))?~',
+			$text,
+			$matches,
+			PREG_SET_ORDER,
+		);
+		foreach ($matches as $match) {
+			$classes = [];
+			preg_match_all('~\\\\?[A-Za-z_][\w\\\\]*~', $match[1], $words);
+			foreach ($words[0] as $word) {
+				$class = $this->resolve($word);
+				$classes[$class] = true;
+				$this->typeNames[$class] = true;
+			}
+
+			$types[$match[2] ?? ''] = array_keys($classes);
+		}
+
+		return $types;
+	}
+
+	private function resolve(string $word): string
+	{
+		if ($word[0] === '\\') {
+			return strtolower(ltrim($word, '\\'));
+		}
+
+		$separator = strpos($word, '\\');
+		$first = strtolower($separator === false ? $word : substr($word, 0, $separator));
+		if (isset($this->imports[$first])) {
+			return strtolower($this->imports[$first] . ($separator === false ? '' : substr($word, $separator)));
+		}
+
+		return strtolower(($this->namespace === '' ? '' : $this->namespace . '\\') . $word);
+	}
+
+	/**
+	 * @return list<Node>
+	 */
+	private static function children(Node $node): array
+	{
+		$children = [];
+		foreach ($node->getSubNodeNames() as $name) {
+			// @phpstan-ignore property.dynamicName
+			$sub = $node->$name;
+			foreach (is_array($sub) ? $sub : [$sub] as $child) {
+				if ($child instanceof Node) {
+					$children[] = $child;
+				}
+			}
+		}
+
+		return $children;
+	}
+
+}
