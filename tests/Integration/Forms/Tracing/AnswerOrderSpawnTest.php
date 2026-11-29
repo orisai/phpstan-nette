@@ -14,18 +14,22 @@ use function str_replace;
 
 // No answer depends on which ran first (the owner's ruling of 2026-11-28): one project analysed in one process and by
 // several workers, with its files in one order and in the other, reports the same, and so does the warm run after
-// each. Two forms whose builders read each other's field (a cycle of two questions) and a form a handler hands to a
-// helper; which form is asked first follows the file order. Each form's builder writes the other's field read with the
-// other cut, so the write is of a value of unknown type (a nette/forms line may report the values differently, all
-// variants of a line alike).
+// each. Two controls each holding the other as a child (`peer`), whose forms' builders read the peer's form
+// (`$this['peer']['form']['count']`, typed by the peer's form shape): a cycle of two questions, which form is asked first
+// following the file order. Computed first, the asked form would read its peer computed with itself cut, where `count`
+// is known; settled, each is computed with the other cut, so `count` is a control of the open form and the write and
+// the read in `go()` are of any control value, in every order (a nette/forms line may spell the values differently, all
+// variants of a line alike). And a form a handler hands to a helper.
 final class AnswerOrderSpawnTest extends BaseTestCase
 {
 
 	private const CONFIG = __DIR__ . '/../../Forms/Fixtures/invalidation.neon';
 
 	private const CYCLE = [
-		'A/FirstControl.php:20 :: orisai.nette.forms.possiblyWriteWiderThanRead',
-		'A/SecondControl.php:20 :: orisai.nette.forms.possiblyWriteWiderThanRead',
+		'A/FirstControl.php:19 :: orisai.nette.forms.possiblyWriteWiderThanRead',
+		'A/SecondControl.php:19 :: orisai.nette.forms.possiblyWriteWiderThanRead',
+		'A/FirstControl.php:27 :: phpstan.dumpType',
+		'A/SecondControl.php:27 :: phpstan.dumpType',
 	];
 
 	public function testOneProcessAndWorkersInEitherOrderReportTheSame(): void
@@ -68,7 +72,7 @@ final class AnswerOrderSpawnTest extends BaseTestCase
 
 		self::assertSame($expected, $reports);
 		foreach (self::CYCLE as $prefix) {
-			self::assertCount(1, (array) preg_grep('~^' . preg_quote($prefix, '~') . ' ~', $first), $prefix);
+			self::assertCount(1, (array) preg_grep('~^' . preg_quote($prefix, '~') . '( |$)~', $first), $prefix);
 		}
 	}
 
@@ -98,25 +102,29 @@ final class AnswerOrderSpawnTest extends BaseTestCase
 
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
+use function PHPStan\dumpType;
 
 final class OwnControl extends Control
 {
 
-	private OtherControl $other;
-
-	public function __construct(OtherControl $other)
+	protected function createComponentPeer(): OtherControl
 	{
-		$this->other = $other;
+		return new OtherControl();
 	}
 
 	protected function createComponentForm(): Form
 	{
 		$form = new Form();
 		$form->addInteger('count')->setRequired();
-		$form->addText('copy')->setDefaultValue($this->other['form']['count']->getValue());
+		$form->addText('copy')->setDefaultValue($this['peer']['form']['count']->getValue());
 		$form->onSuccess[] = [$this, 'saved'];
 
 		return $form;
+	}
+
+	public function go(): void
+	{
+		dumpType($this['peer']['form']['count']->getValue());
 	}
 
 	public function saved(Form $form): void

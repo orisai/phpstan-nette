@@ -156,9 +156,13 @@ first, a cold and a warm run on a generated application. Its items and their sta
   provisional and one computed with no question open is computed again at once (`QuestionMemoTest`); every non-question
   memo deriving from an answer is a `Tracing\Support\QuestionMemo`; the tree memo passes its cuts on; `ContainerModel`
   keeps no answers and its re-entry guards are `OpenQuestions` guards, cut for themselves only (2026-11-29); a scope pass or facts envelope with a cut beneath it is not stored. Left:
-  - no reproducing project for a provisional answer reaching a reader: in `AnswerOrderSpawnTest`'s project the
-    provisional and the settled answers of the cycle are equal (another control's `$other['form']` is not typed by its
-    shape, so the members do not read each other's fields); a project where they differ is still to be found;
+  - the cycle of `AnswerOrderSpawnTest` is real since 2026-11-29: two controls each holding the other as a child read
+    the peer's form through `$this['peer']['form']` (typed by the peer's shape; a property `$this->other['form']` is
+    not), so the provisional answer of the form asked first (its peer computed with it cut, `count` known) differs from
+    the settled one (the peer cut, `count` a control of an open form); the other ways one trace reads another form's
+    shape found: a form a factory service builds read by two controls (one answer, no cycle) and `setDefaults()` of
+    another form's values read through `$this['peer']['form']->getValues()` (the same path); the settled cycle answers
+    are less precise than a fixpoint would be (the peer's own `count` does not depend on the asker), as ruled;
   - an architecture test that a new memo property in `src/Forms/Tracing`, `src/Component/Tracing`, `src/LatteForms` and
     `src/Latte/Bridge` goes through `QuestionMemo` (the rule is in [forms.md](forms.md));
   - `ResolvedAppendStore` no longer stores or keeps a resolution with a question cut beneath it;
