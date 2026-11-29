@@ -300,7 +300,6 @@ services:
 			cache: @formShapeCache
 			catalogReader: @formControlValueTypeReader
 			shapes: @orisai.nette.forms.tracedShapes
-			questions: @orisai.nette.tracing.openQuestions
 
 	componentModelAccessExtension:
 		class: OriPhpstan\Nette\Forms\Component\ComponentModelAccessDynamicReturnTypeExtension

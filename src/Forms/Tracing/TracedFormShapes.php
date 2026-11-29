@@ -94,7 +94,6 @@ use function lcfirst;
 use function preg_match;
 use function serialize;
 use function sort;
-use function strlen;
 use function strncmp;
 use function strtolower;
 use function substr;
@@ -1079,22 +1078,16 @@ final class TracedFormShapes implements FormShapes
 
 				$members = $this->questions->cycleMembers($question);
 				$validation = [];
-				$stored = [];
 				foreach ($members as $member) {
-					if (strncmp($member, OpenQuestions::UNKEPT, strlen(OpenQuestions::UNKEPT)) === 0) {
-						continue;
-					}
-
 					if (!isset($this->cycleAnswers[$member])) {
 						continue 2;
 					}
 
 					$validation += $this->cycleAnswers[$member][2];
-					$stored[] = $member;
 				}
 
 				ksort($validation);
-				foreach ($stored as $member) {
+				foreach ($members as $member) {
 					[$storeKey, $value] = $this->cycleAnswers[$member];
 					$this->cache->storeValidated($storeKey, $value, $validation);
 					$done[$member] = true;

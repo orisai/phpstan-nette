@@ -13,9 +13,6 @@ use function count;
 final class OpenQuestions
 {
 
-	// The prefix of a question no store keeps an answer of (a re-entry guard): a cycle through it is stored without it.
-	public const UNKEPT = "unkept\0";
-
 	/** @var array<int, string> */
 	private array $keys = [];
 

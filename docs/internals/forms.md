@@ -2450,8 +2450,6 @@ asking it. Every other memo of a value derived from an answer — the traces, a 
 provisional is kept for the process, any other only within its generation and where the questions it consulted are cut
 as they were, and taking it asks those questions again, so the asking frame records the cuts as a fresh computation
 would. A scope pass or a Latte facts envelope (`PhpFactsCache`) computed with a question cut beneath it is not stored.
-`ContainerModel`'s re-entry guards (an event callback's form, a button's form) are questions too, of the
-`OpenQuestions::UNKEPT` kind: a cycle through one is stored without it, since nothing keeps its answer.
 Seen on a consumer as a missing `writeWiderThanRead` on a first run only: a template's `{form}` asked for the form
 first, the form's trace typed the closure on `onSuccess` by a scope pass whose `$form->getValues()` asked for the same
 form again, and the empty answer of that cut was kept for the rest of the process; a cold run read the pass from its
