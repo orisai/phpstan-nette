@@ -97,7 +97,7 @@ final class ControlClassValuesRuntimeParityTest extends PHPStanTestCase
 		$form->fireEvents();
 
 		self::assertSame(12, $text->getValue());
-		self::assertSame(7, $filtered->getValue()); // @phpstan-ignore staticMethod.impossibleType
+		self::assertSame(7, $filtered->getValue());
 		foreach ([$text, $filtered, $select, $multi] as $control) {
 			$this->assertHolds($control);
 		}
