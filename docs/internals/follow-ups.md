@@ -160,11 +160,13 @@ first, a cold and a warm run on a generated application. Its items and their sta
     the peer's form through `$this['peer']['form']` (typed by the peer's shape; a property `$this->other['form']` is
     not), so the provisional answer of the form asked first (its peer computed with it cut, `count` known) differs from
     the settled one (the peer cut, `count` a control of an open form); the other ways one trace reads another form's
-    shape found: a form a factory service builds read by two controls (one answer, no cycle) and `setDefaults()` of
-    another form's values read through `$this['peer']['form']->getValues()` (the same path); the settled cycle answers
+    shape considered: a form a factory service builds read by two controls (one answer, no cycle) and `setDefaults()` of
+    another form's values read through `$this['peer']['form']->getValues()` (the same path, not built as a fixture); the settled cycle answers
     are less precise than a fixpoint would be (the peer's own `count` does not depend on the asker), as ruled;
-  - an architecture test that a new memo property in `src/Forms/Tracing`, `src/Component/Tracing`, `src/LatteForms` and
-    `src/Latte/Bridge` goes through `QuestionMemo` (the rule is in [forms.md](forms.md));
+  - the memo rule has an allow-list since 2026-11-29 (`AnswerMemoPropertiesTest`: every empty-initialised private array
+    property of the tracing, forms, component-tree and Latte bridge namespaces listed with its justification, a new one
+    fails); not a proof: what each entry says was read once, and `TracedFormShapes::$returned` (a side output of the
+    trace memo, written whenever the trace runs, outside `QuestionMemo`) is listed as it is, to be checked;
   - `ResolvedAppendStore` no longer stores or keeps a resolution with a question cut beneath it;
     `ComponentReadTypeResolver::$fromMixed` (a mark of the PHPStan walk of one file, set and read within it) and the
     parallel build's merge (a worker's results are now its canonical answers only) were read, not tested;

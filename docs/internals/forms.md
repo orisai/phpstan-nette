@@ -2451,7 +2451,8 @@ provisional too (`OpenQuestions::taint()`), and one computed with no question op
 cycle known by then, so no reader gets it; an answer whose only cut question was itself is kept for the process. A
 reader keeps no answer of its own (`ContainerModel`): the trace's memo replays what an answer consulted into the frame
 asking it. Every other memo of a value derived from an answer — the traces, a handler's seeds, a replicator's rows,
-`LatteForms\FormPairing` — is a `Tracing\Support\QuestionMemo`: a value computed with nothing cut beneath it and not
+`LatteForms\FormPairing` — is a `Tracing\Support\QuestionMemo` (a new array property of these namespaces is decided in
+`AnswerMemoPropertiesTest`): a value computed with nothing cut beneath it and not
 provisional is kept for the process, any other only within its generation and where the questions it consulted are cut
 as they were, and taking it asks those questions again, so the asking frame records the cuts as a fresh computation
 would. A scope pass or a Latte facts envelope (`PhpFactsCache`) computed with a question cut beneath it is not stored.
