@@ -200,6 +200,13 @@ parameters:
 			identifier: phpstanApi.method
 			path: ../src/Forms/Index/RegistrationIndex.php
 
+		# A filtered control's value read after fireEvents() is typed unvalidated (a follow-up); nette/forms 3.1 (the
+		# latte2 profile) types it mixed, so the assertion is impossible on newer lines only.
+		-
+			identifier: staticMethod.impossibleType
+			path: ../tests/Integration/Forms/Parity/ControlClassValuesRuntimeParityTest.php
+			reportUnmatched: false
+
 		# nette/forms 3.3 deprecates the protection, which the tree still models and its parity test still runs.
 		-
 			identifier: classConstant.deprecatedClass
