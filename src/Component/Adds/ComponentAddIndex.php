@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 use JsonException;
+use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use PhpParser\Node;
 use PHPStan\Cache\Cache;
 use PHPStan\File\FileFinder;
@@ -81,7 +82,8 @@ final class ComponentAddIndex implements AddFacts
 		Parser $parser,
 		Cache $cache,
 		?PhpVersion $phpVersion = null,
-		?ReplacedBodies $models = null
+		?ReplacedBodies $models = null,
+		?string $codeVersion = null
 	)
 	{
 		$this->paths = $paths;
@@ -89,8 +91,8 @@ final class ComponentAddIndex implements AddFacts
 		$this->parser = $parser;
 		$this->cache = $cache;
 		$this->models = $models;
-		$this->identity = self::FORMAT_VERSION . '|' . self::runtime($phpVersion)
-			. ($models === null ? '' : '|' . $models->digest());
+		$this->identity = self::FORMAT_VERSION . '|' . ($codeVersion ?? ComponentTracingCodeVersion::get()) . '|'
+			. self::runtime($phpVersion) . ($models === null ? '' : '|' . $models->digest());
 	}
 
 	// What else than a file's content its facts depend on: the parser's PHP version, and PHP's own functions, whose

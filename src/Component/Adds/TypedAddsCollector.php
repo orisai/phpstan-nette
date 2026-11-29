@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use OriPhpstan\Nette\Support\TestCode;
 use PhpParser\Node;
@@ -88,7 +89,8 @@ final class TypedAddsCollector implements Collector
 		Parser $parser,
 		bool $enabled,
 		?PhpVersion $phpVersion = null,
-		?ReplacedBodies $models = null
+		?ReplacedBodies $models = null,
+		?string $codeVersion = null
 	)
 	{
 		$this->models = $models;
@@ -99,6 +101,7 @@ final class TypedAddsCollector implements Collector
 		$this->parser = $parser;
 		$this->enabled = $enabled;
 		$this->identity = self::FORMAT_VERSION . '|' . ComponentAddIndex::FORMAT_VERSION . '|'
+			. ($codeVersion ?? ComponentTracingCodeVersion::get()) . '|'
 			. ComponentAddIndex::runtime($phpVersion) . ($models === null ? '' : '|' . $models->digest());
 	}
 

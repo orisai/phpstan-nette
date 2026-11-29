@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tracing\Events;
 
+use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Tracing\Ir\CallableCreation;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -83,14 +84,16 @@ final class EventAppendIndex
 		FileFinder $fileFinder,
 		Parser $parser,
 		Cache $cache,
-		?PhpVersion $phpVersion = null
+		?PhpVersion $phpVersion = null,
+		?string $codeVersion = null
 	)
 	{
 		$this->paths = $paths;
 		$this->fileFinder = $fileFinder;
 		$this->parser = $parser;
 		$this->cache = $cache;
-		$this->identity = self::FORMAT_VERSION . '|' . ($phpVersion === null ? '' : $phpVersion->getVersionId());
+		$this->identity = self::FORMAT_VERSION . '|' . ($codeVersion ?? ComponentTracingCodeVersion::get()) . '|'
+			. ($phpVersion === null ? '' : $phpVersion->getVersionId());
 	}
 
 	// The facts of a file computed while its parse is at hand, kept for the workers and later runs.

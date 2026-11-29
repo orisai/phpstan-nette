@@ -248,6 +248,9 @@ parameters:
 			identifiers: [phpstanApi.class, phpstanApi.classConstant, phpstanApi.constructor]
 			path: ../tests/Unit/Component/Events/CrossClassEventHandlersTest.php
 		-
+			identifiers: [phpstanApi.class, phpstanApi.constructor]
+			path: ../tests/Unit/Component/StoreCodeVersionTest.php
+		-
 			identifier: phpstanApi.constructor
 			path: ../tests/Unit/Component/Events/ResolvedAppendStoreTest.php
 		-
