@@ -20,3 +20,4 @@ RowsControl.latte:45 Component Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormCon
 RowsControl.latte:46 Control Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton given to a form macro renders no label.
 RowsControl.latte:5 Dumped type: int|string
 RowsControl.latte:6 Dumped type: Nette\Forms\Container
+RowsControl.latte:60 Control 'rows.*.nameI' does not exist on form 'form' (~RowsControl).
