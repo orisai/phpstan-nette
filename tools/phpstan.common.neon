@@ -8,14 +8,6 @@ includes:
 parameters:
 	level: 8
 
-	# The paths are given on the command line, which %paths% (the default of the first-party paths) does not hold.
-	orisai:
-		nette:
-			latte:
-				firstPartyPaths:
-					- %currentWorkingDirectory%/src
-					- %currentWorkingDirectory%/tests
-
 	# The benchmarks' Tally lives in a Composer project of its own (make update-tally).
 	scanDirectories:
 		- ../tools/tally/vendor/phpstan/tally/src
@@ -305,6 +297,11 @@ parameters:
 			message: '#BodyModelRegistry::files$#'
 			identifier: shipmonk.deadMethod
 			path: ../src/Tracing/Model/BodyModelRegistry.php
+		# The services take the first-party paths from the DI configuration (config/trace.neon).
+		-
+			message: '#ProjectPaths::firstParty$#'
+			identifier: shipmonk.deadMethod
+			path: ../src/Tracing/ProjectPaths.php
 
 		# Catalogs are read by reflection only, never called.
 		-
@@ -525,6 +522,14 @@ parameters:
 			reportUnmatched: false
 
 services:
+	# The paths are given on the command line, which %paths% (the first-party code) does not hold; declaring them as
+	# paths would also fill the universes the domains read from %paths%.
+	orisai.trace.projectPaths:
+		arguments:
+			paths:
+				- %currentWorkingDirectory%/src
+				- %currentWorkingDirectory%/tests
+
 	-
 		class: Tests\OriPhpstan\Nette\Architecture\LayeringTest
 		tags:

@@ -99,7 +99,6 @@ final class FactoryServiceFormsSpawnTest extends BaseTestCase
 					$tmpDir,
 					[
 						'orisai.nette.latte.discovery.storePath' => $store,
-						'orisai.nette.latte.firstPartyPaths' => [$root . '/' . self::FIXTURES],
 						'parallel.jobSize' => 2,
 						'parallel.maximumNumberOfProcesses' => 2,
 						'parallel.minimumNumberOfJobsPerProcess' => 1,

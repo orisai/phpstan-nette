@@ -27,7 +27,7 @@ final class TokenFactsWiringTest extends PHPStanTestCase
 	public function testTheValueExtensionsAndTheDiscoveryScanShareThePersistedStore(): void
 	{
 		$container = self::getContainer();
-		$store = $container->getService('orisai.nette.tokenFacts');
+		$store = $container->getService('orisai.trace.tokenFacts');
 		self::assertInstanceOf(TokenFactsStore::class, $store);
 
 		$builder = $container->getService('latteDiscoveryPreAnalysisIndexBuilder');
@@ -39,7 +39,7 @@ final class TokenFactsWiringTest extends PHPStanTestCase
 			self::property($container->getByType(FormsValueExtension::class), 'tokenFacts'),
 			self::property($container->getByType(ComponentTreeValueExtension::class), 'tokenFacts'),
 			self::property($scanner, 'facts'),
-			self::property($container->getService('orisai.nette.phpstanConfigSalt'), 'tokenFacts'),
+			self::property($container->getService('orisai.trace.phpstanConfigSalt'), 'tokenFacts'),
 		];
 		foreach ($users as $used) {
 			self::assertSame($store, $used);

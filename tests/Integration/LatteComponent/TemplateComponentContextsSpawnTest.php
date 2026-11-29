@@ -170,7 +170,6 @@ LATTE);
 								'enabled' => true,
 								'storePath' => $this->project->path('discovery'),
 							],
-							'firstPartyPaths' => [$this->project->path('src')],
 							'templateFactoryContainerLoader' => $this->project->path('mapping-loader.php'),
 						],
 					],

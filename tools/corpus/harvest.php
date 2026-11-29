@@ -1,11 +1,11 @@
 #!/usr/bin/env php
 <?php declare(strict_types = 1);
 
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tools\Corpus\Harvester;
 use OriPhpstan\Nette\Tools\Corpus\HarvestSource;
 use OriPhpstan\Nette\Tools\Corpus\PhptTemplateExtractor;
 use OriPhpstan\Nette\Tools\Corpus\UpstreamPackage;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 
 $root = dirname(__DIR__, 2);
 $profile = $argv[1] ?? '';
@@ -33,7 +33,7 @@ if (!is_file($root . '/' . $vendorDir . '/autoload.php')) {
 
 require $root . '/' . $vendorDir . '/autoload.php';
 
-$installedVersions = ProjectInstalledVersions::get();
+$installedVersions = NetteInstalledVersions::get();
 $latteVersion = $installedVersions->getVersion('latte/latte');
 if ($latteVersion === null) {
 	fwrite(STDERR, "latte/latte is not installed.\n");

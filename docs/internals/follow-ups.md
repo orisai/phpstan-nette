@@ -27,8 +27,9 @@ The allowed directions and the rules pinning them are in the [architecture overv
   - offer the array-locals helpers and a statement's scope access through public core calls; drop the two baselined
     `phpat.testTheAreasUseOnlyTheTracingCoresPublicApi` entries of `tools/phpstan.common.neon`
     (`ComponentTreeTraceHooks` → `ArrayLocals`, `StatementMentions` → `ScopeAccess`);
-  - `ProjectInstalledVersions::PACKAGE` as an argument (step 1 of the extraction);
-  - `TraceRecording::isDebugFunction()`: a contributed list of debug-function prefixes instead of the package prefix.
+  - `TraceRecording::isDebugFunction()`: the `Testing` functions of any `OriPhpstan\` package are debug functions
+    (step 1 replaced the 17-character `oriphpstan\nette\` prefix by the vendor prefix); a list the domains contribute
+    if a package outside the vendor needs it.
 
 ## Profile of 2026-11-27
 
@@ -46,7 +47,7 @@ of first-run wall):
     `RerunValueExtension` still gets every found symbol's value computed after it ran, which nothing reads back;
   - the same files are hashed up to five times per run by separate memos: `RegistrationIndex::contentHash()` (twice
     per file, prime and build), `DependencyRecorder::hash()`, `ComponentAddIndex::entryOf()`, `SubclassUniverse` and
-    `FileHashes`, ≈0.10–0.15 s of `sha1_file`/`is_file` per warm run; handing them the shared `orisai.nette.fileHashes`
+    `FileHashes`, ≈0.10–0.15 s of `sha1_file`/`is_file` per warm run; handing them the shared `orisai.trace.fileHashes`
     would leave one hash per file;
   - the `PhpFactsCache` envelope read path of the pre-analysis build, ≈0.18 s: reading and unserialising the ≈3,000
     envelopes is only ≈35 ms, the rest one-time loads (the DI container for the factory default, ≈20 ms) and the
@@ -452,7 +453,7 @@ Next, in order:
   created per run. A domain state free of run-created objects would let it.
 - A project-wide call index: whether an uncalled public method counts in a project
   ([tracing.md](tracing.md#known-limitations)), and the callers of a body for the attachment rule (above).
-- `Tracing\Support\PackageType` (the root `composer.json` `type`, `orisai.nette.packageType`) is part of the `PhpFactsCache`
+- `Tracing\Support\PackageType` (the root `composer.json` `type`, `orisai.trace.packageType`) is part of the `PhpFactsCache`
   envelope only: changing the root `type` re-analyses no file on a warm run (verified on a consumer project). That is
   correct while the package type affects no finding, but once the call index uses it the package type must reach the
   PHPStan result cache key too (cold equals warm), with an invalidation test.

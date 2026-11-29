@@ -109,11 +109,10 @@ PHP);
 					$this->project->path('src/autoload.php'),
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
-				'orisai' => ['nette' => [
-					'packageType' => $type,
-					'component' => ['adds' => ['fromTests' => $fromTests]],
-					'testPaths' => ['tests'],
-				]],
+				'orisai' => [
+					'trace' => ['packageType' => $type, 'testPaths' => ['tests']],
+					'nette' => ['component' => ['adds' => ['fromTests' => $fromTests]]],
+				],
 			],
 			['src', 'tests'],
 			[],

@@ -69,7 +69,6 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 					'scanDirectories' => [dirname($paths[0]) . '/vendorlike'],
 					'orisai.nette.latte.discovery.enabled' => true,
 					'orisai.nette.latte.discovery.storePath' => $paths[0] . '/discovery',
-					'orisai.nette.latte.firstPartyPaths' => [$paths[0]],
 				],
 				[dirname($paths[0]) . '/bootstrap.php'],
 			)->getConfigPath(),

@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Latte\Version\LatteEngineReader;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapter;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterFactory;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 
 // The adapter, engine reader and harvester the installed Latte gets in production, over
@@ -21,7 +22,7 @@ final class TestAdapter
 
 	public static function factory(): LatteVersionAdapterFactory
 	{
-		return new LatteVersionAdapterFactory(ProjectInstalledVersions::get());
+		return new LatteVersionAdapterFactory(NetteInstalledVersions::get());
 	}
 
 	// A factory answering for a Latte line that need not be the installed one, for the services
@@ -31,10 +32,10 @@ final class TestAdapter
 		return new LatteVersionAdapterFactory(ProjectInstalledVersions::fromRawData([[
 			'root' => [],
 			'versions' => [
-				ProjectInstalledVersions::PACKAGE => ['version' => '1.0.0.0'],
+				NetteInstalledVersions::PACKAGE => ['version' => '1.0.0.0'],
 				'latte/latte' => ['version' => $latteVersion],
 			],
-		]]));
+		]], NetteInstalledVersions::PACKAGE));
 	}
 
 	public static function create(?CustomsHarvester $harvester = null): LatteVersionAdapter
@@ -60,7 +61,7 @@ final class TestAdapter
 		return new CustomsHarvester(
 			$engineSource,
 			self::factory(),
-			new ExtensionSourceSalt(null, null, ProjectInstalledVersions::get()),
+			new ExtensionSourceSalt(null, null, NetteInstalledVersions::get()),
 			$universe,
 		);
 	}

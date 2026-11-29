@@ -47,15 +47,15 @@ final class SiblingExtensionTest extends BaseTestCase
 	public function testBothSubtreesKeepTheirDefaultsAndUserValues(bool $siblingFirst): void
 	{
 		$result = $this->analyse($siblingFirst, [
-			'nette' => ['latte' => ['firstPartyPaths' => [$this->project->path('src/App')]]],
+			'nette' => ['latte' => ['templateTypeRequired' => true]],
 			'sibling' => ['flag' => true],
 		]);
 
 		self::assertSame([], $result['errors'], $result['stderr']);
 		self::assertSame(
 			[
-				'firstPartyPaths=["' . $this->project->path('src/App') . '"]',
 				'sibling={"flag":true,"name":"default"}',
+				'templateTypeRequired=true',
 			],
 			ConfigurationCorpus::messages($result['messages'], ParameterProbeRule::IDENTIFIER),
 		);
@@ -64,15 +64,15 @@ final class SiblingExtensionTest extends BaseTestCase
 	/**
 	 * @dataProvider provideOrder
 	 */
-	public function testFirstPartyPathsDefaultToThePaths(bool $siblingFirst): void
+	public function testUnsetOptionsKeepTheirDefaults(bool $siblingFirst): void
 	{
 		$result = $this->analyse($siblingFirst, ['sibling' => ['flag' => true]]);
 
 		self::assertSame([], $result['errors'], $result['stderr']);
 		self::assertSame(
 			[
-				'firstPartyPaths=["' . $this->project->path('src') . '"]',
 				'sibling={"flag":true,"name":"default"}',
+				'templateTypeRequired=false',
 			],
 			ConfigurationCorpus::messages($result['messages'], ParameterProbeRule::IDENTIFIER),
 		);
@@ -119,11 +119,11 @@ final class SiblingExtensionTest extends BaseTestCase
 			['orisai' => $orisai],
 			['src'],
 			[
-				'firstPartyPathsProbe' => [
+				'templateTypeRequiredProbe' => [
 					'class' => ParameterProbeRule::class,
 					'arguments' => [
-						'label' => 'firstPartyPaths',
-						'value' => new Entity('@orisai.nette.configuration::get', ['latte.firstPartyPaths']),
+						'label' => 'templateTypeRequired',
+						'value' => new Entity('@orisai.nette.configuration::get', ['latte.templateTypeRequired']),
 					],
 					'tags' => ['phpstan.rules.rule'],
 				],

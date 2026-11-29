@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Configuration;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Configuration\InvalidConfiguration;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
@@ -150,7 +151,7 @@ final class ConfigurationGuardVersionPairsTest extends BaseTestCase
 	 */
 	private function guard(bool $latteEnabled, array $versions): ConfigurationGuard
 	{
-		$installed = [ProjectInstalledVersions::PACKAGE => ['version' => '1.0.0.0', 'pretty_version' => '1.0.0']];
+		$installed = [NetteInstalledVersions::PACKAGE => ['version' => '1.0.0.0', 'pretty_version' => '1.0.0']];
 		foreach ($versions as $package => $version) {
 			$installed[$package] = ['version' => $version, 'pretty_version' => self::pretty($version)];
 		}
@@ -160,7 +161,10 @@ final class ConfigurationGuardVersionPairsTest extends BaseTestCase
 			false,
 			false,
 			null,
-			ProjectInstalledVersions::fromRawData([['root' => [], 'versions' => $installed]]),
+			ProjectInstalledVersions::fromRawData(
+				[['root' => [], 'versions' => $installed]],
+				NetteInstalledVersions::PACKAGE,
+			),
 		);
 	}
 

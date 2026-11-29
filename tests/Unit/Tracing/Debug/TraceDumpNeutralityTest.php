@@ -47,7 +47,7 @@ final class TraceDumpNeutralityTest extends RuleTestCase
 
 	public function testDumpsChangeNoOtherFindingAndOnlyDumpsRecord(): void
 	{
-		$dump = self::getContainer()->getService('orisai.nette.tracing.traceDump');
+		$dump = self::getContainer()->getService('orisai.trace.traceDump');
 		self::assertInstanceOf(TraceDump::class, $dump);
 		$recordings = $dump->getRecordings();
 		$calls = $dump->getRecorderCalls();

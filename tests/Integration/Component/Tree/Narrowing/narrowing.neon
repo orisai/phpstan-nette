@@ -1,14 +1,12 @@
 includes:
 	- ../../../../Unit/Forms/Component/component-real.neon
 
-parameters:
-	orisai:
-		nette:
-			latte:
-				firstPartyPaths:
-					- %currentWorkingDirectory%/tests
-
 services:
+	orisai.trace.projectPaths:
+		arguments:
+			paths:
+				- %currentWorkingDirectory%/tests
+
 	-
 		class: Tests\OriPhpstan\Nette\Integration\Component\Tree\Narrowing\ComponentReadTypeRule
 		tags:

@@ -3,7 +3,6 @@
 namespace OriPhpstan\Nette\Support;
 
 use Composer\Autoload\ClassLoader;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use function array_key_exists;
 use function array_keys;
 use function class_exists;
@@ -103,7 +102,7 @@ final class ComponentModelPackages
 				}
 
 				$installed = require $vendorDir . '/composer/installed.php';
-				if (is_array($installed) && isset($installed['versions'][ProjectInstalledVersions::PACKAGE])) {
+				if (is_array($installed) && isset($installed['versions'][NetteInstalledVersions::PACKAGE])) {
 					return self::fromInstalledJson($vendorDir . '/composer/installed.json');
 				}
 			}

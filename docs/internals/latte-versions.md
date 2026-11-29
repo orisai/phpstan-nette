@@ -144,7 +144,7 @@ Selection rules:
   adapter on the first `.latte` parse, and `CustomsHarvester` asks the factory for the reader on its first harvest. An
   unsupported install is therefore inert with `orisai.nette.latte.enabled` off, and with it on `LatteConfigurationCheck`
   rejects it with its own message before any parse. `LatteVersionSelectionTest` pins this with spawns whose
-  `orisai.nette.installedVersions` service is overridden through `ProjectInstalledVersions::fromRawData()`.
+  `orisai.trace.installedVersions` service is overridden through `ProjectInstalledVersions::fromRawData()`.
 - The Latte 3 classes (`src/Latte/Version/Latte3/`) are never referenced by a type: the factory constructs them by
   reflection from the class-name constants `LATTE3_ADAPTER_CLASS` and `LATTE3_ENGINE_READER_CLASS`
   (`Latte3Adapter::create(ShapeFamily, AdapterCollaborators)`, `Latte3EngineReader::create()`). The primary PHPStan
@@ -296,7 +296,7 @@ per template with a committed manifest, so any change in what compiles is a visi
 
 `make smoke-app APP=<dir> [ENGINE=<file>]` (local only) analyses a real Latte 3 application in `<dir>` with that
 application's own vendor and PHPStan, the engine from the application's own engine loader file if given, and
-`orisai.nette.installedVersions` overridden with its install data; it fails on any internal error.
+`orisai.trace.installedVersions` overridden with its install data; it fails on any internal error.
 
 ## Adding a family
 

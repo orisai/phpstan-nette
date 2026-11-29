@@ -6,7 +6,7 @@ use Composer\Semver\Semver;
 use Generator;
 use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use function array_diff;
@@ -54,7 +54,7 @@ final class SupportedVersionsTest extends BaseTestCase
 
 		$pretty = $package === self::PHP
 			? PHP_VERSION
-			: ProjectInstalledVersions::get()->getPrettyVersion($package) ?? $installed;
+			: NetteInstalledVersions::get()->getPrettyVersion($package) ?? $installed;
 		$lines = self::rows()[$package];
 		$row = null;
 		foreach ($lines as $candidate) {

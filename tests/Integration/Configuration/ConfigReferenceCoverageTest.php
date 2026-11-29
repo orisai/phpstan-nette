@@ -41,7 +41,6 @@ final class ConfigReferenceCoverageTest extends BaseTestCase
 		'latte.discovery.storePath',
 		'latte.enabled',
 		'latte.engineLoader',
-		'latte.firstPartyPaths',
 		'latte.includeIsolation',
 		'latte.narrowing.enabled',
 		'latte.narrowing.storePath',
@@ -49,10 +48,6 @@ final class ConfigReferenceCoverageTest extends BaseTestCase
 		'latte.reportWrongPhpDocTypeInVarType',
 		'latte.templateFactoryContainerLoader',
 		'latte.templateTypeRequired',
-		'packageType',
-		'testPaths',
-		'tracing.buildWorkers',
-		'tracing.traceModelledBodies',
 	];
 
 	public function testDocumentedKeysMatchSchema(): void

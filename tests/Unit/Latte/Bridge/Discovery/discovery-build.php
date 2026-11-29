@@ -32,7 +32,7 @@ $container = $factory->create(
 PhpstanRuntimeStubs::ensureLoaded();
 $builder = $container->getService('latteDiscoveryPreAnalysisIndexBuilder');
 assert($builder instanceof PreAnalysisIndexBuilder);
-$runner = $container->getService('orisai.nette.tracing.forkedRunner');
+$runner = $container->getService('orisai.trace.forkedRunner');
 assert($runner instanceof ForkedRunner);
 $runner->notifyWith(static function (string $message): void {
 });

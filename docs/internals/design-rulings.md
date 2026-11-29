@@ -1050,6 +1050,26 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   2026-11-29): a pin over `SummaryBuilder` or `Ir\Node` in phpstan-spaghetti is a test of internals, not API; its
   PHPStan configuration ignores the internal-class use for that test only.
 
+## The tracing core's names and options, 2026-11-29
+
+- **The core's keys are `orisai.trace.*`** (owner, 2026-11-29: "rename the tracing keys in config to orisai.trace.* as
+  proposed. phpstan-spaghetti should have its own keys under orisai.spaghetti"): services, tags, options, result-cache
+  meta keys, the `traceDump` rule identifier and the store directories (`%tmpDir%/orisai-trace/…`) of the core are
+  named `orisai.trace.*`; the model words and `dumpTrace()` live in `OriPhpstan\Trace\Model` and
+  `OriPhpstan\Trace\Testing`. The core validates its own options (`Tracing\TraceConfiguration`), never through
+  Nette's `Configuration`. The table of every renamed name is in [trace-extraction.md](trace-extraction.md#step-1-every-name-that-changes).
+- **`latte.firstPartyPaths` is removed, the first-party code is the configured `paths`** (owner, 2026-11-29: "replace
+  and remove the latte.firstPartyPaths option. Before release, we don't really want compatibility for library users.
+  Btw, do we still need this option or is it the same as analysed paths?"). Answered: its default was `%paths%`, which
+  every domain's universe already reads (`RegistrationIndex`, `ComponentAddIndex`, `CallInjectsIndex`,
+  `EventAppendIndex`, the discovery build); no user configuration set it, only tests (whose analysed files are not
+  their first-party code) and this library's own analysis (paths on the command line). It is not PHPStan's analysed
+  set: paths given on the command line do not narrow it (a run over a few files must draw the line where a
+  whole-project run does, and the stores key on it), and `excludePaths` stay inside it (a vendored library excluded
+  from the analysis was first-party before and stays so; subtracting them would change answers). So no option: one
+  core service, `orisai.trace.projectPaths` (`Tracing\ProjectPaths`, `%paths%`), gives every domain the set; a test
+  overrides the service's argument.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

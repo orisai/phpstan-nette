@@ -17,7 +17,7 @@ final class SharedMethodSummariesTest extends PHPStanTestCase
 	public function testEveryTracingConsumerReadsTheOneServiceOfTheProcess(): void
 	{
 		$container = self::getContainer();
-		$summaries = $container->getService('orisai.nette.tracing.methodSummaries');
+		$summaries = $container->getService('orisai.trace.methodSummaries');
 		self::assertInstanceOf(MethodSummaries::class, $summaries);
 
 		$walk = $container->getService('latteRenderFactsAssembler');
@@ -29,7 +29,7 @@ final class SharedMethodSummariesTest extends PHPStanTestCase
 
 	public function testABodyIsSummarisedOnce(): void
 	{
-		$summaries = self::getContainer()->getService('orisai.nette.tracing.methodSummaries');
+		$summaries = self::getContainer()->getService('orisai.trace.methodSummaries');
 		self::assertInstanceOf(MethodSummaries::class, $summaries);
 
 		$node = $summaries->methodNodesByLine(__DIR__ . '/Fixtures/ComposerBase.php');
@@ -41,7 +41,7 @@ final class SharedMethodSummariesTest extends PHPStanTestCase
 
 	public function testAReleaseForgetsTheSummariesAndKeepsTheParseWithinTheLimits(): void
 	{
-		$summaries = self::getContainer()->getService('orisai.nette.tracing.methodSummaries');
+		$summaries = self::getContainer()->getService('orisai.trace.methodSummaries');
 		self::assertInstanceOf(MethodSummaries::class, $summaries);
 
 		$nodes = $summaries->methodNodesByLine(__DIR__ . '/Fixtures/ComposerBase.php');

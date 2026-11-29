@@ -151,7 +151,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			$config,
 			[],
 			$tmpDir,
-			['orisai.nette.tracing.buildWorkers' => $workers],
+			['orisai.trace.buildWorkers' => $workers],
 		);
 		$process = new Process(
 			[

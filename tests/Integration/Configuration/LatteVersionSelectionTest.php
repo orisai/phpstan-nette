@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Configuration;
 
 use Nette\Neon\Entity;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
@@ -68,7 +69,7 @@ final class LatteVersionSelectionTest extends BaseTestCase
 	private function analyse(bool $latteEnabled, string $latteVersion, string $lattePrettyVersion): array
 	{
 		$installed = [
-			ProjectInstalledVersions::PACKAGE => ['version' => '1.0.0.0', 'pretty_version' => '1.0.0'],
+			NetteInstalledVersions::PACKAGE => ['version' => '1.0.0.0', 'pretty_version' => '1.0.0'],
 			'latte/latte' => ['version' => $latteVersion, 'pretty_version' => $lattePrettyVersion],
 			'nette/forms' => ['version' => '3.3.0.0', 'pretty_version' => 'v3.3.0'],
 			'nette/application' => ['version' => '3.3.0.0', 'pretty_version' => 'v3.3.0'],
@@ -81,10 +82,10 @@ final class LatteVersionSelectionTest extends BaseTestCase
 			],
 			['src'],
 			[
-				'orisai.nette.installedVersions' => [
+				'orisai.trace.installedVersions' => [
 					'factory' => new Entity(
 						ProjectInstalledVersions::class . '::fromRawData',
-						[[['root' => [], 'versions' => $installed]]],
+						[[['root' => [], 'versions' => $installed]], NetteInstalledVersions::PACKAGE],
 					),
 					'autowired' => false,
 				],

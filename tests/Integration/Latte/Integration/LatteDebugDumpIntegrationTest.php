@@ -6,6 +6,7 @@ use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\FirstPartyPaths;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConditionalCertaintyPresenter;
@@ -182,7 +183,8 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 				$projectRoot,
 				$srcDir,
 				$scratch . '/pstmp',
-				['orisai.nette.latte.firstPartyPaths' => [$projectRoot . '/tests/Unit/Latte/Bridge/Fixtures/App']],
+				[],
+				[$projectRoot . '/tests/Unit/Latte/Bridge/Fixtures/App'],
 			);
 
 			self::assertCount(1, $messages);
@@ -226,7 +228,8 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 				$projectRoot,
 				$srcDir,
 				$scratch . '/pstmp',
-				['orisai.nette.latte.firstPartyPaths' => [$projectRoot . '/tests/Unit/Latte/Bridge/Pairing/Fixtures/App']],
+				[],
+				[$projectRoot . '/tests/Unit/Latte/Bridge/Pairing/Fixtures/App'],
 			);
 
 			self::assertCount(1, $messages);
@@ -273,10 +276,10 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 				$srcDir,
 				$scratch . '/pstmp',
 				[
-					'orisai.nette.latte.firstPartyPaths' => [$projectRoot . '/' . $fixtureDir . '/App'],
 					'orisai.nette.latte.templateFactoryContainerLoader' => $projectRoot . '/' . $fixtureDir
 						. '/presenter-mapping-container-loader.php',
 				],
+				[$projectRoot . '/' . $fixtureDir . '/App'],
 			);
 
 			self::assertCount(1, $messages);
@@ -353,16 +356,25 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 
 	/**
 	 * @param array<string, bool|int|string|list<string>> $extraParameters
+	 * @param list<string>|null $firstPartyPaths
 	 * @return list<array{message: string, line: int, ignorable: bool, identifier: string}>
 	 */
 	private function dumpMessages(
 		string $projectRoot,
 		string $srcDir,
 		string $tmpDir,
-		array $extraParameters = []
+		array $extraParameters = [],
+		?array $firstPartyPaths = null
 	): array
 	{
-		$isolated = LattePhpstanConfig::create(self::REAL_CONFIG_PATH, [$srcDir], $tmpDir, $extraParameters);
+		$isolated = LattePhpstanConfig::create(
+			self::REAL_CONFIG_PATH,
+			[$srcDir],
+			$tmpDir,
+			$extraParameters,
+			[],
+			$firstPartyPaths === null ? [] : FirstPartyPaths::services($firstPartyPaths),
+		);
 
 		try {
 			$process = new Process(

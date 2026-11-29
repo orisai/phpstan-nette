@@ -9,7 +9,7 @@ services:
 			edgeIndex: @latteTemplateEdgeIndex
 			neighbourhood: @latteTemplateNeighbourhood
 			factoryProvidedVars: @latteFactoryProvidedVars
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 		tags:
 			- shipmonk.deadCode.memberUsageProvider
 

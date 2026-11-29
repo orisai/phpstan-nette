@@ -262,7 +262,6 @@ PHP);
 							'discovery' => ['enabled' => true, 'storePath' => $this->project->path(
 								$tmpDir . '-discovery',
 							)],
-							'firstPartyPaths' => [$this->project->path('src')],
 						],
 					],
 				],

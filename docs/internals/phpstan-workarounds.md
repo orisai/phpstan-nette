@@ -100,7 +100,7 @@ with the code.
 
 ### Value extensions run before `bootstrapFiles`
 
-- **Does.** `BootstrapFilesLoader` (`src/Support/`, service `orisai.nette.bootstrapFilesLoader`) runs
+- **Does.** `BootstrapFilesLoader` (`src/Support/`, service `orisai.trace.bootstrapFilesLoader`) runs
   `%bootstrapFiles%` itself before the first `.latte` parse and before the readers of the container loaders
   (`TemplateFactoryDefaultResolver`, `DiscoveryResolver`, `EngineSource`, `MultiContainerRegistry`) and the Forms
   catalog classes (`CatalogIdentity`, `FormsConfigurationCheck`), then publishes the new autoloaders
@@ -287,7 +287,7 @@ steps 3 to 6 above are the evidence that matters.
   compile pipeline parses the generated PHP with `currentPhpVersionSimpleDirectParser`, not a `CachedParser` (which
   returns shared, mutated nodes for identical source) nor the `CleaningParser` behind `currentPhpVersionSimpleParser`
   (which empties method bodies); the tracing core and Forms read files through the shared rich parse
-  (`orisai.nette.tracing.sharedRichParser`, [tracing](tracing.md#parses)): `cachedRichParser` for a file PHPStan analyses,
+  (`orisai.trace.sharedRichParser`, [tracing](tracing.md#parses)): `cachedRichParser` for a file PHPStan analyses,
   `currentPhpVersionRichParser` for any other.
 
   The routing parser sits *above* `pathRoutingParser`, not in its place, for two reasons. `CommandHelper` and

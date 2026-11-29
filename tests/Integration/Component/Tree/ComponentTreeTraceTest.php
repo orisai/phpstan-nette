@@ -126,7 +126,7 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 	public function testAFieldStoredIntoAChildTheTraceDoesNotKnowIsKeptOnIt(): void
 	{
 		$reflectionProvider = self::getContainer()->getByType(ReflectionProvider::class);
-		$summaries = self::getContainer()->getService('orisai.nette.tracing.methodSummaries');
+		$summaries = self::getContainer()->getService('orisai.trace.methodSummaries');
 		assert($summaries instanceof MethodSummaries);
 		$composer = new Composer(
 			$reflectionProvider,
@@ -172,7 +172,7 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 
 	private static function children(): ComponentChildren
 	{
-		$summaries = self::getContainer()->getService('orisai.nette.tracing.methodSummaries');
+		$summaries = self::getContainer()->getService('orisai.trace.methodSummaries');
 		assert($summaries instanceof MethodSummaries);
 
 		return new TracedComponentChildren(

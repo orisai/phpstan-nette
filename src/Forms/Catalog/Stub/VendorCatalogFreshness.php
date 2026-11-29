@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use ReflectionClass;
 use ReflectionException;
 use function array_key_exists;
@@ -108,7 +108,7 @@ final class VendorCatalogFreshness
 
 	private static function installedPackageRoot(): ?string
 	{
-		return ProjectInstalledVersions::get()->getInstallPath(self::PACKAGE);
+		return NetteInstalledVersions::get()->getInstallPath(self::PACKAGE);
 	}
 
 	/**

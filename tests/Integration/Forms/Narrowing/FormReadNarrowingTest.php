@@ -177,7 +177,6 @@ final class FormReadNarrowingTest extends BaseTestCase
 					$tmpDir,
 					[
 						'orisai.nette.latte.discovery.storePath' => $store,
-						'orisai.nette.latte.firstPartyPaths' => [$templates],
 					],
 				);
 				$process = new Process(

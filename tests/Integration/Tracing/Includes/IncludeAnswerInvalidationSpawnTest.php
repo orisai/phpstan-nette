@@ -52,7 +52,7 @@ final class IncludeAnswerInvalidationSpawnTest extends BaseTestCase
 					'services' => [[
 						'class' => FixtureIncludeResolver::class,
 						'arguments' => ['directory' => $outside ? dirname($tmpDir) . '/parts' : null],
-						'tags' => ['orisai.nette.tracing.includeResolver'],
+						'tags' => ['orisai.trace.includeResolver'],
 					]],
 				], true));
 

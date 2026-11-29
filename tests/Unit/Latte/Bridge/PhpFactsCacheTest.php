@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use OriPhpstan\Nette\Tracing\Support\PackageType;
 use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
@@ -844,7 +845,10 @@ final class PhpFactsCacheTest extends BaseTestCase
 			null,
 			null,
 			[],
-			$packageType === null ? null : new PackageType($packageType, ProjectInstalledVersions::fromRawData([])),
+			$packageType === null ? null : new PackageType(
+				$packageType,
+				ProjectInstalledVersions::fromRawData([], NetteInstalledVersions::PACKAGE),
+			),
 			null,
 			null,
 			null,

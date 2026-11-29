@@ -5,6 +5,7 @@ use Nette\Neon\Entity;
 use Nette\Neon\Neon;
 use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use Symfony\Component\Process\Process;
 
@@ -34,7 +35,7 @@ if ($engineLoader === false) {
 $installed = require $app . '/vendor/composer/installed.php';
 $versions = $installed['versions'];
 // The library is not installed in the application; its analysis reads the application's versions.
-$versions[ProjectInstalledVersions::PACKAGE] = ['version' => '1.0.0.0', 'pretty_version' => '1.0.0'];
+$versions[NetteInstalledVersions::PACKAGE] = ['version' => '1.0.0.0', 'pretty_version' => '1.0.0'];
 
 $scratch = $root . '/var/smoke/app';
 FileSystem::delete($scratch);
@@ -54,7 +55,7 @@ FileSystem::write($scratch . '/phpstan.neon', Neon::encode([
 		]],
 	],
 	'services' => [
-		'orisai.nette.installedVersions' => [
+		'orisai.trace.installedVersions' => [
 			'factory' => new Entity(
 				ProjectInstalledVersions::class . '::fromRawData',
 				[[['root' => [], 'versions' => $versions]]],

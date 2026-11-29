@@ -5,6 +5,6 @@ services:
 	-
 		class: Tests\OriPhpstan\Nette\Integration\Forms\Tracing\ComputationCountRule
 		arguments:
-			questions: @orisai.nette.tracing.openQuestions
+			questions: @orisai.trace.openQuestions
 		tags:
 			- phpstan.rules.rule

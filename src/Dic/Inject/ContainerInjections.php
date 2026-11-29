@@ -6,7 +6,7 @@ use Nette\Application\IPresenter;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Dic\Metadata\ContainerMetadata;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use PHPStan\Reflection\ReflectionProvider;
 use Throwable;
 use function array_keys;
@@ -145,7 +145,7 @@ final class ContainerInjections
 	// callInjects() on it, 3.3 refuses to create it (PresenterFactoryCallback).
 	private function unregisteredPresenter(): InjectAnswer
 	{
-		$version = ProjectInstalledVersions::get()->getVersion('nette/application');
+		$version = NetteInstalledVersions::get()->getVersion('nette/application');
 		if ($version !== null && version_compare($version, '3.3.0', '>=')) {
 			return InjectAnswer::assumed('a presenter no container creates cannot be created (nette/application 3.3)');
 		}

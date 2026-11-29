@@ -19,9 +19,6 @@ parameters:
 		nette:
 			forms:
 				defaultContainerClass: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
-			latte:
-				firstPartyPaths:
-					- %currentWorkingDirectory%/tests
 	excludePaths!:
 		analyse: []
 		analyseAndScan: []
@@ -30,3 +27,9 @@ parameters:
 	paths!:
 		- Fixtures/DumpType
 		- ../Inference/Fixtures
+
+services:
+	orisai.trace.projectPaths:
+		arguments:
+			paths:
+				- %currentWorkingDirectory%/tests

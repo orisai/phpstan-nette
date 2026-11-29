@@ -7,4 +7,4 @@ services:
 		arguments:
 			directory: %currentWorkingDirectory%/tests/Integration/Tracing/Includes/Fixtures/parts
 		tags:
-			- orisai.nette.tracing.includeResolver
+			- orisai.trace.includeResolver

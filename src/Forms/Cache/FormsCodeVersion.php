@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Cache;
 
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
 use function array_unique;
 use function array_values;
@@ -107,7 +107,7 @@ final class FormsCodeVersion
 			return self::$phpstanVersion;
 		}
 
-		return self::$phpstanVersion = ProjectInstalledVersions::get()->getVersion('phpstan/phpstan') ?? '';
+		return self::$phpstanVersion = NetteInstalledVersions::get()->getVersion('phpstan/phpstan') ?? '';
 	}
 
 }

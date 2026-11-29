@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Customs;
 use Latte\Engine;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Customs\ExtensionSourceSalt;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function chmod;
 use function dirname;
@@ -85,11 +85,11 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 		$this->write('ext/tmp/resultCache.php', 1);
 		$this->write('ext/Nodes/HelloNode.php', 1);
 
-		$salt = new ExtensionSourceSalt($this->root . '/ext/tmp', null, ProjectInstalledVersions::get());
+		$salt = new ExtensionSourceSalt($this->root . '/ext/tmp', null, NetteInstalledVersions::get());
 		$before = $salt->describe($class);
 		$this->write('ext/tmp/resultCache.php', 2);
 		$this->write('ext/Nodes/HelloNode.php', 2);
-		$after = (new ExtensionSourceSalt($this->root . '/ext/tmp', null, ProjectInstalledVersions::get()))
+		$after = (new ExtensionSourceSalt($this->root . '/ext/tmp', null, NetteInstalledVersions::get()))
 			->describe($class);
 
 		self::assertTrue($before['shallow']);
@@ -98,7 +98,7 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 		$this->write('ext/Sibling.php', 1);
 		self::assertNotSame(
 			$before['salt'],
-			(new ExtensionSourceSalt($this->root . '/ext/tmp', null, ProjectInstalledVersions::get()))
+			(new ExtensionSourceSalt($this->root . '/ext/tmp', null, NetteInstalledVersions::get()))
 				->describe($class)['salt'],
 		);
 	}
@@ -113,7 +113,7 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 		$salt = fn (): ExtensionSourceSalt => new ExtensionSourceSalt(
 			null,
 			null,
-			ProjectInstalledVersions::get(),
+			NetteInstalledVersions::get(),
 			[$this->root . '/ext/discovery', $this->root . '/ext/sitescope'],
 		);
 
@@ -143,10 +143,10 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 		$class = $this->extension('ext');
 		$this->write('ext/Nodes/HelloNode.php', 1);
 
-		$salt = new ExtensionSourceSalt(null, $this->root . '/ext', ProjectInstalledVersions::get());
+		$salt = new ExtensionSourceSalt(null, $this->root . '/ext', NetteInstalledVersions::get());
 		$before = $salt->describe($class);
 		$this->write('ext/Nodes/HelloNode.php', 2);
-		$after = (new ExtensionSourceSalt(null, $this->root . '/ext', ProjectInstalledVersions::get()))
+		$after = (new ExtensionSourceSalt(null, $this->root . '/ext', NetteInstalledVersions::get()))
 			->describe($class);
 
 		self::assertTrue($before['shallow']);
@@ -185,7 +185,7 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 
 	public function testInstalledPackageIsSaltedByItsVersion(): void
 	{
-		$installed = ProjectInstalledVersions::get();
+		$installed = NetteInstalledVersions::get();
 
 		self::assertSame(
 			'package:latte/latte@' . $installed->getVersion('latte/latte') . '#' . ($installed->getReference(
@@ -197,7 +197,7 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 
 	private function salt(): ExtensionSourceSalt
 	{
-		return new ExtensionSourceSalt(null, null, ProjectInstalledVersions::get());
+		return new ExtensionSourceSalt(null, null, NetteInstalledVersions::get());
 	}
 
 	/**

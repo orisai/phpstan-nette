@@ -5,8 +5,9 @@ includes:
 parameters:
 	paths!:
 		- Cost
-	orisai:
-		nette:
-			latte:
-				firstPartyPaths:
-					- %currentWorkingDirectory%/tests
+
+services:
+	orisai.trace.projectPaths:
+		arguments:
+			paths:
+				- %currentWorkingDirectory%/tests

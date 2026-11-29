@@ -13,7 +13,7 @@ use function var_export;
 // A model registered as a tagged service replaces the body of the method it models: the trace runs the model with the
 // standing of the body it replaces (a first-party method's: what it leaves out is certainly missing, owner's ruling of
 // 2026-11-27), the add index reads the model and not the replaced body, an edit of the model reaches a run with the
-// stores kept as a run with every store deleted reports it, and orisai.nette.tracing.traceModelledBodies traces the
+// stores kept as a run with every store deleted reports it, and orisai.trace.traceModelledBodies traces the
 // body in full again.
 final class BodyModelSpawnTest extends BaseTestCase
 {
@@ -76,13 +76,13 @@ final class BodyModelSpawnTest extends BaseTestCase
 		$wrapper = $tmpDir . '/body-model-wrapper.neon';
 		FileSystem::write(
 			$wrapper,
-			"includes:\n\t- " . $config . "\n\nparameters:\n\treportUnmatchedIgnoredErrors: false\n\torisai:\n\t\tnette:\n"
-				. "\t\t\ttracing:\n\t\t\t\ttraceModelledBodies: " . var_export(
+			"includes:\n\t- " . $config . "\n\nparameters:\n\treportUnmatchedIgnoredErrors: false\n\torisai:\n\t\ttrace:\n"
+				. "\t\t\ttraceModelledBodies: " . var_export(
 					$this->full,
 					true,
 				) . "\n\nservices:\n\t-\n"
 				. "\t\tclass: " . FileBodyModels::class . "\n\t\targuments:\n\t\t\tfiles:\n\t\t\t\tModelMaker: '"
-				. $this->model . "'\n\t\ttags:\n\t\t\t- orisai.nette.tracing.bodyModels\n",
+				. $this->model . "'\n\t\ttags:\n\t\t\t- orisai.trace.bodyModels\n",
 		);
 
 		return $wrapper;

@@ -6,6 +6,7 @@ use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
 use OriPhpstan\Nette\Component\Adds\ComponentAddsValueExtension;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\PackageType;
 use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\TestCode;
@@ -151,7 +152,7 @@ final class ComponentModelPackagesTest extends BaseTestCase
 
 	private static function values(ComponentModelPackages $packages): ComponentAddsValueExtension
 	{
-		$installed = ProjectInstalledVersions::fromRawData([]);
+		$installed = ProjectInstalledVersions::fromRawData([], NetteInstalledVersions::PACKAGE);
 
 		return new ComponentAddsValueExtension(
 			$packages,

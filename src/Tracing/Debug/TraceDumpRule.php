@@ -20,7 +20,7 @@ use function strtolower;
 final class TraceDumpRule implements Rule
 {
 
-	private const FUNCTION = 'oriphpstan\nette\tracing\testing\dumptrace';
+	private const FUNCTION = 'oriphpstan\trace\testing\dumptrace';
 
 	private TraceDump $dump;
 
@@ -48,7 +48,7 @@ final class TraceDumpRule implements Rule
 		return [
 			RuleErrorBuilder::message($this->dump->dump($node, $scope))
 				->nonIgnorable()
-				->identifier('orisai.nette.tracing.traceDump')
+				->identifier('orisai.trace.traceDump')
 				->line($node->getStartLine())
 				->build(),
 		];

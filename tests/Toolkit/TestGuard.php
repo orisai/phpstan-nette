@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Dic\Configuration\DicConfigurationCheck;
 use OriPhpstan\Nette\Forms\Configuration\FormsConfigurationCheck;
 use OriPhpstan\Nette\Latte\Configuration\LatteConfigurationCheck;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Reflection\ReflectionProvider;
@@ -44,7 +45,7 @@ final class TestGuard
 			self::checks(
 				$fileExtensions, // @phpstan-ignore argument.type
 				$container->getByType(ReflectionProvider::class),
-				ProjectInstalledVersions::get(),
+				NetteInstalledVersions::get(),
 			),
 		);
 	}
@@ -91,7 +92,7 @@ final class TestGuard
 			self::checks(
 				['php', 'latte'],
 				PHPStanTestCase::getContainer()->getByType(ReflectionProvider::class),
-				$installedVersions ?? ProjectInstalledVersions::get(),
+				$installedVersions ?? NetteInstalledVersions::get(),
 			),
 		);
 	}
@@ -136,7 +137,6 @@ final class TestGuard
 				],
 				'engineLoader' => null,
 				'templateFactoryContainerLoader' => null,
-				'firstPartyPaths' => [],
 				'templateTypeRequired' => false,
 				'includeIsolation' => false,
 				'allowNarrowingOverride' => false,
@@ -144,9 +144,6 @@ final class TestGuard
 				'reportAnyTypeWideningInVarType' => true,
 			],
 			'dic' => ['containerLoader' => null],
-			'tracing' => ['traceModelledBodies' => false, 'buildWorkers' => null],
-			'packageType' => null,
-			'testPaths' => null,
 		];
 	}
 

@@ -9,6 +9,8 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 final class PackageTypeTest extends BaseTestCase
 {
 
+	private const PACKAGE = 'orisai/phpstan-nette';
+
 	/**
 	 * @return iterable<string, array{array<string, mixed>, 'project'|'library'|null, string}>
 	 */
@@ -31,8 +33,8 @@ final class PackageTypeTest extends BaseTestCase
 	public function testTheRootComposerTypeUnlessConfigured(array $root, ?string $configured, string $expected): void
 	{
 		$installed = ProjectInstalledVersions::fromRawData([
-			['root' => $root, 'versions' => [ProjectInstalledVersions::PACKAGE => ['version' => '1.0.0.0']]],
-		]);
+			['root' => $root, 'versions' => [self::PACKAGE => ['version' => '1.0.0.0']]],
+		], self::PACKAGE);
 
 		self::assertSame($expected, (new PackageType($configured, $installed))->get());
 	}

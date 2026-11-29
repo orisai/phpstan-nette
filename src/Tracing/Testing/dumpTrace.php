@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Tracing\Testing;
+namespace OriPhpstan\Trace\Testing;
 
 /**
  * @param mixed $value

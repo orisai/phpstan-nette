@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Cache;
 
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
 use function dirname;
 use function sha1;
@@ -24,7 +24,7 @@ final class LatteCodeVersion
 			return self::$version;
 		}
 
-		$installed = ProjectInstalledVersions::get();
+		$installed = NetteInstalledVersions::get();
 		$latteVersion = $installed->getVersion('latte/latte') ?? '';
 		$formsVersion = $installed->getVersion('nette/forms');
 

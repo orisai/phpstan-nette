@@ -1,7 +1,7 @@
 <?php declare(strict_types = 1);
 
 use Nette\Forms\Form;
-use function OriPhpstan\Nette\Tracing\Testing\dumpTrace;
+use function OriPhpstan\Trace\Testing\dumpTrace;
 
 $form = new Form();
 $form->addText('name');

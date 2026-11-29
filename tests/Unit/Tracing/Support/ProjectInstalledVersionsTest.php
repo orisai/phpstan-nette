@@ -11,6 +11,8 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 final class ProjectInstalledVersionsTest extends BaseTestCase
 {
 
+	private const PACKAGE = 'orisai/phpstan-nette';
+
 	private const PHAR_INSTALL = [
 		'root' => ['name' => 'phpstan/phpstan-src'],
 		'versions' => [
@@ -32,7 +34,7 @@ final class ProjectInstalledVersionsTest extends BaseTestCase
 	public function testSelectsTheInstallListingThisExtensionRegardlessOfOrder(): void
 	{
 		foreach ([[self::PHAR_INSTALL, self::PROJECT_INSTALL], [self::PROJECT_INSTALL, self::PHAR_INSTALL]] as $rawData) {
-			$versions = ProjectInstalledVersions::fromRawData($rawData);
+			$versions = ProjectInstalledVersions::fromRawData($rawData, self::PACKAGE);
 
 			self::assertSame('3.2.7.0', $versions->getVersion('nette/di'));
 			self::assertSame('v3.2.7', $versions->getPrettyVersion('nette/di'));
@@ -46,7 +48,7 @@ final class ProjectInstalledVersionsTest extends BaseTestCase
 
 	public function testNoInstallListingThisExtensionKnowsNothing(): void
 	{
-		$versions = ProjectInstalledVersions::fromRawData([self::PHAR_INSTALL]);
+		$versions = ProjectInstalledVersions::fromRawData([self::PHAR_INSTALL], self::PACKAGE);
 
 		self::assertNull($versions->getVersion('nette/di'));
 		self::assertNull($versions->getPrettyVersion('nette/di'));
@@ -56,8 +58,8 @@ final class ProjectInstalledVersionsTest extends BaseTestCase
 	public function testRealInstallAgreesWithComposerOnThisExtensionsOwnEntry(): void
 	{
 		self::assertSame(
-			InstalledVersions::getInstallPath(ProjectInstalledVersions::PACKAGE),
-			ProjectInstalledVersions::get()->getInstallPath(ProjectInstalledVersions::PACKAGE),
+			InstalledVersions::getInstallPath(self::PACKAGE),
+			ProjectInstalledVersions::get(self::PACKAGE)->getInstallPath(self::PACKAGE),
 		);
 	}
 
@@ -65,7 +67,7 @@ final class ProjectInstalledVersionsTest extends BaseTestCase
 	// package's own files are first-party.
 	public function testPackageContainingResolvesInstalledPackagesOnly(): void
 	{
-		$versions = ProjectInstalledVersions::get();
+		$versions = ProjectInstalledVersions::get(self::PACKAGE);
 		$engineFile = (string) (new ReflectionClass(Engine::class))->getFileName();
 		$latteRoot = (string) $versions->getInstallPath('latte/latte');
 

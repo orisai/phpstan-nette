@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Latte\Version\Latte2\Latte2Adapter;
 use OriPhpstan\Nette\Latte\Version\Latte2\Latte2EngineReader;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterFactory;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
@@ -106,7 +107,7 @@ final class LatteVersionAdapterFactoryTest extends BaseTestCase
 		$unconfigured = new CustomsHarvester(
 			new EngineSource(null, null),
 			$factory,
-			new ExtensionSourceSalt(null, null, ProjectInstalledVersions::get()),
+			new ExtensionSourceSalt(null, null, NetteInstalledVersions::get()),
 		);
 
 		self::assertSame(HarvestedCustoms::empty()->getSaltHash(), $unconfigured->harvest()->getSaltHash());
@@ -127,14 +128,17 @@ final class LatteVersionAdapterFactoryTest extends BaseTestCase
 	{
 		$installed = [];
 		if ($versions !== null) {
-			$installed[ProjectInstalledVersions::PACKAGE] = ['version' => '1.0.0.0'];
+			$installed[NetteInstalledVersions::PACKAGE] = ['version' => '1.0.0.0'];
 			foreach ($versions as $package => $version) {
 				$installed[$package] = ['version' => $version];
 			}
 		}
 
 		return new LatteVersionAdapterFactory(
-			ProjectInstalledVersions::fromRawData([['root' => [], 'versions' => $installed]]),
+			ProjectInstalledVersions::fromRawData(
+				[['root' => [], 'versions' => $installed]],
+				NetteInstalledVersions::PACKAGE,
+			),
 		);
 	}
 

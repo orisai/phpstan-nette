@@ -9,7 +9,7 @@ use OriPhpstan\Nette\Latte\Customs\EngineSource;
 use OriPhpstan\Nette\Latte\Customs\ExtensionSourceSalt;
 use OriPhpstan\Nette\Latte\Customs\HarvestProblemReporter;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_map;
@@ -133,7 +133,7 @@ final class HarvestSourceProblemsTest extends BaseTestCase
 		return new CustomsHarvester(
 			new EngineSource(null, $this->root . '/engine-loader.php'),
 			TestAdapter::factory(),
-			new ExtensionSourceSalt($tmpDir, $projectRoot, ProjectInstalledVersions::get()),
+			new ExtensionSourceSalt($tmpDir, $projectRoot, NetteInstalledVersions::get()),
 		);
 	}
 

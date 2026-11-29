@@ -3,16 +3,16 @@ services:
 	tracedShapesInner:
 		class: OriPhpstan\Nette\Forms\Tracing\TracedFormShapes
 		arguments:
-			summaries: @orisai.nette.tracing.methodSummaries
+			summaries: @orisai.trace.methodSummaries
 			catalog: @formControlValueTypeReader
 			cache: @formShapeCache
 			parser: @formShapeRecordingRichParser
 			index: @registrationIndex
 			subclasses: @orisai.nette.forms.subclasses
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			types: @latteScopeValueTyper
-			questions: @orisai.nette.tracing.openQuestions
+			questions: @orisai.trace.openQuestions
 		autowired: false
 
 	orisai.nette.forms.tracedShapes!:

@@ -56,7 +56,7 @@ final class PrivateFactoryPropertyTest extends PHPStanTestCase
 	private static function shapes(): TracedFormShapes
 	{
 		$container = self::getContainer();
-		$summaries = $container->getService('orisai.nette.tracing.methodSummaries');
+		$summaries = $container->getService('orisai.trace.methodSummaries');
 		assert($summaries instanceof MethodSummaries);
 		$parser = $container->getService('formShapeRecordingRichParser');
 		assert($parser instanceof Parser);

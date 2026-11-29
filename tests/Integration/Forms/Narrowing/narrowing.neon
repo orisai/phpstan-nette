@@ -9,13 +9,13 @@ parameters:
 		- ../../../Unit/Forms/Component/Fixtures/ReplicatorRows
 		- ../../../Unit/Forms/Inference/Fixtures
 		- ../Tracing/Fixtures
-	orisai:
-		nette:
-			latte:
-				firstPartyPaths:
-					- %currentWorkingDirectory%/tests
 
 services:
+	orisai.trace.projectPaths:
+		arguments:
+			paths:
+				- %currentWorkingDirectory%/tests
+
 	-
 		class: Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\FormReadTypeRule
 		tags:

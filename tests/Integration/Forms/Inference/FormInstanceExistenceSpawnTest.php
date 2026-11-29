@@ -343,7 +343,6 @@ PHP);
 			? [
 				'enabled' => true,
 				'discovery' => ['enabled' => true, 'storePath' => $this->project->path('discovery')],
-				'firstPartyPaths' => [$this->project->path('src')],
 			]
 			: [];
 		$result = $this->project->analyse(
@@ -355,8 +354,8 @@ PHP);
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
 				'orisai' => [
-					'nette' => ['packageType' => 'project']
-						+ ($latte ? ['latte' => $latteParameters] : [])
+					'trace' => ['packageType' => 'project'],
+					'nette' => ($latte ? ['latte' => $latteParameters] : [])
 						+ ($loader === null ? [] : ['dic' => ['containerLoader' => $loader]]),
 				],
 			],

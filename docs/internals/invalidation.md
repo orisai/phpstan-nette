@@ -50,7 +50,7 @@ The persisted stores and their keys (2026-11-29):
 | `ChildAnswerStore`, `ResolvedAppendStore` (PHPStan's cache) | format, `ComponentTracingCodeVersion`, `PhpstanConfigSalt` | file hashes, classes found absent |
 | `ComponentAddIndex`, `TypedAddsCollector`, `EventAppendIndex` (PHPStan's cache) | format, `ComponentTracingCodeVersion`, PHP version and PHP's by-reference functions, body models | file content |
 | `CallInjectsIndex` (PHPStan's cache) | format, code of `Dic/Inject`, PHP version | file content |
-| `TokenFactsStore` (`%tmpDir%/orisai-nette/token-facts`) | format, running PHP version, code of `Support` | file content |
+| `TokenFactsStore` (`%tmpDir%/orisai-trace/token-facts`) | format, running PHP version, code of `Support` | file content |
 
 The discovery store and the narrowing store are outputs a run writes, not memos: the discovery store is rebuilt from
 `PhpFactsCache`'s facts, the narrowing store converges to its fixpoint ([latte.md](latte.md#one-run-capture-lag-and-convergence)).

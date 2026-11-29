@@ -69,7 +69,6 @@ final class RenderTimeCustomsWorkerAgreementTest extends BaseTestCase
 				[
 					'orisai.nette.latte.discovery.enabled' => true,
 					'orisai.nette.latte.discovery.storePath' => dirname($paths[0]) . '/discovery',
-					'orisai.nette.latte.firstPartyPaths' => [$paths[0]],
 					'parallel.jobSize' => 1,
 					'parallel.maximumNumberOfProcesses' => $processes,
 					'parallel.minimumNumberOfJobsPerProcess' => 1,

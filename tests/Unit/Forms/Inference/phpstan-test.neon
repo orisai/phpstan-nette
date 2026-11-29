@@ -1,5 +1,5 @@
 expandRelativePaths:
-	- '[parameters][orisai][nette][latte][firstPartyPaths][]'
+	- '[services][orisai.trace.projectPaths][arguments][paths][]'
 
 parameters:
 	customRulesetUsed: true
@@ -16,10 +16,13 @@ parameters:
 		nette:
 			forms:
 				defaultContainerClass: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
-			latte:
-				firstPartyPaths:
-					- ../../../../tests
 
 includes:
 	- ../../../../%env.COMPOSER_VENDOR_DIR%/phpstan/phpstan-nette/extension.neon
 	- ../../../../extension.neon
+
+services:
+	orisai.trace.projectPaths:
+		arguments:
+			paths:
+				- ../../../../tests

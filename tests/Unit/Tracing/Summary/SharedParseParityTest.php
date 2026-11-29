@@ -40,7 +40,7 @@ final class SharedParseParityTest extends PHPStanTestCase
 		}
 
 		$own = new MethodSummaries($this->parser('currentPhpVersionRichParser'), $this->parser('php8Parser'), $roots);
-		$wired = self::getContainer()->getService('orisai.nette.tracing.methodSummaries');
+		$wired = self::getContainer()->getService('orisai.trace.methodSummaries');
 		self::assertInstanceOf(MethodSummaries::class, $wired);
 
 		$classNames = $this->classNames($roots);
