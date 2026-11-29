@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Trace\Unit\Support;
 use Composer\InstalledVersions;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use Tests\OriPhpstan\Trace\Toolkit\BaseTestCase;
+use function strncmp;
 
 final class ProjectInstalledVersionsTest extends BaseTestCase
 {
@@ -58,8 +59,8 @@ final class ProjectInstalledVersionsTest extends BaseTestCase
 	public function testRealInstallAgreesWithComposerOnThisExtensionsOwnEntry(): void
 	{
 		self::assertSame(
-			InstalledVersions::getInstallPath(self::INSTALLED),
-			ProjectInstalledVersions::get(self::root())->getInstallPath(self::INSTALLED),
+			InstalledVersions::getInstallPath(self::root()),
+			ProjectInstalledVersions::get(self::root())->getInstallPath(self::root()),
 		);
 	}
 
@@ -76,11 +77,13 @@ final class ProjectInstalledVersionsTest extends BaseTestCase
 		self::assertNull($versions->packageContaining(__DIR__ . '/does-not-exist.php'));
 	}
 
-	// The root package of the project's own install: PHPStan's phar registers an install of its own first.
+	// The root package of the project's own install: PHPStan's phar registers an install of its own first, which lists
+	// phpunit/phpunit too.
 	private static function root(): string
 	{
 		foreach (InstalledVersions::getAllRawData() as $install) {
-			if (isset($install['versions'][self::INSTALLED])) {
+			$phar = strncmp($install['root']['install_path'], 'phar://', 7) === 0;
+			if (!$phar && isset($install['versions'][self::INSTALLED])) {
 				return $install['root']['name'];
 			}
 		}
