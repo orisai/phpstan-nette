@@ -23,6 +23,8 @@ final class TemplatePropertyRule implements Rule
 
 	public const POSSIBLY_UNINITIALIZED_IDENTIFIER = 'orisai.nette.latte.templatePropertyPossiblyUninitialized';
 
+	public const FACTORY_TYPE_ERROR_IDENTIFIER = 'orisai.nette.latte.templatePropertyFactoryTypeError';
+
 	private TemplatePropertyStore $store;
 
 	public function __construct(TemplatePropertyStore $store)
@@ -59,6 +61,21 @@ final class TemplatePropertyRule implements Rule
 		$scope->trackValueDependency(TemplatePropertiesValueExtension::class, $name);
 		$errors = [];
 		foreach ($findings as $finding) {
+			if ($finding['kind'] === TemplatePropertyStore::KIND_TYPE_ERROR) {
+				$errors[] = RuleErrorBuilder::message(sprintf(
+					'Template property %s::$%s does not accept what the template factory assigns: creating the template of %s throws a TypeError.',
+					$finding['template'],
+					$finding['property'],
+					$name,
+				))
+					->identifier(self::FACTORY_TYPE_ERROR_IDENTIFIER)
+					->line($node->getStartLine())
+					->tip((string) $finding['tip'])
+					->build();
+
+				continue;
+			}
+
 			$error = RuleErrorBuilder::message($finding['certain']
 				? sprintf(
 					'Template property %s::$%s is not assigned on any render path of %s.',
