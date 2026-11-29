@@ -6,6 +6,7 @@ use Nette\Forms\Container as NetteContainer;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
+use OriPhpstan\Nette\Support\PhpstanConfigSalt;
 use PHPStan\Analyser\DependencyTracker;
 use Throwable;
 use function array_key_exists;
@@ -46,6 +47,10 @@ final class FormShapeCache
 
 	private ?CatalogIdentity $catalogIdentity;
 
+	private string $typerVersion;
+
+	private ?PhpstanConfigSalt $configSalt;
+
 	private DependencyRecorder $recorder;
 
 	private ?ShapeDependencyCollector $shapeDependencies;
@@ -70,7 +75,9 @@ final class FormShapeCache
 		array $tracedFirstPartyPaths = [],
 		array $earlyTerminatingMethodCalls = [],
 		string $bodyModels = '',
-		string $includeResolvers = ''
+		string $includeResolvers = '',
+		string $typerVersion = '',
+		?PhpstanConfigSalt $configSalt = null
 	)
 	{
 		// The wiring supplies recorder + shapeDependencies; codeVersion defaults to the real
@@ -91,6 +98,8 @@ final class FormShapeCache
 			. ($includeResolvers === '' ? '' : '-i' . substr($includeResolvers, 0, 16));
 		$this->versionedDirectory = $baseDirectory . '/v' . $this->codeVersion;
 		$this->catalogIdentity = $catalogIdentity;
+		$this->typerVersion = $typerVersion;
+		$this->configSalt = $configSalt;
 		$this->rememberCache = new BoundedMap(self::REMEMBER_CACHE_LIMIT);
 	}
 
@@ -106,6 +115,12 @@ final class FormShapeCache
 
 		$catalogs = $this->catalogIdentity !== null ? $this->catalogIdentity->get() : '';
 		$directory = $catalogs === '' ? $this->versionedDirectory : $this->versionedDirectory . '-' . $catalogs;
+		// The traced answers hold values PHPStan's scope typed: the typer's code and the analyser's configuration.
+		if ($this->typerVersion !== '' || $this->configSalt !== null) {
+			$directory .= '-s' . substr(sha1(
+				$this->typerVersion . "\0" . ($this->configSalt === null ? '' : $this->configSalt->get()),
+			), 0, 16);
+		}
 
 		// Content-validated, so no clearing — only drop directories of other analyser versions, once
 		// per process. Every process of a run shares this run's directory, and the main process may

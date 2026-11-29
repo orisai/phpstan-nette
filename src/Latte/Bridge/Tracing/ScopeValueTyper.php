@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 use Closure as PhpClosure;
 use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Support\BootstrapFilesLoader;
 use OriPhpstan\Nette\Support\PhpstanConfigSalt;
@@ -167,6 +168,11 @@ final class ScopeValueTyper implements ExpressionTypes
 		$typer->isFirstParty = $isFirstParty;
 
 		return $typer;
+	}
+
+	public static function codeVersion(): string
+	{
+		return sha1(self::FORMAT_VERSION . "\0" . LatteCodeVersion::get());
 	}
 
 	/**

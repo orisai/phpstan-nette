@@ -121,6 +121,11 @@ final class Latte3Adapter implements LatteVersionAdapter
 		return $facts;
 	}
 
+	public function factsSalt(): string
+	{
+		return $this->compiler->engineSalt();
+	}
+
 	public function lineMarkerPattern(): string
 	{
 		return $this->family->lineMarkerPattern();

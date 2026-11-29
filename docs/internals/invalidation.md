@@ -35,7 +35,25 @@ extraction of the library found two more configuration-dependent cached facts (t
   `ScopeTypedValueInvalidationTest`.
   `CodeVersionSaltReachTest` derives the areas each code-version salt (`LatteCodeVersion`, `FormsCodeVersion`,
   `LatteFormsCodeVersion`) can reach from the class references in `src/` and fails on one the salt leaves out; a new
-  `*CodeVersion` class must join it.
+  `*CodeVersion` class must join it. A collaborator the DI configuration hands in is reached by no class reference:
+  its identity joins the store's key itself (the scope typer of the forms trace, `ScopeValueTyper::codeVersion()` and `PhpstanConfigSalt`; the
+  harvested engine of the template facts, `LatteVersionAdapter::factsSalt()`).
+
+The persisted stores and their keys (2026-11-29):
+
+| Store | Key or envelope | Validated against |
+| --- | --- | --- |
+| `FormShapeCache` (`%tmpDir%/form-shape-cache`) | `FormsCodeVersion` (code, default container class, `paths`, PHPStan version), traced first-party paths, early terminating calls, body models, include resolvers, catalogs, the scope typer (its code, `PhpstanConfigSalt`) | recorded files and values per entry |
+| `PhpFactsCache`, `ScopeValueTyper` passes (`LatteAnalysisCache`) | `LatteCodeVersion`, format, `PhpstanConfigSalt` | recorded files, values (`ValueDependencyLog`, `EventHandlerValues`) |
+| Latte compile results (`LatteAnalysisCache`) | `LatteCodeVersion`, source, class, harvest and discovery salts, family | — |
+| Template facts, Latte-forms sites (`LatteAnalysisCache`) | `LatteCodeVersion` (and `LatteFormsCodeVersion`), source, family, harvested engine | — |
+| `ChildAnswerStore`, `ResolvedAppendStore` (PHPStan's cache) | format, `ComponentTracingCodeVersion`, `PhpstanConfigSalt` | file hashes, classes found absent |
+| `ComponentAddIndex`, `TypedAddsCollector`, `EventAppendIndex` (PHPStan's cache) | format, `ComponentTracingCodeVersion`, PHP version and PHP's by-reference functions, body models | file content |
+| `CallInjectsIndex` (PHPStan's cache) | format, code of `Dic/Inject`, PHP version | file content |
+| `TokenFactsStore` (`%tmpDir%/orisai-nette/token-facts`) | format, running PHP version, code of `Support` | file content |
+
+The discovery store and the narrowing store are outputs a run writes, not memos: the discovery store is rebuilt from
+`PhpFactsCache`'s facts, the narrowing store converges to its fixpoint ([latte.md](latte.md#one-run-capture-lag-and-convergence)).
 
 ## Scenario template
 

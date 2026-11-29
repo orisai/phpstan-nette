@@ -71,6 +71,9 @@ services:
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			bodyModels: @orisai.nette.tracing.bodyModels::digest()
 			includeResolvers: @orisai.nette.tracing.includeResolvers::digest()
+			# The scope typer the trace types values with, which Forms does not name, and the configuration it types under.
+			typerVersion: OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper::codeVersion()
+			configSalt: @orisai.nette.phpstanConfigSalt
 
 	-
 		class: OriPhpstan\Nette\Forms\Cache\FormsValueExtension

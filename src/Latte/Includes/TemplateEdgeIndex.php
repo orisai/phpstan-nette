@@ -88,7 +88,8 @@ final class TemplateEdgeIndex
 
 		$data = $this->cache->rememberContentAddressed(
 			$this->contentHashFor($absoluteFile),
-			'latte-facts|' . $this->adapterAccessor->get()->family()->id(),
+			'latte-facts|' . $this->adapterAccessor->get()->family()->id() . '|'
+				. $this->adapterAccessor->get()->factsSalt(),
 			fn (): array => $this->readAndExtract($absoluteFile)->toArray(),
 		);
 

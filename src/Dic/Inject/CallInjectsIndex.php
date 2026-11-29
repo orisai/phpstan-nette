@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\Inject;
 
+use OriPhpstan\Nette\Support\SourceTreeDigest;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -21,6 +22,7 @@ use PHPStan\Cache\Cache;
 use PHPStan\File\FileFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
+use PHPStan\Php\PhpVersion;
 use function file_get_contents;
 use function in_array;
 use function is_array;
@@ -52,18 +54,31 @@ final class CallInjectsIndex
 
 	private Cache $cache;
 
+	private ?PhpVersion $phpVersion;
+
+	private ?string $identity;
+
 	/** @var list<array{string, int, list<string>}>|null */
 	private ?array $facts = null;
 
 	/**
 	 * @param list<string> $paths
 	 */
-	public function __construct(array $paths, FileFinder $fileFinder, Parser $parser, Cache $cache)
+	public function __construct(
+		array $paths,
+		FileFinder $fileFinder,
+		Parser $parser,
+		Cache $cache,
+		?PhpVersion $phpVersion = null,
+		?string $codeVersion = null
+	)
 	{
 		$this->paths = $paths;
 		$this->fileFinder = $fileFinder;
 		$this->parser = $parser;
 		$this->cache = $cache;
+		$this->phpVersion = $phpVersion;
+		$this->identity = $codeVersion === null ? null : $this->identityOf($codeVersion);
 	}
 
 	/**
@@ -98,7 +113,7 @@ final class CallInjectsIndex
 		}
 
 		$key = self::CACHE_KEY . sha1($file);
-		$variableKey = self::FORMAT_VERSION . '|' . sha1($code);
+		$variableKey = $this->identity() . '|' . sha1($code);
 		/** @var list<array{int, list<string>}>|null $stored */
 		$stored = $this->cache->load($key, $variableKey);
 		if (!is_array($stored)) {
@@ -107,6 +122,17 @@ final class CallInjectsIndex
 		}
 
 		return $stored;
+	}
+
+	private function identity(): string
+	{
+		return $this->identity ??= $this->identityOf(sha1(SourceTreeDigest::of(['Dic/Inject' => __DIR__])));
+	}
+
+	private function identityOf(string $codeVersion): string
+	{
+		return self::FORMAT_VERSION . '|' . $codeVersion . '|'
+			. ($this->phpVersion === null ? '' : $this->phpVersion->getVersionId());
 	}
 
 	/**
