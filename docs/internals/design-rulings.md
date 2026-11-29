@@ -974,18 +974,23 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   cut only by itself is stored as any other; the members of a cycle, each computed with the others cut, are stored
   once every member has such an answer, each entry valid while the files of every member are. A warm or cold run with
   the store kept computes none of them again.
-- **A re-entry guard's cut is its own** (coordinator's decision of 2026-11-29, the owner delegated: "Do what you need to
-  fix"): a computation guarded against re-entering itself (`ContainerModel`'s event closure form and button form) is
+- **A re-entry guard's cut is its own** (2026-11-29, the owner delegated: "Do what you need to fix"): a computation guarded against re-entering itself (`ContainerModel`'s event closure form and button form) is
   cut for itself only, where it re-enters with no question asked in between, and is no member of any cycle; what is
   computed above it with it cut is provisional while it is open and never stored; re-entered through a question it runs
   again, nested, so the question is answered as where it is asked first (`OpenQuestions::guard()`).
-- **A value is stored unless it is provisional** (coordinator's direction of 2026-11-29, against a consumer's warm run
-  recomputing every cycle's readers): a value is the same for every asker in every order, and so stored, when nothing
+- **A value is stored unless it is provisional** (2026-11-29, against a consumer's warm run recomputing every cycle's
+  readers): a value is the same for every asker in every order, and so stored, when nothing
   was cut beneath it but its own question; the cuts of a completed cycle are a property of the member answering with
   them, which answers with the dependencies of every member, so the frame asking a member is not cut by them
   (`OpenQuestions::lastStorable()`, `absorb()`). Only a value computed while a question it does not own was open, or
   inside a guard with the guard cut, is never stored. A cycle is completed where its first member is answered, the
   others computed as where they are asked first (`OpenQuestions::detached()`).
+- **A cycle is completed eagerly** (owner, 2026-11-29: "yes"): when the first member of a forms cycle settles, the
+  members still missing an answer are computed at once, detached from the frame that asked, as where each is asked
+  first, so the cycle is stored together without waiting for a later question.
+- **A value computed inside a re-entry guard with the guard cut stays unstored** (owner, 2026-11-29: "yes"): it is
+  asked only while the guard is open and its value depends on that; the answer asking it is stored, and a cold run with
+  the forms store gone computes it again. A store keyed by the guard's cut is not built.
 
 ## Event handlers receive their object, 2026-11-28
 

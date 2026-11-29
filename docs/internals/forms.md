@@ -2480,7 +2480,7 @@ consumer's pre-analysis build; `AnswerOrderSpawnTest` renders a template typed b
 guard with the guard cut stays unstored: it is computed only where the guard is open, so its value depends on that, and
 the answer asking it is stored.
 The reader's re-entry guards (`ContainerModel`: an event closure's form parameter, a button's `getForm()`) are guards
-of the same bookkeeping (`OpenQuestions::guard()`, coordinator's decision of 2026-11-29): a guard re-entering itself
+of the same bookkeeping (`OpenQuestions::guard()`, ruling of 2026-11-29): a guard re-entering itself
 with no question asked in between (the PHPStan walk typing the closure's calls) is cut for itself only and joins no
 cycle, and whatever the frames above it computed with it cut is provisional for the reason of that guard — not stored,
 and reused (`OpenQuestions::valid()`) only while the guard is open, where a fresh computation would cut it again; the

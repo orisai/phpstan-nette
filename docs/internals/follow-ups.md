@@ -159,9 +159,6 @@ first, a cold and a warm run on a generated application. Its items and their sta
   stored only when it is not provisional and nothing but its own question was cut beneath it
   (`OpenQuestions::lastStorable()`), a cycle is completed as soon as a member is answered and its cuts are absorbed by
   the frame asking a member, so a warm run computes nothing (`WarmRunCostSpawnTest`, 2026-11-29). Left:
-  - a value computed inside a re-entry guard with the guard cut (the scope pass typing an event closure whose
-    `getValues()` re-enters the guard) is never stored: it is asked only while the guard is open, by the answer that is
-    stored; a store keyed by the guard's cut would keep it for a cold run with the forms store gone, not needed so far;
   - the shape store's version directory (`FormShapeCache`, `FormsCodeVersion`) does not cover the scope passes typing
     the trace's values (`ExpressionTypes`, `Latte\Bridge\Tracing\ScopeValueTyper`, wired by the DI configuration)
     nor the PHPStan configuration salt those passes are stored under: a change of the typer's code or of the PHPStan
