@@ -125,14 +125,10 @@ of first-run wall):
       whose adds precede their reads closely;
   - **L2**, a field added in one callback and read in another on the same form (`LinkAccessForm.php:146/153` of a
     consumer): `getComponents()` of a replicator yields its rows and own children since 2026-11-29
-    (`ComponentModelAccessDynamicReturnTypeExtension::replicatorComponents()`, `ReplicatorGetComponentsRows*`), for a
-    receiver the forms model resolves (`$this['form']['rows']`, `$form['rows']`, a captured `$form`). Left: the
-    consumer's receiver is a local holding `addDynamic()`'s return (`$containers`), whose traced local answer
-    (`TracedFormShapes::held()`) is the replicator's own children, with no rows: `getContainers()`, `$rows[$i]` and
-    `getComponents()` on such a local keep the declared types. A local answer for a replicator object would have to
-    carry the row shape its parent's `ReplicatorShape` holds (a shape kind of its own, threaded through `LocalAnswer`
-    and `ContainerModel::heldLocal()`); `getComponents(true, …)` (deep) is not typed. The Benchmark grids read a child
-    of Ublaboo's filter or inline form (L1's modelling question);
+    (`ComponentModelAccessDynamicReturnTypeExtension::replicatorComponents()`, `ReplicatorGetComponentsRows*`), also
+    for a local holding `addDynamic()`'s return (`TracedFormShapes::held()` carries the rows since the local-shapes
+    merge, 2026-11-29), so the consumer's shape is closed. Left: `getComponents(true, …)` (deep) is not typed. The
+    Benchmark grids read a child of Ublaboo's filter or inline form (L1's modelling question);
   - handlers on the builder's trace (L3 done 2026-11-28): a values position is unknown there (the values are no
     object of the trace); the existence rule of the component tree does not read the tree's sender path
     (`HandlerSenders`, types only); a subclass's registrations of an inherited handler are not read (unsupported, user
@@ -235,6 +231,30 @@ of first-run wall):
     union receiver is not narrowed by `isFilled()` (PHPStan asks a type-specifying extension on one class only), and
     `setDefaultValue()` and a choice control's `setValue()` do not forget a remembered `getValue()` (`BaseControl` is
     not stubbed, `ChoiceControl::setValue()`'s PHPDoc names `BackedEnum`, absent on PHP 7.4).
+
+- **Local shapes** (the local-shapes merge, 2026-11-29):
+  - a clone is followed as "possibly the original": exact identity (a new container with copies of the children, as
+    Nette's `__clone` makes) needs the core to stop giving a clone the original's ids (`Values::of()` clone arm, a hook
+    of orisai/phpstan-trace). Until then a read of a name the original held before the clone is
+    `possiblyNoSuchComponent` through the clone;
+  - a value read after an explicit `$form->fireEvents()`/`validate()` in the same body is typed as unvalidated: with
+    `addFilter(fn (): int => 7)` `$form['x']->getValue()` is `string` while runtime gives `7`. Pre-existing for
+    `$form['x']`; a control local now reads the same (`ControlClassValuesRuntimeParityTest`, ignored in
+    `tools/phpstan.common.neon`). Owner question;
+  - Latte: template variables assigned from such a local (`$this->template->rows = $rows`) take the local's PHPStan type
+    at the assignment; no Latte 2/3 fixture pins it;
+  - properties and handler parameters holding a container or replicator (`$this->rows = $form->addDynamic(…)`) are not
+    answered by the local rule (the property answer is a form's);
+  - a local holding a row (`$row = $form['rows'][0]`) keeps PHPStan's offset type (the row shape); the trace's own view
+    of a row is not the body's;
+  - pre-existing, order-dependent (found on the latte2 profile: nette/component-model 3.0, Kdyby 2): a read
+    `$form['rep'][0]['x']` (or `$rows[0]['x']`) in `createComponentForm()`'s closure makes the later
+    `$this['form']['rep']->getComponents(false, Container::class)` in another method of the file `Iterator<int|string,
+    Nette\Forms\Container>` instead of the rows, although `replicatorComponents()` computes the row
+    (`FormContainer{x: string}`) for that call. Reproduces through `$form['rep']` alone; the Kdyby 2 fixture leaves
+    that read out. Needs its own investigation (a type cache keyed by a description?);
+  - the variable writes, reads and aliases of the core, the forms rules and the component tree disagree in 14 places
+    ([variable-effects-inventory.md](variable-effects-inventory.md)), input for one shared definition in the core.
 
 ## DI
 
@@ -545,11 +565,42 @@ Next, in order:
   little for presenters and controls: the detector's `NetteUsageProvider` marks their convention methods as used by
   name, by design.
 
+- **Form macros in replicator rows** ([latte-forms.md](latte-forms.md)):
+  - typing inside a dynamic row: `{formContainer rows-{$id}}` keeps `$formContainer` as `Nette\Forms\Container` and
+    `{input name}` inside it as `BaseControl`: the typing (`FormMacroTypeResolver`) runs per template node, while the
+    row proof of a dynamic segment is the aggregate rule's join of `FormMacroNameCollector`'s data. Typing the row
+    needs the segment's type at the container's own node (the helper call `Helpers::formContainer("rows-{$id}")` has
+    it) and the lexical path for the nested references;
+  - constant members: `{foreach ['a', 'b'] as $k}{formContainer rows-{$k}}` is not resolved; each member could be
+    resolved as a literal (own child or row) and the findings joined;
+  - the profiling generator writes `{formContainer rows-$id}`, which Latte 3 compiles as a subtraction, so the
+    generated rows are not checked on Latte 3 (and the generated templates report `binaryOp.invalid` at level 2 and
+    up); `rows-{$id}` checks them on both generations;
+  - Latte 2 `{label}` lines: Latte 2's `FormMacros::macroLabel()` writes no `/* line */` comment, so the compiled label
+    takes the next macro's line: the typing of `{label x /}` (`controlClassAt()`) and the value checks miss it.
+
 - **Typed template properties** ([latte.md](latte.md#template-properties)):
   - per-action presenter template classes (`formatTemplateClass()` with the action): judge each action's contexts
     against its own class instead of leaving the presenter's template classes to PHPStan;
-  - `$presenter` on a control's template: a control rendered through `{control}` is attached; decide whether a render
-    path of a control may count as attached (owner question);
+  - the cases in which the judge gives no answer (PHPStan's `property.uninitialized` stays), decided on the owner's
+    principle ("report what is not analysable at its site; check the header of files outside analysed paths"):
+    a dynamic template class (already `pairingOpaque`, nothing to add); end contexts (the renderer hands its template to
+    code the trace does not read, `$this->vendorHelper->fill($this->template)`; legitimate, listed, no finding); a
+    presenter with a per-action template class (above); a presenter whose lifecycle has no traced path (a `run()`
+    override, library limit); a renderer rendering no template of its own or without discovery facts; a template class
+    another first-party file creates, renders or hands on (`Mailer::send(LooseTemplate $t)` rendering it; a later step
+    could trace such a file as a renderer of its own); a failing render that is not the renderer's own template;
+    factory state the analysis cannot see (`$user`/`$baseUrl`/`$basePath` without `templateFactoryContainerLoader`, a
+    control's `$presenter` not proven attached, a declared type that only maybe accepts the value: `ArticlePresenter
+    $presenter` while the creator is a base presenter); `setFile($var)` and `{include $var}` do not stop the judge
+    (already `fileDiscoveryOpaque` / `dynamicInclude`);
+  - a template FILE outside the analysed paths: an include of it is `orisai.nette.latte.unknownInclude` ("exists but is
+    outside the analysed paths") and its header (`{templateType}`, `{varType}`, `{parameters}`) is not read — the edge
+    index holds analysed files only. Reading the header of such a target for the include contract needs a compile of
+    the file outside the universe;
+  - the `addComponent()` attachment (coordinator's default) matches a variable by name within a method or function and
+    by line order: a reassignment between the attach and the render, or a closure defined before the attach and run
+    after it, is not told apart;
   - a template class configured as the factory's `templateClass` without a container loader (scan of `.neon` files);
   - map a non-own render context to the class it renders (the trace knows the creation site), so a renderer rendering
     templates of several classes does not leave them all to PHPStan when one fails.

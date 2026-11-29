@@ -1596,6 +1596,11 @@ $form['rep']->getContainers(); // => Iterator<int|string, Tests\OriPhpstan\Nette
 $form->getValues()->rep;       // => array<int|string, Nette\Utils\ArrayHash{x: string}>
 ```
 
+A local holding the replicator (`$rows = $form->addDynamic('rep', …)`) reads the same: `ContainerModel::resolveForRoot()`
+reads a chain off a `FormReplicatorType` root (a row for a computed offset, `pathType()` for names), and
+`resolveReplicatorInnerObject()` takes a bare `FormReplicatorType` receiver's row (`getRowType()`), so
+`ReplicatorMethodReturnTypeExtension` and `replicatorComponents()` answer the local (see "A local's read").
+
 Rows are keyed `int|string` (2026-11-28): Kdyby creates a row under any name its defaults, a read or the submitted
 data give — `attached()` runs `loadHttpData()`, which creates a row for every key of the submitted data
 (`KdybyReplicatorRowKeysTest`) — and only `createOne()` keys by integer. The dumps spell a replicator
@@ -2526,6 +2531,28 @@ of an assignment take the form where the body is left (`LocalAnswer::isCreated()
 `InferenceTracedLocalFormRuleTest`, `MScriptFormAtRead`, `MNoLocalFormInFile` (a form from
 `$this->formFactory->createForm()` in a file with no `new Form()`, parameters, properties and a script) and
 `TracedShapeCostTest`.
+
+Locals holding a container, control or replicator (2026-11-29): `FormAccessExpressionTypeResolver::variableType()`
+asks for every local PHPStan types as a forms container or a `BaseControl`: a container → `FormShapeType`, a replicator
+→ `FormReplicatorType(own class, row class, rows, own)` (only where the rows are usable and the class is within the
+declared type), a control → the container slot's `FormControlType` (only within the declared type).
+`TracedFormShapes::held()` returns the projection of the identities the local holds (`FormShapeProjection::project()`)
+and, where they are all replicators a parent holds, the row the parent builds for them (`FormShapeProjection::rows()`:
+the same row callback `container()` runs, under the name and parent the tree holds the replicator at; null where no
+parent holds it); `heldControl()` answers a local holding only controls one container holds under one name with that
+container's projection and the name. The body answer stores `rows[var][at]` (an index into `shapes`) and
+`controls[var][at]` (the name); `LocalAnswer::getRows()` / `getControl()` (`TracedFormShapes::FORMAT_VERSION` 30).
+`createdHere()` (`LocalAnswer::isCreated()`): every identity the local holds walks up the tree's holders to a container
+no container holds; a holder that is no allocation (the traced object `@this`, an unknown child) or a replicator (a row)
+makes the answer not the body's. Before, only an identity no container held counted, so a container of a created form
+was never typed from the trace. Clone: `ComponentTreeTraceHooks::cloned()` gives a `clone` of a tracked container a
+fresh allocation id the tree does not track; the core (`Values::of()`) keeps the original's ids beside it, so an add
+through the clone has two receivers and is MAYBE on the original (`ComponentTreeModel`'s `$exact`), and the clone's
+projection joins an unresolved-origin empty shape. Pinned by `MLocalAliasesShareTheObject` (container, alias, nested,
+reassigned, closure by value and by reference, helper handed, control switches through a local and an alias, clone),
+`ReplicatorLocalRows` (Kdyby 3), `ReplicatorGetComponentsRows`/`32`/`4` (the local spelling), `AddIndexSaltTest`. The
+definitions of variable writes, reads and aliases each part uses are inventoried in
+[variable-effects-inventory.md](variable-effects-inventory.md).
 
 **What the trace does not answer:** a method named only as a callable, or reached only through one; a property code
 outside the class may write; bare receivers (`$owner['form']` of a parameter); a form built in code outside

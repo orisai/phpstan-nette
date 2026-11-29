@@ -111,8 +111,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   PHPStan types as a form is the trace's at the read in any file (a form from `$this->formFactory->createForm()` in a
   file with no `new Form()` included) and, read by a closure capturing it or as the target of an assignment, the form
   where the body is left; a read of a form the body created before the add of the name, which throws on every path,
-  reports the name as not existing; the trace reads only the configured `paths`, so a form built outside them keeps
-  its declared types
+  reports the name as not existing; a local holding a container, a control or a Kdyby replicator of a form the method,
+  function or script created (`$c = $form->addContainer('a')`, `$input = $form->addText('a')`,
+  `$rows = $form->addDynamic('rows', …)`), or a closure capturing it, is typed as that object of the traced form: a
+  container with its children, a control with the value its container's slot holds, a replicator with its own children
+  and the rows its row factory builds (`$rows->getContainers()`, `$rows->createOne()`, `$rows[$i]`,
+  `$rows->getComponents(false, Container::class)` on component-model 3 and `$rows->getComponents()` on 4 read as
+  through `$form['rows']`); a `clone` of a traced container is another object, so what is added through the clone is
+  possibly present on the original only and the clone's shape is open; the trace reads only the configured `paths`, so
+  a form built outside them keeps its declared types
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
 - Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
@@ -247,7 +254,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `checkUninitializedProperties: true`): a property every render assigns is initialised for PHPStan, and one a render
   of its renderer does not assign is reported at the presenter or control as
   `orisai.nette.latte.templatePropertyUninitialized` / `orisai.nette.latte.templatePropertyPossiblyUninitialized`
-  instead of PHPStan's `property.uninitialized`
+  instead of PHPStan's `property.uninitialized`; test code (unless `component.adds.fromTests` counts it) and files only
+  reading a template's properties leave no template class to PHPStan; a control's `$presenter` is initialised where
+  every creation of the control is a component factory of a presenter or an attached control (or an `addComponent()`
+  of one, a `render()` after it in the same body included), and possibly uninitialised where first-party code renders
+  the control outside one; a value the template factory assigns that the property's type rejects is reported as
+  `orisai.nette.latte.templatePropertyFactoryTypeError` on nette/application before 3.2.7 (it throws a `TypeError`) and
+  is skipped since (the property must then be assigned like any other)
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services telling the tracer which template a library call
   renders, with a missing located file reported
 - Latte: debugging functions `dumpLatteIncluders()`, `dumpLatteVarOrigin()`, `dumpLatteCustoms()`,
@@ -256,7 +269,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   variables Latte binds by itself are hidden from PHPStan's unused-variable rules
 - Bridges: `{form}` types `$form` with its shape and `{input}`, `{label}`, `n:name` and `{formContainer}` their
   control; unknown controls and forms, containers used as controls and the reverse, and labels of label-less controls
-  reported
+  reported, also inside a replicator row (`{formContainer rows-{$id}}` … `{input name}`, `{input rows-{$id}-name}`,
+  `{input "rows-{$id}-name"}`, `n:name="rows-{$id}-name"`, `{formContainer rows}{formContainer $id}`, nested
+  replicators and, on Latte 2, `rows-$id`) and for the literal part of a dynamic name (`{formContainer rowsX-{$id}}`:
+  `Control 'rowsX.*' does not exist on form 'form' (…).`); a dynamic part of a name is a row when PHPStan proves it an
+  int or a string with no constant value, as a key of `getContainers()` is; a literal name under a replicator follows
+  the replicator row rule (`{input rows-add}` is the replicator's own child, `{formContainer rows-0}` and any other name
+  the closed own children lack a row, and a row named by a typo of an own child says so and names the child); a
+  component handed to a form macro as a value (`{input $row['name']}`, `{formContainer $row}`, `{label
+  $row['remove'] /}`) is checked by its type (`containerAsControl`, `controlAsContainer`, `labellessControl`)
 
 - Tracing: models replacing the trace of method bodies (`OriPhpstan\Trace\Model\BodyModels`, services
   tagged `orisai.trace.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom
@@ -509,7 +530,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and stored together, each answering with the dependencies of every member, and a frame asking a member depends on
   none of the cycle's cuts (`OpenQuestions::absorb()`), so a warm run computes nothing and a cold run with the stores
   kept no stored answer (`WarmRunCostSpawnTest`, counted by `OpenQuestions::computations()`;
-  `TracedFormShapes::FORMAT_VERSION` 29); the readers' re-entry guards are
+  `TracedFormShapes::FORMAT_VERSION` 30, a body answer also holding the rows of a replicator local and the name a
+  container holds a control local under, `LocalAnswer::getRows()`/`getControl()`); the readers' re-entry guards are
   guards of the same bookkeeping (`OpenQuestions::guard()`), cut for themselves only where they re-enter with no
   question in between, what is computed with one cut provisional while it is open; every array property of the answering namespaces is decided in an allow-list
   (`AnswerMemoPropertiesTest`)
@@ -518,7 +540,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   without end
 - Component: the event-append index, the add index and the typed add facts are kept under the code version of the
   component area (`ComponentTracingCodeVersion`) besides their format versions, so a code change never reads their
-  entries again (`StoreCodeVersionTest`); the forms and Latte-forms salts cover that file
+  entries again (`StoreCodeVersionTest`), the add index and the typed add facts under `PhpstanConfigSalt` and the
+  parser's PHP version instead of `PHP_VERSION` and the loaded PHP extensions, so loading a profiler for one run keeps
+  them (`AddIndexSaltTest`); the forms and Latte-forms salts cover that file
   (`SourceTreeDigest` takes a file as a root); the forms shape store is kept under the identity of the scope typer its
   answers are typed by (`ScopeValueTyper::codeVersion()` and the PHPStan configuration salt), the
   `callInjects()` index under the code version of `Dic/Inject` and the parser's PHP version, the token facts under a
@@ -531,3 +555,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   guard, the first-party reader contract) moved from `OriPhpstan\Nette\Support` to `OriPhpstan\Trace\Support`;
   the core's public API is pinned by an architecture rule (`TracingApiTest`), its internals are `@internal`; stores of
   every area are rebuilt once
+- Bridges: `ControlReference` carries name patterns (a value in a name is the segment `*`), container paths split
+  into segments and the `dynamicNames` (line, pattern) of each macro whose value is in the path; the bridge's macro
+  cache node is `latteforms-macros-v3`; `FormMacroNameCollector` records what each value in a form macro name is,
+  read off the compiled template, and `FormMacroValueRule` judges a component handed to a macro by its type
+- Latte: the template property judge scans the first-party files outside the render paths that mention a template
+  or control class (`FileUses`, parsed through the shared rich parser only when the store key changes; the key holds
+  each file's test-code exclusion and the installed nette/application version; `TemplatePropertyJudge::FORMAT_VERSION`
+  2, a finding's `kind`)

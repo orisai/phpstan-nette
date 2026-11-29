@@ -31,6 +31,8 @@ Architecture, invariants, cache design, test layout and known limitations, for s
   application, and the ranked avoidable work
 - [gates.md](gates.md) – `make gates`: every CI check run on the committed code and recorded per tree, for a reviewer
 - [follow-ups.md](follow-ups.md) – known open work and accepted residuals
+- [variable-effects-inventory.md](variable-effects-inventory.md) – how the core, the forms rules and the component tree
+  treat variable writes, reads and aliases today, and where they disagree (input for a shared definition)
 
 The [library-wide notes](#library-wide-notes) below cover the architecture, the configuration guard, result-cache
 dependency tracking, test layout, dependency profiles, static analysis and running the gates.

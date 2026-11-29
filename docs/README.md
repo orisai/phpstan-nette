@@ -1234,13 +1234,25 @@ from the render paths it traces (needs `orisai.nette.latte.enabled` and template
 
   The first when no render path of the renderer assigns it, the second when some do (or one assigns it only
   conditionally, or through a name the trace cannot read). The tip says why, and how many other render paths lack it.
-  A certain finding becomes possible when a file outside the render paths names the property and a template
-  (`$control->getTemplate()->article = …`, an `onCreate` handler).
+  A certain finding becomes possible when a file outside the render paths may write the property onto the
+  template (`$control->getTemplate()->article = …`, a value typed as the template class or a supertype, an `onCreate`
+  handler).
+- A control rendered by first-party code outside a presenter (`(new FooControl)->render()` in a script) has no
+  `$presenter`; its template's `$presenter` is reported as possibly uninitialised, naming that call. Test code counts
+  with `component.adds.fromTests`.
+- Before nette/application 3.2.7 the template factory assigns `$user`, `$baseUrl`, `$basePath`, `$flashes`,
+  `$control` and `$presenter` whatever the property's type, so a type that does not accept the value throws a
+  `TypeError` when the template is created: `orisai.nette.latte.templatePropertyFactoryTypeError`. Since 3.2.7 such a
+  value is skipped, and the property counts as initialised only where the render paths assign it (`public UserEntity
+  $user;` assigned in `beforeRender()`).
 - Everything the analysis cannot follow keeps PHPStan's own `property.uninitialized`: a template class another
-  first-party file names (`new ArticleTemplate(…)`, a parameter typed with it in a mail service), a renderer whose
+  first-party file may create, render or hand on (`new ArticleTemplate(…)`, a parameter typed with it in a mail
+  service rendering it; reading its properties and test code, unless `component.adds.fromTests` counts it, are no
+  reason), a renderer whose
   template class is dynamic, whose templates are handed to code the trace does not read, a presenter with a
   per-action template class (`ArticleEditTemplate`) or whose lifecycle has no traced path, a property only a render of
-  another template object of the renderer may not assign, and `$presenter` of a control's template, `$user`,
+  another template object of the renderer may not assign, and `$presenter` of a control's template unless every
+  creation of the control is a `createComponent<Name>()` of a presenter or of an attached control, `$user`,
   `$baseUrl`, `$basePath` without the container loader.
 
 A property with a default, a static, promoted or readonly one, and one the template class's own constructor writes is
@@ -1696,8 +1708,15 @@ The shape of a form — its children, their classes and values — is inferred w
   keyed `int|string`, as Kdyby creates a row under any name its defaults, a read or the submitted data give: compare a
   row key with a string where rows are named (defaults, `$replicator['red']`); iterating a replicator's
   `getComponents()` without the deep flag yields its rows and its own children the class filter admits
-  (`getComponents(false, Container::class)` the rows only), except through a local holding the replicator
-  (`$rows = $form->addDynamic(…)`), which, as for `getContainers()`, keeps the declared type
+  (`getComponents(false, Container::class)` the rows only)
+- locals holding a container, control or replicator of a form the same method creates
+  (`$c = $form->addContainer('a')`, `$input = $form->addText('a')`, `$rows = $form->addDynamic('rows', …)`) – they
+  carry what the form holds there, and they are the same object as `$form['name']`: anything added or switched
+  through the variable, through an alias of it or through a helper it is handed to is seen by every other way of
+  reading the object from that point on. A replicator held in a variable reads its rows as `$form['name']` does
+  (`getContainers()`, `createOne()`, `$rows[$i]`, `getComponents()`), in the method and in a closure capturing it. A
+  `clone` of a form is not followed: names added through the clone are only possibly present on the original, and the
+  clone reads as open
 - `setMappedType(Dto::class)` and `getValues(Dto::class)` – the DTO, also from `getUntrustedValues()` on nette/forms 3.2+
 - `addProtection()` – the `_token_` control
 - `getPresenter()`, `getForm()`, `lookupPath()` – not nullable when called with the default `$throw`
@@ -1894,6 +1913,7 @@ PHPDoc of anonymous classes from a later full run.
 | Template variable assigned in PHP on some paths rendering the template only, or where variables are assigned with a dynamic name | `orisai.nette.latte.possiblyUndefinedVariable` | names a path lacking it; needs discovery |
 | [Typed template property](#latte-typed-template-properties) no render path of a renderer assigns (PHP side) | `orisai.nette.latte.templatePropertyUninitialized` | at the renderer; needs discovery and `checkUninitializedProperties` |
 | Typed template property a render path of a renderer does not always assign (PHP side) | `orisai.nette.latte.templatePropertyPossiblyUninitialized` | names the render path; needs discovery and `checkUninitializedProperties` |
+| Typed template property rejecting what the template factory assigns, before nette/application 3.2.7 (PHP side) | `orisai.nette.latte.templatePropertyFactoryTypeError` | at the renderer; needs discovery and `checkUninitializedProperties` |
 | Unknown class in `{templateType}` or `{varType}`                         | `orisai.nette.latte.unknownType`                 |                                                    |
 | Include target not statically known                                      | `orisai.nette.latte.dynamicInclude`              |                                                    |
 | Extends or layout target not statically known                            | `orisai.nette.latte.dynamicExtends`              |                                                    |
@@ -2006,11 +2026,30 @@ checks the controls the template names:
 Inside `{form}`, `$form` is typed as the paired form with its shape, and `{input}`, `{label}`, `n:name` and
 `{formContainer}` type their control as the class the builder added.
 
+```latte
+{form form}
+	{foreach $form['rows']->getContainers() as $id => $row}
+		{formContainer rows-{$id}}
+			{input name}
+			{input nmae}       {* Control 'rows.*.nmae' does not exist on form 'form' (App\OrderControl). *}
+			{label remove /}   {* Control 'rows.*.remove' on form 'form' is a Nette\Forms\Controls\SubmitButton, which renders no label (App\OrderControl). *}
+		{/formContainer}
+		{input $row}           {* Component App\RowContainer given to a form macro is a container, not a control. *}
+	{/foreach}
+{/form}
+```
+
+Inside a replicator row the macros are checked as inside `{formContainer}`. A dynamic part of a name — `rows-{$id}`,
+`"rows-$id"`, `{formContainer $id}` — names a row when PHPStan proves it an int or a string with no constant value
+(a key of `getContainers()`); a `*` stands for it in the messages. A literal name under a replicator is its own child
+when the replicator has one of that name and a row otherwise (`{input rows-addX}` next to the own child `add` is
+reported as a row, naming `add`). A component handed to a macro as a value is checked by its type.
+
 | What is checked or typed                                              | Error identifier                              | Notes                              |
 |-----------------------------------------------------------------------|-----------------------------------------------|------------------------------------|
-| Control absent from the form of every linked renderer                 | `orisai.nette.latteForms.unknownControl`       | reported on the template line      |
+| Control absent from the form of every linked renderer                 | `orisai.nette.latteForms.unknownControl`       | reported on the template line; also inside replicator rows and for the literal part of a dynamic name |
 | `{form x}` naming a component which is not a form                     | `orisai.nette.latteForms.unknownForm`          |                                    |
-| `{input}`, `{label}`, `n:name` naming a container                     | `orisai.nette.latteForms.containerAsControl`   |                                    |
+| `{input}`, `{label}`, `n:name` naming a container                     | `orisai.nette.latteForms.containerAsControl`   | also for a component given as a value (`{input $row}`) |
 | `{formContainer}` naming a control                                    | `orisai.nette.latteForms.controlAsContainer`   |                                    |
 | `{label}` on a control which renders no label (e.g. a submit button) | `orisai.nette.latteForms.labellessControl`     |                                    |
 
@@ -2036,11 +2075,20 @@ and a name some renderers lack is reported:
 
 #### Bridges limitations
 
-- The check reports only what it can prove; a template rendered by an unresolvable renderer, a dynamic name or a form
-  built outside its `createComponent*()` is silent.
+- The check reports only what it can prove; a template rendered by an unresolvable renderer or a form built outside
+  its `createComponent*()` is silent. A dynamic part of a name is resolved only directly under a replicator: under
+  another container (`{formContainer address-{$i}}`) everything below it is silent.
+- Inside a replicator row, a dynamic part is resolved only when PHPStan proves it an int or a string with no constant
+  value. A constant string (`{foreach ['a', 'b'] as $k}{formContainer rows-{$k}}`) may name one of the replicator's
+  own children, and an object or a value of unknown type is not a name, so the row is not checked. A row of a
+  factory the analysis cannot enumerate (a control added under a computed name) reports no unknown control, and a
+  row of a class the analysis did not resolve is not checked at all.
+- On Latte 3, `rows-$id` is the subtraction `'rows' - $id`, reported by PHPStan as `binaryOp.invalid` (level 2 and
+  up); write `rows-{$id}`. Latte 2 accepts it with its own deprecation.
+- On Latte 2, a `{label}` whose own name holds a value (`{label "rows-{$id}-remove" /}`) is not checked: Latte 2
+  compiles `{label}` without a line of its own. For the same reason a macro given a component as a value is not
+  checked on the line right after a `{label}` given one.
 - A template rendered by several forms reports a control only when it is absent from all of them.
-- Containers inside replicator rows are not checked for completeness — `$form['items'][0]['x']` is typed, never
-  reported.
 - A `{define}` inside `{form a}` which is included from `{form b}` is attributed to `a`, where it is written.
 - `<label n:name="x">` is not checked for a label-less control.
 - The component bridge judges reads on `$control`, `$presenter` and `{control}` only: a read on another template
