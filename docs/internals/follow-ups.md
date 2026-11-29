@@ -129,8 +129,9 @@ first, a cold and a warm run on a generated application. Its items and their sta
     `fired()` hands each stored handler the object at the positions the event passes it at since 2026-11-29
     (`MEventFiredHandlerArguments`); left: a values position is unknown in the builder's trace (the values are no
     object of the trace), a form-typed first parameter of a button's `onClick` too (nette/forms hands it the button's
-    form, which `FiredHandlerArguments` does not derive); the component tree's sender path (`HandlerSenders`) needs a
-    private method or a final class, and the existence rule of the component tree does not read it (types only);
+    form, which `FiredHandlerArguments` does not derive); the existence rule of the component tree does not read the
+    tree's sender path (`HandlerSenders`, types only), which since 2026-11-29 binds public handlers of classes that are
+    not final too; a subclass's registrations of an inherited handler are not read (unsupported, user guide);
   - the cost of the first run: the tagged bodies (`@form-adds`) are entered on every call — Kdyby's `addDynamic()`
     (6.6 s of 188 s CPU single-process on the profile's generator: its constructor 6.1, `attached()` 4.3,
     `loadHttpData()` 1.8, `createDefault()` 1.2) and `addSubmit()` (2.3 s, 1,703 entries: the button constructors and

@@ -1780,6 +1780,10 @@ throwing rather than certainly.
 - `$button->getForm()` is typed only in an `onClick` handler registered on a button added to a form in the same
   method (a closure) or in a `createComponent*()` of the same class (`[$this, 'method']`), with the button as its first,
   `SubmitButton`-typed parameter.
+- A handler's parameter is read as the object the handler's own class appends it to (`$this['grid']->onAnchor[] =
+  [$this, 'anchored']`), whatever the method's visibility. A subclass appending the same method to another object
+  (`$this['other']->onAnchor[] = [$this, 'anchored']` in a child class) is not read: the parameter is typed as if only
+  the parent's registration existed.
 - One trace of a form enters at most 4,096 method and closure bodies. Past that it reads no further call, and the form
   it built is open: no name is reported missing and its values are not narrowed. `dumpComponent()` then ends the form
   with `...<IComponent> (the trace spent its budget)`. A vendor component with a lot of code behind its form (a data grid)
