@@ -65,7 +65,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   handler's form parameter and of `$button->getForm()` in a button's handler too; a handler receives the object it was
   registered on, also in the helpers it hands it to, at any position the event passes it at — `onRender`, `onAnchor`,
   a container's `onValidate`, a button's `onClick`, a first-party event fired as `$this->onSelect($this, …)`, and a
-  component's or presenter's handler parameter read as the path of the object it was appended to; `$form->values` read as
+  component's or presenter's handler parameter read as the path of the object it was appended to; what a handler adds
+  is part of the form when the handler takes the form at another position than the first, as nette/forms 3.3 gives it
+  to `function (array $values, Form $form)`, and never through a parameter given the values; `$form->values` read as
   `getValues()`; a modifier read by its argument, `setFormat()`, called on some paths only widens the value): a form built by a trait method, a helper, a static factory or a
   generated factory's product has its full shape, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
   removal under a dynamic name, custom button classes and names held in locals (a literal, a class constant or a
@@ -266,7 +268,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   fired on, read from the firing code (`$this->onFoo(…)`, `Arrays::invoke($this->onFoo, …)`) and a table of the events
   nette/forms dispatches by parameter types; `Component\Tree\HandlerSenders` maps a handler's parameter to a path from
   `$this`; the forms trace starts a handler of the call graph with its sender parameters bound
-  (`TracedFormShapes::handlerSeeds()`), and a handler on several objects joins them instead of merging
+  (`TracedFormShapes::handlerSeeds()`), and a handler on several objects joins them instead of merging; the builder's
+  trace fires a stored handler with the arguments `EventSenders` decides for it (`Tracing\Compose\HandlerArguments`,
+  a per-handler argument list of Composer's event dispatch; `TracedFormShapes::FORMAT_VERSION` 28)
 - Forms: a form asked for while an answer it is part of is computed (forms whose traces read each other) is an open,
   empty form with the reason `cycle` (`UnknownReason::CYCLE`) instead of no form; `AnswerOrderSpawnTest` runs one
   project in one process and on workers, in both file orders, and a warm run after each

@@ -1008,7 +1008,8 @@ trait CallableComposition
 
 	// A callable value invoked or run where a call hands it over. Invoked once (`$callback()`), a callable known to be
 	// the only one the value may be runs certainly; otherwise each one it may be runs as an arm the path may skip, and an
-	// invocation of a value that may be another callable is also an opaque call handed its arguments.
+	// invocation of a value that may be another callable is also an opaque call handed its arguments. An event's handlers
+	// are handed the arguments the event's HandlerArguments gives each of them.
 
 	/**
 	 * @param array<Arg> $args
@@ -1021,7 +1022,8 @@ trait CallableComposition
 		bool $invoked,
 		string $reason,
 		Frame $frame,
-		array $states
+		array $states,
+		?HandlerArguments $perHandler = null
 	): Flow
 	{
 		$out = new Flow();
@@ -1035,7 +1037,10 @@ trait CallableComposition
 
 			$joined = Flow::of([$state]);
 			foreach ($targets as $target) {
-				$flow = $this->runTarget($target, $site, $args, $frame, [$state]);
+				$handed = $perHandler !== null && ($site instanceof MethodCall || $site instanceof NullsafeMethodCall)
+					? $perHandler->of($target, $site, $frame) ?? $args
+					: $args;
+				$flow = $this->runTarget($target, $site, $handed, $frame, [$state]);
 				foreach ($flow->buckets() as $bucket) {
 					$joined->addAll(Flow::NEXT, $flow->states($bucket), $reason);
 				}

@@ -1033,7 +1033,10 @@ What uses the senders:
   (`TracedFormShapes::handedByCall()`): a method of the class the factories register as a handler starts the trace
   with its sender parameters bound to the objects it was appended to, after the factory, as its own reads take them
   (a handler on a non-factory method keeps `REGISTERED_OUTSIDE_FACTORY`); its in-class callers are followed as a
-  private method's are; a method named anywhere the trace does not see an append also runs unbound;
+  private method's are; a method named anywhere the trace does not see an append also runs unbound; and the builder's
+  trace, firing the events of its forms once after the builder (`TracedFormShapes::fired()`), hands each stored handler
+  the object at the same positions (`FiredHandlerArguments`, a per-handler argument list of Composer's event dispatch)
+  and nothing at the others;
 - the component tree's read typing (`Component\Tree\HandlerSenders`, `ComponentReadTypeResolver`): a handler's
   parameter is read as the path of the object it was appended to (`$this`, a child read by literal names, the local a
   `createComponent<Name>()` assigns once and returns), where every append in the class is on one path, the method is

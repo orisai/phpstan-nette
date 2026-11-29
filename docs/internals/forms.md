@@ -2348,8 +2348,13 @@ the builder spelled on the component itself, each site traced on its own and joi
 sites opening it for `EXTERNAL_MUTATION_UNMODELLED`, whose reads the instance judgement decides
 (`withOutsideAdds()`); and the callbacks stored on the events of its forms and
 containers, fired once after the builder as arms the path may skip, a handler stored on a control or one the trace
-cannot run that may add a component opening it for `CALLBACK_TIMING` (`fired()`). See follow-ups.md, 8g, for what each
-leaves.
+cannot run that may add a component opening it for `CALLBACK_TIMING` (`fired()`). Each handler is handed the object it
+is stored on at the positions the event passes it at, by the decision of the handler's own answer
+(`EventSenders::handlerPositions()`, through `Forms\Tracing\FiredHandlerArguments`, the core's per-handler
+`Tracing\Compose\HandlerArguments`): `$this->onPick($value, $this)` binds a handler's second parameter, a parameter
+nette/forms gives the values (`array $values` first, before 3.3 any second one) is unknown, never the form, and a handler
+of a type-dispatched event whose parameters the trace cannot read is handed nothing. See follow-ups.md, 8g, for what
+each leaves.
 
 `FormReadNarrowingTest` (`tests/Integration/Forms/Narrowing`) analyses every form read of the Forms fixtures and pins
 that no finding downgrades an add the read's own code proves, and the template reads through the Latte bridge.
