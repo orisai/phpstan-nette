@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Cache;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Configuration\InvalidConfiguration;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
-use OriPhpstan\Nette\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Nette\Tracing\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheMetaExtension;
 
 // Not a salt: the discovery store must be built before the first template is parsed, and

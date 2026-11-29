@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\Inject;
 
-use OriPhpstan\Nette\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Nette\Tracing\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 
 // A file judging the inject members of a class depends on what the compiled containers and the first-party

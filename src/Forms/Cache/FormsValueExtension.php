@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Cache;
 
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
-use OriPhpstan\Nette\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Nette\Tracing\Support\PhpstanRuntimeStubs;
 use OriPhpstan\Nette\Tracing\Support\TokenFactsStore;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function rtrim;
