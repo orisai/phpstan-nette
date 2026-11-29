@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Rule;
 
+use OriPhpstan\Nette\Forms\Inference\SyntaxMemo;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -30,12 +31,12 @@ use PhpParser\Node\Stmt\Switch_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\Node\Stmt\While_;
-use PhpParser\NodeFinder;
 use PhpParser\PrettyPrinter\Standard;
 use function array_reverse;
 use function array_values;
 use function count;
 use function is_string;
+use function spl_object_id;
 use function strncmp;
 use function strtolower;
 
@@ -204,39 +205,25 @@ final class ReadPoint
 				|| !$param->var instanceof Variable
 				|| !is_string($param->var->name)
 				|| self::writesOf($method->stmts, $param->var->name) !== []
-				|| self::removes($method->stmts)
+				|| self::subtree($method->stmts)[1]
 			) {
 				continue;
 			}
 
-			foreach ($method->stmts as $inner) {
+			$returns = self::subtree($method->stmts)[3];
+			foreach (array_values($method->stmts) as $index => $inner) {
 				$adds = self::certainAdds($inner, $name, $class, $depth + 1);
 				if ($adds !== null && self::printed($adds[0]) === self::printed($param->var)) {
 					return $arg->value;
 				}
 
-				if ((new NodeFinder())->findFirstInstanceOf($inner, Stmt\Return_::class) !== null) {
+				if (isset($returns[$index])) {
 					break;
 				}
 			}
 		}
 
 		return null;
-	}
-
-	/**
-	 * @param array<Stmt> $stmts
-	 */
-	private static function removes(array $stmts): bool
-	{
-		return (new NodeFinder())->findFirst(
-			$stmts,
-			static fn (Node $node): bool => $node instanceof Unset_ || (
-				$node instanceof MethodCall
-				&& $node->name instanceof Identifier
-				&& strtolower($node->name->toString()) === 'removecomponent'
-			),
-		) !== null;
 	}
 
 	private static function addedOn(Expr $expr, string $name): ?Expr
@@ -406,13 +393,7 @@ final class ReadPoint
 		while (true) {
 			// The last statement spanning the read: one an extension inserted takes the position of the one it precedes.
 			$list = array_values($list);
-			$found = null;
-			foreach ($list as $index => $stmt) {
-				if ($stmt->getStartFilePos() <= $position && $position <= $stmt->getEndFilePos()) {
-					$found = $index;
-				}
-			}
-
+			$found = self::spanning($list, $position);
 			if ($found === null) {
 				return null;
 			}
@@ -470,41 +451,48 @@ final class ReadPoint
 	/**
 	 * @return Closure|ArrowFunction|null
 	 */
-	private static function closureAt(Node $node, int $position): ?Node
+	private static function closureAt(Stmt $stmt, int $position): ?Node
 	{
-		$closure = (new NodeFinder())->findFirst(
-			$node,
-			static fn (Node $inner): bool => ($inner instanceof Closure || $inner instanceof ArrowFunction)
-				&& $inner->getStartFilePos() <= $position
-				&& $position <= $inner->getEndFilePos(),
-		);
+		foreach (self::closuresIn($stmt)[0] as $closure) {
+			if ($closure->getStartFilePos() <= $position && $position <= $closure->getEndFilePos()) {
+				return $closure;
+			}
+		}
 
-		return $closure instanceof Closure || $closure instanceof ArrowFunction ? $closure : null;
+		return null;
+	}
+
+	/**
+	 * @return array{list<Closure|ArrowFunction>, array<int, MethodCall>}
+	 * the closures in the statement in walk order, and per closure the first call it is an argument of
+	 */
+	private static function closuresIn(Stmt $stmt): array
+	{
+		return SyntaxMemo::of([$stmt], self::class . '.closures', static function () use ($stmt): array {
+			$closures = [];
+			$calls = [];
+			SyntaxMemo::walk($stmt, static function (Node $node) use (&$closures, &$calls): void {
+				if ($node instanceof Closure || $node instanceof ArrowFunction) {
+					$closures[] = $node;
+				} elseif ($node instanceof MethodCall) {
+					foreach ($node->getRawArgs() as $arg) {
+						if ($arg instanceof Arg) {
+							$calls[spl_object_id($arg->value)] ??= $node;
+						}
+					}
+				}
+			});
+
+			return [$closures, $calls];
+		});
 	}
 
 	/**
 	 * @param Closure|ArrowFunction $closure
 	 */
-	private static function callHandedTo(Node $node, Node $closure): ?MethodCall
+	private static function callHandedTo(Stmt $stmt, Node $closure): ?MethodCall
 	{
-		$call = (new NodeFinder())->findFirst(
-			$node,
-			static function (Node $inner) use ($closure): bool {
-				if (!$inner instanceof MethodCall) {
-					return false;
-				}
-
-				foreach ($inner->getArgs() as $arg) {
-					if ($arg->value === $closure) {
-						return true;
-					}
-				}
-
-				return false;
-			},
-		);
-
-		return $call instanceof MethodCall ? $call : null;
+		return self::closuresIn($stmt)[1][spl_object_id($closure)] ?? null;
 	}
 
 	// A closure between a variable and a read of it sees the variable only as a by-value capture it does not write, or
@@ -598,14 +586,79 @@ final class ReadPoint
 		}
 
 		foreach ($lists as $list) {
-			foreach ($list as $inner) {
-				if ($inner->getStartFilePos() <= $position && $position <= $inner->getEndFilePos()) {
-					return $list;
-				}
+			if (self::spanning(array_values($list), $position) !== null) {
+				return $list;
 			}
 		}
 
 		return null;
+	}
+
+	/**
+	 * The last of the statements spanning the position: one an extension inserted takes the position of the one it
+	 * precedes.
+	 *
+	 * @param list<Stmt> $list
+	 */
+	private static function spanning(array $list, int $position): ?int
+	{
+		$positions = self::positions($list);
+		if ($positions === null) {
+			SyntaxMemo::scanned(count($list));
+			$found = null;
+			foreach ($list as $index => $stmt) {
+				if ($stmt->getStartFilePos() <= $position && $position <= $stmt->getEndFilePos()) {
+					$found = $index;
+				}
+			}
+
+			return $found;
+		}
+
+		[$starts, $ends] = $positions;
+		$low = 0;
+		$high = count($starts) - 1;
+		$last = null;
+		while ($low <= $high) {
+			$middle = $low + $high >> 1;
+			if ($starts[$middle] <= $position) {
+				$last = $middle;
+				$low = $middle + 1;
+			} else {
+				$high = $middle - 1;
+			}
+		}
+
+		return $last !== null && $position <= $ends[$last] ? $last : null;
+	}
+
+	/**
+	 * @param list<Stmt> $list
+	 * @return array{list<int>, list<int>, array<int, int>}|null
+	 * the starts and ends of the statements, and the index of each statement's expression; null where the statements
+	 * are not in the order of their positions
+	 */
+	private static function positions(array $list): ?array
+	{
+		return SyntaxMemo::of($list, self::class . '.positions', static function () use ($list): ?array {
+			SyntaxMemo::scanned(count($list));
+			$starts = [];
+			$ends = [];
+			$expressions = [];
+			foreach ($list as $index => $stmt) {
+				$starts[] = $stmt->getStartFilePos();
+				$ends[] = $stmt->getEndFilePos();
+				if ($stmt instanceof Expression) {
+					$expressions[spl_object_id($stmt->expr)] ??= $index;
+				}
+
+				if ($index > 0 && ($starts[$index] < $starts[$index - 1] || $ends[$index] < $ends[$index - 1])) {
+					return null;
+				}
+			}
+
+			return [$starts, $ends, $expressions];
+		});
 	}
 
 	// The add call of a statement `$r->add…('name', …)…;` or `$x = $r->add…('name', …)…;`, its chain's root call.
@@ -686,10 +739,19 @@ final class ReadPoint
 	private static function ranBefore(array $chain, Expr $expr): bool
 	{
 		foreach ($chain as [$list, $index]) {
-			for ($i = $index - 1; $i >= 0; $i--) {
-				if ($list[$i] instanceof Expression && $list[$i]->expr === $expr) {
-					return true;
+			$positions = self::positions(array_values($list));
+			if ($positions === null) {
+				for ($i = $index - 1; $i >= 0; $i--) {
+					if ($list[$i] instanceof Expression && $list[$i]->expr === $expr) {
+						return true;
+					}
 				}
+
+				continue;
+			}
+
+			if (($positions[2][spl_object_id($expr)] ?? $index) < $index) {
+				return true;
 			}
 		}
 
@@ -703,38 +765,20 @@ final class ReadPoint
 	{
 		$names = [];
 		foreach ($receivers as $receiver) {
-			foreach ((new NodeFinder())->findInstanceOf($receiver, Variable::class) as $variable) {
-				if (is_string($variable->name) && $variable->name !== 'this') {
-					$names[$variable->name] = true;
+			SyntaxMemo::walk($receiver, static function (Node $node) use (&$names): void {
+				if ($node instanceof Variable && is_string($node->name) && $node->name !== 'this') {
+					$names[$node->name] = true;
 				}
+			});
+		}
+
+		foreach (self::subtree($scopeStmts)[2] as [$start, $end, $variable]) {
+			if ($start >= $from && $end <= $to && ($variable === null || isset($names[$variable]))) {
+				return true;
 			}
 		}
 
-		return (new NodeFinder())->findFirst(
-			$scopeStmts,
-			static function (Node $node) use ($from, $to, $names): bool {
-				if ($node->getStartFilePos() < $from || $node->getEndFilePos() > $to) {
-					return false;
-				}
-
-				if ($node instanceof Unset_) {
-					return true;
-				}
-
-				if (
-					$node instanceof MethodCall
-					&& $node->name instanceof Identifier
-					&& strtolower($node->name->toString()) === 'removecomponent'
-				) {
-					return true;
-				}
-
-				return ($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp)
-					&& $node->var instanceof Variable
-					&& is_string($node->var->name)
-					&& isset($names[$node->var->name]);
-			},
-		) !== null;
+		return false;
 	}
 
 	/**
@@ -746,43 +790,89 @@ final class ReadPoint
 	 */
 	private static function writesOf(array $scopeStmts, string $name): array
 	{
-		$writes = [];
-		foreach ((new NodeFinder())->find($scopeStmts, static fn (Node $node): bool => true) as $node) {
-			if (
-				($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp)
-				&& self::binds($node->var, $name)
-			) {
-				$writes[] = $node;
-			} elseif (
-				$node instanceof Foreach_
-				&& (self::binds($node->valueVar, $name) || ($node->keyVar !== null && self::binds(
-					$node->keyVar,
-					$name,
-				)))
-			) {
-				$writes[] = $node;
-			} elseif ($node instanceof Closure) {
-				foreach ($node->uses as $use) {
-					if ($use->byRef && $use->var->name === $name) {
-						$writes[] = $node;
-					}
-				}
-			}
-		}
-
-		return $writes;
+		return self::subtree($scopeStmts)[0][$name] ?? [];
 	}
 
-	private static function binds(Expr $target, string $name): bool
+	/**
+	 * @param array<Stmt> $stmts
+	 * @return array{array<string, list<Node>>, bool, list<array{int, int, string|null}>, array<int, true>}
+	 * the writes of each variable in walk order, whether a child is removed, the nodes that remove a child or assign a
+	 * variable with their positions and the variable, and the statements holding a return
+	 */
+	private static function subtree(array $stmts): array
+	{
+		return SyntaxMemo::of($stmts, self::class . '.subtree', static function () use ($stmts): array {
+			$writes = [];
+			$removes = false;
+			$changes = [];
+			$returns = [];
+			foreach (array_values($stmts) as $index => $stmt) {
+				SyntaxMemo::walk(
+					$stmt,
+					static function (Node $node) use (&$writes, &$removes, &$changes, &$returns, $index): void {
+						if ($node instanceof Stmt\Return_) {
+							$returns[$index] = true;
+						} elseif (
+							$node instanceof Unset_
+							|| (
+								$node instanceof MethodCall
+								&& $node->name instanceof Identifier
+								&& strtolower($node->name->toString()) === 'removecomponent'
+							)
+						) {
+							$removes = true;
+							$changes[] = [$node->getStartFilePos(), $node->getEndFilePos(), null];
+						} elseif ($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp) {
+							foreach (self::boundNames($node->var) as $name) {
+								$writes[$name][] = $node;
+							}
+
+							if ($node->var instanceof Variable && is_string($node->var->name)) {
+								$changes[] = [$node->getStartFilePos(), $node->getEndFilePos(), $node->var->name];
+							}
+						} elseif ($node instanceof Foreach_) {
+							$names = self::boundNames($node->valueVar);
+							if ($node->keyVar !== null) {
+								$names += self::boundNames($node->keyVar);
+							}
+
+							foreach ($names as $name) {
+								$writes[$name][] = $node;
+							}
+						} elseif ($node instanceof Closure) {
+							foreach ($node->uses as $use) {
+								if ($use->byRef && is_string($use->var->name)) {
+									$writes[$use->var->name][] = $node;
+								}
+							}
+						}
+					},
+				);
+			}
+
+			return [$writes, $removes, $changes, $returns];
+		});
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private static function boundNames(Expr $target): array
 	{
 		if ($target instanceof Variable) {
-			return $target->name === $name;
+			return is_string($target->name) ? [$target->name => $target->name] : [];
 		}
 
-		return !$target instanceof ArrayDimFetch && (new NodeFinder())->findFirst(
-			$target,
-			static fn (Node $node): bool => $node instanceof Variable && $node->name === $name,
-		) !== null;
+		$names = [];
+		if (!$target instanceof ArrayDimFetch) {
+			SyntaxMemo::walk($target, static function (Node $node) use (&$names): void {
+				if ($node instanceof Variable && is_string($node->name)) {
+					$names[$node->name] = $node->name;
+				}
+			});
+		}
+
+		return $names;
 	}
 
 	// The variable a component read by literal names is rooted at (`$form['a']['b']`, `$this->getComponent('a')`).

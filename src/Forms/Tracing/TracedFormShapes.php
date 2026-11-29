@@ -25,6 +25,7 @@ use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Index\SubclassUniverse;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
+use OriPhpstan\Nette\Forms\Shape\SlotInterner;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
@@ -637,7 +638,8 @@ final class TracedFormShapes implements FormShapes
 		$indexes = [];
 		$projected = [];
 		$leftCreated = [];
-		$keep = static function (?FormShape $shape) use (&$value, &$indexes): ?int {
+		$interner = new SlotInterner();
+		$keep = static function (?FormShape $shape) use (&$value, &$indexes, $interner): ?int {
 			if ($shape === null) {
 				return null;
 			}
@@ -650,7 +652,7 @@ final class TracedFormShapes implements FormShapes
 
 			if (!isset($indexes[$key])) {
 				$indexes[$key] = count($value['shapes']);
-				$value['shapes'][] = $shape;
+				$value['shapes'][] = $interner->shape($shape);
 			}
 
 			return $indexes[$key];
