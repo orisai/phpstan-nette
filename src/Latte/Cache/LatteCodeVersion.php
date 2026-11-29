@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Cache;
 
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
 use function dirname;
 use function sha1;

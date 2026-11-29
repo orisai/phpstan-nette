@@ -37,7 +37,7 @@ services:
 		autowired: false
 
 	orisai.nette.installedVersions:
-		factory: OriPhpstan\Nette\Support\ProjectInstalledVersions::get()
+		factory: OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions::get()
 		autowired: false
 
 	# Runs %bootstrapFiles% for a reader the coordinator asks before PHPStan does (see BootstrapFilesLoader).
@@ -155,7 +155,7 @@ services:
 		autowired: false
 
 	orisai.nette.packageType:
-		class: OriPhpstan\Nette\Support\PackageType
+		class: OriPhpstan\Nette\Tracing\Support\PackageType
 		arguments:
 			configured: @orisai.nette.configuration::get(packageType)
 			installed: @orisai.nette.installedVersions

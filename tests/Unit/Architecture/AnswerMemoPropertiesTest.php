@@ -276,6 +276,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::BOOKKEEPING,
 			) + ['computations' => 'how many values each store computed, a debug count'],
 			'Tracing/Support/QuestionMemo.php' => ['entries' => self::BOOKKEEPING],
+			'Tracing/Support/TestCode.php' => array_fill_keys(['paths', 'tests'], self::INPUT_ONLY),
 			'Tracing/Support/TokenFactsStore.php' => array_fill_keys(['computed', 'memo'], self::INPUT_ONLY),
 			'Tracing/VendorBoundary.php' => array_fill_keys(['firstParty', 'readable'], self::INPUT_ONLY),
 		];
