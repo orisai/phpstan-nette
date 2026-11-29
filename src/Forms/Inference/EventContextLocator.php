@@ -11,10 +11,9 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
-use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
-use PhpParser\NodeFinder;
 use function in_array;
+use function spl_object_id;
 
 /**
  * Determines the on* event a node is lexically nested in — e.g. a getValues() call
@@ -34,11 +33,7 @@ final class EventContextLocator
 			return null;
 		}
 
-		foreach ((new NodeFinder())->findInstanceOf($ast, Assign::class) as $assign) {
-			if ($assign->expr !== $handler) {
-				continue;
-			}
-
+		foreach (self::index($ast)[1][spl_object_id($handler)] ?? [] as $assign) {
 			$var = $assign->var;
 			if ($var instanceof ArrayDimFetch) {
 				$var = $var->var;
@@ -71,11 +66,7 @@ final class EventContextLocator
 			return null;
 		}
 
-		foreach ((new NodeFinder())->findInstanceOf($ast, Assign::class) as $assign) {
-			if ($assign->expr !== $handler) {
-				continue;
-			}
-
+		foreach (self::index($ast)[1][spl_object_id($handler)] ?? [] as $assign) {
 			$var = $assign->var instanceof ArrayDimFetch ? $assign->var->var : $assign->var;
 			if (
 				$var instanceof PropertyFetch
@@ -119,12 +110,9 @@ final class EventContextLocator
 			return false;
 		}
 
-		foreach ((new NodeFinder())->findInstanceOf($ast, MethodCall::class) as $call) {
-			$first = $call->getRawArgs()[0] ?? null;
+		foreach (self::index($ast)[2][spl_object_id($handler)] ?? [] as $call) {
 			if (
-				$first instanceof Arg
-				&& $first->value === $handler
-				&& $call->name instanceof Identifier
+				$call->name instanceof Identifier
 				&& in_array($call->name->toLowerString(), ['addrule', 'addfilter', 'addcondition'], true)
 			) {
 				return true;
@@ -143,11 +131,7 @@ final class EventContextLocator
 		$pos = $target->getStartFilePos();
 		$best = null;
 		$bestSpan = null;
-		foreach ((new NodeFinder())->findInstanceOf($ast, FunctionLike::class) as $handler) {
-			if (!$handler instanceof Closure && !$handler instanceof ArrowFunction) {
-				continue;
-			}
-
+		foreach (self::index($ast)[0] as $handler) {
 			$start = $handler->getStartFilePos();
 			$end = $handler->getEndFilePos();
 			if ($pos < $start || $pos > $end) {
@@ -162,6 +146,40 @@ final class EventContextLocator
 		}
 
 		return $best;
+	}
+
+	/**
+	 * @param array<Node> $ast
+	 * @return array{list<Closure|ArrowFunction>, array<int, list<Assign>>, array<int, list<MethodCall>>}
+	 * the closures in walk order, and per closure the assignments and the calls taking it as their first argument
+	 */
+	private static function index(array $ast): array
+	{
+		return SyntaxMemo::of($ast, self::class, static function () use ($ast): array {
+			$closures = [];
+			$assigns = [];
+			$calls = [];
+			SyntaxMemo::walk($ast, static function (Node $node) use (&$closures, &$assigns, &$calls): void {
+				if ($node instanceof Closure || $node instanceof ArrowFunction) {
+					$closures[] = $node;
+				} elseif (
+					$node instanceof Assign
+					&& ($node->expr instanceof Closure || $node->expr instanceof ArrowFunction)
+				) {
+					$assigns[spl_object_id($node->expr)][] = $node;
+				} elseif ($node instanceof MethodCall) {
+					$first = $node->getRawArgs()[0] ?? null;
+					if (
+						$first instanceof Arg
+						&& ($first->value instanceof Closure || $first->value instanceof ArrowFunction)
+					) {
+						$calls[spl_object_id($first->value)][] = $node;
+					}
+				}
+			});
+
+			return [$closures, $assigns, $calls];
+		});
 	}
 
 }
