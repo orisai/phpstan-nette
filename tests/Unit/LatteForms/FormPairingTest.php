@@ -615,6 +615,27 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup(['meta'], 'nope', true));
 	}
 
+	// A value names no component the adds of code outside the builder could add: what first-party code adds decides
+	// nothing about it, and it is never judged (LatteFormsRule would judge it on every run).
+	public function testAValueIsNeverUnresolvedOnlyBecauseOfOutsideAdds(): void
+	{
+		$form = new ResolvedForm(
+			ClosedRenderer::class,
+			'form',
+			self::shape(
+				['title' => Certainty::HAPPENS],
+				[],
+				[],
+				new UnknownInfo([UnknownReason::EXTERNAL_MUTATION_UNMODELLED]),
+			),
+		);
+
+		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup([], '*'));
+		self::assertFalse($form->unresolvedOnlyOutside('*'));
+		self::assertTrue($form->unresolvedOnlyOutside('nope'));
+		self::assertFalse($form->unresolvedOnlyOutside('title'));
+	}
+
 	public function testTheOwnChildrenOfAReplicatorComeBeforeItsRows(): void
 	{
 		$inner = self::shape(['line' => Certainty::HAPPENS], [], [], new UnknownInfo(), 'App\\Row');

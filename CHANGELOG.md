@@ -277,7 +277,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the replicator row rule (`{input rows-add}` is the replicator's own child, `{formContainer rows-0}` and any other name
   the closed own children lack a row, and a row named by a typo of an own child says so and names the child); a
   component handed to a form macro as a value (`{input $row['name']}`, `{formContainer $row}`, `{label
-  $row['remove'] /}`) is checked by its type (`containerAsControl`, `controlAsContainer`, `labellessControl`)
+  $row['remove'] /}`) is checked by its type (`containerAsControl`, `controlAsContainer`, `labellessControl`), never
+  for its existence, also on a form first-party code outside its builder adds to
 
 - Tracing: models replacing the trace of method bodies (`OriPhpstan\Trace\Model\BodyModels`, services
   tagged `orisai.trace.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom
@@ -529,7 +530,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   completed as soon as one is answered (the others computed as where they are asked first, `OpenQuestions::detached()`)
   and stored together, each answering with the dependencies of every member, and a frame asking a member depends on
   none of the cycle's cuts (`OpenQuestions::absorb()`), so a warm run computes nothing and a cold run with the stores
-  kept no stored answer (`WarmRunCostSpawnTest`, counted by `OpenQuestions::computations()`;
+  kept no stored answer (`WarmRunCostSpawnTest`, counted by `OpenQuestions::computations()`, which also counts the
+  templates compiled, the templates scanned for form macros, the first-party adds judged and the files parsed in the
+  main process, with the classes the rules PHPStan runs on every run reflect read from the result cache;
   `TracedFormShapes::FORMAT_VERSION` 30, a body answer also holding the rows of a replicator local and the name a
   container holds a control local under, `LocalAnswer::getRows()`/`getControl()`); the readers' re-entry guards are
   guards of the same bookkeeping (`OpenQuestions::guard()`), cut for themselves only where they re-enter with no

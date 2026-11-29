@@ -9,6 +9,7 @@ services:
 			universe: @latteUniverse
 			adapterAccessor: @latteVersionAdapterAccessor
 			cache: @latteAnalysisCache
+			questions: @orisai.trace.openQuestions
 		autowired: false
 
 	# The join: template -> renderer classes (Latte discovery store) -> form shapes (the forms trace).

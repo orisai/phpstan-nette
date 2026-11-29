@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use function sha1;
 
 // Per-template form-macro sites (every {form}/{formContext}/<form n:name> scope with the control
@@ -24,6 +25,8 @@ final class FormMacroCollector
 
 	private ?LatteAnalysisCache $cache;
 
+	private ?OpenQuestions $questions;
+
 	/** @var array<string, list<FormSite>> */
 	private array $sitesByPath = [];
 
@@ -33,9 +36,11 @@ final class FormMacroCollector
 	public function __construct(
 		LatteUniverse $universe,
 		LatteVersionAdapterAccessor $adapterAccessor,
-		?LatteAnalysisCache $cache = null
+		?LatteAnalysisCache $cache = null,
+		?OpenQuestions $questions = null
 	)
 	{
+		$this->questions = $questions;
 		$this->universe = $universe;
 		$this->adapterAccessor = $adapterAccessor;
 		$this->cache = $cache;
@@ -129,6 +134,10 @@ final class FormMacroCollector
 	 */
 	private function scan(string $latteSource, string $templateRelPath): array
 	{
+		if ($this->questions !== null) {
+			$this->questions->computing('macro sites');
+		}
+
 		return $this->adapterAccessor->get()->extractFacts($latteSource, $templateRelPath)->getFormSites();
 	}
 

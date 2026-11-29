@@ -446,6 +446,17 @@ also under `reuseCollectedDataRuleErrors` (it tracks `RerunValueExtension`). `Fo
 (template, form) answer per process and replays what the first answer read on every later hit, so a
 second template answered from the memo depends on the same files.
 
+**What the rerun costs.** The rule joins stored facts: the macro sites come from the content-addressed
+Latte analysis cache, the shapes from the shape store, the links from the discovery store. The one
+judgement it computes itself is the outside-adds question of a name absent from a form open only to
+first-party adds (`ResolvedForm::unresolvedOnlyOutside()`, `CollectedChildAdds`), which reflects the
+classes of the project and may compile their templates; it is asked for a literal name only. A value in
+the name (`{input $row['name']}`, the segment `*`) is never absent, so it never asks: when it did, every
+run paid a full adds judgement per form reached by a value (found on a consumer's warm run, 2026-11-29).
+`WarmRunCostSpawnTest` pins it in the main process: on a warm run no template is compiled or
+scanned for its macros, no add is judged, and the classes the rule reflects — and PHPStan parses for the
+values it keeps of a rerun rule — are the paired form classes and their ancestors.
+
 A **discovery-link change** — a `setFile()`/formula edit that re-points a renderer — moves the records
 of both templates, so both are re-analysed on the same warm run through their tracked neighbourhood
 value (scenario 30); the cache stays restored.

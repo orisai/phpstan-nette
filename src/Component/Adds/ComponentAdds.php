@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
 use OriPhpstan\Trace\Support\TestCode;
 use PhpParser\Node;
@@ -191,6 +192,8 @@ final class ComponentAdds implements ChildAdds
 
 	private JudgementStatistics $statistics;
 
+	private ?OpenQuestions $questions;
+
 	/** @var list<array{string, SubclassProfile|null}>|null */
 	private ?array $candidates = null;
 
@@ -239,9 +242,11 @@ final class ComponentAdds implements ChildAdds
 		string $projectRoot,
 		ComponentModelPackages $packages,
 		TestCode $testCode,
-		Parser $parser
+		Parser $parser,
+		?OpenQuestions $questions = null
 	)
 	{
+		$this->questions = $questions;
 		$this->parser = $parser;
 		$this->project = $packageType->get() === PackageType::PROJECT;
 		$this->packages = $packages;
@@ -1239,6 +1244,10 @@ final class ComponentAdds implements ChildAdds
 		bool $created = false
 	): array
 	{
+		if ($this->questions !== null) {
+			$this->questions->computing('adds collect');
+		}
+
 		$pending = $this->local ? null : $this->source->pendingProfile($className);
 		if ($pending !== null) {
 			return $this->collectResolved($className, $pending, $name, $limit, $instance, $created);

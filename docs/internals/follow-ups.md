@@ -42,7 +42,14 @@ of first-run wall):
   - PHPStan's `ClassResultCacheValueExtension` in `AnalyserResultFinalizer` → `getCollectedDataRuleValues()` parses
     files through `LatteRoutingParser` for the classes the `CollectedDataNode` rules that always rerun reflected
     (`LatteFormsRule` among them): 0.20–0.27 s on every warm run, the largest remaining item. A rule that reruns by
-    `RerunValueExtension` still gets every found symbol's value computed after it ran, which nothing reads back;
+    `RerunValueExtension` still gets every found symbol's value computed after it ran, which nothing reads back
+    (`WarmRunCostSpawnTest` bounds the set: the paired form classes for `LatteFormsRule`, the renderers and their
+    template classes for `LatteTemplateGraphRule`, with their ancestors);
+  - `LatteFormsRule` judges the first-party adds of a literal name absent from a form open only to them
+    (`ComponentAdds` over the collected data) on every run, in the main process: reflection of the project's classes
+    and the compilation of templates they document. Bounded by the absent names of such forms, none on a clean
+    project; a store keyed by the add facts' collected-data hash, or the judgement moved into a reusable rule, would
+    leave the join a read;
   - the same files are hashed up to five times per run by separate memos: `RegistrationIndex::contentHash()` (twice
     per file, prime and build), `DependencyRecorder::hash()`, `ComponentAddIndex::entryOf()`, `SubclassUniverse` and
     `FileHashes`, ≈0.10–0.15 s of `sha1_file`/`is_file` per warm run; handing them the shared `orisai.trace.fileHashes`
