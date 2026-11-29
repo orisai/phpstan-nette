@@ -73,7 +73,7 @@ PHP);
 	public function testTheJudgementHonoursIgnoresAndAgreesWarmColdAndAlone(): void
 	{
 		$parameters = ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
-			'orisai' => ['nette' => ['packageType' => 'project']],
+			'orisai' => ['trace' => ['packageType' => 'project']],
 			'ignoreErrors' => [
 				[
 					'message' => "#^Component 'third' does not exist on JudgedPresenter\\.$#",

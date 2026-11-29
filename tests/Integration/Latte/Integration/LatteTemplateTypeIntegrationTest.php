@@ -208,7 +208,6 @@ PHP);
 		$parameters = $extraParameters + [
 			'orisai.nette.latte.discovery.enabled' => true,
 			'orisai.nette.latte.discovery.storePath' => $storeDir,
-			'orisai.nette.latte.firstPartyPaths' => [$srcDir],
 		];
 
 		// Run 1 writes the store; run 2 is the one whose diagnostics the checker derives from it.

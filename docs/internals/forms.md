@@ -2510,10 +2510,10 @@ component owner (never of a form: a form's components are its own shape), `prope
 for the process and replays their dependencies into the reader's frame (`DependencyRecorder::replay()`), so the
 result cache's source keys (`FormsValueExtension`) cover every file the answer was read from
 (`TracedShapeInvalidationTest`). Each read path asks the trace once per process, and an answer the store holds is never
-computed again (`TracedShapeCostTest`). The store's version directory carries `latte.firstPartyPaths` and
+computed again (`TracedShapeCostTest`). The store's version directory carries the first-party paths (the configured `paths`) and
 `earlyTerminatingMethodCalls` (`FormShapeCache`, `AnalysedPathsIdentityTest`).
 
-**First-party only.** The trace reads the code under `latte.firstPartyPaths` (default `%paths%`) and nothing else; a
+**First-party only.** The trace reads the code under the first-party paths (the configured `paths`) and nothing else; a
 form built only in vendor code, or in code outside those paths, has no answer and its reads keep the declared types.
 
 **A local's read.** `FormAccessExpressionTypeResolver` types a variable read where PHPStan types the variable as a
@@ -2529,7 +2529,7 @@ of an assignment take the form where the body is left (`LocalAnswer::isCreated()
 
 **What the trace does not answer:** a method named only as a callable, or reached only through one; a property code
 outside the class may write; bare receivers (`$owner['form']` of a parameter); a form built in code outside
-`latte.firstPartyPaths`. Those reads keep the declared types, except a literal child read of a forms container the
+the first-party paths (the configured `paths`). Those reads keep the declared types, except a literal child read of a forms container the
 add of which certainly ran before it on the same receiver (`ReadPoint::addedBefore()`, or the statements of the closure
 holding the read): `$container->addSelect('x'); … $container['x']` (or `getComponent('x')`) is the join of the classes
 the adds of the name on that receiver in the enclosing method, function or script declare (`Forms\Inference\

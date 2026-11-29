@@ -74,6 +74,9 @@ final class TraceRecording implements TraceHooks, BudgetListener, TraceRecorder,
 
 	public const MAX_TEXT = 60;
 
+	// The debug functions of the orisai PHPStan packages live in their Testing namespaces.
+	private const DEBUG_FUNCTION_VENDOR = 'oriphpstan\\';
+
 	private ReflectionProvider $reflectionProvider;
 
 	private VendorBoundary $boundary;
@@ -936,7 +939,8 @@ final class TraceRecording implements TraceHooks, BudgetListener, TraceRecorder,
 
 		$name = strtolower($call->name->toString());
 
-		return strncmp($name, 'oriphpstan\\nette\\', 17) === 0 && strpos($name, '\\testing\\') !== false;
+		return strncmp($name, self::DEBUG_FUNCTION_VENDOR, strlen(self::DEBUG_FUNCTION_VENDOR)) === 0
+			&& strpos($name, '\\testing\\') !== false;
 	}
 
 	private static function reason(string $reason): string

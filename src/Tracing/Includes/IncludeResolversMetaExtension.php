@@ -21,7 +21,7 @@ final class IncludeResolversMetaExtension implements ResultCacheMetaExtension
 
 	public function getKey(): string
 	{
-		return 'orisai.nette.tracing.includeResolvers';
+		return 'orisai.trace.includeResolvers';
 	}
 
 	public function getHash(): string

@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Fixtures\Tracing\Debug\Neutral;
 
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
-use function OriPhpstan\Nette\Tracing\Testing\dumpTrace;
+use function OriPhpstan\Trace\Testing\dumpTrace;
 
 final class SignupWithDumps extends Control
 {

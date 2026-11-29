@@ -243,7 +243,6 @@ final class DiscoveryStoreSelfSufficiencyTest extends BaseTestCase
 			[
 				'orisai.nette.latte.discovery.enabled' => $storeEnabled,
 				'orisai.nette.latte.discovery.storePath' => $storeDir,
-				'orisai.nette.latte.firstPartyPaths' => [$srcDir],
 			],
 		);
 

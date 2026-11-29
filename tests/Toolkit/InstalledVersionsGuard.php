@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Toolkit;
 
 use Composer\Semver\Semver;
 use LogicException;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use PHPUnit\Framework\Assert;
 use function explode;
 use function in_array;
@@ -43,7 +43,7 @@ final class InstalledVersionsGuard
 			return self::$versions[$package] ?? null;
 		}
 
-		return ProjectInstalledVersions::get()->getVersion($package);
+		return NetteInstalledVersions::get()->getVersion($package);
 	}
 
 	public static function satisfies(string $package, string $constraint): bool

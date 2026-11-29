@@ -31,7 +31,6 @@ use function sprintf;
  *         },
  *         engineLoader: string|null,
  *         templateFactoryContainerLoader: string|null,
- *         firstPartyPaths: list<string>,
  *         templateTypeRequired: bool,
  *         includeIsolation: bool,
  *         allowNarrowingOverride: bool,
@@ -39,9 +38,6 @@ use function sprintf;
  *         reportAnyTypeWideningInVarType: bool,
  *     },
  *     dic: array{containerLoader: string|null},
- *     tracing: array{traceModelledBodies: bool, buildWorkers: int|null},
- *     packageType: 'project'|'library'|null,
- *     testPaths: list<string>|null,
  * }
  */
 final class Configuration
@@ -97,7 +93,6 @@ final class Configuration
 				])->required(),
 				'engineLoader' => Expect::string()->nullable()->required(),
 				'templateFactoryContainerLoader' => Expect::string()->nullable()->required(),
-				'firstPartyPaths' => Expect::listOf(Expect::string()->required())->required(),
 				'templateTypeRequired' => Expect::bool()->required(),
 				'includeIsolation' => Expect::bool()->required(),
 				'allowNarrowingOverride' => Expect::bool()->required(),
@@ -107,12 +102,6 @@ final class Configuration
 			'dic' => Expect::structure([
 				'containerLoader' => Expect::string()->nullable()->required(),
 			])->required(),
-			'tracing' => Expect::structure([
-				'traceModelledBodies' => Expect::bool()->required(),
-				'buildWorkers' => Expect::int()->min(1)->nullable()->required(),
-			])->required(),
-			'packageType' => Expect::anyOf('project', 'library')->nullable()->required(),
-			'testPaths' => Expect::listOf(Expect::string()->required())->nullable()->required(),
 		])->required();
 	}
 

@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Tracing\Model;
+namespace OriPhpstan\Trace\Model;
 
 // The words a model file may say what plain PHP cannot say well with (ModelVocabulary). Model files are parsed, never
 // loaded: the trace recognises these by name and never runs their bodies; the declarations are for PHPStan and IDEs

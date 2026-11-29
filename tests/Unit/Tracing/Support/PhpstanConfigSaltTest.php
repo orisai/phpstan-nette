@@ -36,20 +36,20 @@ final class PhpstanConfigSaltTest extends PHPStanTestCase
 	{
 		$base = $this->salt([
 			'paths' => [__DIR__, dirname(__DIR__)],
-			'orisai' => ['nette' => ['latte' => ['firstPartyPaths' => [__DIR__]], 'testPaths' => [__DIR__]]],
+			'orisai' => ['trace' => ['testPaths' => [__DIR__]]],
 		]);
 
 		self::assertSame($base, $this->salt([
 			'paths' => [__DIR__ . '/..', __DIR__, __DIR__],
-			'orisai' => ['nette' => ['latte' => ['firstPartyPaths' => [__DIR__, __DIR__]], 'testPaths' => [__DIR__ . '/']]],
+			'orisai' => ['trace' => ['testPaths' => [__DIR__, __DIR__ . '/']]],
 		]));
 		self::assertNotSame($base, $this->salt([
 			'paths' => [__DIR__],
-			'orisai' => ['nette' => ['latte' => ['firstPartyPaths' => [__DIR__]], 'testPaths' => [__DIR__]]],
+			'orisai' => ['trace' => ['testPaths' => [__DIR__]]],
 		]));
 		self::assertNotSame($base, $this->salt([
 			'paths' => [__DIR__, dirname(__DIR__)],
-			'orisai' => ['nette' => ['latte' => ['firstPartyPaths' => [dirname(__DIR__)]], 'testPaths' => [__DIR__]]],
+			'orisai' => ['trace' => ['testPaths' => [dirname(__DIR__)]]],
 		]));
 	}
 

@@ -1504,12 +1504,11 @@ The dump lists the facts by domain, one line each:
 An unknown class, a class reflection knows but has no source file for (`class has no analyzable
 file` — runtime-defined classes; phpstorm-stubs-backed built-ins carry a stub file and report as
 non-qualifying instead) and a class that does not qualify for extraction (no template surface, no
-trusted `createTemplate()` call under `orisai.nette.latte.firstPartyPaths`) each report their own explicit text instead
+trusted `createTemplate()` call under `the first-party paths (the configured `paths`)`) each report their own explicit text instead
 of an empty dump. Facts are read through `PhpFactsCache` — the read-set-validated persistence
 layer — so repeated dumps of an unchanged class cost one extraction.
 
-Two parameters feed the extraction (`config/latte.neon`): `orisai.nette.latte.firstPartyPaths` (default
-`%paths%`) bounds qualification and call-following to first-party code, and
+Two parameters feed the extraction (`config/latte.neon`): the first-party paths (the configured `paths`, `orisai.trace.projectPaths`) bound qualification and call-following to first-party code, and
 `orisai.nette.latte.templateFactoryContainerLoader` (default `null`; it may point at the same file as
 `orisai.nette.dic.containerLoader`) supplies the `factoryDefault` rung of the template-class resolution ladder.
 
@@ -1881,7 +1880,7 @@ artifact a previous run left behind. Deleting the directory costs nothing but th
 - **A pass over the files runs ahead of the walks** (`readAhead()`, [parses](tracing.md#parses)): the facts of every
   class and script that renders nothing are found there, and the areas reading every first-party file (Forms'
   registration facts) read it from the same parse; the renderers are walked afterwards in class-name order, as before.
-- **A first run computes the facts in forked workers** (2026-11-28, `orisai.nette.tracing.buildWorkers`,
+- **A first run computes the facts in forked workers** (2026-11-28, `orisai.trace.buildWorkers`,
   `Tracing\Support\ForkedRunner`). `PreAnalysisIndexBuilder::computeAhead()` runs twice when a runner is wired: before
   the read-ahead (units: the render-side classes and scripts of every file, `nonRenderingFactsFor()`), and between the
   read-ahead and the walks (`factsFor()`). A unit is pending when `PhpFactsCache::cached()` (the in-process memo or a
@@ -3052,8 +3051,8 @@ And the implementation-ledgered additions:
   reached as a layout therefore analyses under the union of a variable-less context and
   variable-carrying ones, and nothing in the model distinguishes which variables really exist at
   render time. Root-context provisioning across the PHP boundary is the scope that closes this.
-- **Templates outside `orisai.nette.latte.firstPartyPaths` are analysed but never orphan-checked.** The
-  reachability check is scoped by `orisai.nette.latte.firstPartyPaths` (default `%paths%`), so templates
+- **Templates outside the first-party paths (the configured `paths`) are analysed but never orphan-checked.** The
+  reachability check is scoped by the first-party paths (the configured `paths`, `orisai.trace.projectPaths`), so templates
   outside it — analysed, edge-indexed and type-checked like any other — are structurally outside the
   orphan verdict. This is the same
   boundary that keeps test fixtures out; widening it means widening the first-party root, with

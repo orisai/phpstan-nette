@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Corpus;
 
 use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
@@ -155,7 +155,7 @@ final class CorpusManifestTest extends BaseTestCase
 	 */
 	private static function installedVersions(): array
 	{
-		$installed = ProjectInstalledVersions::get();
+		$installed = NetteInstalledVersions::get();
 		$versions = [];
 		foreach (self::PACKAGES as $package) {
 			$versions[$package] = $installed->getPrettyVersion($package) ?? 'none';

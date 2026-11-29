@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Fixtures\Tracing\Debug;
 
-use function OriPhpstan\Nette\Tracing\Testing\dumpTrace;
+use function OriPhpstan\Trace\Testing\dumpTrace;
 
 // Sixteen calls of sixteen calls of sixteen calls enter more bodies than one trace does (Composer::MAX_BODY_ENTRIES).
 final class SpendingBuilder

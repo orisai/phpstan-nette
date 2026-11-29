@@ -7,10 +7,6 @@ parameters:
 					fromTests: null
 	scanFiles:
 		- ../src/Component/Testing/dumpComponentAdds.php
-		# The words of a model file (BodyModels), for PHPStan reading one.
-		- ../src/Tracing/Model/functions.php
-		# dumpTrace() of the tracing core (src/Tracing/Debug).
-		- ../src/Tracing/Testing/dumpTrace.php
 
 services:
 	# Tags expressions that are compared to null with === or !==, so rules can fold
@@ -57,8 +53,8 @@ services:
 	orisai.nette.component.attachmentTracer:
 		class: OriPhpstan\Nette\Component\Tracing\AttachmentTracer
 		arguments:
-			summaries: @orisai.nette.tracing.methodSummaries
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			summaries: @orisai.trace.methodSummaries
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 		autowired: false
 
@@ -67,15 +63,15 @@ services:
 	orisai.nette.component.children:
 		class: OriPhpstan\Nette\Component\Tracing\TracedComponentChildren
 		arguments:
-			summaries: @orisai.nette.tracing.methodSummaries
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			summaries: @orisai.trace.methodSummaries
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			store: OriPhpstan\Nette\Component\Tracing\ChildAnswerStore(
-				parser: @orisai.nette.tracing.sharedRichParser
-				fileHashes: @orisai.nette.fileHashes
-				configSalt: @orisai.nette.phpstanConfigSalt
+				parser: @orisai.trace.sharedRichParser
+				fileHashes: @orisai.trace.fileHashes
+				configSalt: @orisai.trace.phpstanConfigSalt
 			)
-			questions: @orisai.nette.tracing.openQuestions
+			questions: @orisai.trace.openQuestions
 		autowired: false
 
 	# Handlers first-party code appends to an event of an object of another class, read ahead per file and kept per
@@ -85,7 +81,7 @@ services:
 		arguments:
 			paths: %paths%
 			fileFinder: @fileFinderAnalyse
-			parser: @orisai.nette.tracing.sharedRichParser
+			parser: @orisai.trace.sharedRichParser
 		autowired: false
 
 	-
@@ -101,11 +97,11 @@ services:
 		arguments:
 			index: @orisai.nette.component.eventAppends
 			children: @orisai.nette.component.children
-			summaries: @orisai.nette.tracing.methodSummaries
+			summaries: @orisai.trace.methodSummaries
 			store: OriPhpstan\Nette\Component\Tracing\Events\ResolvedAppendStore(
-				fileHashes: @orisai.nette.fileHashes
-				configSalt: @orisai.nette.phpstanConfigSalt
-				questions: @orisai.nette.tracing.openQuestions
+				fileHashes: @orisai.trace.fileHashes
+				configSalt: @orisai.trace.phpstanConfigSalt
+				questions: @orisai.trace.openQuestions
 			)
 		tags:
 			- orisai.nette.tracing.eventHandlerSource
@@ -118,15 +114,15 @@ services:
 		arguments:
 			paths: %paths%
 			fileFinder: @fileFinderAnalyse
-			parser: @orisai.nette.tracing.sharedRichParser
+			parser: @orisai.trace.sharedRichParser
 			models: @orisai.nette.component.modelledMembers
 		autowired: false
 
 	orisai.nette.component.modelledMembers:
 		class: OriPhpstan\Nette\Component\Tracing\ModelledMembers
 		arguments:
-			models: @orisai.nette.tracing.bodyModels
-			parser: @orisai.nette.tracing.sharedRichParser
+			models: @orisai.trace.bodyModels
+			parser: @orisai.trace.sharedRichParser
 		autowired: false
 
 	# The facts of each analysed file, read by its worker from the file's own syntax tree, and the types PHPStan gives the
@@ -141,7 +137,7 @@ services:
 			sites: @orisai.nette.component.typedAddSites
 			adds: @orisai.nette.component.adds
 			testCode: @orisai.nette.component.testCode
-			parser: @orisai.nette.tracing.sharedRichParser
+			parser: @orisai.trace.sharedRichParser
 			enabled: @orisai.nette.configuration::get(component.enabled)
 			models: @orisai.nette.component.modelledMembers
 		tags:
@@ -169,13 +165,13 @@ services:
 		arguments:
 			index: @orisai.nette.component.addIndex
 			children: @orisai.nette.component.children
-			packageType: @orisai.nette.packageType
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			packageType: @orisai.trace.packageType
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			analysedPaths: %paths%
 			projectRoot: %currentWorkingDirectory%
 			packages: @orisai.nette.componentModelPackages
 			testCode: @orisai.nette.component.testCode
-			parser: @orisai.nette.tracing.sharedRichParser
+			parser: @orisai.trace.sharedRichParser
 		autowired: false
 
 	# Whether the adds of test code count (component.adds.fromTests) and which files are test code.
@@ -183,9 +179,9 @@ services:
 		class: OriPhpstan\Nette\Tracing\Support\TestCode
 		arguments:
 			counted: @orisai.nette.configuration::get(component.adds.fromTests)
-			testPaths: @orisai.nette.configuration::get(testPaths)
-			packageType: @orisai.nette.packageType
-			installed: @orisai.nette.installedVersions
+			testPaths: @orisai.trace.configuration::testPaths()
+			packageType: @orisai.trace.packageType
+			installed: @orisai.trace.installedVersions
 			currentWorkingDirectory: %currentWorkingDirectory%
 		autowired: false
 
@@ -246,7 +242,7 @@ services:
 		class: OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension
 		arguments:
 			projectRoot: %currentWorkingDirectory%
-			tokenFacts: @orisai.nette.tokenFacts
+			tokenFacts: @orisai.trace.tokenFacts
 		tags:
 			- phpstan.resultCacheValueExtension
 
@@ -275,7 +271,7 @@ services:
 		class: OriPhpstan\Nette\Component\Tree\ChildExistence
 		arguments:
 			children: @orisai.nette.component.children
-			packageType: @orisai.nette.packageType
+			packageType: @orisai.trace.packageType
 			adds: @orisai.nette.component.adds
 			sites: @orisai.nette.component.typedAddSites
 		autowired: false
@@ -327,5 +323,5 @@ services:
 	-
 		class: OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceLabeller
 		tags:
-			- orisai.nette.tracing.traceLabeller
+			- orisai.trace.traceLabeller
 		autowired: false

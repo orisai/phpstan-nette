@@ -111,7 +111,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   PHPStan types as a form is the trace's at the read in any file (a form from `$this->formFactory->createForm()` in a
   file with no `new Form()` included) and, read by a closure capturing it or as the target of an assignment, the form
   where the body is left; a read of a form the body created before the add of the name, which throws on every path,
-  reports the name as not existing; the trace reads only `latte.firstPartyPaths`, so a form built outside them keeps
+  reports the name as not existing; the trace reads only the configured `paths`, so a form built outside them keeps
   its declared types
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
@@ -119,13 +119,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
-- Tracing: debugging function `dumpTrace($value)` (`orisai.nette.tracing.traceDump`), the objects the value holds at
+- Tracing: the options of the tracing core under `orisai.trace` (`packageType`, `testPaths`, `traceModelledBodies`,
+  `buildWorkers`), validated as those under `orisai.nette`; the first-party code of every feature is the configured
+  `paths`
+- Tracing: debugging function `OriPhpstan\Trace\Testing\dumpTrace($value)` (`orisai.trace.traceDump`), the objects the value holds at
   the call, where each came from, every call made on them or handed them on the paths reaching the call (how the trace
   resolved it, on every path or under which arms and loops) and every point where the trace lost sight of them; the
   forms and component-model domains label the calls in their words, your own domains through
-  `OriPhpstan\Nette\Tracing\Debug\TraceLabeller` services (tag `orisai.nette.tracing.traceLabeller`)
+  `OriPhpstan\Nette\Tracing\Debug\TraceLabeller` services (tag `orisai.trace.traceLabeller`)
 - Components: what test code adds counts as `component.adds.fromTests` says, by default in a library and not in a
-  project, test code being `testPaths` or the root package's `autoload-dev` paths
+  project, test code being `orisai.trace.testPaths` or the root package's `autoload-dev` paths
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
   default `$throw`, access to a parent that is not attached yet (`link()`, `redirect()`, `flashMessage()` and the
   other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,
@@ -218,7 +221,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   identifiers
 - Latte: discovery linking templates to the presenters and controls rendering them, with the layouts `setLayout()` sets
   and nette/application 3.2's templates next to the presenter (`latte.discovery.*`, formulas for
-  your own conventions, `latte.firstPartyPaths`): template factory variables (`latte.templateFactoryContainerLoader`)
+  your own conventions, the configured `paths` being your code): template factory variables (`latte.templateFactoryContainerLoader`)
   and `#[TemplateVariable]` properties provided, template class pairing, missing and orphan templates and unavailable
   providers reported, and `setView()` and `changeAction()` naming a view or an action that does not exist
 - Latte: template variables and files a presenter sets up only on paths that redirect or send another response
@@ -254,18 +257,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   reported
 
 - Tracing: models replacing the trace of method bodies (`OriPhpstan\Nette\Tracing\Model\BodyModels`, services
-  tagged `orisai.nette.tracing.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom
+  tagged `orisai.trace.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom
   extensions the trace would follow at a cost; the library models Kdyby's replicator (its attach chain included) and
-  the constructor of nette/forms controls through them; `orisai.nette.tracing.traceModelledBodies` traces the bodies
+  the constructor of nette/forms controls through them; `orisai.trace.traceModelledBodies` traces the bodies
   in full to compare; a model
   stands in for the body it replaces (a model of your method is your code, the replaced body no longer counts) and
-  states what is uncertain with `maybe()`, `anyName()` and `unread()` of `OriPhpstan\Nette\Tracing\Model`; an add
+  states what is uncertain with `maybe()`, `anyName()` and `unread()` of `OriPhpstan\Trace\Model`; an add
   method tagged `@form-adds` or `@form-replicator` (or returning a tagged replicator class) is read as its tag says
 - Tracing: the build before the analysis computes the Latte facts of a first run in forked workers
-  (`orisai.nette.tracing.buildWorkers`, as many as PHPStan's parallel analysis by default; one process without
+  (`orisai.trace.buildWorkers`, as many as PHPStan's parallel analysis by default; one process without
   `pcntl`/`posix`)
 - Tracing: what an `include` reaches of the including scope comes from services tagged
-  `orisai.nette.tracing.includeResolver` (`OriPhpstan\Nette\Tracing\Includes\IncludeResolver`): an include whose
+  `orisai.trace.includeResolver` (`OriPhpstan\Nette\Tracing\Includes\IncludeResolver`): an include whose
   answer names neither a local nor `$this` leaves the forms, component trees and templates they hold closed; without
   an answer it opens them, as before
 
@@ -331,8 +334,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Support: the configuration salt of the library's caches leaves out a parameter `parametersNotInvalidatingCache` names
   at any depth, not only a top-level one, and of the loaded PHP extensions holds only the extension versions selecting
   PHPStan's stubs and the internal symbols missing from the stubs that the configured paths mention, so loading a
-  profiler or a debugger no longer discards the library's stores; a respelling of the same declared `paths`,
-  `latte.firstPartyPaths` or `testPaths` (order, duplicates, a symlink) keeps the salt
+  profiler or a debugger no longer discards the library's stores; a respelling of the same declared `paths` or
+  `orisai.trace.testPaths` (order, duplicates, a symlink) keeps the salt
 - Components: the attachment domain reads nette/forms from the tested model (`Component\Model\FormFactories`) as the
   component tree does, entering no modelled body
 - Forms: `FormShapeType` and `FormReplicatorType` describe themselves at PHPStan's cache level with their class and a

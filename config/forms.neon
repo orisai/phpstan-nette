@@ -21,7 +21,7 @@ services:
 		class: OriPhpstan\Nette\Forms\Configuration\FormsConfigurationCheck
 		arguments:
 			reflectionProvider: @reflectionProvider
-			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 		tags: [orisai.nette.configurationCheck]
 		autowired: false
 
@@ -46,14 +46,14 @@ services:
 	formShapeRecordingRichParser:
 		class: OriPhpstan\Nette\Forms\Cache\RecordingParser
 		arguments:
-			delegate: @orisai.nette.tracing.sharedRichParser
+			delegate: @orisai.trace.sharedRichParser
 			recorder: @formShapeDependencyRecorder
 
 	formCatalogIdentity:
 		class: OriPhpstan\Nette\Forms\Cache\CatalogIdentity
 		arguments:
 			catalogs: @orisai.nette.configuration::get(forms.catalogs)
-			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 		autowired: false
 
 	formShapeCache:
@@ -67,20 +67,20 @@ services:
 			# The config's declared paths, as every consumer below: they decide which files count as
 			# project code, so they are part of the store's identity (see FormsCodeVersion::pathsDigest).
 			analysedPaths: %paths%
-			tracedFirstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			tracedFirstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
-			bodyModels: @orisai.nette.tracing.bodyModels::digest()
-			includeResolvers: @orisai.nette.tracing.includeResolvers::digest()
+			bodyModels: @orisai.trace.bodyModels::digest()
+			includeResolvers: @orisai.trace.includeResolvers::digest()
 			# The scope typer the trace types values with, which Forms does not name, and the configuration it types under.
 			typerVersion: OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper::codeVersion()
-			configSalt: @orisai.nette.phpstanConfigSalt
+			configSalt: @orisai.trace.phpstanConfigSalt
 
 	-
 		class: OriPhpstan\Nette\Forms\Cache\FormsValueExtension
 		arguments:
 			registrationIndex: @registrationIndex
 			projectRoot: %currentWorkingDirectory%
-			tokenFacts: @orisai.nette.tokenFacts
+			tokenFacts: @orisai.trace.tokenFacts
 		tags:
 			- phpstan.resultCacheValueExtension
 
@@ -303,7 +303,7 @@ services:
 			cache: @formShapeCache
 			catalogReader: @formControlValueTypeReader
 			shapes: @orisai.nette.forms.tracedShapes
-			questions: @orisai.nette.tracing.openQuestions
+			questions: @orisai.trace.openQuestions
 
 	componentModelAccessExtension:
 		class: OriPhpstan\Nette\Forms\Component\ComponentModelAccessDynamicReturnTypeExtension
@@ -479,16 +479,16 @@ services:
 	orisai.nette.forms.tracedShapes:
 		class: OriPhpstan\Nette\Forms\Tracing\TracedFormShapes
 		arguments:
-			summaries: @orisai.nette.tracing.methodSummaries
+			summaries: @orisai.trace.methodSummaries
 			catalog: @formControlValueTypeReader
 			cache: @formShapeCache
 			parser: @formShapeRecordingRichParser
 			index: @registrationIndex
 			subclasses: @orisai.nette.forms.subclasses
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			types: @latteScopeValueTyper
-			questions: @orisai.nette.tracing.openQuestions
+			questions: @orisai.trace.openQuestions
 		autowired: false
 
 	# The concrete first-party subclasses of a class, which an abstract class's traced form joins.
@@ -506,5 +506,5 @@ services:
 	-
 		class: OriPhpstan\Nette\Forms\Tracing\FormsTraceLabeller
 		tags:
-			- orisai.nette.tracing.traceLabeller
+			- orisai.trace.traceLabeller
 		autowired: false

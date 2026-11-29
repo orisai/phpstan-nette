@@ -201,7 +201,6 @@ final class LatteFormsSpawnIntegrationTest extends BaseTestCase
 			$tmpDir,
 			[
 				'orisai.nette.latte.discovery.storePath' => $storeDir,
-				'orisai.nette.latte.firstPartyPaths' => [$srcDir],
 			],
 		);
 

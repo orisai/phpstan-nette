@@ -5,7 +5,8 @@ Maintainer documentation; the user-facing guide is ../README.md.
 A read-only study of 2026-11-28 at `31ff0ca0` (branch `wip/trace-design`), with orisai/phpstan-spaghetti at `ec2c26d`.
 Status 2026-11-29: step 2 (the neutral `Support` classes, not the scope typer nor the read-ahead driver) and step 3 (the
 public API, with two baselined reaches) are done on `v1.x` (the merge of `wip/trace-extract`); section 1 holds the
-re-measured tables, section 5 the names of step 1 and the cut-over checklist found by a dry run of steps 5–7. The owner's direction (2026-11-28): "When we are completely done with phpstan-nette and
+re-measured tables, section 5 the names of step 1 and the cut-over checklist found by a dry run of steps 5–7. Step 1
+(the names) is done on `v1.x` (2026-11-29): the table below is the applied rename. The owner's direction (2026-11-28): "When we are completely done with phpstan-nette and
 phpstan-spaghetti, it will become time to separate tracing into new repository phpstan-trace so both can depend on the
 shared core." Later domains are expected to overlap with today's walks (see
 [query-tracing-study.md](query-tracing-study.md)). The core's contracts must therefore allow several domains on one
@@ -491,12 +492,14 @@ against the new phpstan-nette reference.
 | parameter `orisai.nette.tracing.traceModelledBodies` | `orisai.trace.traceModelledBodies` | **option** | `extension.neon` (default and `get(tracing.traceModelledBodies)`), `Configuration` schema; `BodyModels.php` comment; `BodyModelSpawnTest` |
 | parameter `orisai.nette.tracing.buildWorkers` | `orisai.trace.buildWorkers` | **option** | `extension.neon` (default, `parametersNotInvalidatingCache` path `[parameters, orisai, nette, tracing, buildWorkers]`, `get()`); 3 tests |
 | parameters `orisai.nette.packageType`, `orisai.nette.testPaths` | `orisai.trace.packageType`, `orisai.trace.testPaths` | **options** | `extension.neon`; `config/{component,dic}.neon` (`get(testPaths)`); `PackageType.php` comment |
-| `orisai.nette.latte.firstPartyPaths` (as the core's first-party paths) | new `orisai.trace.firstPartyPaths`; Latte's option removed (unreleased) or read from it | **option** | `extension.neon:57,186`; `config/{component,dead-code,dic,forms,latte}.neon`; `src/Latte/Bridge/PhpFactsCache.php`; ~30 integration tests set `latte.firstPartyPaths` |
+| `orisai.nette.latte.firstPartyPaths` (as the core's first-party paths) | **removed**, no option: the configured `paths` through the core service `orisai.trace.projectPaths` (`Tracing\ProjectPaths`), which tests override ([ruling](design-rulings.md#the-tracing-cores-names-and-options-2026-11-29)) | **option** | `config/{trace,component,dead-code,dic,forms,latte}.neon`; the spawn tests whose analysed paths equal it dropped it, the rest override the service (`Tests\…\Toolkit\FirstPartyPaths`) |
+| `@orisai.nette.configuration::get(tracing.*, packageType, testPaths)` | `@orisai.trace.configuration::…()` (`Tracing\TraceConfiguration`, validating `%orisai.trace%`) | service | `config/{trace,component,dic}.neon` |
+| unnamed `IncludeResolversMetaExtension`, `BodyModelsMetaExtension`, `TraceDumpRule`, `RerunValueExtension` | `orisai.trace.includeResolversMeta`, `.bodyModelsMeta`, `.traceDumpRule`, `.rerunValues` | services | `config/trace.neon` (a double include merges) |
 | `OriPhpstan\Nette\Tracing\Model\{maybe, anyName, unread}` | `OriPhpstan\Trace\Model\…` | **user-facing functions** | `ModelVocabulary` constants, `Model/functions.php`; `models/KdybyReplicatorContainer.php`, `models/NetteFormsBaseControl.php`; a project's model files |
 | `OriPhpstan\Nette\Tracing\Testing\dumpTrace` | `OriPhpstan\Trace\Testing\dumpTrace` | **user-facing function** | `Testing/dumpTrace.php`, `TraceDumpRule::FUNCTION`, `Composer::ANALYSIS_ONLY_FUNCTIONS`, `config/component.neon` `scanFiles` |
-| `TraceRecording::isDebugFunction()` prefix `oriphpstan\nette\` | a contributed list | code | `TraceRecording::isDebugFunction()` |
-| `ProjectInstalledVersions::PACKAGE` | an argument | code | `ProjectInstalledVersions`, `ComponentModelPackages` |
-| `%tmpDir%/orisai-nette/{workers,token-facts}`, label `orisai/phpstan-nette` | `orisai-trace/…` | store paths | `extension.neon` |
+| `TraceRecording::isDebugFunction()` prefix `oriphpstan\nette\` (17 characters) | the vendor prefix `oriphpstan\` (`DEBUG_FUNCTION_VENDOR`, its length computed): the `Testing` functions of every orisai package | code | `TraceRecording::isDebugFunction()` |
+| `ProjectInstalledVersions::PACKAGE`, `get()`, `fromRawData($raw)` | `get(string $package)`, `fromRawData($raw, $package)`; phpstan-nette's `Support\NetteInstalledVersions::{PACKAGE, get()}` | code | `ProjectInstalledVersions`, every phpstan-nette caller |
+| `%tmpDir%/orisai-nette/{workers,token-facts}`, label `orisai/phpstan-nette` | `%tmpDir%/orisai-trace/{workers,token-facts}`, label `orisai/phpstan-trace` | store paths | `config/trace.neon` |
 | `orisai.nette.tracing.eventHandlerSource` | stays (Nette's tag, read by `NetteTracing\EventHandlerValues`) | tag | — |
 
 The consumer application sets none of these options and names no tag; it is affected by the class moves only (below).

@@ -10,7 +10,7 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
 
 - `defaultAnalysisParser` (`PathRoutingParser`) returns a body-less AST for a file outside the analysed paths. Read
   full bodies with the `phpstan.parser.richParserNodeVisitor` attributes through the shared rich parse
-  (`orisai.nette.tracing.sharedRichParser`, [tracing](tracing.md#parses)), never `currentPhpVersionRichParser` itself,
+  (`orisai.trace.sharedRichParser`, [tracing](tracing.md#parses)), never `currentPhpVersionRichParser` itself,
   which parses again on every call; `currentPhpVersionSimpleParser` strips bodies. The Latte pipeline uses `currentPhpVersionSimpleDirectParser`
   (uncached, names resolved, bodies kept).
 - `CachedParser` returns shared nodes for byte-identical source, from `parseFile()` of two files as from
@@ -63,7 +63,7 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
   is reflected there: each class it reflects is located and parsed then. A value over a set of classes reflects only
   the candidates the stored facts already narrow to (`SubclassUniverse` reflecting every first-party class cost a warm
   run 0.5 s and 170 MB on 3,000 classes). A `getValue()` that needs a file's tokens reads them from
-  `Tracing\Support\TokenFactsStore` (`%tmpDir%/orisai-nette/token-facts`, per path under the content hash they were read from,
+  `Tracing\Support\TokenFactsStore` (`%tmpDir%/orisai-trace/token-facts`, per path under the content hash they were read from,
   one file per PHP version and digest of `src/Support/`, written atomically by any process that tokenised something,
   merged over what is on disk, the files of another digest of the same PHP version deleted),
   never tokenises an unchanged file again; `Tracing\Support\FileHashes` is the per-process hash memo they share.

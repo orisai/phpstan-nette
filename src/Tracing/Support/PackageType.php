@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Tracing\Support;
 
 // Whether the analysed code is a project or a library: the root composer.json's `type` (`project`, anything else or
-// none a library), unless orisai.nette.packageType names it.
+// none a library), unless orisai.trace.packageType names it.
 final class PackageType
 {
 

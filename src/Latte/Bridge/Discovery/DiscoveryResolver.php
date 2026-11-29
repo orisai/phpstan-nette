@@ -10,8 +10,8 @@ use Nette\DI\Container;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Tracing\Support\BootstrapFilesLoader;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionClass;
 use ReflectionProperty;
@@ -92,7 +92,7 @@ final class DiscoveryResolver
 	// nette/application 3.2.3+ looks for the templates next to a presenter without a templates/ directory.
 	private static function sameDirectoryTemplates(): bool
 	{
-		$application = ProjectInstalledVersions::get()->getVersion('nette/application');
+		$application = NetteInstalledVersions::get()->getVersion('nette/application');
 
 		return $application !== null && version_compare($application, '3.2.3', '>=');
 	}

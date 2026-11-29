@@ -33,7 +33,7 @@ services:
 		arguments:
 			paths: %paths%
 			fileFinder: @fileFinderAnalyse
-			parser: @orisai.nette.tracing.sharedRichParser
+			parser: @orisai.trace.sharedRichParser
 		autowired: false
 
 	orisai.nette.dic.injections:
@@ -62,9 +62,9 @@ services:
 		class: OriPhpstan\Nette\Tracing\Support\TestCode
 		arguments:
 			counted: null
-			testPaths: @orisai.nette.configuration::get(testPaths)
-			packageType: @orisai.nette.packageType
-			installed: @orisai.nette.installedVersions
+			testPaths: @orisai.trace.configuration::testPaths()
+			packageType: @orisai.trace.packageType
+			installed: @orisai.trace.installedVersions
 			currentWorkingDirectory: %currentWorkingDirectory%
 		autowired: false
 
@@ -88,14 +88,14 @@ services:
 			registry: @dicContainerRegistry
 			extractor: OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor()
 			analysedPaths: %paths%
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 		autowired: false
 
 	dicContainerRegistry:
 		class: OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry
 		arguments:
 			loaderFile: @orisai.nette.configuration::get(dic.containerLoader)
-			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 
 	-
 		class: OriPhpstan\Nette\Dic\Cache\ContainerValueExtension

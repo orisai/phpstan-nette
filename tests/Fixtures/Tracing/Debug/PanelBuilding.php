@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Fixtures\Tracing\Debug;
 
-use function OriPhpstan\Nette\Tracing\Testing\dumpTrace;
+use function OriPhpstan\Trace\Testing\dumpTrace;
 
 final class PanelBuilding
 {

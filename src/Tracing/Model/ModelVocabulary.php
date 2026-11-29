@@ -12,11 +12,11 @@ use function strtolower;
 final class ModelVocabulary
 {
 
-	public const MAYBE = 'oriphpstan\nette\tracing\model\maybe';
+	public const MAYBE = 'oriphpstan\trace\model\maybe';
 
-	public const ANY_NAME = 'oriphpstan\nette\tracing\model\anyname';
+	public const ANY_NAME = 'oriphpstan\trace\model\anyname';
 
-	public const UNREAD = 'oriphpstan\nette\tracing\model\unread';
+	public const UNREAD = 'oriphpstan\trace\model\unread';
 
 	private const WORDS = [self::MAYBE, self::ANY_NAME, self::UNREAD];
 

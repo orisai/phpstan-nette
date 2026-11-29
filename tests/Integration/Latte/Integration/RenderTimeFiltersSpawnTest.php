@@ -567,7 +567,6 @@ PHP);
 								'enabled' => true,
 								'storePath' => $this->project->path('discovery'),
 							],
-							'firstPartyPaths' => [$this->project->path('src')],
 						],
 					],
 				],

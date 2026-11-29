@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Fixtures\Tracing\Debug\Forms;
 use Kdyby\Replicator\Container as Replicator;
 use Nette\Forms\Container;
 use Nette\Forms\Form;
-use function OriPhpstan\Nette\Tracing\Testing\dumpTrace;
+use function OriPhpstan\Trace\Testing\dumpTrace;
 
 final class FormBuilding
 {

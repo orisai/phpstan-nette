@@ -109,7 +109,6 @@ final class TemplateReadNarrowingSpawnTest extends BaseTestCase
 								'enabled' => true,
 								'storePath' => $project->path('discovery'),
 							],
-							'firstPartyPaths' => [$project->path('src')],
 						],
 					],
 				],

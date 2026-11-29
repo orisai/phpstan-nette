@@ -111,7 +111,7 @@ final class Composer
 		'phpstan\\testing\\assertnativetype',
 		'phpstan\\testing\\assertsupertype',
 		'phpstan\\testing\\assertvariablecertainty',
-		'oriphpstan\\nette\\tracing\\testing\\dumptrace',
+		'oriphpstan\\trace\\testing\\dumptrace',
 	];
 
 	private const BREAK_PREFIX = 'break:';

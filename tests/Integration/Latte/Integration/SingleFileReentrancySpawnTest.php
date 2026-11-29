@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\FirstPartyPaths;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
@@ -49,13 +50,12 @@ final class SingleFileReentrancySpawnTest extends BaseTestCase
 			$parameters = [
 				'orisai.nette.latte.discovery.enabled' => true,
 				'orisai.nette.latte.discovery.storePath' => $storeDir,
-				'orisai.nette.latte.firstPartyPaths' => [$srcDir],
 			];
 
 			// Run 1 analyses the whole scratch directory, which is what links the renderer to the
 			// template in the store; only then does run 2's single-file parse have a record to
 			// resolve, and therefore a PairingJudge reflection lookup to make mid-parse.
-			$directoryRun = $this->spawn($projectRoot, [$srcDir], $scratch . '/pstmp', $parameters);
+			$directoryRun = $this->spawn($projectRoot, [$srcDir], $scratch . '/pstmp', $parameters, $srcDir);
 			self::assertNull($directoryRun['signal'], $directoryRun['output']);
 			// Non-vacuity: without the renderer in the store, run 2 resolves no template class, makes
 			// no reflection call and could never have recursed in the first place.
@@ -70,6 +70,7 @@ final class SingleFileReentrancySpawnTest extends BaseTestCase
 				["$srcDir/reentrant.latte"],
 				$scratch . '/pstmp',
 				$parameters,
+				$srcDir,
 			);
 
 			self::assertNotSame(
@@ -138,9 +139,16 @@ PHP);
 	 * @param array<string, bool|int|string|list<string>> $parameters
 	 * @return array{signal: int|null, exitCode: int|null, output: string}
 	 */
-	private function spawn(string $projectRoot, array $paths, string $tmpDir, array $parameters): array
+	private function spawn(string $projectRoot, array $paths, string $tmpDir, array $parameters, string $srcDir): array
 	{
-		$isolated = LattePhpstanConfig::create(self::REAL_CONFIG_PATH, $paths, $tmpDir, $parameters);
+		$isolated = LattePhpstanConfig::create(
+			self::REAL_CONFIG_PATH,
+			$paths,
+			$tmpDir,
+			$parameters,
+			[],
+			FirstPartyPaths::services([$srcDir]),
+		);
 
 		try {
 			$process = new Process(

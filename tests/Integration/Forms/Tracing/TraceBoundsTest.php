@@ -109,7 +109,7 @@ final class TraceBoundsTest extends PHPStanTestCase
 		$this->store = sys_get_temp_dir() . '/trace-bounds-' . uniqid('', true);
 		FileSystem::createDir($this->store);
 		$container = self::getContainer();
-		$summaries = $container->getService('orisai.nette.tracing.methodSummaries');
+		$summaries = $container->getService('orisai.trace.methodSummaries');
 		assert($summaries instanceof MethodSummaries);
 		$parser = $container->getService('formShapeRecordingRichParser');
 		assert($parser instanceof Parser);

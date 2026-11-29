@@ -12,7 +12,6 @@ parameters:
 					formulas: []
 				engineLoader: null
 				templateFactoryContainerLoader: null
-				firstPartyPaths: %paths%
 				templateTypeRequired: false
 				includeIsolation: false
 				allowNarrowingOverride: false
@@ -112,7 +111,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Configuration\LatteConfigurationCheck
 		arguments:
 			fileExtensions: %fileExtensions%
-			installedVersions: @orisai.nette.installedVersions
+			installedVersions: @orisai.trace.installedVersions
 		tags: [orisai.nette.configurationCheck]
 		autowired: false
 
@@ -130,7 +129,7 @@ services:
 		arguments:
 			containerLoader: @orisai.nette.configuration::get(dic.containerLoader)
 			latteEngineLoaderFile: @orisai.nette.configuration::get(latte.engineLoader)
-			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 		autowired: false
 
 	# The engine reader is version-selected inside harvest() (first use, outside the containment
@@ -152,7 +151,7 @@ services:
 		arguments:
 			tmpDir: %tmpDir%
 			projectRoot: %currentWorkingDirectory%
-			installed: @orisai.nette.installedVersions
+			installed: @orisai.trace.installedVersions
 			storePaths:
 				- @orisai.nette.configuration::get(latte.discovery.storePath)
 				- @orisai.nette.configuration::get(latte.narrowing.storePath)
@@ -183,7 +182,7 @@ services:
 	latteVersionAdapterFactory:
 		class: OriPhpstan\Nette\Latte\Version\LatteVersionAdapterFactory
 		arguments:
-			installedVersions: @orisai.nette.installedVersions
+			installedVersions: @orisai.trace.installedVersions
 		autowired: false
 
 	latteAdapterCollaborators:
@@ -268,7 +267,7 @@ services:
 			discoveryRefResolver: @latteDiscoveryRefResolver
 			factoryProvidedVars: @latteFactoryProvidedVars
 			providerAvailabilityChecker: @latteProviderAvailabilityChecker
-			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 			harvestProblemReporter: @latteHarvestProblemReporter
 			tagAvailabilityChecker: @latteTagAvailabilityChecker
 		autowired: false
@@ -386,7 +385,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver
 		arguments:
 			containerLoaderFile: @orisai.nette.configuration::get(latte.templateFactoryContainerLoader)
-			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 		autowired: false
 
 	# Template-file discovery (SP3): presenter-name inverse over the compiled container's
@@ -400,7 +399,7 @@ services:
 			containerLoaderFile: @orisai.nette.configuration::get(latte.templateFactoryContainerLoader)
 			formulas: @orisai.nette.configuration::get(latte.discovery.formulas)
 			projectRootPath: %currentWorkingDirectory%
-			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
+			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 		autowired: false
 
 	# Per-class render-fact extraction (SP1); template values are typed by latteScopeValueTyper. reflectionProvider is
@@ -408,8 +407,8 @@ services:
 	latteRenderFactsAssembler:
 		class: OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler
 		arguments:
-			summaries: @orisai.nette.tracing.methodSummaries
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			summaries: @orisai.trace.methodSummaries
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			templateFactoryDefault: @latteTemplateFactoryDefaultResolver
 			discoveryResolver: @latteDiscoveryResolver
 			valueTyper: @latteScopeValueTyper
@@ -425,12 +424,12 @@ services:
 	latteScopeValueTyper:
 		class: OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper
 		arguments:
-			parser: @orisai.nette.tracing.sharedRichParser
-			salt: @orisai.nette.phpstanConfigSalt
+			parser: @orisai.trace.sharedRichParser
+			salt: @orisai.trace.phpstanConfigSalt
 			valueDependencies: @latteValueDependencyLog
 			cache: @latteAnalysisCache
-			bootstrapFilesLoader: @orisai.nette.bootstrapFilesLoader
-			questions: @orisai.nette.tracing.openQuestions
+			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
+			questions: @orisai.trace.openQuestions
 		autowired: false
 
 	# The values extensions declare while a template value is typed, recorded into the envelope being computed.
@@ -453,15 +452,15 @@ services:
 			discoveryResolver: @latteDiscoveryResolver
 			# The same boundary latteRenderFactsAssembler reads: it decides which classes qualify, so it is part
 			# of the envelope identity, not of any read-set file.
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			reflectionProvider: @reflectionProvider
 			absentClassLog: @latteAbsentClassLog
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
-			packageType: @orisai.nette.packageType
+			packageType: @orisai.trace.packageType
 			valueDependencies: @latteValueDependencyLog
-			configSalt: @orisai.nette.phpstanConfigSalt
-			fileHashes: @orisai.nette.fileHashes
-			questions: @orisai.nette.tracing.openQuestions
+			configSalt: @orisai.trace.phpstanConfigSalt
+			fileHashes: @orisai.trace.fileHashes
+			questions: @orisai.trace.openQuestions
 		autowired: false
 
 	# Per-run pure verdict component (see PairingJudge's own class doc); reflectionProvider is left
@@ -472,7 +471,7 @@ services:
 
 	# First user-visible pairing diagnostics (SP2): per-class render facts judged into
 	# conflict/opaque reports on InClassNode. Same walk/cache seam as latteDebugDumpRule's
-	# dumpLatteRenderFacts; classes outside orisai.nette.latte.firstPartyPaths never qualify, so consumers without
+	# dumpLatteRenderFacts; classes outside the first-party paths (%paths%) never qualify, so consumers without
 	# app-rooted render-side classes in the analysed set get zero findings. Errors are ordinary
 	# ignorable diagnostics (unlike the dump rule's nonIgnorable output) - a baseline must be able
 	# to hold adjudicated findings. Gated on orisai.nette.latte.enabled (the LatteEdgeScopeCollector
@@ -541,7 +540,7 @@ services:
 		autowired: false
 
 	# The configured paths, never the CLI-narrowed %analysedPaths% - the same choice
-	# orisai.nette.latte.firstPartyPaths already makes. A path-narrowing
+	# the first-party paths (orisai.trace.projectPaths) make. A path-narrowing
 	# spawn must derive the SAME index a full run does, or it empties records it has no authority
 	# over; keying the universe to the declared paths is what makes that true by construction.
 	latteDiscoveryPreAnalysisIndexBuilder:
@@ -565,8 +564,8 @@ services:
 			keptFiles: %cache.nodesByStringCountMax%
 			# The areas reading every first-party file in the build's pass ahead of the walks (FirstPartyFileReader).
 			readers: tagged(orisai.nette.firstPartyFileReader)
-			tokenFacts: @orisai.nette.tokenFacts
-			runner: @orisai.nette.tracing.forkedRunner
+			tokenFacts: @orisai.trace.tokenFacts
+			runner: @orisai.trace.forkedRunner
 			templateProperties: @latteTemplatePropertyJudge
 		autowired: false
 
@@ -585,9 +584,9 @@ services:
 		arguments:
 			store: @latteTemplatePropertyStore
 			templateFactoryDefault: @latteTemplateFactoryDefaultResolver
-			questions: @orisai.nette.tracing.openQuestions
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
-			tokenFacts: @orisai.nette.tokenFacts
+			questions: @orisai.trace.openQuestions
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
+			tokenFacts: @orisai.trace.tokenFacts
 		autowired: false
 
 	-
@@ -617,7 +616,7 @@ services:
 		arguments:
 			store: @latteDiscoveryStore
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 		autowired: false
 
 	latteSiteScopeStore:
@@ -851,7 +850,7 @@ services:
 			store: @latteDiscoveryStore
 			index: @latteTemplateEdgeIndex
 			universe: @latteUniverse
-			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			enabled: @orisai.nette.configuration::get(latte.enabled)
 			discoveryStoreEnabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 			templateTypeRequired: @orisai.nette.configuration::get(latte.templateTypeRequired)

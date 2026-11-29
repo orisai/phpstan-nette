@@ -11,11 +11,9 @@ use function strncmp;
 
 // Composer\InstalledVersions answers from the FIRST registered install that knows a package, and
 // PHPStan's phar registers its own bundled dependencies (nette/di, nette/utils, ...) before the
-// analysed project's. The install this extension belongs to is the one that lists it.
+// analysed project's. The install an extension belongs to is the one that lists its package.
 final class ProjectInstalledVersions
 {
-
-	public const PACKAGE = 'orisai/phpstan-nette';
 
 	/** @var array<string, array<string, mixed>> */
 	private array $versions;
@@ -29,7 +27,8 @@ final class ProjectInstalledVersions
 	/** @var array<string, string>|null */
 	private ?array $packageRoots = null;
 
-	private static ?self $instance = null;
+	/** @var array<string, self> */
+	private static array $instances = [];
 
 	/**
 	 * @param array<string, array<string, mixed>> $versions
@@ -47,18 +46,19 @@ final class ProjectInstalledVersions
 		$this->rootInstallPath = $rootInstallPath;
 	}
 
-	public static function get(): self
+	// The install listing the package.
+	public static function get(string $package): self
 	{
-		return self::$instance ??= self::fromRawData(InstalledVersions::getAllRawData());
+		return self::$instances[$package] ??= self::fromRawData(InstalledVersions::getAllRawData(), $package);
 	}
 
 	/**
 	 * @param list<array{root: array<string, mixed>, versions: array<string, array<string, mixed>>}> $rawData
 	 */
-	public static function fromRawData(array $rawData): self
+	public static function fromRawData(array $rawData, string $package): self
 	{
 		foreach ($rawData as $install) {
-			if (isset($install['versions'][self::PACKAGE])) {
+			if (isset($install['versions'][$package])) {
 				$rootPackage = $install['root']['name'] ?? null;
 				$rootType = $install['root']['type'] ?? null;
 				$rootPath = $install['root']['install_path'] ?? null;

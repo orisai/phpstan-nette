@@ -269,7 +269,7 @@ PHP);
 					$this->project->path('src/autoload.php'),
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
-				'orisai' => ['nette' => ['packageType' => 'project']],
+				'orisai' => ['trace' => ['packageType' => 'project']],
 			],
 			['src'],
 			[],

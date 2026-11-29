@@ -12,4 +12,4 @@ services:
 			files:
 				Tests\OriPhpstan\Nette\Integration\Forms\Vocabulary\Fixtures\Vocabulary\VocabularyFields: %currentWorkingDirectory%/tests/Integration/Forms/Vocabulary/Fixtures/VocabularyModels/VocabularyFieldsModel.php
 		tags:
-			- orisai.nette.tracing.bodyModels
+			- orisai.trace.bodyModels

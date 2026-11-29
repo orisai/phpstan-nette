@@ -102,7 +102,7 @@ discovery formulas). The guard is also the one place services ask whether an are
 - Collectors take the guard but do not validate: they are built before rules, and the guard rule reports.
 - The Latte version rows (a supported `latte/latte` line, then the nette/forms and nette/application releases Latte 3
   and 3.1 need) run only with `orisai.nette.latte.enabled` on and read the installed versions through
-  `ProjectInstalledVersions` (service `orisai.nette.installedVersions`), which tests override with
+  `ProjectInstalledVersions` (service `orisai.trace.installedVersions`), which tests override with
   `ProjectInstalledVersions::fromRawData()`; `TestGuard` builds a guard with the three area checks.
 - The routing parser and the template source locator take plain `orisai.nette.latte.*` options instead of the guard.
   Injecting the guard there created a DI cycle through the reflection provider.
@@ -144,7 +144,7 @@ file is analysed; both must answer alike, or the file is analysed on every run. 
 loader creates is the trap: its classes may be loadable only through a bootstrap-registered autoloader, so the
 readers of the loaders (`TemplateFactoryDefaultResolver`, `DiscoveryResolver`, `EngineSource`, the DI
 `MultiContainerRegistry`) and the Forms configuration check of the catalog classes run `%bootstrapFiles%`
-first (`BootstrapFilesLoader`, service `orisai.nette.bootstrapFilesLoader`). Without it a container class only
+first (`BootstrapFilesLoader`, service `orisai.trace.bootstrapFilesLoader`). Without it a container class only
 the bootstrap autoloader loads made every DI answer `unavailable:*` in the coordinator, and such a catalog class failed
 the guard there, which fails a run with spawned workers outright. Forked workers inherit what the coordinator memoised and hide such a disagreement —
 they then analyse with the coordinator's answer instead — so the spawn test of it (`BootstrapDependentWarmRunTest`)

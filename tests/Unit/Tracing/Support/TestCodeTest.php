@@ -20,6 +20,8 @@ use function uniqid;
 final class TestCodeTest extends BaseTestCase
 {
 
+	private const PACKAGE = 'orisai/phpstan-nette';
+
 	private string $dir;
 
 	protected function setUp(): void
@@ -118,9 +120,9 @@ final class TestCodeTest extends BaseTestCase
 		$installed = ProjectInstalledVersions::fromRawData([
 			[
 				'root' => ['name' => 'acme/app', 'type' => $type, 'install_path' => $this->dir],
-				'versions' => [ProjectInstalledVersions::PACKAGE => []],
+				'versions' => [self::PACKAGE => []],
 			],
-		]);
+		], self::PACKAGE);
 
 		return new TestCode($fromTests, $testPaths, new PackageType(null, $installed), $installed, $this->dir);
 	}

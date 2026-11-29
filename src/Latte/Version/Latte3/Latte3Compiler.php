@@ -27,7 +27,7 @@ use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\Version\DefaultCallables;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use ReflectionProperty;
 use Throwable;
 use function array_merge;
@@ -328,7 +328,7 @@ final class Latte3Compiler
 	public function defaultCallables(): DefaultCallables
 	{
 		$engine = $this->createFixedEngine();
-		$application = ProjectInstalledVersions::get()->getVersion('nette/application');
+		$application = NetteInstalledVersions::get()->getVersion('nette/application');
 
 		return new DefaultCallables(
 			$engine->getFilters() + ($application !== null && version_compare($application, '3.2.0', '>=')

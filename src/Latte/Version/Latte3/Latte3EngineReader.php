@@ -13,7 +13,7 @@ use OriPhpstan\Nette\Latte\Customs\FilterLoaderProbe;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\OriginalNameCollisionMap;
 use OriPhpstan\Nette\Latte\Version\LatteEngineReader;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use ReflectionFunction;
 use ReflectionProperty;
 use stdClass;
@@ -141,7 +141,7 @@ final class Latte3EngineReader implements LatteEngineReader
 			$hasTranslator = $hasTranslator || $extension instanceof TranslatorExtension;
 		}
 
-		$application = ProjectInstalledVersions::get()->getVersion('nette/application');
+		$application = NetteInstalledVersions::get()->getVersion('nette/application');
 		if (!$hasUi && ($application === null || version_compare($application, '3.3.0', '<'))) {
 			$extensions[] = new UIExtension(null);
 		}

@@ -127,7 +127,7 @@ PHP);
 
 	public function testASubclassDeclaringTheFactoryOpensTheReadOfAProject(): void
 	{
-		$this->setParameter('orisai.nette.packageType', 'project');
+		$this->setParameter('orisai.trace.packageType', 'project');
 		$this->assertScenario(
 			'component-adds-subclass',
 			[
@@ -160,7 +160,7 @@ PHP);
 	// typed to the end, so a vendor event array, a string handed to a vendor setter and a flash message are no reasons.
 	public function testAConstructorParameterOpensOnlyTheContainersItsCallsPass(): void
 	{
-		$this->setParameter('orisai.nette.packageType', 'project');
+		$this->setParameter('orisai.trace.packageType', 'project');
 		$this->assertScenario(
 			'component-adds-constructor-calls',
 			[
@@ -196,7 +196,7 @@ PHP);
 	// again, and its removal makes the read certain again.
 	public function testACallOfAMethodNothingCalledOpensTheReadAndItsRemovalClosesIt(): void
 	{
-		$this->setParameter('orisai.nette.packageType', 'project');
+		$this->setParameter('orisai.trace.packageType', 'project');
 		$this->assertScenario(
 			'component-adds-called',
 			[

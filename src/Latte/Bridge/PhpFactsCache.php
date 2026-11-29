@@ -53,7 +53,7 @@ final class PhpFactsCache
 	// gained createTemplate()'s resolved control argument - a version-9 envelope lacks the key
 	// fromArray() now requires. Version 11: the envelope gained the normalised first-party paths the
 	// walk's app-root gate reads - a version-10 envelope would keep serving facts computed under a
-	// superseded orisai.nette.latte.firstPartyPaths value. Version 12: a convention method whose body is a
+	// superseded first-party paths value. Version 12: a convention method whose body is a
 	// static `return <path>;` resolves without a formula - a version-11 envelope over unchanged files
 	// would keep serving the opaque hole. Version 13: the envelope gained the class names the walk
 	// found absent - a version-12 envelope would keep serving facts computed before such a class appeared.
@@ -313,7 +313,7 @@ final class PhpFactsCache
 
 		// Same live-config discipline for the first-party boundary the walk's app-root gate reads:
 		// whether a class qualifies at all, and which ancestors and callees it may follow, depend on
-		// orisai.nette.latte.firstPartyPaths, which no read-set file reflects.
+		// the first-party paths, which no read-set file reflects.
 		if (
 			!array_key_exists('firstPartyPaths', $stored)
 			|| $stored['firstPartyPaths'] !== $this->firstPartyPaths

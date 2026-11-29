@@ -263,7 +263,7 @@ final class TraceDumpRuleTest extends RuleTestCase
 
 	private function dump(): TraceDump
 	{
-		$dump = self::getContainer()->getService('orisai.nette.tracing.traceDump');
+		$dump = self::getContainer()->getService('orisai.trace.traceDump');
 		self::assertInstanceOf(TraceDump::class, $dump);
 
 		return $dump;

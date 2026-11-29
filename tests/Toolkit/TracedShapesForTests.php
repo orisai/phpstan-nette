@@ -28,8 +28,8 @@ final class TracedShapesForTests
 	public static function create(Container $container, FormShapeCache $cache, array $paths): TracedFormShapes
 	{
 		$reflectionProvider = $container->getByType(ReflectionProvider::class);
-		$parser = $container->getService('orisai.nette.tracing.sharedRichParser');
-		$summaries = $container->getService('orisai.nette.tracing.methodSummaries');
+		$parser = $container->getService('orisai.trace.sharedRichParser');
+		$summaries = $container->getService('orisai.trace.methodSummaries');
 		$subclasses = $container->getService('orisai.nette.forms.subclasses');
 		assert($parser instanceof Parser);
 		assert($summaries instanceof MethodSummaries);

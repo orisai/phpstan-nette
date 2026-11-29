@@ -178,7 +178,6 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 				[
 					'orisai.nette.latte.discovery.enabled' => true,
 					'orisai.nette.latte.discovery.storePath' => $this->discoveryStorePath($paths[0]),
-					'orisai.nette.latte.firstPartyPaths' => [$paths[0]],
 				] + $this->scratchParameters(dirname($paths[0])) + $this->extraParameters,
 				[dirname($paths[0]) . '/corpus-autoload.php'],
 				$this->scratchServices(),

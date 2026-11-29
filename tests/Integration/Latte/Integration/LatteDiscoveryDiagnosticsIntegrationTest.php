@@ -96,7 +96,6 @@ PHP);
 				$srcDir,
 				$scratch . '/pstmp',
 				[
-					'orisai.nette.latte.firstPartyPaths' => [$srcDir],
 					'orisai.nette.latte.templateFactoryContainerLoader' => $scratch . '/mapping-loader.php',
 				],
 			);

@@ -95,7 +95,7 @@ program into its statements with whether a branch, a loop or a `catch` holds the
 surrounding certainty).
 
 `MethodSummaries` reads each file once and summarises each body once (keyed by the node, whose file and start line
-the per-file method index names). It is one service per analysed process (`orisai.nette.tracing.methodSummaries`), and
+the per-file method index names). It is one service per analysed process (`orisai.trace.methodSummaries`), and
 every consumer tracing bodies reads it — the render facts, their recognizers and the composer — so a body several consumers
 or entry classes reach is parsed and summarised once. Its API names nodes and files only, nothing of a domain. A file
 inside the first-party paths is the shared rich parse ([below](#parses)), every other file is parsed by PHPStan's PHP 8
@@ -114,7 +114,7 @@ function's.
 
 ## Parses
 
-`SharedRichParser` (`orisai.nette.tracing.sharedRichParser`) is the one rich parse of a file per process for every
+`SharedRichParser` (`orisai.trace.sharedRichParser`) is the one rich parse of a file per process for every
 consumer reading bodies: the summaries above and Forms (`formShapeRecordingRichParser`, through which
 `CalleeShapeResolver`, `FileFactIndex` and `ContainerModel` parse).
 What it returns, for any file, first-party or not:
@@ -359,8 +359,8 @@ domain takes it as possibly replaced (poisoned), each one the include's answer n
 ## Includes
 
 An outside party tells the trace what an include site may reach of the including scope
-(`Tracing\Includes\IncludeResolver`, services tagged `orisai.nette.tracing.includeResolver`, asked in order through
-`IncludeResolvers`, service `orisai.nette.tracing.includeResolvers`, the first answer deciding; `MethodSummaries::
+(`Tracing\Includes\IncludeResolver`, services tagged `orisai.trace.includeResolver`, asked in order through
+`IncludeResolvers`, service `orisai.trace.includeResolvers`, the first answer deciding; `MethodSummaries::
 includeAnswer()` is the seam, as `modelOf()` is for models). The contract, all framework-neutral:
 
 ```php
@@ -480,7 +480,7 @@ and `hands itself …` or `stores itself …` (`CallableFact::OPEN_RENDERER_*`) 
 
 ## Vendor bodies
 
-`VendorBoundary` knows the first-party paths (`orisai.nette.latte.firstPartyPaths` for the Latte domain); nothing in a
+`VendorBoundary` knows the first-party paths (`the first-party paths (the configured `paths`)` for the Latte domain); nothing in a
 body outside them is ever reported, and a context observed there is labelled with the vendor method. A vendor body is
 followed when the traced object runs it (a call on `$this`, `self`, `static`, `parent`, a lifecycle method the vendor
 base class declares) or a traced value is handed to it, unless a tested model answers for it:
@@ -547,9 +547,9 @@ own classes declare is the floor, one any other class declares — a library's b
 ## Body models
 
 A model replaces the body of a method (owner's ruling of 2026-11-27, [design rulings](design-rulings.md)): the core
-contract is `Tracing\Model\BodyModels` (public, a service tagged `orisai.nette.tracing.bodyModels` naming per modelled
+contract is `Tracing\Model\BodyModels` (public, a service tagged `orisai.trace.bodyModels` naming per modelled
 class a file of one class whose methods are the models, `FileBodyModels` taking the map from the configuration), the
-registry `BodyModelRegistry` (service `orisai.nette.tracing.bodyModels`), and one seam: `Composer::enter()` asks
+registry `BodyModelRegistry` (service `orisai.trace.bodyModels`), and one seam: `Composer::enter()` asks
 `MethodSummaries::modelOf()` for the method and, where a model exists, enters the model's `ClassMethod` from the model
 file instead of the body, in a frame of the same entry and lexical class (so `$this`, `self`, `static` and private
 members are the modelled class's), its parameters bound to the call's arguments, its file a read file of the trace.
@@ -582,7 +582,7 @@ Models derived from declarative tags: `TraceHooks::replaces()` answers a first-p
 keeps the row factory of the tag's argument (`FormsTraceHooks::keepRowFactory()`). Pinned by
 `TracedFormShapesTest::testATaggedAddMethodIsItsTag()` (a body adding another child is not read).
 
-Trusted input: `orisai.nette.tracing.traceModelledBodies` turns every model off (the registry is empty), which is also
+Trusted input: `orisai.trace.traceModelledBodies` turns every model off (the registry is empty), which is also
 the differential check — the fixture suites pin what the full trace gives, and with the models on they must stay
 green. The model set salts every store: `PhpstanConfigSalt` hashes the model files (`saltFiles`), `FormShapeCache`'s
 code version takes `BodyModelRegistry::digest()`, and `BodyModelsMetaExtension` puts the digest into the result-cache
@@ -662,9 +662,9 @@ ordinary hooks: `Debug\TraceRecording` is a `TraceHooks` domain of its own (hist
 composer's ordinary joins), a `BudgetListener` and the `PathObserver` reading the paths reaching the dump call.
 
 Rules: a recording is made on demand, by `Debug\TraceDump` for one `dumpTrace()` call (`Debug\TraceDumpRule`,
-`orisai.nette.tracing.traceDump`), with its own composer; its results are returned as the dump's text and stored
+`orisai.trace.traceDump`), with its own composer; its results are returned as the dump's text and stored
 nowhere (no shape or answer store); domains label calls through `Debug\TraceLabeller` services (tag
-`orisai.nette.tracing.traceLabeller`: `Forms\Tracing\FormsTraceLabeller`, `NetteTracing\ComponentTree\
+`orisai.trace.traceLabeller`: `Forms\Tracing\FormsTraceLabeller`, `NetteTracing\ComponentTree\
 ComponentTreeTraceLabeller`), which see only the call and the method the trace resolved it to, never a domain's state.
 `dumpTrace()` is declared in `config/component.neon`'s `scanFiles` and listed in `Composer::ANALYSIS_ONLY_FUNCTIONS`,
 so the domains' own traces run nothing for it and a file with dumps gives every other rule the same findings
@@ -1100,7 +1100,7 @@ classes; `Fleet`, 70) the source was asked 242 times and answered one handler; n
 - A signal of a nested component (`grid-filter-submit`) runs the factory of the first level only.
 - Every public method no lifecycle path calls is run as a way to render (`Lifecycle::external()`), as a library's
   method may be called by a package depending on it. The package type is known (`Tracing\Support\PackageType`: the root
-  `composer.json`'s `type`, or `orisai.nette.packageType`, part of the facts' envelope), but a project still gets the
+  `composer.json`'s `type`, or `orisai.trace.packageType`, part of the facts' envelope), but a project still gets the
   library treatment: telling that no call to such a method exists in the project needs a call index over the whole
   project, which is not built yet.
 - The vendor budget is per trace: which call spends it depends on the order the lifecycle reaches the calls in, which

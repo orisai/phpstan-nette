@@ -22,7 +22,7 @@ final class BodyModelsMetaExtension implements ResultCacheMetaExtension
 
 	public function getKey(): string
 	{
-		return 'orisai.nette.tracing.bodyModels';
+		return 'orisai.trace.bodyModels';
 	}
 
 	public function getHash(): string

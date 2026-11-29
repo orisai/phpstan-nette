@@ -11,7 +11,7 @@ use OriPhpstan\Nette\Forms\Component\ValidatedContext;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
@@ -634,7 +634,7 @@ final class FormValuesMappedTypeRule implements Rule
 	 */
 	private function enumConverted(Type $fieldType, Type $targetType): ?Type
 	{
-		$forms = ProjectInstalledVersions::get()->getVersion('nette/forms');
+		$forms = NetteInstalledVersions::get()->getVersion('nette/forms');
 		$classes = TypeCombinator::removeNull($targetType)->getObjectClassNames();
 		if ($forms === null || version_compare($forms, '3.2.4', '<') || count($classes) !== 1) {
 			return null;

@@ -223,8 +223,8 @@ PHP);
 				}
 
 				if ($packageType !== null) {
-					$parameters['orisai']['nette']['packageType'] = $packageType;
-					$parameters['orisai']['nette']['testPaths'] = [$paths[0] . '/tests'];
+					$parameters['orisai']['trace']['packageType'] = $packageType;
+					$parameters['orisai']['trace']['testPaths'] = [$paths[0] . '/tests'];
 				}
 
 				$configPath = $tmpDir . '/wrapper.neon';

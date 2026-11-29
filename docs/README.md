@@ -259,22 +259,27 @@ Good to go!
 
 ## Configuration
 
-All options live under the `orisai.nette` key. Defaults are shown in each block. Unknown keys, missing keys and values
-of a wrong type under `orisai.nette` are rejected before the analysis starts.
+The options live under the `orisai.nette` key, those of the tracing core under `orisai.trace`
+([Tracing options](#tracing-options)). Defaults are shown in each block. Unknown keys, missing keys and values of a
+wrong type under either key are rejected before the analysis starts.
 
 Other orisai PHPStan extensions keep their options next to it, under their own key in `orisai`. Every such extension
 declares the same loose schema for `orisai` (`orisai: arrayOf(array(), string())`) and validates only its own key, so
 the extensions can be installed together. A key directly under `orisai` which no installed extension owns is therefore
 not reported.
 
-### General options
+### Tracing options
+
+The options of the tracing core the features share live under `orisai.trace`; they are validated the same way.
 
 ```neon
 parameters:
 	orisai:
-		nette:
+		trace:
 			packageType: null
 			testPaths: null
+			traceModelledBodies: false
+			buildWorkers: null
 ```
 
 - `packageType` – whether the analysed code is a `project` or a `library`; `null` reads the `type` of your root
@@ -285,23 +290,15 @@ parameters:
   `classmap`, `files`) of your root `composer.json`. In a project test code is a probe: what it adds to a component
   counts only with `component.adds.fromTests`, and an object it creates is no sign that something creates the object
   without injecting it (`possiblyInjectNotConfigured`); a `callInjects()` in it still counts
-
-### Tracing options
-
-```neon
-parameters:
-	orisai:
-		nette:
-			tracing:
-				traceModelledBodies: false
-				buildWorkers: null
-```
-
 - `traceModelledBodies` – trace the bodies a model replaces in full instead of running the models
   ([Modelling vendor and custom extensions](#modelling-vendor-and-custom-extensions)); compare the findings of a run
   with it on and off to check a model
 - `buildWorkers` – how many processes the build before the analysis forks on a first run; `null` takes as many as
   PHPStan's own parallel analysis would
+
+Your code is the `paths` of your configuration: the classes and templates the template-linking rules check, and the
+code whose forms, components and templates are traced; code outside them is used, never reported. Paths given on the
+command line narrow what is analysed, not what is yours, so declare `paths` in the configuration.
 
 ### DI options
 
@@ -365,7 +362,6 @@ parameters:
 					formulas: []
 				engineLoader: null
 				templateFactoryContainerLoader: null
-				firstPartyPaths: %paths%
 				templateTypeRequired: false
 				includeIsolation: false
 				allowNarrowingOverride: false
@@ -388,8 +384,6 @@ parameters:
 - `templateFactoryContainerLoader` – PHP file returning your containers, read for the presenter mapping, the template
   factory's default template class and the variables it provides (`$user`, `$baseUrl`, `$basePath`, `$flashes`); it
   may be the same file as `orisai.nette.dic.containerLoader`
-- `firstPartyPaths` – classes and templates checked by the template-linking rules, and the code whose forms are
-  traced (a form built outside them keeps its declared types); code outside is used, never reported
 - `templateTypeRequired` – reports a linked template without `{templateType}` whose renderer uses the default template
   class
 - `includeIsolation` – analyses file includes with explicit arguments only; a local measurement aid, not a gate. Latte
@@ -632,7 +626,7 @@ call never stays in the code.
 | `Forms\Testing\assertFormValues($form, '…')`              | a mismatch only, against the `dumpFormValues()` text                                         | `orisai.nette.forms.formValuesAssert`     |
 | `Component\Testing\dumpComponentAdds(Foo::class, 'name')` | everything that may add a child of the name to an object of the class                        | `orisai.nette.component.addsDump`         |
 | `Latte\Testing\dumpLatteIncluders()` and the other `dumpLatte*()` | the includes, variable origins, customs, render facts, pairing and discovery of a template or a class | `orisai.nette.latte.debugDump` |
-| `Tracing\Testing\dumpTrace($value)`                       | the history of the value: where it came from, what happened to it, where knowledge was lost | `orisai.nette.tracing.traceDump`          |
+| `Tracing\Testing\dumpTrace($value)`                       | the history of the value: where it came from, what happened to it, where knowledge was lost | `orisai.trace.traceDump`          |
 
 The namespaces are under `OriPhpstan\Nette\`. The other dumps show results; `dumpTrace()` shows how the trace came to
 them, so a construct it misreads (a condition it ignored, a call it did not follow) is visible.
@@ -750,7 +744,7 @@ that form is certain, otherwise possible with the code that may add it named in 
 ### Trace debugging
 
 ```php
-use function OriPhpstan\Nette\Tracing\Testing\dumpTrace;
+use function OriPhpstan\Trace\Testing\dumpTrace;
 
 $qb = new QueryBuilder();
 $qb->select('a');
@@ -801,7 +795,7 @@ The dump traces the body holding the call again for the dump only; it follows fi
 models of vendor bodies and reads no other vendor body (a domain answers those by its own models, which the bracketed
 label says). Only methods bind their parameters: in a function a parameter's object is of unknown origin. A dump
 changes no other finding. Your own tracing domains label calls for it with a service implementing
-`OriPhpstan\Nette\Tracing\Debug\TraceLabeller`, tagged `orisai.nette.tracing.traceLabeller`.
+`OriPhpstan\Nette\Tracing\Debug\TraceLabeller`, tagged `orisai.trace.traceLabeller`.
 
 ## Custom code support
 
@@ -1465,15 +1459,15 @@ services:
 			files:
 				App\Forms\RowsContainer: %currentWorkingDirectory%/phpstan/models/RowsContainer.php
 		tags:
-			- orisai.nette.tracing.bodyModels
+			- orisai.trace.bodyModels
 ```
 
 ```php
 <?php declare(strict_types = 1);
 
 // phpstan/models/RowsContainer.php: models of App\Forms\RowsContainer, a replicator-like container adding rows on attach
-use function OriPhpstan\Nette\Tracing\Model\anyName;
-use function OriPhpstan\Nette\Tracing\Model\maybe;
+use function OriPhpstan\Trace\Model\anyName;
+use function OriPhpstan\Trace\Model\maybe;
 
 final class RowsContainerModel
 {
@@ -1512,7 +1506,7 @@ final class RowsContainerModel
   method of your code is your code (what it leaves out is certainly missing, and the body it replaces no longer counts
   anywhere), a model of a vendor method is vendor code. Say what is uncertain with the functions below.
 - A model is trusted: a wrong model gives wrong findings. Check one by comparing the findings with
-  `orisai.nette.tracing.traceModelledBodies` on and off. Changing, adding or removing a model re-analyses the project.
+  `orisai.trace.traceModelledBodies` on and off. Changing, adding or removing a model re-analyses the project.
 - Implement `OriPhpstan\Nette\Tracing\Model\BodyModels` for a service of your own that names the files
   (`modelFiles(): array<class-string, string>`), tagged the same way.
 
@@ -1527,9 +1521,9 @@ hand it to `unread()`:
 <?php declare(strict_types = 1);
 
 // phpstan/models/DataGrid.php: models of Vendor\Grid\DataGrid
-use function OriPhpstan\Nette\Tracing\Model\anyName;
-use function OriPhpstan\Nette\Tracing\Model\maybe;
-use function OriPhpstan\Nette\Tracing\Model\unread;
+use function OriPhpstan\Trace\Model\anyName;
+use function OriPhpstan\Trace\Model\maybe;
+use function OriPhpstan\Trace\Model\unread;
 
 final class DataGridModel
 {
@@ -1571,7 +1565,7 @@ An `include` or `require` runs the included file in the including scope, so the 
 to the locals: after it, every form, component tree and template a local or `$this` holds is open, and a wrong name
 read there is only "may not exist". A package that knows the included files — phpstan-spaghetti for legacy scripts —
 tells the analysis what each include may reach through `OriPhpstan\Nette\Tracing\Includes\IncludeResolver`, a service
-tagged `orisai.nette.tracing.includeResolver`:
+tagged `orisai.trace.includeResolver`:
 
 - `resolve(IncludeSite $site): ?IncludeAnswer` – for the include at `$site` (its file, line, byte offset, kind and
   whether it is in the file's top-level code), the files it may run and the locals they may read or write

@@ -34,7 +34,7 @@ final class OneParsePerFileTest extends BaseTestCase
 			__DIR__ . '/parse-count.neon',
 			[],
 			null,
-			['orisai.nette.tracing.buildWorkers' => 1],
+			['orisai.trace.buildWorkers' => 1],
 		);
 
 		try {

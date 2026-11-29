@@ -897,7 +897,6 @@ PHP;
 								'storePath' => $this->project->path('discovery'),
 								'formulas' => $formulas,
 							],
-							'firstPartyPaths' => [$this->project->path('src')],
 							'templateFactoryContainerLoader' => $this->project->path('mapping-loader.php'),
 						],
 					],

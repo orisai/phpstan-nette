@@ -85,7 +85,6 @@ final class MetaPhaseStubReflectionSpawnTest extends BaseTestCase
 				[
 					'orisai.nette.latte.discovery.enabled' => true,
 					'orisai.nette.latte.discovery.storePath' => $srcDir . '/discovery',
-					'orisai.nette.latte.firstPartyPaths' => [$srcDir],
 				],
 			);
 

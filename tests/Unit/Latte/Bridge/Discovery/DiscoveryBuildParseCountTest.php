@@ -55,7 +55,7 @@ final class DiscoveryBuildParseCountTest extends BaseTestCase
 			__DIR__ . '/discovery-build-parse-count.neon',
 			[],
 			null,
-			['cache.nodesByStringCountMax' => $keptFiles, 'orisai.nette.tracing.buildWorkers' => 1],
+			['cache.nodesByStringCountMax' => $keptFiles, 'orisai.trace.buildWorkers' => 1],
 		);
 
 		try {

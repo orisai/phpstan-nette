@@ -4,9 +4,9 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Vocabulary\Fixtures\Vocabular
 
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
-use function OriPhpstan\Nette\Tracing\Model\anyName;
-use function OriPhpstan\Nette\Tracing\Model\maybe;
-use function OriPhpstan\Nette\Tracing\Model\unread;
+use function OriPhpstan\Trace\Model\anyName;
+use function OriPhpstan\Trace\Model\maybe;
+use function OriPhpstan\Trace\Model\unread;
 
 final class VocabularyFieldsModel
 {

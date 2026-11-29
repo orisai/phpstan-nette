@@ -67,8 +67,7 @@ final class PhpstanConfigSalt
 	// Sets of paths: a respelling of the same set (order, duplicates, a symlink) is the same configuration.
 	private const PATH_SET_PARAMETERS = [
 		['paths'],
-		['orisai', 'nette', 'latte', 'firstPartyPaths'],
-		['orisai', 'nette', 'testPaths'],
+		['orisai', 'trace', 'testPaths'],
 	];
 
 	private const EXTENSION_TAGS = [
