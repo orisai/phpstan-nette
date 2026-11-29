@@ -647,7 +647,7 @@ final class ContainerModel
 		$answer = $this->shapes->local($class->getName(), $function->getName(), $node->name, $node->getStartFilePos());
 		$this->cache->recorder()->replay($answer->getDependencies());
 
-		return $answer->getShape();
+		return $answer->getControl() === null ? $answer->getShape() : null;
 	}
 
 	private function isComponentAccessCall(MethodCall $call): bool
