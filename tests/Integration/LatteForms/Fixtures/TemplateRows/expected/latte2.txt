@@ -25,3 +25,4 @@ RowsControl.latte:44 Component Nette\Forms\Controls\TextInput given to a form ma
 RowsControl.latte:45 Component Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer given to a form macro is a container, not a control.
 RowsControl.latte:5 Dumped type: int|string
 RowsControl.latte:6 Dumped type: Nette\Forms\Container
+RowsControl.latte:60 Control 'rows.*.nameI' does not exist on form 'form' (~RowsControl).

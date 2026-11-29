@@ -50,4 +50,14 @@
 		{/formContainer}
 	{/foreach}
 	{input rows-add}
+	{foreach ['first', 'second'] as $key}
+		{formContainer rows-{$key}}
+			{input nameQ}
+		{/formContainer}
+	{/foreach}
+	{foreach [1, 2] as $index}
+		{formContainer rows-{$index}}
+			{input nameI}
+		{/formContainer}
+	{/foreach}
 {/form}
