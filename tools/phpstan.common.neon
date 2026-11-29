@@ -251,6 +251,9 @@ parameters:
 			identifiers: [phpstanApi.class, phpstanApi.constructor]
 			path: ../tests/Unit/Component/StoreCodeVersionTest.php
 		-
+			identifiers: [phpstanApi.class, phpstanApi.classConstant, phpstanApi.constructor, new.internalClass, method.internalClass]
+			path: ../tests/Unit/Component/AddIndexSaltTest.php
+		-
 			identifiers: [phpstanApi.class, phpstanApi.constructor]
 			path: ../tests/Unit/Dic/Inject/CallInjectsIndexCodeVersionTest.php
 		-
