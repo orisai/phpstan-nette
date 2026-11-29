@@ -11,7 +11,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Support\BootstrapFilesLoader;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionClass;
 use ReflectionProperty;

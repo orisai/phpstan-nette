@@ -12,7 +12,7 @@ use OriPhpstan\Nette\Latte\Version\LatteEngineReader;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapter;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterFactory;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 
 // The adapter, engine reader and harvester the installed Latte gets in production, over
 // throwaway collaborators (no analysis cache, no discovery store).

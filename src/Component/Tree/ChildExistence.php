@@ -6,7 +6,7 @@ use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Adds\PendingClassCollector;
 use OriPhpstan\Nette\Component\Adds\TypedAddSites;
 use OriPhpstan\Nette\Component\Shape\Certainty;
-use OriPhpstan\Nette\Support\PackageType;
+use OriPhpstan\Nette\Tracing\Support\PackageType;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;

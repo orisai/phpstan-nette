@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Corpus;
 
 use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;

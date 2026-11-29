@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Customs;
 
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use ReflectionClass;
 use ReflectionException;
 use function dirname;

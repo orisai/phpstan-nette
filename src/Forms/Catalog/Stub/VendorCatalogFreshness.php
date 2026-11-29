@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use ReflectionClass;
 use ReflectionException;
 use function array_key_exists;
