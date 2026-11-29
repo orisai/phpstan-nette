@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
 use Nette\Utils\Finder;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyJudge;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Support\FirstPartyFileReader;
 use OriPhpstan\Nette\Support\TokenFactsStore;
@@ -63,6 +64,8 @@ final class PreAnalysisIndexBuilder
 
 	private ?ForkedRunner $runner;
 
+	private ?TemplatePropertyJudge $templateProperties;
+
 	/**
 	 * @param list<string> $paths
 	 * @param list<FirstPartyFileReader> $readers
@@ -77,9 +80,11 @@ final class PreAnalysisIndexBuilder
 		int $keptFiles = 0,
 		array $readers = [],
 		?TokenFactsStore $tokenFacts = null,
-		?ForkedRunner $runner = null
+		?ForkedRunner $runner = null,
+		?TemplatePropertyJudge $templateProperties = null
 	)
 	{
+		$this->templateProperties = $templateProperties;
 		$this->paths = $paths;
 		$this->store = $store;
 		$this->recordSource = $recordSource;
@@ -96,6 +101,7 @@ final class PreAnalysisIndexBuilder
 	{
 		$recordsByTemplate = [];
 		$linkedClasses = [];
+		$renderers = [];
 		$files = $this->phpFiles();
 		$classNames = $this->universe($files);
 		$scriptFiles = $this->scriptFiles($files);
@@ -113,6 +119,7 @@ final class PreAnalysisIndexBuilder
 
 			$facts = $this->recordSource->factsFor($className);
 			$this->recordSource->release($this->keptFiles);
+			$renderers[$className] = $facts;
 			// No discovery at all: not a renderer, outside the first-party boundary, or a class
 			// reflection cannot find. None of the three may enter the index - the writer's own skip.
 			if ($facts->getDiscovery() === null) {
@@ -147,6 +154,9 @@ final class PreAnalysisIndexBuilder
 
 		// Single-writer invariant: this runs once, coordinator-side, before any worker exists.
 		$this->store->replaceWith($recordsByTemplate, $linkedClasses, $this->templateRels());
+		if ($this->templateProperties !== null) {
+			$this->templateProperties->build($renderers, $files);
+		}
 
 		// The coordinator keeps none of the walks: the facts are cached, and its workers walk on their own. Between two
 		// classes it keeps up to as many files as PHPStan's own AST cache, so the walks of the classes sharing an
