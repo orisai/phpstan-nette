@@ -1873,8 +1873,8 @@ artifact a previous run left behind. Deleting the directory costs nothing but th
   is what makes a path-narrowing spawn derive the same index a full run does. An excluded template
   gains no store file even when an analysed template includes it; a template whose findings are all
   silenced by `ignoreErrors` is analysed normally and still gets one.
-- **Classes are told from interfaces and traits by their declaration** (`Support\ClassLikeDeclarations` over the
-  tokens `Support\TokenFactsStore` keeps; `FileClassScanner` only asks it), not by reflection: the build runs in the coordinator on every run, where reflecting each class parses
+- **Classes are told from interfaces and traits by their declaration** (`Tracing\Support\ClassLikeDeclarations` over the
+  tokens `Tracing\Support\TokenFactsStore` keeps; `FileClassScanner` only asks it), not by reflection: the build runs in the coordinator on every run, where reflecting each class parses
   every analysed file (seconds on an application). A name declared more than once is left to
   reflection, and a class reflection cannot find still gets no discovery from the walk. On a warm run
   the facts come from the `PhpFactsCache` envelopes, so the build reflects only what changed.
@@ -2644,6 +2644,35 @@ members stay for a consumer that turns the `@api` provider off.
 - A renderer whose template class declares the variables (anything but `DefaultTemplate`, the bridge's `Template` and the floor) assigns
   nothing the trace follows; a template shared with a `DefaultTemplate` renderer then reports that renderer's
   variables as possibly undefined, naming the other renderer `(whose template class declares its variables)`.
+
+## Template properties
+
+`Bridge\TemplateProperties\TemplatePropertyJudge` runs at the end of the discovery build
+(`PreAnalysisIndexBuilder::build()`, coordinator-side), over the facts of every render-side class the build read. It
+stores its answers beside the discovery store (`TemplatePropertyStore`, `template-properties.ser`) under a key of the
+facts' canonical hashes, the token digests of the universe's PHP files, `LatteCodeVersion` and the factory default and
+wiring; when the key is unchanged nothing is computed (`OpenQuestions::computing('template properties')` counts a
+computation). Rulings: [design-rulings.md](design-rulings.md#template-properties-2026-11-29-coordinators-defaults-owner-to-confirm);
+the user guide: [README](../README.md#latte-typed-template-properties).
+
+- Renderers: non-abstract classes; per renderer the classes it may create its own template of (class-level channels,
+  the factory default when none names one, Nette's `<Name>Template` convention for a control and `<Base>Template` for a
+  presenter) and those it creates at a site (`createTemplate`, `factoryStatic`). Its own render contexts
+  (`RenderContextFact::isOwn()`, the `own` identity of the trace) count for the first, every other non-engine context
+  for both. A renderer is not followed when its class is dynamic, it hands templates on (end contexts), it renders no
+  template, a presenter has a per-action template class or no traced lifecycle; a template class with such a renderer
+  gets no answer.
+- A template class named by a first-party file that is neither its subclass's nor in a renderer's read set
+  (`TokenFactsStore::mentions()` on the short name) gets no answer.
+- Per property: assigned (`always` in the context's variables, or written by the factory per
+  `factoryAssigns()`), maybe (assigned on some ways, or a variable opening), missing, unknown (factory state the
+  analysis cannot see). Unknown, or a failing non-own context, leaves the property to PHPStan; all assigned is
+  `initialised`; otherwise `reported` with one finding per failing renderer.
+- `TemplatePropertyRule` (InClassNode) reports the findings at the renderer and tracks
+  `TemplatePropertiesValueExtension` (keyed by the class) on every template class, control, presenter and renderer
+  with findings, so an answer changing in another file re-analyses the template class (PHPStan's own
+  `property.uninitialized` there) and the renderer. `TemplatePropertiesExtension::isInitialized()` answers PHPStan.
+- Gated on `orisai.nette.latte.enabled`, `orisai.nette.latte.discovery.enabled` and `checkUninitializedProperties`.
 
 ## Provider-availability guard (`orisai.nette.latte.providerUnavailable`)
 

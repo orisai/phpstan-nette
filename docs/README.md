@@ -1208,6 +1208,63 @@ public function actionDetail(int $id): void
 - Editing the assignment, a file PHPStan reads to type it, or a value an extension declares it depends on, analyses the
   affected templates again.
 
+### Latte typed template properties
+
+With `checkUninitializedProperties: true`, PHPStan reports every property of a typed template class without a default
+(`class ArticleTemplate extends Nette\Bridges\ApplicationLatte\Template { public Article $article; }`) as
+`property.uninitialized`, because it is assigned from outside, in the presenter or control. The library answers that
+from the render paths it traces (needs `orisai.nette.latte.enabled` and template discovery, on by default):
+
+- A property every render of the template assigns before the render is initialised, and PHPStan does not report it.
+  A render path of a presenter is its lifecycle for one action (`startup()`, `action<Name>()`, signals,
+  `beforeRender()`, `render<Name>()`), of a control each `render<Name>()`; what counts as an assignment is what the
+  [template variables](#latte-template-variables-assigned-in-php) are read from: `$this->template->x = …`, the same
+  object through a local or a helper method, `render($file, ['x' => …])`, a first-party `createTemplate()` override,
+  and what the template factory writes (`$control` and, for a presenter, `$presenter` when the renderer creates the
+  template for itself, `$flashes`, and with `orisai.nette.latte.templateFactoryContainerLoader` set `$user`,
+  `$baseUrl`, `$basePath` when the container wires them), each only where the property's native type accepts the
+  value.
+- A property a render of its renderer does not assign is reported there, once per template property and renderer:
+
+  ```
+  Template property ArticleTemplate::$article is not assigned on any render path of ArticlePresenter.
+  (orisai.nette.latte.templatePropertyUninitialized)
+
+  Template property ArticleTemplate::$article might not be assigned: render path action 'edit' of
+  ArticlePresenter does not always assign it.
+  (orisai.nette.latte.templatePropertyPossiblyUninitialized)
+  ```
+
+  The first when no render path of the renderer assigns it, the second when some do (or one assigns it only
+  conditionally, or through a name the trace cannot read). The tip says why, and how many other render paths lack it.
+  A certain finding becomes possible when a file outside the render paths names the property and a template
+  (`$control->getTemplate()->article = …`, an `onCreate` handler).
+- Everything the analysis cannot follow keeps PHPStan's own `property.uninitialized`: a template class another
+  first-party file names (`new ArticleTemplate(…)`, a parameter typed with it in a mail service), a renderer whose
+  template class is dynamic, whose templates are handed to code the trace does not read, a presenter with a
+  per-action template class (`ArticleEditTemplate`) or whose lifecycle has no traced path, a property only a render of
+  another template object of the renderer may not assign, and `$presenter` of a control's template, `$user`,
+  `$baseUrl`, `$basePath` without the container loader.
+
+A property with a default, a static, promoted or readonly one, and one the template class's own constructor writes is
+never judged.
+
+**Dropping a blanket ignore.** Applications typically ignore `property.uninitialized` for every template class:
+
+```neon
+parameters:
+	ignoreErrors:
+		-
+			identifier: property.uninitialized
+			path: app/*Template.php
+```
+
+Remove the entry and run the analysis once: what is left as `property.uninitialized` in a template class file is
+what the library cannot prove (often the `$presenter`/`$user`/`$baseUrl`/`$basePath` of a shared base template class,
+which `orisai.nette.latte.templateFactoryContainerLoader` settles for the factory's dependencies); ignore those by
+their file. The new `templatePropertyUninitialized`/`templatePropertyPossiblyUninitialized` findings name the render
+path to fix (assign the property, give it a default, or make it nullable with a default).
+
 ### Latte vendor code
 
 Vendor code your presenter or control runs — a base class from a library (its `startup()`, `render()`,
@@ -1838,6 +1895,8 @@ PHPDoc of anonymous classes from a later full run.
 | Tag or `n:` attribute registered on the engine of some paths rendering the template only, or by a registration the analysis cannot read | `orisai.nette.latte.possiblyUnknownMacro` | names a path lacking it; needs discovery |
 | Tag, filter, function or provider of the configured engine on a path rendering through a `Latte\Engine` of its own that does not register it | `orisai.nette.latte.possiblyUnknownMacro`, `possiblyUnknownFilter`, `providerPossiblyUnavailable` (certain variants when no path has it) | needs discovery |
 | Template variable assigned in PHP on some paths rendering the template only, or where variables are assigned with a dynamic name | `orisai.nette.latte.possiblyUndefinedVariable` | names a path lacking it; needs discovery |
+| [Typed template property](#latte-typed-template-properties) no render path of a renderer assigns (PHP side) | `orisai.nette.latte.templatePropertyUninitialized` | at the renderer; needs discovery and `checkUninitializedProperties` |
+| Typed template property a render path of a renderer does not always assign (PHP side) | `orisai.nette.latte.templatePropertyPossiblyUninitialized` | names the render path; needs discovery and `checkUninitializedProperties` |
 | Unknown class in `{templateType}` or `{varType}`                         | `orisai.nette.latte.unknownType`                 |                                                    |
 | Include target not statically known                                      | `orisai.nette.latte.dynamicInclude`              |                                                    |
 | Extends or layout target not statically known                            | `orisai.nette.latte.dynamicExtends`              |                                                    |
@@ -1907,6 +1966,11 @@ PHPDoc of anonymous classes from a later full run.
 - Render-time closures are typed by their native types only; their PHPDoc types are not read. A function whose first
   parameter takes the template (`Latte\Runtime\Template`, which Latte 3 passes in) is checked as if it did not.
 - A template property declared with a supertype of the factory's template class gets no factory variables.
+- [Typed template properties](#latte-typed-template-properties): without `templateFactoryContainerLoader`, a template
+  class configured as the template factory's `templateClass` (`latte: templateClass:`) is not known: a renderer
+  pairing to nothing is taken to create Nette's default template. A control's template rendered by code outside the
+  control (`$control->getTemplate()->render()`) is not a render path; such a render is assumed not to exist. A
+  presenter's per-action template classes are not resolved; such presenters leave their template classes to PHPStan.
 - In the `@var` of a `{templateType}` class's property, type aliases (`@phpstan-type`, `@phpstan-import-type`) are not
   resolved and only the tag's first line is read; a `@template` parameter of the class is what the template class's
   `@extends` chain binds it to, else its class bound, else `mixed`.

@@ -103,7 +103,7 @@ pins the phar service definitions per version. Diff in the phar:
   `dependedOnClasses` and `collectedDataRuleValues`, `PhpDoc\TypeStringResolver::resolve()`, and
   `ResultCacheManager::getMeta()` with `parametersNotInvalidatingCache`, which `PhpstanConfigSalt` mirrors, and for the
   loaded extensions `ExtensionVersionProvider::getCacheKey()` and the scoped `PhpStormStubsMap`, found through the `use`
-  statement of `ExtensionVersionProvider`'s file (`Support\RuntimeOnlySymbols`; if not found, every internal symbol
+  statement of `ExtensionVersionProvider`'s file (`Tracing\Support\RuntimeOnlySymbols`; if not found, every internal symbol
   counts; `PhpstanConfigSaltTest::testTheRunningPhpLacksStubsOnlyForFewSymbols`)
   (`ScopeValueTyperTest::testThePhpstanInternalsThePassReachesExist`);
 - `Rules\Rule`, `MultipleNodeTypesRule`, `Registry`, `LazyRegistry`, `FixableNodeRuleError`, `NodeFix`,

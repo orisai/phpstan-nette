@@ -120,27 +120,33 @@ With the right ruleset, `csf` still corrupts a docblock with a double-quoted phr
 
 ## Architecture rules
 
-`tests/Architecture/LayeringTest.php` holds [phpat](https://github.com/carlosas/phpat) rules (0.11, the line running on
+`tests/Architecture/LayeringTest.php` and `tests/Architecture/TracingApiTest.php` hold [phpat](https://github.com/carlosas/phpat) rules (0.11, the line running on
 PHP 7.4 and PHPStan 2), registered in `tools/phpstan.common.neon` as services tagged `phpat.test`: `make phpstan` reports
 a violation like any other error, in every profile with static analysis. The rules pin the directions of the
 [architecture overview](README.md#architecture):
 
-- the tracing core (`Tracing`) depends only on itself, PHPStan, PhpParser and PHP's own classes (the global namespace);
+- the tracing core (`Tracing`) depends only on itself, PHPStan, PhpParser, PHP's own classes (the global namespace)
+  and `Composer\InstalledVersions` (and, until a follow-up, `Nette\Utils\Finder`);
 - `NetteTracing` depends on no area but the core: not on `Latte`, `LatteForms`, `Forms`, `Component`, `Dic`,
   `Configuration` or `Support`;
-- `Support` depends on no area;
+- `Support` depends on no area but the core's support (`Tracing\Support`);
+- no class outside the core depends on a core class `tests/Architecture/TracingApiTest.php` does not list as the
+  core's public API; the listed classes are those without `@internal`, and a new reach is a deliberate addition
+  there;
 - the `Configuration` base depends on no area, `Support` included;
-- `Dic` depends on no other feature (`Component`, `Forms`, `Latte`, `LatteForms`, the tracing);
+- `Dic` depends on no other feature (`Component`, `Forms`, `Latte`, `LatteForms`, the tracing (but the core's support,
+  `Tracing\Support`));
 - `Component` depends on no other feature (`Dic`, `Forms`, `Latte`, `LatteForms`), and of it only `Component\Tracing`,
-  the attachment domain, extends the tracing (`Tracing`, `NetteTracing`);
+  the attachment domain, extends the tracing (`Tracing`, `NetteTracing`; but the core's support, `Tracing\Support`);
 - `Forms` does not reach `Component\Tracing`;
-- `Forms` depends neither on `Latte`, `LatteForms`, `Dic` nor the tracing (`Component` is allowed);
+- `Forms` depends neither on `Latte`, `LatteForms`, `Dic` nor the tracing (but the core's support, `Tracing\Support`;
+  `Component` is allowed);
 - `Latte` depends neither on `Forms`, `LatteForms` nor `Dic`, and of `Component` only on `Component\Shape`;
 - no `Latte` class outside `Latte\Version` and `Latte\Forms` reads the form-macro sites (`Latte\Forms`);
-- `LatteForms` depends neither on `Dic` nor the tracing, and of `Latte` and `Forms` only on the classes listed as
+- `LatteForms` depends neither on `Dic` nor the tracing (but the core's support, `Tracing\Support`), and of `Latte` and `Forms` only on the classes listed as
   their extension points in [latte-forms.md](latte-forms.md#for-maintainers);
 - `LatteComponent`, the component–Latte bridge, depends neither on `Dic`, `DicTracing`, `Forms`, `LatteForms` nor the
-  tracing, of `Component` only on its answers (`Component\Tree`, `Component\Shape`, `Component\Type`), and of
+  tracing (but the core's support, `Tracing\Support`), of `Component` only on its answers (`Component\Tree`, `Component\Shape`, `Component\Type`), and of
   `Latte` only on `FactoryProvidedVars`, `LatteUniverse`, `TemplatePath` and `Helpers`; no other area depends on it;
 - no library class depends on `Tests\`.
 

@@ -1017,6 +1017,39 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   method named nowhere else, the parameter never written). A subclass appending the same method to another object is
   not read: unsupported, documented in the user guide.
 
+## Template properties, 2026-11-29 (coordinator's defaults, owner to confirm)
+
+- **A template property is initialised when every render of a template object of its class assigns it** (the owner's
+  "feel free to go with tracing which ones are initialized in which paths"). The renders are the render contexts of
+  every renderer that may create an object of the class or a subclass (its template class at any channel, a
+  template it creates at a site, the configured factory default, Nette's `<Name>Template` naming convention); the
+  answer is the same for the class declaring the property, so an inherited property is judged over the renderers of
+  every subclass.
+- **What cannot be followed stays PHPStan's** (decided on "a certain finding is never wrong"): a template class with a
+  renderer the trace cannot follow, or named by another first-party file, gets no answer at all, neither initialised
+  nor reported; a property whose failing render is not one of the renderer's own template, or depends on runtime
+  state (`$presenter` of a control, the factory's dependencies without the container) is left to PHPStan too. The
+  library never claims initialised without proof and reports only where it can name the render path.
+- **One finding replaces PHPStan's**: a property the library reports is also initialised for PHPStan
+  (`TemplatePropertiesExtension`), so the user sees the precise finding only.
+- **Certain means no render path of that renderer assigns it** and no first-party file outside the render paths names
+  the property together with a template; otherwise possibly.
+- **The answers are computed once per configuration of files**, in the discovery build from the stored render facts,
+  keyed by the facts' hashes, every analysed file's token digest and the factory default and wiring; a warm or cold
+  run with the store kept computes nothing (`WarmRunCostSpawnTest`, kind `template properties`).
+
+## The tracing core's public API, 2026-11-29
+
+- **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction
+  of the core, [trace-extraction.md](trace-extraction.md)): no class outside `Tracing` depends on a core class
+  `tests/Architecture/TracingApiTest.php` does not list; the listed classes are those without `@internal`, so a new
+  core class is internal until it is added there and a widening is always a deliberate edit of that file. The core's
+  neutral support lives in `Tracing\Support`, which the core rule covers (`Composer\InstalledVersions` allowed,
+  `Nette\Utils\Finder` a recorded leak, [follow-ups.md](follow-ups.md)).
+- **Tests of a dependent reading the core's internals use an ignore, not a public test seam** (coordinator's default,
+  2026-11-29): a pin over `SummaryBuilder` or `Ir\Node` in phpstan-spaghetti is a test of internals, not API; its
+  PHPStan configuration ignores the internal-class use for that test only.
+
 ## Compatibility
 
 - **No backward compatibility before the first release** (2026-11-17). Until a release is published, an option,

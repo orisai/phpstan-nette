@@ -158,7 +158,7 @@ kept 403 MB after the build before and 267 MB after, the build peaked at 400 MB 
 the persisted caches unchanged.
 
 Before its walks the build reads every first-party file once, in the order of its path
-(`PreAnalysisIndexBuilder::readAhead()`): each area reading every file (`Support\FirstPartyFileReader`, tagged
+(`PreAnalysisIndexBuilder::readAhead()`): each area reading every file (`Tracing\Support\FirstPartyFileReader`, tagged
 `orisai.nette.firstPartyFileReader`) gets the file while its parse is the recent one, and is told when every file was
 read (`finish()`, where the component adds write their one cache entry), and the classes and the script it
 declares that render nothing get their facts there (`DiscoveryRecordSource::nonRenderingFactsFor()`; a computation
@@ -532,7 +532,7 @@ return type) are not in the read set. Vendor files are parsed and summarised by 
 ones. A followed vendor file is an input of the facts but never a class a generated template references: the
 template's discovery references name first-party read-set files only (a vendor update re-analyses everything anyway),
 so nothing about vendor is reported and no vendor class is loaded at runtime. Where the analysis does load a class at
-runtime on purpose — a `{templateType}` class, a template factory's class — it goes through `Support\RuntimeClasses`,
+runtime on purpose — a `{templateType}` class, a template factory's class — it goes through `Tracing\Support\RuntimeClasses`,
 which answers a class whose file fails to load (a parent another version of a package provides) as one that does not
 exist instead of aborting (`VendorFollowingWarmRunTest` runs a consumer-like project cold and warm).
 
@@ -961,7 +961,7 @@ method body (not in a closure of it): the class, the method and its line, the ev
 variable holding `$x`, and where `$x` may come from — a `new`, a child of `$this` (`$this['grid']`,
 `getComponent('grid')`), a property of `$this`, a parameter's declared type, a call's declared result
 (`$this->gridFactory->create()`, a static call), and in a `createComponent<Name>()` returning the variable the child
-`<name>`. The read-ahead pass hands it every first-party file (`EventAppendsReader`, a `Support\FirstPartyFileReader`);
+`<name>`. The read-ahead pass hands it every first-party file (`EventAppendsReader`, a `Tracing\Support\FirstPartyFileReader`);
 the facts are kept in PHPStan's cache directory under the file's content hash (`EventAppendIndex::FORMAT_VERSION`
 and the PHP version salt them), so a worker and a warm run parse nothing, and a file without `->on` is not parsed.
 
@@ -1001,8 +1001,8 @@ receivers of the calls whose declared results it read, each class named) with th
 they import PHPDoc types from — and the classes it found absent; it is valid while each file has its hash and each
 absent class is still absent, and its key's variable part is `ResolvedAppendStore::FORMAT_VERSION`, the code
 version of the areas the resolution can load (`ComponentTracingCodeVersion`: `Component`, `Configuration`, `NetteTracing`,
-`Support`, `Tracing`) and the PHPStan configuration salt (`Support\PhpstanConfigSalt`, the installed packages
-included). A validation of unchanged facts so hashes files — once per run for every kept answer, `Support\FileHashes`,
+`Support`, `Tracing`) and the PHPStan configuration salt (`Tracing\Support\PhpstanConfigSalt`, the installed packages
+included). A validation of unchanged facts so hashes files — once per run for every kept answer, `Tracing\Support\FileHashes`,
 shared with the facts' read sets — and reflects and traces nothing; a changed file resolves again only the appends
 that read it (`ResolvedAppendStoreTest`, `CrossClassEventHandlersTest`, and in
 `CrossClassEventHandlersInvalidationTest` the hierarchy of an appended class and a file the tree answer read). On a
@@ -1099,7 +1099,7 @@ classes; `Fleet`, 70) the source was asked 242 times and answered one handler; n
   factory may throw, never certainly does, and a child the path does not hold is no object the domain follows.
 - A signal of a nested component (`grid-filter-submit`) runs the factory of the first level only.
 - Every public method no lifecycle path calls is run as a way to render (`Lifecycle::external()`), as a library's
-  method may be called by a package depending on it. The package type is known (`Support\PackageType`: the root
+  method may be called by a package depending on it. The package type is known (`Tracing\Support\PackageType`: the root
   `composer.json`'s `type`, or `orisai.nette.packageType`, part of the facts' envelope), but a project still gets the
   library treatment: telling that no call to such a method exists in the project needs a call index over the whole
   project, which is not built yet.
@@ -1139,3 +1139,39 @@ ms each before and 3.25–3.29 ms after (each half about half of it: 3.13–3.17
 3.14–3.15 ms with the call sites alone), the bodies entered 12,129 and 12,133, the analysis 6.79–6.98 s and 6.93–7.00 s
 wall. Without leaving out the variables a loop assigns when it compares what a run leaves for the next one (they start
 each run anew), a foreach value holding the unknown object reran every such loop: 13,733 bodies.
+
+### Per-process reuse of traces
+
+Measured 2026-11-29, not built (owner questions in [follow-ups.md](follow-ups.md#profile-of-2026-11-27)). Counts of a
+first run of the generated application `30 50 15 30 300` in one process (instrumented snapshot: every body entry with
+its hooks, entry class, body, depth, state digest with and without the path variables, and the body entries below it;
+every tree and forms root trace with its post-constructor state):
+
+- 34,088 body entries (paths entering a body); 3,650 root body entries (depth 0, bodies a trace's program calls).
+- A root body entered again with the same hooks, body, entry class and exact state (locals of the activation, heap,
+  domain state):
+  - without the path variables: 1,557 of 3,650 roots, 7,105 entries below them (21 %);
+  - with them: 885 roots, 5,763 entries (17 %).
+  - Per domain (without / with variables): tree 720 roots, 2,493 of 8,427 entries (30 %; no difference by
+    variables); forms 367 roots, 4,112 of 21,134 entries (19 %) / 165 roots, 3,270 (15 %); Latte 470 roots, 500 of
+    2,548 (20 %) / none; attachment none of 1,979.
+- Where it comes from:
+  - **Tree answers computed again with an identical result**: 607 tree traces for fewer keys; 113 traces repeat a
+    (class, path) key with the same tree, 853 entries (10 % of the tree). Example: `P19Presenter` path `grid` traced 7
+    times, identical every time. These are provisional answers (computed while a question of their cycle was cut,
+    `grid`'s `onReload` closure asks forms) dropped at the end of their generation by rule ("kept only within one
+    generation of the open questions, where the same ones are cut"). Reusing them across generations needs a ruling.
+  - **The same constructor prefix per path**: `AppForm` traced 253 times by the tree (253 paths), each trace only
+    its constructor (3 entries, 759 in all) with one post-constructor state; presenters 12–13 traces each with one
+    post-constructor state. Over all tree and forms root traces: 746 traces, 169 distinct post-constructor states,
+    1,390 constructor entries of 16,261; reusing the prefix per class would save about 1,080 entries (7 %).
+  - **Vendor and helper bodies at depth**: Kdyby's `attached`/`createDefault`/`loadHttpData` (228 repeats of 392),
+    `Container::getForm`/`createOne` (730 of 1,256), `Form::__construct` (323 of 634), `SharedMethods::addSubmit`
+    (87 of 550), `BaseGrid::addColumn` (565 of 779), `BaseForm4Control`'s closure (273 of 355).
+- What it would save: 7,105 entries at the profile's 0.18–0.25 s per 1,000 entries is 1.3–1.8 s of a ≈70 s first
+  run (2–2.5 %), the constructor prefix ≈0.2–0.3 s; a cold run traces nothing (answers stored). A root-body memo must
+  replay everything a body records into its `Composer` besides the returned states (the read files, entered and
+  called bodies, callbacks and callback calls, environments, tries, iterated, scope accesses, include reaches, magic
+  accesses, hook calls, the observers' positions, the vendor and body budgets), and the prefix reuse needs a
+  `Composer` (and its hooks) forked after the constructor; both are core changes in `Composer.php` worth about 2 % of
+  a first run.
