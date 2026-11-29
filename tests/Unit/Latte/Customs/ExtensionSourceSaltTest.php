@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Customs;
 use Latte\Engine;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Customs\ExtensionSourceSalt;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function chmod;
 use function dirname;

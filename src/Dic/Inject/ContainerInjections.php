@@ -6,7 +6,7 @@ use Nette\Application\IPresenter;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Dic\Metadata\ContainerMetadata;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use PHPStan\Reflection\ReflectionProvider;
 use Throwable;
 use function array_keys;

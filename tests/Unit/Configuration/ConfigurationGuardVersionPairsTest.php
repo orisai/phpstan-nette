@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Configuration;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Configuration\InvalidConfiguration;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use function preg_replace;

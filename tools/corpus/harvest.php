@@ -1,11 +1,11 @@
 #!/usr/bin/env php
 <?php declare(strict_types = 1);
 
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
 use OriPhpstan\Nette\Tools\Corpus\Harvester;
 use OriPhpstan\Nette\Tools\Corpus\HarvestSource;
 use OriPhpstan\Nette\Tools\Corpus\PhptTemplateExtractor;
 use OriPhpstan\Nette\Tools\Corpus\UpstreamPackage;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 
 $root = dirname(__DIR__, 2);
 $profile = $argv[1] ?? '';

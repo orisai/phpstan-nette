@@ -128,7 +128,7 @@ final class Sampler
 			$domain = $leaf = 'latte-component';
 		} elseif ($m('#^(Dic|DicTracing)/#')) {
 			$domain = $leaf = 'dic';
-		} elseif ($m('#^Support/FileHashes$#')) {
+		} elseif ($m('#^Tracing/Support/FileHashes$#')) {
 			$leaf = 'store:hash';
 		} else {
 			$leaf = 'lib-other:' . explode('/', $rel)[0];

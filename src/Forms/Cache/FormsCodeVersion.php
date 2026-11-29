@@ -2,8 +2,8 @@
 
 namespace OriPhpstan\Nette\Forms\Cache;
 
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
-use OriPhpstan\Nette\Support\SourceTreeDigest;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
 use function array_unique;
 use function array_values;
 use function dirname;

@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Architecture;
 
+use Composer\InstalledVersions;
+use Nette\Utils\Finder;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
@@ -24,8 +26,6 @@ use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
-use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
-use OriPhpstan\Nette\Tracing\Support\QuestionMemo;
 use PHPat\Selector\Selector;
 use PHPat\Selector\SelectorInterface;
 use PHPat\Test\Builder\Rule;
@@ -46,6 +46,8 @@ final class LayeringTest
 				Selector::inNamespace('PHPStan'),
 				Selector::inNamespace('PhpParser'),
 				Selector::classname('~^[^\\\\]+$~', true),
+				Selector::classname(InstalledVersions::class),
+				Selector::classname(Finder::class),
 			)
 			->because('the tracing core is framework-neutral: framework support extends it, never the opposite way');
 	}
@@ -115,6 +117,7 @@ final class LayeringTest
 				'NetteTracing',
 				'Tracing',
 			))
+			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
 			->because('support code is shared by every area');
 	}
 
@@ -135,6 +138,7 @@ final class LayeringTest
 					'Tracing',
 				),
 			)
+			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
 			->because('the DI analysis stands alone');
 	}
 
@@ -156,7 +160,7 @@ final class LayeringTest
 			->classes(
 				...self::areas('Dic', 'DicTracing', 'Latte', 'LatteComponent', 'LatteForms', 'NetteTracing', 'Tracing'),
 			)
-			->excluding(Selector::classname(OpenQuestions::class), Selector::classname(QuestionMemo::class))
+			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
 			->because(
 				'forms build on components and are independent of Latte; the bridge builds on both, and every store '
 					. 'shares the bookkeeping of the open questions',
@@ -202,6 +206,7 @@ final class LayeringTest
 			->excluding(Selector::inNamespace(self::ROOT . '\Component\Tracing'))
 			->shouldNotDependOn()
 			->classes(...self::areas('NetteTracing', 'Tracing'))
+			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
 			->because(
 				'the attachment domain extends the tracing core; the rest of the component area reads its answers',
 			);
@@ -298,7 +303,7 @@ final class LayeringTest
 			->classes(Selector::inNamespace(self::ROOT . '\LatteForms'))
 			->shouldNotDependOn()
 			->classes(...self::areas('Dic', 'DicTracing', 'LatteComponent', 'NetteTracing', 'Tracing'))
-			->excluding(Selector::classname(OpenQuestions::class), Selector::classname(QuestionMemo::class))
+			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
 			->because(
 				'the bridge joins Latte templates and form shapes only, keeping its answers by the open questions',
 			);
@@ -350,6 +355,7 @@ final class LayeringTest
 			->classes(Selector::inNamespace(self::ROOT . '\LatteComponent'))
 			->shouldNotDependOn()
 			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'LatteForms', 'NetteTracing', 'Tracing'))
+			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
 			->because('the bridge joins Latte templates and the component model only');
 	}
 

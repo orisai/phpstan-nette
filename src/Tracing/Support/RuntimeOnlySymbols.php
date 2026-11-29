@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Support;
+namespace OriPhpstan\Nette\Tracing\Support;
 
 use PHPStan\Reflection\BetterReflection\SourceStubber\ExtensionVersionProvider;
 use ReflectionClass;
@@ -22,6 +22,9 @@ use const SORT_STRING;
 // The internal functions, classes and constants PHPStan reflects from the running PHP because its stubs lack them
 // (spx_profiler_stop() is unknown without the spx extension and mixed with it); every other internal symbol is
 // reflected from the stubs, whichever extensions are loaded. Lowercased: a mention is matched case-insensitively.
+/**
+ * @internal
+ */
 final class RuntimeOnlySymbols
 {
 

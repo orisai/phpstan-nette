@@ -6,7 +6,7 @@ use LogicException;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
-use OriPhpstan\Nette\Support\RuntimeClasses;
+use OriPhpstan\Nette\Tracing\Support\RuntimeClasses;
 use PHPStan\DependencyInjection\Container;
 use function array_keys;
 use function sort;

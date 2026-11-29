@@ -66,6 +66,8 @@ use function trim;
 
 /**
  * @phpstan-type Event array{seq: int, where: string, text: string, ids: array<string, true>, frame: string, context: list<string>, call: CallLike|null}
+ *
+ * @internal
  */
 final class TraceRecording implements TraceHooks, BudgetListener, TraceRecorder, PathObserver
 {

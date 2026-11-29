@@ -8,7 +8,7 @@ use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Adds\ComponentAddsValueExtension;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
 use OriPhpstan\Nette\Support\ConfiguredCalls;
-use OriPhpstan\Nette\Support\RerunValueExtension;
+use OriPhpstan\Nette\Tracing\Support\RerunValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;

@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Support;
+namespace OriPhpstan\Nette\Tracing\Support;
 
 // An area reading every first-party file ahead of the analysis. The pre-analysis pass hands it each file while the
 // file's shared parse is at hand, so the file is parsed once for every reader; what the reader takes from it is the

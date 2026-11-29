@@ -1,9 +1,9 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Support;
+namespace Tests\OriPhpstan\Nette\Unit\Tracing\Support;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Support\BootstrapFilesLoader;
+use OriPhpstan\Nette\Tracing\Support\BootstrapFilesLoader;
 use PHPStan\Command\BootstrapFilesRunner;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Testing\PHPStanTestCase;

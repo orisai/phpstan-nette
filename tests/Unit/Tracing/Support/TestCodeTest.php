@@ -1,14 +1,14 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Support;
+namespace Tests\OriPhpstan\Nette\Unit\Tracing\Support;
 
 use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
 use OriPhpstan\Nette\Component\Adds\ComponentAddsValueExtension;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
-use OriPhpstan\Nette\Support\PackageType;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
-use OriPhpstan\Nette\Support\TestCode;
+use OriPhpstan\Nette\Tracing\Support\PackageType;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\TestCode;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\NoConfiguredCalls;
 use function sys_get_temp_dir;

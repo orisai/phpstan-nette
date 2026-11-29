@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\DeadCode;
 
-use OriPhpstan\Nette\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Nette\Tracing\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use Throwable;
 use function array_keys;

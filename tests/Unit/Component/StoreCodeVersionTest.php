@@ -7,7 +7,7 @@ use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Adds\TypedAddsCollector;
 use OriPhpstan\Nette\Component\Adds\TypedAddSites;
 use OriPhpstan\Nette\Component\Tracing\Events\EventAppendIndex;
-use OriPhpstan\Nette\Support\TestCode;
+use OriPhpstan\Nette\Tracing\Support\TestCode;
 use PHPStan\Cache\Cache;
 use PHPStan\Cache\MemoryCacheStorage;
 use PHPStan\File\FileFinder;

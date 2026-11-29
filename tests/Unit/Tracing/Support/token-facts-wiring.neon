@@ -2,4 +2,4 @@ parameters:
 	customRulesetUsed: true
 
 includes:
-	- ../../../extension.neon
+	- ../../../../extension.neon
