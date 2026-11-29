@@ -66,7 +66,6 @@ final class TemplateRowsSpawnTest extends BaseTestCase
 				$tmpDir,
 				[
 					'orisai.nette.latte.discovery.storePath' => $store,
-					'orisai.nette.latte.firstPartyPaths' => [$root . '/' . self::FIXTURES],
 				],
 			);
 			$process = new Process(
