@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
+use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use OriPhpstan\Trace\Support\TestCode;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -63,7 +64,13 @@ final class TypedAddsCollector implements Collector
 
 	private bool $enabled;
 
-	private string $identity;
+	private ?string $identity = null;
+
+	private ?PhpVersion $phpVersion;
+
+	private ?string $codeVersion;
+
+	private ?PhpstanConfigSalt $configSalt;
 
 	private ?ReplacedBodies $models;
 
@@ -90,7 +97,8 @@ final class TypedAddsCollector implements Collector
 		bool $enabled,
 		?PhpVersion $phpVersion = null,
 		?ReplacedBodies $models = null,
-		?string $codeVersion = null
+		?string $codeVersion = null,
+		?PhpstanConfigSalt $configSalt = null
 	)
 	{
 		$this->models = $models;
@@ -100,9 +108,17 @@ final class TypedAddsCollector implements Collector
 		$this->cache = $cache;
 		$this->parser = $parser;
 		$this->enabled = $enabled;
-		$this->identity = self::FORMAT_VERSION . '|' . ComponentAddIndex::FORMAT_VERSION . '|'
-			. ($codeVersion ?? ComponentTracingCodeVersion::get()) . '|'
-			. ComponentAddIndex::runtime($phpVersion) . ($models === null ? '' : '|' . $models->digest());
+		$this->phpVersion = $phpVersion;
+		$this->codeVersion = $codeVersion;
+		$this->configSalt = $configSalt;
+	}
+
+	private function identity(): string
+	{
+		return $this->identity ??= self::FORMAT_VERSION . '|' . ComponentAddIndex::FORMAT_VERSION . '|'
+			. ($this->codeVersion ?? ComponentTracingCodeVersion::get()) . '|'
+			. ComponentAddIndex::runtime($this->phpVersion, $this->configSalt)
+			. ($this->models === null ? '' : '|' . $this->models->digest());
 	}
 
 	public function getNodeType(): string
@@ -405,7 +421,7 @@ final class TypedAddsCollector implements Collector
 		}
 
 		$key = self::CACHE_KEY . $file;
-		$variable = $this->identity . '|' . $hash;
+		$variable = $this->identity() . '|' . $hash;
 		/** @var array{string, list<Declaration>, list<list<list<string>>>, array<int, true>, References}|null $cached */
 		$cached = $this->cache->load($key, $variable);
 		if (is_array($cached)) {
