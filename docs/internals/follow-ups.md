@@ -126,10 +126,11 @@ first, a cold and a warm run on a generated application. Its items and their sta
     forms are Ublaboo's (L1's modelling question), so the class of the visible add is not available either. Not built;
   - **L3**, a private helper of a handler probed without the handler's form: done 2026-11-28 (owner's ruling "a handler
     receives the object it was registered on"; `TracedFormShapes::handlerSeeds()`, `InferenceHandlerHelperFormRuleTest`).
-    Left: `fired()` hands every stored handler the object at position 0 whatever position the event passes it at (an
-    event fired as `$this->onPick($value, $this)` binds the handler's first parameter to the form in the builder's
-    trace); the component tree's sender path (`HandlerSenders`) needs a private method or a final class, and the
-    existence rule of the component tree does not read it (types only);
+    `fired()` hands each stored handler the object at the positions the event passes it at since 2026-11-29
+    (`MEventFiredHandlerArguments`); left: a values position is unknown in the builder's trace (the values are no
+    object of the trace), a form-typed first parameter of a button's `onClick` too (nette/forms hands it the button's
+    form, which `FiredHandlerArguments` does not derive); the component tree's sender path (`HandlerSenders`) needs a
+    private method or a final class, and the existence rule of the component tree does not read it (types only);
   - the cost of the first run: the tagged bodies (`@form-adds`) are entered on every call — Kdyby's `addDynamic()`
     (6.6 s of 188 s CPU single-process on the profile's generator: its constructor 6.1, `attached()` 4.3,
     `loadHttpData()` 1.8, `createDefault()` 1.2) and `addSubmit()` (2.3 s, 1,703 entries: the button constructors and

@@ -110,7 +110,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 27;
+	private const FORMAT_VERSION = 28;
 
 	private const QUESTION = "forms\0";
 
@@ -2368,7 +2368,8 @@ final class TracedFormShapes implements FormShapes
 		$joined = null;
 		$forms = [];
 		$unknown = false;
-		foreach ($this->fired($composer, $hooks, $class, $states) as $state) {
+		$sendersRead = [];
+		foreach ($this->fired($composer, $hooks, $class, $states, $sendersRead) as $state) {
 			$held = $state->field(ValueId::ENTRY, $propertyName);
 			$domain = $state->getDomain();
 			if ($held === [] || !$domain instanceof FormsTraceState) {
@@ -2387,7 +2388,7 @@ final class TracedFormShapes implements FormShapes
 			$joined = $next instanceof FormsTraceState ? $next : null;
 		}
 
-		$files = [...$files, ...$composer->getReadFiles(), ...$hooks->getReadFiles()];
+		$files = [...$files, ...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...$sendersRead];
 		if ($joined === null || $forms === []) {
 			return [null, $files, []];
 		}
@@ -2574,11 +2575,13 @@ final class TracedFormShapes implements FormShapes
 
 		$frame = new Frame($class, $class, 'entry', '', 'entry', new ClassMethod('entry'));
 		$joined = null;
+		$sendersRead = [];
 		$built = $this->fired(
 			$composer,
 			$hooks,
 			$class,
 			$composer->program($program, $frame, $later)->states(Flow::NEXT),
+			$sendersRead,
 		);
 		$returned = [];
 		foreach ($factory === null ? [] : $built as $state) {
@@ -2593,7 +2596,7 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		$files = [...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry($class)];
+		$files = [...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry($class), ...$sendersRead];
 
 		if ($factory !== null) {
 			$this->returned[$key] = $returned;
@@ -2610,9 +2613,16 @@ final class TracedFormShapes implements FormShapes
 
 	/**
 	 * @param list<PathState> $states
+	 * @param list<string> $read
 	 * @return list<PathState>
 	 */
-	private function fired(Composer $composer, FormsTraceHooks $hooks, ClassReflection $class, array $states): array
+	private function fired(
+		Composer $composer,
+		FormsTraceHooks $hooks,
+		ClassReflection $class,
+		array $states,
+		array &$read
+	): array
 	{
 		$events = [];
 		$unfired = [];
@@ -2656,10 +2666,12 @@ final class TracedFormShapes implements FormShapes
 		$frame = new Frame($class, $class, 'events', '', 'events', new ClassMethod('events'));
 		$program = [];
 		$locals = [];
+		$objects = [];
 		foreach ($events as $object => $names) {
 			ksort($names);
 			$local = 'fired' . count($locals);
 			$locals[$local] = [$object => true];
+			$objects[$local] = $object;
 			foreach ($names as $event => $_) {
 				$program[] = new CallSite(
 					new MethodCall(new Variable($local), new Identifier($event), [new Arg(new Variable($local))]),
@@ -2675,12 +2687,17 @@ final class TracedFormShapes implements FormShapes
 			$states[$index] = $state;
 		}
 
+		$arguments = new FiredHandlerArguments($this->senders, $this->reflectionProvider, $frame, $objects);
 		$hooks->fireIn($frame);
+		$composer->handArguments($arguments);
 		try {
 			$fired = $composer->program($program, $frame, $states)->states(Flow::NEXT);
 		} finally {
 			$hooks->fireIn(null);
+			$composer->handArguments(null);
 		}
+
+		$read = [...$read, ...$arguments->getReadFiles()];
 
 		// What a handler hands to code the trace does not read opens nothing: the containers keep the openness they had before the events ran, holding what the handlers add.
 		$before = self::joined($states);

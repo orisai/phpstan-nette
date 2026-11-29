@@ -25,6 +25,7 @@ use ReflectionClass;
 use ReflectionFunctionAbstract;
 use ReflectionNamedType;
 use Throwable;
+use function array_key_exists;
 use function array_values;
 use function ksort;
 use function spl_object_id;
@@ -86,19 +87,34 @@ final class EventSenders
 	 */
 	public function handlerPositions(string $class, string $event, ReflectionFunctionAbstract $handler): array
 	{
+		return $this->positionsFor($class, $event, self::parameterTypes($handler));
+	}
+
+	// handlerPositions() of a handler given by the declared class of each parameter (null untyped, false of another
+	// type), or by null where its parameters are not known: of an event dispatched by type such a handler is given none.
+
+	/**
+	 * @param list<string|false|null>|null $parameters
+	 * @return list<int>
+	 */
+	public function positionsFor(string $class, string $event, ?array $parameters): array
+	{
 		$positions = $this->positions($class, $event);
 		if (!$this->dispatchesByType($class, $event)) {
 			return $positions;
 		}
 
-		$parameters = $handler->getParameters();
+		if ($parameters === null) {
+			return [];
+		}
+
 		$typed = [];
 		foreach ($positions as $position) {
-			if (!isset($parameters[$position])) {
+			if (!array_key_exists($position, $parameters)) {
 				continue;
 			}
 
-			$type = $parameters[$position]->getType();
+			$type = $parameters[$position];
 			if ($type === null) {
 				if ($position === 0) {
 					$typed[] = $position;
@@ -108,16 +124,31 @@ final class EventSenders
 			}
 
 			if (
-				$type instanceof ReflectionNamedType
-				&& !$type->isBuiltin()
+				$type !== false
 				&& $this->reflectionProvider->hasClass($class)
-				&& $this->reflectionProvider->getClass($class)->is($type->getName())
+				&& $this->reflectionProvider->getClass($class)->is($type)
 			) {
 				$typed[] = $position;
 			}
 		}
 
 		return $typed;
+	}
+
+	/**
+	 * @return list<string|false|null>
+	 */
+	public static function parameterTypes(ReflectionFunctionAbstract $handler): array
+	{
+		$types = [];
+		foreach ($handler->getParameters() as $parameter) {
+			$type = $parameter->getType();
+			$types[] = $type === null
+				? null
+				: ($type instanceof ReflectionNamedType && !$type->isBuiltin() ? $type->getName() : false);
+		}
+
+		return $types;
 	}
 
 	// Whether nette/forms gives the object to a parameter by its declared type (resolveHandlerArguments()): an untyped

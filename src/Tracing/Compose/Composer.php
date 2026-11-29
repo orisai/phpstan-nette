@@ -201,6 +201,8 @@ final class Composer
 
 	private ?TraceRecorder $recorder = null;
 
+	private ?HandlerArguments $handlerArguments = null;
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
@@ -226,6 +228,11 @@ final class Composer
 	public function record(?TraceRecorder $recorder): void
 	{
 		$this->recorder = $recorder;
+	}
+
+	public function handArguments(?HandlerArguments $arguments): void
+	{
+		$this->handlerArguments = $arguments;
 	}
 
 	public function getEntryClass(): ClassReflection
@@ -1047,6 +1054,7 @@ final class Composer
 				$reason,
 				$frame,
 				[$state->withLocal($frame->activation(), $hidden, $ids)],
+				$this->handlerArguments,
 			);
 			foreach ($flow->states(Flow::NEXT) as $ran) {
 				$out[] = $ran->withLocal($frame->activation(), $hidden, []);
