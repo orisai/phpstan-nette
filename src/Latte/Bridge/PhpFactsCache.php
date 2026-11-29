@@ -11,10 +11,12 @@ use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Nette\Support\FileHashes;
 use OriPhpstan\Nette\Support\PackageType;
 use OriPhpstan\Nette\Support\PhpstanConfigSalt;
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
 use function assert;
 use function get_class;
+use function in_array;
 use function is_array;
 use function is_bool;
 use function is_dir;
@@ -107,6 +109,8 @@ final class PhpFactsCache
 
 	private FileHashes $fileHashes;
 
+	private OpenQuestions $questions;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param list<TemplateLocator> $templateLocators
@@ -122,9 +126,11 @@ final class PhpFactsCache
 		?PackageType $packageType = null,
 		?ValueDependencyLog $valueDependencies = null,
 		?PhpstanConfigSalt $configSalt = null,
-		?FileHashes $fileHashes = null
+		?FileHashes $fileHashes = null,
+		?OpenQuestions $questions = null
 	)
 	{
+		$this->questions = $questions ?? new OpenQuestions();
 		$this->fileHashes = $fileHashes ?? new FileHashes();
 		$this->valueDependencies = $valueDependencies;
 		$this->configSalt = $configSalt;
@@ -176,15 +182,21 @@ final class PhpFactsCache
 			$this->valueDependencies->begin();
 		}
 
+		$this->questions->enter("facts\0" . $className, false);
 		try {
 			$facts = $compute();
 		} finally {
+			[$settled, $consulted] = $this->questions->leave();
 			$absentClasses = $this->absentClassLog !== null ? $this->absentClassLog->end() : [];
 			$valueDependencies = $this->valueDependencies !== null ? $this->valueDependencies->end() : [];
 		}
 
 		if ($facts === null) {
 			return null;
+		}
+
+		if (!$settled || $this->questions->lastCut() !== [] || in_array(true, $consulted, true)) {
+			return $this->questions->isIdle() ? $this->rememberUnlessDeferred($className, $compute) : $facts;
 		}
 
 		// An empty read-set (unresolvable/fileless class) has nothing to rehash, so a persisted

@@ -44,6 +44,7 @@ use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeTraverser;
 use PHPStan\Type\VerbosityLevel;
 use Throwable;
+use function array_fill_keys;
 use function array_key_exists;
 use function array_keys;
 use function array_values;
@@ -115,13 +116,10 @@ final class ScopeValueTyper implements ExpressionTypes
 	/** @var array<string, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
 	private array $bodies = [];
 
-	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}, list<string>}>> */
+	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}, list<string>, bool}>> */
 	private array $contextual = [];
 
 	private OpenQuestions $questions;
-
-	/** @var array<string, list<string>> */
-	private array $cutBeneath = [];
 
 	/** @var array<string, Type> */
 	private array $parsed = [];
@@ -311,14 +309,25 @@ final class ScopeValueTyper implements ExpressionTypes
 			array_key_exists($memoKey, $this->bodies)
 			&& $this->answersHere($this->bodies[$memoKey]['consulted'] ?? [])
 		) {
-			$this->questions->reuse($this->cutBeneath[$memoKey] ?? []);
+			foreach ($this->bodies[$memoKey]['consulted'] ?? [] as $question) {
+				$this->questions->ask($question);
+			}
 
 			return $this->bodies[$memoKey];
 		}
 
-		foreach ($this->contextual[$memoKey] ?? [] as [$generation, $consulted, $variant, $cut]) {
-			if ($generation === $this->questions->generation() && $this->matchesHere($consulted)) {
-				$this->questions->reuse($cut);
+		foreach ($this->contextual[$memoKey] ?? [] as [$generation, $consulted, $variant, $cut, $provisional]) {
+			if (
+				$generation === $this->questions->generation()
+				&& $this->matchesHere($consulted + array_fill_keys($cut, true))
+			) {
+				foreach (array_keys($consulted + array_fill_keys($cut, true)) as $question) {
+					$this->questions->ask($question);
+				}
+
+				if ($provisional) {
+					$this->questions->taint();
+				}
 
 				return $variant;
 			}
@@ -375,8 +384,12 @@ final class ScopeValueTyper implements ExpressionTypes
 		[$settled, $consulted] = $this->questions->leave();
 		$cut = $this->questions->lastCut();
 
-		if ($computed !== null && (!$settled || in_array(true, $consulted, true))) {
-			$this->contextual[$memoKey][] = [$generation, $consulted, $computed, $cut];
+		if ($computed !== null && (!$settled || $cut !== [] || in_array(true, $consulted, true))) {
+			if (!$settled && $this->questions->isIdle()) {
+				return $this->body($file, $start, $end, $frame);
+			}
+
+			$this->contextual[$memoKey][] = [$generation, $consulted, $computed, $cut, !$settled];
 
 			return $computed;
 		}
@@ -396,10 +409,6 @@ final class ScopeValueTyper implements ExpressionTypes
 				'values' => $computed['values'],
 				'consulted' => array_keys($consulted),
 			]);
-		}
-
-		if ($cut !== []) {
-			$this->cutBeneath[$memoKey] = $cut;
 		}
 
 		return $this->bodies[$memoKey] = $computed + ['consulted' => array_keys($consulted)];

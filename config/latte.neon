@@ -461,6 +461,7 @@ services:
 			valueDependencies: @latteValueDependencyLog
 			configSalt: @orisai.nette.phpstanConfigSalt
 			fileHashes: @orisai.nette.fileHashes
+			questions: @orisai.nette.tracing.openQuestions
 		autowired: false
 
 	# Per-run pure verdict component (see PairingJudge's own class doc); reflectionProvider is left
