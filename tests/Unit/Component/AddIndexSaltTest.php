@@ -3,9 +3,9 @@
 namespace Tests\OriPhpstan\Nette\Unit\Component;
 
 use OriPhpstan\Nette\Component\Adds\ComponentAddIndex;
-use OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt;
-use OriPhpstan\Nette\Tracing\Support\RuntimeOnlySymbols;
-use OriPhpstan\Nette\Tracing\Support\TokenFactsStore;
+use OriPhpstan\Trace\Support\PhpstanConfigSalt;
+use OriPhpstan\Trace\Support\RuntimeOnlySymbols;
+use OriPhpstan\Trace\Support\TokenFactsStore;
 use PHPStan\Cache\Cache;
 use PHPStan\Cache\MemoryCacheStorage;
 use PHPStan\DependencyInjection\Container;

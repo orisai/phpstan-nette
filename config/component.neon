@@ -116,7 +116,7 @@ services:
 			fileFinder: @fileFinderAnalyse
 			parser: @orisai.trace.sharedRichParser
 			models: @orisai.nette.component.modelledMembers
-			configSalt: @orisai.nette.phpstanConfigSalt
+			configSalt: @orisai.trace.phpstanConfigSalt
 		autowired: false
 
 	orisai.nette.component.modelledMembers:
@@ -141,7 +141,7 @@ services:
 			parser: @orisai.trace.sharedRichParser
 			enabled: @orisai.nette.configuration::get(component.enabled)
 			models: @orisai.nette.component.modelledMembers
-			configSalt: @orisai.nette.phpstanConfigSalt
+			configSalt: @orisai.trace.phpstanConfigSalt
 		tags:
 			- phpstan.collector
 

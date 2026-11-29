@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use JsonException;
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
-use OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt;
+use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PhpParser\Node;
 use PHPStan\Cache\Cache;
 use PHPStan\File\FileFinder;
