@@ -9,7 +9,7 @@ use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
 use OriPhpstan\Nette\Forms\Index\SubclassUniverse;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Parser\Parser;
 use PHPStan\PhpDoc\TypeStringResolver;

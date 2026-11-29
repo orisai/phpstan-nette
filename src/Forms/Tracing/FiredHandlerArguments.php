@@ -3,10 +3,10 @@
 namespace OriPhpstan\Nette\Forms\Tracing;
 
 use OriPhpstan\Nette\Component\Model\EventSenders;
-use OriPhpstan\Nette\Tracing\Compose\CallableTarget;
-use OriPhpstan\Nette\Tracing\Compose\Frame;
-use OriPhpstan\Nette\Tracing\Compose\HandlerArguments;
-use OriPhpstan\Nette\Tracing\Compose\ValueId;
+use OriPhpstan\Trace\Compose\CallableTarget;
+use OriPhpstan\Trace\Compose\Frame;
+use OriPhpstan\Trace\Compose\HandlerArguments;
+use OriPhpstan\Trace\Compose\ValueId;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;

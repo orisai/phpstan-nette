@@ -2,8 +2,8 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
-use OriPhpstan\Nette\Tracing\Summary\BodyCollector;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
+use OriPhpstan\Trace\Summary\BodyCollector;
+use OriPhpstan\Trace\Summary\MethodSummary;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;

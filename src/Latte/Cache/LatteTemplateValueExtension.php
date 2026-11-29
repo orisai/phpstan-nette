@@ -8,7 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\HarvestProblemReporter;
-use OriPhpstan\Nette\Tracing\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function implode;
 use function ksort;

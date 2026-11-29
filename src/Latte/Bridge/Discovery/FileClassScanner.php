@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
-use OriPhpstan\Nette\Tracing\Support\TokenFactsStore;
+use OriPhpstan\Trace\Support\TokenFactsStore;
 
 // Two questions off one scan. A read-set file is one class-like per file (the walk collects them
 // from reflection getFileName()), so the FIRST declaration is taken as that file's identity; the

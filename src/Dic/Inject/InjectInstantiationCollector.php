@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Dic\Inject;
 
 use Nette\DI\Container;
-use OriPhpstan\Nette\Tracing\Support\TestCode;
+use OriPhpstan\Trace\Support\TestCode;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;

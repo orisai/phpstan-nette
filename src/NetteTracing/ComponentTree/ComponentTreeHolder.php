@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
-use OriPhpstan\Nette\Tracing\Compose\DomainState;
+use OriPhpstan\Trace\Compose\DomainState;
 
 // A domain state carrying the component tree of its path (ComponentTreeModel), joined with it.
 interface ComponentTreeHolder extends DomainState

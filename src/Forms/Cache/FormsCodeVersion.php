@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Cache;
 
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
-use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
+use OriPhpstan\Trace\Support\SourceTreeDigest;
 use function array_unique;
 use function array_values;
 use function dirname;
@@ -33,7 +33,6 @@ final class FormsCodeVersion
 		'Forms',
 		'NetteTracing',
 		'Support',
-		'Tracing',
 	];
 
 	private static ?string $filesDigest = null;
@@ -95,6 +94,8 @@ final class FormsCodeVersion
 		foreach (self::SALTED_PACKAGES as $package) {
 			$roots[$package] = dirname(__DIR__, 2) . '/' . $package;
 		}
+
+		$roots['Tracing'] = SourceTreeDigest::traceSources();
 
 		return self::$filesDigest = SourceTreeDigest::of($roots);
 	}

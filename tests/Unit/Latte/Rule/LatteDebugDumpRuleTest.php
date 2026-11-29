@@ -23,7 +23,7 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteDebugDumpRule;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ClassConstFetch;

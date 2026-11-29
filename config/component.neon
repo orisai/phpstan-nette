@@ -176,7 +176,7 @@ services:
 
 	# Whether the adds of test code count (component.adds.fromTests) and which files are test code.
 	orisai.nette.component.testCode:
-		class: OriPhpstan\Nette\Tracing\Support\TestCode
+		class: OriPhpstan\Trace\Support\TestCode
 		arguments:
 			counted: @orisai.nette.configuration::get(component.adds.fromTests)
 			testPaths: @orisai.trace.configuration::testPaths()

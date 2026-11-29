@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\NetteTracing\Model;
 
-use OriPhpstan\Nette\Tracing\Model\BodyModels;
+use OriPhpstan\Trace\Model\BodyModels;
 use function dirname;
 
 // The library's own models of vendor bodies the trace would otherwise enter on every form (models/).

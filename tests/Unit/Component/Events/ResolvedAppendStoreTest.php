@@ -7,7 +7,7 @@ use LogicException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Tracing\Events\ResolvedAppend;
 use OriPhpstan\Nette\Component\Tracing\Events\ResolvedAppendStore;
-use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use PHPStan\Cache\Cache;
 use PHPStan\Cache\MemoryCacheStorage;
 use PHPStan\Testing\PHPStanTestCase;

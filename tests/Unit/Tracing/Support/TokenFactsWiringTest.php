@@ -6,7 +6,7 @@ use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use OriPhpstan\Nette\Forms\Cache\FormsValueExtension;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\FileClassScanner;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
-use OriPhpstan\Nette\Tracing\Support\TokenFactsStore;
+use OriPhpstan\Trace\Support\TokenFactsStore;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;

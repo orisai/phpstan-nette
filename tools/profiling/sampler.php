@@ -219,7 +219,7 @@ final class Sampler
 				continue;
 			}
 
-			if ($class === 'OriPhpstan\\Nette\\Tracing\\Compose\\Composer') {
+			if ($class === 'OriPhpstan\\Trace\\Compose\\Composer') {
 				$inComposer = true;
 			}
 

@@ -4,8 +4,8 @@ namespace Tests\OriPhpstan\Nette\Unit\NetteTracing;
 
 use Nette\Application\UI\Control;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
-use OriPhpstan\Nette\Tracing\VendorBoundary;
+use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\VendorBoundary;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;

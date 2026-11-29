@@ -4,9 +4,9 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeHolder;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
-use OriPhpstan\Nette\Tracing\Compose\DomainState;
-use OriPhpstan\Nette\Tracing\Compose\PartitionedState;
-use OriPhpstan\Nette\Tracing\Compose\ValueId;
+use OriPhpstan\Trace\Compose\DomainState;
+use OriPhpstan\Trace\Compose\PartitionedState;
+use OriPhpstan\Trace\Compose\ValueId;
 use function assert;
 use function ksort;
 use function serialize;

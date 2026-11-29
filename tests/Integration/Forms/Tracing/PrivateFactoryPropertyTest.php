@@ -6,7 +6,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Integration\LatteForms\Fixtures\FactoryService\AgreementControl;

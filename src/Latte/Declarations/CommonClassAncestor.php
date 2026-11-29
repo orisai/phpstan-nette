@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
-use OriPhpstan\Nette\Tracing\Support\RuntimeClasses;
+use OriPhpstan\Trace\Support\RuntimeClasses;
 use function get_parent_class;
 use function is_a;
 use function ltrim;

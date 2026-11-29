@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Configuration;
 
 use Nette\Neon\Entity;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function implode;

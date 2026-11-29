@@ -2,9 +2,9 @@
 
 namespace OriPhpstan\Nette\Forms\Tracing;
 
-use OriPhpstan\Nette\Tracing\Compose\Frame;
-use OriPhpstan\Nette\Tracing\Compose\PathObserver;
-use OriPhpstan\Nette\Tracing\Compose\PathState;
+use OriPhpstan\Trace\Compose\Frame;
+use OriPhpstan\Trace\Compose\PathObserver;
+use OriPhpstan\Trace\Compose\PathState;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Stmt;
 

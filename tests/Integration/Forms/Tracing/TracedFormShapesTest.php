@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing;
 
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\VerbosityLevel;

@@ -3,7 +3,6 @@
 namespace Tests\OriPhpstan\Nette\Architecture;
 
 use Composer\InstalledVersions;
-use Nette\Utils\Finder;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
@@ -36,18 +35,19 @@ final class LayeringTest
 
 	private const ROOT = 'OriPhpstan\Nette';
 
+	private const TRACE = 'OriPhpstan\Trace';
+
 	public function testTheTracingCoreDependsOnlyOnItselfPhpstanAndPhpParser(): Rule
 	{
 		return PHPat::rule()
-			->classes(Selector::inNamespace(self::ROOT . '\Tracing'))
+			->classes(Selector::inNamespace(self::TRACE))
 			->canOnlyDependOn()
 			->classes(
-				Selector::inNamespace(self::ROOT . '\Tracing'),
+				Selector::inNamespace(self::TRACE),
 				Selector::inNamespace('PHPStan'),
 				Selector::inNamespace('PhpParser'),
 				Selector::classname('~^[^\\\\]+$~', true),
 				Selector::classname(InstalledVersions::class),
-				Selector::classname(Finder::class),
 			)
 			->because('the tracing core is framework-neutral: framework support extends it, never the opposite way');
 	}
@@ -105,7 +105,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Support'))
 			->shouldNotDependOn()
-			->classes(...self::areas(
+			->classes(Selector::inNamespace(self::TRACE), ...self::areas(
 				'Component',
 				'Configuration',
 				'Dic',
@@ -115,9 +115,8 @@ final class LayeringTest
 				'LatteComponent',
 				'LatteForms',
 				'NetteTracing',
-				'Tracing',
 			))
-			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
+			->excluding(Selector::inNamespace(self::TRACE . '\Support'))
 			->because('support code is shared by every area');
 	}
 
@@ -127,6 +126,7 @@ final class LayeringTest
 			->classes(Selector::inNamespace(self::ROOT . '\Dic'))
 			->shouldNotDependOn()
 			->classes(
+				Selector::inNamespace(self::TRACE),
 				...self::areas(
 					'Component',
 					'DicTracing',
@@ -135,10 +135,9 @@ final class LayeringTest
 					'LatteComponent',
 					'LatteForms',
 					'NetteTracing',
-					'Tracing',
 				),
 			)
-			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
+			->excluding(Selector::inNamespace(self::TRACE . '\Support'))
 			->because('the DI analysis stands alone');
 	}
 
@@ -158,9 +157,17 @@ final class LayeringTest
 			->excluding(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
 			->shouldNotDependOn()
 			->classes(
-				...self::areas('Dic', 'DicTracing', 'Latte', 'LatteComponent', 'LatteForms', 'NetteTracing', 'Tracing'),
+				Selector::inNamespace(self::TRACE),
+				...self::areas(
+					'Dic',
+					'DicTracing',
+					'Latte',
+					'LatteComponent',
+					'LatteForms',
+					'NetteTracing',
+				),
 			)
-			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
+			->excluding(Selector::inNamespace(self::TRACE . '\Support'))
 			->because(
 				'forms build on components and are independent of Latte; the bridge builds on both, and every store '
 					. 'shares the bookkeeping of the open questions',
@@ -205,8 +212,8 @@ final class LayeringTest
 			->classes(Selector::inNamespace(self::ROOT . '\Component'))
 			->excluding(Selector::inNamespace(self::ROOT . '\Component\Tracing'))
 			->shouldNotDependOn()
-			->classes(...self::areas('NetteTracing', 'Tracing'))
-			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
+			->classes(Selector::inNamespace(self::TRACE), ...self::areas('NetteTracing'))
+			->excluding(Selector::inNamespace(self::TRACE . '\Support'))
 			->because(
 				'the attachment domain extends the tracing core; the rest of the component area reads its answers',
 			);
@@ -302,8 +309,11 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\LatteForms'))
 			->shouldNotDependOn()
-			->classes(...self::areas('Dic', 'DicTracing', 'LatteComponent', 'NetteTracing', 'Tracing'))
-			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
+			->classes(
+				Selector::inNamespace(self::TRACE),
+				...self::areas('Dic', 'DicTracing', 'LatteComponent', 'NetteTracing'),
+			)
+			->excluding(Selector::inNamespace(self::TRACE . '\Support'))
 			->because(
 				'the bridge joins Latte templates and form shapes only, keeping its answers by the open questions',
 			);
@@ -354,8 +364,11 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\LatteComponent'))
 			->shouldNotDependOn()
-			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'LatteForms', 'NetteTracing', 'Tracing'))
-			->excluding(Selector::inNamespace(self::ROOT . '\Tracing\Support'))
+			->classes(
+				Selector::inNamespace(self::TRACE),
+				...self::areas('Dic', 'DicTracing', 'Forms', 'LatteForms', 'NetteTracing'),
+			)
+			->excluding(Selector::inNamespace(self::TRACE . '\Support'))
 			->because('the bridge joins Latte templates and the component model only');
 	}
 
@@ -398,7 +411,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Configuration'))
 			->shouldNotDependOn()
-			->classes(...self::areas(
+			->classes(Selector::inNamespace(self::TRACE), ...self::areas(
 				'Component',
 				'Dic',
 				'DicTracing',
@@ -408,7 +421,6 @@ final class LayeringTest
 				'LatteForms',
 				'NetteTracing',
 				'Support',
-				'Tracing',
 			))
 			->because('each area contributes its own configuration checks to the base');
 	}

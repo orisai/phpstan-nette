@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Component\Tracing\Events;
 
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
-use OriPhpstan\Nette\Tracing\Ir\CallableCreation;
+use OriPhpstan\Trace\Ir\CallableCreation;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;

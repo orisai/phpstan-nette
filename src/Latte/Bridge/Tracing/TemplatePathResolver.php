@@ -3,10 +3,10 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Nette\Utils\Strings;
-use OriPhpstan\Nette\Tracing\Compose\Frame;
-use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
-use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Trace\Compose\Frame;
+use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Summary\BodyNodes;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;

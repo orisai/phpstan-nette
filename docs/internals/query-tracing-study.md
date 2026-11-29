@@ -279,7 +279,7 @@ domain's record per control: certain or maybe per path, with the reason. Inferre
 needs nothing new from the core.
 
 **Strings are different values.** The core follows objects only: `TraceHooks::value()` is "never asked for a value that
-cannot be an object (a scalar, an array, an operation's result)" (`src/Tracing/Compose/TraceHooks.php:62-64`). A SQL
+cannot be an object (a scalar, an array, an operation's result)" (`trace/src/Compose/TraceHooks.php:62-64`). A SQL
 string assembled by concatenation would need an abstract value per local. These are the options, from cheapest up:
 - a bounded set of constant strings, PHPStan's own union of constant strings;
 - a template: a sequence of literal fragments and typed holes (`%i` → int, `%n` → identifier, `%sql` → fragment,

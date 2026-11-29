@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Support;
 
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 
 // The install this extension belongs to.
 final class NetteInstalledVersions

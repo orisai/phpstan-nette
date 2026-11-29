@@ -2,10 +2,10 @@
 
 namespace OriPhpstan\Nette\NetteTracing;
 
-use OriPhpstan\Nette\Tracing\Summary\BodyCollector;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
-use OriPhpstan\Nette\Tracing\VendorBoundary;
+use OriPhpstan\Trace\Summary\BodyCollector;
+use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Summary\MethodSummary;
+use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;

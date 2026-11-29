@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Forms\Cache\FormsCodeVersion;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\LatteForms\LatteFormsCodeVersion;
+use OriPhpstan\Trace\Support\SourceTreeDigest;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\SourceReach;
 use function array_flip;
@@ -19,6 +20,7 @@ use function sha1_file;
 use function sort;
 use function str_replace;
 use function strlen;
+use function strncmp;
 use function substr;
 use const DIRECTORY_SEPARATOR;
 
@@ -55,7 +57,7 @@ final class CodeVersionSaltReachTest extends BaseTestCase
 
 		$missing = [];
 		foreach (self::reach()->from($owner) as $file) {
-			if (!isset($salted[$file . ':' . sha1_file($src . '/' . $file)])) {
+			if (!isset($salted[$file . ':' . sha1_file(self::path($src, $file))])) {
 				$missing[self::area($file)][] = $file;
 			}
 		}
@@ -88,12 +90,19 @@ final class CodeVersionSaltReachTest extends BaseTestCase
 
 	private static function reach(): SourceReach
 	{
-		return self::$reach ??= SourceReach::of(self::src());
+		return self::$reach ??= SourceReach::of(['' => self::src(), 'Tracing' => SourceTreeDigest::traceSources()]);
 	}
 
 	private static function src(): string
 	{
 		return dirname(__DIR__, 3) . '/src';
+	}
+
+	private static function path(string $src, string $file): string
+	{
+		return strncmp($file, 'Tracing/', 8) === 0
+			? SourceTreeDigest::traceSources() . substr($file, 7)
+			: $src . '/' . $file;
 	}
 
 	private static function area(string $file): string

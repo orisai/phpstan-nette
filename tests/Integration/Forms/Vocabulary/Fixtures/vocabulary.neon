@@ -7,7 +7,7 @@ parameters:
 
 services:
 	-
-		class: OriPhpstan\Nette\Tracing\Model\FileBodyModels
+		class: OriPhpstan\Trace\Model\FileBodyModels
 		arguments:
 			files:
 				Tests\OriPhpstan\Nette\Integration\Forms\Vocabulary\Fixtures\Vocabulary\VocabularyFields: %currentWorkingDirectory%/tests/Integration/Forms/Vocabulary/Fixtures/VocabularyModels/VocabularyFieldsModel.php

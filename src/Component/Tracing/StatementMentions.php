@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Component\Tracing;
 
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
-use OriPhpstan\Nette\Tracing\Summary\ScopeAccess;
+use OriPhpstan\Trace\Summary\ScopeAccess;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;

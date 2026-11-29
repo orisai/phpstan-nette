@@ -8,7 +8,7 @@ use OriPhpstan\Nette\Forms\Catalog\Stub\FormModifierCatalog;
 use OriPhpstan\Nette\Forms\Catalog\Stub\FormReplicatorCatalog;
 use OriPhpstan\Nette\Forms\Catalog\Stub\FormRuleTypeCatalog;
 use OriPhpstan\Nette\Forms\Catalog\Stub\FormValueTypeCatalog;
-use OriPhpstan\Nette\Tracing\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\BootstrapFilesLoader;
 use PHPStan\Reflection\ReflectionProvider;
 use function sprintf;
 use function strtolower;

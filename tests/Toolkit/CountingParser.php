@@ -44,12 +44,4 @@ final class CountingParser implements Parser
 		return $this->inner->parseString($sourceCode);
 	}
 
-	/**
-	 * @return array<string, int>
-	 */
-	public function counts(): array
-	{
-		return $this->counts;
-	}
-
 }

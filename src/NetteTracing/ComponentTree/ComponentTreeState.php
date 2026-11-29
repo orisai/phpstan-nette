@@ -3,8 +3,8 @@
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
-use OriPhpstan\Nette\Tracing\Compose\DomainState;
-use OriPhpstan\Nette\Tracing\Compose\ValueId;
+use OriPhpstan\Trace\Compose\DomainState;
+use OriPhpstan\Trace\Compose\ValueId;
 use function array_keys;
 use function assert;
 use function ksort;

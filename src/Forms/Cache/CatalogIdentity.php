@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Cache;
 
-use OriPhpstan\Nette\Tracing\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\BootstrapFilesLoader;
 use PHPStan\Reflection\ReflectionProvider;
 use function implode;
 use function is_file;

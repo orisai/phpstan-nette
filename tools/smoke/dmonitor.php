@@ -6,7 +6,7 @@ use Nette\Neon\Neon;
 use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use Symfony\Component\Process\Process;
 
 // Analyses a real Latte 3 application (dmonitor, next to this library by default) with its own PHPStan

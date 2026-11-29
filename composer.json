@@ -63,13 +63,15 @@
 	},
 	"autoload": {
 		"psr-4": {
-			"OriPhpstan\\Nette\\": "src"
+			"OriPhpstan\\Nette\\": "src",
+			"OriPhpstan\\Trace\\": "trace/src"
 		}
 	},
 	"autoload-dev": {
 		"psr-4": {
 			"OriPhpstan\\Nette\\Tools\\Corpus\\": "tools/corpus",
-			"Tests\\OriPhpstan\\Nette\\": "tests"
+			"Tests\\OriPhpstan\\Nette\\": "tests",
+			"Tests\\OriPhpstan\\Trace\\": "trace/tests"
 		}
 	},
 	"minimum-stability": "dev",

@@ -4,8 +4,8 @@ namespace Tests\OriPhpstan\Nette\Unit\NetteTracing;
 
 use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
-use OriPhpstan\Nette\Tracing\Compose\DomainState;
-use OriPhpstan\Nette\Tracing\Compose\PathState;
+use OriPhpstan\Trace\Compose\DomainState;
+use OriPhpstan\Trace\Compose\PathState;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;

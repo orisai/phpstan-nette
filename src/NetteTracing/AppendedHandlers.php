@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\NetteTracing;
 
-use OriPhpstan\Nette\Tracing\Compose\Frame;
+use OriPhpstan\Trace\Compose\Frame;
 use PhpParser\Node\Expr;
 
 final class AppendedHandlers

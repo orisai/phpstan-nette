@@ -3,7 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Tracing;
 
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;

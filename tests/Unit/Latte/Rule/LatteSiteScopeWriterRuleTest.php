@@ -9,7 +9,7 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteEdgeScopeCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteSiteScopeWriterRule;
-use OriPhpstan\Nette\Tracing\Support\RerunValueExtension;
+use OriPhpstan\Trace\Support\RerunValueExtension;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;

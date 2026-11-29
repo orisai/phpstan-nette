@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
-use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
+use OriPhpstan\Trace\Support\SourceTreeDigest;
 use function dirname;
 use function sha1;
 
@@ -21,7 +21,6 @@ final class LatteFormsCodeVersion
 		'Latte',
 		'LatteForms',
 		'Support',
-		'Tracing',
 	];
 
 	private static ?string $version = null;
@@ -37,6 +36,8 @@ final class LatteFormsCodeVersion
 		foreach (self::SALTED_PACKAGES as $package) {
 			$roots[$package] = dirname(__DIR__) . '/' . $package;
 		}
+
+		$roots['Tracing'] = SourceTreeDigest::traceSources();
 
 		return SourceTreeDigest::of($roots);
 	}

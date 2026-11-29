@@ -9,7 +9,7 @@ use OriPhpstan\Nette\Dic\Configuration\DicConfigurationCheck;
 use OriPhpstan\Nette\Forms\Configuration\FormsConfigurationCheck;
 use OriPhpstan\Nette\Latte\Configuration\LatteConfigurationCheck;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
+use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;

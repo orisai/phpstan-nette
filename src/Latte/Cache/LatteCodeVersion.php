@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Latte\Cache;
 
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
-use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
+use OriPhpstan\Trace\Support\SourceTreeDigest;
 use function dirname;
 use function sha1;
 
@@ -14,7 +14,7 @@ final class LatteCodeVersion
 	// Every area the Latte code can load (CodeVersionSaltReachTest). An area left out here would go on
 	// serving entries its own bug fixes never invalidate. A consumer outside Latte writing entries of
 	// its own salts their keys itself.
-	public const SALTED_PACKAGES = ['Component/Model', 'Component/Shape', 'Configuration', 'DicTracing', 'Latte', 'NetteTracing', 'Support', 'Tracing'];
+	public const SALTED_PACKAGES = ['Component/Model', 'Component/Shape', 'Configuration', 'DicTracing', 'Latte', 'NetteTracing', 'Support'];
 
 	private static ?string $version = null;
 
@@ -75,6 +75,8 @@ final class LatteCodeVersion
 		foreach (self::SALTED_PACKAGES as $package) {
 			$roots[$package] = dirname(__DIR__, 2) . '/' . $package;
 		}
+
+		$roots['Tracing'] = SourceTreeDigest::traceSources();
 
 		return SourceTreeDigest::of($roots);
 	}

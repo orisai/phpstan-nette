@@ -22,8 +22,6 @@ The allowed directions and the rules pinning them are in the [architecture overv
   names an area class; contributing the schema per area means splitting the `NetteConfig` type the checks and
   `TestGuard` read.
 - **The tracing core's leaks before the extraction** ([trace-extraction.md](trace-extraction.md)):
-  - replace `Nette\Utils\Finder` in `Tracing\Support\PhpstanConfigSalt::mentionedRuntimeOnlySymbols()`; then drop
-    `Finder` from `LayeringTest::testTheTracingCoreDependsOnlyOnItselfPhpstanAndPhpParser`;
   - offer the array-locals helpers and a statement's scope access through public core calls; drop the two baselined
     `phpat.testTheAreasUseOnlyTheTracingCoresPublicApi` entries of `tools/phpstan.common.neon`
     (`ComponentTreeTraceHooks` → `ArrayLocals`, `StatementMentions` → `ScopeAccess`);

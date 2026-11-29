@@ -16,7 +16,7 @@ use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
-use OriPhpstan\Nette\Tracing\Compose\ValueId;
+use OriPhpstan\Trace\Compose\ValueId;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;

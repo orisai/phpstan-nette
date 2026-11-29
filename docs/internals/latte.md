@@ -1453,7 +1453,7 @@ described above, not this salt.
 `LatteCodeVersion` digests every `.php` file under the packages listed in
 `LatteCodeVersion::SALTED_PACKAGES` (`src/Latte/`, the component shape vocabulary `src/Component/Shape/` and the
 nette/component-model tables `src/Component/Model/` the component tree reads, the tracing
-core `src/Tracing/` and the Nette lifecycle model `src/NetteTracing/`, which shape the persisted render facts, and the
+core `trace/src/` (`OriPhpstan\Trace`) and the Nette lifecycle model `src/NetteTracing/`, which shape the persisted render facts, and the
 `src/Configuration/` base and `src/Support/`)
 plus the installed `phpstan/phpstan`, `latte/latte`, `nette/application`, `nette/forms` and `nette/caching`
 (`absent` when not installed; its bridge prints the Latte 3 `{cache}` code) versions.

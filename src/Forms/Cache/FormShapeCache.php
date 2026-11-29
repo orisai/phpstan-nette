@@ -6,7 +6,7 @@ use Nette\Forms\Container as NetteContainer;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
-use OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt;
+use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PHPStan\Analyser\DependencyTracker;
 use Throwable;
 use function array_key_exists;

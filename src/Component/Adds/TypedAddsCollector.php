@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
-use OriPhpstan\Nette\Tracing\Support\TestCode;
+use OriPhpstan\Trace\Support\TestCode;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Cache\Cache;

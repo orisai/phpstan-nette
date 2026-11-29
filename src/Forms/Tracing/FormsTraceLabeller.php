@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Forms\Tracing;
 
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
-use OriPhpstan\Nette\Tracing\Debug\TraceLabeller;
+use OriPhpstan\Trace\Debug\TraceLabeller;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;

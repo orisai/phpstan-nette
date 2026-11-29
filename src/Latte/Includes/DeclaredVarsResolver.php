@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Includes;
 
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
-use OriPhpstan\Nette\Tracing\Support\RuntimeClasses;
+use OriPhpstan\Trace\Support\RuntimeClasses;
 use ReflectionException;
 
 final class DeclaredVarsResolver

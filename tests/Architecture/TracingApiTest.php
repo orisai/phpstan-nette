@@ -2,60 +2,60 @@
 
 namespace Tests\OriPhpstan\Nette\Architecture;
 
-use OriPhpstan\Nette\Tracing\Compose\BudgetListener;
-use OriPhpstan\Nette\Tracing\Compose\CallableTarget;
-use OriPhpstan\Nette\Tracing\Compose\Composer;
-use OriPhpstan\Nette\Tracing\Compose\ConvergingState;
-use OriPhpstan\Nette\Tracing\Compose\DomainState;
-use OriPhpstan\Nette\Tracing\Compose\ExpressionTypes;
-use OriPhpstan\Nette\Tracing\Compose\Flow;
-use OriPhpstan\Nette\Tracing\Compose\Frame;
-use OriPhpstan\Nette\Tracing\Compose\HandlerArguments;
-use OriPhpstan\Nette\Tracing\Compose\OpaqueCall;
-use OriPhpstan\Nette\Tracing\Compose\PartitionedState;
-use OriPhpstan\Nette\Tracing\Compose\PathObserver;
-use OriPhpstan\Nette\Tracing\Compose\PathState;
-use OriPhpstan\Nette\Tracing\Compose\TraceHooks;
-use OriPhpstan\Nette\Tracing\Compose\TraceRecorder;
-use OriPhpstan\Nette\Tracing\Compose\ValueId;
-use OriPhpstan\Nette\Tracing\Compose\Values;
-use OriPhpstan\Nette\Tracing\Debug\TraceLabeller;
-use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
-use OriPhpstan\Nette\Tracing\Dispatch\DeclarationMemo;
-use OriPhpstan\Nette\Tracing\Dispatch\DeclaredClasses;
-use OriPhpstan\Nette\Tracing\Includes\IncludeAnswer;
-use OriPhpstan\Nette\Tracing\Includes\IncludeReach;
-use OriPhpstan\Nette\Tracing\Includes\IncludeResolver;
-use OriPhpstan\Nette\Tracing\Includes\IncludeSite;
-use OriPhpstan\Nette\Tracing\Ir\CallableCreation;
-use OriPhpstan\Nette\Tracing\Ir\CallSite;
-use OriPhpstan\Nette\Tracing\Ir\Leaf;
-use OriPhpstan\Nette\Tracing\Model\BodyModelRegistry;
-use OriPhpstan\Nette\Tracing\Model\BodyModels;
-use OriPhpstan\Nette\Tracing\Model\FileBodyModels;
-use OriPhpstan\Nette\Tracing\Model\ModelVocabulary;
-use OriPhpstan\Nette\Tracing\Parse\RetainingParser;
-use OriPhpstan\Nette\Tracing\Parse\SharedRichParser;
-use OriPhpstan\Nette\Tracing\Summary\BodyCollector;
-use OriPhpstan\Nette\Tracing\Summary\BodyNodes;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
-use OriPhpstan\Nette\Tracing\Summary\MethodSummary;
-use OriPhpstan\Nette\Tracing\Support\BootstrapFilesLoader;
-use OriPhpstan\Nette\Tracing\Support\FileHashes;
-use OriPhpstan\Nette\Tracing\Support\FirstPartyFileReader;
-use OriPhpstan\Nette\Tracing\Support\ForkedRunner;
-use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
-use OriPhpstan\Nette\Tracing\Support\PackageType;
-use OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt;
-use OriPhpstan\Nette\Tracing\Support\PhpstanRuntimeStubs;
-use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
-use OriPhpstan\Nette\Tracing\Support\QuestionMemo;
-use OriPhpstan\Nette\Tracing\Support\RerunValueExtension;
-use OriPhpstan\Nette\Tracing\Support\RuntimeClasses;
-use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
-use OriPhpstan\Nette\Tracing\Support\TestCode;
-use OriPhpstan\Nette\Tracing\Support\TokenFactsStore;
-use OriPhpstan\Nette\Tracing\VendorBoundary;
+use OriPhpstan\Trace\Compose\BudgetListener;
+use OriPhpstan\Trace\Compose\CallableTarget;
+use OriPhpstan\Trace\Compose\Composer;
+use OriPhpstan\Trace\Compose\ConvergingState;
+use OriPhpstan\Trace\Compose\DomainState;
+use OriPhpstan\Trace\Compose\ExpressionTypes;
+use OriPhpstan\Trace\Compose\Flow;
+use OriPhpstan\Trace\Compose\Frame;
+use OriPhpstan\Trace\Compose\HandlerArguments;
+use OriPhpstan\Trace\Compose\OpaqueCall;
+use OriPhpstan\Trace\Compose\PartitionedState;
+use OriPhpstan\Trace\Compose\PathObserver;
+use OriPhpstan\Trace\Compose\PathState;
+use OriPhpstan\Trace\Compose\TraceHooks;
+use OriPhpstan\Trace\Compose\TraceRecorder;
+use OriPhpstan\Trace\Compose\ValueId;
+use OriPhpstan\Trace\Compose\Values;
+use OriPhpstan\Trace\Debug\TraceLabeller;
+use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Dispatch\DeclarationMemo;
+use OriPhpstan\Trace\Dispatch\DeclaredClasses;
+use OriPhpstan\Trace\Includes\IncludeAnswer;
+use OriPhpstan\Trace\Includes\IncludeReach;
+use OriPhpstan\Trace\Includes\IncludeResolver;
+use OriPhpstan\Trace\Includes\IncludeSite;
+use OriPhpstan\Trace\Ir\CallableCreation;
+use OriPhpstan\Trace\Ir\CallSite;
+use OriPhpstan\Trace\Ir\Leaf;
+use OriPhpstan\Trace\Model\BodyModelRegistry;
+use OriPhpstan\Trace\Model\BodyModels;
+use OriPhpstan\Trace\Model\FileBodyModels;
+use OriPhpstan\Trace\Model\ModelVocabulary;
+use OriPhpstan\Trace\Parse\RetainingParser;
+use OriPhpstan\Trace\Parse\SharedRichParser;
+use OriPhpstan\Trace\Summary\BodyCollector;
+use OriPhpstan\Trace\Summary\BodyNodes;
+use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Summary\MethodSummary;
+use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\FileHashes;
+use OriPhpstan\Trace\Support\FirstPartyFileReader;
+use OriPhpstan\Trace\Support\ForkedRunner;
+use OriPhpstan\Trace\Support\OpenQuestions;
+use OriPhpstan\Trace\Support\PackageType;
+use OriPhpstan\Trace\Support\PhpstanConfigSalt;
+use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Trace\Support\ProjectInstalledVersions;
+use OriPhpstan\Trace\Support\QuestionMemo;
+use OriPhpstan\Trace\Support\RerunValueExtension;
+use OriPhpstan\Trace\Support\RuntimeClasses;
+use OriPhpstan\Trace\Support\SourceTreeDigest;
+use OriPhpstan\Trace\Support\TestCode;
+use OriPhpstan\Trace\Support\TokenFactsStore;
+use OriPhpstan\Trace\VendorBoundary;
 use PHPat\Selector\Selector;
 use PHPat\Test\Builder\Rule;
 use PHPat\Test\PHPat;
@@ -65,13 +65,14 @@ final class TracingApiTest
 
 	private const ROOT = 'OriPhpstan\Nette';
 
+	private const TRACE = 'OriPhpstan\Trace';
+
 	public function testTheAreasUseOnlyTheTracingCoresPublicApi(): Rule
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT))
-			->excluding(Selector::inNamespace(self::ROOT . '\Tracing'))
 			->shouldNotDependOn()
-			->classes(Selector::inNamespace(self::ROOT . '\Tracing'))
+			->classes(Selector::inNamespace(self::TRACE))
 			->excluding(
 				Selector::classname(BudgetListener::class),
 				Selector::classname(CallableTarget::class),

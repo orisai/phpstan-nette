@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
 use Nette\ComponentModel\IContainer;
-use OriPhpstan\Nette\Tracing\Debug\TraceLabeller;
+use OriPhpstan\Trace\Debug\TraceLabeller;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;

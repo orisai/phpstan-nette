@@ -6,7 +6,13 @@ A read-only study of 2026-11-28 at `31ff0ca0` (branch `wip/trace-design`), with 
 Status 2026-11-29: step 2 (the neutral `Support` classes, not the scope typer nor the read-ahead driver) and step 3 (the
 public API, with two baselined reaches) are done on `v1.x` (the merge of `wip/trace-extract`); section 1 holds the
 re-measured tables, section 5 the names of step 1 and the cut-over checklist found by a dry run of steps 5–7. Step 1
-(the names) is done on `v1.x` (2026-11-29): the table below is the applied rename. The owner's direction (2026-11-28): "When we are completely done with phpstan-nette and
+(the names) is done on `v1.x` (2026-11-29): the table below is the applied rename. Step 5 (the subpackage directory) is done
+too: the core is `trace/src` (`OriPhpstan\Trace\`), its configuration `trace/extension.neon`, its tests
+`trace/tests/Unit` (`Tests\OriPhpstan\Trace\Unit\`) with a toolkit of its own (`trace/tests/Toolkit`: `BaseTestCase`,
+`FileSystem`, `CountingParser`); the domain-driven tests of the checklist stay in `tests/Unit/Tracing`. The salts hash
+the core through `SourceTreeDigest::traceSources()` under the label `Tracing`, `CodeVersionSaltReachTest` and
+`AnswerMemoPropertiesTest` read `trace/src` too, the phpat rules name `OriPhpstan\Trace` (both proven to bite again),
+and `PhpstanConfigSalt` lists files with SPL iterators instead of `Nette\Utils\Finder`. The owner's direction (2026-11-28): "When we are completely done with phpstan-nette and
 phpstan-spaghetti, it will become time to separate tracing into new repository phpstan-trace so both can depend on the
 shared core." Later domains are expected to overlap with today's walks (see
 [query-tracing-study.md](query-tracing-study.md)). The core's contracts must therefore allow several domains on one

@@ -15,7 +15,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper
 		arguments:
 			parser: @currentPhpVersionRichParser
-			salt: OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt()
+			salt: OriPhpstan\Trace\Support\PhpstanConfigSalt()
 			valueDependencies: OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog()
 		autowired: false
 
@@ -24,7 +24,7 @@ services:
 		arguments:
 			renderWalk: OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler(
 				@reflectionProvider,
-				OriPhpstan\Nette\Tracing\Summary\MethodSummaries(@currentPhpVersionRichParser),
+				OriPhpstan\Trace\Summary\MethodSummaries(@currentPhpVersionRichParser),
 				[],
 				@testRenderFactsResolver,
 				@testRenderFactsDiscoveryResolver,

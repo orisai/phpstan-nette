@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Dic\Metadata;
 use LogicException;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Dic\Cache\ContainerValueExtension;
-use OriPhpstan\Nette\Tracing\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\BootstrapFilesLoader;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;

@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Architecture;
 
 use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
+use OriPhpstan\Trace\Support\SourceTreeDigest;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function array_fill_keys;
 use function dirname;
@@ -48,8 +49,9 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 		$src = dirname(__DIR__, 3) . '/src/';
 		$found = [];
 		foreach (self::DIRECTORIES as $directory) {
-			foreach (Finder::findFiles('*.php')->from($src . $directory) as $file) {
-				$path = str_replace('\\', '/', substr((string) $file, strlen($src)));
+			$root = $directory === 'Tracing' ? SourceTreeDigest::traceSources() : $src . $directory;
+			foreach (Finder::findFiles('*.php')->from($root) as $file) {
+				$path = $directory . '/' . str_replace('\\', '/', substr((string) $file, strlen($root) + 1));
 				preg_match_all(
 					'~^\s*private (?:static )?array \$(\w+) = \[\];~m',
 					FileSystem::read((string) $file),

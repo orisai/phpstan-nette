@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
-use OriPhpstan\Nette\Tracing\Support\RuntimeClasses;
+use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Error;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\ClassLike;

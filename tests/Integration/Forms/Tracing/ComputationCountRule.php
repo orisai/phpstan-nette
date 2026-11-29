@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing;
 
-use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;

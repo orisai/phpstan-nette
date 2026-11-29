@@ -13,6 +13,7 @@
 	<testsuites>
 		<testsuite name="unit">
 			<directory>../tests/Unit</directory>
+			<directory>../trace/tests/Unit</directory>
 			<!-- Upstream-shaped .phpt corpus fixtures, not PHPT tests. -->
 			<exclude>../tests/Unit/Tools/Fixtures</exclude>
 		</testsuite>
@@ -21,6 +22,7 @@
 		</testsuite>
 		<testsuite name="all">
 			<directory>../tests</directory>
+			<directory>../trace/tests</directory>
 			<exclude>../tests/Unit/Tools/Fixtures</exclude>
 		</testsuite>
 	</testsuites>
@@ -28,6 +30,7 @@
 	<coverage cacheDirectory="../var/tools/PHPUnit/coverage" processUncoveredFiles="false">
 		<include>
 			<directory suffix=".php">../src</directory>
+			<directory suffix=".php">../trace/src</directory>
 		</include>
 	</coverage>
 </phpunit>

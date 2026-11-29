@@ -2,8 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Debug;
 
-use OriPhpstan\Nette\Tracing\Debug\TraceDump;
-use OriPhpstan\Nette\Tracing\Debug\TraceDumpRule;
+use OriPhpstan\Trace\Debug\TraceDump;
+use OriPhpstan\Trace\Debug\TraceDumpRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;

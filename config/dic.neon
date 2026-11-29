@@ -59,7 +59,7 @@ services:
 
 	# Test code creating an object is no evidence that something creates it without injecting, in a project.
 	orisai.nette.dic.testCode:
-		class: OriPhpstan\Nette\Tracing\Support\TestCode
+		class: OriPhpstan\Trace\Support\TestCode
 		arguments:
 			counted: null
 			testPaths: @orisai.trace.configuration::testPaths()

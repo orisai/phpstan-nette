@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Component;
 
-use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
+use OriPhpstan\Trace\Support\SourceTreeDigest;
 use function dirname;
 use function sha1;
 
@@ -10,7 +10,7 @@ final class ComponentTracingCodeVersion
 {
 
 	// Every area the component tree's trace and the resolution of an append can load (CodeVersionSaltReachTest).
-	public const SALTED_PACKAGES = ['Component', 'Configuration', 'NetteTracing', 'Support', 'Tracing'];
+	public const SALTED_PACKAGES = ['Component', 'Configuration', 'NetteTracing', 'Support'];
 
 	private static ?string $version = null;
 
@@ -25,6 +25,8 @@ final class ComponentTracingCodeVersion
 		foreach (self::SALTED_PACKAGES as $package) {
 			$roots[$package] = dirname(__DIR__) . '/' . $package;
 		}
+
+		$roots['Tracing'] = SourceTreeDigest::traceSources();
 
 		return SourceTreeDigest::of($roots);
 	}
