@@ -16,7 +16,7 @@ final class QuestionMemo
 
 	private OpenQuestions $questions;
 
-	/** @var array<string, array{mixed, int|null, array<string, bool>, bool}> */
+	/** @var array<string, array{mixed, int|null, array<string, bool>, list<string>}> */
 	private array $entries = [];
 
 	public function __construct(OpenQuestions $questions)
@@ -33,9 +33,9 @@ final class QuestionMemo
 			return [false, null];
 		}
 
-		[$value, $generation, $consulted, $provisional] = $this->entries[$key];
+		[$value, $generation, $consulted, $taint] = $this->entries[$key];
 		if ($generation !== null) {
-			if ($generation !== $this->questions->generation()) {
+			if ($generation !== $this->questions->generation() || !$this->questions->valid($taint)) {
 				unset($this->entries[$key]);
 
 				return [false, null];
@@ -58,8 +58,8 @@ final class QuestionMemo
 			$this->questions->ask($question);
 		}
 
-		if ($provisional) {
-			$this->questions->taint();
+		if ($taint !== []) {
+			$this->questions->taint($taint);
 		}
 
 		return [true, $value];
@@ -68,15 +68,16 @@ final class QuestionMemo
 	/**
 	 * @param mixed $value
 	 * @param array<string, bool> $consulted the questions the value depends on, true for each cut where it ran
+	 * @param list<string> $taint
 	 */
-	public function keep(string $key, $value, int $generation, bool $settled, array $consulted): void
+	private function keep(string $key, $value, int $generation, array $consulted, array $taint): void
 	{
 		$cut = false;
 		foreach ($consulted as $isCut) {
 			$cut = $cut || $isCut;
 		}
 
-		$this->entries[$key] = [$value, $settled && !$cut ? null : $generation, $consulted, !$settled];
+		$this->entries[$key] = [$value, $taint === [] && !$cut ? null : $generation, $consulted, $taint];
 	}
 
 	/**
@@ -99,11 +100,12 @@ final class QuestionMemo
 			[$settled, $consulted] = $this->questions->leave();
 		}
 
+		$taint = $this->questions->lastTaint();
 		foreach ($this->questions->lastCut() as $question) {
 			$consulted[$question] = true;
 		}
 
-		$this->keep($key, $value, $generation, $settled, $consulted);
+		$this->keep($key, $value, $generation, $consulted, $taint);
 		if (!$settled && $this->questions->isIdle()) {
 			return $this->remember($key, $compute);
 		}

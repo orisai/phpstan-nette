@@ -69,7 +69,7 @@ final class TracedComponentChildren implements ComponentChildren
 	/** @var array<string, ChildAnswer|false> */
 	private array $answers = [];
 
-	/** @var array<string, array{int, ChildAnswer|null}> */
+	/** @var array<string, array{int, ChildAnswer|null, list<string>}> */
 	private array $provisional = [];
 
 	private OpenQuestions $questions;
@@ -123,9 +123,13 @@ final class TracedComponentChildren implements ComponentChildren
 		}
 
 		$generation = $this->questions->generation();
-		if (isset($this->provisional[$key]) && $this->provisional[$key][0] === $generation) {
+		if (
+			isset($this->provisional[$key])
+			&& $this->provisional[$key][0] === $generation
+			&& $this->questions->valid($this->provisional[$key][2])
+		) {
 			$this->questions->reuse($this->cutOf[$key] ?? []);
-			$this->questions->taint();
+			$this->questions->taint($this->provisional[$key][2]);
 
 			return $this->provisional[$key][1];
 		}
@@ -147,6 +151,7 @@ final class TracedComponentChildren implements ComponentChildren
 			[$settled] = $this->questions->leave();
 		}
 
+		$taint = $this->questions->lastTaint();
 		$this->dependencies[$key] = [$files, $absent];
 		$cut = [];
 		foreach ($this->questions->lastCut() as $question) {
@@ -162,7 +167,7 @@ final class TracedComponentChildren implements ComponentChildren
 		}
 
 		if (!$settled) {
-			$this->provisional[$key] = [$generation, $answer];
+			$this->provisional[$key] = [$generation, $answer, $taint];
 
 			return $this->questions->isIdle() ? $this->childOf($ownerClass, $path) : $answer;
 		}

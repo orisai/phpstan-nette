@@ -155,12 +155,7 @@ first, a cold and a warm run on a generated application. Its items and their sta
   an answer computed with cuts inherits them, `OpenQuestions::reuse()`). The memos and stores of the audit since (round of 2026-11-29): a provisional answer reused by a frame makes the frame
   provisional and one computed with no question open is computed again at once (`QuestionMemoTest`); every non-question
   memo deriving from an answer is a `Tracing\Support\QuestionMemo`; the tree memo passes its cuts on; `ContainerModel`
-  keeps no answers; a scope pass or facts envelope with a cut beneath it is not stored. Left:
-  - `ContainerModel`'s re-entry guards (`eventCallbackShapesComputing`, `buttonFormComputing`) stay unrecorded cuts:
-    made `OpenQuestions` questions, they joined the forms cycles they re-enter through, so an event closure's form asked
-    while its builder's question is open was cut every time (`MFormSetDefaultsReadBackAsWritten`,
-    `InferenceDynamicFormSnapshotTest` lost the handler values' shape); recording them needs a cut that does not make
-    the guard a cycle member (a self-cut of the guard), an owner decision;
+  keeps no answers and its re-entry guards are `OpenQuestions` guards, cut for themselves only (2026-11-29); a scope pass or facts envelope with a cut beneath it is not stored. Left:
   - no reproducing project for a provisional answer reaching a reader: in `AnswerOrderSpawnTest`'s project the
     provisional and the settled answers of the cycle are equal (another control's `$other['form']` is not typed by its
     shape, so the members do not read each other's fields); a project where they differ is still to be found;

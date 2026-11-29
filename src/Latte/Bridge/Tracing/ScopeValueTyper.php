@@ -116,7 +116,7 @@ final class ScopeValueTyper implements ExpressionTypes
 	/** @var array<string, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
 	private array $bodies = [];
 
-	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}, list<string>, bool}>> */
+	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}, list<string>, list<string>}>> */
 	private array $contextual = [];
 
 	private OpenQuestions $questions;
@@ -316,17 +316,18 @@ final class ScopeValueTyper implements ExpressionTypes
 			return $this->bodies[$memoKey];
 		}
 
-		foreach ($this->contextual[$memoKey] ?? [] as [$generation, $consulted, $variant, $cut, $provisional]) {
+		foreach ($this->contextual[$memoKey] ?? [] as [$generation, $consulted, $variant, $cut, $taint]) {
 			if (
 				$generation === $this->questions->generation()
+				&& $this->questions->valid($taint)
 				&& $this->matchesHere($consulted + array_fill_keys($cut, true))
 			) {
 				foreach (array_keys($consulted + array_fill_keys($cut, true)) as $question) {
 					$this->questions->ask($question);
 				}
 
-				if ($provisional) {
-					$this->questions->taint();
+				if ($taint !== []) {
+					$this->questions->taint($taint);
 				}
 
 				return $variant;
@@ -383,13 +384,14 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		[$settled, $consulted] = $this->questions->leave();
 		$cut = $this->questions->lastCut();
+		$taint = $this->questions->lastTaint();
 
 		if ($computed !== null && (!$settled || $cut !== [] || in_array(true, $consulted, true))) {
 			if (!$settled && $this->questions->isIdle()) {
 				return $this->body($file, $start, $end, $frame);
 			}
 
-			$this->contextual[$memoKey][] = [$generation, $consulted, $computed, $cut, !$settled];
+			$this->contextual[$memoKey][] = [$generation, $consulted, $computed, $cut, $taint];
 
 			return $computed;
 		}

@@ -9,9 +9,13 @@ use function count;
 // asked while another question of its cycle is open, is cut, its asker gets no answer. The questions of a cycle answer
 // each other as cut whichever of them is asked first, so no answer depends on the order of the asks; what was computed
 // before the cycle was known is provisional, kept by its store only until no question is open. A frame may be a
-// computation that is no question (a scope pass): it is never cut, and records what it consulted.
+// computation that is no question (a scope pass): it is never cut, and records what it consulted. A guard is a
+// computation that is no question but has no answer when it re-enters itself (guard()): its cut is its own, it joins no
+// cycle, and what the frames above it computed with it cut is provisional while it is open (taint reasons, valid()).
 final class OpenQuestions
 {
+
+	private const CYCLE = "\0cycle";
 
 	/** @var array<int, string> */
 	private array $keys = [];
@@ -20,7 +24,13 @@ final class OpenQuestions
 	private array $questions = [];
 
 	/** @var array<int, bool> */
+	private array $guards = [];
+
+	/** @var array<int, array<string, true>> */
 	private array $tainted = [];
+
+	/** @var array<string, true> */
+	private array $lastTaint = [];
 
 	/** @var array<int, array<string, bool>> */
 	private array $consulted = [];
@@ -71,11 +81,38 @@ final class OpenQuestions
 
 		if (count($members) > 1 && $this->join(array_keys($members))) {
 			for ($i = $at; $i <= $top; $i++) {
-				$this->tainted[$i] = true;
+				$this->tainted[$i][self::CYCLE] = true;
 			}
 		}
 
 		return true;
+	}
+
+	// Whether the guarded computation re-enters itself here: then it is cut, for itself only, and every frame above it is
+	// provisional for as long as the guard is open.
+	public function guard(string $key): bool
+	{
+		$at = $this->open[$key] ?? null;
+		if ($at === null) {
+			return false;
+		}
+
+		$top = count($this->keys) - 1;
+		$this->cuts++;
+		$this->cutBeneath[$top][$key] = true;
+		for ($i = $at + 1; $i <= $top; $i++) {
+			$this->tainted[$i][$key] = true;
+		}
+
+		return true;
+	}
+
+	public function enterGuard(string $key): void
+	{
+		$this->enter($key, false);
+		$at = count($this->keys) - 1;
+		$this->open[$key] = $at;
+		$this->guards[$at] = true;
 	}
 
 	// Whether the question would be cut here; records nothing.
@@ -93,7 +130,8 @@ final class OpenQuestions
 
 		$this->keys[$at] = $key;
 		$this->questions[$at] = $question;
-		$this->tainted[$at] = false;
+		$this->guards[$at] = false;
+		$this->tainted[$at] = [];
 		$this->consulted[$at] = [];
 		$this->cutBeneath[$at] = [];
 	}
@@ -112,30 +150,42 @@ final class OpenQuestions
 		}
 
 		$tainted = $this->tainted[$top];
+		$own = $this->questions[$top] || $this->guards[$top];
+		if ($this->guards[$top]) {
+			unset($tainted[$this->keys[$top]]);
+		}
+
 		$consulted = $this->consulted[$top];
 		$this->lastCut = $this->cutBeneath[$top];
+		$this->lastTaint = $tainted;
 		unset($this->cutBeneath[$top]);
 		if ($top > 0) {
 			$up = $this->lastCut;
-			if ($this->questions[$top]) {
+			if ($own) {
 				unset($up[$this->keys[$top]]);
 			}
 
 			$this->cutBeneath[$top - 1] += $up;
 		}
 
-		if ($this->questions[$top]) {
+		if ($own) {
 			unset($this->open[$this->keys[$top]]);
 		}
 
-		unset($this->keys[$top], $this->questions[$top], $this->tainted[$top], $this->consulted[$top]);
+		unset(
+			$this->keys[$top],
+			$this->questions[$top],
+			$this->guards[$top],
+			$this->tainted[$top],
+			$this->consulted[$top],
+		);
 		if ($top === 0) {
 			$this->generation++;
-		} elseif ($tainted) {
-			$this->tainted[$top - 1] = true;
+		} elseif ($tainted !== []) {
+			$this->tainted[$top - 1] += $tainted;
 		}
 
-		return [!$tainted, $consulted];
+		return [$tainted === [], $consulted];
 	}
 
 	// The questions cut inside the frame left last, its nested frames included (a nested question cut only inside its own
@@ -167,13 +217,45 @@ final class OpenQuestions
 		}
 	}
 
-	// A provisional value reused by the open frame makes what the frame computes provisional too.
-	public function taint(): void
+	// Why the frame left last is provisional: a cycle, or the guards open beneath it that were cut above them; empty
+	// when it is not.
+
+	/**
+	 * @return list<string>
+	 */
+	public function lastTaint(): array
+	{
+		return array_keys($this->lastTaint);
+	}
+
+	// A provisional value reused by the open frame makes what the frame computes provisional too, for the same reasons.
+
+	/**
+	 * @param list<string> $reasons
+	 */
+	public function taint(array $reasons = [self::CYCLE]): void
 	{
 		$top = count($this->keys) - 1;
-		if ($top >= 0) {
-			$this->tainted[$top] = true;
+		foreach ($top >= 0 ? $reasons : [] as $reason) {
+			$this->tainted[$top][$reason] = true;
 		}
+	}
+
+	// Whether a provisional value made so for these reasons may still be reused within its generation: every guard among
+	// them is open, so it would be cut again.
+
+	/**
+	 * @param list<string> $reasons
+	 */
+	public function valid(array $reasons): bool
+	{
+		foreach ($reasons as $reason) {
+			if ($reason !== self::CYCLE && !isset($this->open[$reason])) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	// The questions of the question's cycle, itself included.

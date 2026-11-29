@@ -26,6 +26,7 @@ use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -101,11 +102,7 @@ final class ContainerModel
 
 	private FormShapes $shapes;
 
-	/** @var array<int, true> */
-	private array $eventCallbackShapesComputing = [];
-
-	/** @var array<string, true> */
-	private array $buttonFormComputing = [];
+	private OpenQuestions $questions;
 
 	private ?string $currentFile = null;
 
@@ -114,10 +111,12 @@ final class ContainerModel
 		Parser $parser,
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
-		FormShapes $shapes
+		FormShapes $shapes,
+		OpenQuestions $questions
 	)
 	{
 		$this->shapes = $shapes;
+		$this->questions = $questions;
 		$this->enabled = $enabled;
 		$this->parser = $parser;
 		$this->cache = $cache;
@@ -1025,12 +1024,12 @@ final class ContainerModel
 
 		[, $enclosing] = $pair;
 
-		$guardKey = $scope->getFile() . '|' . spl_object_id($call);
-		if (isset($this->buttonFormComputing[$guardKey])) {
+		$guardKey = "\0guard\0button\0" . $scope->getFile() . ':' . $call->getStartFilePos();
+		if ($this->questions->guard($guardKey)) {
 			return null;
 		}
 
-		$this->buttonFormComputing[$guardKey] = true;
+		$this->questions->enterGuard($guardKey);
 		try {
 			$closure = $this->capturingClosureFor($call->var, $enclosing);
 			if ($closure !== null) {
@@ -1052,7 +1051,7 @@ final class ContainerModel
 
 			return $answer->getShape();
 		} finally {
-			unset($this->buttonFormComputing[$guardKey]);
+			$this->questions->leave();
 		}
 	}
 
@@ -1919,16 +1918,16 @@ final class ContainerModel
 
 		// Walking the form-building method types the calls inside this closure, whose receiver is the
 		// parameter being resolved - without the guard the resolution re-enters itself without end.
-		$closureId = spl_object_id($capturingClosure);
-		if (isset($this->eventCallbackShapesComputing[$closureId])) {
+		$guardKey = "\0guard\0event\0" . $scope->getFile() . ':' . $capturingClosure->getStartFilePos();
+		if ($this->questions->guard($guardKey)) {
 			return null;
 		}
 
-		$this->eventCallbackShapesComputing[$closureId] = true;
+		$this->questions->enterGuard($guardKey);
 		try {
 			return $this->eventAssignFormShape($assign, $enclosing, $scope);
 		} finally {
-			unset($this->eventCallbackShapesComputing[$closureId]);
+			$this->questions->leave();
 		}
 	}
 

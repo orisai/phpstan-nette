@@ -149,10 +149,10 @@ final class TracedFormShapes implements FormShapes
 
 	private QuestionMemo $memo;
 
-	/** @var array<string, array{int, ShapeAnswer}> */
+	/** @var array<string, array{int, ShapeAnswer, list<string>}> */
 	private array $provisional = [];
 
-	/** @var array<string, array{int, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}}> */
+	/** @var array<string, array{int, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>}> */
 	private array $provisionalBodies = [];
 
 	private int $computed = 0;
@@ -360,9 +360,13 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$generation = $this->questions->generation();
-		if (isset($this->provisionalBodies[$key]) && $this->provisionalBodies[$key][0] === $generation) {
+		if (
+			isset($this->provisionalBodies[$key])
+			&& $this->provisionalBodies[$key][0] === $generation
+			&& $this->questions->valid($this->provisionalBodies[$key][2])
+		) {
 			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
-			$this->questions->taint();
+			$this->questions->taint($this->provisionalBodies[$key][2]);
 
 			return $this->provisionalBodies[$key][1];
 		}
@@ -376,6 +380,7 @@ final class TracedFormShapes implements FormShapes
 			[$settled] = $this->questions->leave();
 		}
 
+		$taint = $this->questions->lastTaint();
 		$this->noteCut(self::QUESTION . $key);
 		if ($validation !== null) {
 			$this->persist(
@@ -390,7 +395,7 @@ final class TracedFormShapes implements FormShapes
 		if ($settled) {
 			$this->bodies[$key] = $body;
 		} else {
-			$this->provisionalBodies[$key] = [$generation, $body];
+			$this->provisionalBodies[$key] = [$generation, $body, $taint];
 			if ($this->questions->isIdle()) {
 				return $this->bodyAnswer($class, $method);
 			}
@@ -958,9 +963,13 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$generation = $this->questions->generation();
-		if (isset($this->provisional[$key]) && $this->provisional[$key][0] === $generation) {
+		if (
+			isset($this->provisional[$key])
+			&& $this->provisional[$key][0] === $generation
+			&& $this->questions->valid($this->provisional[$key][2])
+		) {
 			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
-			$this->questions->taint();
+			$this->questions->taint($this->provisional[$key][2]);
 
 			return $this->provisional[$key][1];
 		}
@@ -983,6 +992,7 @@ final class TracedFormShapes implements FormShapes
 			[$settled] = $this->questions->leave();
 		}
 
+		$taint = $this->questions->lastTaint();
 		$this->noteCut(self::QUESTION . $key);
 		assert($answer instanceof ShapeAnswer);
 		if ($validation !== null) {
@@ -993,7 +1003,7 @@ final class TracedFormShapes implements FormShapes
 			return $this->answers[$key] = $answer;
 		}
 
-		$this->provisional[$key] = [$generation, $answer];
+		$this->provisional[$key] = [$generation, $answer, $taint];
 
 		return $this->questions->isIdle() ? $this->answer($key, $compute) : $answer;
 	}
