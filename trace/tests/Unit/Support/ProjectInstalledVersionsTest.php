@@ -4,8 +4,6 @@ namespace Tests\OriPhpstan\Trace\Unit\Support;
 
 use Composer\InstalledVersions;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
-use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 use Tests\OriPhpstan\Trace\Toolkit\BaseTestCase;
 
 final class ProjectInstalledVersionsTest extends BaseTestCase
@@ -70,10 +68,9 @@ final class ProjectInstalledVersionsTest extends BaseTestCase
 	public function testPackageContainingResolvesInstalledPackagesOnly(): void
 	{
 		$versions = ProjectInstalledVersions::get(self::root());
-		$testCaseFile = (string) (new ReflectionClass(TestCase::class))->getFileName();
 		$phpunitRoot = (string) $versions->getInstallPath(self::INSTALLED);
 
-		self::assertSame(self::INSTALLED, $versions->packageContaining($testCaseFile));
+		self::assertSame(self::INSTALLED, $versions->packageContaining($phpunitRoot . '/composer.json'));
 		self::assertSame(self::INSTALLED, $versions->packageContaining($phpunitRoot));
 		self::assertNull($versions->packageContaining(__FILE__));
 		self::assertNull($versions->packageContaining(__DIR__ . '/does-not-exist.php'));
