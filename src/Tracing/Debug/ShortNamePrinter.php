@@ -6,6 +6,9 @@ use PhpParser\Node\Name\FullyQualified;
 use PhpParser\PrettyPrinter\Standard;
 
 // Code as a dump quotes it: a resolved class or function name by its last part, as it is mostly written.
+/**
+ * @internal
+ */
 final class ShortNamePrinter extends Standard
 {
 

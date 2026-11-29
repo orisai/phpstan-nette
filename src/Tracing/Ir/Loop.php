@@ -4,6 +4,9 @@ namespace OriPhpstan\Nette\Tracing\Ir;
 
 use PhpParser\Node\Expr;
 
+/**
+ * @internal
+ */
 final class Loop implements Node
 {
 

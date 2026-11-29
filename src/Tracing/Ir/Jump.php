@@ -2,6 +2,9 @@
 
 namespace OriPhpstan\Nette\Tracing\Ir;
 
+/**
+ * @internal
+ */
 final class Jump implements Node
 {
 

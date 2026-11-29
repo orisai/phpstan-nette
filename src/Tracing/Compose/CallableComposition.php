@@ -67,6 +67,9 @@ use function substr;
 // where it is invoked (`$callback()`), handed to a call (as an arm the path may skip) or run by an event. A callable
 // is named by where it is created (`ValueId::callable()`) and holds, as its fields, what it captures by value and the
 // object it is bound to when that is not the traced object.
+/**
+ * @internal
+ */
 trait CallableComposition
 {
 

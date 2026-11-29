@@ -38,6 +38,9 @@ use function substr;
 // (`$x['k']` reads it), a destructuring of such a local, of an array literal or of a call returning one assigns its
 // targets by key, and a returned array is handed to a call whose result is consumed so. Any other use of the local
 // leaves it as every array is otherwise: no object, its items out of sight where it is stored.
+/**
+ * @internal
+ */
 final class ArrayLocals
 {
 

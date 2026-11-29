@@ -475,6 +475,10 @@ parameters:
 		-
 			identifier: method.internal
 			path: ../tests/Unit/Latte/Rule/LatteDiagnosticRuleTest.php
+		# The tracing core's own tests read its @internal classes, which its domains must not (LayeringTest).
+		-
+			message: '#internal (class|interface|trait) OriPhpstan\\Nette\\Tracing\\#'
+			path: ../tests/Unit/Tracing/*
 
 		# Tests building PHPStan internals by hand.
 		-
