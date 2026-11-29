@@ -32,6 +32,9 @@ use const PHP_INT_MAX;
 // What dumpTrace() reports: the body holding the call traced again with a recording attached (TraceRecording), only for
 // the dump, its result kept nowhere - the objects the argument holds where the call is, where each came from, what
 // happened to them on the paths reaching the call, and where the trace lost sight of them.
+/**
+ * @internal
+ */
 final class TraceDump
 {
 

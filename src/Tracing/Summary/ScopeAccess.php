@@ -17,6 +17,9 @@ use function strtolower;
 // or writing the scope (`extract()`, `compact()`, `get_defined_vars()`), code evaluated in it, which also reaches
 // `$this`, and a file included in it, which reaches what its IncludeResolver answer says. What it reaches is handed to
 // it; a local it may replace keeps what it held, which the statement was handed.
+/**
+ * @internal
+ */
 final class ScopeAccess
 {
 

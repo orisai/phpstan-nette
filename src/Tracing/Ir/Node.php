@@ -2,6 +2,9 @@
 
 namespace OriPhpstan\Nette\Tracing\Ir;
 
+/**
+ * @internal
+ */
 interface Node
 {
 

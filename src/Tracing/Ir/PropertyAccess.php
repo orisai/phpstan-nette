@@ -8,6 +8,9 @@ use PhpParser\Node\Expr\PropertyFetch;
 
 // A property read or written by name, where a hook of the property, when it has one, runs: a write with the value
 // assigned (none for a compound assignment, which reads the property first).
+/**
+ * @internal
+ */
 final class PropertyAccess implements Node
 {
 

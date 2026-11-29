@@ -7,6 +7,9 @@ use PhpParser\Node\Expr;
 // One arm of a branch: taken when every earlier arm's condition is false and its own is true (none: always - in an
 // expression branch, maybe). Its test (an `elseif` condition, a `case` or a `match` arm's condition) runs only on the
 // paths no earlier arm took. A switch case without a break falls through into the next arm.
+/**
+ * @internal
+ */
 final class Arm
 {
 
