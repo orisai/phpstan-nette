@@ -473,3 +473,5 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   guards of the same bookkeeping (`OpenQuestions::guard()`), cut for themselves only, what is computed with one cut
   provisional while it is open; every array property of the answering namespaces is decided in an allow-list
   (`AnswerMemoPropertiesTest`)
+- Tests: a result cache restore PHPStan reports with its duration (past 5 s, on a loaded machine) is read as a restore,
+  which made the invalidation scenarios flaky under load

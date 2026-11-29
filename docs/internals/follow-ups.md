@@ -170,7 +170,13 @@ first, a cold and a warm run on a generated application. Its items and their sta
   - `ResolvedAppendStore` no longer stores or keeps a resolution with a question cut beneath it;
     `ComponentReadTypeResolver::$fromMixed` (a mark of the PHPStan walk of one file, set and read within it) and the
     parallel build's merge (a worker's results are now its canonical answers only) were read, not tested;
-  - `TracedShapeInvalidationTest`'s flake of the lowest profile under load (one failure, never reproduced) not analysed;
+  - `TracedShapeInvalidationTest`'s flake of the lowest profile under load: analysed 2026-11-29 — PHPStan names the time a
+    restore took only past 5 s (`Result cache restored in 7.2 seconds. …`), whose decimal point the harness's pattern
+    (`AnalysisRun`, and four Latte discovery tests matching the literal line) did not allow, so a slow restore read as no
+    restore (seen again in a full run at load 25: `ComponentAddsInvalidationTest`, `DeclarationInvalidationTest`); fixed
+    (`AnalysisRun::restoredPattern()`, `AnalysisRunTest`). Ruled out: scenarios share no tmpDir (pid and uniqid per
+    scenario, runs sequential), the stores are validated by content hashes, not mtimes, and `TokenFactsStore`'s flush in
+    `__destruct` is an atomic write of content-addressed facts (a lost entry is a cache miss);
   - order-independent: `TokenFactsStore` (content-hashed; concurrent flushes may lose entries, a cache miss only),
     `ComponentAddIndex`, `RegistrationIndex` (sorted fold over content-addressed facts), the DI value caches
     (`MultiContainerRegistry`, `ContainerInjections`, `CallInjectsIndex`, `ContainerEventHandlers`), `ContainerModel`'s
