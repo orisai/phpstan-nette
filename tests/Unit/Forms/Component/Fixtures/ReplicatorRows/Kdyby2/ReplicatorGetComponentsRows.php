@@ -10,7 +10,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 use function PHPStan\dumpType;
 
 // Iterating a replicator's getComponents() without the deep flag yields its rows and its own children that pass the
-// class filter (nette/component-model 3.0). A local holding the replicator is not resolved (as for getContainers()).
+// class filter (nette/component-model 3.0), read through the form and through a local holding the replicator.
 final class ReplicatorGetComponentsRows extends Control
 {
 
@@ -27,7 +27,9 @@ final class ReplicatorGetComponentsRows extends Control
 				dumpType($row['x']); // => Nette\Forms\Controls\TextInput
 			}
 
-			dumpType($rows->getComponents(false, Container::class)); // => Iterator<int|string, Nette\Forms\Container>
+			dumpType($rows->getComponents(false, Container::class)); // => Iterator<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+			dumpType($rows->getContainers()); // => Iterator<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+			dumpType($rows[0]['x']); // => Nette\Forms\Controls\TextInput
 		};
 		$plain = $form->addContainer('plain');
 		$plain->addText('y');

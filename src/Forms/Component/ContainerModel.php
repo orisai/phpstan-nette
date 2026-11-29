@@ -23,6 +23,7 @@ use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
+use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
@@ -419,7 +420,9 @@ final class ContainerModel
 
 		[$rootVar, $chain] = $res;
 		if ($chain === []) {
-			return null;
+			$type = $scope->getType($rootVar);
+
+			return $type instanceof FormReplicatorType ? $type->getRowType() : null;
 		}
 
 		$chain[] = self::REPLICATOR_OFFSET_SENTINEL;
@@ -593,6 +596,18 @@ final class ContainerModel
 		$type = $scope->getType($node);
 		if ($type instanceof FormShapeType) {
 			return $this->walk($type->getFormShape(), array_merge([''], $chain), $scope);
+		}
+
+		if ($type instanceof FormReplicatorType) {
+			if ($chain[0] === self::REPLICATOR_OFFSET_SENTINEL) {
+				return $this->walk(
+					$type->getRowType()->getFormShape(),
+					array_merge([''], array_slice($chain, 1)),
+					$scope,
+				);
+			}
+
+			return in_array(self::REPLICATOR_OFFSET_SENTINEL, $chain, true) ? null : $type->pathType($chain);
 		}
 
 		// A component owner the variable holds, never a form: a form's components are its own shape, not a component of it.
