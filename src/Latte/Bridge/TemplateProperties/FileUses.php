@@ -25,7 +25,7 @@ use const PREG_SET_ORDER;
 // the classes it creates and exposes, and each use of a value - its receiver classes as far as the file declares them
 // (a native or PHPDoc type, `new`, a template the trace knows the calls of), `?` when it does not.
 /**
- * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null}
+ * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>}
  * @phpstan-type Creation array{kind: 'new'|'class'|'static', class: string, line: int, inClass: string|null, method: string|null}
  */
 final class FileUses
@@ -65,6 +65,9 @@ final class FileUses
 
 	/** @var array<int, true> */
 	private array $writeTargets = [];
+
+	/** @var array<int, list<string>> */
+	private array $attachedTo = [];
 
 	/**
 	 * @param array<Node> $ast
@@ -295,6 +298,19 @@ final class FileUses
 			$this->writeTargets[spl_object_id($node->var)] = true;
 		}
 
+		if (
+			$node instanceof Expr\MethodCall
+			&& $node->name instanceof Identifier
+			&& $node->name->toLowerString() === 'addcomponent'
+			&& isset($node->args[0])
+			&& $node->args[0] instanceof Node\Arg
+		) {
+			$this->attachedTo[spl_object_id($node->args[0]->value)] = $node->var instanceof Expr\Variable
+				&& $node->var->name === 'this'
+				? ($class === null ? [self::UNKNOWN] : [strtolower($class)])
+				: $this->classesOf($node->var, $variables);
+		}
+
 		if ($node instanceof Expr\Instanceof_ && $node->class instanceof Name) {
 			$this->typeNames[strtolower($node->class->toString())] = true;
 		}
@@ -325,7 +341,8 @@ final class FileUses
 			return;
 		}
 
-		$use = $this->useOf($node, $parent);
+		$receivers = $this->attachedTo[spl_object_id($node)] ?? null;
+		$use = $receivers !== null ? ['attach', null] : $this->useOf($node, $parent);
 		if ($use === null) {
 			return;
 		}
@@ -337,6 +354,8 @@ final class FileUses
 			'line' => $node->getStartLine(),
 			'class' => $class,
 			'method' => $method,
+			'variable' => $node instanceof Expr\Variable && is_string($node->name) ? $node->name : null,
+			'receivers' => $receivers ?? [],
 		];
 	}
 

@@ -154,7 +154,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'facts envelopes, not kept with a question cut beneath them (PhpFactsCache)',
 			),
 			'Latte/Bridge/TemplateProperties/FileUses.php' => array_fill_keys(
-				['named', 'typeNames', 'creations', 'returnTypes', 'uses', 'imports', 'properties', 'methodReturns', 'writeTargets'],
+				['named', 'typeNames', 'creations', 'returnTypes', 'uses', 'imports', 'properties', 'methodReturns', 'writeTargets', 'attachedTo'],
 				self::INPUT_ONLY,
 			),
 			'Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php' => [

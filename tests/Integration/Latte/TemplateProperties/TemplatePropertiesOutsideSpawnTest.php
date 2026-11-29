@@ -32,6 +32,9 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 			}
 
 			$expected = [
+				'EarlyRenderControl.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template'
+					. ' property EarlyRenderTemplate::$presenter might not be assigned: render path EarlyRenderControl::render()'
+					. ' does not always assign it.',
 				'HeadlineControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' HeadlineTemplate::$headline is not assigned on any render path of HeadlineControl.',
 				'HintedControl.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
@@ -73,6 +76,8 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 	private static function expectedTips(): array
 	{
 		$tips = [
+			'EarlyRenderControl::$presenter EarlyRunner.php:13 renders EarlyRenderControl outside a presenter, where the'
+				. ' template factory assigns no $presenter.',
 			'HeadlineControl::$headline ',
 			'HintedControl::$hinted Hinter.php:12, outside the render paths, may write $hinted on a template.',
 		];
@@ -375,6 +380,76 @@ final class LegacyRunner
 
 }
 PHP,
+				'MountedControl' => <<<'PHP'
+/**
+ * @property-read MountedTemplate $template
+ */
+final class MountedControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/mounted.latte');
+	}
+
+}
+PHP,
+				'MountedTemplate' => <<<'PHP'
+final class MountedTemplate extends Template
+{
+
+	public Presenter $presenter;
+
+}
+PHP,
+				'Mounter' => <<<'PHP'
+final class Mounter
+{
+
+	public function mount(HostPresenter $presenter): void
+	{
+		$control = new MountedControl();
+		$presenter->addComponent($control, 'mounted');
+		$control->render();
+	}
+
+}
+PHP,
+				'EarlyRenderControl' => <<<'PHP'
+/**
+ * @property-read EarlyRenderTemplate $template
+ */
+final class EarlyRenderControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/early-render.latte');
+	}
+
+}
+PHP,
+				'EarlyRenderTemplate' => <<<'PHP'
+final class EarlyRenderTemplate extends Template
+{
+
+	public Presenter $presenter;
+
+}
+PHP,
+				'EarlyRunner' => <<<'PHP'
+final class EarlyRunner
+{
+
+	public function run(HostPresenter $presenter): void
+	{
+		$control = new EarlyRenderControl();
+		$control->render();
+		$presenter->addComponent($control, 'early');
+	}
+
+}
+PHP,
 				'LooseRenderControl' => <<<'PHP'
 /**
  * @property-read LooseRenderTemplate $template
@@ -570,7 +645,7 @@ final class ChatControlTest
 PHP);
 
 		$corpus['templates/Account/default.latte'] = "ok\n";
-		foreach (['chat', 'fragment', 'attached', 'nested', 'standalone', 'loose-render', 'headline', 'hinted', 'mismatch'] as $template) {
+		foreach (['chat', 'fragment', 'attached', 'nested', 'standalone', 'loose-render', 'mounted', 'early-render', 'headline', 'hinted', 'mismatch'] as $template) {
 			$corpus[$template . '.latte'] = "ok\n";
 		}
 
