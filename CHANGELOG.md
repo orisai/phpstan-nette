@@ -471,4 +471,5 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   provisional answer computed with no question open is computed again at once instead of reaching its reader, a scope
   pass or a facts envelope computed with a question cut beneath it is not stored; the readers' re-entry guards are
   guards of the same bookkeeping (`OpenQuestions::guard()`), cut for themselves only, what is computed with one cut
-  provisional while it is open
+  provisional while it is open; every array property of the answering namespaces is decided in an allow-list
+  (`AnswerMemoPropertiesTest`)
