@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 use Nette\Utils\Strings;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
-use OriPhpstan\Nette\Support\RerunValueExtension;
+use OriPhpstan\Nette\Tracing\Support\RerunValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;

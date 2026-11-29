@@ -13,7 +13,7 @@ use OriPhpstan\Nette\Latte\Customs\FilterLoaderProbe;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\OriginalNameCollisionMap;
 use OriPhpstan\Nette\Latte\Version\LatteEngineReader;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use ReflectionFunction;
 use ReflectionProperty;
 use stdClass;

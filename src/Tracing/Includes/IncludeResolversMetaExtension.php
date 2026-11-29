@@ -4,6 +4,9 @@ namespace OriPhpstan\Nette\Tracing\Includes;
 
 use PHPStan\Analyser\ResultCache\ResultCacheMetaExtension;
 
+/**
+ * @internal
+ */
 // A changed, added or removed resolver may change what any trace exposes at an include: the whole result cache goes.
 // @phpstan-ignore class.implementsDeprecatedInterface (an include site is read by any trace, so no file names it)
 final class IncludeResolversMetaExtension implements ResultCacheMetaExtension

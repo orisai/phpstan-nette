@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Cache;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
-use OriPhpstan\Nette\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Nette\Tracing\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use Throwable;
 use function get_class;

@@ -7,7 +7,7 @@ use OriPhpstan\Nette\Configuration\InvalidConfiguration;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
 use OriPhpstan\Nette\Dic\Metadata\ReceiverResolution;
 use OriPhpstan\Nette\Dic\Metadata\TypeLookupResult;
-use OriPhpstan\Nette\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Nette\Tracing\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;

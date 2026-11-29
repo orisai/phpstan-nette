@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Toolkit;
 
 use Composer\Semver\Semver;
 use LogicException;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use PHPUnit\Framework\Assert;
 use function explode;
 use function in_array;

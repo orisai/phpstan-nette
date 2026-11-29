@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Support;
 
 use Composer\Autoload\ClassLoader;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use function array_key_exists;
 use function array_keys;
 use function class_exists;

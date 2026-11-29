@@ -14,6 +14,8 @@ use function strtolower;
 
 /**
  * @implements Rule<FuncCall>
+ *
+ * @internal
  */
 final class TraceDumpRule implements Rule
 {

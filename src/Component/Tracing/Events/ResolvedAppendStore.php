@@ -3,9 +3,9 @@
 namespace OriPhpstan\Nette\Component\Tracing\Events;
 
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
-use OriPhpstan\Nette\Support\FileHashes;
-use OriPhpstan\Nette\Support\PhpstanConfigSalt;
+use OriPhpstan\Nette\Tracing\Support\FileHashes;
 use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
+use OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt;
 use PHPStan\Cache\Cache;
 use PHPStan\Reflection\ReflectionProvider;
 use function is_array;

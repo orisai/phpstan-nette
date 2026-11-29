@@ -4,6 +4,9 @@ namespace OriPhpstan\Nette\Tracing\Ir;
 
 // Exactly one arm runs; an if without else and a switch without default end in an empty arm, a match without default
 // in one throwing.
+/**
+ * @internal
+ */
 final class Branch implements Node
 {
 

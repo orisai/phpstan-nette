@@ -37,12 +37,12 @@ services:
 		autowired: false
 
 	orisai.nette.installedVersions:
-		factory: OriPhpstan\Nette\Support\ProjectInstalledVersions::get()
+		factory: OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions::get()
 		autowired: false
 
 	# Runs %bootstrapFiles% for a reader the coordinator asks before PHPStan does (see BootstrapFilesLoader).
 	orisai.nette.bootstrapFilesLoader:
-		factory: OriPhpstan\Nette\Support\BootstrapFilesLoader::create
+		factory: OriPhpstan\Nette\Tracing\Support\BootstrapFilesLoader::create
 		arguments:
 			files: %bootstrapFiles%
 		autowired: false
@@ -123,7 +123,7 @@ services:
 
 	# What PHPStan's result-cache metadata holds about the configuration types depend on (PhpstanConfigSalt).
 	orisai.nette.phpstanConfigSalt:
-		class: OriPhpstan\Nette\Support\PhpstanConfigSalt
+		class: OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt
 		arguments:
 			saltFiles: @orisai.nette.tracing.bodyModels::files()
 			saltDigests:
@@ -133,7 +133,7 @@ services:
 
 	# The content hash of each file a kept answer depends on, read once per run (FileHashes).
 	orisai.nette.fileHashes:
-		class: OriPhpstan\Nette\Support\FileHashes
+		class: OriPhpstan\Nette\Tracing\Support\FileHashes
 		autowired: false
 
 	# The questions the stores of one analysis are computing, shared by them (OpenQuestions).
@@ -143,7 +143,7 @@ services:
 
 	# What each file's tokens say, kept across runs by content hash (TokenFactsStore).
 	orisai.nette.tokenFacts:
-		class: OriPhpstan\Nette\Support\TokenFactsStore
+		class: OriPhpstan\Nette\Tracing\Support\TokenFactsStore
 		arguments:
 			directory: %tmpDir%/orisai-nette/token-facts
 			fileHashes: @orisai.nette.fileHashes
@@ -155,7 +155,7 @@ services:
 		autowired: false
 
 	orisai.nette.packageType:
-		class: OriPhpstan\Nette\Support\PackageType
+		class: OriPhpstan\Nette\Tracing\Support\PackageType
 		arguments:
 			configured: @orisai.nette.configuration::get(packageType)
 			installed: @orisai.nette.installedVersions
@@ -197,6 +197,6 @@ services:
 			- phpstan.rules.rule
 
 	-
-		class: OriPhpstan\Nette\Support\RerunValueExtension
+		class: OriPhpstan\Nette\Tracing\Support\RerunValueExtension
 		tags:
 			- phpstan.resultCacheValueExtension

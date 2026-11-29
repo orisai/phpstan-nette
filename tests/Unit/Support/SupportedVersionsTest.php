@@ -6,7 +6,7 @@ use Composer\Semver\Semver;
 use Generator;
 use Nette\Utils\FileSystem;
 use Nette\Utils\Json;
-use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\ProjectInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use function array_diff;
