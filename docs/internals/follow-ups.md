@@ -115,15 +115,15 @@ first, a cold and a warm run on a generated application. Its items and their sta
     2026-11-28 they are the largest items of a 200-control builder (with `positionAnswers`' per-position projection and
     `serialize()`, O(controls) per read by design: one shape per read position);
   - **L2**, a field added in one callback and read in another on the same form (`LinkAccessForm.php:146/153` of a
-    consumer, its Benchmark grids ×4): the read is `$container['question']` where `$container` iterates
-    `$containers->getComponents(false, Container::class)` of a Kdyby replicator inside an `onAnchor` closure. The
-    iteration types each element `Container` (the component model's declared type), not the replicator's row; the
-    recoverable rule is "iterating a catalog replicator's `getComponents(false, Container::class)` / `getContainers()`
-    yields its row shape joined with its own container children" (`ComponentModelAccessDynamicReturnTypeExtension`, as
-    `getContainers()` already does through `ReplicatorMethodReturnTypeExtension`). The "visible adds" rule
-    (`VisibleAdds`, `ReadPoint::addedBefore()`) does not apply: the add is in the row factory, another closure, on
-    another receiver. The Benchmark grids read a child of the grid's filter or inline form in a grid callback; those
-    forms are Ublaboo's (L1's modelling question), so the class of the visible add is not available either. Not built;
+    consumer): `getComponents()` of a replicator yields its rows and own children since 2026-11-29
+    (`ComponentModelAccessDynamicReturnTypeExtension::replicatorComponents()`, `ReplicatorGetComponentsRows*`), for a
+    receiver the forms model resolves (`$this['form']['rows']`, `$form['rows']`, a captured `$form`). Left: the
+    consumer's receiver is a local holding `addDynamic()`'s return (`$containers`), whose traced local answer
+    (`TracedFormShapes::held()`) is the replicator's own children, with no rows: `getContainers()`, `$rows[$i]` and
+    `getComponents()` on such a local keep the declared types. A local answer for a replicator object would have to
+    carry the row shape its parent's `ReplicatorShape` holds (a shape kind of its own, threaded through `LocalAnswer`
+    and `ContainerModel::heldLocal()`); `getComponents(true, …)` (deep) is not typed. The Benchmark grids read a child
+    of Ublaboo's filter or inline form (L1's modelling question);
   - **L3**, a private helper of a handler probed without the handler's form: done 2026-11-28 (owner's ruling "a handler
     receives the object it was registered on"; `TracedFormShapes::handlerSeeds()`, `InferenceHandlerHelperFormRuleTest`).
     `fired()` hands each stored handler the object at the positions the event passes it at since 2026-11-29

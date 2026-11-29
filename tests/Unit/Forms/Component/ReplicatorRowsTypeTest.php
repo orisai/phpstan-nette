@@ -19,6 +19,19 @@ final class ReplicatorRowsTypeTest extends BatchedDumpTypeTestCase
 		return $files;
 	}
 
+	protected static function skipReason(string $fixture): ?string
+	{
+		if ($fixture === 'ReplicatorGetComponentsRows32.php') {
+			return InstalledVersionsGuard::unmetReason('nette/component-model', '~3.2.0');
+		}
+
+		if ($fixture === 'ReplicatorGetComponentsRows4.php') {
+			return InstalledVersionsGuard::unmetReason('nette/component-model', '^4.0');
+		}
+
+		return null;
+	}
+
 	protected static function configFile(): string
 	{
 		return __DIR__ . '/replicator-rows.neon';

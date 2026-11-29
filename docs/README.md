@@ -1640,7 +1640,10 @@ The shape of a form — its children, their classes and values — is inferred w
   (also for a multi-upload) or `null` with `setNullable()`
 - containers, replicators (including kdyby/forms-replicator and its `setFactory()`), wizards; a replicator's rows are
   keyed `int|string`, as Kdyby creates a row under any name its defaults, a read or the submitted data give: compare a
-  row key with a string where rows are named (defaults, `$replicator['red']`)
+  row key with a string where rows are named (defaults, `$replicator['red']`); iterating a replicator's
+  `getComponents()` without the deep flag yields its rows and its own children the class filter admits
+  (`getComponents(false, Container::class)` the rows only), except through a local holding the replicator
+  (`$rows = $form->addDynamic(…)`), which, as for `getContainers()`, keeps the declared type
 - `setMappedType(Dto::class)` and `getValues(Dto::class)` – the DTO, also from `getUntrustedValues()` on nette/forms 3.2+
 - `addProtection()` – the `_token_` control
 - `getPresenter()`, `getForm()`, `lookupPath()` – not nullable when called with the default `$throw`

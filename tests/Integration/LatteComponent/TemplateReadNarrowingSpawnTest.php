@@ -53,6 +53,12 @@ final class TemplateReadNarrowingSpawnTest extends BaseTestCase
 			$with['form.latte:19'],
 		);
 		self::assertSame('Nette\\Forms\\Controls\\TextInput', $with['form.latte:20']);
+		// A replicator's getComponents() yields its rows and its own children.
+		self::assertSame(
+			'Tests\\OriPhpstan\\Nette\\Doubles\\Forms\\Form\\CustomSubmitButton'
+				. '|Tests\\OriPhpstan\\Nette\\Doubles\\Forms\\Form\\FormContainer{question: string}',
+			$with['form.latte:23'],
+		);
 		self::assertSame(array_keys($without), array_keys($with));
 
 		$differences = [];
@@ -225,6 +231,9 @@ PHP);
 {foreach $form['questions']->getContainers() as $id => $row}
 {do \PHPStan\dumpType($form['questions'][$id])}
 {do \PHPStan\dumpType($form['questions'][$id]['question'])}
+{/foreach}
+{foreach $form['questions']->getComponents() as $child}
+{do \PHPStan\dumpType($child)}
 {/foreach}
 
 LATTE);
