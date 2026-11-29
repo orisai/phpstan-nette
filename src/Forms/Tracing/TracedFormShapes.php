@@ -41,6 +41,7 @@ use OriPhpstan\Nette\Tracing\Dispatch\CallResolver;
 use OriPhpstan\Nette\Tracing\Ir\CallSite;
 use OriPhpstan\Nette\Tracing\Summary\MethodSummaries;
 use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
+use OriPhpstan\Nette\Tracing\Support\QuestionMemo;
 use OriPhpstan\Nette\Tracing\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -93,6 +94,7 @@ use function lcfirst;
 use function preg_match;
 use function serialize;
 use function sort;
+use function strlen;
 use function strncmp;
 use function strtolower;
 use function substr;
@@ -135,9 +137,6 @@ final class TracedFormShapes implements FormShapes
 
 	private ?FieldValues $values = null;
 
-	/** @var array<string, array{FormsTraceState, FormsTraceHooks, list<string>}|false> */
-	private array $traces = [];
-
 	/** @var array<string, array<string, true>> */
 	private array $returned = [];
 
@@ -147,10 +146,9 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, array{non-empty-list<string>|null}> */
 	private array $factories = [];
 
-	/** @var array<string, array{list<array{FormsTraceState, FormsTraceHooks, list<string>, array<int, array<string, true>>, string|null}>, bool}> */
-	private array $seeds = [];
-
 	private OpenQuestions $questions;
+
+	private QuestionMemo $memo;
 
 	/** @var array<string, array{int, ShapeAnswer}> */
 	private array $provisional = [];
@@ -171,17 +169,11 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, list<string>> */
 	private array $cutOf = [];
 
-	/** @var array<string, array{int, list<string>}> */
-	private array $traceCuts = [];
-
 	/** @var array<string, list<string>> */
 	private array $absentNamed = [];
 
 	/** @var list<string> */
 	private array $rowFiles = [];
-
-	/** @var array<string, array{array{FormShape, list<ScopedSubmitter>}|null, list<string>}> */
-	private array $rows = [];
 
 	private ?HandlerEnds $handlerEnds = null;
 
@@ -218,6 +210,7 @@ final class TracedFormShapes implements FormShapes
 	{
 		$this->types = $types;
 		$this->questions = $questions ?? new OpenQuestions();
+		$this->memo = new QuestionMemo($this->questions);
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
 		$this->catalog = $catalog;
@@ -370,6 +363,7 @@ final class TracedFormShapes implements FormShapes
 		$generation = $this->questions->generation();
 		if (isset($this->provisionalBodies[$key]) && $this->provisionalBodies[$key][0] === $generation) {
 			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
+			$this->questions->taint();
 
 			return $this->provisionalBodies[$key][1];
 		}
@@ -398,6 +392,9 @@ final class TracedFormShapes implements FormShapes
 			$this->bodies[$key] = $body;
 		} else {
 			$this->provisionalBodies[$key] = [$generation, $body];
+			if ($this->questions->isIdle()) {
+				return $this->bodyAnswer($class, $method);
+			}
 		}
 
 		return $body;
@@ -952,7 +949,7 @@ final class TracedFormShapes implements FormShapes
 	private function answer(string $key, callable $compute): ShapeAnswer
 	{
 		if ($this->questions->ask(self::QUESTION . $key)) {
-			return new ShapeAnswer(FormShape::empty(null)->withUnknownReason(UnknownReason::CYCLE), [], [], true);
+			return new ShapeAnswer(FormShape::empty(null)->withUnknownReason(UnknownReason::CYCLE), [], []);
 		}
 
 		if (isset($this->answers[$key])) {
@@ -964,6 +961,7 @@ final class TracedFormShapes implements FormShapes
 		$generation = $this->questions->generation();
 		if (isset($this->provisional[$key]) && $this->provisional[$key][0] === $generation) {
 			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
+			$this->questions->taint();
 
 			return $this->provisional[$key][1];
 		}
@@ -996,10 +994,9 @@ final class TracedFormShapes implements FormShapes
 			return $this->answers[$key] = $answer;
 		}
 
-		$answer = $answer->asProvisional();
 		$this->provisional[$key] = [$generation, $answer];
 
-		return $answer;
+		return $this->questions->isIdle() ? $this->answer($key, $compute) : $answer;
 	}
 
 	// Stores an answer whose value is the same whoever asked first: one computed with no question cut but itself, at once;
@@ -1043,49 +1040,6 @@ final class TracedFormShapes implements FormShapes
 		}
 	}
 
-	// A trace kept for the process is one computed with no question cut beneath it; one that saw a cut (a question of a
-	// cycle its scope passes asked) holds only within the generation of the open questions it was computed in, and a
-	// frame reusing it depends on the same cuts.
-	private function stillCurrent(string $key): bool
-	{
-		if (!isset($this->traceCuts[$key])) {
-			return true;
-		}
-
-		[$generation, $cut] = $this->traceCuts[$key];
-		if ($generation !== $this->questions->generation()) {
-			return false;
-		}
-
-		$this->questions->reuse($cut);
-
-		return true;
-	}
-
-	/**
-	 * @template T
-	 * @param callable(): T $compute
-	 * @return T
-	 */
-	private function contextual(string $key, callable $compute)
-	{
-		unset($this->traceCuts[$key]);
-		$generation = $this->questions->generation();
-		$this->questions->enter("\0trace\0" . $key, false);
-		try {
-			$value = $compute();
-		} finally {
-			[$settled] = $this->questions->leave();
-		}
-
-		$cut = $this->questions->lastCut();
-		if ($cut !== [] || !$settled) {
-			$this->traceCuts[$key] = [$generation, $cut];
-		}
-
-		return $value;
-	}
-
 	// What the question's answer was computed with cut, other than itself, for the frames reusing it.
 	private function noteCut(string $question): void
 	{
@@ -1125,16 +1079,22 @@ final class TracedFormShapes implements FormShapes
 
 				$members = $this->questions->cycleMembers($question);
 				$validation = [];
+				$stored = [];
 				foreach ($members as $member) {
+					if (strncmp($member, OpenQuestions::UNKEPT, strlen(OpenQuestions::UNKEPT)) === 0) {
+						continue;
+					}
+
 					if (!isset($this->cycleAnswers[$member])) {
 						continue 2;
 					}
 
 					$validation += $this->cycleAnswers[$member][2];
+					$stored[] = $member;
 				}
 
 				ksort($validation);
-				foreach ($members as $member) {
+				foreach ($stored as $member) {
 					[$storeKey, $value] = $this->cycleAnswers[$member];
 					$this->cache->storeValidated($storeKey, $value, $validation);
 					$done[$member] = true;
@@ -1310,12 +1270,10 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function handlerSeeds(ClassReflection $reflection, string $method): array
 	{
-		$key = "\0seeds\0" . $reflection->getName() . "\0" . $method;
-		if (isset($this->seeds[$key]) && $this->stillCurrent($key)) {
-			return $this->seeds[$key];
-		}
-
-		return $this->seeds[$key] = $this->contextual($key, fn (): array => $this->computeSeeds($reflection, $method));
+		return $this->memo->remember(
+			"\0seeds\0" . $reflection->getName() . "\0" . $method,
+			fn (): array => $this->computeSeeds($reflection, $method),
+		);
 	}
 
 	/**
@@ -1775,11 +1733,11 @@ final class TracedFormShapes implements FormShapes
 	{
 		$key = $class->getName() . "\0::" . $method->getName() . ($leaving ? "\0throwing" : '')
 			. ($built === null ? '' : "\0built:" . $built);
-		if (isset($this->traces[$key]) && $this->stillCurrent($key)) {
-			return $this->traces[$key] === false ? null : $this->traces[$key];
-		}
 
-		return $this->contextual($key, fn (): ?array => $this->traceMethodNow($class, $method, $leaving, $built, $key));
+		return $this->memo->remember(
+			"\0trace\0" . $key,
+			fn (): ?array => $this->traceMethodNow($class, $method, $leaving, $built),
+		);
 	}
 
 	/**
@@ -1789,8 +1747,7 @@ final class TracedFormShapes implements FormShapes
 		ClassReflection $class,
 		ReflectionMethod $method,
 		bool $leaving,
-		?string $built,
-		string $key
+		?string $built
 	): ?array
 	{
 		// A method run on an instance whose component the trace built starts with it built: its read of the component
@@ -1821,11 +1778,10 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$joined = self::joined($left);
-		$this->traces[$key] = $joined === null
-			? false
-			: [$joined, $hooks, [...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...($seed[2] ?? [])]];
 
-		return $this->traces[$key] === false ? null : $this->traces[$key];
+		return $joined === null
+			? null
+			: [$joined, $hooks, [...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...($seed[2] ?? [])]];
 	}
 
 	// What the sites outside the builder add to the component of that name of an instance of the class, each name
@@ -2568,11 +2524,11 @@ final class TracedFormShapes implements FormShapes
 	private function trace(ClassReflection $class, array $segments, ?string $factory = null): ?array
 	{
 		$key = $class->getName() . "\0" . implode('-', $segments) . ($factory === null ? '' : "\0direct");
-		if (isset($this->traces[$key]) && $this->stillCurrent($key)) {
-			return $this->traces[$key] === false ? null : $this->traces[$key];
-		}
 
-		return $this->contextual($key, fn (): ?array => $this->traceNow($class, $segments, $factory, $key));
+		return $this->memo->remember(
+			"\0trace\0" . $key,
+			fn (): ?array => $this->traceNow($class, $segments, $factory, $key),
+		);
 	}
 
 	/**
@@ -2646,12 +2602,11 @@ final class TracedFormShapes implements FormShapes
 
 		$files = [...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry($class)];
 
-		$this->traces[$key] = $joined === null ? false : [$joined, $hooks, $files];
 		if ($factory !== null) {
 			$this->returned[$key] = $returned;
 		}
 
-		return $this->traces[$key] === false ? null : $this->traces[$key];
+		return $joined === null ? null : [$joined, $hooks, $files];
 	}
 
 	// The paths with the events of the forms and their containers fired once more, each handler the code the trace read
@@ -2893,18 +2848,21 @@ final class TracedFormShapes implements FormShapes
 	private function oneRow(Expr $expr, ClassReflection $lexical, string $file, ClassReflection $entry): ?array
 	{
 		$memo = $file . ':' . $expr->getStartFilePos() . ':' . $lexical->getName() . ':' . $entry->getName();
-		if (array_key_exists($memo, $this->rows)) {
-			[$memoised, $files] = $this->rows[$memo];
+		$before = count($this->rowFiles);
+		[$row, $files] = $this->memo->remember(
+			"\0row\0" . $memo,
+			function () use ($expr, $lexical, $file, $entry): array {
+				$before = count($this->rowFiles);
+				$row = $this->tracedRow($expr, $lexical, $file, $entry);
+
+				return [$row, array_slice($this->rowFiles, $before)];
+			},
+		);
+		if (count($this->rowFiles) === $before) {
 			foreach ($files as $read) {
 				$this->rowFiles[] = $read;
 			}
-
-			return $memoised;
 		}
-
-		$before = count($this->rowFiles);
-		$row = $this->tracedRow($expr, $lexical, $file, $entry);
-		$this->rows[$memo] = [$row, array_slice($this->rowFiles, $before)];
 
 		return $row;
 	}

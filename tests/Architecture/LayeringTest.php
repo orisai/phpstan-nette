@@ -24,6 +24,8 @@ use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
+use OriPhpstan\Nette\Tracing\Support\QuestionMemo;
 use PHPat\Selector\Selector;
 use PHPat\Selector\SelectorInterface;
 use PHPat\Test\Builder\Rule;
@@ -154,7 +156,11 @@ final class LayeringTest
 			->classes(
 				...self::areas('Dic', 'DicTracing', 'Latte', 'LatteComponent', 'LatteForms', 'NetteTracing', 'Tracing'),
 			)
-			->because('forms build on components and are independent of Latte; the bridge builds on both');
+			->excluding(Selector::classname(OpenQuestions::class), Selector::classname(QuestionMemo::class))
+			->because(
+				'forms build on components and are independent of Latte; the bridge builds on both, and every store '
+					. 'shares the bookkeeping of the open questions',
+			);
 	}
 
 	public function testTheFormsDomainDependsNeitherOnLatteNorOnTheBridges(): Rule
@@ -292,7 +298,10 @@ final class LayeringTest
 			->classes(Selector::inNamespace(self::ROOT . '\LatteForms'))
 			->shouldNotDependOn()
 			->classes(...self::areas('Dic', 'DicTracing', 'LatteComponent', 'NetteTracing', 'Tracing'))
-			->because('the bridge joins Latte templates and form shapes only');
+			->excluding(Selector::classname(OpenQuestions::class), Selector::classname(QuestionMemo::class))
+			->because(
+				'the bridge joins Latte templates and form shapes only, keeping its answers by the open questions',
+			);
 	}
 
 	public function testTheBridgeReachesLatteOnlyThroughItsExtensionPoints(): Rule

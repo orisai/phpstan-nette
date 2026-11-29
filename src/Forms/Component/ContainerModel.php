@@ -26,6 +26,7 @@ use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -99,16 +100,9 @@ final class ContainerModel
 	/** @var array<int, array{m: ClassMethod, nodes: array<class-string<Node>, array<Node>>}> */
 	private array $methodBodyNodeCache = [];
 
-	/** @var array<string, ShapeAnswer> */
-	private array $answers = [];
-
 	private FormShapes $shapes;
 
-	/** @var array<int, true> */
-	private array $eventCallbackShapesComputing = [];
-
-	/** @var array<string, true> */
-	private array $buttonFormComputing = [];
+	private OpenQuestions $questions;
 
 	private ?string $currentFile = null;
 
@@ -117,9 +111,11 @@ final class ContainerModel
 		Parser $parser,
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
-		FormShapes $shapes
+		FormShapes $shapes,
+		?OpenQuestions $questions = null
 	)
 	{
+		$this->questions = $questions ?? new OpenQuestions();
 		$this->shapes = $shapes;
 		$this->enabled = $enabled;
 		$this->parser = $parser;
@@ -145,13 +141,9 @@ final class ContainerModel
 	/**
 	 * @param callable(): ShapeAnswer $ask
 	 */
-	private function answer(string $key, callable $ask): ShapeAnswer
+	private function answer(callable $ask): ShapeAnswer
 	{
-		$answer = $this->answers[$key] ?? $ask();
-		if (!$answer->isProvisional()) {
-			$this->answers[$key] = $answer;
-		}
-
+		$answer = $ask();
 		$this->cache->recorder()->replay($answer->getDependencies());
 
 		return $answer;
@@ -1032,12 +1024,12 @@ final class ContainerModel
 
 		[, $enclosing] = $pair;
 
-		$guardKey = $scope->getFile() . '|' . spl_object_id($call);
-		if (isset($this->buttonFormComputing[$guardKey])) {
+		$question = OpenQuestions::UNKEPT . "buttonForm\0" . $scope->getFile() . "\0" . $call->getStartFilePos();
+		if ($this->questions->ask($question)) {
 			return null;
 		}
 
-		$this->buttonFormComputing[$guardKey] = true;
+		$this->questions->enter($question);
 		try {
 			$closure = $this->capturingClosureFor($call->var, $enclosing);
 			if ($closure !== null) {
@@ -1055,14 +1047,11 @@ final class ContainerModel
 			}
 
 			$owner = $classReflection->getName();
-			$answer = $this->answer(
-				"button\0" . $owner . "\0" . $functionName,
-				fn (): ShapeAnswer => $this->shapes->buttonForm($owner, $functionName),
-			);
+			$answer = $this->answer(fn (): ShapeAnswer => $this->shapes->buttonForm($owner, $functionName));
 
 			return $answer->getShape();
 		} finally {
-			unset($this->buttonFormComputing[$guardKey]);
+			$this->questions->leave();
 		}
 	}
 
@@ -1540,10 +1529,7 @@ final class ContainerModel
 	 */
 	private function classPropertyShape(string $ownerFqcn, string $property): ?FormShape
 	{
-		$answer = $this->answer(
-			"property\0" . $ownerFqcn . "\0" . $property,
-			fn (): ShapeAnswer => $this->shapes->property($ownerFqcn, $property),
-		);
+		$answer = $this->answer(fn (): ShapeAnswer => $this->shapes->property($ownerFqcn, $property));
 
 		return $answer->getShape();
 	}
@@ -1932,16 +1918,16 @@ final class ContainerModel
 
 		// Walking the form-building method types the calls inside this closure, whose receiver is the
 		// parameter being resolved - without the guard the resolution re-enters itself without end.
-		$closureId = spl_object_id($capturingClosure);
-		if (isset($this->eventCallbackShapesComputing[$closureId])) {
+		$question = OpenQuestions::UNKEPT . "eventCallback\0" . $scope->getFile() . "\0" . $capturingClosure->getStartFilePos();
+		if ($this->questions->ask($question)) {
 			return null;
 		}
 
-		$this->eventCallbackShapesComputing[$closureId] = true;
+		$this->questions->enter($question);
 		try {
 			return $this->eventAssignFormShape($assign, $enclosing, $scope);
 		} finally {
-			unset($this->eventCallbackShapesComputing[$closureId]);
+			$this->questions->leave();
 		}
 	}
 
@@ -2288,10 +2274,7 @@ final class ContainerModel
 		}
 
 		$class = $classes[0];
-		$answer = $this->answer(
-			"factory\0" . $class . "\0" . $method,
-			fn (): ShapeAnswer => $this->shapes->factoryMethod($class, $method),
-		);
+		$answer = $this->answer(fn (): ShapeAnswer => $this->shapes->factoryMethod($class, $method));
 		$shape = $answer->getShape();
 
 		return $shape === null || ReturnShapeSupport::isClassNameUnresolved($shape->getClassName()) ? null : $shape;
@@ -2320,10 +2303,7 @@ final class ContainerModel
 
 	private function handlerAnswer(string $class, string $method, int $index): ShapeAnswer
 	{
-		return $this->answer(
-			"handler\0" . $class . "\0" . $method . "\0" . $index,
-			fn (): ShapeAnswer => $this->shapes->handlerParam($class, $method, $index),
-		);
+		return $this->answer(fn (): ShapeAnswer => $this->shapes->handlerParam($class, $method, $index));
 	}
 
 	private function classComponentShape(string $ownerFqcn, string $component): ?FormShape
@@ -2332,10 +2312,7 @@ final class ContainerModel
 			return null;
 		}
 
-		$shape = $this->answer(
-			"component\0" . $ownerFqcn . "\0" . $component,
-			fn (): ShapeAnswer => $this->shapes->shapeOf($ownerFqcn, $component),
-		)->getShape();
+		$shape = $this->answer(fn (): ShapeAnswer => $this->shapes->shapeOf($ownerFqcn, $component))->getShape();
 
 		return $shape;
 	}

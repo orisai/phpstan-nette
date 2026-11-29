@@ -20,6 +20,7 @@ services:
 			store: @latteDiscoveryStore
 			shapes: @orisai.nette.forms.tracedShapes
 			cache: @formShapeCache
+			questions: @orisai.nette.tracing.openQuestions
 		autowired: false
 
 	# Vendor's own macro semantics, in one place: which method each macro compiles into and which

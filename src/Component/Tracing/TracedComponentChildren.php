@@ -74,6 +74,9 @@ final class TracedComponentChildren implements ComponentChildren
 
 	private OpenQuestions $questions;
 
+	/** @var array<string, list<string>> */
+	private array $cutOf = [];
+
 	private ?ChildAnswerStore $store;
 
 	/** @var array<string, array{array<string, true>, array<string, true>}> */
@@ -114,11 +117,16 @@ final class TracedComponentChildren implements ComponentChildren
 		}
 
 		if (isset($this->answers[$key])) {
+			$this->questions->reuse($this->cutOf[$key] ?? []);
+
 			return $this->answers[$key] === false ? null : $this->answers[$key];
 		}
 
 		$generation = $this->questions->generation();
 		if (isset($this->provisional[$key]) && $this->provisional[$key][0] === $generation) {
+			$this->questions->reuse($this->cutOf[$key] ?? []);
+			$this->questions->taint();
+
 			return $this->provisional[$key][1];
 		}
 
@@ -140,10 +148,23 @@ final class TracedComponentChildren implements ComponentChildren
 		}
 
 		$this->dependencies[$key] = [$files, $absent];
+		$cut = [];
+		foreach ($this->questions->lastCut() as $question) {
+			if ($question !== "tree\0" . $key) {
+				$cut[] = $question;
+			}
+		}
+
+		if ($cut === []) {
+			unset($this->cutOf[$key]);
+		} else {
+			$this->cutOf[$key] = $cut;
+		}
+
 		if (!$settled) {
 			$this->provisional[$key] = [$generation, $answer];
 
-			return $answer;
+			return $this->questions->isIdle() ? $this->childOf($ownerClass, $path) : $answer;
 		}
 
 		$this->answers[$key] = $answer ?? false;

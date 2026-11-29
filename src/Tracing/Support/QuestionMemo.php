@@ -1,0 +1,114 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Tracing\Support;
+
+use function array_key_exists;
+
+// The in-process memo of values computed in frames of the open questions, so no memo holds a value that depends on which
+// question ran first. A value computed with no question cut beneath it, not provisional, and consulting no question cut
+// where it ran is kept for the process; any other only within the generation it was computed in, and only where the
+// questions it consulted are cut as they were. Taking a value records into the open frame what computing it recorded:
+// the questions it consulted are asked again (a cut one joins its cycle as a fresh ask would) and a provisional value
+// makes the frame provisional. A provisional value computed with no question open is computed again at once, the cycle
+// that made it provisional known by then.
+final class QuestionMemo
+{
+
+	private OpenQuestions $questions;
+
+	/** @var array<string, array{mixed, int|null, array<string, bool>, bool}> */
+	private array $entries = [];
+
+	public function __construct(OpenQuestions $questions)
+	{
+		$this->questions = $questions;
+	}
+
+	/**
+	 * @return array{bool, mixed}
+	 */
+	public function take(string $key): array
+	{
+		if (!array_key_exists($key, $this->entries)) {
+			return [false, null];
+		}
+
+		[$value, $generation, $consulted, $provisional] = $this->entries[$key];
+		if ($generation !== null) {
+			if ($generation !== $this->questions->generation()) {
+				unset($this->entries[$key]);
+
+				return [false, null];
+			}
+
+			foreach ($consulted as $question => $cut) {
+				if ($this->questions->isCut($question) !== $cut) {
+					return [false, null];
+				}
+			}
+		} else {
+			foreach ($consulted as $question => $_) {
+				if ($this->questions->isCut($question)) {
+					return [false, null];
+				}
+			}
+		}
+
+		foreach ($consulted as $question => $_) {
+			$this->questions->ask($question);
+		}
+
+		if ($provisional) {
+			$this->questions->taint();
+		}
+
+		return [true, $value];
+	}
+
+	/**
+	 * @param mixed $value
+	 * @param array<string, bool> $consulted the questions the value depends on, true for each cut where it ran
+	 */
+	public function keep(string $key, $value, int $generation, bool $settled, array $consulted): void
+	{
+		$cut = false;
+		foreach ($consulted as $isCut) {
+			$cut = $cut || $isCut;
+		}
+
+		$this->entries[$key] = [$value, $settled && !$cut ? null : $generation, $consulted, !$settled];
+	}
+
+	/**
+	 * @template T
+	 * @param callable(): T $compute
+	 * @return T
+	 */
+	public function remember(string $key, callable $compute)
+	{
+		[$found, $value] = $this->take($key);
+		if ($found) {
+			return $value;
+		}
+
+		$generation = $this->questions->generation();
+		$this->questions->enter("\0memo\0" . $key, false);
+		try {
+			$value = $compute();
+		} finally {
+			[$settled, $consulted] = $this->questions->leave();
+		}
+
+		foreach ($this->questions->lastCut() as $question) {
+			$consulted[$question] = true;
+		}
+
+		$this->keep($key, $value, $generation, $settled, $consulted);
+		if (!$settled && $this->questions->isIdle()) {
+			return $this->remember($key, $compute);
+		}
+
+		return $value;
+	}
+
+}
