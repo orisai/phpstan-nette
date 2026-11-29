@@ -1,0 +1,28 @@
+LegacyRowsControl.latte:10 Put variables in curly brackets, replace 'rows-$id-name' with 'rows-{$id}-name' (or wrap whole expression in double quotes)
+LegacyRowsControl.latte:11 Control 'rows.*.nameX' does not exist on form 'form' (~LegacyRowsControl).
+LegacyRowsControl.latte:11 Put variables in curly brackets, replace 'rows-$id-nameX' with 'rows-{$id}-nameX' (or wrap whole expression in double quotes)
+LegacyRowsControl.latte:12 Control 'rows.*.nameX' does not exist on form 'form' (~LegacyRowsControl).
+LegacyRowsControl.latte:12 Put variables in curly brackets, replace 'rows-$id-nameX' with 'rows-{$id}-nameX' (or wrap whole expression in double quotes)
+LegacyRowsControl.latte:3 Put variables in curly brackets, replace 'rows-$id' with 'rows-{$id}' (or wrap whole expression in double quotes)
+LegacyRowsControl.latte:5 Control 'rows.*.nameX' does not exist on form 'form' (~LegacyRowsControl).
+LegacyRowsControl.latte:8 Control 'rows.*.nameX' does not exist on form 'form' (~LegacyRowsControl).
+OpenRowsControl.latte:9 Control 'untyped.*.nameX' does not exist on form 'form' (~OpenRowsControl).
+OpenRowsControl.php:14 Unused ~OpenRowsControl::__construct
+RowsControl.latte:10 Control 'rows.*.removeX' does not exist on form 'form' (~RowsControl).
+RowsControl.latte:11 Control 'rows.*.remove' on form 'form' is a Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton, which renders no label (~RowsControl).
+RowsControl.latte:12 Component 'rows.*.inner' on form 'form' is a container, not a control (~RowsControl).
+RowsControl.latte:13 Component 'rows.*.name' on form 'form' is a control, not a container (~RowsControl).
+RowsControl.latte:15 Control 'rows.*.inner.y' does not exist on form 'form' (~RowsControl).
+RowsControl.latte:19 Control 'rows.*.items.*.qtyX' does not exist on form 'form' (~RowsControl).
+RowsControl.latte:23 Control 'rowsX.*' does not exist on form 'form' (~RowsControl).
+RowsControl.latte:25 Control 'rows.*.nameX' does not exist on form 'form' (~RowsControl).
+RowsControl.latte:27 Control 'rows.*.nameX' does not exist on form 'form' (~RowsControl).
+RowsControl.latte:32 Control 'rows.*.nameY' does not exist on form 'form' (~RowsControl).
+RowsControl.latte:35 Component 'rows.addX' on form 'form' is a container, not a control (~RowsControl).
+RowsControl.latte:42 Form component 'nameW' does not exist.
+RowsControl.latte:43 Component Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer given to a form macro is a container, not a control.
+RowsControl.latte:44 Component Nette\Forms\Controls\TextInput given to a form macro is a control, not a container.
+RowsControl.latte:45 Component Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer given to a form macro is a container, not a control.
+RowsControl.latte:5 Dumped type: int|string
+RowsControl.latte:6 Dumped type: Nette\Forms\Container
+RowsControl.latte:60 Control 'rows.*.nameI' does not exist on form 'form' (~RowsControl).

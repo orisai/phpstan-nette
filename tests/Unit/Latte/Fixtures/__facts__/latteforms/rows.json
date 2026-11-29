@@ -1,0 +1,330 @@
+{
+    "declarations": {
+        "templateTypeClass": null,
+        "templateTypeLine": null,
+        "headerVarTypes": [],
+        "headerVarTypeLines": [],
+        "midFileVarTypes": [],
+        "typedVars": [],
+        "typedDefaults": [],
+        "parameters": null,
+        "defineParams": [],
+        "defineParamDefaults": [],
+        "varTypePlacements": []
+    },
+    "formSites": [
+        {
+            "formName": "rowsForm",
+            "line": 1,
+            "references": [
+                {
+                    "kind": "container",
+                    "name": "rows-*",
+                    "containerPath": [],
+                    "line": 3,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            3,
+                            "rows-*"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "input",
+                    "name": "name",
+                    "containerPath": [
+                        "rows",
+                        "*"
+                    ],
+                    "line": 4,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            3,
+                            "rows-*"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "container",
+                    "name": "rows-*",
+                    "containerPath": [],
+                    "line": 6,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            6,
+                            "rows-*"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "label",
+                    "name": "name",
+                    "containerPath": [
+                        "rows",
+                        "*"
+                    ],
+                    "line": 6,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            6,
+                            "rows-*"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "input",
+                    "name": "rows-*-name",
+                    "containerPath": [],
+                    "line": 7,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            7,
+                            "rows-*-name"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "nameAttr",
+                    "name": "rows-*-name",
+                    "containerPath": [],
+                    "line": 8,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            8,
+                            "rows-*-name"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "container",
+                    "name": "a-rows-*-inner",
+                    "containerPath": [],
+                    "line": 9,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            9,
+                            "a-rows-*-inner"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "nameAttr",
+                    "name": "x",
+                    "containerPath": [
+                        "a",
+                        "rows",
+                        "*",
+                        "inner"
+                    ],
+                    "line": 9,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            9,
+                            "a-rows-*-inner"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "container",
+                    "name": "rows",
+                    "containerPath": [],
+                    "line": 10,
+                    "guarded": false,
+                    "dynamicNames": []
+                },
+                {
+                    "kind": "container",
+                    "name": "*",
+                    "containerPath": [
+                        "rows"
+                    ],
+                    "line": 11,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            11,
+                            "*"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "inputError",
+                    "name": "name",
+                    "containerPath": [
+                        "rows",
+                        "*"
+                    ],
+                    "line": 11,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            11,
+                            "*"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "input",
+                    "name": "*",
+                    "containerPath": [],
+                    "line": 13,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            13,
+                            "*"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "container",
+                    "name": "*",
+                    "containerPath": [],
+                    "line": 14,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            14,
+                            "*"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "input",
+                    "name": "y",
+                    "containerPath": [
+                        "*"
+                    ],
+                    "line": 14,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            14,
+                            "*"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "input",
+                    "name": null,
+                    "containerPath": [],
+                    "line": 15,
+                    "guarded": false,
+                    "dynamicNames": []
+                },
+                {
+                    "kind": "input",
+                    "name": null,
+                    "containerPath": [],
+                    "line": 16,
+                    "guarded": false,
+                    "dynamicNames": []
+                }
+            ]
+        }
+    ],
+    "templateFacts": {
+        "includeSites": [],
+        "blockNames": [],
+        "defineNames": [],
+        "topLevelVars": [],
+        "topLevelDefaults": [],
+        "blockDeclaredVars": [],
+        "blockDeclaredVarLines": [],
+        "lineMacros": {
+            "1": [
+                {
+                    "name": "form",
+                    "column": 1
+                }
+            ],
+            "2": [
+                {
+                    "name": "foreach",
+                    "column": 2
+                }
+            ],
+            "3": [
+                {
+                    "name": "formContainer",
+                    "column": 3
+                }
+            ],
+            "4": [
+                {
+                    "name": "input",
+                    "column": 4
+                }
+            ],
+            "6": [
+                {
+                    "name": "formContainer",
+                    "column": 3
+                },
+                {
+                    "name": "label",
+                    "column": 29
+                }
+            ],
+            "7": [
+                {
+                    "name": "input",
+                    "column": 3
+                }
+            ],
+            "10": [
+                {
+                    "name": "formContainer",
+                    "column": 3
+                }
+            ],
+            "11": [
+                {
+                    "name": "formContainer",
+                    "column": 4
+                },
+                {
+                    "name": "inputError",
+                    "column": 23
+                }
+            ],
+            "13": [
+                {
+                    "name": "input",
+                    "column": 3
+                }
+            ],
+            "14": [
+                {
+                    "name": "formContainer",
+                    "column": 3
+                },
+                {
+                    "name": "input",
+                    "column": 25
+                }
+            ],
+            "15": [
+                {
+                    "name": "input",
+                    "column": 3
+                }
+            ],
+            "16": [
+                {
+                    "name": "input",
+                    "column": 3
+                }
+            ]
+        },
+        "layoutMode": null
+    }
+}

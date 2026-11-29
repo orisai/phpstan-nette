@@ -4,8 +4,12 @@ namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
+use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use function array_intersect;
 use function array_key_exists;
 use function array_pop;
@@ -99,18 +103,20 @@ final class ResolvedForm
 	// Whether a control reference names a component of this form. The two sources of nesting
 	// concatenate: the lexical {formContainer} chain first, then the '-' segments of the name, which
 	// Nette\ComponentModel\Container::getComponent() explodes at runtime. All but the last segment
-	// are container hops.
+	// are container hops. A hop through a replicator continues into its own children or into a row
+	// (rowAfter()); a dynamic segment anywhere else is unresolved.
 
 	/**
 	 * @param list<string> $containerPath
 	 * @return self::LOOKUP_*
 	 */
-	public function lookup(array $containerPath, string $name): string
+	public function lookup(array $containerPath, string $name, bool $rowsProven = false): string
 	{
 		$segments = [...$containerPath, ...ComponentPath::split($name)];
 		$leaf = array_pop($segments);
 
 		$current = $this->shape;
+		$replicator = null;
 
 		// Absence needs EVERY shape on the path to be complete, not only the one holding the leaf: a
 		// root-level container_reference records a container the analyser handed off WITHOUT being
@@ -119,6 +125,28 @@ final class ResolvedForm
 		$trusted = true;
 
 		foreach ($segments as $segment) {
+			if ($replicator !== null) {
+				$row = self::rowAfter($replicator, $segment, $rowsProven);
+				if ($row !== null) {
+					$replicator = null;
+					$current = $row;
+
+					continue;
+				}
+
+				if (!self::has($replicator->getOwn(), $segment)) {
+					return self::LOOKUP_UNRESOLVED;
+				}
+
+				$trusted = $trusted && $this->isComplete($replicator->getOwn());
+				$current = $replicator->getOwn();
+				$replicator = null;
+			}
+
+			if (ComponentNameSyntax::isDynamic($segment)) {
+				return self::LOOKUP_UNRESOLVED;
+			}
+
 			$containers = $current->getContainers();
 			if (isset($containers[$segment])) {
 				if (($current->getContainerPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS) {
@@ -131,9 +159,20 @@ final class ResolvedForm
 				continue;
 			}
 
-			// A known name that is not a traversable container - a control, a replicator (indexed by
-			// replica number at runtime) or a component with no shape. Whether the macro may address
-			// it that way is type-aware checking, deliberately out of v1.
+			$replicators = $current->getReplicators();
+			if (isset($replicators[$segment]) && !isset($current->getSlots()[$segment])) {
+				if (($current->getReplicatorPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS) {
+					return self::LOOKUP_UNRESOLVED;
+				}
+
+				$trusted = $trusted && $this->isComplete($current);
+				$replicator = $replicators[$segment];
+
+				continue;
+			}
+
+			// A known name that is not a traversable container - a control, or a component with no
+			// shape. Whether the macro may address it that way is the type-aware question.
 			if (self::has($current, $segment)) {
 				return self::LOOKUP_UNRESOLVED;
 			}
@@ -143,6 +182,16 @@ final class ResolvedForm
 				: self::LOOKUP_UNRESOLVED;
 		}
 
+		if ($replicator !== null) {
+			return self::rowAfter($replicator, $leaf, $rowsProven) !== null || self::has($replicator->getOwn(), $leaf)
+				? self::LOOKUP_PRESENT
+				: self::LOOKUP_UNRESOLVED;
+		}
+
+		if (ComponentNameSyntax::isDynamic($leaf)) {
+			return self::LOOKUP_UNRESOLVED;
+		}
+
 		if (self::has($current, $leaf)) {
 			return self::LOOKUP_PRESENT;
 		}
@@ -150,6 +199,27 @@ final class ResolvedForm
 		return $trusted && $this->isComplete($current)
 			? self::LOOKUP_ABSENT
 			: self::LOOKUP_UNRESOLVED;
+	}
+
+	// The row a segment after a replicator names, the replicator row rule of 2026-11-27: a dynamic segment the
+	// analysis of its macro proved an int or a non-constant string (a key of getContainers()), a decimal
+	// name, or a valid name the replicator's closed own children lack - createComponent() creates a row for each.
+	// A constant name the own children hold is that own child, never a row. A row of a class the analysis did not
+	// resolve is not followed, as FormShapeProjector::replicatorType() types none.
+	private static function rowAfter(ReplicatorShape $replicator, string $segment, bool $rowsProven): ?FormShape
+	{
+		if (ReturnShapeSupport::isClassNameUnresolved($replicator->getInner()->getClassName())) {
+			return null;
+		}
+
+		if (ComponentNameSyntax::isDynamic($segment)) {
+			return $rowsProven ? $replicator->getInner() : null;
+		}
+
+		return !self::has($replicator->getOwn(), $segment)
+			&& ShapePath::isCertainRowSegment($replicator->getOwn(), $segment)
+			? $replicator->getInner()
+			: null;
 	}
 
 	// Whether a name the form itself lacks (no container path) is unresolved only because code outside the form's
@@ -195,28 +265,74 @@ final class ResolvedForm
 	/**
 	 * @param list<string> $containerPath
 	 */
-	public function identify(array $containerPath, string $name): ?ComponentIdentity
+	public function identify(array $containerPath, string $name, bool $rowsProven = false): ?ComponentIdentity
 	{
 		$segments = [...$containerPath, ...ComponentPath::split($name)];
 		$leaf = array_pop($segments);
 
 		$current = $this->shape;
+		$replicator = null;
 
 		foreach ($segments as $segment) {
+			if ($replicator !== null) {
+				$row = self::rowAfter($replicator, $segment, $rowsProven);
+				$own = $replicator->getOwn();
+				$replicator = null;
+				if ($row !== null) {
+					$current = $row;
+
+					continue;
+				}
+
+				if (!self::has($own, $segment)) {
+					return null;
+				}
+
+				$current = $own;
+			}
+
 			$containers = $current->getContainers();
+			$replicators = $current->getReplicators();
 			if (
-				!isset($containers[$segment])
+				ComponentNameSyntax::isDynamic($segment)
 				|| isset($current->getSlots()[$segment])
-				|| ($current->getContainerPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS
 				|| !$this->identityKnown($current)
 			) {
 				return null;
 			}
 
-			$current = $containers[$segment];
+			if (isset($containers[$segment])) {
+				if (($current->getContainerPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS) {
+					return null;
+				}
+
+				$current = $containers[$segment];
+
+				continue;
+			}
+
+			if (
+				!isset($replicators[$segment])
+				|| ($current->getReplicatorPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS
+			) {
+				return null;
+			}
+
+			$replicator = $replicators[$segment];
 		}
 
-		return $this->identityKnown($current)
+		if ($replicator !== null) {
+			$row = self::rowAfter($replicator, $leaf, $rowsProven);
+			if ($row !== null) {
+				$class = $row->getClassName();
+
+				return new ComponentIdentity(ComponentIdentity::KIND_CONTAINER, $class === null ? null : [$class]);
+			}
+
+			$current = $replicator->getOwn();
+		}
+
+		return !ComponentNameSyntax::isDynamic($leaf) && $this->identityKnown($current)
 			? self::identityOf($current, $leaf)
 			: null;
 	}

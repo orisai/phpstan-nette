@@ -22,14 +22,16 @@
                     "name": "outerControl",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
                     "name": "outerAfter",
                     "containerPath": [],
                     "line": 6,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         },
@@ -42,7 +44,8 @@
                     "name": "innerControl",
                     "containerPath": [],
                     "line": 4,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

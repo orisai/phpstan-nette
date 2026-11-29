@@ -22,7 +22,8 @@
                     "name": "outer-inner-deep",
                     "containerPath": [],
                     "line": 1,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

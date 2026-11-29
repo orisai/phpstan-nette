@@ -7,17 +7,18 @@ use Latte\CompileException;
 use Latte\MacroTokens;
 use Latte\RegexpException;
 use Latte\Token;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceGuard;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use function array_pop;
-use function array_reverse;
 use function array_splice;
 use function array_values;
 use function count;
 use function explode;
 use function is_string;
+use function preg_split;
 use function strpos;
 use function strtolower;
 use function trim;
@@ -80,6 +81,10 @@ final class FormSiteScanner
 		'wbr' => true, 'command' => true, 'track' => true,
 	];
 
+	// PHP's own interpolation in a double-quoted string, which Latte 2's PhpWriter::formatWord() wraps every
+	// unquoted word in: the complex {$...} syntax and the simple $name, $name[key] and $name->prop syntax.
+	private const INTERPOLATION_PATTERN = '~\{\$[^{}]*+\}|\$[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*+(?:\[[^\]]*+\]|->[a-zA-Z_][a-zA-Z0-9_]*+)?~';
+
 	private ConfiguredParser $parsers;
 
 	public function __construct(?ConfiguredParser $parsers = null)
@@ -106,7 +111,7 @@ final class FormSiteScanner
 		/** @var array<int, list<ControlReference>> $references */
 		$references = [];
 
-		/** @var list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, guard: list<string>|null}> $frames */
+		/** @var list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames */
 		$frames = [];
 
 		// Full HTML element nesting (not just scope-opening elements): a </div> must be matched
@@ -192,7 +197,7 @@ final class FormSiteScanner
 	/**
 	 * @param list<array{name: string|null, line: int}> $sites
 	 * @param array<int, list<ControlReference>> $references
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, guard: list<string>|null}> $frames
+	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 * @param list<array{site: int, index: int}> $elementRefs
 	 */
 	private function applyAttribute(
@@ -216,7 +221,14 @@ final class FormSiteScanner
 			// emits end($this->global->formsStack)[name] (a lookup). The host tag is the only
 			// discriminator, and it is compared case-insensitively.
 			if ($tag === self::HTML_TAG_FORM) {
-				$this->openForm($this->firstWord($token->value), $token->line, self::CLOSER_HTML, 0, $sites, $frames);
+				$this->openForm(
+					$this->firstLiteral($token->value),
+					$token->line,
+					self::CLOSER_HTML,
+					0,
+					$sites,
+					$frames,
+				);
 			} else {
 				$this->recordElementRef($elementRefs, $this->addReference(
 					ControlReference::KIND_NAME_ATTR,
@@ -235,7 +247,7 @@ final class FormSiteScanner
 				$frames,
 			));
 		} elseif ($token->name === self::ATTRIBUTE_FORM_CONTAINER) {
-			$container = $this->singleWord($token->value);
+			$container = $this->singlePattern($token->value);
 			$this->recordElementRef($elementRefs, $this->addReference(
 				ControlReference::KIND_CONTAINER,
 				$container,
@@ -249,6 +261,7 @@ final class FormSiteScanner
 				'depth' => 0,
 				'siteIndex' => 0,
 				'container' => $container,
+				'line' => $token->line,
 				'guard' => null,
 			];
 		}
@@ -257,7 +270,7 @@ final class FormSiteScanner
 	/**
 	 * @param list<array{name: string|null, line: int}> $sites
 	 * @param array<int, list<ControlReference>> $references
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, guard: list<string>|null}> $frames
+	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 */
 	private function applyMacro(
 		Token $token,
@@ -285,7 +298,7 @@ final class FormSiteScanner
 				$this->openGuard($token->value, self::CLOSER_MACRO, $depth + 1, $references, $frames, []);
 			}
 		} elseif ($token->name === self::MACRO_FORM_CONTAINER) {
-			$container = $this->singleWord($token->value);
+			$container = $this->singlePattern($token->value);
 			$this->addReference(ControlReference::KIND_CONTAINER, $container, $token->line, $references, $frames);
 
 			if ($opensBody) {
@@ -295,6 +308,7 @@ final class FormSiteScanner
 					'depth' => $depth + 1,
 					'siteIndex' => 0,
 					'container' => $container,
+					'line' => $token->line,
 					'guard' => null,
 				];
 			}
@@ -315,7 +329,7 @@ final class FormSiteScanner
 			if (trim($token->value) !== '') {
 				$this->addReference(
 					ControlReference::KIND_INPUT_ERROR,
-					$this->singleWord($token->value),
+					$this->singlePattern($token->value),
 					$token->line,
 					$references,
 					$frames,
@@ -334,7 +348,7 @@ final class FormSiteScanner
 
 	/**
 	 * @param list<array{name: string|null, line: int}> $sites
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, guard: list<string>|null}> $frames
+	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 */
 	private function openForm(
 		?string $name,
@@ -358,6 +372,7 @@ final class FormSiteScanner
 			'depth' => $depth,
 			'siteIndex' => count($sites) - 1,
 			'container' => null,
+			'line' => $line,
 			'guard' => null,
 		];
 	}
@@ -365,12 +380,13 @@ final class FormSiteScanner
 	/**
 	 * @param ControlReference::KIND_* $kind
 	 * @param array<int, list<ControlReference>> $references
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, guard: list<string>|null}> $frames
+	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 * @return array{site: int, index: int}|null
 	 */
 	private function addReference(string $kind, ?string $name, int $line, array &$references, array $frames): ?array
 	{
 		$path = [];
+		$dynamicNames = $name !== null && ComponentNameSyntax::hasDynamicSegment($name) ? [[$line, $name]] : [];
 
 		/** @var list<list<string>|null> $guards */
 		$guards = [];
@@ -385,9 +401,15 @@ final class FormSiteScanner
 			}
 
 			if ($frame['kind'] === self::FRAME_FORM) {
-				$containerPath = array_reverse($path);
-				$reference = new ControlReference($kind, $name, $containerPath, $line);
-				$references[$frame['siteIndex']][] = ExistenceGuard::covers($guards, $containerPath, $name)
+				$reference = new ControlReference(
+					$kind,
+					$name,
+					$path,
+					$line,
+					false,
+					ComponentNameSyntax::sortedNames($dynamicNames),
+				);
+				$references[$frame['siteIndex']][] = ExistenceGuard::covers($guards, $path, $name)
 					? $reference->asGuarded()
 					: $reference;
 
@@ -397,14 +419,17 @@ final class FormSiteScanner
 				];
 			}
 
-			// A dynamic {formContainer $x} makes every name below it unresolvable - the container
-			// path could not express it - so the whole scope is dropped, exactly as the design's
-			// skip-never-guess rule prescribes. Siblings outside it stay recorded.
+			// A {formContainer} whose argument is not a name pattern makes every name below it
+			// unresolvable - the container path could not express it - so the whole scope is dropped,
+			// exactly as the design's skip-never-guess rule prescribes. Siblings outside it stay recorded.
 			if ($frame['container'] === null) {
 				return null;
 			}
 
-			$path[] = $frame['container'];
+			$path = [...ComponentPath::split($frame['container']), ...$path];
+			if (ComponentNameSyntax::hasDynamicSegment($frame['container'])) {
+				$dynamicNames[] = [$frame['line'], $frame['container']];
+			}
 		}
 
 		return null;
@@ -423,7 +448,7 @@ final class FormSiteScanner
 
 	/**
 	 * @param array<int, list<ControlReference>> $references
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, guard: list<string>|null}> $frames
+	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 * @param list<array{site: int, index: int}> $elementRefs
 	 */
 	private function openGuard(
@@ -447,6 +472,7 @@ final class FormSiteScanner
 			'depth' => $depth,
 			'siteIndex' => 0,
 			'container' => null,
+			'line' => 0,
 			'guard' => $guard,
 		];
 
@@ -478,7 +504,7 @@ final class FormSiteScanner
 
 	/**
 	 * @param list<array{tag: string, frameBase: int}> $elements
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, guard: list<string>|null}> $frames
+	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 */
 	private function closeElement(string $tag, array &$elements, array &$frames): void
 	{
@@ -495,7 +521,7 @@ final class FormSiteScanner
 	}
 
 	/**
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, guard: list<string>|null}> $frames
+	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 */
 	private function closeHtmlFrames(array &$frames, int $frameBase): void
 	{
@@ -518,14 +544,57 @@ final class FormSiteScanner
 	{
 		$word = (new MacroTokens($args))->fetchWord();
 
+		return self::namePattern($word === null ? null : explode(':', $word)[0]);
+	}
+
+	private function firstLiteral(string $args): ?string
+	{
+		$word = (new MacroTokens($args))->fetchWord();
+
 		return ComponentNameSyntax::literalName($word === null ? null : explode(':', $word)[0]);
 	}
 
 	// {form}/{formContext}/{formContainer}/n:formContainer read a single fetchWord(), with no
-	// ':'-part vocabulary at all.
+	// ':'-part vocabulary at all. A form is named by a literal only.
 	private function singleWord(string $args): ?string
 	{
 		return ComponentNameSyntax::literalName((new MacroTokens($args))->fetchWord());
+	}
+
+	private function singlePattern(string $args): ?string
+	{
+		return self::namePattern((new MacroTokens($args))->fetchWord());
+	}
+
+	// A macro word as a name pattern: a word starting with '$' is a value (a name or a component object), a
+	// single-quoted word a literal, any other word (in double quotes or bare) a PHP string with interpolation.
+	private static function namePattern(?string $word): ?string
+	{
+		$word = trim((string) $word);
+		if ($word === '' || $word[0] === "'") {
+			return ComponentNameSyntax::literalName($word === '' ? null : $word);
+		}
+
+		if ($word[0] === '$') {
+			return ComponentNameSyntax::DYNAMIC_SEGMENT;
+		}
+
+		$word = ComponentNameSyntax::dequote($word);
+		$pieces = preg_split(self::INTERPOLATION_PATTERN, $word);
+		if ($pieces === false || count($pieces) === 1) {
+			return ComponentNameSyntax::literalName($word);
+		}
+
+		$parts = [];
+		foreach ($pieces as $index => $piece) {
+			if ($index > 0) {
+				$parts[] = [false, ''];
+			}
+
+			$parts[] = [true, $piece];
+		}
+
+		return ComponentNameSyntax::interpolatedPattern($parts);
 	}
 
 }

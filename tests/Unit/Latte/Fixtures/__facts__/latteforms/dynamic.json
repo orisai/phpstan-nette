@@ -19,31 +19,60 @@
             "references": [
                 {
                     "kind": "input",
-                    "name": null,
+                    "name": "*",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            2,
+                            "*"
+                        ]
+                    ]
                 },
                 {
                     "kind": "input",
                     "name": "staticControl",
                     "containerPath": [],
                     "line": 3,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "container",
-                    "name": null,
+                    "name": "*",
                     "containerPath": [],
                     "line": 4,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            4,
+                            "*"
+                        ]
+                    ]
+                },
+                {
+                    "kind": "input",
+                    "name": "hiddenByDynamicContainer",
+                    "containerPath": [
+                        "*"
+                    ],
+                    "line": 5,
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            4,
+                            "*"
+                        ]
+                    ]
                 },
                 {
                     "kind": "input",
                     "name": "afterDynamicContainer",
                     "containerPath": [],
                     "line": 7,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

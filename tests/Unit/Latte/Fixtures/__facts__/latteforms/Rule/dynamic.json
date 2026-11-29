@@ -19,17 +19,24 @@
             "references": [
                 {
                     "kind": "input",
-                    "name": null,
+                    "name": "*",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": [
+                        [
+                            2,
+                            "*"
+                        ]
+                    ]
                 },
                 {
                     "kind": "nameAttr",
                     "name": "nope",
                     "containerPath": [],
                     "line": 3,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

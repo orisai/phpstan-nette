@@ -1,0 +1,63 @@
+{form form}
+	{input title}
+	{foreach $form['rows']->getContainers() as $id => $row}
+		{formContainer rows-{$id}}
+			{do \PHPStan\dumpType($id)}
+			{do \PHPStan\dumpType($formContainer)}
+			{input name}
+			{label name /}
+			{input remove}
+			{input removeX}
+			{label remove /}
+			{input inner}
+			{formContainer name}{/formContainer}
+			{input inner-x}
+			{input inner-y}
+			{foreach $row['items']->getContainers() as $itemId => $item}
+				{formContainer items-{$itemId}}
+					{input qty}
+					{input qtyX}
+				{/formContainer}
+			{/foreach}
+		{/formContainer}
+		{formContainer rowsX-{$id}}{/formContainer}
+		{input "rows-{$id}-name"}
+		{input "rows-{$id}-nameX"}
+		<input n:name="rows-{$id}-name">
+		<input n:name="rows-{$id}-nameX">
+		{label "rows-{$id}-remove" /}
+		{formContainer rows}
+			{formContainer $id}
+				{input name}
+				{input nameY}
+			{/formContainer}
+			{input add}
+			{input addX}
+		{/formContainer}
+		{formContainer $row}
+			{input name}
+			{input nameZ}
+		{/formContainer}
+		{input $row['name']}
+		{input $row['nameW']}
+		{input $row}
+		{formContainer $row['name']}{/formContainer}
+		{input $row['inner']}
+		{label $row['remove'] /}
+		{label $row['name'] /}
+		{formContainer meta-{$id}}
+			{input whatever}
+		{/formContainer}
+	{/foreach}
+	{input rows-add}
+	{foreach ['first', 'second'] as $key}
+		{formContainer rows-{$key}}
+			{input nameQ}
+		{/formContainer}
+	{/foreach}
+	{foreach [1, 2] as $index}
+		{formContainer rows-{$index}}
+			{input nameI}
+		{/formContainer}
+	{/foreach}
+{/form}

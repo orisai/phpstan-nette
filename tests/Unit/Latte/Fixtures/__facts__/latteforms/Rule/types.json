@@ -22,84 +22,96 @@
                     "name": "address",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "inputError",
                     "name": "address",
                     "containerPath": [],
                     "line": 3,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "address",
                     "containerPath": [],
                     "line": 4,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "label",
                     "name": "send",
                     "containerPath": [],
                     "line": 5,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "container",
                     "name": "email",
                     "containerPath": [],
                     "line": 6,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "container",
                     "name": "email",
                     "containerPath": [],
                     "line": 7,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "container",
                     "name": "send",
                     "containerPath": [],
                     "line": 8,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
                     "name": "name",
                     "containerPath": [],
                     "line": 9,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "label",
                     "name": "name",
                     "containerPath": [],
                     "line": 10,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
                     "name": "send",
                     "containerPath": [],
                     "line": 11,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
                     "name": "address-street",
                     "containerPath": [],
                     "line": 12,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "container",
                     "name": "address",
                     "containerPath": [],
                     "line": 13,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "label",
@@ -108,14 +120,16 @@
                         "address"
                     ],
                     "line": 13,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "address",
                     "containerPath": [],
                     "line": 14,
-                    "guarded": true
+                    "guarded": true,
+                    "dynamicNames": []
                 }
             ]
         }

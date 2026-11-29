@@ -61,3 +61,22 @@ services:
 			universe: @latteUniverse
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
+
+	# What the values in a dynamic form macro name are (a row key, an object, a constant), per template line,
+	# read off the compiled template for LatteFormsRule's row resolution.
+	-
+		class: OriPhpstan\Nette\LatteForms\FormMacroNameCollector
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			universe: @latteUniverse
+		tags: [phpstan.collector]
+
+	# A component handed to a form macro as a value: the macro's fit is a question of the value's type.
+	-
+		class: OriPhpstan\Nette\LatteForms\FormMacroValueRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			collector: @latteFormsMacroCollector
+			suitability: @latteFormsMacroSuitability
+			universe: @latteUniverse
+		tags: [phpstan.rules.rule]
