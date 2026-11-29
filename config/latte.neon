@@ -588,6 +588,9 @@ services:
 			questions: @orisai.nette.tracing.openQuestions
 			firstPartyPaths: @orisai.nette.configuration::get(latte.firstPartyPaths)
 			tokenFacts: @orisai.nette.tokenFacts
+			parser: @orisai.nette.tracing.sharedRichParser
+			testCode: @orisai.nette.component.testCode
+			installedVersions: @orisai.nette.installedVersions
 		autowired: false
 
 	-
