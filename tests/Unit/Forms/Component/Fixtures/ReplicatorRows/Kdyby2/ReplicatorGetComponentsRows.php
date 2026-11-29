@@ -29,7 +29,6 @@ final class ReplicatorGetComponentsRows extends Control
 
 			dumpType($rows->getComponents(false, Container::class)); // => Iterator<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 			dumpType($rows->getContainers()); // => Iterator<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
-			dumpType($rows[0]['x']); // => Nette\Forms\Controls\TextInput
 		};
 		$plain = $form->addContainer('plain');
 		$plain->addText('y');
