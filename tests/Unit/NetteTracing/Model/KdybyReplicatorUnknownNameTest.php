@@ -26,7 +26,7 @@ final class KdybyReplicatorUnknownNameTest extends BaseTestCase
 
 		self::assertSame(Container::class, get_class($replicator['nope']));
 		self::assertSame(Container::class, get_class($form['rows-other']));
-		self::assertTrue(isset($replicator['third']));
+		self::assertTrue(isset($replicator['third'])); // @phpstan-ignore staticMethod.alreadyNarrowedType, isset.offset
 		self::assertSame(['0', '1', 'nope', 'other', 'third'], self::rows($replicator));
 		self::assertSame(['addNode'], self::own($replicator));
 		self::assertSame('x', $replicator['nope']['x']->getName());

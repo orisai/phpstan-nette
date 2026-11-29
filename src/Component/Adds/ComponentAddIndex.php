@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use JsonException;
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
+use OriPhpstan\Nette\Tracing\Support\PhpstanConfigSalt;
 use PhpParser\Node;
 use PHPStan\Cache\Cache;
 use PHPStan\File\FileFinder;
@@ -14,14 +15,11 @@ use function array_diff_key;
 use function base64_decode;
 use function base64_encode;
 use function count;
-use function get_loaded_extensions;
-use function implode;
 use function is_array;
 use function is_string;
 use function json_decode;
 use function json_encode;
 use function serialize;
-use function sha1;
 use function sha1_file;
 use function sort;
 use function substr;
@@ -29,7 +27,6 @@ use function unserialize;
 use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
-use const PHP_VERSION;
 
 /**
  * @phpstan-type Entry array{string, list<Declaration>, string}
@@ -65,7 +62,13 @@ final class ComponentAddIndex implements AddFacts
 
 	private Cache $cache;
 
-	private string $identity;
+	private ?string $identity = null;
+
+	private ?PhpVersion $phpVersion;
+
+	private ?string $codeVersion;
+
+	private ?PhpstanConfigSalt $configSalt;
 
 	/** @var array<string, Entry>|null */
 	private ?array $stored = null;
@@ -83,7 +86,8 @@ final class ComponentAddIndex implements AddFacts
 		Cache $cache,
 		?PhpVersion $phpVersion = null,
 		?ReplacedBodies $models = null,
-		?string $codeVersion = null
+		?string $codeVersion = null,
+		?PhpstanConfigSalt $configSalt = null
 	)
 	{
 		$this->paths = $paths;
@@ -91,19 +95,25 @@ final class ComponentAddIndex implements AddFacts
 		$this->parser = $parser;
 		$this->cache = $cache;
 		$this->models = $models;
-		$this->identity = self::FORMAT_VERSION . '|' . ($codeVersion ?? ComponentTracingCodeVersion::get()) . '|'
-			. self::runtime($phpVersion) . ($models === null ? '' : '|' . $models->digest());
+		$this->phpVersion = $phpVersion;
+		$this->codeVersion = $codeVersion;
+		$this->configSalt = $configSalt;
 	}
 
-	// What else than a file's content its facts depend on: the parser's PHP version, and PHP's own functions, whose
-	// reflection says which write by reference.
-	public static function runtime(?PhpVersion $phpVersion): string
+	// What else than a file's content its facts depend on: the parser's PHP version and the configuration's salt, which
+	// holds what of PHP's own functions a reflection reads (which write by reference).
+	public static function runtime(?PhpVersion $phpVersion, ?PhpstanConfigSalt $configSalt): string
 	{
-		$extensions = get_loaded_extensions();
-		sort($extensions);
+		return ($phpVersion === null ? '' : $phpVersion->getVersionId()) . '|'
+			. ($configSalt === null ? '' : $configSalt->get());
+	}
 
-		return ($phpVersion === null ? '' : $phpVersion->getVersionId()) . '|' . PHP_VERSION . '|'
-			. sha1(implode(',', $extensions));
+	private function identity(): string
+	{
+		return $this->identity ??= self::FORMAT_VERSION . '|'
+			. ($this->codeVersion ?? ComponentTracingCodeVersion::get()) . '|'
+			. self::runtime($this->phpVersion, $this->configSalt)
+			. ($this->models === null ? '' : '|' . $this->models->digest());
 	}
 
 	/**
@@ -234,7 +244,7 @@ final class ComponentAddIndex implements AddFacts
 		}
 
 		if ($kept !== $stored) {
-			$this->cache->save(self::CACHE_KEY, $this->identity, $kept);
+			$this->cache->save(self::CACHE_KEY, $this->identity(), $kept);
 		}
 
 		$this->stored = null;
@@ -325,7 +335,7 @@ final class ComponentAddIndex implements AddFacts
 	private function store(array $entries): void
 	{
 		if ($entries !== $this->stored()) {
-			$this->cache->save(self::CACHE_KEY, $this->identity, $entries);
+			$this->cache->save(self::CACHE_KEY, $this->identity(), $entries);
 		}
 	}
 
@@ -367,7 +377,7 @@ final class ComponentAddIndex implements AddFacts
 	private function stored(): array
 	{
 		if ($this->stored === null) {
-			$stored = $this->cache->load(self::CACHE_KEY, $this->identity);
+			$stored = $this->cache->load(self::CACHE_KEY, $this->identity());
 			/** @var array<string, Entry> $entries */
 			$entries = is_array($stored) ? $stored : [];
 			$this->stored = $entries;

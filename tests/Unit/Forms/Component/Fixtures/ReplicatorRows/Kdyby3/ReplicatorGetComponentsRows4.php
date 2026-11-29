@@ -19,8 +19,12 @@ final class ReplicatorGetComponentsRows4 extends Control
 			$c->addText('x');
 		});
 		$rows->addSubmit('add');
-		$form->onAnchor[] = static function () use ($form): void {
+		$form->onAnchor[] = static function () use ($form, $rows): void {
 			foreach ($form['rep']->getComponents() as $row) {
+				dumpType($row); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton|Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
+			}
+
+			foreach ($rows->getComponents() as $row) {
 				dumpType($row); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton|Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
 			}
 		};

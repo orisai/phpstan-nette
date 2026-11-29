@@ -318,7 +318,37 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
 	{
+		if ($expr instanceof Expr\Clone_) {
+			return $this->cloned($expr, $frame, $state);
+		}
+
 		return $this->tree->childValue($expr, $frame, $state, $this) ?? $this->madeValue($expr, $frame, $state);
+	}
+
+	// A clone of a container is another container holding copies of its children, which the trace does not follow: the
+	// core takes the clone for the object cloned, so a value held besides it makes what is added through the clone
+	// possible on the original only, and the clone open.
+
+	/**
+	 * @return array<string, true>
+	 */
+	private function cloned(Expr\Clone_ $expr, Frame $frame, PathState $state): array
+	{
+		$tree = ComponentTreeModel::tree($state);
+		$copies = [];
+		foreach (Values::of($expr->expr, $frame, $state, $this) as $id => $_) {
+			if ($tree->tracks($id) && ValueId::isAllocation($id)) {
+				$copies[ValueId::allocation(
+					ValueId::allocatedClass($id),
+					$frame->getFile(),
+					$expr->getStartFilePos(),
+					false,
+					$frame,
+				)] = true;
+			}
+		}
+
+		return $copies;
 	}
 
 	public function iterated(Expr $expr, Frame $frame, PathState $state): array
