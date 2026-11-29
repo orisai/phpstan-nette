@@ -285,7 +285,7 @@ final class TokenFactsStore
 
 	private function path(): string
 	{
-		$this->codeVersion ??= substr(sha1(SourceTreeDigest::of(['Support' => __DIR__])), 0, 16);
+		$this->codeVersion ??= substr(sha1(SourceTreeDigest::of(['Tracing/Support' => __DIR__])), 0, 16);
 
 		return $this->directory . '/token-facts-' . PHP_VERSION_ID . '-' . self::FORMAT_VERSION . '-' . $this->codeVersion
 			. '.ser';

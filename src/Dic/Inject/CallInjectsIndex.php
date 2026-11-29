@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\Inject;
 
-use OriPhpstan\Nette\Support\SourceTreeDigest;
+use OriPhpstan\Nette\Tracing\Support\SourceTreeDigest;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
