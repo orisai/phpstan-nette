@@ -664,6 +664,27 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['rows', 'add'], 'line'));
 	}
 
+	// A decimal own child name is an int key of the shape's maps, and the hint names it as the string it is.
+	public function testANumericOwnChildIsNamedAsTheSimilarOwnChild(): void
+	{
+		$inner = self::shape(['line' => Certainty::HAPPENS], [], [], new UnknownInfo(), 'App\\Row');
+		// @phpstan-ignore argument.type, argument.type
+		$own = self::shape(['10' => Certainty::HAPPENS], [], [], new UnknownInfo(), null, ['20' => 'App\\Button']);
+		$form = new ResolvedForm(
+			ClosedRenderer::class,
+			'form',
+			self::shape([], [], ['rows' => new ReplicatorShape($inner, $own)], new UnknownInfo()),
+		);
+
+		$row = $form->identify(['rows'], 'x10');
+		self::assertNotNull($row);
+		self::assertSame(ComponentIdentity::KIND_CONTAINER, $row->getKind());
+		self::assertSame('10', $row->getSimilarOwnChild());
+		$button = $form->identify(['rows'], 'x20');
+		self::assertNotNull($button);
+		self::assertSame('20', $button->getSimilarOwnChild());
+	}
+
 	public function testTheRowsOfAnOpenRowFactoryOrAnUnknownRowClassReportNothing(): void
 	{
 		$open = self::shape(
@@ -953,7 +974,8 @@ final class FormPairingTest extends FormShapeTestCase
 	{
 		$slots = [];
 		foreach ($slotPresence as $name => $presence) {
-			$slots[$name] = new ComponentSlot($name, new StringType(), $presence, []);
+			// @phpstan-ignore cast.useless
+			$slots[$name] = new ComponentSlot((string) $name, new StringType(), $presence, []);
 		}
 
 		$childShapes = [];

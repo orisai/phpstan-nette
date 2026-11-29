@@ -279,7 +279,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `Control 'rowsX.*' does not exist on form 'form' (…).`); a dynamic part of a name is a row when PHPStan proves it an
   int or a string with no constant value, as a key of `getContainers()` is; a literal name under a replicator follows
   the replicator row rule (`{input rows-add}` is the replicator's own child, `{formContainer rows-0}` and any other name
-  the closed own children lack a row, and a row named by a typo of an own child says so and names the child); a
+  the closed own children lack a row, and a row named by a typo of an own child says so and names the child, a
+  decimal name too); a
   component handed to a form macro as a value (`{input $row['name']}`, `{formContainer $row}`, `{label
   $row['remove'] /}`) is checked by its type (`containerAsControl`, `controlAsContainer`, `labellessControl`), never
   for its existence, also on a form first-party code outside its builder adds to
