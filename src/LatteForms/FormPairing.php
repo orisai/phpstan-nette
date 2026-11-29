@@ -110,7 +110,7 @@ final class FormPairing
 		$recorder = $this->cache->recorder();
 		$computed = false;
 		[$resolved, $dependencies] = $this->memo->remember(
-			$templateRelPath . "\0" . $formName,
+			"\0pairing\0" . $templateRelPath . "\0" . $formName,
 			function () use ($recorder, $templateRelPath, $formName, &$computed): array {
 				$computed = true;
 

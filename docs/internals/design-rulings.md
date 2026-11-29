@@ -979,6 +979,13 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   cut for itself only, where it re-enters with no question asked in between, and is no member of any cycle; what is
   computed above it with it cut is provisional while it is open and never stored; re-entered through a question it runs
   again, nested, so the question is answered as where it is asked first (`OpenQuestions::guard()`).
+- **A value is stored unless it is provisional** (coordinator's direction of 2026-11-29, against a consumer's warm run
+  recomputing every cycle's readers): a value is the same for every asker in every order, and so stored, when nothing
+  was cut beneath it but its own question; the cuts of a completed cycle are a property of the member answering with
+  them, which answers with the dependencies of every member, so the frame asking a member is not cut by them
+  (`OpenQuestions::lastStorable()`, `absorb()`). Only a value computed while a question it does not own was open, or
+  inside a guard with the guard cut, is never stored. A cycle is completed where its first member is answered, the
+  others computed as where they are asked first (`OpenQuestions::detached()`).
 
 ## Event handlers receive their object, 2026-11-28
 

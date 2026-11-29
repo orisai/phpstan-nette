@@ -2443,7 +2443,17 @@ first-party read files, what the value resolution recorded, the absent classes),
 whichever answer is taken. The value is a function of the key and those dependencies only, never of the process that
 computed it: an answer computed while a question re-entering itself was cut short is stored only where that does
 not depend on who asked first (`persist()`: cut by itself only, or a member of a cycle stored with the whole cycle,
-each entry valid while the files of every member are; a tree question in the cycle keeps it unstored). Within a process the
+each entry valid while the files of every member are; a tree question in the cycle keeps it unstored). The cycle is
+completed as soon as one member is answered with the others cut: the members this process has no answer for are
+computed there as where they are asked first (`OpenQuestions::detached()`: no question open, the cycles known, the open
+frames recording nothing of it), every member then answers with the dependencies of every member, and the frame asking
+the member takes back the cuts of the cycle that leaving it raised (`OpenQuestions::absorb()`): they are a property of
+the member's answer, the same for every asker in every order, so what the frame computes is stored too. Before
+(2026-11-29) a cycle was completed only where a member was answered with no question open, which a member asked by a
+template's render facts never is, and whatever asked a member had its cuts beneath it and was never stored: a
+consumer's warm run recomputed the render facts, scope passes and forms answers of every cycle on every run, in the
+main process during the result cache restore (`WarmRunCostSpawnTest` counts every store's computations,
+`OpenQuestions::computations()`, in the main process of a first, two warm and a cold run). Within a process the
 same holds for the memo (2026-11-28): the answer to a question asked again while it is open (no answer) and an answer
 computed while a question it asked was open, other than itself, depend on who asked first, so they are provisional:
 kept only until the outermost open question is answered, a frame reusing one is
@@ -2455,17 +2465,20 @@ asking it. Every other memo of a value derived from an answer — the traces, a 
 `AnswerMemoPropertiesTest`): a value computed with nothing cut beneath it and not
 provisional is kept for the process, any other only within its generation and where the questions it consulted are cut
 as they were, and taking it asks those questions again, so the asking frame records the cuts as a fresh computation
-would. A scope pass or a Latte facts envelope (`PhpFactsCache`) computed with a question cut beneath it is not stored.
+would. A scope pass, a Latte facts envelope (`PhpFactsCache`), a resolved append or a component-tree answer is stored only
+when it is not provisional and nothing but its own question was cut beneath it (`OpenQuestions::lastStorable()`, the one
+predicate of every store).
 Seen on a consumer as a missing `writeWiderThanRead` on a first run only: a template's `{form}` asked for the form
 first, the form's trace typed the closure on `onSuccess` by a scope pass whose `$form->getValues()` asked for the same
 form again, and the empty answer of that cut was kept for the rest of the process; a cold run read the pass from its
 store and asked nothing again (`FirstRunDeterminismSpawnTest`).
 Every store computing again a value provisional with no question open does so through `OpenQuestions::settling()`: at
 most twice, the second value the answer whatever it is. Only a provisional value is computed again: one computed with a
-question cut beneath it but settled (it reused an answer of a cycle, computed with the other members cut, as every
-asker does) is not stored and, computed with no question open, kept for the process (`PhpFactsCache`,
-`ResolvedAppendStore`); computing it again found the same cut every time, without end (2026-11-29, a consumer's
-pre-analysis build; `AnswerOrderSpawnTest` renders a template typed by the cycle).
+question cut beneath it but settled is not stored and, computed with no question open, kept for the process
+(`PhpFactsCache`, `ResolvedAppendStore`); computing it again found the same cut every time, without end (2026-11-29, a
+consumer's pre-analysis build; `AnswerOrderSpawnTest` renders a template typed by the cycle). A value computed inside a
+guard with the guard cut stays unstored: it is computed only where the guard is open, so its value depends on that, and
+the answer asking it is stored.
 The reader's re-entry guards (`ContainerModel`: an event closure's form parameter, a button's `getForm()`) are guards
 of the same bookkeeping (`OpenQuestions::guard()`, coordinator's decision of 2026-11-29): a guard re-entering itself
 with no question asked in between (the PHPStan walk typing the closure's calls) is cut for itself only and joins no

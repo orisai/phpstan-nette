@@ -150,7 +150,7 @@ final class TracedComponentChildren implements ComponentChildren
 		}
 
 		$this->questions->enter("tree\0" . $key);
-		$cuts = $this->questions->cuts();
+		$this->questions->computing('tree answer');
 		$files = [];
 		$absent = [];
 		try {
@@ -181,7 +181,7 @@ final class TracedComponentChildren implements ComponentChildren
 		}
 
 		$this->answers[$key] = $answer ?? false;
-		if ($answer !== null && $this->store !== null && $cuts === $this->questions->cuts()) {
+		if ($answer !== null && $this->store !== null && $this->questions->lastStorable("tree\0" . $key)) {
 			$this->store->save($key, $answer, $files, $absent);
 		}
 

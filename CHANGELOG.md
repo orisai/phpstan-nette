@@ -469,12 +469,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   for the process only when computed with nothing cut and not provisional, otherwise within one generation where its
   questions are cut as they were, taking it asks them again and a provisional one makes its asker provisional), a
   provisional answer computed with no question open is computed again at once instead of reaching its reader, a scope
-  pass or a facts envelope computed with a question cut beneath it is not stored; the readers' re-entry guards are
+  pass, a facts envelope, a resolved append or a component-tree answer is stored only when it is not provisional and
+  nothing but its own question was cut beneath it (`OpenQuestions::lastStorable()`), the members of a cycle are
+  completed as soon as one is answered (the others computed as where they are asked first, `OpenQuestions::detached()`)
+  and stored together, each answering with the dependencies of every member, and a frame asking a member depends on
+  none of the cycle's cuts (`OpenQuestions::absorb()`), so a warm run computes nothing and a cold run with the stores
+  kept no stored answer (`WarmRunCostSpawnTest`, counted by `OpenQuestions::computations()`;
+  `TracedFormShapes::FORMAT_VERSION` 29); the readers' re-entry guards are
   guards of the same bookkeeping (`OpenQuestions::guard()`), cut for themselves only where they re-enter with no
   question in between, what is computed with one cut provisional while it is open; every array property of the answering namespaces is decided in an allow-list
   (`AnswerMemoPropertiesTest`)
 - Tracing: a computation provisional with no question open is computed once more, never again
-  (`OpenQuestions::settling()`, every store's retry), and render facts or a resolved append computed with a question cut
-  beneath them are not computed again for it: facts reusing an answer of a forms cycle no longer recompute without end
+  (`OpenQuestions::settling()`, every store's retry): facts reusing an answer of a forms cycle no longer recompute
+  without end
 - Tests: a result cache restore PHPStan reports with its duration (past 5 s, on a loaded machine) is read as a restore,
   which made the invalidation scenarios flaky under load

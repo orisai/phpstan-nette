@@ -155,7 +155,17 @@ first, a cold and a warm run on a generated application. Its items and their sta
   an answer computed with cuts inherits them, `OpenQuestions::reuse()`). The memos and stores of the audit since (round of 2026-11-29): a provisional answer reused by a frame makes the frame
   provisional and one computed with no question open is computed again at once (`QuestionMemoTest`); every non-question
   memo deriving from an answer is a `Tracing\Support\QuestionMemo`; the tree memo passes its cuts on; `ContainerModel`
-  keeps no answers and its re-entry guards are `OpenQuestions` guards, cut for themselves only (2026-11-29); a scope pass or facts envelope with a cut beneath it is not stored. Left:
+  keeps no answers and its re-entry guards are `OpenQuestions` guards, cut for themselves only (2026-11-29); a value is
+  stored only when it is not provisional and nothing but its own question was cut beneath it
+  (`OpenQuestions::lastStorable()`), a cycle is completed as soon as a member is answered and its cuts are absorbed by
+  the frame asking a member, so a warm run computes nothing (`WarmRunCostSpawnTest`, 2026-11-29). Left:
+  - a value computed inside a re-entry guard with the guard cut (the scope pass typing an event closure whose
+    `getValues()` re-enters the guard) is never stored: it is asked only while the guard is open, by the answer that is
+    stored; a store keyed by the guard's cut would keep it for a cold run with the forms store gone, not needed so far;
+  - the never-stabilising file of a consumer's warm run (one file re-analysed on every warm run at 5447e0f1) did not
+    reproduce on the fixtures (`WarmRunCostSpawnTest` re-analyses 0 files on two warm runs, forked and spawned workers,
+    before and after the fix); the likeliest value was `LatteRenderFactsValueExtension`'s, computed afresh in the main
+    process on every restore while the facts were never stored, and read from the store since; to be confirmed there;
   - the cycle of `AnswerOrderSpawnTest` is real since 2026-11-29: two controls each holding the other as a child read
     the peer's form through `$this['peer']['form']` (typed by the peer's shape; a property `$this->other['form']` is
     not), so the provisional answer of the form asked first (its peer computed with it cut, `count` known) differs from
@@ -167,7 +177,8 @@ first, a cold and a warm run on a generated application. Its items and their sta
     property of the tracing, forms, component-tree and Latte bridge namespaces listed with its justification, a new one
     fails); not a proof: what each entry says was read once, and `TracedFormShapes::$returned` (a side output of the
     trace memo, written whenever the trace runs, outside `QuestionMemo`) is listed as it is, to be checked;
-  - `ResolvedAppendStore` no longer stores or keeps a resolution with a question cut beneath it;
+  - `ResolvedAppendStore` stores a resolution by `OpenQuestions::lastStorable()` and keeps for the process one computed
+    with no question open;
     `ComponentReadTypeResolver::$fromMixed` (a mark of the PHPStan walk of one file, set and read within it) and the
     parallel build's merge (a worker's results are now its canonical answers only) were read, not tested;
   - `TracedShapeInvalidationTest`'s flake of the lowest profile under load: analysed 2026-11-29 — PHPStan names the time a

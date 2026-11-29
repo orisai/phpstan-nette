@@ -170,4 +170,91 @@ final class OpenQuestionsTest extends BaseTestCase
 		self::assertSame(['a', 'b'], $questions->cycleMembers('a'));
 	}
 
+	public function testAValueIsStorableWithNoCutBeneathItButItsOwnQuestionAndNotProvisional(): void
+	{
+		$questions = new OpenQuestions();
+		$questions->enter('self');
+		self::assertTrue($questions->ask('self'));
+		$questions->leave();
+		self::assertTrue($questions->lastStorable('self'));
+		self::assertFalse($questions->lastStorable());
+
+		$questions->enter('a');
+		$questions->enter('b');
+		self::assertTrue($questions->ask('a'));
+		$questions->leave();
+		self::assertFalse($questions->lastStorable('b'));
+		$questions->leave();
+		self::assertFalse($questions->lastStorable('a'));
+		self::assertNotSame([], $questions->lastTaint());
+	}
+
+	// A member of a completed cycle answers with the cuts of its cycle the same whoever asks first: the frame asking it
+	// takes back what leaving it raised and stays storable, but keeps a cut it met itself.
+	public function testTheCutsOfACompletedCycleAreAbsorbedByTheFrameAskingAMember(): void
+	{
+		$questions = new OpenQuestions();
+		$questions->enter('a');
+		$questions->enter('b');
+		$questions->ask('a');
+		$questions->leave();
+		$questions->leave();
+
+		$questions->enter('facts', false);
+		$questions->enter('b');
+		self::assertTrue($questions->ask('a'));
+		$questions->leave();
+		self::assertSame(['a'], $questions->lastRaised());
+		$questions->absorb($questions->lastRaised());
+		$questions->leave();
+		self::assertSame([], $questions->lastCut());
+		self::assertTrue($questions->lastStorable());
+
+		$questions->enter('facts', false);
+		$questions->enter('b');
+		self::assertTrue($questions->ask('a'));
+		$questions->leave();
+		$questions->enter('b');
+		$questions->ask('a');
+		$questions->leave();
+		self::assertSame([], $questions->lastRaised());
+		$questions->leave();
+		self::assertSame(['a'], $questions->lastCut());
+	}
+
+	public function testADetachedComputationSeesNoOpenQuestionAndLeavesTheOpenFramesAsTheyWere(): void
+	{
+		$questions = new OpenQuestions();
+		$questions->enter('a');
+		$questions->enter('b');
+		$questions->ask('a');
+		$questions->leave();
+		$generation = $questions->generation();
+
+		$cut = $questions->detached(static function () use ($questions): bool {
+			self::assertTrue($questions->isIdle());
+			$questions->enter('b');
+			$cut = $questions->ask('a');
+			$questions->leave();
+
+			return $cut;
+		});
+
+		self::assertTrue($cut);
+		self::assertFalse($questions->isIdle());
+		self::assertGreaterThan($generation, $questions->generation());
+		self::assertTrue($questions->ask('a'));
+		$questions->leave();
+		self::assertTrue($questions->isIdle());
+	}
+
+	public function testTheComputationsAreCountedByKind(): void
+	{
+		$questions = new OpenQuestions();
+		$questions->computing('pass');
+		$questions->computing('facts');
+		$questions->computing('pass');
+		self::assertSame(['pass' => 2, 'facts' => 1], $questions->computations());
+	}
+
 }

@@ -52,7 +52,6 @@ use function assert;
 use function count;
 use function file_get_contents;
 use function get_class;
-use function in_array;
 use function is_array;
 use function is_file;
 use function is_int;
@@ -382,6 +381,7 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		$generation = $this->questions->generation();
 		$this->questions->enter("pass\0" . $memoKey, false);
+		$this->questions->computing('scope pass');
 		try {
 			$computed = $this->compute($file, $ast, $kind, $classLike, $top, $scopeClass, $usingClass, $topStart);
 		} catch (Throwable $e) {
@@ -394,7 +394,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		$cut = $this->questions->lastCut();
 		$taint = $this->questions->lastTaint();
 
-		if ($computed !== null && (!$settled || $cut !== [] || in_array(true, $consulted, true))) {
+		if ($computed !== null && !$this->questions->lastStorable()) {
 			$this->contextual[$memoKey][] = [$generation, $consulted, $computed, $cut, $taint];
 
 			return [$computed, !$settled];

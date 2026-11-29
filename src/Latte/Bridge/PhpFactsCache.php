@@ -16,7 +16,6 @@ use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
 use function assert;
 use function get_class;
-use function in_array;
 use function is_array;
 use function is_bool;
 use function is_dir;
@@ -195,10 +194,11 @@ final class PhpFactsCache
 		}
 
 		$this->questions->enter("facts\0" . $className, false);
+		$this->questions->computing('render facts');
 		try {
 			$facts = $compute();
 		} finally {
-			[$settled, $consulted] = $this->questions->leave();
+			[$settled] = $this->questions->leave();
 			$absentClasses = $this->absentClassLog !== null ? $this->absentClassLog->end() : [];
 			$valueDependencies = $this->valueDependencies !== null ? $this->valueDependencies->end() : [];
 		}
@@ -211,7 +211,7 @@ final class PhpFactsCache
 			return [$facts, true];
 		}
 
-		if ($this->questions->lastCut() !== [] || in_array(true, $consulted, true)) {
+		if (!$this->questions->lastStorable()) {
 			if ($this->questions->isIdle()) {
 				$this->inProcessCache[$className] = $facts;
 			}
