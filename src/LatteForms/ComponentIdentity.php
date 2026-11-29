@@ -27,14 +27,17 @@ final class ComponentIdentity
 	/** @var list<string>|null */
 	private ?array $classes;
 
+	private ?string $similarOwnChild;
+
 	/**
 	 * @param self::KIND_* $kind
 	 * @param list<string>|null $classes
 	 */
-	public function __construct(string $kind, ?array $classes)
+	public function __construct(string $kind, ?array $classes, ?string $similarOwnChild = null)
 	{
 		$this->kind = $kind;
 		$this->classes = $classes;
+		$this->similarOwnChild = $similarOwnChild;
 	}
 
 	/**
@@ -51,6 +54,12 @@ final class ComponentIdentity
 	public function getClasses(): ?array
 	{
 		return $this->classes;
+	}
+
+	// A row named by a literal segment, set when the replicator's own children hold a similar name (a typo of it).
+	public function getSimilarOwnChild(): ?string
+	{
+		return $this->similarOwnChild;
 	}
 
 }

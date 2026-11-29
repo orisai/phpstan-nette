@@ -12,7 +12,7 @@ RowsControl.latte:25 Control 'rows.*.nameX' does not exist on form 'form' (~Rows
 RowsControl.latte:27 Control 'rows.*.nameX' does not exist on form 'form' (~RowsControl).
 RowsControl.latte:28 Control 'rows.*.remove' on form 'form' is a Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSubmitButton, which renders no label (~RowsControl).
 RowsControl.latte:32 Control 'rows.*.nameY' does not exist on form 'form' (~RowsControl).
-RowsControl.latte:35 Component 'rows.addX' on form 'form' is a container, not a control (~RowsControl).
+RowsControl.latte:35 Component 'rows.addX' on form 'form' is a row of the replicator 'rows', not a control; the replicator's own child 'add' has a similar name (~RowsControl).
 RowsControl.latte:42 Form component 'nameW' does not exist.
 RowsControl.latte:43 Component Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer given to a form macro is a container, not a control.
 RowsControl.latte:44 Component Nette\Forms\Controls\TextInput given to a form macro is a control, not a container.

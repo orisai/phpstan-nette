@@ -15,11 +15,15 @@ use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_key_first;
 use function array_keys;
+use function count;
 use function implode;
 use function ksort;
 use function sort;
 use function sprintf;
+use function strrpos;
+use function substr;
 use const SORT_STRING;
 
 // The bridge's diagnostics, reported from the merged collected data rather than from each
@@ -267,13 +271,14 @@ final class LatteFormsRule implements Rule
 
 	/**
 	 * @param list<ResolvedForm> $forms
-	 * @return array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>}|null
+	 * @return array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>, similarOwnChild: string|null}|null
 	 */
 	private function mismatchAcross(array $forms, ControlReference $reference, string $name, bool $rowsProven): ?array
 	{
 		$kind = null;
 		$classes = [];
 		$renderers = [];
+		$similar = [];
 
 		foreach ($forms as $form) {
 			$identity = $form->identify($reference->getContainerPath(), $name, $rowsProven);
@@ -287,6 +292,7 @@ final class LatteFormsRule implements Rule
 			}
 
 			$kind = $verdict;
+			$similar[(string) $identity->getSimilarOwnChild()] = true;
 			foreach ($identity->getClasses() ?? [] as $class) {
 				$classes[$class] = true;
 			}
@@ -298,15 +304,39 @@ final class LatteFormsRule implements Rule
 			return null;
 		}
 
-		return ['kind' => $kind, 'classes' => array_keys($classes), 'renderers' => $renderers];
+		$similarOwnChild = count($similar) === 1 ? array_key_first($similar) : '';
+
+		return [
+			'kind' => $kind,
+			'classes' => array_keys($classes),
+			'renderers' => $renderers,
+			'similarOwnChild' => $similarOwnChild === '' ? null : $similarOwnChild,
+		];
 	}
 
 	/**
-	 * @param array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>} $mismatch
+	 * @param array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>, similarOwnChild: string|null} $mismatch
 	 */
 	private static function mismatchMessage(array $mismatch, string $path, string $formName): string
 	{
 		$renderers = self::renderers($mismatch['renderers']);
+
+		if (
+			$mismatch['kind'] === MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL
+			&& $mismatch['similarOwnChild'] !== null
+		) {
+			$dot = strrpos($path, '.');
+
+			return sprintf(
+				"Component '%s' on form '%s' is a row of the replicator '%s', not a control;"
+					. " the replicator's own child '%s' has a similar name (%s).",
+				$path,
+				$formName,
+				$dot === false ? $path : substr($path, 0, $dot),
+				$mismatch['similarOwnChild'],
+				$renderers,
+			);
+		}
 
 		if ($mismatch['kind'] === MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL) {
 			return sprintf(

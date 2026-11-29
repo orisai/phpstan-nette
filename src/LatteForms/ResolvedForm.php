@@ -12,8 +12,13 @@ use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use function array_intersect;
 use function array_key_exists;
+use function array_keys;
 use function array_pop;
 use function in_array;
+use function levenshtein;
+use function sort;
+use function strlen;
+use function strtolower;
 
 // One (renderer class, form component) pair a template's {form X} scope resolves to, together with
 // the Forms shape that component builds.
@@ -326,7 +331,11 @@ final class ResolvedForm
 			if ($row !== null) {
 				$class = $row->getClassName();
 
-				return new ComponentIdentity(ComponentIdentity::KIND_CONTAINER, $class === null ? null : [$class]);
+				return new ComponentIdentity(
+					ComponentIdentity::KIND_CONTAINER,
+					$class === null ? null : [$class],
+					ComponentNameSyntax::isDynamic($leaf) ? null : self::similarName($replicator->getOwn(), $leaf),
+				);
 			}
 
 			$current = $replicator->getOwn();
@@ -415,6 +424,37 @@ final class ResolvedForm
 		return $shape->getSlots() !== []
 			|| $shape->getContainers() !== []
 			|| $shape->getReplicators() !== [];
+	}
+
+	private static function similarName(FormShape $shape, string $name): ?string
+	{
+		$names = [
+			...array_keys($shape->getSlots()),
+			...array_keys($shape->getContainers()),
+			...array_keys($shape->getReplicators()),
+			...array_keys($shape->getComponentTypes()),
+		];
+		sort($names);
+		$best = null;
+		$bestDistance = null;
+		foreach ($names as $candidate) {
+			$distance = levenshtein(strtolower($candidate), strtolower($name));
+			if (
+				$distance > 2
+				|| $distance >= strlen($candidate)
+				|| (
+					$bestDistance !== null
+					&& $distance >= $bestDistance
+				)
+			) {
+				continue;
+			}
+
+			$best = $candidate;
+			$bestDistance = $distance;
+		}
+
+		return $best;
 	}
 
 	// Every child name the shape knows, across all four channels. getComponentTypes() is
