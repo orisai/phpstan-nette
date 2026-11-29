@@ -482,5 +482,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Tracing: a computation provisional with no question open is computed once more, never again
   (`OpenQuestions::settling()`, every store's retry): facts reusing an answer of a forms cycle no longer recompute
   without end
+- Component: the event-append index, the add index and the typed add facts are kept under the code version of the
+  component area (`ComponentTracingCodeVersion`) besides their format versions, so a code change never reads their
+  entries again (`StoreCodeVersionTest`); the forms and Latte-forms salts cover that file
+  (`SourceTreeDigest` takes a file as a root)
 - Tests: a result cache restore PHPStan reports with its duration (past 5 s, on a loaded machine) is read as a restore,
   which made the invalidation scenarios flaky under load

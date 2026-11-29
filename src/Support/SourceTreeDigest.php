@@ -7,6 +7,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
 use function assert;
+use function is_file;
 use function ksort;
 use function sha1_file;
 use function strlen;
@@ -20,12 +21,18 @@ final class SourceTreeDigest
 	}
 
 	/**
-	 * @param array<string, string> $roots label => absolute directory, which must exist
+	 * @param array<string, string> $roots label => absolute directory or file, which must exist
 	 */
 	public static function of(array $roots): string
 	{
 		$parts = [];
 		foreach ($roots as $label => $root) {
+			if (is_file($root)) {
+				$parts[$label] = (string) sha1_file($root);
+
+				continue;
+			}
+
 			$iterator = new RecursiveIteratorIterator(
 				new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
 			);
