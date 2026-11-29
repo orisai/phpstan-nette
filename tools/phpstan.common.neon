@@ -251,6 +251,9 @@ parameters:
 			identifiers: [phpstanApi.class, phpstanApi.constructor]
 			path: ../tests/Unit/Component/StoreCodeVersionTest.php
 		-
+			identifiers: [phpstanApi.class, phpstanApi.constructor]
+			path: ../tests/Unit/Dic/Inject/CallInjectsIndexCodeVersionTest.php
+		-
 			identifier: phpstanApi.constructor
 			path: ../tests/Unit/Component/Events/ResolvedAppendStoreTest.php
 		-
@@ -292,6 +295,11 @@ parameters:
 				- ../src/Tracing/Includes/IncludeSite.php
 				- ../src/Tracing/Includes/IncludeAnswer.php
 
+		# The forms shape store takes the scope typer's code version from the DI configuration (config/forms.neon).
+		-
+			message: '#ScopeValueTyper::codeVersion$#'
+			identifier: shipmonk.deadMethod
+			path: ../src/Latte/Bridge/Tracing/ScopeValueTyper.php
 		# The salt of the stores takes the models' files from the DI configuration (extension.neon).
 		-
 			message: '#BodyModelRegistry::files$#'

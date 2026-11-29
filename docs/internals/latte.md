@@ -44,8 +44,9 @@ another's compiled output.
 Template facts take the same route. `TemplateEdgeIndex::declarationsFor()` (and its nullable
 `findDeclarations()`, null for an unreadable file) is the single declarations reader: contract
 checks, declared-vars resolution, placement checks, the `{templateType}` collector and the debug dump
-all read through it, and `factsFor()` caches under the content-addressed `latte-facts|<family>` node
-id, so a different family never reads another's cached facts. The argument list an include-family
+all read through it, and `factsFor()` caches under the content-addressed `latte-facts|<family>|<engine>` node
+id (`LatteVersionAdapter::factsSalt()`, the harvested engine's salt: its syntax and tags decide the parse), so a
+different family or engine never reads another's cached facts; `FormMacroCollector`'s sites are keyed the same way. The argument list an include-family
 site carries (`IncludeTarget::getArgsSource()`) is read through `LatteVersionAdapter::parseTagArguments()`
 into version-neutral `TagArgument`s (name, expression source, spread, and a lone variable or
 literal classified), `MacroTokensArguments` on Latte 2 and `TagLexerArguments` on Latte 3;

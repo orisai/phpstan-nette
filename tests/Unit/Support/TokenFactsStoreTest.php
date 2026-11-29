@@ -53,6 +53,17 @@ final class TokenFactsStoreTest extends BaseTestCase
 		self::assertSame($this->unpersisted(), $warm['facts']);
 	}
 
+	public function testAnotherCodeVersionTokenisesAgainAndKeepsOneStore(): void
+	{
+		self::assertSame(3, $this->analysisRun('a')['tokenised']);
+		self::assertSame(0, $this->analysisRun('a')['tokenised']);
+		self::assertSame(3, $this->analysisRun('b')['tokenised']);
+		self::assertSame(0, $this->analysisRun('b')['tokenised']);
+		$stores = glob($this->dir . '/store/token-facts-' . PHP_VERSION_ID . '-*.ser');
+		self::assertNotFalse($stores);
+		self::assertCount(1, $stores);
+	}
+
 	public function testOneFileIsTokenisedOnceForBothQuestions(): void
 	{
 		$store = new TokenFactsStore();
@@ -177,9 +188,9 @@ PHP);
 	/**
 	 * @return array{tokenised: int, facts: array<string, array{string, list<array{string, bool}>}>}
 	 */
-	private function analysisRun(): array
+	private function analysisRun(?string $codeVersion = null): array
 	{
-		$store = new TokenFactsStore($this->dir . '/store');
+		$store = new TokenFactsStore($this->dir . '/store', null, $codeVersion);
 		$facts = $this->facts($store);
 		$store->flush();
 

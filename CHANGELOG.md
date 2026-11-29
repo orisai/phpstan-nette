@@ -485,6 +485,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Component: the event-append index, the add index and the typed add facts are kept under the code version of the
   component area (`ComponentTracingCodeVersion`) besides their format versions, so a code change never reads their
   entries again (`StoreCodeVersionTest`); the forms and Latte-forms salts cover that file
-  (`SourceTreeDigest` takes a file as a root)
+  (`SourceTreeDigest` takes a file as a root); the forms shape store is kept under the identity of the scope typer its
+  answers are typed by (`ScopeValueTyper::codeVersion()` and the PHPStan configuration salt), the
+  `callInjects()` index under the code version of `Dic/Inject` and the parser's PHP version, the token facts under a
+  digest of `Support`, and the template facts and the Latte-forms sites under the harvested engine
+  (`LatteVersionAdapter::factsSalt()`)
 - Tests: a result cache restore PHPStan reports with its duration (past 5 s, on a loaded machine) is read as a restore,
   which made the invalidation scenarios flaky under load

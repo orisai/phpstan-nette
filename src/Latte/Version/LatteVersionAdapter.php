@@ -15,6 +15,9 @@ interface LatteVersionAdapter
 
 	public function extractFacts(string $source, string $relativePath): ExtractedFacts;
 
+	// What the extracted facts depend on beyond the source and the installed line: the harvested engine.
+	public function factsSalt(): string;
+
 	// PCRE matching one generated line's source-position marker, the source line in a named group <line>.
 	public function lineMarkerPattern(): string;
 

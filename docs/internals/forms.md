@@ -2784,7 +2784,7 @@ one is fed by the first: the files the store records for a shape are the files i
 
 ## The shape store
 
-Inferred shapes persist to disk under `%tmpDir%/form-shape-cache/v<code-version>[-<catalogs>]/`, content-validated
+Inferred shapes persist to disk under `%tmpDir%/form-shape-cache/v<code-version>[-<catalogs>]-s<typer>/`, content-validated
 rather than cleared between runs — a `.ser` entry is only ever served when every input that shaped it is unchanged.
 
 The `v<code-version>` directory rotates (isolating entries from a prior run without deleting them) whenever any of the
@@ -2806,6 +2806,15 @@ The `-<catalogs>` suffix is `CatalogIdentity`: a sha1 over the sorted `orisai.ne
 with `sha1_file()` of its declaring file. It is empty without user catalogs. It is resolved on first use, not at
 container build, because the reflection provider knows analysed classes only once analysis runs. The same identity is
 recorded by the catalog reader as a file every shape it fed read, so editing a catalog re-analyses the readers.
+
+The `-s<typer>` suffix is the identity of the PHPStan scope typer the trace types values with: its code
+(`ScopeValueTyper::codeVersion()`, its format and `LatteCodeVersion`) and the configuration it types under
+(`PhpstanConfigSalt`). A `setRequired(<expr>)` message, a switch flag and a default value are typed by PHPStan's scope, so
+an edit of the typer's code or a change of the PHPStan configuration (a parameter, an extension's file, a stub, the
+installed packages) rotates the store as it invalidates the result cache. The DI configuration hands both in, as Forms
+names no Latte class and the layering keeps Forms off the tracing contracts; moving the typer out of `Latte` would not
+help, since its code version is the Latte tree it loads. The salt is computed on first use like the catalogs, so a run
+answered from the result cache computes none.
 
 Every process prunes directories of other versions once; the processes of one run share its directory. The main process
 may never open the store in a run answered from the result cache, so pruning cannot be left to it alone.

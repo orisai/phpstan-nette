@@ -64,7 +64,8 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
   the candidates the stored facts already narrow to (`SubclassUniverse` reflecting every first-party class cost a warm
   run 0.5 s and 170 MB on 3,000 classes). A `getValue()` that needs a file's tokens reads them from
   `Support\TokenFactsStore` (`%tmpDir%/orisai-nette/token-facts`, per path under the content hash they were read from,
-  one file per PHP version, written atomically by any process that tokenised something, merged over what is on disk),
+  one file per PHP version and digest of `src/Support/`, written atomically by any process that tokenised something,
+  merged over what is on disk, the files of another digest of the same PHP version deleted),
   never tokenises an unchanged file again; `Support\FileHashes` is the per-process hash memo they share.
 - The pre-analysis build forks inside `ResultCacheManager::restore()` (the meta extension), before PHPStan starts its
   own workers; no event loop or server socket exists yet. A forked child ends with SIGKILL to itself after writing its

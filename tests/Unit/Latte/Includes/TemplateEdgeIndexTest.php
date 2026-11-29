@@ -5,10 +5,12 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Includes;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
+use OriPhpstan\Nette\Latte\Customs\EngineSource;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_keys;
 use function dirname;
@@ -90,6 +92,37 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 			$warm->incomingEdges($this->rel('partial.latte')),
 			$reloaded->incomingEdges($this->rel('partial.latte')),
 		);
+	}
+
+	// The facts are read by the harvested engine: one with another syntax reads the same source again, never the facts the
+	// default syntax stored.
+	public function testAnotherHarvestedEngineReadsTheFactsAgain(): void
+	{
+		$cacheDir = $this->isolatedDir('latte-edgeidx-salt');
+		$root = dirname(__DIR__, 4);
+		$universe = new LatteUniverse([$this->treeDir()], dirname(__DIR__, 3));
+		$loader = InstalledVersionsGuard::latteMajor() === 2
+			? $root . '/tests/Integration/Latte/Latte2/Fixtures/engine-loader-text-double.php'
+			: $root . '/tests/Unit/Latte/Customs/Latte3/Fixtures/engine-loader-text-double.php';
+		$double = TestAdapter::accessor(TestAdapter::harvester(new EngineSource(null, $loader), $universe));
+		$file = $this->treeDir() . '/root.latte';
+
+		try {
+			$plain = $this->indexForTree(new LatteAnalysisCache($cacheDir, 'testv1'))->factsFor($file);
+			self::assertNotSame([], $plain->getIncludeSites());
+			self::assertSame(
+				[],
+				(new TemplateEdgeIndex($universe, $double, new LatteAnalysisCache($cacheDir, 'testv1')))
+					->factsFor($file)
+					->getIncludeSites(),
+			);
+			self::assertEquals(
+				$plain,
+				$this->indexForTree(new LatteAnalysisCache($cacheDir, 'testv1'))->factsFor($file),
+			);
+		} finally {
+			FileSystem::delete($cacheDir);
+		}
 	}
 
 	public function testReachableBlockNamesThroughLayoutChain(): void

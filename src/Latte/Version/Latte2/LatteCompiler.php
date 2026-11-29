@@ -96,6 +96,11 @@ final class LatteCompiler
 		return $this->caseMismatchScanner;
 	}
 
+	public function harvestSalt(): string
+	{
+		return ($this->harvester !== null ? $this->harvester->harvest() : HarvestedCustoms::empty())->getSaltHash();
+	}
+
 	public function compile(string $latteSource, string $className, string $cacheIdentity = ''): CompileResult
 	{
 		if ($this->cache === null) {
@@ -105,8 +110,7 @@ final class LatteCompiler
 		// Folds the harvest salt in: a cached CompileResult bakes in harvest-dependent shapes (native
 		// macros vs passthrough, unknownMacro, caseMismatch), so a harvest change must miss here the
 		// same way it re-analyses every template through PHPStan's result cache (LatteTemplateValueExtension).
-		$harvestSalt = ($this->harvester !== null ? $this->harvester->harvest() : HarvestedCustoms::empty())
-			->getSaltHash();
+		$harvestSalt = $this->harvestSalt();
 		// The discovery-store record salt follows the same two-cache discipline: store consumers bake
 		// record-derived shapes into cached analysis artifacts, so a record change must miss here
 		// rather than serve a pre-change result. Per-template, keyed by $className: this cache

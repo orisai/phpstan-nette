@@ -159,12 +159,6 @@ first, a cold and a warm run on a generated application. Its items and their sta
   stored only when it is not provisional and nothing but its own question was cut beneath it
   (`OpenQuestions::lastStorable()`), a cycle is completed as soon as a member is answered and its cuts are absorbed by
   the frame asking a member, so a warm run computes nothing (`WarmRunCostSpawnTest`, 2026-11-29). Left:
-  - the shape store's version directory (`FormShapeCache`, `FormsCodeVersion`) does not cover the scope passes typing
-    the trace's values (`ExpressionTypes`, `Latte\Bridge\Tracing\ScopeValueTyper`, wired by the DI configuration)
-    nor the PHPStan configuration salt those passes are stored under: a change of the typer's code or of the PHPStan
-    configuration can serve a forms answer typed by the previous one (the result cache is salted by both); the
-    question to the owner is whether the forms store takes the typer's identity through the DI configuration (the
-    layering forbids `Forms` to name `Latte`) or the whole `Latte` tree in its salt;
   - the never-stabilising file of a consumer's warm run (one file re-analysed on every warm run at 5447e0f1) did not
     reproduce on the fixtures (`WarmRunCostSpawnTest` re-analyses 0 files on two warm runs, forked and spawned workers,
     before and after the fix); the likeliest value was `LatteRenderFactsValueExtension`'s, computed afresh in the main

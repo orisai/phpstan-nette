@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\LatteForms;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Latte\Customs\EngineSource;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -12,6 +13,7 @@ use OriPhpstan\Nette\LatteForms\LatteFormsCodeVersion;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
+use function array_map;
 use function basename;
 use function dirname;
 use function getmypid;
@@ -318,7 +320,7 @@ final class FormMacroCollectorTest extends BaseTestCase
 			$cache->readContentAddressed(
 				sha1(FileSystem::read($root . '/' . $relPath)),
 				'latteforms-macros-v2|' . TestAdapter::accessor()->get()->family()->id() . '|'
-				. LatteFormsCodeVersion::get(),
+				. LatteFormsCodeVersion::get() . '|' . TestAdapter::accessor()->get()->factsSalt(),
 			),
 		);
 		self::assertNull(
@@ -336,6 +338,34 @@ final class FormMacroCollectorTest extends BaseTestCase
 		self::assertSame(
 			[[ControlReference::KIND_NAME_ATTR, 'upperControl', '', 2]],
 			$this->tuples($reloaded[0]),
+		);
+
+		$cache->clear();
+	}
+
+	// The sites are read by the harvested engine: one with another syntax reads the same source again, never the sites
+	// the default syntax stored.
+	public function testAnotherHarvestedEngineReadsTheSitesAgain(): void
+	{
+		$root = $this->projectRoot();
+		$relPath = self::FIXTURE_DIR . '/macro-form.latte';
+		$directory = sys_get_temp_dir() . '/latteforms-collector-test-' . getmypid() . '-' . uniqid('', true);
+		$cache = new LatteAnalysisCache($directory, 'testv1');
+		$universe = new LatteUniverse([$root . '/' . self::FIXTURE_DIR], $root);
+		$loader = InstalledVersionsGuard::latteMajor() === 2
+			? $root . '/tests/Integration/Latte/Latte2/Fixtures/engine-loader-text-double.php'
+			: $root . '/tests/Unit/Latte/Customs/Latte3/Fixtures/engine-loader-text-double.php';
+		$double = TestAdapter::accessor(TestAdapter::harvester(new EngineSource(null, $loader), $universe));
+
+		$plain = (new FormMacroCollector($universe, TestAdapter::accessor(), $cache))->sitesFor($relPath);
+		self::assertSame(
+			['registrationForm'],
+			array_map(static fn (FormSite $site): ?string => $site->getFormName(), $plain),
+		);
+		self::assertSame([], (new FormMacroCollector($universe, $double, $cache))->sitesFor($relPath));
+		self::assertEquals(
+			$plain,
+			(new FormMacroCollector($universe, TestAdapter::accessor(), $cache))->sitesFor($relPath),
 		);
 
 		$cache->clear();

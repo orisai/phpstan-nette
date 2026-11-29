@@ -9,6 +9,7 @@ use function count;
 use function defined;
 use function file_get_contents;
 use function file_put_contents;
+use function glob;
 use function implode;
 use function is_array;
 use function is_bool;
@@ -63,10 +64,13 @@ final class TokenFactsStore
 
 	private int $tokenisedFiles = 0;
 
-	public function __construct(?string $directory = null, ?FileHashes $fileHashes = null)
+	private ?string $codeVersion;
+
+	public function __construct(?string $directory = null, ?FileHashes $fileHashes = null, ?string $codeVersion = null)
 	{
 		$this->directory = $directory;
 		$this->fileHashes = $fileHashes ?? new FileHashes();
+		$this->codeVersion = $codeVersion;
 	}
 
 	public function digestOf(string $file): string
@@ -121,6 +125,15 @@ final class TokenFactsStore
 		$temporary = $path . '.' . bin2hex(random_bytes(8)) . '.tmp';
 		if (@file_put_contents($temporary, serialize($entries)) === false || !@rename($temporary, $path)) {
 			@unlink($temporary);
+
+			return;
+		}
+
+		$stores = glob($this->directory . '/token-facts-' . PHP_VERSION_ID . '-*.ser');
+		foreach ($stores === false ? [] : $stores as $other) {
+			if ($other !== $path) {
+				@unlink($other);
+			}
 		}
 	}
 
@@ -272,7 +285,10 @@ final class TokenFactsStore
 
 	private function path(): string
 	{
-		return $this->directory . '/token-facts-' . self::FORMAT_VERSION . '-' . PHP_VERSION_ID . '.ser';
+		$this->codeVersion ??= substr(sha1(SourceTreeDigest::of(['Support' => __DIR__])), 0, 16);
+
+		return $this->directory . '/token-facts-' . PHP_VERSION_ID . '-' . self::FORMAT_VERSION . '-' . $this->codeVersion
+			. '.ser';
 	}
 
 	public function __destruct()

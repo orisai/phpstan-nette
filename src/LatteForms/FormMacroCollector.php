@@ -97,7 +97,8 @@ final class FormMacroCollector
 		 */
 		$entry = $this->cache->rememberContentAddressed(
 			sha1($source),
-			self::CACHE_NODE_ID . '|' . $this->adapterAccessor->get()->family()->id() . '|' . LatteFormsCodeVersion::get(),
+			self::CACHE_NODE_ID . '|' . $this->adapterAccessor->get()->family()->id() . '|' . LatteFormsCodeVersion::get()
+				. '|' . $this->adapterAccessor->get()->factsSalt(),
 			fn (): array => ['sites' => $this->scanToArrays($source, $templateRelPath)],
 		);
 
