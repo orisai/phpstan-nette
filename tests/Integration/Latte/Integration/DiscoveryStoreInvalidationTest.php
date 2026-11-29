@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\AnalysedFileLog;
+use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
@@ -128,16 +129,16 @@ final class DiscoveryStoreInvalidationTest extends BaseTestCase
 			// generational hop this feature removed.
 			$run2 = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir);
 			self::assertSame($run1['output'], $run2['output']);
-			self::assertStringContainsString(
-				'Result cache restored. 0 files will be reanalysed.',
+			self::assertMatchesRegularExpression(
+				AnalysisRun::restoredPattern(0),
 				$run2['diagnostics'],
 				'run 2 must reanalyse nothing: ' . $run2['diagnostics'],
 			);
 
 			$run3 = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir);
 			self::assertSame($run1['output'], $run3['output']);
-			self::assertStringContainsString(
-				'Result cache restored. 0 files will be reanalysed.',
+			self::assertMatchesRegularExpression(
+				AnalysisRun::restoredPattern(0),
 				$run3['diagnostics'],
 				'run 3 must be the settled fixpoint: ' . $run3['diagnostics'],
 			);
@@ -184,8 +185,8 @@ final class DiscoveryStoreInvalidationTest extends BaseTestCase
 
 			$run6 = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir);
 			self::assertSame($run1['output'], $run6['output']);
-			self::assertStringContainsString(
-				'Result cache restored. 0 files will be reanalysed.',
+			self::assertMatchesRegularExpression(
+				AnalysisRun::restoredPattern(0),
 				$run6['diagnostics'],
 				'run 6 must be the settled fixpoint again: ' . $run6['diagnostics'],
 			);

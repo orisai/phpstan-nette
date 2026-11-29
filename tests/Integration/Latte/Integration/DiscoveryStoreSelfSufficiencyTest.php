@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Cache\LatteResultCacheMeta;
 use Symfony\Component\Process\Process;
+use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
@@ -40,8 +41,6 @@ final class DiscoveryStoreSelfSufficiencyTest extends BaseTestCase
 {
 
 	private const REAL_CONFIG_PATH = __DIR__ . '/Fixtures/integration.neon';
-
-	private const RESTORED = 'Result cache restored. 0 files will be reanalysed.';
 
 	public function testAnEmptyStoreProducesTheSameFindingsAsAWarmOne(): void
 	{
@@ -115,8 +114,8 @@ final class DiscoveryStoreSelfSufficiencyTest extends BaseTestCase
 			for ($run = 3; $run <= 4; $run++) {
 				$settled = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir);
 				self::assertSame($first, $this->metaHash($tmpDir), "run $run must return the identical hash");
-				self::assertStringContainsString(
-					self::RESTORED,
+				self::assertMatchesRegularExpression(
+					AnalysisRun::restoredPattern(0),
 					$settled['diagnostics'],
 					"an unchanged tree must restore the whole result cache on run $run: " . $settled['diagnostics'],
 				);

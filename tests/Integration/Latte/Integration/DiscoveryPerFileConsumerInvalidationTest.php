@@ -7,14 +7,15 @@ use Nette\Utils\Json;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use Symfony\Component\Process\Process;
+use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function implode;
+use function preg_match;
 use function sort;
 use function str_replace;
-use function strpos;
 use function uniqid;
 use const PHP_BINARY;
 
@@ -39,8 +40,6 @@ final class DiscoveryPerFileConsumerInvalidationTest extends BaseTestCase
 {
 
 	private const REAL_CONFIG_PATH = __DIR__ . '/Fixtures/integration.neon';
-
-	private const SETTLED = 'Result cache restored. 0 files will be reanalysed.';
 
 	public function testSecondRendererReachesTheMismatchConsumerWithTheStoreInsideTheAnalysedPaths(): void
 	{
@@ -163,7 +162,7 @@ PHP);
 		for ($i = 0; $i < 6; $i++) {
 			$run = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir);
 			$errors = $run['errors'];
-			if (strpos($run['diagnostics'], self::SETTLED) !== false) {
+			if (preg_match(AnalysisRun::restoredPattern(0), $run['diagnostics']) === 1) {
 				return $errors;
 			}
 		}

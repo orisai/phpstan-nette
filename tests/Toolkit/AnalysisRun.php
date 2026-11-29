@@ -12,7 +12,8 @@ use function preg_match;
 final class AnalysisRun
 {
 
-	private const RESTORED_PATTERN = '~Result cache restored[^.]*\. (\d+) files? will be reanalysed\.~';
+	// PHPStan names the time a restore took only past 5 s (ResultCacheManager), with a decimal point.
+	private const RESTORED_PATTERN = '~Result cache restored(?: in [\d.]+ seconds)?\. (\d+) files? will be reanalysed\.~';
 
 	/** @var list<string> */
 	private array $errors;
@@ -65,6 +66,12 @@ final class AnalysisRun
 		}
 
 		return (int) $matches[1];
+	}
+
+	// The diagnostic line of a restore re-queueing that many files, as a pattern.
+	public static function restoredPattern(int $files): string
+	{
+		return '~Result cache restored(?: in [\d.]+ seconds)?\. ' . $files . ' files? will be reanalysed\.~';
 	}
 
 	public function isCacheRestored(): bool
