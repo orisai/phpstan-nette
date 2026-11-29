@@ -2,24 +2,52 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing;
 
+use Nette\Application\UI\Control;
+use Nette\Bridges\ApplicationLatte\Template;
+use OriPhpstan\Nette\Latte\Rule\LatteTemplateGraphRule;
+use OriPhpstan\Nette\LatteForms\LatteFormsRule;
+use OriPhpstan\Trace\Support\RerunValueExtension;
+use PHPStan\Analyser\ResultCache\ClassResultCacheValueExtension;
+use ReflectionClass;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
 use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use function array_diff;
 use function array_fill_keys;
 use function array_keys;
+use function array_merge;
+use function array_shift;
+use function array_unique;
+use function array_values;
+use function class_exists;
+use function count;
 use function dirname;
 use function explode;
+use function file_get_contents;
+use function interface_exists;
+use function is_array;
+use function ksort;
 use function preg_match;
 use function print_r;
 use function str_replace;
+use function strlen;
+use function substr;
+use function unserialize;
+use const PREG_OFFSET_CAPTURE;
 
 // A warm run computes nothing and a cold run with the stores kept computes no stored answer (design rulings, "Caching"),
 // also for a project whose answers are computed with questions cut: two controls reading each other's form (a cycle),
 // rendering templates typed by it, with a handler handing the form to a helper; a builder whose onSuccess closure reads
 // the form's values (the re-entry guard of the closure's form) and fires an event of the control another closure is
-// appended to; a template rendering that form. Each run is counted in its main process: on a warm run every value comes
-// from a store, and two warm runs in a row re-analyse no file.
+// appended to; a template rendering that form; a form built with a replicator, mutated by another class's method, whose
+// template reaches its rows by dynamic names and its controls by values, typed by a template class and rendered
+// standalone too. Each run is counted in its main process: on a warm run every value comes from a store - no template
+// is compiled or scanned for its form macros, no first-party add is judged - and two warm runs in a row re-analyse no
+// file. The rules PHPStan runs on every run (RerunValueExtension) reflect only the classes they pair: the form classes
+// for LatteFormsRule, the renderers and their template class for LatteTemplateGraphRule, with their ancestors; PHPStan
+// parses the file of each of them for the values it keeps of the rule, and nothing else.
 final class WarmRunCostSpawnTest extends BaseTestCase
 {
 
@@ -27,7 +55,16 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 
 	// What every run computes from the stored answers: the form a `{form}` of each template pairs (LatteFormsRule, a
 	// CollectedDataNode rule, runs on every run).
-	private const EVERY_RUN = ['memo pairing' => 2];
+	private const EVERY_RUN = ['memo pairing' => 3];
+
+	private const RENDERERS = [
+		'AssignControl',
+		'FirstControl',
+		'PickControl',
+		'RowsControl',
+		'SecondControl',
+		'RowsTemplate',
+	];
 
 	/**
 	 * @dataProvider provideWorkers
@@ -46,6 +83,8 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 					'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
 					'fileExtensions' => ['php', 'latte'],
 					'checkUninitializedProperties' => true,
+					'orisai.trace.packageType' => 'project',
+					'featureToggles.reuseCollectedDataRuleErrors' => true,
 				],
 			)->getConfigPath(),
 		);
@@ -67,6 +106,12 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/assign.latte', "{form form}\n\t<input n:name=\"project\">\n{/form}\n");
 			$scenario->write('a/HostPresenter.php', self::host());
 			$scenario->write('a/templates/Host/default.latte', "{control assign}\n");
+			$scenario->write('a/RowsControl.php', self::rows());
+			$scenario->write('a/RowsTemplate.php', self::rowsTemplate());
+			$scenario->write('a/rows.latte', self::rowsLatte());
+			$scenario->write('a/RowsPresenter.php', self::rowsPresenter());
+			$scenario->write('a/templates/Rows/default.latte', "{control rows}\n");
+			$scenario->write('a/RowsRunner.php', self::rowsRunner());
 
 			$runs = [
 				'first' => $scenario->pristine(),
@@ -76,18 +121,50 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			];
 			$report = [];
 			$findings = [];
+			$parsed = [];
+			$tracked = [];
 			foreach ($runs as $label => $run) {
 				[$report[$label], $findings[$label]] = self::counts($run);
 				$report[$label]['re-analysed'] = $run->getReanalysedFiles();
+				$parsed[$label] = $report[$label]['php parse'] ?? 0;
+				unset($report[$label]['php parse']);
+				$tracked[$label] = self::trackedClasses($scenario);
 			}
 
-			$dump = print_r($report, true);
+			$dump = print_r($report, true) . print_r($parsed, true) . print_r($tracked, true);
 			self::assertGreaterThan(0, $report['first']['forms answer'] ?? 0, $dump);
 			self::assertSame(1, $report['first']['template properties'] ?? 0, $dump);
+			self::assertSame(3, $report['first']['macro sites'] ?? 0, $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['warm'], $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['again'], $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => null], $report['cold'], $dump);
 			self::assertSame(array_fill_keys(array_keys($runs), $findings['first']), $findings);
+
+			self::assertSame(
+				[LatteFormsRule::class, LatteTemplateGraphRule::class],
+				array_keys($tracked['warm']),
+				$dump,
+			);
+			self::assertSame(
+				[],
+				array_values(
+					array_diff($tracked['warm'][LatteFormsRule::class], self::hierarchy(ApplicationForm::class)),
+				),
+				$dump,
+			);
+			self::assertSame(
+				[],
+				array_values(array_diff(
+					$tracked['warm'][LatteTemplateGraphRule::class],
+					self::RENDERERS,
+					self::hierarchy(Control::class),
+					self::hierarchy(Template::class),
+				)),
+				$dump,
+			);
+			$classes = count(array_unique(array_merge(...array_values($tracked['warm']))));
+			self::assertLessThanOrEqual($classes, $parsed['warm'], $dump);
+			self::assertLessThanOrEqual($classes, $parsed['again'], $dump);
 		} finally {
 			$scenario->cleanup();
 		}
@@ -122,6 +199,68 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 		}
 
 		return [$counts, $findings];
+	}
+
+	/**
+	 * @return array<string, list<string>>
+	 */
+	private static function trackedClasses(InvalidationScenario $scenario): array
+	{
+		$cache = (string) file_get_contents($scenario->getTmpDir() . '/resultCache.php');
+		if (preg_match('~collectedDataRuleResults (\\d+)\n~', $cache, $match, PREG_OFFSET_CAPTURE) !== 1) {
+			return [];
+		}
+
+		$results = unserialize(
+			substr($cache, $match[0][1] + strlen($match[0][0]), (int) $match[1][0]),
+			['allowed_classes' => false],
+		);
+		$tracked = [];
+		foreach (is_array($results) ? $results : [] as $result) {
+			$classes = [];
+			$rules = [];
+			foreach (((array) $result)['valueDependencies'] ?? [] as [$extension, $key]) {
+				if (
+					// @phpstan-ignore phpstanApi.classConstant
+					$extension === ClassResultCacheValueExtension::class
+					&& !((interface_exists($key, false) || class_exists($key, false))
+						&& (new ReflectionClass($key))->isInternal())
+				) {
+					$classes[] = $key;
+				} elseif ($extension === RerunValueExtension::class) {
+					$rules[] = $key;
+				}
+			}
+
+			foreach ($rules as $rule) {
+				$tracked[$rule] = $classes;
+			}
+		}
+
+		ksort($tracked);
+
+		return $tracked;
+	}
+
+	/**
+	 * @param class-string $class
+	 * @return list<string>
+	 */
+	private static function hierarchy(string $class): array
+	{
+		$reflection = new ReflectionClass($class);
+		$classes = [$class, ...$reflection->getInterfaceNames()];
+		for ($parent = $reflection; $parent !== false; $parent = $parent->getParentClass()) {
+			$classes[] = $parent->getName();
+			$traits = $parent->getTraits();
+			while ($traits !== []) {
+				$trait = array_shift($traits);
+				$classes[] = $trait->getName();
+				$traits = [...$traits, ...array_values($trait->getTraits())];
+			}
+		}
+
+		return $classes;
 	}
 
 	private static function peer(string $own, string $other): string
@@ -286,6 +425,130 @@ final class HostPresenter extends Presenter
 	private function remember(Form $form): void
 	{
 		$this->picked = (string) $form->getValues()->project;
+	}
+
+}
+
+PHP;
+	}
+
+	private static function rows(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
+
+/**
+ * @property-read RowsTemplate $template
+ */
+final class RowsControl extends Control
+{
+
+	protected function createComponentForm(): ApplicationForm
+	{
+		$form = new ApplicationForm();
+		$form->addText('title');
+		$form->addDynamic('rows', static function (FormContainer $row): void {
+			$row->addText('name');
+			$row->addSubmit('remove');
+		})->addSubmit('add');
+		$form->addSubmit('send');
+
+		return $form;
+	}
+
+	public function render(): void
+	{
+		$this->template->heading = 'Rows';
+		$this->template->render(__DIR__ . '/rows.latte');
+	}
+
+}
+
+PHP;
+	}
+
+	private static function rowsTemplate(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Bridges\ApplicationLatte\Template;
+
+final class RowsTemplate extends Template
+{
+
+	public string $heading;
+
+}
+
+PHP;
+	}
+
+	private static function rowsLatte(): string
+	{
+		return <<<'LATTE'
+<h1>{$heading}</h1>
+{form form}
+	{input title}
+	{input $form['title']}
+	{label $form['title'] /}
+	{foreach $form['rows']->getContainers() as $id => $row}
+		{formContainer rows-{$id}}
+			{input name}
+			{label name /}
+			{input remove}
+		{/formContainer}
+		{input $row['name']}
+		{label $row['name'] /}
+	{/foreach}
+	{input rows-add}
+	{input send}
+{/form}
+
+LATTE;
+	}
+
+	private static function rowsPresenter(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Presenter;
+
+final class RowsPresenter extends Presenter
+{
+
+	protected function createComponentRows(): RowsControl
+	{
+		return new RowsControl();
+	}
+
+	public function extendRows(RowsControl $control): void
+	{
+		$control['form']->addHidden('late');
+	}
+
+}
+
+PHP;
+	}
+
+	private static function rowsRunner(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class RowsRunner
+{
+
+	public function run(): void
+	{
+		$control = new RowsControl();
+		$control->render();
 	}
 
 }

@@ -28,6 +28,7 @@ use OriPhpstan\Nette\Latte\Postprocess\RichAttributeDecorator;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
@@ -81,6 +82,8 @@ final class LatteRoutingParser implements Parser
 	private ?BootstrapFilesLoader $bootstrapFilesLoader;
 
 	private ?HarvestProblemReporter $harvestProblemReporter;
+
+	private ?OpenQuestions $questions;
 
 	/** @var array<string, array<Stmt>> */
 	private array $parsedFiles = [];
@@ -136,9 +139,11 @@ final class LatteRoutingParser implements Parser
 		?ProviderAvailabilityChecker $providerAvailabilityChecker = null,
 		?BootstrapFilesLoader $bootstrapFilesLoader = null,
 		?HarvestProblemReporter $harvestProblemReporter = null,
-		?TagAvailabilityChecker $tagAvailabilityChecker = null
+		?TagAvailabilityChecker $tagAvailabilityChecker = null,
+		?OpenQuestions $questions = null
 	)
 	{
+		$this->questions = $questions;
 		$this->tagAvailabilityChecker = $tagAvailabilityChecker;
 		$this->delegate = $delegate;
 		$this->adapterAccessor = $adapterAccessor;
@@ -190,6 +195,10 @@ final class LatteRoutingParser implements Parser
 			}
 		}
 
+		if ($this->questions !== null) {
+			$this->questions->computing('php parse');
+		}
+
 		return $this->delegate->parseFile($file);
 	}
 
@@ -217,6 +226,10 @@ final class LatteRoutingParser implements Parser
 			// analysis; PHPStan itself already tolerates files disappearing between listing and
 			// parsing. Degrade to an empty AST, same as the disabled/non-latte-extension case.
 			return [];
+		}
+
+		if ($this->questions !== null) {
+			$this->questions->computing('template parse');
 		}
 
 		$relativePath = ProjectRelativePath::relativize($this->projectRoot, $file);

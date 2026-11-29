@@ -270,6 +270,7 @@ services:
 			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 			harvestProblemReporter: @latteHarvestProblemReporter
 			tagAvailabilityChecker: @latteTagAvailabilityChecker
+			questions: @orisai.trace.openQuestions
 		autowired: false
 
 	# Tags on the tracing of render-time registrations: per way, what its engine installs (latteRenderTimeCustoms).

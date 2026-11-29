@@ -228,10 +228,12 @@ final class ResolvedForm
 	}
 
 	// Whether a name the form itself lacks (no container path) is unresolved only because code outside the form's
-	// builder may mutate it: the adds of first-party code to the renderer's form decide.
+	// builder may mutate it: the adds of first-party code to the renderer's form decide. A value names no such name, so
+	// nothing outside is judged for it.
 	public function unresolvedOnlyOutside(string $name): bool
 	{
-		return ComponentPath::split($name) === [$name]
+		return !ComponentNameSyntax::isDynamic($name)
+			&& ComponentPath::split($name) === [$name]
 			&& !self::has($this->shape, $name)
 			&& $this->openOnlyOutside($this->shape);
 	}
