@@ -19,4 +19,4 @@ parameters:
 		- Support/*
 
 includes:
-	- ../../../../../extension.neon
+	- ../../../../../tests/extension.neon

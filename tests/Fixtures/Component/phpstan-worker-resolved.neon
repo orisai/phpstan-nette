@@ -14,4 +14,4 @@ parameters:
 		- ../../Doubles/Component/WorkerResolved
 
 includes:
-	- ../../../extension.neon
+	- ../../../tests/extension.neon

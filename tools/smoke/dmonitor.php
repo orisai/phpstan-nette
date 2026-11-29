@@ -30,7 +30,7 @@ $scratch = $root . '/var/smoke/dmonitor';
 FileSystem::delete($scratch);
 FileSystem::createDir($scratch);
 FileSystem::write($scratch . '/phpstan.neon', Neon::encode([
-	'includes' => [$root . '/extension.neon'],
+	'includes' => [$root . '/tests/extension.neon'],
 	'parameters' => [
 		'level' => 8,
 		'paths' => [$app . '/src'],

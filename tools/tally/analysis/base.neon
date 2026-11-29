@@ -1,5 +1,5 @@
 includes:
-	- ../../../extension.neon
+	- ../../../tests/extension.neon
 parameters:
 	customRulesetUsed: true
 	level: 8

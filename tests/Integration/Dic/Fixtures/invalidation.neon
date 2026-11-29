@@ -15,5 +15,5 @@ parameters:
 			reportUnmatched: false
 
 includes:
-	- ../../../../extension.neon
+	- ../../../../tests/extension.neon
 	- ../../../../config/dic-dead-code.neon

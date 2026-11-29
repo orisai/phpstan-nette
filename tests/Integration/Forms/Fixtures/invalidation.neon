@@ -21,4 +21,4 @@ parameters:
 		- identifier: orisai.nette.forms.unannotatedRegistrar
 
 includes:
-	- ../../../../extension.neon
+	- ../../../../tests/extension.neon

@@ -1,6 +1,6 @@
 includes:
 	- phar://phpstan.phar/conf/bleedingEdge.neon
-	- ../extension.neon
+	- ../tests/extension.neon
 	- ../config/dic-dead-code.neon
 	# One tmpDir and result cache per vendor directory (COMPOSER_VENDOR_DIR, vendor/ without it), so the sets do not evict each other.
 	- phpstan.cache.php
@@ -57,7 +57,6 @@ parameters:
 			- ../tests/Integration/Latte/RuntimeParity/Fixtures
 			- ../tests/Unit/LatteForms/Fixtures
 			- ../tests/Integration/LatteForms/Fixtures
-			- ../trace/tests/Unit/Fixtures
 			- ../tests/Unit/Tracing/Fixtures
 			- ../tests/Unit/NetteTracing/Fixtures
 
@@ -80,9 +79,7 @@ parameters:
 		# The PHP 8.5 fixtures do not parse as the PHP the analysis is fixed to; their tests parse them as PHP 8.5.
 		-
 			identifier: class.notFound
-			paths:
-				- ../trace/tests/Unit/SoundnessPhp85Test.php
-				- ../tests/Unit/Latte/Bridge/Tracing/SoundnessPhp85Test.php
+			path: ../tests/Unit/Latte/Bridge/Tracing/SoundnessPhp85Test.php
 		# The analysis runs for PHP 8, the code also runs on PHP 7.4: there substr() returns false where PHP 8
 		# returns '', and ReflectionProperty has no getAttributes().
 		-
@@ -281,28 +278,11 @@ parameters:
 			path: ../src/Latte/Locator/LocatorCall.php
 			reportUnmatched: false
 
-		# An include site and its answer are read by the resolvers of other packages.
-		-
-			identifier: shipmonk.deadMethod
-			paths:
-				- ../trace/src/Includes/IncludeSite.php
-				- ../trace/src/Includes/IncludeAnswer.php
-
 		# The forms shape store takes the scope typer's code version from the DI configuration (config/forms.neon).
 		-
 			message: '#ScopeValueTyper::codeVersion$#'
 			identifier: shipmonk.deadMethod
 			path: ../src/Latte/Bridge/Tracing/ScopeValueTyper.php
-		# The salt of the stores takes the models' files from the DI configuration (extension.neon).
-		-
-			message: '#BodyModelRegistry::files$#'
-			identifier: shipmonk.deadMethod
-			path: ../trace/src/Model/BodyModelRegistry.php
-		# The services take the first-party paths from the DI configuration (config/trace.neon).
-		-
-			message: '#ProjectPaths::firstParty$#'
-			identifier: shipmonk.deadMethod
-			path: ../trace/src/ProjectPaths.php
 
 		# Catalogs are read by reflection only, never called.
 		-
@@ -401,12 +381,6 @@ parameters:
 		# The shared rich parse asks PHPStan's path routing which files it analyses, and its tests build that routing and
 		# PHPStan's AST cache.
 		-
-			identifier: phpstanApi.method
-			path: ../trace/src/Parse/SharedRichParser.php
-		-
-			identifiers: [phpstanApi.constructor, phpstanApi.method]
-			path: ../trace/tests/Unit/Parse/SharedRichParserTest.php
-		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Rule/LatteFixStrippingRegistry.php
 		-
@@ -484,9 +458,7 @@ parameters:
 		# The tracing core's own tests read its @internal classes, which its domains must not (TracingApiTest).
 		-
 			message: '#internal (class|interface|trait) OriPhpstan\\Trace\\#'
-			paths:
-				- ../trace/tests/*
-				- ../tests/Unit/Tracing/*
+			path: ../tests/Unit/Tracing/*
 		# The two reaches into the core's internals left before the extraction: the array-locals helpers and the scope
 		# access of a statement are to be offered through public core calls.
 		-

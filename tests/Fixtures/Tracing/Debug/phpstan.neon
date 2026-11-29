@@ -6,4 +6,4 @@ parameters:
 		- .
 
 includes:
-	- ../../../../extension.neon
+	- ../../../../tests/extension.neon

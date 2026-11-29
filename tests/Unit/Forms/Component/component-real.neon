@@ -1,6 +1,6 @@
 includes:
 	- phar://phpstan.phar/conf/bleedingEdge.neon
-	- ../../../../extension.neon
+	- ../../../../tests/extension.neon
 
 parameters:
 	level: 8

@@ -16,7 +16,7 @@ parameters:
 			reportUnmatched: false
 
 includes:
-	- ../../../../../extension.neon
+	- ../../../../../tests/extension.neon
 
 services:
 	orisai.trace.projectPaths:

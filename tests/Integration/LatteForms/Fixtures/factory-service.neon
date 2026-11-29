@@ -1,5 +1,5 @@
 includes:
-	- ../../../../extension.neon
+	- ../../../../tests/extension.neon
 	- ../../Forms/Narrowing/counting.neon
 
 parameters:

@@ -33,7 +33,7 @@ PHPSTAN_CONFIG=tools/phpstan.neon
 PHPSTAN_BASELINE_CONFIG=tools/phpstan.baseline.neon
 endif
 # tools/tally/compare.php runs on the primary vendor only (make bench-compare), which a profile does not install.
-PHPSTAN_PATHS=src trace/src tests trace/tests tools/corpus tools/tally/tally.php $(if $(PROFILE),,tools/tally/compare.php) $(SMOKE_PATHS)
+PHPSTAN_PATHS=src tests tools/corpus tools/tally/tally.php $(if $(PROFILE),,tools/tally/compare.php) $(SMOKE_PATHS)
 
 ## Install
 
@@ -43,6 +43,13 @@ update: ## Update all dependencies
 
 update-php: ## Update PHP dependencies to the newest set composer.json allows
 	$(PRE_PHP) "$(shell command -v composer)" update --no-interaction --no-progress --prefer-dist $(ARGS)
+
+update-trace: ## Update orisai/phpstan-trace to the commit Packagist serves for 1.x-dev, in vendor and in each installed profile
+	make update-php ARGS="orisai/phpstan-trace"
+	for profile in $(basename $(notdir $(wildcard tools/profiles/*.json))); do \
+		case $$profile in php74|lowest) php=php7.4;; php-next) php=php8.5;; *) php=php8.4;; esac; \
+		if [ -d "vendor-$$profile" ]; then make profile PROFILE=$$profile PRE_PHP="$$php" ARGS="orisai/phpstan-trace" || exit 1; fi; \
+	done
 
 update-tally: ## Update Tally in its own Composer project, tools/tally (benchmarks and static analysis need it)
 	$(PRE_PHP) "$(shell command -v composer)" update --working-dir=tools/tally --no-interaction --no-progress --prefer-dist $(ARGS)
@@ -57,15 +64,15 @@ profile: ## Install a dependency profile into vendor-<name>: make profile PROFIL
 cs: ## Check PHP files coding style
 	mkdir -p var/tools/PHP_CodeSniffer
 	$(PHPCS_PREPARE)
-	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcs" src trace/src tests trace/tests tools/corpus tools/tally/tally.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
+	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcs" src tests tools/corpus tools/tally/tally.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
 
 csf: ## Fix PHP files coding style
 	mkdir -p var/tools/PHP_CodeSniffer
 	$(PHPCS_PREPARE)
-	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcbf" src trace/src tests trace/tests tools/corpus tools/tally/tally.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
+	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcbf" src tests tools/corpus tools/tally/tally.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
 
 lint: ## Check src parses on PHP 7.4, the oldest supported version (the Latte 3 adapter needs PHP 8): make lint LINT_PHP=php7.4
-	find src trace/src -name '*.php' -not -path 'src/Latte/Version/Latte3/*' -print0 | xargs -0 -n1 -P$(LOGICAL_CORES) $(LINT_PHP) -d display_errors=stderr -l > /dev/null
+	find src -name '*.php' -not -path 'src/Latte/Version/Latte3/*' -print0 | xargs -0 -n1 -P$(LOGICAL_CORES) $(LINT_PHP) -d display_errors=stderr -l > /dev/null
 
 phpstan: ## Analyse code with PHPStan
 	test "$(PROFILE)" != lowest || { echo "The lowest profile has no static analysis; use PROFILE=latte2."; exit 1; }

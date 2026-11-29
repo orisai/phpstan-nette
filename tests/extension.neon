@@ -1,0 +1,6 @@
+# The library's configuration with the tracing core it is built on, as an application installs both; the library's own
+# installs leave the core out of phpstan/extension-installer's includes (composer.json), so every configuration of the
+# tests and tools includes this file instead of ../extension.neon.
+includes:
+	- %rootDir%/../../orisai/phpstan-trace/extension.neon
+	- ../extension.neon

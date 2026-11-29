@@ -7,6 +7,7 @@ use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_keys;
 use function dirname;
 use function explode;
@@ -142,7 +143,7 @@ final class TemplateReadNarrowingSpawnTest extends BaseTestCase
 	{
 		$root = dirname(__DIR__, 3);
 		$extension = Neon::decode(FileSystem::read($root . '/extension.neon'));
-		$includes = [];
+		$includes = [$root . '/' . VendorDirectory::name() . '/orisai/phpstan-trace/extension.neon'];
 		foreach ($extension['includes'] as $include) {
 			if (is_string($include) && $include !== 'config/latteComponent.neon') {
 				$includes[] = $root . '/' . $include;

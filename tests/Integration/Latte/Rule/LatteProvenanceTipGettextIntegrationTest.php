@@ -85,7 +85,7 @@ final class LatteProvenanceTipGettextIntegrationTest extends RuleTestCase
 							],
 						]],
 					],
-					'includes' => [__DIR__ . '/../../../../extension.neon'],
+					'includes' => [__DIR__ . '/../../../../tests/extension.neon'],
 				],
 				true,
 			),

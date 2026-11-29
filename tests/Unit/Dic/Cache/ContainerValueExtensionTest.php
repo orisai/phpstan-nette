@@ -28,7 +28,7 @@ final class ContainerValueExtensionTest extends PHPStanTestCase
 	/** @return list<string> */
 	public static function getAdditionalConfigFiles(): array
 	{
-		return [__DIR__ . '/../../../../extension.neon'];
+		return [__DIR__ . '/../../../../tests/extension.neon'];
 	}
 
 	public function testEveryQueryTracksTheQuestionItAnswered(): void

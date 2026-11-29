@@ -9,7 +9,7 @@ siblings=()
 make='env -u CLAUDECODE -u AI_AGENT make LOGICAL_CORES=16'
 php84="'PRE_PHP=XDEBUG_MODE=off php8.4'"
 php74="'PRE_PHP=XDEBUG_MODE=off php7.4'"
-code='src trace extension.neon config stubs patches composer.json Makefile'
+code='src extension.neon tools/installed.php config stubs patches composer.json Makefile'
 analysed='tests tools/corpus tools/tally/tally.php tools/tally/compare.php tools/smoke/dmonitor.php tools/smoke/dmonitor-bootstrap.php'
 
 gate tooling 'make tests-tooling'
@@ -23,18 +23,18 @@ tool 'shellcheck --version | sed -n 2p'
 
 gate cs "$make $php84 cs"
 sets local
-inputs src trace $analysed tools/phpcs.xml composer.json Makefile
+inputs src $analysed tools/phpcs.xml composer.json Makefile
 untracked composer.lock
 tool 'php8.4 -v'
 
 gate lint "$make lint"
 sets local
-inputs src trace/src Makefile
+inputs src Makefile
 tool 'php7.4 -v'
 
 gate lint-8.5 "$make lint LINT_PHP=php8.5"
 sets local
-inputs src trace/src Makefile
+inputs src Makefile
 tool 'php8.5 -v'
 
 for profile in default latte2 latte2-nette32 latte30; do
@@ -60,6 +60,7 @@ for profile in default latte2 latte2-nette32 latte30; do
 	untracked tools/tally/composer.lock
 	tool 'php8.4 -v'
 	tool "cd $vendor && php8.4 phpstan/phpstan/phpstan.phar --version"
+	tool "php tools/installed.php $vendor orisai/phpstan-trace"
 done
 
 for profile in default latte2 latte2-nette32 latte30 php74 lowest php-next; do
@@ -88,4 +89,5 @@ for profile in default latte2 latte2-nette32 latte30 php74 lowest php-next; do
 	untracked "var/corpus/templates/$profile/manifest-source.json"
 	tool "$php -v"
 	tool "cd $vendor && $php phpstan/phpstan/phpstan.phar --version"
+	tool "php tools/installed.php $vendor orisai/phpstan-trace"
 done

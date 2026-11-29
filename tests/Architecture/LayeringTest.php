@@ -2,7 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Architecture;
 
-use Composer\InstalledVersions;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
@@ -36,21 +35,6 @@ final class LayeringTest
 	private const ROOT = 'OriPhpstan\Nette';
 
 	private const TRACE = 'OriPhpstan\Trace';
-
-	public function testTheTracingCoreDependsOnlyOnItselfPhpstanAndPhpParser(): Rule
-	{
-		return PHPat::rule()
-			->classes(Selector::inNamespace(self::TRACE))
-			->canOnlyDependOn()
-			->classes(
-				Selector::inNamespace(self::TRACE),
-				Selector::inNamespace('PHPStan'),
-				Selector::inNamespace('PhpParser'),
-				Selector::classname('~^[^\\\\]+$~', true),
-				Selector::classname(InstalledVersions::class),
-			)
-			->because('the tracing core is framework-neutral: framework support extends it, never the opposite way');
-	}
 
 	public function testTheNetteTracingDependsOnNoArea(): Rule
 	{

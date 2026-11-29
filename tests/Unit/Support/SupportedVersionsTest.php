@@ -37,7 +37,7 @@ final class SupportedVersionsTest extends BaseTestCase
 
 	private const UNCHECKED = '–';
 
-	private const NOT_MODELLED = ['symfony/polyfill-php80'];
+	private const NOT_MODELLED = ['orisai/phpstan-trace', 'symfony/polyfill-php80'];
 
 	// PHP is checked per minor version: a patch release is not reviewed.
 	private const PHP = 'php';

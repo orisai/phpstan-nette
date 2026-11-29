@@ -16,4 +16,4 @@ parameters:
 				enabled: true
 
 includes:
-	- ../../../../extension.neon
+	- ../../../../tests/extension.neon
