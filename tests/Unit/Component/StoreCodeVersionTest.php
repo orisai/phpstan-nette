@@ -132,7 +132,10 @@ final class StoreCodeVersionTest extends PHPStanTestCase
 	 */
 	private static function extracted(TypedAddsCollector $collector, string $file)
 	{
-		return (new ReflectionMethod(TypedAddsCollector::class, 'extracted'))->invoke($collector, $file, null);
+		$method = new ReflectionMethod(TypedAddsCollector::class, 'extracted');
+		$method->setAccessible(true);
+
+		return $method->invoke($collector, $file, null);
 	}
 
 }
