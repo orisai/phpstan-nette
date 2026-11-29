@@ -475,10 +475,22 @@ parameters:
 		-
 			identifier: method.internal
 			path: ../tests/Unit/Latte/Rule/LatteDiagnosticRuleTest.php
-		# The tracing core's own tests read its @internal classes, which its domains must not (LayeringTest).
+		# The tracing core's own tests read its @internal classes, which its domains must not (TracingApiTest).
 		-
 			message: '#internal (class|interface|trait) OriPhpstan\\Nette\\Tracing\\#'
 			path: ../tests/Unit/Tracing/*
+		# The two reaches into the core's internals left before the extraction: the array-locals helpers and the scope
+		# access of a statement are to be offered through public core calls.
+		-
+			identifier: phpat.testTheAreasUseOnlyTheTracingCoresPublicApi
+			message: '#depend on OriPhpstan\\Nette\\Tracing\\Compose\\ArrayLocals$#'
+			count: 3
+			path: ../src/NetteTracing/ComponentTree/ComponentTreeTraceHooks.php
+		-
+			identifier: phpat.testTheAreasUseOnlyTheTracingCoresPublicApi
+			message: '#depend on OriPhpstan\\Nette\\Tracing\\Summary\\ScopeAccess$#'
+			count: 4
+			path: ../src/Component/Tracing/StatementMentions.php
 
 		# Tests building PHPStan internals by hand.
 		-
@@ -507,5 +519,9 @@ parameters:
 services:
 	-
 		class: Tests\OriPhpstan\Nette\Architecture\LayeringTest
+		tags:
+			- phpat.test
+	-
+		class: Tests\OriPhpstan\Nette\Architecture\TracingApiTest
 		tags:
 			- phpat.test
