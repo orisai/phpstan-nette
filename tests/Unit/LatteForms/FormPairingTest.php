@@ -632,6 +632,14 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertNotNull($row);
 		self::assertSame(ComponentIdentity::KIND_CONTAINER, $row->getKind());
 		self::assertSame(['App\\Row'], $row->getClasses());
+		self::assertSame('add', $row->getSimilarOwnChild());
+		self::assertNull($add->getSimilarOwnChild());
+		$distant = $form->identify(['rows'], 'remove');
+		self::assertNotNull($distant);
+		self::assertNull($distant->getSimilarOwnChild());
+		$dynamic = $form->identify(['rows'], '*', true);
+		self::assertNotNull($dynamic);
+		self::assertNull($dynamic->getSimilarOwnChild());
 		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['rows', 'add'], 'line'));
 	}
 
