@@ -125,7 +125,7 @@ final class FormMacroCollectorTest extends BaseTestCase
 		);
 	}
 
-	public function testDynamicArgumentsYieldNullNamesAndSkipOnlyTheDynamicContainerBody(): void
+	public function testDynamicArgumentsYieldDynamicSegmentsAndKeepTheDynamicContainerBody(): void
 	{
 		$sites = $this->sitesFor('dynamic.latte');
 
@@ -134,11 +134,98 @@ final class FormMacroCollectorTest extends BaseTestCase
 		self::assertSame(1, $sites[0]->getLine());
 		self::assertSame(
 			[
-				[ControlReference::KIND_INPUT, null, '', 2],
+				[ControlReference::KIND_INPUT, '*', '', 2],
 				[ControlReference::KIND_INPUT, 'staticControl', '', 3],
-				[ControlReference::KIND_CONTAINER, null, '', 4],
+				[ControlReference::KIND_CONTAINER, '*', '', 4],
+				[ControlReference::KIND_INPUT, 'hiddenByDynamicContainer', '*', 5],
 				[ControlReference::KIND_INPUT, 'afterDynamicContainer', '', 7],
 			],
+			$this->tuples($sites[0]),
+		);
+		self::assertSame(
+			[[[2, '*']], [], [[4, '*']], [[4, '*']], []],
+			array_map(
+				static fn (ControlReference $reference): array => $reference->getDynamicNames(),
+				$sites[0]->getReferences(),
+			),
+		);
+	}
+
+	public function testValuesInNamesAreDynamicSegmentsNamingTheirMacros(): void
+	{
+		$sites = $this->sitesFor('rows.latte');
+
+		self::assertCount(1, $sites);
+		self::assertSame(
+			[
+				[ControlReference::KIND_CONTAINER, 'rows-*', '', 3],
+				[ControlReference::KIND_INPUT, 'name', 'rows/*', 4],
+				[ControlReference::KIND_CONTAINER, 'rows-*', '', 6],
+				[ControlReference::KIND_LABEL, 'name', 'rows/*', 6],
+				[ControlReference::KIND_INPUT, 'rows-*-name', '', 7],
+				[ControlReference::KIND_NAME_ATTR, 'rows-*-name', '', 8],
+				[ControlReference::KIND_CONTAINER, 'a-rows-*-inner', '', 9],
+				[ControlReference::KIND_NAME_ATTR, 'x', 'a/rows/*/inner', 9],
+				[ControlReference::KIND_CONTAINER, 'rows', '', 10],
+				[ControlReference::KIND_CONTAINER, '*', 'rows', 11],
+				[ControlReference::KIND_INPUT_ERROR, 'name', 'rows/*', 11],
+				[ControlReference::KIND_INPUT, '*', '', 13],
+				[ControlReference::KIND_CONTAINER, '*', '', 14],
+				[ControlReference::KIND_INPUT, 'y', '*', 14],
+				[ControlReference::KIND_INPUT, null, '', 15],
+				[ControlReference::KIND_INPUT, null, '', 16],
+			],
+			$this->tuples($sites[0]),
+		);
+		self::assertSame(
+			[
+				[[3, 'rows-*']],
+				[[3, 'rows-*']],
+				[[6, 'rows-*']],
+				[[6, 'rows-*']],
+				[[7, 'rows-*-name']],
+				[[8, 'rows-*-name']],
+				[[9, 'a-rows-*-inner']],
+				[[9, 'a-rows-*-inner']],
+				[],
+				[[11, '*']],
+				[[11, '*']],
+				[[13, '*']],
+				[[14, '*']],
+				[[14, '*']],
+				[],
+				[],
+			],
+			array_map(
+				static fn (ControlReference $reference): array => $reference->getDynamicNames(),
+				$sites[0]->getReferences(),
+			),
+		);
+	}
+
+	// Latte 2 wraps an unquoted word in double quotes (PhpWriter::formatWord()), so rows-$id interpolates; Latte 3
+	// parses it as the subtraction 'rows' - $id, which names nothing.
+	public function testAnUnbracedVariableInANameIsInterpolatedOnLatte2Only(): void
+	{
+		$sites = TestAdapter::create()->extractFacts(
+			"{form rowsForm}\n\t{foreach \$form['rows']->getContainers() as \$id => \$row}\n"
+			. "\t\t{formContainer rows-\$id}{input name}{/formContainer}\n\t\t{input rows-\$id-name}\n"
+			. "\t{/foreach}\n{/form}\n",
+			'rows-subtraction.latte',
+		)->getFormSites();
+
+		self::assertCount(1, $sites);
+		self::assertSame(
+			InstalledVersionsGuard::latteMajor() === 2
+				? [
+					[ControlReference::KIND_CONTAINER, 'rows-*', '', 3],
+					[ControlReference::KIND_INPUT, 'name', 'rows/*', 3],
+					[ControlReference::KIND_INPUT, 'rows-*-name', '', 4],
+				]
+				: [
+					[ControlReference::KIND_CONTAINER, null, '', 3],
+					[ControlReference::KIND_INPUT, null, '', 4],
+				],
 			$this->tuples($sites[0]),
 		);
 	}
@@ -199,7 +286,7 @@ final class FormMacroCollectorTest extends BaseTestCase
 		);
 	}
 
-	public function testControlPartsAreDroppedWhileDashedNamesStayRaw(): void
+	public function testControlPartsAreDroppedWhileDashedNamesStayRawAndContainerPathsAreSplit(): void
 	{
 		$sites = $this->sitesFor('parts-and-paths.latte');
 
@@ -211,7 +298,7 @@ final class FormMacroCollectorTest extends BaseTestCase
 				[ControlReference::KIND_INPUT, 'address-street', '', 4],
 				[ControlReference::KIND_NAME_ATTR, 'address-city', '', 5],
 				[ControlReference::KIND_CONTAINER, 'nested-box', '', 6],
-				[ControlReference::KIND_INPUT, 'inner', 'nested-box', 7],
+				[ControlReference::KIND_INPUT, 'inner', 'nested/box', 7],
 			],
 			$this->tuples($sites[0]),
 		);
@@ -249,7 +336,7 @@ final class FormMacroCollectorTest extends BaseTestCase
 				[ControlReference::KIND_CONTAINER, 'address', '', 3],
 				[ControlReference::KIND_INPUT_ERROR, 'street', 'address', 4],
 				[ControlReference::KIND_INPUT_ERROR, 'nested-city', '', 6],
-				[ControlReference::KIND_INPUT_ERROR, null, '', 7],
+				[ControlReference::KIND_INPUT_ERROR, '*', '', 7],
 				[ControlReference::KIND_INPUT_ERROR, null, '', 8],
 				[ControlReference::KIND_INPUT, 'email', '', 9],
 			],
@@ -312,6 +399,7 @@ final class FormMacroCollectorTest extends BaseTestCase
 								'containerPath' => [],
 								'line' => 2,
 								'guarded' => false,
+								'dynamicNames' => [],
 							],
 						],
 					],
@@ -319,12 +407,12 @@ final class FormMacroCollectorTest extends BaseTestCase
 			],
 			$cache->readContentAddressed(
 				sha1(FileSystem::read($root . '/' . $relPath)),
-				'latteforms-macros-v2|' . TestAdapter::accessor()->get()->family()->id() . '|'
+				'latteforms-macros-v3|' . TestAdapter::accessor()->get()->family()->id() . '|'
 				. LatteFormsCodeVersion::get() . '|' . TestAdapter::accessor()->get()->factsSalt(),
 			),
 		);
 		self::assertNull(
-			$cache->readContentAddressed(sha1(FileSystem::read($root . '/' . $relPath)), 'latteforms-macros-v2'),
+			$cache->readContentAddressed(sha1(FileSystem::read($root . '/' . $relPath)), 'latteforms-macros-v3'),
 		);
 
 		$reloaded = (new FormMacroCollector(

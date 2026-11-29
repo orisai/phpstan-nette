@@ -1,0 +1,14 @@
+{form form}
+	{foreach $form['rows']->getContainers() as $id => $row}
+		{formContainer rows-$id}
+			{input name}
+			{input nameX}
+		{/formContainer}
+		{formContainer "rows-$id"}
+			{input nameX}
+		{/formContainer}
+		{input rows-$id-name}
+		{input rows-$id-nameX}
+		<input n:name="rows-$id-nameX">
+	{/foreach}
+{/form}

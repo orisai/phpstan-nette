@@ -22,7 +22,8 @@
                     "name": "question",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
@@ -31,14 +32,16 @@
                         "question"
                     ],
                     "line": 3,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "afterFieldset",
                     "containerPath": [],
                     "line": 5,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

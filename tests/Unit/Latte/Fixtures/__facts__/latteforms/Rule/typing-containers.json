@@ -22,7 +22,8 @@
                     "name": "address",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
@@ -31,21 +32,24 @@
                         "address"
                     ],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
                     "name": "address-street",
                     "containerPath": [],
                     "line": 3,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
                     "name": "street",
                     "containerPath": [],
                     "line": 4,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

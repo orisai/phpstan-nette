@@ -22,14 +22,16 @@
                     "name": "note",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "container",
                     "name": "address",
                     "containerPath": [],
                     "line": 3,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
@@ -38,7 +40,8 @@
                         "address"
                     ],
                     "line": 4,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "container",
@@ -47,7 +50,8 @@
                         "address"
                     ],
                     "line": 5,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
@@ -57,14 +61,16 @@
                         "geo"
                     ],
                     "line": 6,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
                     "name": "total",
                     "containerPath": [],
                     "line": 9,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

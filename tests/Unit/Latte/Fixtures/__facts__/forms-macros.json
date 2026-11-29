@@ -22,21 +22,24 @@
                     "name": "x",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "label",
                     "name": "x",
                     "containerPath": [],
                     "line": 3,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "inputError",
                     "name": "x",
                     "containerPath": [],
                     "line": 4,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         },
@@ -49,14 +52,16 @@
                     "name": "y",
                     "containerPath": [],
                     "line": 8,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "container",
                     "name": "c",
                     "containerPath": [],
                     "line": 9,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "input",
@@ -65,7 +70,8 @@
                         "c"
                     ],
                     "line": 10,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }

@@ -127,6 +127,8 @@ final class LatteFormsRule implements Rule
 			) !== [];
 		};
 
+		$rowKeys = self::rowKeyLines($node);
+
 		$errors = [];
 		foreach ($this->analysedTemplates($node) as $relPath) {
 			$file = $this->universe->projectRoot() . '/' . $relPath;
@@ -165,7 +167,7 @@ final class LatteFormsRule implements Rule
 				foreach ($site->getReferences() as $reference) {
 					$name = $reference->getName();
 
-					// A dynamic macro argument names nothing, and an existence-checked reference is
+					// An argument that is no name pattern names nothing, and an existence-checked reference is
 					// the author's own declaration that presence is conditional (offsetExists throws
 					// for nobody) - the same exemption the Forms extension's own does-not-exist rule
 					// makes for isset() in PHP.
@@ -174,8 +176,9 @@ final class LatteFormsRule implements Rule
 					}
 
 					$containerPath = $reference->getContainerPath();
+					$rowsProven = self::rowsProven($rowKeys[$relPath] ?? [], $reference);
 
-					$absentFrom = $this->absentFrom($forms, $containerPath, $name, $outside);
+					$absentFrom = $this->absentFrom($forms, $containerPath, $name, $outside, $rowsProven);
 					if ($absentFrom !== []) {
 						$errors[] = RuleErrorBuilder::message(sprintf(
 							"Control '%s' does not exist on form '%s' (%s).",
@@ -195,7 +198,7 @@ final class LatteFormsRule implements Rule
 					// that component can answer. Absence and mismatch are mutually exclusive by
 					// construction - a name reported absent resolves to no component on any form -
 					// so the two never double-report the same line.
-					$mismatch = $this->mismatchAcross($forms, $reference, $name);
+					$mismatch = $this->mismatchAcross($forms, $reference, $name, $rowsProven);
 					if ($mismatch === null) {
 						continue;
 					}
@@ -227,11 +230,17 @@ final class LatteFormsRule implements Rule
 	 * @param callable(ResolvedForm, string): bool $outside whether first-party code may add the name to the form
 	 * @return list<string>
 	 */
-	private function absentFrom(array $forms, array $containerPath, string $name, callable $outside): array
+	private function absentFrom(
+		array $forms,
+		array $containerPath,
+		string $name,
+		callable $outside,
+		bool $rowsProven
+	): array
 	{
 		$renderers = [];
 		foreach ($forms as $form) {
-			$verdict = $form->lookup($containerPath, $name);
+			$verdict = $form->lookup($containerPath, $name, $rowsProven);
 
 			if ($verdict === ResolvedForm::LOOKUP_PRESENT) {
 				return [];
@@ -260,14 +269,14 @@ final class LatteFormsRule implements Rule
 	 * @param list<ResolvedForm> $forms
 	 * @return array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>}|null
 	 */
-	private function mismatchAcross(array $forms, ControlReference $reference, string $name): ?array
+	private function mismatchAcross(array $forms, ControlReference $reference, string $name, bool $rowsProven): ?array
 	{
 		$kind = null;
 		$classes = [];
 		$renderers = [];
 
 		foreach ($forms as $form) {
-			$identity = $form->identify($reference->getContainerPath(), $name);
+			$identity = $form->identify($reference->getContainerPath(), $name, $rowsProven);
 			if ($identity === null) {
 				return null;
 			}
@@ -324,6 +333,38 @@ final class LatteFormsRule implements Rule
 			self::renderers($mismatch['classes'], '|'),
 			$renderers,
 		);
+	}
+
+	// Per template, line and name pattern, whether every form macro value the compiled template holds there is
+	// a row key (FormMacroNameCollector). One value that is not keeps every dynamic segment of the name unresolved.
+
+	/**
+	 * @return array<string, array<int, array<string, bool>>>
+	 */
+	private static function rowKeyLines(CollectedDataNode $node): array
+	{
+		$lines = [];
+		foreach ($node->get(FormMacroNameCollector::class) as $perFile) {
+			foreach ($perFile as [$relPath, $line, $pattern, $rowKey]) {
+				$lines[$relPath][$line][$pattern] = ($lines[$relPath][$line][$pattern] ?? true) && $rowKey;
+			}
+		}
+
+		return $lines;
+	}
+
+	/**
+	 * @param array<int, array<string, bool>> $rowKeyLines
+	 */
+	private static function rowsProven(array $rowKeyLines, ControlReference $reference): bool
+	{
+		foreach ($reference->getDynamicNames() as [$line, $pattern]) {
+			if (!($rowKeyLines[$line][$pattern] ?? false)) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	// The reportable set is the ANALYSED template set, never the whole .latte universe and never the

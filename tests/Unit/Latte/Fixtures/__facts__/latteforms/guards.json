@@ -22,56 +22,64 @@
                     "name": "before",
                     "containerPath": [],
                     "line": 2,
-                    "guarded": true
+                    "guarded": true,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "after",
                     "containerPath": [],
                     "line": 3,
-                    "guarded": true
+                    "guarded": true,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "block",
                     "containerPath": [],
                     "line": 5,
-                    "guarded": true
+                    "guarded": true,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "sibling",
                     "containerPath": [],
                     "line": 6,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "wrapped",
                     "containerPath": [],
                     "line": 9,
-                    "guarded": true
+                    "guarded": true,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "notAComponentGuard",
                     "containerPath": [],
                     "line": 12,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "opaque",
                     "containerPath": [],
                     "line": 14,
-                    "guarded": true
+                    "guarded": true,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "container",
                     "name": "address",
                     "containerPath": [],
                     "line": 15,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
@@ -80,7 +88,8 @@
                         "address"
                     ],
                     "line": 17,
-                    "guarded": true
+                    "guarded": true,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
@@ -89,14 +98,16 @@
                         "address"
                     ],
                     "line": 18,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 },
                 {
                     "kind": "nameAttr",
                     "name": "plain",
                     "containerPath": [],
                     "line": 21,
-                    "guarded": false
+                    "guarded": false,
+                    "dynamicNames": []
                 }
             ]
         }
