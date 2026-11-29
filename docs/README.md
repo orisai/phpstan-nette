@@ -1626,8 +1626,9 @@ The shape of a form — its children, their classes and values — is inferred w
   controls and buttons are handled; a control no shape knows (a processor iterating `getControls()` with
   `instanceof`) reads what its class may hold (`TextInput` any scalar or `Stringable`, `Checkbox` `bool`, `SelectBox`
   `int|string|null`, …), without `null` and `''` inside `if ($control->isFilled())`
-- `onSuccess` and other callbacks – the form and `$values` parameters typed; in an `onClick` handler,
-  `$button->getForm()` is the form the button was added to
+- `onSuccess` and other callbacks – the form and `$values` parameters typed; in an `onClick` handler, a parameter typed
+  as the form (nette/forms hands it the form before the button) and `$button->getForm()` are the form the button was
+  added to
 - validation – `setRequired()` and rules narrow values in `onSuccess` and after `isValid()`/`isSuccess()`; an
   `:integer`/`:float` rule (and `addInteger()`/`addFloat()`) converts the value only there, elsewhere it may still be the
   submitted `string`

@@ -7,6 +7,7 @@ use Nette\Application\UI\Component;
 use Nette\Application\UI\Form as UiForm;
 use Nette\Application\UI\Presenter;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
+use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Form;
@@ -17,10 +18,12 @@ use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
+use ReflectionFunction;
 use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Component\Model\Fixtures\EventSendersProbe;
 use function assert;
+use function func_get_args;
 
 // The positions of the object an event passes to its handlers, read from the installed vendor code: what the
 // inventory in docs/internals/component.md lists for every `on*` event of the supported Nette packages.
@@ -43,7 +46,7 @@ final class EventSendersTest extends PHPStanTestCase
 		yield 'form onRender' => [Form::class, 'onRender', [0]];
 		yield 'container onValidate' => [Container::class, 'onValidate', $resolving ? [0, 1] : [0]];
 		yield 'form onValidate' => [Form::class, 'onValidate', $resolving ? [0, 1] : [0]];
-		yield 'button onClick' => [SubmitButton::class, 'onClick', [0]];
+		yield 'button onClick' => [SubmitButton::class, 'onClick', $resolving ? [0, 1] : [0]];
 		yield 'button onInvalidClick' => [SubmitButton::class, 'onInvalidClick', [0]];
 		yield 'application form onAnchor' => [UiForm::class, 'onAnchor', [0]];
 		yield 'component onAnchor' => [Component::class, 'onAnchor', [0]];
@@ -105,6 +108,78 @@ final class EventSendersTest extends PHPStanTestCase
 		}];
 		$invoke->invoke($form, $handlers);
 		self::assertSame([$form], $second);
+	}
+
+	// What Form::invokeHandlers() hands a button's onClick handler, as nette/forms runs it, is what the senders decide:
+	// the form to a parameter the form is an instance of, checked first, the button to an untyped first one or one only
+	// the button is an instance of, and the values to the others (on nette/forms 3.3 for the first two parameters, before
+	// it for the first only).
+	public function testNetteFormsGivesAClickHandlerTheFormBeforeTheButton(): void
+	{
+		$form = new Form();
+		$button = $form->addSubmit('send');
+		$received = [];
+		$handlers = [
+			'form' => static function (Form $form) use (&$received): void {
+				$received['form'] = func_get_args();
+			},
+			'component' => static function (IComponent $component) use (&$received): void {
+				$received['component'] = func_get_args();
+			},
+			'untyped' => static function ($button) use (&$received): void {
+				$received['untyped'] = func_get_args();
+			},
+			'button' => static function (SubmitButton $button) use (&$received): void {
+				$received['button'] = func_get_args();
+			},
+			'values' => static function (array $values) use (&$received): void {
+				$received['values'] = func_get_args();
+			},
+			'button and form' => static function (SubmitButton $button, Form $form) use (&$received): void {
+				$received['button and form'] = func_get_args();
+			},
+			'button twice' => static function (SubmitButton $button, SubmitButton $again) use (&$received): void {
+				$received['button twice'] = func_get_args();
+			},
+			'untyped twice' => static function ($button, $values) use (&$received): void {
+				$received['untyped twice'] = func_get_args();
+			},
+		];
+		$invoke = new ReflectionMethod(Form::class, 'invokeHandlers');
+		$invoke->setAccessible(true);
+		$invoke->invoke($form, $handlers, $button);
+
+		$senders = $this->senders();
+		foreach ($handlers as $name => $handler) {
+			$given = ['button' => [], 'form' => []];
+			foreach ($received[$name] as $position => $argument) {
+				if ($argument === $button) {
+					$given['button'][] = $position;
+				} elseif ($argument === $form) {
+					$given['form'][] = $position;
+				}
+			}
+
+			$types = EventSenders::parameterTypes(new ReflectionFunction($handler));
+			self::assertSame(
+				$given,
+				[
+					'button' => $senders->positionsFor(SubmitButton::class, 'onClick', $types),
+					'form' => $senders->formPositionsFor(SubmitButton::class, 'onClick', $types),
+				],
+				$name,
+			);
+		}
+	}
+
+	public function testOnlyAClickGivesTheForm(): void
+	{
+		$senders = $this->senders();
+
+		self::assertTrue($senders->givesForm(SubmitButton::class, 'onClick'));
+		self::assertFalse($senders->givesForm(SubmitButton::class, 'onInvalidClick'));
+		self::assertFalse($senders->givesForm(Form::class, 'onSuccess'));
+		self::assertSame([], $senders->formPositionsFor(Form::class, 'onSuccess', [Form::class]));
 	}
 
 	private function senders(): EventSenders
