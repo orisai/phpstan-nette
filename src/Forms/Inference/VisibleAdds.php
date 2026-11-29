@@ -89,8 +89,18 @@ final class VisibleAdds
 	 */
 	private static function innermostClosure(array $root, int $position): ?Closure
 	{
+		$closures = SyntaxMemo::of($root, self::class, static function () use ($root): array {
+			$closures = [];
+			SyntaxMemo::walk($root, static function (Node $node) use (&$closures): void {
+				if ($node instanceof Closure) {
+					$closures[] = $node;
+				}
+			});
+
+			return $closures;
+		});
 		$innermost = null;
-		foreach ((new NodeFinder())->findInstanceOf($root, Closure::class) as $closure) {
+		foreach ($closures as $closure) {
 			if ($closure->getStartFilePos() <= $position && $closure->getEndFilePos() >= $position) {
 				$innermost = $closure;
 			}
