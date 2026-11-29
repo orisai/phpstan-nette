@@ -976,8 +976,9 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   the store kept computes none of them again.
 - **A re-entry guard's cut is its own** (coordinator's decision of 2026-11-29, the owner delegated: "Do what you need to
   fix"): a computation guarded against re-entering itself (`ContainerModel`'s event closure form and button form) is
-  cut for itself only and is no member of the cycles of the questions it re-enters through; what is computed above it
-  with it cut is provisional while it is open and never stored (`OpenQuestions::guard()`).
+  cut for itself only, where it re-enters with no question asked in between, and is no member of any cycle; what is
+  computed above it with it cut is provisional while it is open and never stored; re-entered through a question it runs
+  again, nested, so the question is answered as where it is asked first (`OpenQuestions::guard()`).
 
 ## Event handlers receive their object, 2026-11-28
 

@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Tracing\Support;
 
 use function array_keys;
+use function array_pop;
 use function count;
 
 // The questions the stores of one analysis are computing, shared by them: a question asked again while it is open, or
@@ -10,8 +11,10 @@ use function count;
 // each other as cut whichever of them is asked first, so no answer depends on the order of the asks; what was computed
 // before the cycle was known is provisional, kept by its store only until no question is open. A frame may be a
 // computation that is no question (a scope pass): it is never cut, and records what it consulted. A guard is a
-// computation that is no question but has no answer when it re-enters itself (guard()): its cut is its own, it joins no
-// cycle, and what the frames above it computed with it cut is provisional while it is open (taint reasons, valid()).
+// computation that is no question but has no answer when it re-enters itself with no question asked in between
+// (guard()): its cut is its own, it joins no cycle, and what the frames above it computed with it cut is provisional
+// while it is open (taint reasons, valid()); re-entered through a question it runs again, nested, as it would where the
+// question is asked first, so the question's answer is the same whoever asked first.
 final class OpenQuestions
 {
 
@@ -25,6 +28,9 @@ final class OpenQuestions
 
 	/** @var array<int, bool> */
 	private array $guards = [];
+
+	/** @var array<string, list<int>> */
+	private array $guardOpen = [];
 
 	/** @var array<int, array<string, true>> */
 	private array $tainted = [];
@@ -88,16 +94,17 @@ final class OpenQuestions
 		return true;
 	}
 
-	// Whether the guarded computation re-enters itself here: then it is cut, for itself only, and every frame above it is
-	// provisional for as long as the guard is open.
+	// Whether the guarded computation re-enters itself here with no question asked since it was entered: then it is cut,
+	// for itself only, and every frame above it is provisional for as long as the guard is open.
 	public function guard(string $key): bool
 	{
-		$at = $this->open[$key] ?? null;
+		$at = $this->guardCutAt($key);
 		if ($at === null) {
 			return false;
 		}
 
 		$top = count($this->keys) - 1;
+
 		$this->cuts++;
 		$this->cutBeneath[$top][$key] = true;
 		for ($i = $at + 1; $i <= $top; $i++) {
@@ -111,14 +118,14 @@ final class OpenQuestions
 	{
 		$this->enter($key, false);
 		$at = count($this->keys) - 1;
-		$this->open[$key] = $at;
+		$this->guardOpen[$key][] = $at;
 		$this->guards[$at] = true;
 	}
 
 	// Whether the question would be cut here; records nothing.
 	public function isCut(string $key): bool
 	{
-		return $this->cutAt($key) !== null;
+		return $this->cutAt($key) !== null || $this->guardCutAt($key) !== null;
 	}
 
 	public function enter(string $key, bool $question = true): void
@@ -168,8 +175,13 @@ final class OpenQuestions
 			$this->cutBeneath[$top - 1] += $up;
 		}
 
-		if ($own) {
+		if ($this->questions[$top]) {
 			unset($this->open[$this->keys[$top]]);
+		} elseif ($this->guards[$top]) {
+			array_pop($this->guardOpen[$this->keys[$top]]);
+			if ($this->guardOpen[$this->keys[$top]] === []) {
+				unset($this->guardOpen[$this->keys[$top]]);
+			}
 		}
 
 		unset(
@@ -250,7 +262,7 @@ final class OpenQuestions
 	public function valid(array $reasons): bool
 	{
 		foreach ($reasons as $reason) {
-			if ($reason !== self::CYCLE && !isset($this->open[$reason])) {
+			if ($reason !== self::CYCLE && !isset($this->guardOpen[$reason])) {
 				return false;
 			}
 		}
@@ -285,6 +297,23 @@ final class OpenQuestions
 	public function generation(): int
 	{
 		return $this->generation;
+	}
+
+	private function guardCutAt(string $key): ?int
+	{
+		$open = $this->guardOpen[$key] ?? [];
+		if ($open === []) {
+			return null;
+		}
+
+		$at = $open[count($open) - 1];
+		for ($i = $at + 1, $top = count($this->keys) - 1; $i <= $top; $i++) {
+			if ($this->questions[$i]) {
+				return null;
+			}
+		}
+
+		return $at;
 	}
 
 	private function cutAt(string $key): ?int

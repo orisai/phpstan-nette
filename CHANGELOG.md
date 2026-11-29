@@ -470,8 +470,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   questions are cut as they were, taking it asks them again and a provisional one makes its asker provisional), a
   provisional answer computed with no question open is computed again at once instead of reaching its reader, a scope
   pass or a facts envelope computed with a question cut beneath it is not stored; the readers' re-entry guards are
-  guards of the same bookkeeping (`OpenQuestions::guard()`), cut for themselves only, what is computed with one cut
-  provisional while it is open; every array property of the answering namespaces is decided in an allow-list
+  guards of the same bookkeeping (`OpenQuestions::guard()`), cut for themselves only where they re-enter with no
+  question in between, what is computed with one cut provisional while it is open; every array property of the answering namespaces is decided in an allow-list
   (`AnswerMemoPropertiesTest`)
 - Tests: a result cache restore PHPStan reports with its duration (past 5 s, on a loaded machine) is read as a restore,
   which made the invalidation scenarios flaky under load

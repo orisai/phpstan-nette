@@ -62,35 +62,41 @@ final class OpenQuestionsTest extends BaseTestCase
 		self::assertFalse($questions->isCut('b'));
 	}
 
-	// A guard re-entering itself through a question is cut for itself only: the question joins no cycle with it and is
-	// answered again while the guard is open, what the question computed with the guard cut is provisional while the
-	// guard is open, and the guard's own frame is not.
+	// A guard re-entering itself directly (through a computation that is no question) is cut for itself only: what the
+	// frames above it computed is provisional while it is open, and the guard's own frame is not. Re-entered through a
+	// question, it runs again nested, so the question is answered as where it is asked first, and joins no cycle.
 	public function testAGuardIsCutForItselfOnlyAndMakesWhatItsCutReachesProvisionalWhileOpen(): void
 	{
 		$questions = new OpenQuestions();
 		$questions->enter('outer');
 		self::assertFalse($questions->guard('g'));
 		$questions->enterGuard('g');
-		self::assertFalse($questions->ask('form'));
-		$questions->enter('form');
+		$questions->enter('pass', false);
 		self::assertTrue($questions->guard('g'));
 		self::assertSame([false, []], $questions->leave());
 		self::assertSame(['g'], $questions->lastTaint());
 		self::assertSame(['g'], $questions->lastCut());
 		self::assertTrue($questions->valid(['g']));
-		self::assertSame([true, ['form' => false]], $questions->leave());
+		self::assertSame([true, []], $questions->leave());
 		self::assertSame([], $questions->lastTaint());
-		self::assertSame(['g'], $questions->lastCut());
 		self::assertFalse($questions->valid(['g']));
 
-		self::assertSame(['form'], $questions->cycleMembers('form'));
-		self::assertFalse($questions->isCut('form'));
 		$questions->enterGuard('g');
 		self::assertFalse($questions->ask('form'));
-		$questions->leave();
+		$questions->enter('form');
+		self::assertFalse($questions->guard('g'));
+		$questions->enterGuard('g');
+		self::assertTrue($questions->ask('form'));
+		self::assertSame([true, ['form' => true]], $questions->leave());
+		self::assertTrue($questions->valid(['g']));
+		self::assertSame([true, []], $questions->leave());
+		self::assertSame(['form'], $questions->lastCut());
+		self::assertSame(['form'], $questions->cycleMembers('form'));
+		self::assertSame([true, ['form' => false]], $questions->leave());
+		self::assertFalse($questions->valid(['g']));
 		self::assertSame([true, []], $questions->leave());
 		self::assertSame([], $questions->lastCut());
-		self::assertSame(1, $questions->cuts());
+		self::assertSame(2, $questions->cuts());
 	}
 
 	public function testAComputationThatIsNoQuestionIsNeverCutAndRecordsWhatItConsulted(): void
