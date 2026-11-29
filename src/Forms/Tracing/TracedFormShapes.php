@@ -348,15 +348,23 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function bodyAnswer(string $class, string $method): array
 	{
+		return $this->questions->settling(fn (): array => $this->bodyAnswerOnce($class, $method));
+	}
+
+	/**
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, bool}
+	 */
+	private function bodyAnswerOnce(string $class, string $method): array
+	{
 		$key = "\0local\0" . $class . "\0" . $method;
 		if ($this->questions->ask(self::QUESTION . $key)) {
-			return ['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []];
+			return [['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []], false];
 		}
 
 		if (isset($this->bodies[$key])) {
 			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
 
-			return $this->bodies[$key];
+			return [$this->bodies[$key], false];
 		}
 
 		$generation = $this->questions->generation();
@@ -368,7 +376,7 @@ final class TracedFormShapes implements FormShapes
 			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
 			$this->questions->taint($this->provisionalBodies[$key][2]);
 
-			return $this->provisionalBodies[$key][1];
+			return [$this->provisionalBodies[$key][1], false];
 		}
 
 		$this->retries[self::QUESTION . $key] = fn (): array => $this->bodyAnswer($class, $method);
@@ -396,12 +404,9 @@ final class TracedFormShapes implements FormShapes
 			$this->bodies[$key] = $body;
 		} else {
 			$this->provisionalBodies[$key] = [$generation, $body, $taint];
-			if ($this->questions->isIdle()) {
-				return $this->bodyAnswer($class, $method);
-			}
 		}
 
-		return $body;
+		return [$body, !$settled];
 	}
 
 	/**
@@ -952,14 +957,23 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function answer(string $key, callable $compute): ShapeAnswer
 	{
+		return $this->questions->settling(fn (): array => $this->answerOnce($key, $compute));
+	}
+
+	/**
+	 * @param callable(): array{FormShape|null, list<string>, list<string>} $compute
+	 * @return array{ShapeAnswer, bool}
+	 */
+	private function answerOnce(string $key, callable $compute): array
+	{
 		if ($this->questions->ask(self::QUESTION . $key)) {
-			return new ShapeAnswer(FormShape::empty(null)->withUnknownReason(UnknownReason::CYCLE), [], []);
+			return [new ShapeAnswer(FormShape::empty(null)->withUnknownReason(UnknownReason::CYCLE), [], []), false];
 		}
 
 		if (isset($this->answers[$key])) {
 			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
 
-			return $this->answers[$key];
+			return [$this->answers[$key], false];
 		}
 
 		$generation = $this->questions->generation();
@@ -971,7 +985,7 @@ final class TracedFormShapes implements FormShapes
 			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
 			$this->questions->taint($this->provisional[$key][2]);
 
-			return $this->provisional[$key][1];
+			return [$this->provisional[$key][1], false];
 		}
 
 		$this->retries[self::QUESTION . $key] = fn (): ShapeAnswer => $this->answer($key, $compute);
@@ -1000,12 +1014,12 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		if ($settled) {
-			return $this->answers[$key] = $answer;
+			return [$this->answers[$key] = $answer, false];
 		}
 
 		$this->provisional[$key] = [$generation, $answer, $taint];
 
-		return $this->questions->isIdle() ? $this->answer($key, $compute) : $answer;
+		return [$answer, true];
 	}
 
 	// Stores an answer whose value is the same whoever asked first: one computed with no question cut but itself, at once;

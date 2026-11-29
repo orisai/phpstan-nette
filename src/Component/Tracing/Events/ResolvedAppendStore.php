@@ -59,15 +59,27 @@ final class ResolvedAppendStore
 	 */
 	public function remember(string $key, callable $resolve): ResolvedAppend
 	{
+		return $this->questions->settling(fn (): array => $this->rememberOnce($key, $resolve));
+	}
+
+	// A resolution computed with a question cut beneath it is not stored; computed with no question open it is kept for
+	// the process, as PhpFactsCache keeps facts.
+
+	/**
+	 * @param callable(): ResolvedAppend $resolve
+	 * @return array{ResolvedAppend, bool}
+	 */
+	private function rememberOnce(string $key, callable $resolve): array
+	{
 		if (isset($this->resolved[$key])) {
-			return $this->resolved[$key];
+			return [$this->resolved[$key], false];
 		}
 
 		$cacheKey = self::CACHE_KEY . sha1($key);
 		$stored = $this->cache->load($cacheKey, $this->identity());
 		$kept = is_array($stored) ? $this->fresh($stored) : null;
 		if ($kept !== null) {
-			return $this->resolved[$key] = $kept;
+			return [$this->resolved[$key] = $kept, false];
 		}
 
 		$this->questions->enter("appends\0" . $key, false);
@@ -77,8 +89,16 @@ final class ResolvedAppendStore
 			[$settled, $consulted] = $this->questions->leave();
 		}
 
-		if (!$settled || $this->questions->lastCut() !== [] || in_array(true, $consulted, true)) {
-			return $this->questions->isIdle() ? $this->remember($key, $resolve) : $resolved;
+		if (!$settled) {
+			return [$resolved, true];
+		}
+
+		if ($this->questions->lastCut() !== [] || in_array(true, $consulted, true)) {
+			if ($this->questions->isIdle()) {
+				$this->resolved[$key] = $resolved;
+			}
+
+			return [$resolved, false];
 		}
 
 		$hashes = [];
@@ -91,7 +111,7 @@ final class ResolvedAppendStore
 			'hashes' => $hashes,
 		]);
 
-		return $this->resolved[$key] = $resolved;
+		return [$this->resolved[$key] = $resolved, false];
 	}
 
 	/**

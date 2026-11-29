@@ -19,7 +19,9 @@ use function str_replace;
 // following the file order. Computed first, the asked form would read its peer computed with itself cut, where `count`
 // is known; settled, each is computed with the other cut, so `count` is a control of the open form and the write and
 // the read in `go()` are of any control value, in every order (a nette/forms line may spell the values differently, all
-// variants of a line alike). And a form a handler hands to a helper.
+// variants of a line alike). And a form a handler hands to a helper. Each control renders a template with a variable
+// typed by the peer's form, so the render facts reuse an answer of the cycle, computed with the other member cut, on
+// every computation: they are computed once, not again and again with no question open (the hang of 2026-11-29).
 final class AnswerOrderSpawnTest extends BaseTestCase
 {
 
@@ -44,7 +46,11 @@ final class AnswerOrderSpawnTest extends BaseTestCase
 						self::CONFIG,
 						$paths,
 						$tmpDir,
-						[],
+						[
+							'orisai.nette.latte.enabled' => true,
+							'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
+							'fileExtensions' => ['php', 'latte'],
+						],
 					)->getConfigPath(),
 				);
 				if ($single) {
@@ -53,7 +59,9 @@ final class AnswerOrderSpawnTest extends BaseTestCase
 
 				try {
 					$scenario->write(($reversed ? 'z' : 'a') . '/FirstControl.php', self::control('First', 'Second'));
+					$scenario->write(($reversed ? 'z' : 'a') . '/First.latte', "{\$count}\n");
 					$scenario->write(($reversed ? 'a' : 'z') . '/SecondControl.php', self::control('Second', 'First'));
+					$scenario->write(($reversed ? 'a' : 'z') . '/Second.latte', "{\$count}\n");
 
 					$label = ($reversed ? 'reversed' : 'ordered') . ($single ? ', one process' : ', workers');
 					$reports[$label] = self::normalised($scenario->pristine()->getErrorText());
@@ -125,6 +133,12 @@ final class OwnControl extends Control
 	public function go(): void
 	{
 		dumpType($this['peer']['form']['count']->getValue());
+	}
+
+	public function render(): void
+	{
+		$this->template->count = $this['peer']['form']['count']->getValue();
+		$this->template->render(__DIR__ . '/Own.latte');
 	}
 
 	public function saved(Form $form): void

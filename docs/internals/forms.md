@@ -2460,6 +2460,12 @@ Seen on a consumer as a missing `writeWiderThanRead` on a first run only: a temp
 first, the form's trace typed the closure on `onSuccess` by a scope pass whose `$form->getValues()` asked for the same
 form again, and the empty answer of that cut was kept for the rest of the process; a cold run read the pass from its
 store and asked nothing again (`FirstRunDeterminismSpawnTest`).
+Every store computing again a value provisional with no question open does so through `OpenQuestions::settling()`: at
+most twice, the second value the answer whatever it is. Only a provisional value is computed again: one computed with a
+question cut beneath it but settled (it reused an answer of a cycle, computed with the other members cut, as every
+asker does) is not stored and, computed with no question open, kept for the process (`PhpFactsCache`,
+`ResolvedAppendStore`); computing it again found the same cut every time, without end (2026-11-29, a consumer's
+pre-analysis build; `AnswerOrderSpawnTest` renders a template typed by the cycle).
 The reader's re-entry guards (`ContainerModel`: an event closure's form parameter, a button's `getForm()`) are guards
 of the same bookkeeping (`OpenQuestions::guard()`, coordinator's decision of 2026-11-29): a guard re-entering itself
 with no question asked in between (the PHPStan walk typing the closure's calls) is cut for itself only and joins no

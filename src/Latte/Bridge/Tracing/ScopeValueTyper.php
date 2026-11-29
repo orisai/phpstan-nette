@@ -278,10 +278,18 @@ final class ScopeValueTyper implements ExpressionTypes
 	 */
 	private function body(string $file, int $start, int $end, Frame $frame): ?array
 	{
+		return $this->questions->settling(fn (): array => $this->bodyOnce($file, $start, $end, $frame));
+	}
+
+	/**
+	 * @return array{array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}|null, bool}
+	 */
+	private function bodyOnce(string $file, int $start, int $end, Frame $frame): array
+	{
 		try {
 			$ast = $this->parser->parseFile($file);
 		} catch (Throwable $e) {
-			return null;
+			return [null, false];
 		}
 
 		[$kind, $classLike, $top] = self::locate($ast, $start, $end);
@@ -289,7 +297,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		$usingClass = null;
 		if ($classLike !== null) {
 			if (!isset($classLike->namespacedName)) {
-				return null;
+				return [null, false];
 			}
 
 			$scopeClass = $classLike->namespacedName->toString();
@@ -298,7 +306,7 @@ final class ScopeValueTyper implements ExpressionTypes
 					? ($frame->isFree() ? null : $frame->getEntryClass()->getName())
 					: $frame->getLexicalClass()->getName();
 				if ($usingClass === null) {
-					return null;
+					return [null, false];
 				}
 			}
 		}
@@ -313,7 +321,7 @@ final class ScopeValueTyper implements ExpressionTypes
 				$this->questions->ask($question);
 			}
 
-			return $this->bodies[$memoKey];
+			return [$this->bodies[$memoKey], false];
 		}
 
 		foreach ($this->contextual[$memoKey] ?? [] as [$generation, $consulted, $variant, $cut, $taint]) {
@@ -330,13 +338,13 @@ final class ScopeValueTyper implements ExpressionTypes
 					$this->questions->taint($taint);
 				}
 
-				return $variant;
+				return [$variant, false];
 			}
 		}
 
 		$source = file_get_contents($file);
 		if ($source === false) {
-			return null;
+			return [null, false];
 		}
 
 		$bodyText = $top === null
@@ -369,7 +377,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			/** @var list<string> $consulted */
 			$consulted = $stored['consulted'];
 
-			return $this->bodies[$memoKey] = ['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => $values, 'consulted' => $consulted];
+			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => $values, 'consulted' => $consulted], false];
 		}
 
 		$generation = $this->questions->generation();
@@ -387,19 +395,15 @@ final class ScopeValueTyper implements ExpressionTypes
 		$taint = $this->questions->lastTaint();
 
 		if ($computed !== null && (!$settled || $cut !== [] || in_array(true, $consulted, true))) {
-			if (!$settled && $this->questions->isIdle()) {
-				return $this->body($file, $start, $end, $frame);
-			}
-
 			$this->contextual[$memoKey][] = [$generation, $consulted, $computed, $cut, $taint];
 
-			return $computed;
+			return [$computed, !$settled];
 		}
 
 		if ($computed === null) {
-			return $this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file => self::hash(
+			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file => self::hash(
 				$file,
-			)], 'values' => []];
+			)], 'values' => []], false];
 		}
 
 		if ($this->cache !== null) {
@@ -413,7 +417,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			]);
 		}
 
-		return $this->bodies[$memoKey] = $computed + ['consulted' => array_keys($consulted)];
+		return [$this->bodies[$memoKey] = $computed + ['consulted' => array_keys($consulted)], false];
 	}
 
 	// A pass consulting a question cut where it ran is kept only where the same questions are cut, within one
