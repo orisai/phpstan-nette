@@ -48,6 +48,30 @@ final class QuestionMemoTest extends BaseTestCase
 
 	// The asker of a value computed before its cycle was known is provisional too, so it is asked again once the cycle is
 	// known instead of keeping what the order of the asks made of it.
+	// A value computed with a guard cut is provisional while the guard is open, taken there without making the guard's
+	// asker provisional, and computed again once the guard is closed.
+	public function testAValueComputedWithAGuardCutHoldsOnlyWhileTheGuardIsOpen(): void
+	{
+		$questions = new OpenQuestions();
+		$memo = new QuestionMemo($questions);
+		$computed = 0;
+		$compute = static function () use ($questions, &$computed): int {
+			$questions->guard('g');
+
+			return ++$computed;
+		};
+
+		$questions->enter('outer');
+		$questions->enterGuard('g');
+		self::assertSame(1, $memo->remember('v', $compute));
+		self::assertSame(1, $memo->remember('v', $compute));
+		self::assertTrue($questions->leave()[0]);
+		self::assertSame(2, $memo->remember('v', $compute));
+		self::assertTrue($questions->leave()[0]);
+		self::assertSame(2, $memo->remember('v', $compute));
+		self::assertSame(2, $computed);
+	}
+
 	public function testTakingAProvisionalValueMakesTheAskerProvisional(): void
 	{
 		$questions = new OpenQuestions();

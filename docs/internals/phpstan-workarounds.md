@@ -541,8 +541,8 @@ steps 3 to 6 above are the evidence that matters.
 
 ### Re-entrant event-callback resolution
 
-- **Does.** `ContainerModel` keeps `$eventCallbackShapesComputing`, a per-closure guard around
-  `eventAssignFormShape()`.
+- **Does.** `ContainerModel` guards `eventAssignFormShape()` per closure (`OpenQuestions::guard()`, so what is
+  computed with the guard cut is provisional while it is open, [forms.md](forms.md)).
 - **Because.** Walking the form-building method types the calls inside the callback, whose receiver is the parameter
   being resolved. 2.3 types a call's receiver from the walk's `ExpressionResult` (`MethodCallHandler`), so the
   expression-string cache of the scope (`MutatingScope::$resolvedTypes`), which used to answer the nested ask, no
