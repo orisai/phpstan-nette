@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Support;
 
+use ArrayObject;
 use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
@@ -97,6 +98,33 @@ final class OpenQuestionsTest extends BaseTestCase
 		self::assertSame([true, []], $questions->leave());
 		self::assertSame([], $questions->lastCut());
 		self::assertSame(2, $questions->cuts());
+	}
+
+	public function testAComputationProvisionalWithNoQuestionOpenRunsAtMostTwice(): void
+	{
+		$questions = new OpenQuestions();
+		$computed = new ArrayObject();
+		$always = static function () use ($computed): array {
+			$computed->append(true);
+
+			return [$computed->count(), true];
+		};
+
+		self::assertSame(2, $questions->settling($always));
+		self::assertCount(2, $computed);
+
+		$questions->enter('outer');
+		self::assertSame(3, $questions->settling($always));
+		self::assertCount(3, $computed);
+		$questions->leave();
+
+		$settled = static function () use ($computed): array {
+			$computed->append(true);
+
+			return [$computed->count(), false];
+		};
+		self::assertSame(4, $questions->settling($settled));
+		self::assertCount(4, $computed);
 	}
 
 	public function testAComputationThatIsNoQuestionIsNeverCutAndRecordsWhatItConsulted(): void

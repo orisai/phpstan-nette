@@ -253,6 +253,26 @@ final class OpenQuestions
 		}
 	}
 
+	// A value of a frame of the open questions, computed once more where it came out provisional with no question open:
+	// the cycle that made it so is known by then, so the second computation cuts its members at their first ask. The
+	// second value is the answer whatever it is, so a computation runs at most twice (a provisional value is kept only
+	// within its generation, which ends as the computation leaves the outermost frame).
+
+	/**
+	 * @template T
+	 * @param callable(): array{T, bool} $attempt
+	 * @return T
+	 */
+	public function settling(callable $attempt)
+	{
+		[$value, $provisional] = $attempt();
+		if ($provisional && $this->isIdle()) {
+			[$value] = $attempt();
+		}
+
+		return $value;
+	}
+
 	// Whether a provisional value made so for these reasons may still be reused within its generation: every guard among
 	// them is open, so it would be cut again.
 

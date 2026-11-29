@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge;
 
+use ArrayObject;
+use LogicException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\AssignmentFact;
@@ -15,6 +17,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Support\PackageType;
 use OriPhpstan\Nette\Support\ProjectInstalledVersions;
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function getmypid;
 use function glob;
@@ -71,6 +74,33 @@ final class PhpFactsCacheTest extends BaseTestCase
 		$third = $reopened->remember('App\\FooPresenter', $compute);
 		self::assertSame(1, $calls);
 		self::assertSame($first->getCanonicalHash(), $third->getCanonicalHash());
+	}
+
+	// Facts reusing an answer computed with a question cut (a settled member of a cycle) have that cut beneath them on
+	// every computation: they are not stored, kept for the process when computed with no question open, and computed once.
+	public function testFactsWithACutBeneathThemOnEveryComputationAreComputedOnce(): void
+	{
+		$classFile = $this->writeFile('ClassFile.php', 'class-cut-v1');
+		$questions = new OpenQuestions();
+		$cache = $this->cache(null, null, [], null, $questions);
+		$calls = new ArrayObject();
+		$compute = static function () use ($calls, $classFile, $questions): PhpRenderFacts {
+			$calls->append(true);
+			if ($calls->count() > 5) {
+				throw new LogicException('computed without end');
+			}
+
+			$questions->reuse(['cycle member']);
+
+			return new PhpRenderFacts([], [], null, [], [$classFile]);
+		};
+
+		$cache->remember('App\\CutPresenter', $compute);
+		$cache->remember('App\\CutPresenter', $compute);
+		self::assertCount(1, $calls);
+
+		$this->cache()->remember('App\\CutPresenter', $compute);
+		self::assertCount(2, $calls);
 	}
 
 	public function testRememberRecomputesWhenReadSetMemberContentChanges(): void
@@ -802,7 +832,8 @@ final class PhpFactsCacheTest extends BaseTestCase
 		?string $containerLoaderFile = null,
 		?DiscoveryResolver $discoveryResolver = null,
 		array $firstPartyPaths = [],
-		?string $packageType = null
+		?string $packageType = null,
+		?OpenQuestions $questions = null
 	): PhpFactsCache
 	{
 		return new PhpFactsCache(
@@ -814,6 +845,10 @@ final class PhpFactsCacheTest extends BaseTestCase
 			null,
 			[],
 			$packageType === null ? null : new PackageType($packageType, ProjectInstalledVersions::fromRawData([])),
+			null,
+			null,
+			null,
+			$questions,
 		);
 	}
 

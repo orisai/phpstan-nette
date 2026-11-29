@@ -87,9 +87,19 @@ final class QuestionMemo
 	 */
 	public function remember(string $key, callable $compute)
 	{
+		return $this->questions->settling(fn (): array => $this->rememberOnce($key, $compute));
+	}
+
+	/**
+	 * @template T
+	 * @param callable(): T $compute
+	 * @return array{T, bool}
+	 */
+	private function rememberOnce(string $key, callable $compute): array
+	{
 		[$found, $value] = $this->take($key);
 		if ($found) {
-			return $value;
+			return [$value, false];
 		}
 
 		$generation = $this->questions->generation();
@@ -106,11 +116,8 @@ final class QuestionMemo
 		}
 
 		$this->keep($key, $value, $generation, $consulted, $taint);
-		if (!$settled && $this->questions->isIdle()) {
-			return $this->remember($key, $compute);
-		}
 
-		return $value;
+		return [$value, !$settled];
 	}
 
 }

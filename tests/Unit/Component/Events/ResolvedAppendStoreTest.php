@@ -3,9 +3,11 @@
 namespace Tests\OriPhpstan\Nette\Unit\Component\Events;
 
 use ArrayObject;
+use LogicException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Tracing\Events\ResolvedAppend;
 use OriPhpstan\Nette\Component\Tracing\Events\ResolvedAppendStore;
+use OriPhpstan\Nette\Tracing\Support\OpenQuestions;
 use PHPStan\Cache\Cache;
 use PHPStan\Cache\MemoryCacheStorage;
 use PHPStan\Testing\PHPStanTestCase;
@@ -55,6 +57,33 @@ final class ResolvedAppendStoreTest extends PHPStanTestCase
 		FileSystem::write($this->file, '<?php // edited');
 		$this->store($cache)->remember('key', $resolve);
 		self::assertCount(2, $resolutions);
+		$this->store($cache)->remember('key', $resolve);
+		self::assertCount(2, $resolutions);
+	}
+
+	// A resolution reusing an answer computed with a question cut has that cut beneath it on every resolution: it is not
+	// stored, kept for the process when resolved with no question open, and resolved once.
+	public function testAResolutionWithACutBeneathItOnEveryResolutionIsResolvedOnce(): void
+	{
+		$cache = new Cache(new MemoryCacheStorage());
+		$questions = new OpenQuestions();
+		$resolutions = new ArrayObject();
+		$resolve = function () use ($resolutions, $questions): ResolvedAppend {
+			$resolutions->append(true);
+			if ($resolutions->count() > 5) {
+				throw new LogicException('resolved without end');
+			}
+
+			$questions->reuse(['cycle member']);
+
+			return new ResolvedAppend(['Grid'], [$this->file], [], [$this->file], []);
+		};
+
+		$store = new ResolvedAppendStore($cache, self::createReflectionProvider(), null, null, $questions);
+		$store->remember('key', $resolve);
+		$store->remember('key', $resolve);
+		self::assertCount(1, $resolutions);
+
 		$this->store($cache)->remember('key', $resolve);
 		self::assertCount(2, $resolutions);
 	}

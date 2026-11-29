@@ -473,5 +473,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   guards of the same bookkeeping (`OpenQuestions::guard()`), cut for themselves only where they re-enter with no
   question in between, what is computed with one cut provisional while it is open; every array property of the answering namespaces is decided in an allow-list
   (`AnswerMemoPropertiesTest`)
+- Tracing: a computation provisional with no question open is computed once more, never again
+  (`OpenQuestions::settling()`, every store's retry), and render facts or a resolved append computed with a question cut
+  beneath them are not computed again for it: facts reusing an answer of a forms cycle no longer recompute without end
 - Tests: a result cache restore PHPStan reports with its duration (past 5 s, on a loaded machine) is read as a restore,
   which made the invalidation scenarios flaky under load

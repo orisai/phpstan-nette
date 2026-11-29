@@ -168,9 +168,21 @@ final class PhpFactsCache
 	 */
 	public function rememberUnlessDeferred(string $className, callable $compute): ?PhpRenderFacts
 	{
+		return $this->questions->settling(fn (): array => $this->rememberOnce($className, $compute));
+	}
+
+	// Facts computed with a question cut beneath them are not stored; computed with no question open they are kept for the
+	// process, since every asker with no question open has them computed with the same cuts (those of settled answers).
+
+	/**
+	 * @param callable(): (PhpRenderFacts|null) $compute
+	 * @return array{PhpRenderFacts|null, bool}
+	 */
+	private function rememberOnce(string $className, callable $compute): array
+	{
 		$cached = $this->cached($className);
 		if ($cached !== null) {
-			return $cached;
+			return [$cached, false];
 		}
 
 		$nodeId = self::NAMESPACE_PREFIX . $className;
@@ -192,11 +204,19 @@ final class PhpFactsCache
 		}
 
 		if ($facts === null) {
-			return null;
+			return [null, false];
 		}
 
-		if (!$settled || $this->questions->lastCut() !== [] || in_array(true, $consulted, true)) {
-			return $this->questions->isIdle() ? $this->rememberUnlessDeferred($className, $compute) : $facts;
+		if (!$settled) {
+			return [$facts, true];
+		}
+
+		if ($this->questions->lastCut() !== [] || in_array(true, $consulted, true)) {
+			if ($this->questions->isIdle()) {
+				$this->inProcessCache[$className] = $facts;
+			}
+
+			return [$facts, false];
 		}
 
 		// An empty read-set (unresolvable/fileless class) has nothing to rehash, so a persisted
@@ -220,7 +240,7 @@ final class PhpFactsCache
 			]);
 		}
 
-		return $this->inProcessCache[$className] = $facts;
+		return [$this->inProcessCache[$className] = $facts, false];
 	}
 
 	// The facts this process holds or the store keeps fresh, without computing them.

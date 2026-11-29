@@ -111,15 +111,23 @@ final class TracedComponentChildren implements ComponentChildren
 
 	public function childOf(string $ownerClass, string $path): ?ChildAnswer
 	{
+		return $this->questions->settling(fn (): array => $this->childOfOnce($ownerClass, $path));
+	}
+
+	/**
+	 * @return array{ChildAnswer|null, bool}
+	 */
+	private function childOfOnce(string $ownerClass, string $path): array
+	{
 		$key = $ownerClass . "\0" . $path;
 		if ($this->questions->ask("tree\0" . $key)) {
-			return null;
+			return [null, false];
 		}
 
 		if (isset($this->answers[$key])) {
 			$this->questions->reuse($this->cutOf[$key] ?? []);
 
-			return $this->answers[$key] === false ? null : $this->answers[$key];
+			return [$this->answers[$key] === false ? null : $this->answers[$key], false];
 		}
 
 		$generation = $this->questions->generation();
@@ -131,14 +139,14 @@ final class TracedComponentChildren implements ComponentChildren
 			$this->questions->reuse($this->cutOf[$key] ?? []);
 			$this->questions->taint($this->provisional[$key][2]);
 
-			return $this->provisional[$key][1];
+			return [$this->provisional[$key][1], false];
 		}
 
 		$stored = $this->store !== null ? $this->store->load($key) : null;
 		if ($stored !== null) {
 			$this->dependencies[$key] = [$stored[1], $stored[2]];
 
-			return $this->answers[$key] = $stored[0];
+			return [$this->answers[$key] = $stored[0], false];
 		}
 
 		$this->questions->enter("tree\0" . $key);
@@ -169,7 +177,7 @@ final class TracedComponentChildren implements ComponentChildren
 		if (!$settled) {
 			$this->provisional[$key] = [$generation, $answer, $taint];
 
-			return $this->questions->isIdle() ? $this->childOf($ownerClass, $path) : $answer;
+			return [$answer, true];
 		}
 
 		$this->answers[$key] = $answer ?? false;
@@ -177,7 +185,7 @@ final class TracedComponentChildren implements ComponentChildren
 			$this->store->save($key, $answer, $files, $absent);
 		}
 
-		return $answer;
+		return [$answer, false];
 	}
 
 	// The trees this process traced, each a class and a path read on it, in the order traced.
