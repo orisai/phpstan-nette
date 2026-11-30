@@ -26,3 +26,6 @@ RowsControl.latte:45 Component Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormCon
 RowsControl.latte:5 Dumped type: int|string
 RowsControl.latte:6 Dumped type: Nette\Forms\Container
 RowsControl.latte:60 Control 'rows.*.nameI' does not exist on form 'form' (~RowsControl).
+UnresolvedRowsControl.latte:15 Form component 'name' may not exist.
+UnresolvedRowsControl.latte:6 Form component 'name' may not exist.
+UnresolvedRowsControl.php:15 Unused ~UnresolvedRowsControl::__construct

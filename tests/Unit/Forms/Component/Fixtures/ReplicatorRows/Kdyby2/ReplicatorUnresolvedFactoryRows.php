@@ -1,0 +1,74 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\ReplicatorRows\Kdyby2;
+
+use Kdyby\Replicator\Container as Replicator;
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+use Nette\Forms\Container;
+use function PHPStan\dumpType;
+
+interface UnresolvedRowBuilder
+{
+
+	public function fill(Container $row): void;
+
+}
+
+// A replicator whose row factory the trace cannot resolve has open rows, never missing ones: a row factory in a
+// property, a parameter, a non-constant callable and a method of an interface.
+final class ReplicatorUnresolvedFactoryRows extends Control
+{
+
+	/** @var callable(Container): void */
+	private $rowFactory;
+
+	private UnresolvedRowBuilder $builder;
+
+	/**
+	 * @param callable(Container): void $rowFactory
+	 */
+	public function __construct(callable $rowFactory, UnresolvedRowBuilder $builder)
+	{
+		$this->rowFactory = $rowFactory;
+		$this->builder = $builder;
+	}
+
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		$form['rows'] = new Replicator($this->rowFactory, 1);
+		$rows = new Replicator([$this->builder, 'fill']);
+		$rows->addSubmit('add');
+		$form['built'] = $rows;
+
+		return $form;
+	}
+
+	public function go(): void
+	{
+		dumpType($this['form']['rows']); // => array<int|string, Nette\Forms\Container{…+unknown(unresolved_row_factory)}>
+		dumpType($this['form']['rows'][0]); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+		dumpType($this['form']['rows']['anything']); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+		$name = $this['form']['rows'][0]['name']; // !! Form component 'name' may not exist.
+		dumpType($name); // => Nette\ComponentModel\IComponent
+		dumpType($this['form']['rows'][0]->addText('name')); // => Nette\Forms\Controls\TextInput
+		foreach ($this['form']['rows']->getContainers() as $row) {
+			dumpType($row); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+		}
+
+		dumpType($this['form']['built'][0]); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+		dumpType($this['form']['built']['add']); // => Nette\Forms\Controls\SubmitButton
+	}
+
+	public function local(callable $factory, string $method): void
+	{
+		$rows = new Replicator($factory);
+		$form = new Form();
+		$form['rows'] = $rows;
+		dumpType($form['rows'][0]); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+		$form['other'] = new Replicator([$this, $method]); // !! Parameter #1 $factory of class Kdyby\Replicator\Container constructor expects callable(): mixed, array{$this(Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\ReplicatorRows\Kdyby2\ReplicatorUnresolvedFactoryRows), string} given.
+		dumpType($form['other'][0]); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+	}
+
+}

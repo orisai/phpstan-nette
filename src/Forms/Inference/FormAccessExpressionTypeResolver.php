@@ -228,16 +228,15 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				return new FormShapeType($className, $shape);
 			}
 
-			// A replicator's offsets are rows its own children do not list: the row its parent builds.
+			// A replicator's offsets are rows its own children do not list: the row its parent builds, open where the row
+			// factory is not resolved.
 			$rows = $answer->getRows();
-			$rowClass = $rows === null ? null : $rows->getClassName();
 
 			return $rows === null
-				|| $rowClass === null
-				|| !FormShapeProjector::isUsableInnerShape($rows)
+				|| !FormShapeProjector::isRowShape($rows)
 				|| !$type->isSuperTypeOf(new ObjectType($className))->yes()
 				? null
-				: new FormReplicatorType($className, $rowClass, $rows, $shape);
+				: new FormReplicatorType($className, (string) $rows->getClassName(), $rows, $shape);
 		} finally {
 			unset($this->resolving[$guardKey]);
 		}

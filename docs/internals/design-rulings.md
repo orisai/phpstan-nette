@@ -1167,6 +1167,22 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   property: static, inherited and trait ones included, no `@property` tag) with PHPStan's (richer) types; an unknown
   class stays `orisai.nette.latte.unknownType` ([latte.md](latte.md#bootstrap-files-and-the-parse-time-templatetype-lookup)).
 
+## Coordinator's defaults of 2026-11-30, reported to the owner
+
+- **A replicator whose row factory cannot be resolved has open rows, never missing ones** (applying the replicator row
+  rule of 2026-11-27). A row factory held in a property or a parameter, a non-constant callable or a method of an
+  interface leaves the rows' children unknown, not the rows: every name is a row (`$form['rows'][0]`,
+  `$form['rows']['anything']`, `getContainers()`, `getComponents()`, `foreach`), typed as the open shape of the class
+  the replicator's `createContainer()` declares (`FormShapeProjector::rowClassOf()`; Kdyby 2.0 and 3.0:
+  `Nette\Forms\Container`, which the overridable `$containerClass`, a `class-string<Nette\Forms\Container>`, must
+  extend), with the reason `unresolved_row_factory`; the replicator's own children stay exact. A name read in such a row
+  is `possiblyNoSuchComponent` at most and reads as `IComponent`, as on any open shape (2026-11-23), and a method only a
+  custom `$containerClass` declares needs an `instanceof`, as PHPStan's own reading of Kdyby's
+  `getContainers(): array<Nette\Forms\Container>` does. Before, the replicator degraded to a plain object of its class
+  and phpstan/phpstan-nette's `ArrayAccess<string, IComponent>` stub reported `$form['rows'][0]` as
+  `offsetAccess.notFound`. The reason carries no site: a reason is part of the persisted shape, and a line in it would
+  change the shape with every edit above it.
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

@@ -1,0 +1,16 @@
+{form form}
+	{foreach $form['rows']->getContainers() as $id => $row}
+		{formContainer rows-{$id}}
+			{input name}
+		{/formContainer}
+		{input $row['name']}
+		{formContainer $row}
+			{input name}
+		{/formContainer}
+	{/foreach}
+	{formContainer rows-0}
+		{input name}
+	{/formContainer}
+	{input rows-0-name}
+	{input $form['rows'][0]['name']}
+{/form}
