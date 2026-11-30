@@ -415,7 +415,8 @@ Of a replicator, `getComponents(false, …)` on nette/component-model 3 yields t
 the own children lack (`$form['rows'][0]` runs Kdyby's `createComponent()`, which adds a `containerClass` object under
 the name), a default row — is a child of the replicator in the component tree, and the projection leaves it out of the
 own children (`FormShapeProjection::kdybyRows()`: every object the name holds was created in Kdyby's replicator file),
-by "Kdyby's replicator code changes rows only" ([design rulings](design-rulings.md), D3); before, such a read added an
+by "Kdyby's replicator code changes rows only" ([design rulings](design-rulings.md), D3, confirmed by the owner on
+2026-11-30); before, such a read added an
 own child `0` of class `Nette\Forms\Container`, which swallowed the rows the same way. Found on the latte2 profile as an
 "order-dependent" read (follow-ups of the local-shapes round); it was not one: before the fix a run of the file alone
 and one with the method holding the call placed before the builder gave the same wrong answer, and so did a replicator

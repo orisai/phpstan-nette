@@ -756,7 +756,9 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   SmartObject's `values` of a form or container as `getValues()` and its write as `setValues()`, pinned on the
   installed nette/forms by `ValuesPropertyModelTest` per supported line.
 
-- **Kdyby's replicator code changes rows only** (D3, coordinator's default, owner to confirm; 2026-11-27): what
+- **Kdyby's replicator code changes rows only** (D3, coordinator's default of 2026-11-27; confirmed by the owner on
+  2026-11-30 for "a child that only Kdyby's own code creates under a name is a row, not an own child": "I don't see how
+  it could hurt, so yes."): what
   Kdyby's own frames, and the vendor frames they call, hand to code the trace does not read opens nothing, resting on
   the claim `KdybyReplicatorModelTest` pins against the real package (v2.0 and v3.0); a first-party override of
   `attached()` keeps the opening. Kept as built.
