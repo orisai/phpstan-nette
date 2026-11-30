@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
@@ -47,7 +48,7 @@ final class FormExistencePendingJudgement implements PendingJudgement
 			}
 
 			$seen[$key] = true;
-			[$kind, $name, $line, $partials] = $entry;
+			[$kind, $name, $line, $partials, $followUp] = $entry;
 			$answers = [];
 			foreach ($partials as $partial) {
 				$answers[] = $this->existence->resolved($partial, $adds);
@@ -55,11 +56,15 @@ final class FormExistencePendingJudgement implements PendingJudgement
 
 			[$presence, $reasons] = ChildExistence::joined($answers);
 			if ($presence === Certainty::NEVER && $reasons === []) {
-				$errors[] = RuleErrorBuilder::message("Form component '" . $name . "' does not exist.")
+				$error = RuleErrorBuilder::message("Form component '" . $name . "' does not exist.")
 					->identifier('orisai.nette.component.noSuchComponent')
 					->file($file)
-					->line($line)
-					->build();
+					->line($line);
+				if ($followUp !== null) {
+					$error->tip(ReadFollowUpNodeVisitor::tip($followUp));
+				}
+
+				$errors[] = $error->build();
 
 				continue;
 			}

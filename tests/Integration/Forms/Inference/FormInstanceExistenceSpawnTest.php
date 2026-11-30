@@ -66,6 +66,8 @@ final class ReaderPresenter extends Nette\Application\UI\Presenter
 		$this['form']['other']->getName();
 		$this['form']['street']->getName();
 		$this['form']['written']->getName();
+		$this['form']['gone']->setRequired();
+		$this['form']['gone']['inner'];
 	}
 
 	public function renderDefault(): void
@@ -176,8 +178,14 @@ PHP);
 				$certain('ReaderPresenter.php', 25, 'other'),
 				$certain('ReaderPresenter.php', 26, 'street'),
 				$possibly(27, 'written', 'ReaderPresenter::handleWrite() adds it'),
-				$certain('ReaderPresenter.php', 53, 'nope'),
-				$possibly(54, 'filled', 'ReaderPresenter::fill() adds it'),
+				$certain('ReaderPresenter.php', 28, 'gone') . 'PHPStan\'s own error on this line, the call of the undefined'
+					. ' method Nette\ComponentModel\IComponent::setRequired(), follows from this one: a read of a child no'
+					. ' path holds is typed IComponent.',
+				$certain('ReaderPresenter.php', 29, 'gone') . 'PHPStan\'s own error on this line, the offset access on'
+					. ' Nette\ComponentModel\IComponent, follows from this one: a read of a child no path holds is typed'
+					. ' IComponent.',
+				$certain('ReaderPresenter.php', 55, 'nope'),
+				$possibly(56, 'filled', 'ReaderPresenter::fill() adds it'),
 			],
 			$this->findings([]),
 		);
@@ -193,8 +201,14 @@ PHP);
 				$possibly(25, 'other', 'OtherPresenter::handleOther() adds it'),
 				$certain('ReaderPresenter.php', 26, 'street'),
 				$possibly(27, 'written', 'ReaderPresenter::handleWrite() adds it'),
-				$certain('ReaderPresenter.php', 53, 'nope'),
-				$possibly(54, 'filled', 'ReaderPresenter::fill() adds it'),
+				$certain('ReaderPresenter.php', 28, 'gone') . 'PHPStan\'s own error on this line, the call of the undefined'
+					. ' method Nette\ComponentModel\IComponent::setRequired(), follows from this one: a read of a child no'
+					. ' path holds is typed IComponent.',
+				$certain('ReaderPresenter.php', 29, 'gone') . 'PHPStan\'s own error on this line, the offset access on'
+					. ' Nette\ComponentModel\IComponent, follows from this one: a read of a child no path holds is typed'
+					. ' IComponent.',
+				$certain('ReaderPresenter.php', 55, 'nope'),
+				$possibly(56, 'filled', 'ReaderPresenter::fill() adds it'),
 			],
 			$this->findings([$this->project->path('src/ReaderPresenter.php')]),
 		);

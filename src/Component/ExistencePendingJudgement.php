@@ -49,7 +49,7 @@ final class ExistencePendingJudgement implements PendingJudgement
 			}
 
 			$seen[$key] = true;
-			[$kind, $name, $owner, $line, $partials] = $entry;
+			[$kind, $name, $owner, $line, $partials, $followUp] = $entry;
 			if ($kind === self::DUMP) {
 				assert($adds instanceof ComponentAdds);
 				$errors[] = ComponentAddsDumpRule::dump($owner, $name, $adds)->file($file)->line($line)->build();
@@ -68,7 +68,16 @@ final class ExistencePendingJudgement implements PendingJudgement
 
 			[$presence, $reasons] = ChildExistence::joined($answers);
 			$error = $kind === self::READ || $kind === self::CAUGHT_READ
-				? ExistenceVerdict::read($name, $owner, $presence, $reasons, $kind === self::CAUGHT_READ, $file, $line)
+				? ExistenceVerdict::read(
+					$name,
+					$owner,
+					$presence,
+					$reasons,
+					$kind === self::CAUGHT_READ,
+					$file,
+					$line,
+					$followUp,
+				)
 				: ExistenceVerdict::check($name, $owner, $kind, $presence, $reasons, $file, $line);
 			if ($error !== null) {
 				$errors[] = $error;

@@ -322,6 +322,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- Component and forms: a pending read carries what PHPStan reports next on its `IComponent` type
+  (`ReadFollowUpNodeVisitor`, a rich-parser visitor; the pending entries of `PendingExistenceCollector` and
+  `FormPendingExistenceCollector` gain the follow-up), named in the tip of a certain `noSuchComponent`
 - Robustness against PHPStan's recursive types (phpstan-src#7257, adopted nowhere): the `{varType}` widening check
   without `reportAnyTypeWideningInVarType` stops descending into iterable values at depth 8; a type description a
   template, an include or the edge scope captures is kept only where it reads back as a supertype of the described

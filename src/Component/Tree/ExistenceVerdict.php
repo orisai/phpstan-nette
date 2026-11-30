@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tree;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use function implode;
@@ -30,7 +31,8 @@ final class ExistenceVerdict
 		array $reasons,
 		bool $caught,
 		?string $file = null,
-		int $line = 0
+		int $line = 0,
+		?string $followUp = null
 	): ?IdentifierRuleError
 	{
 		$never = $presence === Certainty::NEVER && $reasons === [];
@@ -46,9 +48,10 @@ final class ExistenceVerdict
 				RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))
 					->identifier('orisai.nette.component.noSuchComponent')
 					->tip(
-						$factory === null
+						($factory === null
 							? 'Nette resolves no factory for a capitalised name, and no path holds it here.'
-							: sprintf('No path holds it here, and %s declares no %s().', $owner, $factory),
+							: sprintf('No path holds it here, and %s declares no %s().', $owner, $factory))
+						. ($followUp === null ? '' : ' ' . ReadFollowUpNodeVisitor::tip($followUp)),
 					),
 				$file,
 				$line,
