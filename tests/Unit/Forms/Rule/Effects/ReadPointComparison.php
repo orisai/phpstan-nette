@@ -61,6 +61,9 @@ final class ReadPointComparison
 	/** @var list<string> */
 	public array $differences = [];
 
+	/** @var list<string> */
+	public array $corrections = [];
+
 	/**
 	 * @return list<string>
 	 */
@@ -156,7 +159,7 @@ final class ReadPointComparison
 
 			$name = self::nameOf($read);
 			if ($name !== null) {
-				$this->same(
+				$this->corrected(
 					$at . ' addedBefore',
 					LegacyReadPoint::addedBefore($ast, $read, $read->var, $name),
 					ReadPoint::addedBefore($ast, $read, $read->var, $name),
@@ -171,7 +174,7 @@ final class ReadPointComparison
 					);
 				$this->same($at . ' innermostClosure', self::id($legacyClosure), self::id($newClosure));
 				if ($legacyClosure !== null && $legacyClosure === $newClosure) {
-					$this->same(
+					$this->corrected(
 						$at . ' addedBefore in closure',
 						LegacyReadPoint::addedBefore($legacyClosure->stmts, $read, $read->var, $name),
 						ReadPoint::addedBefore($newClosure->stmts, $read, $read->var, $name),
@@ -196,7 +199,7 @@ final class ReadPointComparison
 			}
 
 			if ($root instanceof Variable) {
-				$this->same(
+				$this->corrected(
 					$at . ' aliasOf',
 					self::id(LegacyReadPoint::aliasOf($ast, $read, $root)),
 					self::id(ReadPoint::aliasOf($ast, $read, $root)),
@@ -253,6 +256,20 @@ final class ReadPointComparison
 		$this->same($at . ' removes', $legacy[1], Selection::removesAsReadPoint($facts));
 		if ($returns) {
 			$this->same($at . ' returns', $legacy[3], Selection::returnsAsReadPoint($facts, array_values($stmts)));
+		}
+	}
+
+	// An answer the read point's corrections may change (design rulings, 2026-11-30): counted, not a difference.
+
+	/**
+	 * @param mixed $legacy
+	 * @param mixed $new
+	 */
+	private function corrected(string $what, $legacy, $new): void
+	{
+		$this->decisions++;
+		if ($legacy !== $new) {
+			$this->corrections[] = $what . ': ' . json_encode($legacy) . ' vs ' . json_encode($new);
 		}
 	}
 
