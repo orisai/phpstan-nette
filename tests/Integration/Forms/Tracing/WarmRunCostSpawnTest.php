@@ -31,8 +31,10 @@ use function is_array;
 use function ksort;
 use function preg_match;
 use function print_r;
+use function sort;
 use function str_replace;
 use function strlen;
+use function strncmp;
 use function substr;
 use function unserialize;
 use const PREG_OFFSET_CAPTURE;
@@ -60,8 +62,9 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 	private const EVERY_RUN = ['memo pairing' => 3];
 
 	// What a run without the result cache computes beyond that: the outside adds of `{input ghost}`
-	// (ComponentAddsJudgementRule).
-	private const COLD_RUN = ['adds collect' => 1];
+	// (ComponentAddsJudgementRule) and those of HelperFormControl's form for the handler's and the helper's read, each
+	// pended on the instance (the project's outside add to another class's `form`).
+	private const COLD_RUN = ['adds collect' => 3];
 
 	private const RENDERERS = [
 		'AssignControl',
@@ -134,6 +137,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/BellTemplate.php', self::bellTemplate());
 			$scenario->write('a/bell.latte', "{\$count}\n");
 			$scenario->write('a/HelperControl.php', self::helper());
+			$scenario->write('a/HelperFormControl.php', self::helper('HelperFormControl', 'Form'));
 
 			$runs = [
 				'first' => $scenario->pristine(),
@@ -156,7 +160,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$dump = print_r($report, true) . print_r($parsed, true) . print_r($tracked, true);
 			self::assertGreaterThan(0, $report['first']['forms answer'] ?? 0, $dump);
 			self::assertSame(1, $report['first']['template properties'] ?? 0, $dump);
-			self::assertSame(1, $report['first']['adds collect'] ?? 0, $dump);
+			self::assertSame(self::COLD_RUN['adds collect'], $report['first']['adds collect'] ?? 0, $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['warm'], $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['again'], $dump);
 			self::assertSame(self::COLD_RUN + self::EVERY_RUN + ['re-analysed' => null], $report['cold'], $dump);
@@ -186,9 +190,28 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 				$findings['first'],
 				$dump,
 			);
+			$helperForm = [];
 			foreach ($findings['first'] as $finding) {
+				if (strncmp($finding, 'a/HelperFormControl.php:', 24) === 0) {
+					$helperForm[] = $finding;
+
+					continue;
+				}
+
 				self::assertStringNotContainsString('Nette\ComponentModel\IComponent::getValue()', $finding, $dump);
 			}
+
+			sort($helperForm);
+			self::assertSame([
+				'a/HelperFormControl.php:19 :: method.notFound :: Call to an undefined method'
+				. ' Nette\ComponentModel\IComponent::getValue().',
+				'a/HelperFormControl.php:19 :: orisai.nette.component.noSuchComponent :: Form component \'direct\' does'
+				. ' not exist.',
+				'a/HelperFormControl.php:25 :: method.notFound :: Call to an undefined method'
+				. ' Nette\ComponentModel\IComponent::getValue().',
+				'a/HelperFormControl.php:25 :: orisai.nette.component.noSuchComponent :: Form component \'helper\' does'
+				. ' not exist.',
+			], $helperForm, $dump);
 
 			self::assertSame(
 				[LatteFormsRule::class, LatteTemplateGraphRule::class],
@@ -329,10 +352,11 @@ PHP;
 	}
 
 	// A handler reading a name its form lacks, then handing the form to a helper reading another one: both certain, each
-	// read typed as PHPStan's error type.
-	private static function helper(): string
+	// read typed as PHPStan's error type. Named `form` (HelperFormControl), RowsPresenter's add to a `form` of another
+	// class pends both on the instance, the same tier: certain at the end of the run, PHPStan's follow-up beside.
+	private static function helper(string $class = 'HelperControl', string $factory = 'Entry'): string
 	{
-		return <<<'PHP'
+		return str_replace(['HelperControl', 'createComponentEntry'], [$class, 'createComponent' . $factory], <<<'PHP'
 <?php declare(strict_types = 1);
 
 use Nette\Application\UI\Form;
@@ -362,7 +386,7 @@ final class HelperControl extends Nette\Application\UI\Control
 
 }
 
-PHP;
+PHP);
 	}
 
 	private static function peer(string $own, string $other): string

@@ -15,15 +15,31 @@ final class ShapeAnswer
 	/** @var array<string, string> */
 	private array $dependencies;
 
+	/** @var list<string> */
+	private array $handedPaths;
+
 	/**
 	 * @param list<string> $readFiles
 	 * @param array<string, string> $dependencies
+	 * @param list<string> $handedPaths
 	 */
-	public function __construct(?FormShape $shape, array $readFiles, array $dependencies)
+	public function __construct(?FormShape $shape, array $readFiles, array $dependencies, array $handedPaths = [])
 	{
 		$this->shape = $shape;
 		$this->readFiles = $readFiles;
 		$this->dependencies = $dependencies;
+		$this->handedPaths = $handedPaths;
+	}
+
+	// The components of the class a helper's form is held at on every call handing it the form, empty where a call hands
+	// it one no component holds or the answer is no helper's.
+
+	/**
+	 * @return list<string>
+	 */
+	public function getHandedPaths(): array
+	{
+		return $this->handedPaths;
 	}
 
 	// Null where the trace knows no form there.

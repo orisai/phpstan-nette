@@ -2314,7 +2314,11 @@ that answered before (an in-file walk and indexed shapes) was deleted on 2026-11
   (owner's ruling of 2026-11-28: a handler receives the object it was registered on) starts with its sender parameters
   bound to the objects it was appended to (`Composer::invokeBound()`, from the state the factory's trace leaves), so a
   helper it hands its form to — `formSuccess(Form $form)` calling `$this->importByIds($form)` calling
-  `$this->import($form, …)` — is given that form with the tier of the handler's own reads; the handler's own callers in
+  `$this->import($form, …)` — is given that form with the tier of the handler's own reads; the answer keeps the components
+  of the class the handed forms are held at on every call (`ShapeAnswer::getHandedPaths()`, empty where a call hands a
+  form no component holds; `TracedFormShapes::FORMAT_VERSION` 33), so `FormReadJudge::instances()` pends a helper's read
+  on those instances as a handler's, and an add to a component of the same name of another class leaves it certain
+  (`WarmRunCostSpawnTest`'s `HelperFormControl`); the handler's own callers in
   the class are followed as a private method's, and one the class also names where the trace sees no append runs
   unbound too. A method that is not private may also be called by other classes, whose forms the
   trace does not read: it is given the same join over its own class's calls, opened (`UNRESOLVED_ORIGIN`) for names it
