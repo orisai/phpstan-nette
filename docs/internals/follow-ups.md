@@ -670,3 +670,7 @@ Next, in order:
 - Requests to the core: the statements enclosing a node (the read point's `point()`/`spanning()` and structural
   `ranBefore()`), closures in constant expressions.
 - `VisibleAdds::addsIn()`/`root()` still walk the syntax for adds (`calls()` and the assignment effects could give it).
+- A `removeComponent()` (or `unset()` of the child) inside a closure that is only created between an add and the read
+  ends the proof as if it ran there (`ReadPointClosureCreatedRemoval`, pinned by
+  `InferenceReadPointRuleTest::testARemovalInAClosureOnlyCreatedBetweenTheAddAndTheReadEndsTheProof()`): conservative, until the read point tells a closure created from one called — the
+  identity step of the read point.

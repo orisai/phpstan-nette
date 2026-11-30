@@ -56,6 +56,16 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testARemovalInAClosureOnlyCreatedBetweenTheAddAndTheReadEndsTheProof(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/ReadPointClosureCreatedRemoval.php'],
+			[
+				["Form component 'removed' may not exist.", 40, self::SOME_PATHS],
+			],
+		);
+	}
+
 	public function testFirstClassCallablesOfAddsBeforeTheRead(): void
 	{
 		$this->analyse(
