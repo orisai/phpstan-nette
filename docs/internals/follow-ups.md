@@ -160,8 +160,8 @@ of first-run wall):
     `Kdyby\Replicator\Container` (`x05`); a form mutated two offsets deep from a parent, or through a mutation keyed
     to a base or a subclass, is open (the removed `FormPairingTest` rows);
   - the values shape's keys come in the trace's insertion order (5 fixture sites), not the old engine's;
-  - the rule side of a large builder: the syntax walks per read are memoised (`SyntaxMemo`) and equal slots shared
-    (`SlotInterner`) since 2026-11-29. Left, O(controls) per read by design (one shape per read position), each about
+  - the rule side of a large builder: the syntax a read point asks is the tracing core's variable effects, computed
+    once per body (since 2026-11-30; `SyntaxMemo` before) and equal slots shared (`SlotInterner`) since 2026-11-29. Left, O(controls) per read by design (one shape per read position), each about
     1/12 of an 800-control run and 0.05 s at 200 controls (SPX at 800 controls: `FieldRecord::joinedWith` and
     `FieldValues::resolution` 641.6 K calls each, 1.45 + 1.24 s; `BodyPositions::at` 1.22 s; `FormShape::describe`
     0.78 s; `TracedFormShapes::createdHere` 0.36 s):
@@ -670,3 +670,12 @@ Next, in order:
 - The runtime-polyfill ordering fix ([runtime polyfills on PHP 7.4](phpstan-workarounds.md#runtime-polyfills-on-php-74))
   is on the fork branch `result-cache-meta-after-bootstrap`; it is not filed upstream yet.
 - The other upstream drafts (`docs/superpowers/prototypes/`, not committed) wait for the owner's decision on filing.
+
+## Read point on the tracing core's facts (2026-11-30)
+
+- By-reference arguments between an add and the read are ignored (variable-effects-inventory.md, "Remaining"): needs
+  the scope tier fed from a PHPStan walk of every call of the body before the read (`ScopeFeed::feed()`), then
+  `changedBetween()` over `ControlFlow::changedBetween()` (path-sensitive: a write after the read in a loop).
+- Requests to the core: the statements enclosing a node (the read point's `point()`/`spanning()` and structural
+  `ranBefore()`), closures in constant expressions.
+- `VisibleAdds::addsIn()`/`root()` still walk the syntax for adds (`calls()` and the assignment effects could give it).

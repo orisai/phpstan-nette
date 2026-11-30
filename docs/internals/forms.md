@@ -2621,7 +2621,10 @@ the one holding it, nothing inside an earlier branch:
   class) whose own statements certainly add it to that parameter, write neither the parameter nor remove a child (at
   most three calls deep; there, an arm returning does not count as leaving). Also
   through the variable holding the container (`$box = $form->addContainer('box'); … $box->addText('x'); …
-  $form['box']['x']`), unless a variable of the receiver is written or a child unset or removed in between; a closure
+  $form['box']['x']`), unless a variable of the receiver is written (an assignment, `unset()`, `foreach`, a
+  destructuring, `catch`, `++`, include, `extract()`; not a property store, not a write in the body of another
+  closure), bound by reference anywhere in the function, or a child unset or removed in between (the tracing core's
+  variable effects, `Forms\Rule\Effects\Selection`, variable-effects-inventory.md); a closure
   runs after it was created, so an add before its creation proves a read inside it of a by-value capture the closure
   does not write, and a closure handed to the add of the name itself (a replicator's row factory reading the
   replicator) runs only once the add did; components are taken as not removed in between, as the shapes take them

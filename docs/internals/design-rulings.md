@@ -1212,6 +1212,22 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   of a control's `$presenter` (the consumer's `getComponents(false, ChatWindowControl::class)` in a presenter's
   `canonicalize()`).
 
+- **An add proves a later read only while the variable still holds the form it was made on** (coordinator's
+  defaults applying the owner-approved general-semantics design of 2026-11-30: the unsound answers are fixed in their
+  own step; `ReadPoint` asks the tracing core's variable effects, variable-effects-inventory.md). Each a class of its
+  own:
+  - a variable bound by reference anywhere in the body (`use (&$form)`, `$alias = &$form`, `global`, `static`, a
+    by-reference parameter or `foreach`) may be changed by any call: no add on it proves a later read;
+  - a `foreach` key or value, a destructuring, `catch`, `++`/`--`, a reference rebinding, `include`, `eval` and
+    `extract()` (every variable) between the add and the read change the variable;
+  - a write in the body of a closure the read is not in changes no outer variable (captured by reference, the first
+    rule applies);
+  - a store into a property (`$form->action = …`) modifies the form and writes no variable: an alias of a read on it
+    and the holder of a container stay valid;
+  - `unset($other)` changes `$other` only; `unset()` of an offset or a property and `removeComponent()` stay removals
+    of a child (domain events) that end every proof between.
+  By-reference arguments stay ignored until the read point has the scope tier (follow-ups).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction
