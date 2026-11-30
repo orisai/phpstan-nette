@@ -157,6 +157,18 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		self::assertNull($resolver->controlClassAt(self::CONTAINERS, 4, 'street', $this->scope()));
 	}
 
+	// A name every paired form holds as a container: a field macro on it is a certain containerAsControl, typed as an
+	// error so that PHPStan adds no finding on the same expression.
+	public function testAContainerOnEveryFormIsKnownAtTheMacro(): void
+	{
+		$resolver = $this->resolver([self::CONTAINERS => [ClosedRenderer::class]]);
+
+		self::assertTrue($resolver->isContainerAt(self::CONTAINERS, 2, 'address'));
+		self::assertFalse($resolver->isContainerAt(self::CONTAINERS, 3, 'address-street'));
+		self::assertFalse($resolver->isContainerAt(self::CONTAINERS, 4, 'street'));
+		self::assertFalse($resolver->isContainerAt('nope.latte', 2, 'address'));
+	}
+
 	public function testNonComponentValueWrittenUnderAComponentNameIsNoMutation(): void
 	{
 		$type = $this->resolver([self::WRAPPERS => [WrapperConfiguredRenderer::class]])

@@ -85,20 +85,27 @@ of first-run wall):
 
 ## Forms
 
-- **One finding for a certainly missing component** (coordinator, 2026-11-30; not built). Proposed rule: where the
-  library reports a certain absence or kind mismatch of a read, the read is typed `ErrorType` (as PHPStan types an
-  offset it reported missing), so no `method.notFound` follows on the same expression; where its finding is only
-  possible, the declared or joined type stays (PHPStan's own possibly-missing offsets keep the offset's value type,
-  and a follow-up on it is about the value when it is there). Today only a read on a receiver typed `FormShapeType`
-  gets the `ErrorType` (`ContainerModel::provenAbsent()`, `FormShapeProjector::offsetPath()`). A read on a form handed
-  to a helper or a handler parameter is certain only at the end of the run (`FormExistencePendingJudgement`, the
-  instance rules over the outside adds of every file), after its type was computed as the ArrayAccess's
-  `IComponent`, which is why the class-method path doubles while the script's local, typed by its traced shape, does
-  not. Typing it needs the outside adds before the analysis (the pre-analysis `ComponentAddIndex`) or an owner
-  ruling that a pending read is typed by its shape alone. The template doubling (`{input rows-ad}` with
-  `AppContainer::getControl()`) does not reproduce on the library's fixtures (`TemplateRowsSpawnTest`, both Latte
-  lines: no `method.notFound` beside `containerAsControl`); the place to apply the rule is
-  `FormMacroTypeResolver::helperCallType()` (a field macro whose every identity is a container → `ErrorType`).
+- **One finding for a certainly missing component** (coordinator, 2026-11-30). Built for templates: a field macro
+  (`{input}`, `{label}`, `n:name`) whose name every paired form holds as a container is typed `ErrorType`
+  (`FormMacroTypeResolver::isContainerAt()`, the same identities `LatteFormsRule::mismatchAcross()` reports
+  `containerAsControl` from; no outside adds involved), so PHPStan adds nothing on the compiled `->getControl()`. Not
+  built in PHP, analysed 2026-11-30:
+  - the doubled PHP findings are pending reads (`BodyLevelInvalidationTest` c2-field-removed,
+    `PropertyFormInvalidationTest` p2-builder-removal: `noSuchComponent` beside `method.notFound` on `IComponent`). A
+    pending read's shape is never closed (`FormShapeUnknownAccessRule::openOnlyOutside()`), so "type by the traced shape
+    when closed" never applies; the useful rule is "the index-only `ComponentAdds` gives no reason for every instance".
+    That is sound only if the syntactic index's reasons are a superset of the end-of-run ones, which holds by design but
+    not by construction: `TypedAddSites::COMPONENT_MIXED` (a receiver PHPStan types `mixed`, as this library's own
+    `createComponentFallback()` types a UI `offsetGet`) and the typed-method-summary branch for an interface receiver can
+    give a reason the index does not. Typing by it also needs a value key per (class, name) whose warm evaluation runs
+    `ComponentAdds::collect()` with reflection (a warm-run cost `WarmRunCostSpawnTest` forbids today), and it stays
+    one-sided: reads `Instances` pruning makes certain at the end stay doubled. Option (b), an ignore extension, has the
+    same timing problem: PHPStan asks it in the workers, before the end-of-run verdict;
+  - cheaper and independent: a closed shape read on a parameter or property receiver (not a `FormShapeType`) is reported
+    certain at type time (`noSuchComponent`) but typed `IComponent` by `ContainerModel`; typing it `ErrorType` needs the
+    type extension to read the rule's own shape (`resolvedShape()`), not `walk()`'s;
+  - or the owner rules that a pending read is typed by its shape alone (disagrees with the end verdict whenever a reason
+    exists).
 - **Shapes still closing empty.** Each was left for its own reason, and no test pins any of them
   ([why it matters](forms.md#a-closed-empty-shape-is-a-defect-until-proven)):
   - a site in `ContainerModel` that never fires, and so cannot be pinned.
