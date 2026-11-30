@@ -31,6 +31,8 @@ use PHPStan\Type\VerbosityLevel;
 use function array_keys;
 use function array_shift;
 use function array_slice;
+use function array_unique;
+use function array_values;
 use function basename;
 use function class_exists;
 use function count;
@@ -68,7 +70,7 @@ use const SORT_STRING;
 final class TemplatePropertyJudge
 {
 
-	public const FORMAT_VERSION = 2;
+	public const FORMAT_VERSION = 3;
 
 	// nette/application assigns the factory's variables without catching a TypeError before this version.
 	private const SKIPPING_MISMATCH_SINCE = '3.2.7';
@@ -252,15 +254,61 @@ final class TemplatePropertyJudge
 				}
 
 				$classes[$templateClass][$property] = TemplatePropertyStore::REPORTED;
-				foreach ($verdict as $renderer => $finding) {
-					$findings[$renderer][] = $finding;
+				foreach ($verdict as [$at, $finding]) {
+					$findings[$at][] = $finding;
 				}
 			}
 		}
 
 		ksort($findings, SORT_STRING);
+		foreach ($findings as $at => $list) {
+			$findings[$at] = self::deduplicated($list);
+		}
 
 		return ['classes' => $classes, 'findings' => $findings];
+	}
+
+	// One finding per line, template property and kind: renderers sharing a render call (a base class's render())
+	// get the first renderer's finding, naming the others.
+
+	/**
+	 * @param list<Finding> $findings
+	 * @return list<Finding>
+	 */
+	private static function deduplicated(array $findings): array
+	{
+		/** @var array<string, array{Finding, list<string>}> $byKey */
+		$byKey = [];
+		foreach ($findings as $finding) {
+			$key = serialize([$finding['line'], $finding['template'], $finding['property'], $finding['kind']]);
+			if (isset($byKey[$key])) {
+				$byKey[$key][1][] = $finding['renderer'];
+
+				continue;
+			}
+
+			$byKey[$key] = [$finding, []];
+		}
+
+		$deduplicated = [];
+		foreach ($byKey as [$finding, $others]) {
+			if ($others !== []) {
+				$finding['tip'] = self::joinedTip($finding['tip'], sprintf(
+					'This render does not get it from %s either.',
+					implode(', ', $others),
+				));
+			}
+
+			$deduplicated[] = $finding;
+		}
+
+		usort(
+			$deduplicated,
+			static fn (array $a, array $b): int => [$a['line'] ?? 0, $a['template'], $a['property'], $a['renderer']]
+				<=> [$b['line'] ?? 0, $b['template'], $b['property'], $b['renderer']],
+		);
+
+		return $deduplicated;
 	}
 
 	// The classes a renderer may create its templates of, its own and those it creates at a site, and whether its render
@@ -574,14 +622,15 @@ final class TemplatePropertyJudge
 		return $properties;
 	}
 
-	// Null leaves the property to PHPStan, an empty list says it is initialised, otherwise the finding at each renderer
-	// whose own renders do not all assign it, or whose template factory cannot assign it.
+	// Null leaves the property to PHPStan, an empty list says it is initialised, otherwise the findings where the
+	// contract is called: at each render call (a presenter's render<View>() or action<View>() method, else the class)
+	// whose renders do not all assign it, or whose template factory cannot assign it.
 
 	/**
 	 * @param array<string, array{PhpRenderFacts, bool}> $renderers
 	 * @param array<string, true> $allowed
 	 * @param list<string> $files
-	 * @return array<string, Finding>|null
+	 * @return list<array{string, Finding}>|null
 	 */
 	private function judgeProperty(
 		string $templateClass,
@@ -594,9 +643,9 @@ final class TemplatePropertyJudge
 		$findings = [];
 		$outside = null;
 		foreach ($renderers as $renderer => [$facts, $own]) {
-			$failing = [];
+			/** @var array<string, array{location: array{string, int|null, string|null}, failing: list<string>, tip: string|null}> $locations */
+			$locations = [];
 			$touched = false;
-			$tip = null;
 			$mismatch = null;
 			foreach ($facts->getRenderContexts() as $context) {
 				if ($context->isEngine() || ($context->isOwn() && !$own)) {
@@ -611,7 +660,7 @@ final class TemplatePropertyJudge
 				}
 
 				if ($state === self::MISMATCH) {
-					$mismatch = $reason;
+					$mismatch = [$reason, $this->locate($renderer, $context)];
 
 					break;
 				}
@@ -620,39 +669,41 @@ final class TemplatePropertyJudge
 					return null;
 				}
 
+				$location = $this->locate($renderer, $context);
+				$key = $location[0] . "\0" . ($location[1] ?? 0);
+				$locations[$key] ??= ['location' => $location, 'failing' => [], 'tip' => null];
 				if ($state === self::MAYBE) {
 					$touched = true;
-					$tip ??= $reason;
+					$locations[$key]['tip'] ??= $reason;
 				}
 
-				$failing[] = $context->getLabel();
+				$locations[$key]['failing'][] = $context->getLabel();
 			}
 
 			if ($mismatch !== null) {
-				$findings[$renderer] = [
+				[$tip, [$class, $line, $where]] = $mismatch;
+				$findings[] = [$class, [
 					'kind' => TemplatePropertyStore::KIND_TYPE_ERROR,
 					'template' => $templateClass,
 					'property' => $property,
+					'renderer' => $renderer,
+					'line' => $line,
 					'certain' => true,
 					'path' => '',
 					'others' => 0,
-					'tip' => $mismatch,
-				];
+					'tip' => self::joinedTip($tip, $where),
+				]];
 
 				continue;
 			}
 
-			if ($failing === []) {
-				continue;
-			}
-
-			sort($failing, SORT_STRING);
 			$certain = !$touched;
-			if ($certain) {
+			$outsideTip = null;
+			if ($certain && $locations !== []) {
 				$outside ??= $this->writtenOutside($templateClass, $property, $allowed, $files) ?? false;
 				if ($outside !== false) {
 					$certain = false;
-					$tip = sprintf(
+					$outsideTip = sprintf(
 						'%s, outside the render paths, may write $%s on a template.',
 						$outside,
 						$property,
@@ -660,18 +711,123 @@ final class TemplatePropertyJudge
 				}
 			}
 
-			$findings[$renderer] = [
-				'kind' => TemplatePropertyStore::KIND_UNINITIALIZED,
-				'template' => $templateClass,
-				'property' => $property,
-				'certain' => $certain,
-				'path' => $failing[0],
-				'others' => count($failing) - 1,
-				'tip' => $tip,
-			];
+			ksort($locations, SORT_STRING);
+			foreach ($locations as ['location' => [$class, $line, $where], 'failing' => $failing, 'tip' => $tip]) {
+				sort($failing, SORT_STRING);
+				$failing = array_values(array_unique($failing));
+				$findings[] = [$class, [
+					'kind' => TemplatePropertyStore::KIND_UNINITIALIZED,
+					'template' => $templateClass,
+					'property' => $property,
+					'renderer' => $renderer,
+					'line' => $line,
+					'certain' => $certain,
+					'path' => $failing[0],
+					'others' => count($failing) - 1,
+					'tip' => self::joinedTip($outsideTip ?? $tip, $where),
+				]];
+			}
 		}
 
 		return $findings;
+	}
+
+	private static function joinedTip(?string $tip, ?string $where): ?string
+	{
+		if ($where === null) {
+			return $tip;
+		}
+
+		return $tip === null ? $where : $tip . ' ' . $where;
+	}
+
+	// Where the contract of a render is called: the statement rendering the template in a first-party class; for a
+	// presenter, whose template Nette sends, its render<View>() method, else its action<View>() method; otherwise the
+	// renderer's class, with the reason. The line is null for the class's own line.
+
+	/**
+	 * @return array{string, int|null, string|null}
+	 */
+	private function locate(string $renderer, RenderContextFact $context): array
+	{
+		$reflection = $this->reflectionProvider->getClass($renderer);
+		if ($reflection->is(UiPresenter::class)) {
+			$view = $context->getView();
+			if ($view === null) {
+				return [$renderer, null, null];
+			}
+
+			$native = $reflection->getNativeReflection();
+			foreach (['render', 'action'] as $prefix) {
+				$name = $prefix . ucfirst($view);
+				if (!$native->hasMethod($name)) {
+					continue;
+				}
+
+				$method = $native->getMethod($name);
+				$located = $this->ownedLine(
+					$method->getDeclaringClass()->getName(),
+					(string) $method->getFileName(),
+					(int) $method->getStartLine(),
+				);
+				if ($located !== null) {
+					return [$located[0], $located[1], null];
+				}
+			}
+
+			return [$renderer, null, sprintf(
+				'No render%1$s() or action%1$s() method of %2$s in its own code handles the view, so this is reported'
+				. ' at the class.',
+				ucfirst($view),
+				$renderer,
+			)];
+		}
+
+		$site = $context->getSite();
+		$located = $site === null || $site['class'] === null
+			? null
+			: $this->ownedLine($site['class'], $site['file'], $site['line']);
+		if ($located !== null) {
+			return [$located[0], $located[1], null];
+		}
+
+		if ($site === null) {
+			return [$renderer, null, sprintf(
+				'%s renders the template where the analysis sees no render call, so this is reported at the class.',
+				$context->getLabel(),
+			)];
+		}
+
+		return [$renderer, null, sprintf(
+			'%s renders the template in %s:%d, code of no class of its own, so this is reported at the class.',
+			$context->getLabel(),
+			basename($site['file']),
+			$site['line'],
+		)];
+	}
+
+	// A line in the code of a first-party class (not a trait it uses), reported where the class is analysed.
+
+	/**
+	 * @return array{string, int}|null
+	 */
+	private function ownedLine(string $class, string $file, int $line): ?array
+	{
+		if (!$this->reflectionProvider->hasClass($class)) {
+			return null;
+		}
+
+		$reflection = $this->reflectionProvider->getClass($class);
+		if (
+			$reflection->isTrait()
+			|| $reflection->isAnonymous()
+			|| $reflection->getFileName() !== $file
+			|| !$this->firstPartyPaths->contains($file)
+		) {
+			return null;
+		}
+
+		return [$reflection->getName(), $line];
 	}
 
 	/**

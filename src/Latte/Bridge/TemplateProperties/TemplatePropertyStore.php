@@ -16,9 +16,10 @@ use function unlink;
 use function unserialize;
 
 // The answers of the build (TemplatePropertyJudge) beside the discovery store, under the key of everything they were
-// computed from: the build writes them once in the coordinator, every process reads them.
+// computed from: the build writes them once in the coordinator, every process reads them. Findings are keyed by the
+// class whose code holds their line (null for the class's own line).
 /**
- * @phpstan-type Finding array{kind: TemplatePropertyStore::KIND_*, template: string, property: string, certain: bool, path: string, others: int, tip: string|null}
+ * @phpstan-type Finding array{kind: TemplatePropertyStore::KIND_*, template: string, property: string, renderer: string, line: int|null, certain: bool, path: string, others: int, tip: string|null}
  * @phpstan-type Answers array{classes: array<string, array<string, TemplatePropertyStore::*>>, findings: array<string, list<Finding>>}
  */
 final class TemplatePropertyStore
@@ -99,9 +100,9 @@ final class TemplatePropertyStore
 	/**
 	 * @return list<Finding>
 	 */
-	public function findingsAt(string $renderer): array
+	public function findingsAt(string $class): array
 	{
-		return $this->load()['answers']['findings'][$renderer] ?? [];
+		return $this->load()['answers']['findings'][$class] ?? [];
 	}
 
 	/**

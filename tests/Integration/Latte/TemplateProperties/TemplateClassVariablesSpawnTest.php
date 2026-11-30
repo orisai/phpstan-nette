@@ -9,8 +9,9 @@ use function dirname;
 use function implode;
 
 // A template paired with a typed template class has every public property of the class as a variable with the
-// property's type, as {templateType} gives it, whether or not the render path assigns it: whether it is assigned is the
-// template properties' finding at the renderer. A property assigned in render() before $this->template->render($file),
+// property's type, as {templateType} gives it, the template factory's ($presenter, $control) included, whether or not
+// the render path assigns it: the class is a contract the template trusts, and whether it is fulfilled is the template
+// properties' finding at the render call (a control rendered outside a presenter: $presenter). A property assigned in render() before $this->template->render($file),
 // before setFile() and render(), and one no path assigns, on a control a presenter creates and on one rendered
 // standalone; a variable that is no property and nothing assigns stays undefined. A template class PHP cannot load
 // (the class is read at runtime, as {templateType} is) leaves the variables open: possibly undefined, never undefined.
@@ -47,18 +48,22 @@ final class TemplateClassVariablesSpawnTest extends BaseTestCase
 			}
 
 			$expected = [
-				'DirectControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+				'DirectControl.php:16 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' DirectTemplate::$subtitle is not assigned on any render path of DirectControl.',
-				'FileControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+				'FileControl.php:17 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' FileTemplate::$subtitle is not assigned on any render path of FileControl.',
-				'StandaloneControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+				'StandaloneControl.php:16 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+					. ' StandaloneTemplate::$presenter might not be assigned: render path StandaloneControl::render() does not'
+					. ' always assign it.',
+				'StandaloneControl.php:16 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' StandaloneTemplate::$subtitle is not assigned on any render path of StandaloneControl.',
-				'UnloadableControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+				'UnloadableControl.php:16 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' UnloadableTemplate::$subtitle is not assigned on any render path of UnloadableControl.',
 				'direct.latte:4 :: variable.undefined :: Undefined variable: $nope',
 				'direct.latte:5 :: property.nonObject :: Cannot access property $size on string.',
 				'file.latte:4 :: variable.undefined :: Undefined variable: $nope',
 				'standalone.latte:4 :: variable.undefined :: Undefined variable: $nope',
+				'typed.latte:3 :: variable.undefined :: Undefined variable: $nope',
 				'unloadable.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $heading might not be'
 					. ' defined. | Its renderer UnloadableControl declares the variables in UnloadableTemplate, which PHP'
 					. ' cannot load while the template is analysed, so the variables of this template are not known'
@@ -206,6 +211,10 @@ final class {$prefix}Template extends Template
 
 	public ?int \$subtitle;
 
+	public Presenter \$presenter;
+
+	public Control \$control;
+
 }
 
 PHP;
@@ -217,7 +226,13 @@ PHP;
 		}
 
 		$corpus['direct.latte'] .= "{\$heading->size}\n";
+		foreach (['direct', 'file', 'standalone'] as $name) {
+			$corpus[$name . '.latte'] .= "{\$presenter->getName()}{\$control->getName()}\n";
+		}
+
 		$corpus['unloadable.latte'] = "{\$heading}\n{\$nope}\n";
+		$corpus['typed.latte'] = "{templateType StandaloneTemplate}\n{\$presenter->getName()}{\$control->getName()}{\$heading}\n"
+			. "{\$nope}\n";
 
 		return $corpus;
 	}

@@ -23,6 +23,9 @@ final class TemplateObservation
 
 	private TemplateRegistry $registry;
 
+	/** @var array{file: string, line: int, class: string|null}|null */
+	private ?array $site;
+
 	/** @var array<TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, array<string, true>> */
 	private array $late = [
 		TemplateRegistry::FILTER => [],
@@ -31,6 +34,9 @@ final class TemplateObservation
 		TemplateRegistry::VARIABLE => [],
 	];
 
+	/**
+	 * @param array{file: string, line: int, class: string|null}|null $site
+	 */
 	public function __construct(
 		int $id,
 		string $identity,
@@ -39,9 +45,11 @@ final class TemplateObservation
 		?string $file,
 		bool $conventional,
 		TemplateRegistry $registry,
-		?string $fileSite = null
+		?string $fileSite = null,
+		?array $site = null
 	)
 	{
+		$this->site = $site;
 		$this->fileSite = $fileSite;
 		$this->conventional = $conventional;
 		$this->id = $id;
@@ -88,6 +96,16 @@ final class TemplateObservation
 	public function getFileSite(): ?string
 	{
 		return $this->fileSite;
+	}
+
+	// The statement rendering the template, null for a presenter's template Nette sends.
+
+	/**
+	 * @return array{file: string, line: int, class: string|null}|null
+	 */
+	public function getSite(): ?array
+	{
+		return $this->site;
 	}
 
 	public function getRegistry(): TemplateRegistry

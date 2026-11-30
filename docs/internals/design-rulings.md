@@ -1122,6 +1122,31 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   template with the property's type, as Latte's `{templateType}` gives it, whether or not the render path assigns it:
   whether it is assigned is the template properties' finding at the renderer, not an "undefined variable" in the
   template. A variable that is neither a property nor assigned stays undefined.
+- **The template class is a contract** (owner, 2026-11-30: "Class in TemplateType functions as a boundary, a contract
+  that has to be fulfilled, similar to a raw file's phpdoc header or method header. Once it is there, the consumer
+  (Latte template for templateType, method body for its header, ...) trusts it. It is up to caller to fulfill the
+  contract. Will the calling side report that e.g. $presenter is not set? Whether the template is created through
+  factory or not. I believe best place to report is at template->render() call and question is where to report it
+  for presenters whose render call is internal (render method if it exists, class if it does not?)"). So:
+  - the consumer: a template whose class is known (`{templateType}` or the paired typed template class) has every
+    declared public property as a defined variable with its declared type, the template factory's (`$control`,
+    `$presenter`, `$user`, `$flashes`, `$baseUrl`, `$basePath`) included; what the factory certainly writes keeps its
+    narrower type (the renderer's class for `$control`, the wired user class). A template file without a class
+    contract keeps the variable rules it had;
+  - the caller: every declared property without a default is assigned before the render, by the render path or by the
+    factory where it provably assigns it for that creation (the rulings of 2026-11-29 above); an unfulfilled one is
+    reported where the contract is called, with the identifiers and messages as before: at the statement rendering the
+    template (`->render()`, `->renderToString()`, `->renderToFile()`, in first-party code of a class), one finding per
+    line, template property and kind (renderers sharing a render call, a base class's `render()`, get one finding whose
+    tip names the others); for a presenter, whose template Nette sends, at the `render<View>()` method of the view the
+    failing path renders, else its `action<View>()` method, else the class (a view reached only through `setView()` or
+    with only `beforeRender()`/`startup()` code, the tip says no such method handles it); a render in a trait, a
+    vendor class or a function is reported at the renderer's class with a tip naming the site. A `$presenter` of a
+    control rendered outside a presenter is reported at the control's render call, naming the outside site;
+  - PHPStan's own `property.uninitialized` stays suppressed exactly where the library answers.
+  Not built in the round of 2026-11-30: templates the trace does not follow as renderers' own — one created at a site
+  (`$templateFactory->createTemplate($this, X::class)`, `new X($latte)`) or handed in as a parameter — keep PHPStan's
+  `property.uninitialized` as before (follow-ups.md, Latte).
 
 ## The tracing core's public API, 2026-11-29
 

@@ -5,6 +5,8 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use LogicException;
 use Nette\Application\Attributes\TemplateVariable;
 use Nette\Application\UI\Presenter;
+use Nette\Bridges\ApplicationLatte\DefaultTemplate;
+use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
@@ -28,8 +30,6 @@ use ReflectionNamedType;
 use ReflectionProperty;
 use ReflectionType;
 use ReflectionUnionType;
-use function array_diff_key;
-use function array_flip;
 use function array_key_exists;
 use function array_keys;
 use function class_exists;
@@ -351,7 +351,10 @@ final class FactoryProvidedVars
 				$templateClasses[$entry['class']] = true;
 			}
 
-			$vars = $this->varsOfRenderer($templateClass, $className) + $templateVariables;
+			$vars = $this->contractOf(
+				$className,
+				$this->varsOfRenderer($templateClass, $className),
+			) + $templateVariables;
 			$renderers[] = [$className, $templateClass, $vars];
 			foreach (self::FROM_CONTROL_ARGUMENT as $name) {
 				if (($vars[$name]['certainty'] ?? null) === Certainty::HAPPENS) {
@@ -484,11 +487,54 @@ final class FactoryProvidedVars
 		return false;
 	}
 
-	// The renderer's template class and the variables it declares, as {templateType} gives them: every public property
-	// but the factory's (whose presence the factory's own rules above decide), whether or not a render assigns it - that
-	// is the template properties' question (TemplatePropertyJudge). The variables are null where PHP cannot load the
-	// class (read at runtime, as {templateType} is); the answer is null where the renderer has no template class whose
-	// properties may be read.
+	// A typed template class is a contract (owner's ruling of 2026-11-30): a template rendered with it trusts every
+	// property it declares, the factory's too, with the declared type; whether the renderer fulfils it is the template
+	// properties' question at the render (TemplatePropertyJudge). What the factory certainly writes keeps its own,
+	// narrower type.
+
+	/**
+	 * @param array<string, array{certainty: Certainty::*, type: string, class: string}> $vars
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string}>
+	 */
+	private function contractOf(string $rendererClass, array $vars): array
+	{
+		$declared = $this->declaredVariablesOf($rendererClass);
+		if ($declared === null || $declared[1] === null || !$this->declaresVariables($rendererClass)) {
+			return $vars;
+		}
+
+		foreach (self::VARIABLES as $name) {
+			if (!isset($declared[1][$name]) || ($vars[$name]['certainty'] ?? null) === Certainty::HAPPENS) {
+				continue;
+			}
+
+			$vars[$name] = ['certainty' => Certainty::HAPPENS, 'type' => $declared[1][$name], 'class' => $declared[0]];
+		}
+
+		return $vars;
+	}
+
+	// The renderer's template class is the project's own (RendererVariables traces no variables through it), not
+	// Nette's DefaultTemplate or the bridge's Template, which take any variable.
+	public function declaresVariables(string $rendererClass): bool
+	{
+		$facts = $this->recordSource()->factsFor($rendererClass);
+		if (!Qualification::qualifies($facts)) {
+			return false;
+		}
+
+		$verdict = $this->judge()->judge($facts);
+
+		return $verdict->getOpaques() === []
+			&& $verdict->getPrimaryChannel() !== TemplateClassFact::CHANNEL_TEMPLATE_FLOOR
+			&& $verdict->getPrimaryClass() !== TemplateClassFact::DYNAMIC_CLASS_NAME
+			&& !in_array($verdict->getPrimaryClass(), [DefaultTemplate::class, BridgeTemplate::class], true);
+	}
+
+	// The renderer's template class and the variables it declares, as {templateType} gives them: every public property,
+	// the factory's included, whether or not a render assigns it - that is the template properties' question
+	// (TemplatePropertyJudge). The variables are null where PHP cannot load the class (read at runtime, as
+	// {templateType} is); the answer is null where the renderer has no template class whose properties may be read.
 
 	/**
 	 * @return array{string, array<string, string>|null}|null
@@ -514,10 +560,7 @@ final class FactoryProvidedVars
 			return $this->declared[$rendererClass] = [$templateClass, null];
 		}
 
-		return $this->declared[$rendererClass] = [
-			$templateClass,
-			array_diff_key($properties, array_flip(self::VARIABLES)),
-		];
+		return $this->declared[$rendererClass] = [$templateClass, $properties];
 	}
 
 	private function templateClassFor(string $rendererClassName): ?string

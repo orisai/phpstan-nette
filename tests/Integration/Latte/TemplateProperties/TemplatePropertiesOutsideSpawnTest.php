@@ -32,22 +32,22 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 			}
 
 			$expected = [
-				'EarlyRenderControl.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template'
+				'EarlyRenderControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template'
 					. ' property EarlyRenderTemplate::$presenter might not be assigned: render path EarlyRenderControl::render()'
 					. ' does not always assign it.',
-				'HeadlineControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+				'HeadlineControl.php:15 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' HeadlineTemplate::$headline is not assigned on any render path of HeadlineControl.',
-				'HintedControl.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+				'HintedControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 					. ' HintedTemplate::$hinted might not be assigned: render path HintedControl::render() does not always'
 					. ' assign it.',
 				'LooseRenderTemplate.php:10 :: property.uninitialized :: Class LooseRenderTemplate has an uninitialized'
 					. ' property $presenter. Give it default value or assign it in the constructor.',
-				'StandaloneControl.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+				'StandaloneControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 					. ' StandaloneTemplate::$presenter might not be assigned: render path StandaloneControl::render() does'
 					. ' not always assign it.',
 			];
 			if (version_compare((string) InstalledVersions::getVersion('nette/application'), '3.2.7', '<')) {
-				$expected[] = 'MismatchControl.php:10 :: orisai.nette.latte.templatePropertyFactoryTypeError :: Template'
+				$expected[] = 'MismatchControl.php:16 :: orisai.nette.latte.templatePropertyFactoryTypeError :: Template'
 					. ' property MismatchTemplate::$control does not accept what the template factory assigns: creating the'
 					. ' template of MismatchControl throws a TypeError.';
 				sort($expected);

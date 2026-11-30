@@ -2,8 +2,6 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
-use Nette\Application\UI\Control as UiControl;
-use Nette\Application\UI\Template as UiTemplate;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -53,23 +51,20 @@ final class TemplatePropertyRule implements Rule
 		}
 
 		$name = $class->getName();
-		$findings = $this->store->findingsAt($name);
-		if ($findings === [] && !$class->is(UiTemplate::class) && !$class->is(UiControl::class)) {
-			return [];
-		}
-
 		$scope->trackValueDependency(TemplatePropertiesValueExtension::class, $name);
 		$errors = [];
-		foreach ($findings as $finding) {
+		foreach ($this->store->findingsAt($name) as $finding) {
+			$line = $finding['line'] ?? $node->getStartLine();
+			$renderer = $finding['renderer'];
 			if ($finding['kind'] === TemplatePropertyStore::KIND_TYPE_ERROR) {
 				$errors[] = RuleErrorBuilder::message(sprintf(
 					'Template property %s::$%s does not accept what the template factory assigns: creating the template of %s throws a TypeError.',
 					$finding['template'],
 					$finding['property'],
-					$name,
+					$renderer,
 				))
 					->identifier(self::FACTORY_TYPE_ERROR_IDENTIFIER)
-					->line($node->getStartLine())
+					->line($line)
 					->tip((string) $finding['tip'])
 					->build();
 
@@ -81,7 +76,7 @@ final class TemplatePropertyRule implements Rule
 					'Template property %s::$%s is not assigned on any render path of %s.',
 					$finding['template'],
 					$finding['property'],
-					$name,
+					$renderer,
 				)
 				: sprintf(
 					'Template property %s::$%s might not be assigned: render path %s does not always assign it.',
@@ -92,14 +87,14 @@ final class TemplatePropertyRule implements Rule
 				->identifier(
 					$finding['certain'] ? self::UNINITIALIZED_IDENTIFIER : self::POSSIBLY_UNINITIALIZED_IDENTIFIER,
 				)
-				->line($node->getStartLine());
+				->line($line);
 			$tip = $finding['tip'];
 			if (!$finding['certain'] && $finding['others'] > 0) {
 				$tip = ($tip === null ? '' : $tip . ' ') . sprintf(
 					'%d other render path%s of %s %s not always assign it either.',
 					$finding['others'],
 					$finding['others'] === 1 ? '' : 's',
-					$name,
+					$renderer,
 					$finding['others'] === 1 ? 'does' : 'do',
 				);
 			}

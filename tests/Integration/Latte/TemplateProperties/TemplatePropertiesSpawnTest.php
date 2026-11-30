@@ -7,9 +7,11 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function array_splice;
 use function dirname;
+use function file_get_contents;
 use function implode;
 use function str_replace;
 use function strncmp;
+use function unserialize;
 
 // Which typed template properties every render of the template assigns (TemplatePropertyJudge): those are initialised,
 // one a render of its renderer does not assign is reported there, and a template class the analysis cannot follow
@@ -22,21 +24,37 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 	private const EXPECTED = [
 		'AllTemplate.php:16 :: property.uninitialized :: Class AllTemplate has an uninitialized property $user. Give it'
 			. ' default value or assign it in the constructor.',
-		'ChildBControl.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+		'BarePresenter.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+			. " BareTemplate::\$bare might not be assigned: render path action 'edit' of BarePresenter (view 'preview') does"
+			. ' not always assign it.',
+		'ChildBControl.php:16 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 			. ' BaseTpl::$common might not be assigned: render path ChildBControl::render() does not always assign it.',
+		'ChildBControl.php:26 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+			. ' BaseTpl::$common might not be assigned: render path ChildBControl::renderWide() does not always assign it.',
 		'LooseTemplate.php:10 :: property.uninitialized :: Class LooseTemplate has an uninitialized property $loose.'
 			. ' Give it default value or assign it in the constructor.',
-		'MissPresenter.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+		'MissPresenter.php:18 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 			. " MissTemplate::\$article might not be assigned: render path action 'edit' of MissPresenter does not always"
 			. ' assign it.',
-		'OutsideControl.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+		'OutsideControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 			. ' OutsideTemplate::$hinted might not be assigned: render path OutsideControl::render() does not always assign'
 			. ' it.',
-		'SecondSharedControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+		'SecondSharedControl.php:15 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 			. ' SharedTemplate::$shared is not assigned on any render path of SecondSharedControl.',
-		'SubPagePresenter.php:7 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+		'SubPagePresenter.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 			. " PageTemplate::\$page might not be assigned: render path action 'extra' of SubPagePresenter does not always"
 			. ' assign it.',
+		'TraitedControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+			. ' TraitedTemplate::$traited is not assigned on any render path of TraitedControl.',
+	];
+
+	// Where a finding has no render call of its own to stand at, the class says why.
+	private const CLASS_LINE_TIPS = [
+		'BarePresenter' => 'It is assigned conditionally in BarePresenter::beforeRender().'
+			. ' No renderPreview() or actionPreview() method of BarePresenter in its own code handles the view,'
+			. ' so this is reported at the class.',
+		'TraitedControl' => 'TraitedControl::render() renders the template in RendersTemplate.php:12, code of no class of'
+			. ' its own, so this is reported at the class.',
 	];
 
 	public function testRenderPathsDecideWhichTemplatePropertiesAreInitialised(): void
@@ -49,6 +67,17 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 
 			$run = $scenario->settle();
 			self::assertSame(implode("\n", self::EXPECTED), $run->getErrorText());
+			$stored = unserialize(
+				(string) file_get_contents($scenario->getTmpDir() . '/discovery/template-properties.ser'),
+				['allowed_classes' => false],
+			);
+			self::assertIsArray($stored);
+			$tips = [];
+			foreach (self::CLASS_LINE_TIPS as $class => $_) {
+				$tips[$class] = $stored['answers']['findings'][$class][0]['tip'] ?? null;
+			}
+
+			self::assertSame(self::CLASS_LINE_TIPS, $tips);
 			self::assertSame(0, $scenario->run()->getReanalysedFiles());
 			self::assertSame($run->getErrorText(), $scenario->cold()->getErrorText());
 		} finally {
@@ -81,14 +110,14 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 				}
 
 				$expected[] = $line;
-				if (strncmp($line, 'ChildBControl.php', 17) === 0) {
-					$expected[] = 'HelperControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+				if (strncmp($line, 'ChildBControl.php:26', 20) === 0) {
+					$expected[] = 'HelperControl.php:16 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 						. ' HelperTemplate::$filled is not assigned on any render path of HelperControl.';
 				}
 
 				if (strncmp($line, 'MissPresenter.php', 17) === 0) {
 					array_splice($expected, -1, 0, [
-						'LooseControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+						'LooseControl.php:15 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 						. ' LooseTemplate::$loose is not assigned on any render path of LooseControl.',
 					]);
 				}
@@ -525,6 +554,65 @@ final class FactoryTemplate extends Template
 
 }
 PHP,
+				'BarePresenter' => <<<'PHP'
+/**
+ * @property-read BareTemplate $template
+ */
+final class BarePresenter extends Presenter
+{
+
+	public function actionEdit(): void
+	{
+		$this->setView('preview');
+	}
+
+	protected function beforeRender(): void
+	{
+		if ($this->getParameter('x') !== null) {
+			$this->template->bare = 'b';
+		}
+	}
+
+}
+PHP,
+				'BareTemplate' => <<<'PHP'
+final class BareTemplate extends Template
+{
+
+	public string $bare;
+
+}
+PHP,
+				'RendersTemplate' => <<<'PHP'
+trait RendersTemplate
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/traited.latte');
+	}
+
+}
+PHP,
+				'TraitedControl' => <<<'PHP'
+/**
+ * @property-read TraitedTemplate $template
+ */
+final class TraitedControl extends Control
+{
+
+	use RendersTemplate;
+
+}
+PHP,
+				'TraitedTemplate' => <<<'PHP'
+final class TraitedTemplate extends Template
+{
+
+	public int $traited;
+
+}
+PHP,
 				'Mailer' => <<<'PHP'
 final class Mailer
 {
@@ -543,11 +631,16 @@ PHP,
 				. "use Nette\\Bridges\\ApplicationLatte\\Template;\n\n" . $body . "\n";
 		}
 
-		foreach (['all', 'params', 'helper', 'shared', 'override', 'child', 'loose', 'outside', 'factory'] as $template) {
+		foreach (
+			['all', 'params', 'helper', 'shared', 'override', 'child', 'loose', 'outside', 'factory', 'traited'] as $template
+		) {
 			$corpus[$template . '.latte'] = "ok\n";
 		}
 
-		foreach (['Miss/default', 'Miss/edit', 'Before/default', 'Before/edit', 'SubPage/default', 'SubPage/extra'] as $view) {
+		foreach (
+			['Miss/default', 'Miss/edit', 'Before/default', 'Before/edit', 'SubPage/default', 'SubPage/extra', 'Bare/preview']
+			as $view
+		) {
 			$corpus['templates/' . $view . '.latte'] = "ok\n";
 		}
 

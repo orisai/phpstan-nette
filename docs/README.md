@@ -1198,9 +1198,11 @@ public function actionDetail(int $id): void
   subclass's override.
 - A template declaring `{templateType}` or `{parameters}` keeps its declared variables only, and a renderer whose
   template class is your own class (not Nette's `DefaultTemplate` or `Template`) declares its variables there: what it
-  assigns is not traced, and every public property of the class is a variable of the template with the property's type,
-  as `{templateType}` gives it, whether or not the render assigns it — a property no render assigns is reported at the
-  renderer ([typed template properties](#latte-typed-template-properties)), not as an undefined variable. The class is
+  assigns is not traced, and every public property of the class — the template factory's `$control`, `$presenter`,
+  `$user`, `$flashes`, `$baseUrl` and `$basePath` included — is a variable of the template with the property's type,
+  as `{templateType}` gives it, whether or not the render assigns it: the class is a contract the template trusts, and a
+  property no render assigns is reported at the render ([typed template properties](#latte-typed-template-properties)),
+  not as an undefined variable. The class is
   read the way `{templateType}` reads it, so it has to be autoloadable (or loaded by `bootstrapFiles`); a class PHP
   cannot load makes the template's variables possibly undefined.
 - A template rendered in several ways — a layout every view extends, a partial some templates include and a control
@@ -1225,7 +1227,13 @@ from the render paths it traces (needs `orisai.nette.latte.enabled` and template
   template for itself, `$flashes`, and with `orisai.nette.latte.templateFactoryContainerLoader` set `$user`,
   `$baseUrl`, `$basePath` when the container wires them), each only where the property's native type accepts the
   value.
-- A property a render of its renderer does not assign is reported there, once per template property and renderer:
+- The template class is a contract: the template trusts every property it declares (see
+  [template variables](#latte-template-variables-assigned-in-php)), and whoever renders the template has to fulfil it.
+  A property a render does not assign is reported where the template is rendered — at the `->render()`,
+  `->renderToString()` or `->renderToFile()` call of a control or another class, once per call and property; for a
+  presenter, whose template Nette sends, at its `render<View>()` method of the view, else its `action<View>()` method,
+  else at the class (a view only `setView()` reaches, or with only `beforeRender()` code); a render inside a trait or
+  vendor code at the renderer's class, with a tip naming the call:
 
   ```
   Template property ArticleTemplate::$article is not assigned on any render path of ArticlePresenter.
@@ -1237,13 +1245,14 @@ from the render paths it traces (needs `orisai.nette.latte.enabled` and template
   ```
 
   The first when no render path of the renderer assigns it, the second when some do (or one assigns it only
-  conditionally, or through a name the trace cannot read). The tip says why, and how many other render paths lack it.
+  conditionally, or through a name the trace cannot read). The tip says why, and how many other render paths through
+  the same call lack it.
   A certain finding becomes possible when a file outside the render paths may write the property onto the
   template (`$control->getTemplate()->article = …`, a value typed as the template class or a supertype, an `onCreate`
   handler).
 - A control rendered by first-party code outside a presenter (`(new FooControl)->render()` in a script) has no
-  `$presenter`; its template's `$presenter` is reported as possibly uninitialised, naming that call. Test code counts
-  with `component.adds.fromTests`.
+  `$presenter`; its template's `$presenter` is reported as possibly uninitialised at the control's render call, naming
+  the outside call. Test code counts with `component.adds.fromTests`.
 - Before nette/application 3.2.7 the template factory assigns `$user`, `$baseUrl`, `$basePath`, `$flashes`,
   `$control` and `$presenter` whatever the property's type, so a type that does not accept the value throws a
   `TypeError` when the template is created: `orisai.nette.latte.templatePropertyFactoryTypeError`. Since 3.2.7 such a
